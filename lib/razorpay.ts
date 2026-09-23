@@ -1,0 +1,39 @@
+import crypto from "node:crypto";
+
+const API_BASE = "https://api.razorpay.com/v1";
+
+function credentials() {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) throw new Error("Razorpay server configuration is missing");
+  return { keyId, keySecret };
+}
+
+async function razorpayFetch(path: string, init: RequestInit = {}) {
+  const { keyId, keySecret } = credentials();
+  const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init, headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/json", ...(init.headers || {}) }, cache: "no-store"
+  });
+  const text = await response.text();
+  let data: any; try { data = JSON.parse(text); } catch { data = { error: { description: text } }; }
+  if (!response.ok) throw new Error(String(data?.error?.description || "Razorpay request failed"));
+  return data;
+}
+export function razorpayKeyId() { return credentials().keyId; }
+export async function createRazorpayPlan(input:{name:string;amountPaise:number;period:"monthly"|"yearly";description:string}) {
+  return razorpayFetch("/plans",{method:"POST",body:JSON.stringify({period:input.period,interval:1,item:{name:input.name,amount:input.amountPaise,currency:"INR",description:input.description}})});
+}
+export async function createRazorpaySubscription(input:{planId:string;notes:Record<string,string>}) {
+  return razorpayFetch("/subscriptions",{method:"POST",body:JSON.stringify({plan_id:input.planId,total_count:120,quantity:1,customer_notify:true,notes:input.notes})});
+}
+export async function createRazorpayOrder(input:{amountPaise:number;receipt:string;notes:Record<string,string>}) {
+  return razorpayFetch("/orders",{method:"POST",body:JSON.stringify({amount:input.amountPaise,currency:"INR",receipt:input.receipt,payment_capture:1,notes:input.notes})});
+}
+export function verifyRazorpayWebhook(rawBody:string,signature:string) {
+  const secret=process.env.RAZORPAY_WEBHOOK_SECRET;
+  if(!secret) throw new Error("Razorpay webhook secret is missing");
+  const digest=crypto.createHmac("sha256",secret).update(rawBody).digest("hex");
+  const a=Buffer.from(digest),b=Buffer.from(signature);
+  return a.length===b.length&&crypto.timingSafeEqual(a,b);
+}
