@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useState} from 'react';
+import Link from 'next/link';
 import {createClient} from '@/lib/supabase/browser';
 
 type Doc={id:string;original_filename:string;status:string;created_at:string};
@@ -45,7 +46,7 @@ export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
     <div className='section-head'><div><h2>Recent statements</h2><p className='muted'>Processing status updates automatically.</p></div><button className='btn' onClick={refresh}>Refresh</button></div>
     {docs.length?<table className='table'><thead><tr><th>File</th><th>Status</th><th>Progress</th><th>Created</th><th></th></tr></thead><tbody>
       {docs.map(d=>{const j=jobs[d.id];const awaiting=d.status==='awaiting_input'||j?.status==='awaiting_input';return <tr key={d.id}>
-        <td>{d.original_filename}</td>
+        <td><Link href={'/statements/'+d.id}>{d.original_filename}</Link></td>
         <td><span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status}</span>{j?.stage&&<div className='muted' style={{fontSize:12,marginTop:5}}>{j.stage}</div>}</td>
         <td style={{minWidth:150}}>{j?<><div className='progress'><span style={{width:j.progress+'%'}}/></div><small>{j.progress}%</small></>:'—'}</td>
         <td>{new Date(d.created_at).toLocaleString()}</td>
