@@ -16,6 +16,9 @@ export async function POST(req:Request){
  const b=await req.json().catch(()=>null) as any;const email=typeof b?.email==="string"?b.email.trim().toLowerCase():"";
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>320)return NextResponse.json({error:"Invalid email"},{status:400});
  const role=b?.role==="user"?"user":null;if(!role)return NextResponse.json({error:"Invalid role"},{status:400});
+ const {data:existingMember}=await s.from("workspace_members").select("user_id").eq("workspace_id",w.id).eq("role","user").maybeSingle();
+ const {data:pendingInvite}=await s.from("workspace_invites").select("id").eq("workspace_id",w.id).eq("email",email).is("accepted_at",null).gt("expires_at",new Date().toISOString()).maybeSingle();
+ if(existingMember||pendingInvite)return NextResponse.json({error:"This user already has a membership or pending invitation."},{status:409});
  const check=await s.rpc("enforce_ca_workspace_limits",{p_workspace_id:w.id,p_add_client:false,p_add_seat:true});if(check.error)return NextResponse.json({error:"Seat limit reached or CA subscription required."},{status:403});
  const token=crypto.randomBytes(32).toString("base64url");const hash=crypto.createHash("sha256").update(token).digest("hex");const expires=new Date(Date.now()+7*86400000).toISOString();
  const {data:invite,error}=await s.from("workspace_invites").insert({workspace_id:w.id,email,role,token_hash:hash,expires_at:expires}).select("id,email,role,expires_at,created_at").single();
