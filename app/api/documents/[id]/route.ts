@@ -9,7 +9,14 @@ export async function DELETE(_req:Request,{params}:{params:Promise<{id:string}>}
  if(error||!doc)return NextResponse.json({error:"Document not found"},{status:404});
  const {data:ca}=await supabase.rpc("get_user_ca_workspaces");
  const caWorkspace=(ca||[]).find((w:any)=>w.workspace_id===doc.workspace_id);
- if(!caWorkspace){
+ if(caWorkspace){
+   const manager=caWorkspace.role==="admin"||caWorkspace.role==="owner";
+   if(!manager){
+     if(!caWorkspace.client_id)return NextResponse.json({error:"Document not found"},{status:404});
+     const {data:linked}=await supabase.from("client_documents").select("document_id").eq("document_id",id).eq("client_id",caWorkspace.client_id).maybeSingle();
+     if(!linked)return NextResponse.json({error:"Document not found"},{status:404});
+   }
+ } else {
    const {data:personal}=await supabase.from("workspaces").select("id").eq("id",doc.workspace_id).eq("owner_id",user.id).eq("workspace_type","personal").maybeSingle();
    if(!personal)return NextResponse.json({error:"Document not found"},{status:404});
  }
