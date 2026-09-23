@@ -13,11 +13,14 @@ export async function POST(req: Request) {
   if (password !== undefined && typeof password !== "string") return NextResponse.json({ error: "password must be a string" }, { status: 400 });
   if (typeof password === "string" && password.length > 512) return NextResponse.json({ error: "password is too long" }, { status: 400 });
 
+  const { data: workspace } = await supabase.from("workspaces").select("id").eq("owner_id", user.id).limit(1).single();
+  if (!workspace) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+
   const { data: job, error } = await supabase
     .from("processing_jobs")
     .select("id,document_id,status,workspace_id")
     .eq("id", jobId)
-    .eq("workspace_id", (await supabase.from("workspaces").select("id").eq("owner_id", user.id).limit(1).single()).data?.id ?? "")
+    .eq("workspace_id", workspace.id)
     .single();
 
   if (error || !job) return NextResponse.json({ error: "Job not found" }, { status: 404 });
