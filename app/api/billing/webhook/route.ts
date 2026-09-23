@@ -59,6 +59,9 @@ export async function POST(request:Request){
    const orderId=payment?.order_id||order?.id;
    if(orderId){
     const status=event.event==="payment.failed"?"failed":event.event==="payment.authorized"?"authorized":"captured";
+    const {data:existingTx,error:existingTxError}=await supabase.from("payment_transactions").select("id,status,user_id,workspace_id,metadata").eq("razorpay_order_id",orderId).maybeSingle();
+    if(existingTxError)throw existingTxError;
+    if(existingTx && existingTx.status==="captured" && status!=="captured") continue;
     const {data:tx,error:txError}=await supabase.from("payment_transactions")
       .update({
        status,
