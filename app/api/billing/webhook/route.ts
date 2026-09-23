@@ -61,10 +61,10 @@ export async function POST(request:Request){
     const status=event.event==="payment.failed"?"failed":event.event==="payment.authorized"?"authorized":"captured";
     const {data:existingTx,error:existingTxError}=await supabase.from("payment_transactions").select("id,status,user_id,workspace_id,metadata").eq("razorpay_order_id",orderId).maybeSingle();
     if(existingTxError)throw existingTxError;
-    if(existingTx && existingTx.status==="captured" && status!=="captured") continue;
+    const effectiveStatus=existingTx?.status==="captured" ? "captured" : status;
     const {data:tx,error:txError}=await supabase.from("payment_transactions")
       .update({
-       status,
+       status:effectiveStatus,
        razorpay_payment_id:payment?.id??null,
        metadata:{webhook_event:event.event,error:payment?.error_description??null}
       })
@@ -73,7 +73,7 @@ export async function POST(request:Request){
       .maybeSingle();
     if(txError)throw txError;
 
-    if(status==="captured"&&tx){
+    if(effectiveStatus==="captured"&&tx){
       const packCode=tx.metadata?.pack_code;
       if(packCode){
        const {data:pack,error:packError}=await supabase.from("payg_packs").select("id,pages").eq("code",packCode).single();
