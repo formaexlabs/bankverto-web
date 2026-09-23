@@ -28,6 +28,25 @@ export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
 
   useEffect(()=>{refresh();const timer=setInterval(refresh,3000);return()=>clearInterval(timer)},[]);
 
+  async function retryJob(jobId:string){
+    setBusy(true);
+    try{
+      const r=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId})});
+      if(!r.ok)throw new Error('Retry failed');
+      await refresh();
+    }catch(e){console.error(e)}finally{setBusy(false)}
+  }
+
+  async function deleteDocument(documentId:string){
+    if(!confirm('Delete this statement and its processed transactions? This cannot be undone.'))return;
+    setBusy(true);
+    try{
+      const r=await fetch('/api/documents/'+documentId,{method:'DELETE'});
+      if(!r.ok)throw new Error('Delete failed');
+      await refresh();
+    }catch(e){console.error(e)}finally{setBusy(false)}
+  }
+
   async function submitPassword(){
     if(!passwordJob||!password)return;
     const job=jobs[passwordJob];
@@ -50,7 +69,7 @@ export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
         <td><span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status}</span>{j?.stage&&<div className='muted' style={{fontSize:12,marginTop:5}}>{j.stage}</div>}</td>
         <td style={{minWidth:150}}>{j?<><div className='progress'><span style={{width:j.progress+'%'}}/></div><small>{j.progress}%</small></>:'—'}</td>
         <td>{new Date(d.created_at).toLocaleString()}</td>
-        <td>{awaiting&&<button className='btn' onClick={()=>setPasswordJob(d.id)}>Enter password</button>}</td>
+        <td style={{display:'flex',gap:8,justifyContent:'flex-end'}}>{awaiting&&<button className='btn' onClick={()=>setPasswordJob(d.id)}>Enter password</button>}{(d.status==='failed'||j?.status==='failed')&&<button className='btn' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<button className='btn' disabled={busy} onClick={()=>deleteDocument(d.id)}>Delete</button></td>
       </tr>})}
     </tbody></table>:<p className='muted'>No statements yet. Upload your first one.</p>}
     {passwordJob&&<div className='modal-backdrop'><div className='card modal'><h3>Statement password</h3><p className='muted'>This PDF is encrypted. The password is sent only to the processing service for this attempt and is not stored.</p><input autoFocus type='password' value={password} onChange={e=>setPassword(e.target.value)} placeholder='PDF password' onKeyDown={e=>{if(e.key==='Enter')submitPassword()}}/><div className='modal-actions'><button className='btn' onClick={()=>setPasswordJob(null)}>Cancel</button><button className='btn primary' disabled={busy||!password} onClick={submitPassword}>{busy?'Processing…':'Unlock & process'}</button></div></div></div>}
