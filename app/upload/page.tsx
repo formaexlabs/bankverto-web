@@ -3,6 +3,9 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/browser';
 
+type Workspace={id:string;workspace_type:string};
+type CAWorkspace={workspace_id:string;workspace_type?:string;role:string};
+
 export default function Upload(){
  const [file,setFile]=useState<File|null>(null),[state,setState]=useState(''),[error,setError]=useState('');
  async function submit(){
@@ -15,16 +18,16 @@ export default function Upload(){
   const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
   if(!user){location.href='/login';return}
   const params=new URLSearchParams(window.location.search),isCA=params.get('ca')==='1',clientId=params.get('clientId');
-  let workspace:{id:string;workspace_type:string}|null=null;
+  let workspace:Workspace|null=null;
   if(isCA){
    const {data:workspaces,error:workspaceError}=await supabase.rpc('get_user_ca_workspaces');
    if(workspaceError){setError('Could not resolve CA workspace.');setState('');return}
-   workspace=(workspaces||[]).find((w:any)=>w.role==='admin')||(workspaces||[])[0]||null;
-   if(!workspace){setError('CA Workspace not found');setState('');return}
+   const caWorkspace=(workspaces as CAWorkspace[]|null)?.find(w=>w.role==='admin')||(workspaces as CAWorkspace[]|null)?.[0]||null;
+   if(!caWorkspace){setError('CA Workspace not found');setState('');return}
    if(!clientId){setError('Select a client before uploading.');setState('');return}
-   const {data:client}=await supabase.from('ca_clients').select('id').eq('id',clientId).eq('workspace_id',workspace.workspace_id).eq('status','active').maybeSingle();
+   const {data:client}=await supabase.from('ca_clients').select('id').eq('id',clientId).eq('workspace_id',caWorkspace.workspace_id).eq('status','active').maybeSingle();
    if(!client){setError('Client not found or you are not assigned to this client.');setState('');return}
-   workspace={id:workspace.workspace_id,workspace_type:'ca'};
+   workspace={id:caWorkspace.workspace_id,workspace_type:'ca'};
   } else {
    const {data:personal}=await supabase.from('workspaces').select('id,workspace_type').eq('owner_id',user.id).eq('workspace_type','personal').order('created_at',{ascending:true}).limit(1).maybeSingle();
    if(!personal){setError('Workspace not found');setState('');return}
