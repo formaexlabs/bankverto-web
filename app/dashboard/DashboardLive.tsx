@@ -13,6 +13,7 @@ export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
   const [passwordJob,setPasswordJob]=useState<string|null>(null);
   const [password,setPassword]=useState('');
   const [busy,setBusy]=useState(false);
+  const [actionError,setActionError]=useState('');
   const supabase=createClient();
 
   async function refresh(){
@@ -29,40 +30,41 @@ export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
   useEffect(()=>{refresh();const timer=setInterval(refresh,3000);return()=>clearInterval(timer)},[supabase]);
 
   async function retryJob(jobId:string){
-    setBusy(true);
+    setBusy(true);setActionError('');
     try{
       const r=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId})});
       if(!r.ok)throw new Error('Retry failed');
       await refresh();
-    }catch(e){console.error(e)}finally{setBusy(false)}
+    }catch(e){setActionError(e instanceof Error?e.message:'Retry failed')}finally{setBusy(false)}
   }
 
   async function deleteDocument(documentId:string){
     if(!confirm('Delete this statement and its processed transactions? This cannot be undone.'))return;
-    setBusy(true);
+    setBusy(true);setActionError('');
     try{
       const r=await fetch('/api/documents/'+documentId,{method:'DELETE'});
       if(!r.ok)throw new Error('Delete failed');
       await refresh();
-    }catch(e){console.error(e)}finally{setBusy(false)}
+    }catch(e){setActionError(e instanceof Error?e.message:'Delete failed')}finally{setBusy(false)}
   }
 
   async function submitPassword(){
     if(!passwordJob||!password)return;
     const job=jobs[passwordJob];
     if(!job)return;
-    setBusy(true);
+    setBusy(true);setActionError('');
     try{
       const r=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:job.id,password})});
       if(!r.ok)throw new Error('Processing request failed');
       setPassword('');
       setPasswordJob(null);
       await refresh();
-    }finally{setBusy(false)}
+    }catch(e){setActionError(e instanceof Error?e.message:'Processing request failed')}finally{setBusy(false)}
   }
 
   return <section className='card' style={{marginTop:18}}>
     <div className='section-head'><div><h2>Recent statements</h2><p className='muted'>Processing status updates automatically.</p></div><button className='btn' onClick={refresh}>Refresh</button></div>
+    {actionError&&<div className='status warn' style={{marginBottom:12}}>{actionError}</div>}
     {docs.length?<table className='table'><thead><tr><th>File</th><th>Status</th><th>Progress</th><th>Created</th><th></th></tr></thead><tbody>
       {docs.map(d=>{const j=jobs[d.id];const awaiting=d.status==='awaiting_input'||j?.status==='awaiting_input';return <tr key={d.id}>
         <td><Link href={'/statements/'+d.id}>{d.original_filename}</Link></td>
