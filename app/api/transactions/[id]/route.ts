@@ -5,7 +5,15 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const {id}=await params; const body=await req.json().catch(()=>null); if(!body||typeof body!=='object')return NextResponse.json({error:'Invalid payload'},{status:400});
  const {data:tx0}=await supabase.from('transactions').select('id,workspace_id,merchant_raw').eq('id',id).single(); if(!tx0)return NextResponse.json({error:'Transaction not found'},{status:404});
  const {data:ca}=await supabase.rpc('get_user_ca_workspaces'); const caWs=(ca||[]).find((w:any)=>w.workspace_id===tx0.workspace_id);
- if(!caWs){const {data:p}=await supabase.from('workspaces').select('id').eq('id',tx0.workspace_id).eq('owner_id',user.id).eq('workspace_type','personal').maybeSingle();if(!p)return NextResponse.json({error:'Transaction not found'},{status:404});}
+ if(caWs){
+   const manager=caWs.role==='admin'||caWs.role==='owner';
+   if(!manager){
+     if(!caWs.client_id)return NextResponse.json({error:'Transaction not found'},{status:404});
+     const {data:linked}=await supabase.from('client_documents').select('document_id').eq('client_id',caWs.client_id);
+     const {data:txDoc}=await supabase.from('transactions').select('document_id').eq('id',id).maybeSingle();
+     if(!txDoc?.document_id || !(linked||[]).some((x:any)=>x.document_id===txDoc.document_id))return NextResponse.json({error:'Transaction not found'},{status:404});
+   }
+ } else {const {data:p}=await supabase.from('workspaces').select('id').eq('id',tx0.workspace_id).eq('owner_id',user.id).eq('workspace_type','personal').maybeSingle();if(!p)return NextResponse.json({error:'Transaction not found'},{status:404});}
  const allowed=['merchant_name','description','category_id','review_required']; const patch:Record<string,unknown>={}; for(const key of allowed)if(key in body)patch[key]=(body as any)[key];
  if(!Object.keys(patch).length)return NextResponse.json({error:'Nothing to update'},{status:400});
  if('merchant_name' in patch&&(!((typeof patch.merchant_name==='string'))||patch.merchant_name.length>300))return NextResponse.json({error:'Invalid merchant name'},{status:400});
