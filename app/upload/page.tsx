@@ -14,11 +14,20 @@ export default function Upload(){
   if(!allowed.includes(file.type)&&!['pdf','csv','jpg','jpeg','png'].includes(ext)){setError('Unsupported file type. Use PDF, CSV, JPG or PNG.');setState('');return}
   const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
   if(!user){location.href='/login';return}
-  const {data:workspace}=await supabase.from('workspaces').select('id').eq('owner_id',user.id).limit(1).single();
-  if(!workspace){setError('Workspace not found');setState('');return}
+  const params=new URLSearchParams(window.location.search),isCA=params.get('ca')==='1',clientId=params.get('clientId');
+  const {data:workspace}=await supabase.from('workspaces').select('id,workspace_type').eq('owner_id',user.id).eq('workspace_type',isCA?'ca':'personal').order('created_at',{ascending:true}).limit(1).maybeSingle();
+  if(!workspace){setError(isCA?'CA Workspace not found':'Workspace not found');setState('');return}
+  if(isCA&&clientId){
+   const {data:client}=await supabase.from('ca_clients').select('id').eq('id',clientId).eq('workspace_id',workspace.id).eq('status','active').maybeSingle();
+   if(!client){setError('Client not found in this CA Workspace.');setState('');return}
+  }
   const id=crypto.randomUUID(),safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),path=workspace.id+'/'+id+'/'+safe;
   const inserted=await supabase.from('documents').insert({id,workspace_id:workspace.id,uploaded_by:user.id,storage_path:path,original_filename:file.name,mime_type:file.type||'application/octet-stream',byte_size:file.size,status:'uploaded'});
   if(inserted.error){setError(inserted.error.message);setState('');return}
+  if(isCA&&clientId){
+   const assigned=await supabase.rpc('assign_ca_document_client',{p_document_id:id,p_client_id:clientId});
+   if(assigned.error){await supabase.from('documents').delete().eq('id',id);setError('Could not associate the document with the selected client.');setState('');return}
+  }
   setState('Uploading…');
   const up=await supabase.storage.from('bank-statements').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});
   if(up.error){await supabase.from('documents').delete().eq('id',id);setError(up.error.message);setState('');return}
@@ -37,7 +46,8 @@ export default function Upload(){
   setState('Starting processing…');
   const response=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:job.data.id})});
   if(!response.ok){setError('Upload succeeded, but processing could not be started. You can retry from the dashboard.');setState('');return}
-  location.href='/dashboard';
+  location.href=isCA?'/ca/documents':'/dashboard';
  }
- return <main className='shell dashboard'><nav className='nav'><Link className='brand' href='/'>Bank<span>verto</span></Link><Link href='/dashboard'>Dashboard</Link></nav><div style={{maxWidth:900,margin:'60px auto'}}><div className='eyebrow'>New statement</div><h1 style={{fontSize:60,letterSpacing:'-.06em'}}>Upload securely.</h1><p className='muted'>PDF, CSV and JPG/PNG. Files are private and associated with your workspace.</p><label className='drop' style={{display:'block',marginTop:28,cursor:'pointer'}}><input type='file' accept='.pdf,.csv,.jpg,.jpeg,.png' hidden onChange={e=>setFile(e.target.files?.[0]||null)}/><h2>{file?.name||'Choose a statement'}</h2><p className='muted'>{file?'Ready to upload':'Click to browse files'}</p></label>{error&&<div className='status warn' style={{marginTop:16}}>{error}</div>}<button disabled={!file||!!state} className='btn primary' style={{marginTop:16}} onClick={submit}>{state||'Secure upload'}</button></div></main>
+ const isCA=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
+ return <main className='shell dashboard'><nav className='nav'><Link className='brand' href='/'>Bank<span>verto</span></Link><Link href={isCA?'/ca/documents':'/dashboard'}>{isCA?'CA Documents':'Dashboard'}</Link></nav><div style={{maxWidth:900,margin:'60px auto'}}><div className='eyebrow'>{isCA?'CA Workspace':'New statement'}</div><h1 style={{fontSize:60,letterSpacing:'-.06em'}}>{isCA?'Upload client statement.':'Upload securely.'}</h1><p className='muted'>PDF, CSV and JPG/PNG. Files are private and associated with your {isCA?'CA Workspace client.':'workspace'}.</p><label className='drop' style={{display:'block',marginTop:28,cursor:'pointer'}}><input type='file' accept='.pdf,.csv,.jpg,.jpeg,.png' hidden onChange={e=>setFile(e.target.files?.[0]||null)}/><h2>{file?.name||'Choose a statement'}</h2><p className='muted'>{file?'Ready to upload':'Click to browse files'}</p></label>{error&&<div className='status warn' style={{marginTop:16}}>{error}</div>}<button disabled={!file||!!state} className='btn primary' style={{marginTop:16}} onClick={submit}>{state||'Secure upload'}</button></div></main>
 }
