@@ -11,7 +11,7 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
   const {data:workspace}=await supabase.from('workspaces').select('id').eq('owner_id',user.id).limit(1).single();
   if(!workspace)return NextResponse.json({error:'Workspace not found'},{status:404});
   const allowed=['merchant_name','description','category_id','review_required'];
-  const patch:Object= {};
+  const patch:Record<string,unknown>= {};
   for(const key of allowed)if(key in body) (patch as Record<string,unknown>)[key]=(body as Record<string,unknown>)[key];
   if(Object.keys(patch).length===0)return NextResponse.json({error:'Nothing to update'},{status:400});
   const {data:tx,error}=await supabase.from('transactions').update(patch).eq('id',id).eq('workspace_id',workspace.id).select('id,merchant_raw,merchant_name,description,category_id,review_required').single();
