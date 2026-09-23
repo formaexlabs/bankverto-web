@@ -9,6 +9,7 @@ export async function POST(req:Request){
  const {data:inv}=await s.from("workspace_invites").select("id,workspace_id,email,role,expires_at,accepted_at").eq("token_hash",hash).maybeSingle();
  if(!inv||inv.accepted_at||new Date(inv.expires_at).getTime()<Date.now())return NextResponse.json({error:"Invitation is invalid or expired."},{status:400});
  if(user.email?.toLowerCase()!==inv.email.toLowerCase())return NextResponse.json({error:"This invitation is for a different email address."},{status:403});
+ const {data:alreadyMember}=await s.from("workspace_members").select("user_id").eq("workspace_id",inv.workspace_id).eq("user_id",user.id).maybeSingle();if(alreadyMember)return NextResponse.json({error:"You are already a workspace member."},{status:409});
  const check=await s.rpc("enforce_ca_workspace_limits",{p_workspace_id:inv.workspace_id,p_add_client:false,p_add_seat:true});if(check.error)return NextResponse.json({error:"Seat limit reached or CA subscription is inactive."},{status:403});
  const {error:memberError}=await s.from("workspace_members").upsert({workspace_id:inv.workspace_id,user_id:user.id,role:inv.role},{onConflict:"workspace_id,user_id"});
  if(memberError)return NextResponse.json({error:"Could not join workspace."},{status:500});
