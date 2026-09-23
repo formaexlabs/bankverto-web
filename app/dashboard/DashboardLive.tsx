@@ -26,7 +26,7 @@ export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
     if(jobRows)setJobs(Object.fromEntries((jobRows as Job[]).map((j:Job)=>[j.document_id,j])));
   }
 
-  useEffect(()=>{refresh();const timer=setInterval(refresh,3000);return()=>clearInterval(timer)},[]);
+  useEffect(()=>{refresh();const timer=setInterval(refresh,3000);return()=>clearInterval(timer)},[supabase]);
 
   async function retryJob(jobId:string){
     setBusy(true);
