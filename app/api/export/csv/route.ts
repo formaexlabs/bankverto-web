@@ -1,6 +1,5 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
-import { NextResponse as _NextResponse } from 'next/server';
 function csvCell(value:unknown){const s=String(value??'');return '"'+s.replace(/"/g,'""')+'"';}
 export async function GET(){
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
