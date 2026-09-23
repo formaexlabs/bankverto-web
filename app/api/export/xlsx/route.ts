@@ -1,29 +1,17 @@
 import {NextResponse} from 'next/server';
 import * as XLSX from 'xlsx';
 import {createClient} from '@/lib/supabase/server';
-
 export async function GET(){
- const supabase=await createClient();
- const {data:{user}}=await supabase.auth.getUser();
+ const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
  if(!user)return NextResponse.json({error:'Unauthorized'},{status:401});
- const {data:workspace}=await supabase.from('workspaces').select('id').eq('owner_id',user.id).limit(1).single();
- if(!workspace)return NextResponse.json({error:'Workspace not found'},{status:404});
- const {data,error}=await supabase.from('transactions').select('transaction_date,merchant_raw,merchant_name,description,amount,currency,direction,category_id,confidence,review_required,source_page,source_row').eq('workspace_id',workspace.id).order('transaction_date',{ascending:true});
+ const {data:personal}=await supabase.from('workspaces').select('id').eq('owner_id',user.id).eq('workspace_type','personal').order('created_at',{ascending:true}).limit(1).maybeSingle();
+ if(!personal)return NextResponse.json({error:'Workspace not found'},{status:404});
+ const {data,error}=await supabase.from('transactions').select('transaction_date,merchant_raw,merchant_name,description,amount,currency,direction,category_id,confidence,review_required,source_page,source_row').eq('workspace_id',personal.id).order('transaction_date',{ascending:true});
  if(error)return NextResponse.json({error:'Export failed'},{status:500});
- const categories=await supabase.from('categories').select('id,name').or('workspace_id.is.null,workspace_id.eq.'+workspace.id);
+ const categories=await supabase.from('categories').select('id,name').or('workspace_id.is.null,workspace_id.eq.'+personal.id);
  const names=new Map((categories.data||[]).map(x=>[x.id,x.name]));
- const rows=(data||[]).map(r=>({
-  Date:r.transaction_date,'Merchant Raw':r.merchant_raw||'','Merchant':r.merchant_name||'','Description':r.description||'',
-  Amount:Number(r.amount||0),Currency:r.currency,Direction:r.direction,Category:names.get(r.category_id)||'Uncategorized',
-  Confidence:r.confidence==null?'':Number(r.confidence),'Review Required':r.review_required?'Yes':'No',
-  'Source Page':r.source_page??'','Source Row':r.source_row??''
- }));
- const wb=XLSX.utils.book_new();
- const ws=XLSX.utils.json_to_sheet(rows);
- ws['!freeze']={xSplit:0,ySplit:1};
- ws['!autofilter']={ref:ws['!ref']||'A1:M1'};
- XLSX.utils.book_append_sheet(wb,ws,'Transactions');
- const buffer=XLSX.write(wb,{bookType:'xlsx',type:'buffer'});
- const stamp=new Date().toISOString().slice(0,10);
+ const rows=(data||[]).map(r=>({Date:r.transaction_date,'Merchant Raw':r.merchant_raw||'','Merchant':r.merchant_name||'','Description':r.description||'',Amount:Number(r.amount||0),Currency:r.currency,Direction:r.direction,Category:names.get(r.category_id)||'Uncategorized',Confidence:r.confidence==null?'':Number(r.confidence),'Review Required':r.review_required?'Yes':'No','Source Page':r.source_page??'','Source Row':r.source_row??''}));
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(rows); ws['!freeze']={xSplit:0,ySplit:1}; ws['!autofilter']={ref:ws['!ref']||'A1:M1'}; XLSX.utils.book_append_sheet(wb,ws,'Transactions');
+ const buffer=XLSX.write(wb,{bookType:'xlsx',type:'buffer'}),stamp=new Date().toISOString().slice(0,10);
  return new NextResponse(buffer,{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="bankverto-transactions-'+stamp+'.xlsx"','Cache-Control':'no-store'}});
 }
