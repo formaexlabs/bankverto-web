@@ -9,6 +9,8 @@ export async function POST(request:Request){
  if(typeof body?.planCode!=="string")return NextResponse.json({error:"Invalid plan"},{status:400});
  const {data:plan}=await supabase.from("billing_plans").select("id,code,name,family,billing_interval,amount_inr_paise,razorpay_plan_id,active").eq("code",body.planCode).eq("active",true).single();
  if(!plan||plan.billing_interval==="custom"||!plan.razorpay_plan_id)return NextResponse.json({error:"This plan is not configured for online subscription yet."},{status:409});
+ const {data:existing}=await supabase.from("subscriptions").select("id,status,razorpay_subscription_id").eq("user_id",user.id).eq("plan_id",plan.id).in("status",["created","authenticated","active","pending"]).order("created_at",{ascending:false}).limit(1).maybeSingle();
+ if(existing?.razorpay_subscription_id)return NextResponse.json({error:"You already have an active or pending subscription for this plan."},{status:409});
  let workspaceId:string|null=null;
  if(plan.family==="ca"){
    const {data:caWorkspace}=await supabase.from("workspaces").select("id").eq("owner_id",user.id).eq("workspace_type","ca").order("created_at",{ascending:true}).limit(1).maybeSingle();
