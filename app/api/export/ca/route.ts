@@ -4,8 +4,17 @@ function csvCell(v:unknown){const s=String(v??'').replace(/[\r\n]+/g,' ').trim()
 export async function GET(){
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user)return NextResponse.json({error:'Unauthorized'},{status:401});
  const {data:workspaces,error:wsError}=await supabase.rpc('get_user_ca_workspaces'); if(wsError||!workspaces?.length)return NextResponse.json({error:'CA Workspace not found'},{status:404});
- const managers=workspaces.filter((w:any)=>w.role==='admin'||w.role==='owner'); const workspaceId=(managers[0]||workspaces[0]).workspace_id;
- const {data,error}=await supabase.from('transactions').select('transaction_date,merchant_raw,merchant_name,description,amount,currency,direction,category_id,confidence,review_required,source_page,source_row').eq('workspace_id',workspaceId).order('transaction_date',{ascending:true});
+ const managers=workspaces.filter((w:any)=>w.role==='admin'||w.role==='owner'); const selected=managers[0]||workspaces[0]; const workspaceId=selected.workspace_id;
+ let query=supabase.from('transactions').select('document_id,transaction_date,merchant_raw,merchant_name,description,amount,currency,direction,category_id,confidence,review_required,source_page,source_row').eq('workspace_id',workspaceId).order('transaction_date',{ascending:true});
+ if(!managers.length){
+   if(!selected.client_id)return NextResponse.json({error:'No client access is assigned'},{status:403});
+   const {data:linked,error:linkError}=await supabase.from('client_documents').select('document_id').eq('client_id',selected.client_id);
+   if(linkError)return NextResponse.json({error:'Export access check failed'},{status:500});
+   const ids=(linked||[]).map((x:any)=>x.document_id);
+   if(!ids.length)return NextResponse.json({error:'No documents assigned to this client'},{status:404});
+   query=query.in('document_id',ids);
+ }
+ const {data,error}=await query;
  if(error)return NextResponse.json({error:'Export failed'},{status:500});
  const categories=await supabase.from('categories').select('id,name').or('workspace_id.is.null,workspace_id.eq.'+workspaceId); const names=new Map((categories.data||[]).map(x=>[x.id,x.name]));
  const header=['Date','Merchant Raw','Merchant','Description','Amount','Currency','Direction','Category','Confidence','Review Required','Source Page','Source Row'];
