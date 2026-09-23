@@ -11,19 +11,20 @@ export default function TransactionTable({initialRows}:{initialRows:Row[]}){
  const [query,setQuery]=useState('');
  const [review,setReview]=useState(false);
  const [saving,setSaving]=useState<string|null>(null);
+ const [error,setError]=useState('');
  useEffect(()=>{fetch('/api/categories').then(r=>r.json()).then(x=>setCategories(x.categories||[])).catch(()=>{})},[]);
  const visible=useMemo(()=>rows.filter(r=>{
    const q=query.toLowerCase();
    return (!q||[r.merchant_name,r.merchant_raw,r.description].some(v=>String(v||'').toLowerCase().includes(q)))&&(!review||r.review_required);
  }),[rows,query,review]);
  async function update(id:string,patch:Record<string,unknown>){
-   setSaving(id);
+   setSaving(id);setError('');
    try{
     const r=await fetch('/api/transactions/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
     if(!r.ok)throw new Error();
     const x=await r.json();
     setRows(rs=>rs.map(row=>row.id===id?{...row,...x.transaction}:row));
-   }finally{setSaving(null)}
+   }catch(e){setError(e instanceof Error?e.message:'Could not save transaction')}finally{setSaving(null)}
  }
  return <div>
   <div className='filters'><input value={query} onChange={e=>setQuery(e.target.value)} placeholder='Search merchant or description…'/><label className='check'><input type='checkbox' checked={review} onChange={e=>setReview(e.target.checked)}/> Needs review</label><span className='muted'>{visible.length} transactions</span></div>
