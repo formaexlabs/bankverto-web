@@ -15,11 +15,20 @@ export default function Upload(){
   const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
   if(!user){location.href='/login';return}
   const params=new URLSearchParams(window.location.search),isCA=params.get('ca')==='1',clientId=params.get('clientId');
-  const {data:workspace}=await supabase.from('workspaces').select('id,workspace_type').eq('owner_id',user.id).eq('workspace_type',isCA?'ca':'personal').order('created_at',{ascending:true}).limit(1).maybeSingle();
-  if(!workspace){setError(isCA?'CA Workspace not found':'Workspace not found');setState('');return}
-  if(isCA&&clientId){
-   const {data:client}=await supabase.from('ca_clients').select('id').eq('id',clientId).eq('workspace_id',workspace.id).eq('status','active').maybeSingle();
-   if(!client){setError('Client not found in this CA Workspace.');setState('');return}
+  let workspace:{id:string;workspace_type:string}|null=null;
+  if(isCA){
+   const {data:workspaces,error:workspaceError}=await supabase.rpc('get_user_ca_workspaces');
+   if(workspaceError){setError('Could not resolve CA workspace.');setState('');return}
+   workspace=(workspaces||[]).find((w:any)=>w.role==='admin')||(workspaces||[])[0]||null;
+   if(!workspace){setError('CA Workspace not found');setState('');return}
+   if(!clientId){setError('Select a client before uploading.');setState('');return}
+   const {data:client}=await supabase.from('ca_clients').select('id').eq('id',clientId).eq('workspace_id',workspace.workspace_id).eq('status','active').maybeSingle();
+   if(!client){setError('Client not found or you are not assigned to this client.');setState('');return}
+   workspace={id:workspace.workspace_id,workspace_type:'ca'};
+  } else {
+   const {data:personal}=await supabase.from('workspaces').select('id,workspace_type').eq('owner_id',user.id).eq('workspace_type','personal').order('created_at',{ascending:true}).limit(1).maybeSingle();
+   if(!personal){setError('Workspace not found');setState('');return}
+   workspace=personal;
   }
   const id=crypto.randomUUID(),safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),path=workspace.id+'/'+id+'/'+safe;
   const inserted=await supabase.from('documents').insert({id,workspace_id:workspace.id,uploaded_by:user.id,storage_path:path,original_filename:file.name,mime_type:file.type||'application/octet-stream',byte_size:file.size,status:'uploaded'});

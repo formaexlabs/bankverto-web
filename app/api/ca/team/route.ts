@@ -1,16 +1,26 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 
-async function getOwnerWorkspace(s:any,u:string){return (await s.from("workspaces").select("id").eq("owner_id",u).eq("workspace_type","ca").order("created_at",{ascending:true}).limit(1).maybeSingle()).data;}
+async function currentWorkspace(s:any){
+ const {data,error}=await s.rpc("get_user_ca_workspaces");
+ if(error)return null;
+ const w=(data||[]).find((x:any)=>x.role==="admin")||(data||[])[0];
+ return w?{id:w.workspace_id,role:w.role}:null;
+}
+async function managerWorkspace(s:any){
+ const w=await currentWorkspace(s);if(!w)return null;
+ const {data}=await s.rpc("is_ca_workspace_manager",{p_workspace_id:w.id});
+ return data?w:null;
+}
 export async function GET(){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
- const w=await getOwnerWorkspace(s,user.id);if(!w)return NextResponse.json({error:"CA Workspace not found"},{status:404});
+ const w=await managerWorkspace(s);if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
  const {data,error}=await s.rpc("get_ca_team",{p_workspace_id:w.id});if(error)return NextResponse.json({error:"Could not load team"},{status:500});
  return NextResponse.json({team:data||[]});
 }
 export async function PATCH(req:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
- const w=await getOwnerWorkspace(s,user.id);if(!w)return NextResponse.json({error:"CA Workspace not found"},{status:404});
+ const w=await managerWorkspace(s);if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
  const b=await req.json().catch(()=>null) as any;const memberId=typeof b?.userId==="string"?b.userId:"";const clientId=b?.clientId===null?null:(typeof b?.clientId==="string"?b.clientId:"");
  if(!memberId||clientId==="")return NextResponse.json({error:"Invalid member or client."},{status:400});
  const {data:member}=await s.from("workspace_members").select("user_id,client_id").eq("workspace_id",w.id).eq("user_id",memberId).maybeSingle();
