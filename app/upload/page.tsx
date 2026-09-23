@@ -29,7 +29,11 @@ export default function Upload(){
    setError(job.error.message);setState('');return
   }
   const queued=await supabase.from('documents').update({status:'queued'}).eq('id',id);
-  if(queued.error){setError('Upload completed, but the statement could not be queued. Retry from the dashboard.');setState('');return}
+  if(queued.error){
+   await supabase.storage.from('bank-statements').remove([path]);
+   await supabase.from('documents').delete().eq('id',id);
+   setError('The upload could not be queued. Nothing was kept. Please retry.');setState('');return
+  }
   setState('Starting processing…');
   const response=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:job.data.id})});
   if(!response.ok){setError('Upload succeeded, but processing could not be started. You can retry from the dashboard.');setState('');return}
