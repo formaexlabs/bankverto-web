@@ -1,0 +1,27 @@
+import {NextResponse} from 'next/server';
+import {createClient} from '@/lib/supabase/server';
+
+export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
+  const supabase=await createClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user)return NextResponse.json({error:'Unauthorized'},{status:401});
+  const {id}=await params;
+  const body=await req.json().catch(()=>null);
+  if(!body||typeof body!=='object')return NextResponse.json({error:'Invalid payload'},{status:400});
+  const {data:workspace}=await supabase.from('workspaces').select('id').eq('owner_id',user.id).limit(1).single();
+  if(!workspace)return NextResponse.json({error:'Workspace not found'},{status:404});
+  const allowed=['merchant_name','description','category_id','review_required'];
+  const patch:Object= {};
+  for(const key of allowed)if(key in body) (patch as Record<string,unknown>)[key]=(body as Record<string,unknown>)[key];
+  if(Object.keys(patch).length===0)return NextResponse.json({error:'Nothing to update'},{status:400});
+  const {data:tx,error}=await supabase.from('transactions').update(patch).eq('id',id).eq('workspace_id',workspace.id).select('id,merchant_raw,merchant_name,description,category_id,review_required').single();
+  if(error||!tx)return NextResponse.json({error:'Transaction not found or update rejected'},{status:404});
+  if('merchant_name' in patch || 'category_id' in patch){
+    const merchantKey=String(tx.merchant_raw||tx.merchant_name||'').trim().toLowerCase();
+    if(merchantKey){
+      await supabase.from('merchant_memory').upsert({workspace_id:workspace.id,merchant_key:merchantKey,canonical_name:String(tx.merchant_name||tx.merchant_raw||''),category_id:tx.category_id||null,updated_by:user.id},{onConflict:'workspace_id,merchant_key'});
+    }
+  }
+  await supabase.from('audit_logs').insert({workspace_id:workspace.id,actor_id:user.id,action:'transaction_updated',entity_type:'transaction',entity_id:id,metadata:{fields:Object.keys(patch)}});
+  return NextResponse.json({transaction:tx});
+}
