@@ -9,12 +9,16 @@ export async function POST(request:Request){
  if(typeof body?.packCode!=="string")return NextResponse.json({error:"Invalid pack"},{status:400});
  const {data:pack}=await supabase.from("payg_packs").select("id,code,name,pages,amount_inr_paise,active").eq("code",body.packCode).eq("active",true).single();
  if(!pack)return NextResponse.json({error:"Pack not found"},{status:404});
- const {data:workspace}=await supabase.from("workspaces").select("id,workspace_type").eq("owner_id",user.id).eq("workspace_type","ca").order("created_at",{ascending:true}).limit(1).maybeSingle();
- if(!workspace)return NextResponse.json({error:"PAYG pages are available only for a CA Workspace."},{status:403});
- const {data:caSubscription}=await supabase.from("subscriptions").select("id").eq("workspace_id",workspace.id).eq("status","active").limit(1).maybeSingle();
+ const {data:caWorkspaces,error:caError}=await supabase.rpc("get_user_ca_workspaces");
+ if(caError||!caWorkspaces?.length)return NextResponse.json({error:"PAYG pages are available only for a CA Workspace."},{status:403});
+ const managers=caWorkspaces.filter((w:any)=>w.role==="admin"||w.role==="owner");
+ if(!managers.length)return NextResponse.json({error:"Only CA workspace owners or admins can purchase PAYG pages."},{status:403});
+ const workspace=managers[0];
+ const workspaceId=workspace.workspace_id;
+ const {data:caSubscription}=await supabase.from("subscriptions").select("id").eq("workspace_id",workspaceId).eq("status","active").limit(1).maybeSingle();
  if(!caSubscription)return NextResponse.json({error:"An active CA subscription is required before purchasing PAYG pages."},{status:403});
  const order=await createRazorpayOrder({amountPaise:pack.amount_inr_paise,receipt:`bv_${Date.now()}_${user.id.slice(0,8)}`,notes:{bankverto_user_id:user.id,bankverto_pack_code:pack.code}});
- const {data:payment,error}=await supabase.from("payment_transactions").insert({user_id:user.id,workspace_id:workspace?.id??null,kind:"payg",status:"created",amount_inr_paise:pack.amount_inr_paise,currency:"INR",razorpay_order_id:String(order.id),metadata:{pack_code:pack.code,pages:pack.pages}}).select("id").single();
+ const {data:payment,error}=await supabase.from("payment_transactions").insert({user_id:user.id,workspace_id:workspaceId,kind:"payg",status:"created",amount_inr_paise:pack.amount_inr_paise,currency:"INR",razorpay_order_id:String(order.id),metadata:{pack_code:pack.code,pages:pack.pages}}).select("id").single();
  if(error||!payment)return NextResponse.json({error:"Could not create payment record"},{status:500});
  return NextResponse.json({keyId:razorpayKeyId(),orderId:String(order.id),paymentTransactionId:payment.id,pack:{code:pack.code,name:pack.name,pages:pack.pages,amountPaise:pack.amount_inr_paise}});
 }
