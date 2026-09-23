@@ -5,7 +5,7 @@ import {createClient} from "@/lib/supabase/server";
 async function workspace(s:any,u:string){return (await s.from("workspaces").select("id").eq("owner_id",u).eq("workspace_type","ca").order("created_at",{ascending:true}).limit(1).maybeSingle()).data;}
 
 export async function GET(){
- const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
+ const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.jsonon({error:"Authentication required"},{status:401});
  const w=await workspace(s,user.id);if(!w)return NextResponse.json({error:"CA Workspace not found"},{status:404});
  const {data,error}=await s.from("workspace_invites").select("id,email,role,expires_at,accepted_at,created_at").eq("workspace_id",w.id).order("created_at",{ascending:false});
  if(error)return NextResponse.json({error:"Could not load invitations"},{status:500});return NextResponse.json({invites:data||[]});
