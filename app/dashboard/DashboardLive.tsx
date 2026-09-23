@@ -18,11 +18,11 @@ export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
     const {data:{user}}=await supabase.auth.getUser();
     if(!user)return;
     const {data}=await supabase.from('documents').select('id,original_filename,status,created_at').order('created_at',{ascending:false}).limit(10);
-    if(data)setDocs(data);
+    if(data)setDocs(data as Doc[]);
     const ids=(data||[]).map(d=>d.id);
     if(!ids.length)return;
     const {data:jobRows}=await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,error_code,error_message').in('document_id',ids);
-    if(jobRows)setJobs(Object.fromEntries(jobRows.map(j=>[j.document_id,j])));
+    if(jobRows)setJobs(Object.fromEntries((jobRows as Job[]).map((j:Job)=>[j.document_id,j])));
   }
 
   useEffect(()=>{refresh();const timer=setInterval(refresh,3000);return()=>clearInterval(timer)},[]);
