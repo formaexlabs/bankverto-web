@@ -6,6 +6,9 @@ export async function GET(){
  if(!user)return NextResponse.json({error:'Unauthorized'},{status:401});
  const {data:personal}=await supabase.from('workspaces').select('id').eq('owner_id',user.id).eq('workspace_type','personal').order('created_at',{ascending:true}).limit(1).maybeSingle();
  if(!personal)return NextResponse.json({error:'Workspace not found'},{status:404});
+ const {data:feature,error:featureError}=await supabase.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:personal.id,p_feature_key:'xlsx_export'});
+ if(featureError)return NextResponse.json({error:'Export entitlement check failed'},{status:500});
+ if(!feature)return NextResponse.json({error:'XLSX export is not available on the current plan.'},{status:403});
  const {data,error}=await supabase.from('transactions').select('transaction_date,merchant_raw,merchant_name,description,amount,currency,direction,category_id,confidence,review_required,source_page,source_row').eq('workspace_id',personal.id).order('transaction_date',{ascending:true});
  if(error)return NextResponse.json({error:'Export failed'},{status:500});
  const categories=await supabase.from('categories').select('id,name').or('workspace_id.is.null,workspace_id.eq.'+personal.id);
