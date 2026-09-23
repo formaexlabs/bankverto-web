@@ -25,10 +25,13 @@ export async function createRazorpayPlan(input:{name:string;amountPaise:number;p
   return razorpayFetch("/plans",{method:"POST",body:JSON.stringify({period:input.period,interval:1,item:{name:input.name,amount:input.amountPaise,currency:"INR",description:input.description}})});
 }
 export async function createRazorpaySubscription(input:{planId:string;notes:Record<string,string>}) {
-  return razorpayFetch("/subscriptions",{method:"POST",body:JSON.stringify({plan_id:input.planId,total_count:120,quantity:1,customer_notify:true,notes:input.notes})});
+  return razorpayFetch("/subscriptions",{method:"POST",body:JSON.stringify({plan_id:input.planId,quantity:1,customer_notify:true,notes:input.notes})});
+}
+export async function razorpayCancelSubscription(subscriptionId:string) {
+  return razorpayFetch(`/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,{method:"POST",body:JSON.stringify({cancel_at_cycle_end:1})});
 }
 export async function createRazorpayOrder(input:{amountPaise:number;receipt:string;notes:Record<string,string>}) {
-  return razorpayFetch("/orders",{method:"POST",body:JSON.stringify({amount:input.amountPaise,currency:"INR",receipt:input.receipt,payment_capture:1,notes:input.notes})});
+  return razorpayFetch("/orders",{method:"POST",body:JSON.stringify({amount:input.amountPaise,currency:"INR",receipt:input.receipt,notes:input.notes})});
 }
 export function verifyRazorpayWebhook(rawBody:string,signature:string) {
   const secret=process.env.RAZORPAY_WEBHOOK_SECRET;
