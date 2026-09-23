@@ -14,6 +14,14 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
   const patch:Record<string,unknown>= {};
   for(const key of allowed)if(key in body) (patch as Record<string,unknown>)[key]=(body as Record<string,unknown>)[key];
   if(Object.keys(patch).length===0)return NextResponse.json({error:'Nothing to update'},{status:400});
+  if('merchant_name' in patch && (typeof patch.merchant_name!=='string' || patch.merchant_name.length>300))return NextResponse.json({error:'Invalid merchant name'},{status:400});
+  if('description' in patch && (typeof patch.description!=='string' || patch.description.length>2000))return NextResponse.json({error:'Invalid description'},{status:400});
+  if('review_required' in patch && typeof patch.review_required!=='boolean')return NextResponse.json({error:'Invalid review flag'},{status:400});
+  if('category_id' in patch && patch.category_id!==null && typeof patch.category_id!=='string')return NextResponse.json({error:'Invalid category'},{status:400});
+  if('category_id' in patch && patch.category_id){
+    const {data:category}=await supabase.from('categories').select('id').eq('id',patch.category_id).or(`workspace_id.is.null,workspace_id.eq.${workspace.id}`).maybeSingle();
+    if(!category)return NextResponse.json({error:'Category not available in this workspace'},{status:400});
+  }
   const {data:tx,error}=await supabase.from('transactions').update(patch).eq('id',id).eq('workspace_id',workspace.id).select('id,merchant_raw,merchant_name,description,category_id,review_required').single();
   if(error||!tx)return NextResponse.json({error:'Transaction not found or update rejected'},{status:404});
   if('merchant_name' in patch || 'category_id' in patch){
