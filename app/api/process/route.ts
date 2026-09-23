@@ -11,8 +11,9 @@ export async function POST(req: Request) {
 
   const { data: job, error } = await supabase
     .from("processing_jobs")
-    .select("id,document_id,status")
+    .select("id,document_id,status,workspace_id")
     .eq("id", jobId)
+    .eq("workspace_id", (await supabase.from("workspaces").select("id").eq("owner_id", user.id).limit(1).single()).data?.id ?? "")
     .single();
 
   if (error || !job) return NextResponse.json({ error: "Job not found" }, { status: 404 });
