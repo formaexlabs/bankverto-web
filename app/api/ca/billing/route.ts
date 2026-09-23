@@ -1,0 +1,16 @@
+import {NextResponse} from 'next/server';
+import {createClient} from '@/lib/supabase/server';
+
+export async function GET(){
+ const s=await createClient(); const {data:{user}}=await s.auth.getUser();
+ if(!user) return NextResponse.json({error:'Authentication required'},{status:401});
+ const {data:workspaces,error}=await s.rpc('get_user_ca_workspaces');
+ if(error) return NextResponse.json({error:'Could not load CA workspaces'},{status:500});
+ const workspace=(workspaces||[]).find((w:any)=>w.role==='admin')||(workspaces||[])[0];
+ if(!workspace) return NextResponse.json({error:'CA Workspace not found'},{status:404});
+ const usage=await s.rpc('get_ca_workspace_usage',{p_workspace_id:workspace.workspace_id});
+ if(usage.error) return NextResponse.json({error:'Could not load CA billing usage'},{status:500});
+ const ledger=await s.from('payg_credit_ledger').select('id,pages_delta,reason,expires_at,created_at,payment_transaction_id').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(100);
+ const payments=await s.from('payment_transactions').select('id,kind,status,amount_inr_paise,currency,razorpay_order_id,razorpay_payment_id,created_at,updated_at,metadata').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(100);
+ return NextResponse.json({workspace,usage:usage.data?.[0]||null,ledger:ledger.data||[],payments:payments.data||[]});
+}
