@@ -23,8 +23,13 @@ export default function Upload(){
   const up=await supabase.storage.from('bank-statements').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});
   if(up.error){await supabase.from('documents').delete().eq('id',id);setError(up.error.message);setState('');return}
   const job=await supabase.from('processing_jobs').insert({document_id:id,workspace_id:workspace.id,status:'queued',idempotency_key:id}).select('id').single();
-  if(job.error){setError(job.error.message);setState('');return}
-  await supabase.from('documents').update({status:'queued'}).eq('id',id);
+  if(job.error){
+   await supabase.storage.from('bank-statements').remove([path]);
+   await supabase.from('documents').delete().eq('id',id);
+   setError(job.error.message);setState('');return
+  }
+  const queued=await supabase.from('documents').update({status:'queued'}).eq('id',id);
+  if(queued.error){setError('Upload completed, but the statement could not be queued. Retry from the dashboard.');setState('');return}
   setState('Starting processing…');
   const response=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:job.data.id})});
   if(!response.ok){setError('Upload succeeded, but processing could not be started. You can retry from the dashboard.');setState('');return}
