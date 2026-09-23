@@ -6,8 +6,12 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { jobId, password } = await req.json();
-  if (typeof jobId !== "string") return NextResponse.json({ error: "jobId is required" }, { status: 400 });
+  const body = await req.json().catch(() => null);
+  const jobId = body?.jobId;
+  const password = body?.password;
+  if (typeof jobId !== "string" || !jobId.trim()) return NextResponse.json({ error: "jobId is required" }, { status: 400 });
+  if (password !== undefined && typeof password !== "string") return NextResponse.json({ error: "password must be a string" }, { status: 400 });
+  if (typeof password === "string" && password.length > 512) return NextResponse.json({ error: "password is too long" }, { status: 400 });
 
   const { data: job, error } = await supabase
     .from("processing_jobs")
@@ -21,15 +25,14 @@ export async function POST(req: Request) {
   const processingUrl = process.env.PROCESSING_API_URL;
   const processingSecret = process.env.PROCESSING_SHARED_SECRET;
 
-  if (!processingUrl) {
-    return NextResponse.json({ job, warning: "PROCESSING_API_URL is not configured" });
-  }
+  if (!processingUrl) return NextResponse.json({ error: "Processing service is not configured" }, { status: 503 });
+  if (!processingSecret) return NextResponse.json({ error: "Processing service authentication is not configured" }, { status: 503 });
 
   const response = await fetch(`${processingUrl.replace(/\/$/, "")}/v1/process/${job.id}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(processingSecret ? { "X-Processing-Secret": processingSecret } : {}),
+      "X-Processing-Secret": processingSecret,
     },
     body: JSON.stringify(password ? { password } : {}),
     cache: "no-store",
