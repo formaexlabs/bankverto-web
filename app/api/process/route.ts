@@ -30,6 +30,7 @@ export async function POST(req: Request) {
       "Content-Type": "application/json",
       ...(processingSecret ? { "X-Processing-Secret": processingSecret } : {}),
     },
+    body: JSON.stringify(password ? { password } : {}),
     cache: "no-store",
   });
 
