@@ -1,0 +1,24 @@
+import {NextResponse} from "next/server";
+import {createClient} from "@/lib/supabase/server";
+
+async function getOwnerWorkspace(s:any,u:string){return (await s.from("workspaces").select("id").eq("owner_id",u).eq("workspace_type","ca").order("created_at",{ascending:true}).limit(1).maybeSingle()).data;}
+export async function GET(){
+ const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
+ const w=await getOwnerWorkspace(s,user.id);if(!w)return NextResponse.json({error:"CA Workspace not found"},{status:404});
+ const {data,error}=await s.rpc("get_ca_team",{p_workspace_id:w.id});if(error)return NextResponse.json({error:"Could not load team"},{status:500});
+ return NextResponse.json({team:data||[]});
+}
+export async function PATCH(req:Request){
+ const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
+ const w=await getOwnerWorkspace(s,user.id);if(!w)return NextResponse.json({error:"CA Workspace not found"},{status:404});
+ const b=await req.json().catch(()=>null) as any;const memberId=typeof b?.userId==="string"?b.userId:"";const clientId=b?.clientId===null?null:(typeof b?.clientId==="string"?b.clientId:"");
+ if(!memberId||clientId==="")return NextResponse.json({error:"Invalid member or client."},{status:400});
+ const {data:member}=await s.from("workspace_members").select("user_id,client_id").eq("workspace_id",w.id).eq("user_id",memberId).maybeSingle();
+ if(!member)return NextResponse.json({error:"Member not found."},{status:404});
+ if(memberId===user.id)return NextResponse.json({error:"Owner assignment cannot be changed here."},{status:400});
+ if(clientId){const {data:client}=await s.from("ca_clients").select("id").eq("id",clientId).eq("workspace_id",w.id).maybeSingle();if(!client)return NextResponse.json({error:"Client not found."},{status:400});}
+ const {error}=await s.from("workspace_members").update({client_id:clientId}).eq("workspace_id",w.id).eq("user_id",memberId);
+ if(error)return NextResponse.json({error:"Could not assign client."},{status:500});
+ await s.from("audit_logs").insert({workspace_id:w.id,actor_id:user.id,action:"team_member_client_assigned",entity_type:"workspace_member",entity_id:memberId,metadata:{client_id:clientId}});
+ return NextResponse.json({ok:true});
+}
