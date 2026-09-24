@@ -18,7 +18,7 @@ export async function GET(req:Request){
 export async function POST(req:Request){
  const s=await createClient(); const {data:{user}}=await s.auth.getUser();
  if(!user) return NextResponse.json({error:'Authentication required'},{status:401});
- const {workspace,error}=await currentWorkspace(s); if(error) return error;
+ const {workspace,error}=await currentWorkspace(s,new URL(req.url).searchParams.get('workspaceId')||undefined); if(error) return error;
  if(!workspace) return NextResponse.json({error:'CA Workspace not found'},{status:404});
  const body=await req.json().catch(()=>null) as any;
  const documentId=typeof body?.documentId==='string'?body.documentId:'';
