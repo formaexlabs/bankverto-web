@@ -1,16 +1,11 @@
 import {NextResponse} from "next/server";
 
-async function currentWorkspace(s:any){
- const {data,error}=await s.rpc("get_user_ca_workspaces");
- if(error)return null;
- const w=(data||[]).find((x:any)=>x.role==="admin")||(data||[])[0];
- return w?{id:w.workspace_id,role:w.role}:null;
-}
+const currentWorkspace=async(s:any,requested?:string)=>{const {data,error}=await s.rpc("get_user_ca_workspaces");if(error)return null;const w=(data||[]).find((x:any)=>requested&&x.workspace_id===requested)||(data||[]).find((x:any)=>x.role==="admin")||(data||[])[0];return w?{id:w.workspace_id,role:w.role}:null;};
 export async function GET(){
  const {createClient}=await import("@/lib/supabase/server");
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
  if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
- const workspace=await currentWorkspace(s);if(!workspace)return NextResponse.json({error:"CA Workspace not found"},{status:404});
+ const workspace=await currentWorkspace(s,new URL(req.url).searchParams.get('workspaceId')||undefined);if(!workspace)return NextResponse.json({error:"CA Workspace not found"},{status:404});
  const {data:clients,error}=await s.from("ca_clients").select("id,name,email,status,created_at").eq("workspace_id",workspace.id).order("created_at",{ascending:false});
  if(error)return NextResponse.json({error:"Could not load clients"},{status:500});
  return NextResponse.json({clients});
