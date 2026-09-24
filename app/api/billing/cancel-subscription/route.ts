@@ -14,7 +14,7 @@ export async function POST(req:Request){
  if(!sub.razorpay_subscription_id) return NextResponse.json({error:'This subscription cannot be cancelled online.'},{status:400});
  if(sub.cancel_at_period_end) return NextResponse.json({ok:true,cancelAtPeriodEnd:true});
  try{ await razorpayCancelSubscription(sub.razorpay_subscription_id); }
- catch(error){ return NextResponse.json({error:error instanceof Error?error.message:'Could not cancel subscription'},{status:502}); }
+ catch{ return NextResponse.json({error:'Could not cancel subscription with payment provider.'},{status:502}); }
  const {error:updateError}=await s.from('subscriptions').update({cancel_at_period_end:true}).eq('id',sub.id).eq('user_id',user.id);
  if(updateError) return NextResponse.json({error:'Subscription cancelled with Razorpay but local sync failed; webhook will reconcile it.'},{status:202});
  if(sub.workspace_id) await s.from('audit_logs').insert({workspace_id:sub.workspace_id,actor_id:user.id,action:'subscription_cancel_at_period_end',entity_type:'subscription',entity_id:sub.id,metadata:{}});
