@@ -17,7 +17,7 @@ export default function Upload(){
   if(!allowed.includes(file.type)&&!['pdf','csv','jpg','jpeg','png'].includes(ext)){setError('Unsupported file type. Use PDF, CSV, JPG or PNG.');setState('');return}
   const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
   if(!user){location.href='/login';return}
-  const params=new URLSearchParams(window.location.search),isCA=params.get('ca')==='1',clientId=params.get('clientId');
+  const params=new URLSearchParams(window.location.search),isCA=params.get('ca')==='1',clientId=params.get('clientId'),requestId=params.get('requestId');
   let workspace:Workspace|null=null;
   if(isCA){
    const {data:workspaces,error:workspaceError}=await supabase.rpc('get_user_ca_workspaces');
@@ -25,6 +25,7 @@ export default function Upload(){
    const caWorkspace=(workspaces as CAWorkspace[]|null)?.find(w=>w.role==='admin')||(workspaces as CAWorkspace[]|null)?.[0]||null;
    if(!caWorkspace){setError('CA Workspace not found');setState('');return}
    if(!clientId){setError('Select a client before uploading.');setState('');return}
+   if(requestId){const {data:request}=await supabase.from('ca_document_requests').select('id,status').eq('id',requestId).eq('client_id',clientId).eq('workspace_id',caWorkspace.workspace_id).in('status',['open','submitted']).maybeSingle();if(!request){setError('This document request is not available.');setState('');return}}
    const {data:client}=await supabase.from('ca_clients').select('id').eq('id',clientId).eq('workspace_id',caWorkspace.workspace_id).eq('status','active').maybeSingle();
    if(!client){setError('Client not found or you are not assigned to this client.');setState('');return}
    workspace={id:caWorkspace.workspace_id,workspace_type:'ca'};
@@ -58,6 +59,7 @@ export default function Upload(){
   setState('Starting processing…');
   const response=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:job.data.id})});
   if(!response.ok){setError('Upload succeeded, but processing could not be started. You can retry from the dashboard.');setState('');return}
+  if(isCA&&requestId){await supabase.from('ca_document_requests').update({status:'submitted'}).eq('id',requestId).eq('client_id',clientId)}
   location.href=isCA?'/ca/documents':'/dashboard';
  }
  const isCA=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
