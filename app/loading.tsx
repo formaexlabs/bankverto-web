@@ -1,0 +1,1 @@
+export default function Loading(){return <main className="shell"><div className="card" style={{marginTop:80,maxWidth:760,marginInline:"auto"}}><div className="eyebrow">Bankverto</div><h1>Loading…</h1><p className="muted">Preparing your workspace.</p></div></main>}
