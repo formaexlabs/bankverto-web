@@ -31,7 +31,7 @@ export default function PricingCheckout({plans,packs}:{plans:Plan[];packs:Pack[]
  }
  async function buyPack(code:string){
   setBusy(code);setError("");
-  const r=await fetch("/api/billing/create-payg-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({packCode:code})});
+  const r=await fetch("/api/billing/create-payg-order"+(location.search||""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({packCode:code})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok){setError(d.error||"Could not start checkout");setBusy("");return}
   if(!window.Razorpay){setError("Payment checkout is still loading. Please retry.");setBusy("");return}
