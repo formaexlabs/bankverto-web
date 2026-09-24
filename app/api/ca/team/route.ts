@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 
-async function currentWorkspace(s:any,requested?:string){ const {data,error}=await s.rpc("get_user_ca_workspaces"); if(error)return null; const w=(data||[]).find((x:any)=>requested&&x.workspace_id===requested)||(data||[]).find((x:any)=>x.role==="admin")||(data||[])[0]; return w?{id:w.workspace_id,role:w.role}:null; }
+async function currentWorkspace(s:any,requested?:string){ const {data,error}=await s.rpc("get_user_ca_workspaces"); if(error)return null; const w=(data||[]).find((x:any)=>requested&&x.workspace_id===requested)||(data||[]).find((x:any)=>x.role==="admin"||x.role==="owner")||(data||[])[0]; return w?{id:w.workspace_id,role:w.role}:null; }
 async function managerWorkspace(s:any,requested?:string){
  const w=await currentWorkspace(s,requested);if(!w)return null;
  const {data}=await s.rpc("is_ca_workspace_manager",{p_workspace_id:w.id});
