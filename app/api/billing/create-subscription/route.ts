@@ -26,7 +26,7 @@ export async function POST(request:Request){
  }
  let payload:any;
  try{payload=await createRazorpaySubscription({planId:plan.razorpay_plan_id,notes:{bankverto_user_id:user.id,bankverto_plan_code:plan.code,bankverto_family:plan.family,bankverto_workspace_id:workspaceId||""}});}
- catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Could not create Razorpay subscription."},{status:502});}
+ catch{return NextResponse.json({error:"Could not create subscription with payment provider."},{status:502});}
  const {data:local,error}=await supabase.from("subscriptions").insert({user_id:user.id,workspace_id:workspaceId,plan_id:plan.id,billing_interval:plan.billing_interval,status:"created",razorpay_subscription_id:String(payload.id),metadata:{source:"checkout"}}).select("id").single();
  if(error||!local){
   try{await razorpayCancelSubscription(String(payload.id));}catch{}
