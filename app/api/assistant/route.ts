@@ -40,7 +40,7 @@ export async function POST(request:Request){
    top_merchants:[...mm.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([name,amount])=>({name,amount})),
    transaction_types:Object.fromEntries(Object.entries(tx.reduce((m:any,x:any)=>{const k=x.transaction_type||"unknown";m[k]=(m[k]||0)+1;return m;},{}))),
  };
- const url=process.env.PROCESSING_API_URL?.replace(//$/,"");
+ const url=process.env.PROCESSING_API_URL?.replace(/\/$/,"");
  if(!url||!process.env.PROCESSING_SHARED_SECRET)return NextResponse.json({answer:fallback(question,context),provider:"deterministic"});
  try{
    const res=await fetch(`${url}/v1/assistant`,{method:"POST",headers:{"Content-Type":"application/json","x-processing-secret":process.env.PROCESSING_SHARED_SECRET},body:JSON.stringify({question,context}),cache:"no-store"});
