@@ -13,7 +13,7 @@ export async function POST(request:Request){
  if(caError||!caWorkspaces?.length)return NextResponse.json({error:"PAYG pages are available only for a CA Workspace."},{status:403});
  const managers=caWorkspaces.filter((w:any)=>w.role==="admin"||w.role==="owner");
  if(!managers.length)return NextResponse.json({error:"Only CA workspace owners or admins can purchase PAYG pages."},{status:403});
- const workspace=managers[0];
+ const requestedWorkspaceId=new URL(request.url).searchParams.get("workspaceId"); const workspace=managers.find((w:any)=>requestedWorkspaceId&&w.workspace_id===requestedWorkspaceId)||managers[0];
  const workspaceId=workspace.workspace_id;
  const {data:caSubscription}=await supabase.from("subscriptions").select("id").eq("workspace_id",workspaceId).eq("status","active").limit(1).maybeSingle();
  if(!caSubscription)return NextResponse.json({error:"An active CA subscription is required before purchasing PAYG pages."},{status:403});
