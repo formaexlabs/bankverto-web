@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Client={id:string;name:string;email:string|null;status:string;created_at:string};
 
@@ -10,7 +11,7 @@ export default function CAClientsPage(){
  async function load(){setLoading(true);const r=await fetch("/api/ca/clients",{cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.ok)setClients(d.clients||[]);else setError(d.error||"Could not load clients.");setLoading(false);}
  useEffect(()=>{load()},[]);
  async function create(e:React.FormEvent){e.preventDefault();setError("");setSaving(true);const r=await fetch("/api/ca/clients",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,email:email||null})});const d=await r.json().catch(()=>({}));setSaving(false);if(!r.ok){setError(d.error||"Could not create client.");return;}setName("");setEmail("");setClients(x=>[d.client,...x]);}
- return <main className="page"><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>CA Clients</h1><p className="muted">Manage clients and keep their statements isolated to the correct client record.</p></div><div style={{display:"flex",gap:8}}><Link className="btn" href="/ca/billing">Billing & usage</Link><Link className="btn" href="/dashboard">Dashboard</Link></div></div>
+ return <main className="page"><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>CA Clients</h1><p className="muted">Manage clients and keep their statements isolated to the correct client record.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><CAWorkspaceSwitcher /><Link className="btn" href="/ca/billing">Billing & usage</Link><Link className="btn" href="/dashboard">Dashboard</Link></div></div>
  <form onSubmit={create} className="card" style={{display:"grid",gap:12,maxWidth:700,marginBottom:24}}>
   <h2>Add client</h2><input value={name} onChange={e=>setName(e.target.value)} placeholder="Client name" maxLength={200} required/><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="Client email (optional)" type="email" maxLength={320}/><button className="btn" disabled={saving}>{saving?"Creating…":"Create client"}</button>{error&&<p className="error">{error}</p>}
  </form>
