@@ -4,7 +4,12 @@ function csvCell(v:unknown){const s=String(v??'').replace(/[\r\n]+/g,' ').trim()
 export async function GET(){
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user)return NextResponse.json({error:'Unauthorized'},{status:401});
  const {data:workspaces,error:wsError}=await supabase.rpc('get_user_ca_workspaces'); if(wsError||!workspaces?.length)return NextResponse.json({error:'CA Workspace not found'},{status:404});
- const managers=workspaces.filter((w:any)=>w.role==='admin'||w.role==='owner'); const selected=managers[0]||workspaces[0]; const workspaceId=selected.workspace_id;
+ const requestedWorkspaceId=new URL(request.url).searchParams.get('workspaceId');
+ const selected=(workspaces||[]).find((w:any)=>requestedWorkspaceId&&w.workspace_id===requestedWorkspaceId);
+ if(requestedWorkspaceId&&!selected)return NextResponse.json({error:'CA Workspace not found'},{status:404});
+ const selectedWorkspace=selected||workspaces.find((w:any)=>w.role==='admin'||w.role==='owner')||workspaces[0];
+ const workspaceId=selectedWorkspace.workspace_id;
+ const managers=selectedWorkspace.role==='admin'||selectedWorkspace.role==='owner';
  let query=supabase.from('transactions').select('document_id,transaction_date,merchant_raw,merchant_name,description,amount,currency,direction,category_id,confidence,review_required,source_page,source_row').eq('workspace_id',workspaceId).order('transaction_date',{ascending:true});
  if(!managers.length){
    if(!selected.client_id)return NextResponse.json({error:'No client access is assigned'},{status:403});
