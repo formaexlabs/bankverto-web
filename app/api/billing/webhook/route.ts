@@ -9,7 +9,7 @@ function adminClient(){
 }
 
 export async function POST(request:Request){
- const raw=await request.text(),signature=request.headers.get("x-razorpay-signature");
+ const raw=await request.text(),signature=request.headers.get("x-razorpay-signature"),eventId=request.headers.get("x-razorpay-event-id")?.trim();
  try{
   if(!signature||!verifyRazorpayWebhook(raw,signature))
    return NextResponse.json({error:"Invalid webhook signature"},{status:401});
@@ -25,7 +25,7 @@ export async function POST(request:Request){
     razorpay_event_id:event.id,event_name:event.event||"unknown",payload:event.payload||{}
    });
    if(inserted.error?.code==="23505"){
-    const existing=await supabase.from("billing_webhook_events").select("processed_at").eq("razorpay_event_id",event.id).maybeSingle();
+    const existing=await supabase.from("billing_webhook_events").select("processed_at").eq("razorpay_event_id",eventId).maybeSingle();
     if(existing.error)throw existing.error;
     if(existing.data?.processed_at)return NextResponse.json({received:true,duplicate:true});
     return NextResponse.json({error:"Webhook is already being processed; retry requested."},{status:500});
