@@ -1,0 +1,13 @@
+'use client';
+
+import { useEffect,useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/browser";
+
+export default function ResetPasswordPage(){
+ const [password,setPassword]=useState(""); const [confirm,setConfirm]=useState(""); const [error,setError]=useState(""); const [message,setMessage]=useState(""); const [ready,setReady]=useState(false); const [loading,setLoading]=useState(false);
+ useEffect(()=>{createClient().auth.getSession().then(({data})=>setReady(!!data.session));},[]);
+ async function submit(e:React.FormEvent){e.preventDefault();setError("");setMessage("");if(password.length<8)return setError("Password must be at least 8 characters.");if(password!==confirm)return setError("Passwords do not match.");setLoading(true);const {error}=await createClient().auth.updateUser({password});if(error)setError(error.message);else setMessage("Password updated. You can now sign in with your new password.");setLoading(false);}
+ return <main className="shell" style={{maxWidth:620}}><nav className="nav"><Link className="brand" href="/">Bank<span>verto</span></Link></nav><div className="card" style={{marginTop:70}}><div className="eyebrow">Secure account recovery</div><h1 style={{fontSize:48,letterSpacing:"-.05em"}}>Choose a new password.</h1>
+ {!ready?<p className="muted">Open this page from the password-reset email. If the link has expired, request a new one.</p>:<form onSubmit={submit} className="grid" style={{marginTop:24}}><label>New password<input required minLength={8} type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Confirm password<input required minLength={8} type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>{error&&<div className="status warn">{error}</div>}{message&&<div className="status ok">{message}</div>}<button disabled={loading} className="btn primary">{loading?"Updating…":"Update password"}</button></form>}<div style={{marginTop:20}}><Link href="/login">Return to sign in</Link></div></div></main>;
+}
