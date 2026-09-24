@@ -15,14 +15,14 @@ export async function POST(request:Request){
    return NextResponse.json({error:"Invalid webhook signature"},{status:401});
  }catch{return NextResponse.json({error:"Webhook authentication failed"},{status:401});}
 
- const eventId=request.headers.get("x-razorpay-event-id")?.trim();\n if(!eventId)return NextResponse.json({error:"Missing webhook event id"},{status:400});\n\n let event:{id?:string;event?:string;payload?:Record<string,any>};
+ if(!eventId)return NextResponse.json({error:"Missing webhook event id"},{status:400});
+
+ let event:{id?:string;event?:string;payload?:Record<string,any>};
  try{event=JSON.parse(raw);}catch{return NextResponse.json({error:"Invalid webhook payload"},{status:400});}
 
  const supabase=adminClient();
  try{
-  if(event.id){
-   const inserted=await supabase.from("billing_webhook_events").insert({
-    razorpay_event_id:event.id,event_name:event.event||"unknown",payload:event.payload||{}
+  {\n   const inserted=await supabase.from("billing_webhook_events").insert({\n    razorpay_event_id:eventId,event_name:event.event||"unknown",payload:event.payload||{}
    });
    if(inserted.error?.code==="23505"){
     const existing=await supabase.from("billing_webhook_events").select("processed_at").eq("razorpay_event_id",eventId).maybeSingle();
@@ -107,15 +107,13 @@ export async function POST(request:Request){
    }
   }
 
-  if(event.id){
-   const marked=await supabase.from("billing_webhook_events").update({processed_at:new Date().toISOString(),processing_error:null}).eq("razorpay_event_id",event.id);
+  {\n   const marked=await supabase.from("billing_webhook_events").update({processed_at:new Date().toISOString(),processing_error:null}).eq("razorpay_event_id",eventId);
    if(marked.error)throw marked.error;
   }
   return NextResponse.json({received:true});
  }catch(error){
   console.error("Razorpay webhook processing error",error instanceof Error?error.message:"unknown");
-  if(event?.id){
-   try{await adminClient().from("billing_webhook_events").update({processing_error:"processing_failed"}).eq("razorpay_event_id",event.id).is("processed_at",null);}catch{}
+  if(eventId){\n   try{await adminClient().from("billing_webhook_events").update({processing_error:"processing_failed"}).eq("razorpay_event_id",eventId).is("processed_at",null);}catch{}
   }
   return NextResponse.json({error:"Webhook processing failed"},{status:500});
  }
