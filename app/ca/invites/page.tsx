@@ -5,7 +5,7 @@ import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 type Invite={id:string;email:string;role:string;expires_at:string;accepted_at:string|null;created_at:string};
 export default function CAInvites(){
  const [items,setItems]=useState<Invite[]>([]),[email,setEmail]=useState(""),[link,setLink]=useState(""),[error,setError]=useState(""),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false);
- async function load(){const r=await fetch("/api/ca/invites",{cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.ok)setItems(d.invites||[]);else setError(d.error||"Could not load invitations.");setLoading(false)}
+ async function load(){const r=await fetch("/api/ca/invites"+window.location.search,{cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.ok)setItems(d.invites||[]);else setError(d.error||"Could not load invitations.");setLoading(false)}
  useEffect(()=>{load()},[]);
  async function create(e:React.FormEvent){e.preventDefault();setSaving(true);setError("");setLink("");const r=await fetch("/api/ca/invites",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,role:"user"})});const d=await r.json().catch(()=>({}));setSaving(false);if(!r.ok){setError(d.error||"Could not create invitation.");return;}setEmail("");setLink(d.inviteUrl);setItems(x=>[d.invite,...x])}
  return <main className="page"><div className="section-head"><div><h1>Team Invitations</h1><p className="muted">Create secure, seven-day invitation links for CA Workspace members.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><CAWorkspaceSwitcher /><Link className="btn" href="/ca/team">Team</Link><Link className="btn" href="/dashboard">Dashboard</Link></div></div>
