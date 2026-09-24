@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {useSearchParams} from "next/navigation";
 import Script from "next/script";
 declare global { interface Window { Razorpay?: new (options:Record<string,unknown>)=>{open:()=>void}; } }
 type Plan={code:string;name:string;family:string;billing_interval:string;amount_inr_paise:number|null;page_limit:number|null;upload_limit:number|null;seat_limit:number|null;client_limit:number|null;features:string[];badge:string|null};
@@ -8,7 +9,8 @@ const personalBase=["PDF, CSV, JPG & PNG","Password-protected PDF support","Glob
 const plus=["Advanced analytics & budgeting","Multiple accounts","Subscription calendar & price-change detection","Annualized spending","Historical comparisons","Advanced Money Assistant","Priority processing"];
 const pro=["Advanced cash-flow analysis","Advanced financial rules & reports","Scheduled exports","Full JSON exports","API capabilities","Long-range Money Assistant","Higher processing priority"];
 export default function PricingCheckout({plans,packs}:{plans:Plan[];packs:Pack[]}){
- const [family,setFamily]=useState("personal"),[annual,setAnnual]=useState(false),[busy,setBusy]=useState(""),[error,setError]=useState("");
+ const searchParams=useSearchParams();
+ const [family,setFamily]=useState(()=>searchParams.get("family")==="ca"?"ca":"personal"),[annual,setAnnual]=useState(()=>searchParams.get("interval")==="yearly"),[busy,setBusy]=useState(""),[error,setError]=useState("");
  const visible=plans.filter(p=>p.family===family&&p.billing_interval===(annual?"yearly":"monthly")&&p.name!=="Enterprise");
  async function verifyAndRedirect(body:Record<string,string>){
   const r=await fetch("/api/billing/verify-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
