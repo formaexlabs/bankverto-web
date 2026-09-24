@@ -10,7 +10,7 @@ const plus=["Advanced analytics & budgeting","Multiple accounts","Subscription c
 const pro=["Advanced cash-flow analysis","Advanced financial rules & reports","Scheduled exports","Full JSON exports","API capabilities","Long-range Money Assistant","Higher processing priority"];
 export default function PricingCheckout({plans,packs}:{plans:Plan[];packs:Pack[]}){
  const searchParams=useSearchParams();
- const [family,setFamily]=useState(()=>searchParams.get("family")==="ca"?"ca":"personal"),[annual,setAnnual]=useState(()=>searchParams.get("interval")==="yearly"),[busy,setBusy]=useState(""),[error,setError]=useState("");
+ const [family,setFamily]=useState(()=>searchParams.get("family")==="ca"?"ca":"personal"),[annual,setAnnual]=useState(()=>searchParams.get("interval")==="yearly"),[busy,setBusy]=useState(""),[error,setError]=useState(""),[paygIdempotencyKeys,setPaygIdempotencyKeys]=useState<Record<string,string>>({});
  const visible=plans.filter(p=>p.family===family&&p.billing_interval===(annual?"yearly":"monthly")&&p.name!=="Enterprise");
  async function verifyAndRedirect(body:Record<string,string>){
   const r=await fetch("/api/billing/verify-checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -33,7 +33,9 @@ export default function PricingCheckout({plans,packs}:{plans:Plan[];packs:Pack[]
  }
  async function buyPack(code:string){
   setBusy(code);setError("");
-  const r=await fetch("/api/billing/create-payg-order"+(location.search||""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({packCode:code})});
+  const idempotencyKey=paygIdempotencyKeys[code]||crypto.randomUUID();
+  if(!paygIdempotencyKeys[code])setPaygIdempotencyKeys(prev=>({...prev,[code]:idempotencyKey}));
+  const r=await fetch("/api/billing/create-payg-order"+(location.search||""),{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:JSON.stringify({packCode:code})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok){setError(d.error||"Could not start checkout");setBusy("");return}
   if(!window.Razorpay){setError("Payment checkout is still loading. Please retry.");setBusy("");return}
