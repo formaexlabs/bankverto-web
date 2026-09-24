@@ -7,8 +7,11 @@ export async function GET(req:Request){
  if(!user) return NextResponse.json({error:'Authentication required'},{status:401});
  const {workspace,error}=await currentWorkspace(s,new URL(req.url).searchParams.get('workspaceId')||undefined); if(error) return error;
  if(!workspace) return NextResponse.json({error:'CA Workspace not found'},{status:404});
- const clientId=new URL(req.url).searchParams.get('clientId');
- let q=s.from('documents').select('id,original_filename,mime_type,byte_size,status,password_required,password_supplied_at,error_code,error_message,page_count,created_at,updated_at,client_documents(client_id,ca_clients(id,name,email,status))').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(200);
+ const requestedClientId=new URL(req.url).searchParams.get('clientId');
+ const manager=workspace.role==='admin'||workspace.role==='owner';
+ if(!manager && requestedClientId && requestedClientId!==workspace.client_id)return NextResponse.json({error:'Client access denied'},{status:403});
+ const clientId=manager?requestedClientId:workspace.client_id;
+ let q=s.from('documents').select(`id,original_filename,mime_type,byte_size,status,password_required,password_supplied_at,error_code,error_message,page_count,created_at,updated_at,client_documents${clientId?'!inner':''}(client_id,ca_clients(id,name,email,status))`).eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(200);
  if(clientId) q=q.eq('client_documents.client_id',clientId);
  const {data,error:dbError}=await q;
  if(dbError) return NextResponse.json({error:'Could not load CA documents'},{status:500});
@@ -28,7 +31,7 @@ export async function POST(req:Request){
  if(result.error){
    const message=String(result.error.message||'');
    const status=message.includes('not_found')?404:message.includes('access_denied')?403:400;
-   return NextResponse.json({error:'Could not assign document to client',code:message},{status});
+   return NextResponse.json({error:'Could not assign document to client',code:status===404?'not_found':status===403?'access_denied':'invalid_request'},{status});
  }
  await s.from('audit_logs').insert({workspace_id:workspace.workspace_id,actor_id:user.id,action:'ca_document_client_assigned',entity_type:'document',entity_id:documentId,metadata:{client_id:clientId}});
  return NextResponse.json({ok:true});
