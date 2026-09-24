@@ -21,6 +21,16 @@ export async function POST(req: Request) {
 
   if (error || !job) return NextResponse.json({ error: "Job not found" }, { status: 404 });
 
+  const { data: caWorkspaces } = await supabase.rpc("get_user_ca_workspaces");
+  const caWorkspace = (caWorkspaces || []).find((w: any) => w.workspace_id === job.workspace_id);
+  if (caWorkspace) {
+    if (caWorkspace.role !== "admin" && caWorkspace.role !== "owner") return NextResponse.json({ error: "Processing access denied" }, { status: 403 });
+  } else {
+    const { data: personal } = await supabase.from("workspaces").select("id").eq("id", job.workspace_id).eq("owner_id", user.id).eq("workspace_type", "personal").maybeSingle();
+    if (!personal) return NextResponse.json({ error: "Job not found" }, { status: 404 });
+  }
+  if (!["queued", "failed", "awaiting_input"].includes(job.status)) return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
+
   const processingUrl = process.env.PROCESSING_API_URL;
   const processingSecret = process.env.PROCESSING_SHARED_SECRET;
 
