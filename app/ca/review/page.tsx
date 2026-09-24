@@ -31,9 +31,9 @@ export default function CAReview(){
          <td>{x.transaction_date}</td><td>{x.merchant_name||x.description||"—"}</td>
          <td>{x.currency||"INR"} {Number(x.amount||0).toLocaleString("en-IN")}</td>
          <td>{x.documents?.original_filename||"—"}</td>
-         <td>{x.ai_confidence==null?"—":\`\${Math.round(Number(x.ai_confidence)*100)}%\`}</td>
+         <td>{x.ai_confidence==null?"—":\`${Math.round(Number(x.ai_confidence)*100)}%\`}</td>
          <td>{x.duplicate_candidate?"Duplicate candidate":"Review required"}</td>
-         <td><Link className="btn" href={\`/statements/\${x.document_id}\`}>Open statement</Link></td>
+         <td><Link className="btn" href={\`/statements/${x.document_id}\`}>Open statement</Link></td>
        </tr>)}</tbody></table></div>}
    </section>
  </main>;
