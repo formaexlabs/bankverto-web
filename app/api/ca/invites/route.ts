@@ -2,17 +2,17 @@ import {NextResponse} from "next/server";
 import crypto from "node:crypto";
 import {createClient} from "@/lib/supabase/server";
 
-async function workspace(s:any,u:string){return (await s.from("workspaces").select("id").eq("owner_id",u).eq("workspace_type","ca").order("created_at",{ascending:true}).limit(1).maybeSingle()).data;}
+async function workspace(s:any,u:string,requested?:string){const q=s.from("workspaces").select("id").eq("owner_id",u).eq("workspace_type","ca").order("created_at",{ascending:true}).limit(1);if(requested)q.eq("id",requested);return (await q.maybeSingle()).data;}
 
-export async function GET(){
+export async function GET(request:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
- const w=await workspace(s,user.id);if(!w)return NextResponse.json({error:"CA Workspace not found"},{status:404});
+ const w=await workspace(s,user.id,new URL(request.url).searchParams.get('workspaceId')||undefined);if(!w)return NextResponse.json({error:"CA Workspace not found"},{status:404});
  const {data,error}=await s.from("workspace_invites").select("id,email,role,expires_at,accepted_at,created_at").eq("workspace_id",w.id).order("created_at",{ascending:false});
  if(error)return NextResponse.json({error:"Could not load invitations"},{status:500});return NextResponse.json({invites:data||[]});
 }
 export async function POST(req:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
- const w=await workspace(s,user.id);if(!w)return NextResponse.json({error:"CA Workspace not found"},{status:404});
+ const w=await workspace(s,user.id,new URL(req.url).searchParams.get('workspaceId')||undefined);if(!w)return NextResponse.json({error:"CA Workspace not found"},{status:404});
  const b=await req.json().catch(()=>null) as any;const email=typeof b?.email==="string"?b.email.trim().toLowerCase():"";
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>320)return NextResponse.json({error:"Invalid email"},{status:400});
  const role=b?.role==="user"?"user":null;if(!role)return NextResponse.json({error:"Invalid role"},{status:400});
