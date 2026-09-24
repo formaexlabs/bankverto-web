@@ -29,20 +29,18 @@ export async function POST(req: Request) {
     const { data: personal } = await supabase.from("workspaces").select("id").eq("id", job.workspace_id).eq("owner_id", user.id).eq("workspace_type", "personal").maybeSingle();
     if (!personal) return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
-  if (!["queued", "failed", "awaiting_input"].includes(job.status)) return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
+
+  if (!["queued", "failed", "awaiting_input"].includes(job.status)) {
+    return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
+  }
 
   const processingUrl = process.env.PROCESSING_API_URL;
   const processingSecret = process.env.PROCESSING_SHARED_SECRET;
+  if (!processingUrl || !processingSecret) return NextResponse.json({ error: "Processing service is not configured" }, { status: 503 });
 
-  if (!processingUrl) return NextResponse.json({ error: "Processing service is not configured" }, { status: 503 });
-  if (!processingSecret) return NextResponse.json({ error: "Processing service authentication is not configured" }, { status: 503 });
-
-  const response = await fetch(`${processingUrl.replace(/\/$/, "")}/v1/process/${job.id}`, {
+  const response = await fetch(`${processingUrl.replace(/\/$/, "")}/v1/jobs/${job.id}/submit`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Processing-Secret": processingSecret,
-    },
+    headers: { "Content-Type": "application/json", "X-Processing-Secret": processingSecret },
     body: JSON.stringify(password !== undefined ? { password } : {}),
     cache: "no-store",
   });
