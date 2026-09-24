@@ -24,7 +24,12 @@ export async function POST(request:Request){
    const inserted=await supabase.from("billing_webhook_events").insert({
     razorpay_event_id:event.id,event_name:event.event||"unknown",payload:event.payload||{}
    });
-   if(inserted.error?.code==="23505")return NextResponse.json({received:true,duplicate:true});
+   if(inserted.error?.code==="23505"){
+    const existing=await supabase.from("billing_webhook_events").select("processed_at").eq("razorpay_event_id",event.id).maybeSingle();
+    if(existing.error)throw existing.error;
+    if(existing.data?.processed_at)return NextResponse.json({received:true,duplicate:true});
+    return NextResponse.json({error:"Webhook is already being processed; retry requested."},{status:500});
+   }
    if(inserted.error)throw inserted.error;
   }
 
@@ -102,9 +107,16 @@ export async function POST(request:Request){
    }
   }
 
+  if(event.id){
+   const marked=await supabase.from("billing_webhook_events").update({processed_at:new Date().toISOString(),processing_error:null}).eq("razorpay_event_id",event.id);
+   if(marked.error)throw marked.error;
+  }
   return NextResponse.json({received:true});
  }catch(error){
   console.error("Razorpay webhook processing error",error instanceof Error?error.message:"unknown");
+  if(event?.id){
+   try{await adminClient().from("billing_webhook_events").update({processing_error:"processing_failed"}).eq("razorpay_event_id",event.id).is("processed_at",null);}catch{}
+  }
   return NextResponse.json({error:"Webhook processing failed"},{status:500});
  }
 }
