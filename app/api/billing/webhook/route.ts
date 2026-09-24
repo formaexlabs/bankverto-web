@@ -51,6 +51,20 @@ export async function POST(request:Request){
      metadata:{razorpay_event:event.event,razorpay_status:entity.status??null},
     }).eq("razorpay_subscription_id",subscriptionId);
     if(error)throw error;
+    if(event.event==="subscription.charged"){
+      const paymentEntity=event.payload?.payment?.entity;
+      const subscriptionPayment=await supabase.from("subscriptions").select("id,user_id,workspace_id,plan_id").eq("razorpay_subscription_id",subscriptionId).maybeSingle();
+      if(subscriptionPayment.error)throw subscriptionPayment.error;
+      if(subscriptionPayment.data&&paymentEntity?.id){
+        const {error:paymentError}=await supabase.from("payment_transactions").upsert({
+          user_id:subscriptionPayment.data.user_id,workspace_id:subscriptionPayment.data.workspace_id,plan_id:subscriptionPayment.data.plan_id,
+          subscription_id:subscriptionPayment.data.id,kind:"subscription",status:paymentEntity.status==="captured"?"captured":"authorized",
+          amount_inr_paise:Number(paymentEntity.amount||0),currency:String(paymentEntity.currency||"INR"),
+          razorpay_order_id:paymentEntity.order_id||null,razorpay_payment_id:paymentEntity.id,metadata:{webhook_event:event.event,invoice_id:paymentEntity.invoice_id||null}
+        },{onConflict:"razorpay_payment_id"});
+        if(paymentError)throw paymentError;
+      }
+    }
    }
   }
 
