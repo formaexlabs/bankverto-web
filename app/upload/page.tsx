@@ -59,7 +59,7 @@ export default function Upload(){
   setState('Starting processing…');
   const response=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:job.data.id})});
   if(!response.ok){setError('Upload succeeded, but processing could not be started. You can retry from the dashboard.');setState('');return}
-  if(isCA&&requestId){await supabase.from('ca_document_requests').update({status:'submitted'}).eq('id',requestId).eq('client_id',clientId)}
+  if(isCA&&requestId){await fetch('/api/ca/requests'+(window.location.search||''),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:requestId,status:'submitted'})})}
   location.href=isCA?'/ca/documents':'/dashboard';
  }
  const isCA=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
