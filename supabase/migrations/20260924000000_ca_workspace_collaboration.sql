@@ -26,7 +26,11 @@ alter table public.ca_document_requests enable row level security;
 alter table public.ca_rules enable row level security;
 alter table public.ca_reconciliation_items enable row level security;
 alter table public.ca_ledger_mappings enable row level security;
-create policy if not exists ca_document_requests_member on public.ca_document_requests for all to authenticated using (public.is_workspace_member(workspace_id) or public.is_admin()) with check (public.is_workspace_member(workspace_id) or public.is_admin());
-create policy if not exists ca_rules_member on public.ca_rules for all to authenticated using (public.is_workspace_member(workspace_id) or public.is_admin()) with check (public.is_workspace_member(workspace_id) or public.is_admin());
-create policy if not exists ca_reconciliation_member on public.ca_reconciliation_items for all to authenticated using (public.is_workspace_member(workspace_id) or public.is_admin()) with check (public.is_workspace_member(workspace_id) or public.is_admin());
-create policy if not exists ca_ledger_mappings_member on public.ca_ledger_mappings for all to authenticated using (public.is_workspace_member(workspace_id) or public.is_admin()) with check (public.is_workspace_member(workspace_id) or public.is_admin());
+drop policy if exists ca_document_requests_member on public.ca_document_requests for all to authenticated using (public.is_workspace_member(workspace_id) or public.is_admin()) with check (public.is_workspace_member(workspace_id) or public.is_admin());
+create policy ca_document_requests_member on
+drop policy if exists ca_rules_member on public.ca_rules for all to authenticated using (public.is_workspace_member(workspace_id) or public.is_admin()) with check (public.is_workspace_member(workspace_id) or public.is_admin());
+create policy ca_rules_member on
+drop policy if exists ca_reconciliation_member on public.ca_reconciliation_items for all to authenticated using (public.is_workspace_member(workspace_id) or public.is_admin()) with check (public.is_workspace_member(workspace_id) or public.is_admin());
+create policy ca_reconciliation_member on
+drop policy if exists ca_ledger_mappings_member on public.ca_ledger_mappings for all to authenticated using (public.is_workspace_member(workspace_id) or public.is_admin()) with check (public.is_workspace_member(workspace_id) or public.is_admin());
+create policy ca_ledger_mappings_member on
