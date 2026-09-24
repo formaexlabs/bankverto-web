@@ -1,0 +1,7 @@
+"use client";
+import {useState} from "react";
+export default function ChangePlan({subscriptionId,currentCode,plans}:{subscriptionId:string;currentCode:string;plans:{code:string;name:string}[]}){
+ const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ async function change(code:string){if(!confirm("Change this subscription to "+code+"? Razorpay may apply proration according to the selected schedule."))return;setBusy(true);setError("");const r=await fetch("/api/billing/change-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId,planCode:code,scheduleChangeAt:"now"})});const d=await r.json().catch(()=>({}));if(!r.ok&&r.status!==202)setError(d.error||"Could not change plan.");else location.reload();setBusy(false)}
+ return <div style={{marginTop:12}}>{!open?<button className="btn" onClick={()=>setOpen(true)}>Change plan</button>:<div style={{display:"grid",gap:8}}>{plans.filter(p=>p.code!==currentCode).map(p=><button key={p.code} className="btn" disabled={busy} onClick={()=>change(p.code)}>Switch to {p.name}</button>)}<button className="btn" onClick={()=>setOpen(false)}>Keep current plan</button>{error&&<div className="status warn">{error}</div>}</div>}</div>
+}
