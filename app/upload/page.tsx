@@ -36,7 +36,7 @@ export default function Upload(){
   }
   const id=crypto.randomUUID(),safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),path=workspace.id+'/'+id+'/'+safe;
   const inserted=await supabase.from('documents').insert({id,workspace_id:workspace.id,uploaded_by:user.id,storage_path:path,original_filename:file.name,mime_type:file.type||'application/octet-stream',byte_size:file.size,status:'uploaded'});
-  if(inserted.error){setError(inserted.error.message);setState('');return}
+  if(inserted.error){const message=inserted.error.message.includes('monthly_upload_limit_reached')?'You have reached the 5-upload monthly limit. Please try again next month.':inserted.error.message;setError(message);setState('');return}
   if(isCA&&clientId){
    const assigned=await supabase.rpc('assign_ca_document_client',{p_document_id:id,p_client_id:clientId});
    if(assigned.error){await supabase.from('documents').delete().eq('id',id);setError('Could not associate the document with the selected client.');setState('');return}
