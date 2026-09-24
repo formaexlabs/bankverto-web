@@ -10,9 +10,10 @@ export async function GET(){
  if(entitlementError)return NextResponse.json({error:'Export entitlement check failed'},{status:500});
  const planCode=entitlements?.[0]?.plan_code;
  if(planCode && planCode!=='personal_free' && !(await supabase.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:personal.id,p_feature_key:'csv_export'})).data)return NextResponse.json({error:'CSV export is not available on the current plan.'},{status:403});
- const {data,error}=await supabase.from('transactions').select('transaction_date,merchant_raw,merchant_name,description,amount,currency,direction,confidence,review_required').eq('workspace_id',personal.id).order('transaction_date',{ascending:true});
+ const {data,error}=await supabase.from('transactions').select('transaction_date,merchant_raw,merchant_name,description,amount,currency,direction,category_id,confidence,review_required,source_page,source_row').eq('workspace_id',personal.id).order('transaction_date',{ascending:true});
  if(error)return NextResponse.json({error:'Export failed'},{status:500});
- const header=['Date','Merchant Raw','Merchant','Description','Amount','Currency','Direction','Confidence','Review Required'];
- const lines=[header.map(csvCell).join(',')]; for(const row of data||[])lines.push([row.transaction_date,row.merchant_raw,row.merchant_name,row.description,row.amount,row.currency,row.direction,row.confidence,row.review_required].map(csvCell).join(','));
+ const categories=await supabase.from('categories').select('id,name').or('workspace_id.is.null,workspace_id.eq.'+personal.id); const names=new Map((categories.data||[]).map(x=>[x.id,x.name]));
+ const header=['Date','Merchant Raw','Merchant','Description','Amount','Currency','Direction','Category','Confidence','Review Required','Source Page','Source Row'];
+ const lines=[header.map(csvCell).join(',')]; for(const row of data||[])lines.push([row.transaction_date,row.merchant_raw,row.merchant_name,row.description,row.amount,row.currency,row.direction,names.get(row.category_id)||'Uncategorized',row.confidence,row.review_required,row.source_page??'',row.source_row??''].map(csvCell).join(','));
  return new NextResponse('\ufeff'+lines.join('\r\n'),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="bankverto-transactions.csv"','Cache-Control':'no-store'}});
 }
