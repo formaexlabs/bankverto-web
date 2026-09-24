@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 
-const currentWorkspace=async(s:any,requested?:string)=>{const {data,error}=await s.rpc("get_user_ca_workspaces");if(error)return null;const w=(data||[]).find((x:any)=>requested&&x.workspace_id===requested)||(data||[]).find((x:any)=>x.role==="admin")||(data||[])[0];return w?{id:w.workspace_id,role:w.role}:null;};
+const currentWorkspace=async(s:any,requested?:string)=>{const {data,error}=await s.rpc("get_user_ca_workspaces");if(error)return null;const w=(data||[]).find((x:any)=>requested&&x.workspace_id===requested)||(data||[]).find((x:any)=>x.role==="admin"||x.role==="owner")||(data||[])[0];return w?{id:w.workspace_id,role:w.role}:null;};
 export async function GET(request:Request){
  const {createClient}=await import("@/lib/supabase/server");
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
