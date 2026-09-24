@@ -6,6 +6,7 @@ import {createClient} from '@/lib/supabase/browser';
 
 type Doc={id:string;original_filename:string;status:string;created_at:string};
 type Job={id:string;document_id:string;status:string;progress:number;stage:string|null;error_code:string|null;error_message:string|null};
+const friendlyError=(j:Job)=>j.error_message||({password_required:'This statement needs its PDF password.',invalid_password:'The password was not accepted. Try again.',file_too_large:'The file is too large.',quota_exceeded:'Your plan quota has been reached.'}[j.error_code||'']||'Processing could not be completed.');
 
 export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
   const [docs,setDocs]=useState(initialDocs);
@@ -67,8 +68,8 @@ export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
     {actionError&&<div className='status warn' style={{marginBottom:12}}>{actionError}</div>}
     {docs.length?<table className='table'><thead><tr><th>File</th><th>Status</th><th>Progress</th><th>Created</th><th></th></tr></thead><tbody>
       {docs.map(d=>{const j=jobs[d.id];const awaiting=d.status==='awaiting_input'||j?.status==='awaiting_input';return <tr key={d.id}>
-        <td><Link href={'/statements/'+d.id}>{d.original_filename}</Link></td>
-        <td><span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status}</span>{j?.stage&&<div className='muted' style={{fontSize:12,marginTop:5}}>{j.stage}</div>}</td>
+        <td><Link href={'/statements/'+d.id}>{d.original_filename}</Link>{d.status==='completed'&&<div className='muted' style={{fontSize:12,marginTop:4}}>Ready to review & export</div>}</td>
+        <td><span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':(d.status==='failed'||j?.status==='failed')?'warn':'')}>{d.status}</span>{j?.stage&&<div className='muted' style={{fontSize:12,marginTop:5}}>{j.stage}</div>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:5}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
         <td style={{minWidth:150}}>{j?<><div className='progress'><span style={{width:j.progress+'%'}}/></div><small>{j.progress}%</small></>:'—'}</td>
         <td>{new Date(d.created_at).toLocaleString()}</td>
         <td style={{display:'flex',gap:8,justifyContent:'flex-end'}}>{awaiting&&<button className='btn' onClick={()=>setPasswordJob(d.id)}>Enter password</button>}{(d.status==='failed'||j?.status==='failed')&&<button className='btn' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<button className='btn' disabled={busy} onClick={()=>deleteDocument(d.id)}>Delete</button></td>
