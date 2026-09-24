@@ -14,7 +14,7 @@ export async function POST(request:Request){
  if(sub.plan_id===target.id)return NextResponse.json({error:"You are already on this plan."},{status:409});
  const schedule=b?.scheduleChangeAt==="cycle_end"?"cycle_end":"now";
  try{await razorpayUpdateSubscription(sub.razorpay_subscription_id,{planId:target.razorpay_plan_id,scheduleChangeAt:schedule});}
- catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Could not change subscription plan."},{status:502});}
+ catch{return NextResponse.json({error:"Could not change subscription with payment provider."},{status:502});}
  const {error}=await s.from("subscriptions").update({plan_id:target.id,billing_interval:target.billing_interval,metadata:{plan_change:"requested",schedule_change_at:schedule}}).eq("id",sub.id).eq("user_id",user.id);
  if(error)return NextResponse.json({error:"Razorpay accepted the plan change, but local synchronization failed. The webhook will reconcile it."},{status:202});
  return NextResponse.json({ok:true,plan:{code:target.code,name:target.name},scheduleChangeAt:schedule});
