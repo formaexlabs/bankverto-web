@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 function csvCell(v:unknown){const s=String(v??'').replace(/[\r\n]+/g,' ').trim();return '"'+s.replace(/"/g,'""')+'"';}
-export async function GET(){
+export async function GET(request:Request){
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user)return NextResponse.json({error:'Unauthorized'},{status:401});
  const {data:workspaces,error:wsError}=await supabase.rpc('get_user_ca_workspaces'); if(wsError||!workspaces?.length)return NextResponse.json({error:'CA Workspace not found'},{status:404});
  const requestedWorkspaceId=new URL(request.url).searchParams.get('workspaceId');
