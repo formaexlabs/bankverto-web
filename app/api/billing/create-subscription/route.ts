@@ -20,7 +20,7 @@ export async function POST(request:Request){
    const {data:createdWorkspace,error:workspaceError}=await supabase.from("workspaces").insert({name:"CA Workspace",owner_id:user.id,workspace_type:"ca"}).select("id").single();
    if(workspaceError||!createdWorkspace)return NextResponse.json({error:"Could not create CA workspace"},{status:500});
    workspaceId=createdWorkspace.id;
-   const {error:memberError}=await supabase.from("workspace_members").insert({workspace_id:workspaceId,user_id:user.id,role:"user"});
+   const {error:memberError}=await supabase.from("workspace_members").insert({workspace_id:workspaceId,user_id:user.id,role:"owner"});
    if(memberError)return NextResponse.json({error:"Could not initialize CA workspace"},{status:500});
   }
  }
