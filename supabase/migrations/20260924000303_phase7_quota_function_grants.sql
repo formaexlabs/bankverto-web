@@ -1,0 +1,1 @@
+revoke execute on function public.enforce_monthly_upload_limit() from anon, authenticated;
