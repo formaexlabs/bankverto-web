@@ -11,7 +11,7 @@ export async function GET(){
  const workspaceId=selectedWorkspace.workspace_id;
  const managers=selectedWorkspace.role==='admin'||selectedWorkspace.role==='owner';
  let query=supabase.from('transactions').select('document_id,transaction_date,merchant_raw,merchant_name,description,amount,currency,direction,category_id,confidence,review_required,source_page,source_row').eq('workspace_id',workspaceId).order('transaction_date',{ascending:true});
- if(!managers.length){
+ if(!managers){
    if(!selected.client_id)return NextResponse.json({error:'No client access is assigned'},{status:403});
    const {data:linked,error:linkError}=await supabase.from('client_documents').select('document_id').eq('client_id',selected.client_id);
    if(linkError)return NextResponse.json({error:'Export access check failed'},{status:500});
