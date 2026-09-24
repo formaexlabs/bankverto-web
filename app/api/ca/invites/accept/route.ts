@@ -10,7 +10,7 @@ export async function POST(req:Request){
  if(error){
    const message=String(error.message||"");
    const status=message.includes("email_mismatch")?403:message.includes("already_member")?409:message.includes("seat_limit")?403:400;
-   return NextResponse.json({error:"Invitation could not be accepted.",code:message},{status});
+   return NextResponse.json({error:"Invitation could not be accepted.",code:message.includes("email_mismatch")?"email_mismatch":message.includes("already_member")?"already_member":message.includes("seat_limit")?"seat_limit":"invalid_invitation"},{status});
  }
  return NextResponse.json({ok:true,workspaceId});
 }
