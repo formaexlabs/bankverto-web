@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Usage={plan_code:string|null;plan_name:string|null;page_limit:number|null;pages_used:number;payg_balance:number;seat_limit:number|null;seats_used:number;client_limit:number|null;clients_used:number;subscription_status:string;current_period_end:string|null;cancel_at_period_end:boolean};
 type Ledger={id:string;pages_delta:number;reason:string;expires_at:string|null;created_at:string};
@@ -11,7 +12,7 @@ export default function CABillingPage(){
  async function load(){setLoading(true);const r=await fetch("/api/ca/billing",{cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.ok){setUsage(d.usage);setSubscription(d.subscription);setLedger(d.ledger||[])}else setError(d.error||"Could not load CA billing.");setLoading(false)}
  useEffect(()=>{load()},[]);
  async function cancel(){if(!subscription||!confirm("Cancel this CA subscription at the end of the current billing period?"))return;setCancelling(true);setError("");const r=await fetch("/api/billing/cancel-subscription",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId:subscription.id})});const d=await r.json().catch(()=>({}));if(!r.ok&&r.status!==202)setError(d.error||"Could not cancel subscription.");else await load();setCancelling(false)}
- return <main className="page"><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Billing & usage</h1><p className="muted">Recurring quota, PAYG page credits and subscription status.</p></div><div style={{display:"flex",gap:8}}><Link className="btn" href="/ca/clients">Clients</Link><Link className="btn" href="/dashboard">Dashboard</Link></div></div>
+ return <main className="page"><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Billing & usage</h1><p className="muted">Recurring quota, PAYG page credits and subscription status.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><CAWorkspaceSwitcher /><Link className="btn" href="/ca/clients">Clients</Link><Link className="btn" href="/dashboard">Dashboard</Link></div></div>
  {loading?<div className="card">Loading…</div>:error?<div className="status warn">{error}</div>:usage&&<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:14}}>
   <div className="card"><div className="muted">Plan</div><strong>{usage.plan_name||"No active plan"}</strong><p>{usage.subscription_status}</p>{subscription?.razorpay_subscription_id&&!subscription.cancel_at_period_end&&<button className="btn" disabled={cancelling} onClick={cancel}>{cancelling?"Cancelling…":"Cancel at period end"}</button>}{subscription?.cancel_at_period_end&&<p className="muted">Cancellation scheduled for the end of this period.</p>}</div>
   <div className="card"><div className="muted">Pages</div><strong>{usage.pages_used.toLocaleString()} / {usage.page_limit?.toLocaleString()||"—"}</strong><p>Current month</p></div>
