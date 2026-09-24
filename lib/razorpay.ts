@@ -55,6 +55,10 @@ export async function createRazorpaySubscription(input:{planId:string;notes:Reco
   });
 }
 
+export async function razorpayUpdateSubscription(subscriptionId:string,input:{planId:string;quantity?:number;remainingCount?:number;scheduleChangeAt?:"now"|"cycle_end";customerNotify?:boolean}){
+ return razorpayFetch(`/subscriptions/${encodeURIComponent(subscriptionId)}`,{method:"PATCH",body:JSON.stringify({plan_id:input.planId,quantity:input.quantity??1,remaining_count:input.remainingCount,schedule_change_at:input.scheduleChangeAt??"now",customer_notify:input.customerNotify??true})});
+}
+
 export async function razorpayCancelSubscription(subscriptionId:string) {
   return razorpayFetch(`/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, {
     method:"POST",
