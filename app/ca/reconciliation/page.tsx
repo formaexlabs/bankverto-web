@@ -1,0 +1,14 @@
+"use client";
+import {useEffect,useState} from "react";
+import Link from "next/link";
+import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
+type Item={id:string;transaction_id:string;status:string;note:string|null;transactions?:{transaction_date:string;merchant_name:string|null;description:string|null;amount:number;currency:string}|null};
+export default function CAReconciliation(){
+ const [items,setItems]=useState<Item[]>([]),[filter,setFilter]=useState("open"),[error,setError]=useState(""),[loading,setLoading]=useState(true);
+ async function load(){setLoading(true);const r=await fetch("/api/ca/reconciliation?status="+filter+new URLSearchParams(window.location.search).toString().replace(/^./,"&"),{cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.ok)setItems(d.items||[]);else setError(d.error||"Could not load reconciliation queue.");setLoading(false)}
+ useEffect(()=>{load()},[filter]);
+ async function resolve(id:string,status:string){const r=await fetch("/api/ca/reconciliation"+window.location.search,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,status})});if(!r.ok){const d=await r.json().catch(()=>({}));setError(d.error||"Could not update item.");return}load()}
+ return <main className="page"><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Reconciliation</h1><p className="muted">Resolve transaction exceptions and keep an auditable review trail.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Review queue</Link><Link className="btn" href="/ca/ledger">Ledger mapping</Link></div></div>
+ {error&&<div className="status warn">{error}</div>}<div className="filters"><button className={filter==="open"?"btn primary":"btn"} onClick={()=>setFilter("open")}>Open</button><button className={filter==="matched"?"btn primary":"btn"} onClick={()=>setFilter("matched")}>Matched</button><button className={filter==="ignored"?"btn primary":"btn"} onClick={()=>setFilter("ignored")}>Ignored</button></div>
+ <section className="card">{loading?<p className="muted">Loading…</p>:items.length===0?<p className="muted">No items in this view.</p>:<div className="table-wrap"><table><thead><tr><th>Date</th><th>Merchant</th><th>Amount</th><th>Status</th><th>Note</th><th>Action</th></tr></thead><tbody>{items.map(x=>{const t=x.transactions;return <tr key={x.id}><td>{t?.transaction_date||"—"}</td><td>{t?.merchant_name||t?.description||"—"}</td><td>{t?.currency||"INR"} {Number(t?.amount||0).toLocaleString("en-IN")}</td><td>{x.status}</td><td>{x.note||"—"}</td><td>{x.status==="open"&&<span style={{display:"flex",gap:6}}><button className="btn small" onClick={()=>resolve(x.id,"matched")}>Match</button><button className="btn small" onClick={()=>resolve(x.id,"ignored")}>Ignore</button></span>}</td></tr>})}</tbody></table></div>}</section></main>
+}
