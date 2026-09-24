@@ -15,7 +15,7 @@ export async function POST(request:Request){
    return NextResponse.json({error:"Invalid webhook signature"},{status:401});
  }catch{return NextResponse.json({error:"Webhook authentication failed"},{status:401});}
 
- let event:{id?:string;event?:string;payload?:Record<string,any>};
+ const eventId=request.headers.get("x-razorpay-event-id")?.trim();\n if(!eventId)return NextResponse.json({error:"Missing webhook event id"},{status:400});\n\n let event:{id?:string;event?:string;payload?:Record<string,any>};
  try{event=JSON.parse(raw);}catch{return NextResponse.json({error:"Invalid webhook payload"},{status:400});}
 
  const supabase=adminClient();
