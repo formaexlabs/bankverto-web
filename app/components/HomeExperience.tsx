@@ -36,10 +36,11 @@ export default function HomeExperience(){
 
     <section className="home-hero">
       <div className="hero-copy">
-        <p className="hero-kicker">Statement intelligence for people and practices</p>
-        <h1><span data-hero-line>From messy statements</span><span data-hero-line>to financial <em>clarity.</em></span></h1>
-        <p data-hero-line className="hero-lede">Bankverto turns PDFs, scans and spreadsheets into structured, reviewable transactions—without turning your financial workflow into a black box.</p>
-        <div data-hero-line className="hero-actions"><Link className="btn primary large" href="/signup"><span>Convert a statement</span><i aria-hidden="true">↗</i></Link><a className="btn quiet large" href="#workflow">See the workflow</a></div>
+        <p className="hero-kicker"><span aria-hidden="true"/> Statement intelligence / Bankverto</p>
+        <h1><span data-hero-line>Statements</span><span data-hero-line>into <em>signal.</em></span></h1>
+        <p data-hero-line className="hero-lede">Turn PDFs, scans and spreadsheets into transactions you can inspect, correct and export. One place for your finances. A separate place for every CA practice.</p>
+        <div data-hero-line className="hero-actions"><Link className="btn primary large" href="/signup"><span>Start converting</span><i aria-hidden="true">↗</i></Link><a className="btn quiet large" href="#workflow">Explore the workflow</a></div>
+        <p className="hero-footnote">PERSONAL FINANCE <span aria-hidden="true">/</span> CA PRACTICES <span aria-hidden="true">/</span> FIVE FREE UPLOADS EACH MONTH</p>
       </div>
       <div className="hero-artifacts" aria-label="Preview of Bankverto transaction processing">
         <div className="statement-sheet" data-artifact data-statement>
