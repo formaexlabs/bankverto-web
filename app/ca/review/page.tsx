@@ -1,5 +1,5 @@
 "use client";
-import AppNav from '../components/AppNav';
+import AppNav from '../../components/AppNav';
 
 import {useEffect,useState} from "react";
 import Link from "next/link";
