@@ -22,6 +22,9 @@ export const POST = handleCallback(async (message: { jobId?: string }) => {
   if (!response.ok) {
     throw new Error("processing_worker_failed");
   }
+}, {
+  visibilityTimeoutSeconds: 600,
+  retry: () => ({ afterSeconds: 30 }),
 });
 
 export const dynamic = "force-dynamic";
