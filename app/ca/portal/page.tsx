@@ -8,7 +8,7 @@ export default async function CAPortal(){
  if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
 
  const {data:membership}=await supabase.from("workspace_members").select("workspace_id,client_id,role,workspaces!inner(workspace_type)").eq("user_id",user.id).eq("workspaces.workspace_type","ca").not("client_id","is",null).order("created_at",{ascending:true}).limit(1).maybeSingle();
- if(!membership?.workspace_id||!membership.client_id)return <main className="page"><AppNav /><div className="section-head"><div><div className="eyebrow">CA Client Portal</div><h1>No client workspace access</h1><p className="muted">Your account is not currently linked to a CA client. Ask the firm to assign your account to a client profile.</p></div><Link className="btn" href="/dashboard">Dashboard</Link></div></main>;
+ if(!membership?.workspace_id||!membership.client_id)return <main className="page"><AppNav /><AppNav /><div className="section-head"><div><div className="eyebrow">CA Client Portal</div><h1>No client workspace access</h1><p className="muted">Your account is not currently linked to a CA client. Ask the firm to assign your account to a client profile.</p></div><Link className="btn" href="/dashboard">Dashboard</Link></div></main>;
 
  const [{data:client},{data:docs},{data:requests}]=await Promise.all([
   supabase.from("ca_clients").select("id,name,status").eq("id",membership.client_id).eq("workspace_id",membership.workspace_id).maybeSingle(),
