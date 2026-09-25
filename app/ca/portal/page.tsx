@@ -1,5 +1,5 @@
 import Link from "next/link";
-import AppNav from '../components/AppNav';
+import AppNav from '../../components/AppNav';
 import {createClient} from "@/lib/supabase/server";
 
 export default async function CAPortal(){
