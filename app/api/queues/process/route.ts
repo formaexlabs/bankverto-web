@@ -23,7 +23,7 @@ export const POST = handleCallback(async (message: { jobId?: string }) => {
     throw new Error("processing_worker_failed");
   }
 }, {
-  visibilityTimeoutSeconds: 600,
+  visibilityTimeoutSeconds: 1200,
   retry: () => ({ afterSeconds: 30 }),
 });
 
