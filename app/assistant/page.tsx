@@ -1,3 +1,4 @@
+import AppNav from '../components/AppNav';
 "use client";
 
 import {useState} from "react";
@@ -13,7 +14,7 @@ export default function AssistantPage(){
    try{const r=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:value})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to answer.");setAnswer(d.answer||"No answer available.");}
    catch(e){setError(e instanceof Error?e.message:"Unable to answer.");}finally{setLoading(false);}
  }
- return <main className="shell dashboard"><nav className="nav"><Link className="brand" href="/">Bank<span>verto</span></Link><div style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link className="btn" href="/dashboard">Dashboard</Link><Link className="btn" href="/analytics">Analytics</Link><Link className="btn" href="/transactions">Transactions</Link></div></nav>
+ return <main className="shell dashboard"><AppNav />
  <div className="topline"><div><div className="eyebrow">Personal Finance</div><h1>Money Assistant</h1><p className="muted">Ask questions about the transactions Bankverto has processed for you.</p></div></div>
  <section className="card" style={{maxWidth:900}}><div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:18}}>{prompts.map(p=><button key={p} className="btn" type="button" onClick={()=>{setQuestion(p);ask(p)}}>{p}</button>)}</div>
  <textarea value={question} onChange={e=>setQuestion(e.target.value)} placeholder="e.g. Where did I spend the most this month?" maxLength={1200} rows={4} style={{width:"100%",resize:"vertical"}}/>
