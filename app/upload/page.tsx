@@ -1,3 +1,4 @@
+import AppNav from '../components/AppNav';
 'use client';
 import {useState} from 'react';
 import Link from 'next/link';
@@ -63,5 +64,5 @@ export default function Upload(){
   location.href=isCA?'/ca/documents':'/dashboard';
  }
  const isCA=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
- return <main className='shell dashboard'><nav className='nav'><Link className='brand' href='/'>Bank<span>verto</span></Link><Link href={isCA?'/ca/documents':'/dashboard'}>{isCA?'CA Documents':'Dashboard'}</Link></nav><div style={{maxWidth:900,margin:'60px auto'}}><div className='eyebrow'>{isCA?'CA Workspace':'New statement'}</div><h1 style={{fontSize:60,letterSpacing:'-.06em'}}>{isCA?'Upload client statement.':'Upload securely.'}</h1><p className='muted'>PDF, CSV and JPG/PNG. Files are private and associated with your {isCA?'CA Workspace client.':'workspace'}.</p><label className='drop' style={{display:'block',marginTop:28,cursor:'pointer'}}><input type='file' accept='.pdf,.csv,.jpg,.jpeg,.png' hidden onChange={e=>setFile(e.target.files?.[0]||null)}/><h2>{file?.name||'Choose a statement'}</h2><p className='muted'>{file?'Ready to upload':'Click to browse files'}</p></label>{error&&<div className='status warn' style={{marginTop:16}}>{error}</div>}<button disabled={!file||!!state} className='btn primary' style={{marginTop:16}} onClick={submit}>{state||'Secure upload'}</button></div></main>
+ return <main className='shell dashboard'><AppNav /><div style={{maxWidth:900,margin:'60px auto'}}><div className='eyebrow'>{isCA?'CA Workspace':'New statement'}</div><h1 style={{fontSize:60,letterSpacing:'-.06em'}}>{isCA?'Upload client statement.':'Upload securely.'}</h1><p className='muted'>PDF, CSV and JPG/PNG. Files are private and associated with your {isCA?'CA Workspace client.':'workspace'}.</p><label className='drop' style={{display:'block',marginTop:28,cursor:'pointer'}}><input type='file' accept='.pdf,.csv,.jpg,.jpeg,.png' hidden onChange={e=>setFile(e.target.files?.[0]||null)}/><h2>{file?.name||'Choose a statement'}</h2><p className='muted'>{file?'Ready to upload':'Click to browse files'}</p></label>{error&&<div className='status warn' style={{marginTop:16}}>{error}</div>}<button disabled={!file||!!state} className='btn primary' style={{marginTop:16}} onClick={submit}>{state||'Secure upload'}</button></div></main>
 }
