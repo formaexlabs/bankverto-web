@@ -9,7 +9,7 @@ export const POST = handleCallback(async (message: { jobId?: string }) => {
   const queueSecret = process.env.QUEUE_CONSUMER_SECRET;
   if (!processingUrl || !queueSecret) throw new Error("processing_queue_not_configured");
 
-  const response = await fetch(`${processingUrl.replace(/\/$/, "")}/v1/internal/worker`, {
+  const response = await fetch(`${processingUrl.endsWith("/") ? processingUrl.slice(0, -1) : processingUrl}/v1/internal/worker`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
