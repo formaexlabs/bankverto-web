@@ -5,7 +5,7 @@ import {createClient} from "@/lib/supabase/server";
 export default async function StatementDetail({params}:{params:Promise<{id:string}>}){
  const {id}=await params; const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser(); if(!user) return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
- const {data:workspace}=await supabase.from("workspaces").select("id").eq("owner_id",user.id).limit(1).single();
+ const {data:workspace}=await supabase.from("workspaces").select("id").eq("owner_id",user.id).eq("workspace_type","personal").limit(1).single();
  if(!workspace) notFound();
  const {data:doc}=await supabase.from("documents").select("id,original_filename,mime_type,byte_size,status,error_code,error_message,created_at,updated_at").eq("id",id).eq("workspace_id",workspace.id).single();
  if(!doc) notFound();

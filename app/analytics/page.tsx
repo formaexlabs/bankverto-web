@@ -5,7 +5,7 @@ function money(n:number){return "₹"+n.toLocaleString("en-IN",{maximumFractionD
 export default async function Analytics({searchParams}:{searchParams:Promise<{from?:string;to?:string}>}){
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
- const {data:workspace}=await supabase.from("workspaces").select("id").eq("owner_id",user.id).limit(1).single();
+ const {data:workspace}=await supabase.from("workspaces").select("id").eq("owner_id",user.id).eq("workspace_type","personal").limit(1).single();
  if(!workspace)return <main className="shell"><h1>Workspace not found</h1></main>;
  const params=await searchParams; const from=params.from&&/^\d{4}-\d{2}-\d{2}$/.test(params.from)?params.from:""; const to=params.to&&/^\d{4}-\d{2}-\d{2}$/.test(params.to)?params.to:"";
  let query=supabase.from("transactions").select("amount,direction,category_id,merchant_name,description,transaction_date").eq("workspace_id",workspace.id).order("transaction_date",{ascending:false}).limit(10000);

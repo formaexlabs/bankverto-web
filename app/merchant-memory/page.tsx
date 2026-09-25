@@ -5,7 +5,7 @@ export default async function MerchantMemory(){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
- const {data:workspace}=await supabase.from('workspaces').select('id').eq('owner_id',user.id).limit(1).single();
+ const {data:workspace}=await supabase.from('workspaces').select('id').eq('owner_id',user.id).eq('workspace_type','personal').limit(1).single();
  if(!workspace)return <main className="shell"><h1>Workspace not found</h1></main>;
  const {data:memory}=await supabase.from('merchant_memory').select('id,merchant_key,canonical_name,category_id,updated_at').eq('workspace_id',workspace.id).order('updated_at',{ascending:false});
  const {data:categories}=await supabase.from('categories').select('id,name').or(`workspace_id.is.null,workspace_id.eq.${workspace.id}`);
