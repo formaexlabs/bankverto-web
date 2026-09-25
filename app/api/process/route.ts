@@ -52,7 +52,6 @@ export async function POST(req: Request) {
     const { send } = await import("@vercel/queue");
     await send("bankverto-processing", { jobId: job.id }, {
       idempotencyKey: job.id,
-      retentionSeconds: 7 * 24 * 60 * 60,
     });
   } catch {
     return NextResponse.json({ error: "Processing queue unavailable" }, { status: 503 });
