@@ -7,7 +7,7 @@ export default async function Transactions(){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
- const {data:workspace}=await supabase.from('workspaces').select('id').eq('owner_id',user.id).limit(1).single();
+ const {data:workspace}=await supabase.from('workspaces').select('id').eq('owner_id',user.id).eq('workspace_type','personal').limit(1).single();
  const {data:rows}=workspace?await supabase.from('transactions').select('id,transaction_date,merchant_name,merchant_raw,description,amount,currency,direction,confidence,review_required,category_id').eq('workspace_id',workspace.id).order('transaction_date',{ascending:false}).limit(1000):{data:[]};
  return <main className='shell dashboard'>
   <AppNav />

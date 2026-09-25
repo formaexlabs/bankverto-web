@@ -8,7 +8,7 @@ type Doc={id:string;original_filename:string;status:string;created_at:string};
 type Job={id:string;document_id:string;status:string;progress:number;stage:string|null;error_code:string|null;error_message:string|null};
 const friendlyError=(j:Job)=>j.error_message||({password_required:'This statement needs its PDF password.',invalid_password:'The password was not accepted. Try again.',file_too_large:'The file is too large.',quota_exceeded:'Your plan quota has been reached.'}[j.error_code||'']||'Processing could not be completed.');
 
-export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
+export default function DashboardLive({initialDocs,workspaceId}:{initialDocs:Doc[];workspaceId:string}){
   const [docs,setDocs]=useState(initialDocs);
   const [jobs,setJobs]=useState<Record<string,Job>>({});
   const [passwordJob,setPasswordJob]=useState<string|null>(null);
@@ -19,8 +19,8 @@ export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
 
   async function refresh(){
     const {data:{user}}=await supabase.auth.getUser();
-    if(!user)return;
-    const {data}=await supabase.from('documents').select('id,original_filename,status,created_at').order('created_at',{ascending:false}).limit(10);
+    if(!user||!workspaceId)return;
+    const {data}=await supabase.from('documents').select('id,original_filename,status,created_at').eq('workspace_id',workspaceId).order('created_at',{ascending:false}).limit(10);
     if(data)setDocs(data as Doc[]);
     const ids=(data||[]).map(d=>d.id);
     if(!ids.length)return;
@@ -28,7 +28,7 @@ export default function DashboardLive({initialDocs}:{initialDocs:Doc[]}){
     if(jobRows)setJobs(Object.fromEntries((jobRows as Job[]).map((j:Job)=>[j.document_id,j])));
   }
 
-  useEffect(()=>{refresh();const timer=setInterval(refresh,3000);return()=>clearInterval(timer)},[supabase]);
+  useEffect(()=>{refresh();const timer=setInterval(refresh,3000);return()=>clearInterval(timer)},[workspaceId]);
 
   async function retryJob(jobId:string){
     setBusy(true);setActionError('');

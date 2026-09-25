@@ -6,7 +6,7 @@ export async function GET(request:Request){
  if(!user) return NextResponse.json({error:'Authentication required'},{status:401});
  const {data:workspaces,error}=await s.rpc('get_user_ca_workspaces');
  if(error) return NextResponse.json({error:'Could not load CA workspaces'},{status:500});
- const requested=new URL(request.url).searchParams.get("workspaceId"); const workspace=(workspaces||[]).find((w:any)=>requested&&w.workspace_id===requested)||(workspaces||[]).find((w:any)=>w.role==="admin"||w.role==="owner")||(workspaces||[])[0];
+ const requested=new URL(request.url).searchParams.get("workspaceId"); const workspace=requested?(workspaces||[]).find((w:any)=>w.workspace_id===requested):(workspaces||[]).find((w:any)=>w.role==="admin"||w.role==="owner")||(workspaces||[])[0];
  if(!workspace) return NextResponse.json({error:'CA Workspace not found'},{status:404});
  const usage=await s.rpc('get_ca_workspace_usage',{p_workspace_id:workspace.workspace_id});
  if(usage.error) return NextResponse.json({error:'Could not load CA billing usage'},{status:500});

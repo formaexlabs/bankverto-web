@@ -5,40 +5,29 @@ import Link from "next/link";
 import {usePathname} from "next/navigation";
 import Brand from "./Brand";
 
-const primary=[
-  ["Overview","/dashboard"],
-  ["Transactions","/transactions"],
-  ["Analytics","/analytics"],
-  ["Money Assistant","/assistant"],
-];
-const caLinks=[
-  ["Workspace","/ca"],["Clients","/ca/clients"],["Documents","/ca/documents"],["Review queue","/ca/review"],
-  ["Requests","/ca/requests"],["Team","/ca/team"],["Invites","/ca/invites"],["Rules","/ca/rules"],
-  ["Reconciliation","/ca/reconciliation"],["Ledger mapping","/ca/ledger"],["Client portal","/ca/portal"],["Usage","/ca/billing"],
-];
-
-function NavIcon({name}:{name:"menu"|"upload"}){
-  if(name==="upload")return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3m0 0L6.5 6.5M10 3l3.5 3.5M4 11.5v4h12v-4"/></svg>;
-  return <span className="menu-lines" aria-hidden="true"><i/><i/></span>;
-}
+const personal=[["Overview","/dashboard"],["Transactions","/transactions"],["Analytics","/analytics"],["Money Assistant","/assistant"],["Merchant memory","/merchant-memory"]];
+const practice=[["Overview","/ca"],["Clients","/ca/clients"],["Documents","/ca/documents"],["Review","/ca/review"],["Requests","/ca/requests"],["Team","/ca/team"],["Invites","/ca/invites"],["Rules","/ca/rules"],["Reconciliation","/ca/reconciliation"],["Ledger","/ca/ledger"],["Portal","/ca/portal"],["Usage","/ca/billing"]];
 
 export default function AppNav({admin=false}:{admin?:boolean}) {
   const pathname=usePathname();
+  const [caUpload,setCaUpload]=useState(false);
+  const ca=pathname.startsWith("/ca")||pathname==="/upload"&&caUpload;
   const [open,setOpen]=useState(false);
-  useEffect(()=>setOpen(false),[pathname]);
-  const active=(href:string)=>href==="/ca"?pathname===href:pathname===href||pathname.startsWith(href+"/");
+  const [workspace,setWorkspace]=useState("");
+  const [workspaceName,setWorkspaceName]=useState("");
+  useEffect(()=>{setOpen(false);setCaUpload(pathname==="/upload"&&new URLSearchParams(window.location.search).get("ca")==="1");setWorkspace(decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||""))},[pathname]);
+  useEffect(()=>{if(!ca||!workspace)return;const controller=new AbortController();fetch("/api/ca/workspaces",{signal:controller.signal}).then(r=>r.json()).then(d=>{const match=(d.workspaces||[]).find((w:{workspace_id:string})=>w.workspace_id===workspace);setWorkspaceName(match?.workspace_name||"CA practice")}).catch(()=>{});return()=>controller.abort()},[ca,workspace]);
+  const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/");
+  const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
   return <header className={`app-nav ${open?"menu-open":""}`}>
-    <Brand />
-    <button className="mobile-menu-button" type="button" aria-expanded={open} aria-controls="app-navigation" aria-label={open?"Close navigation":"Open navigation"} onClick={()=>setOpen(v=>!v)}><NavIcon name="menu"/></button>
+    <Brand href={ca?"/ca":"/dashboard"}/>
+    <span className="workspace-identity" title={ca?workspaceName:"Personal finance"}>{ca?workspaceName||"CA practice":"Personal"}</span>
+    <button className="mobile-menu-button" type="button" aria-expanded={open} aria-controls="app-navigation" aria-label={open?"Close navigation":"Open navigation"} onClick={()=>setOpen(v=>!v)}><span className="menu-lines" aria-hidden="true"><i/><i/></span></button>
     <div id="app-navigation" className="app-nav-panel">
-      <nav className="app-nav-main" aria-label="Primary">
-        {primary.map(([label,href])=><Link key={href} className={active(href)?"active":""} href={href}>{label}</Link>)}
-        <details className="app-nav-group" open={pathname.startsWith("/ca")&&open?true:undefined}>
-          <summary className={pathname.startsWith("/ca")?"active":""}>CA Workspace <span aria-hidden="true">⌄</span></summary>
-          <div className="app-nav-menu">{caLinks.map(([label,href])=><Link key={href} className={active(href)?"active":""} href={href}>{label}</Link>)}</div>
-        </details>
+      <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
+        {(ca?practice:personal).map(([label,href])=><Link key={href} className={active(href)?"active":""} aria-current={active(href)?"page":undefined} href={caHref(href)}>{label}</Link>)}
       </nav>
-      <div className="app-nav-actions"><Link className={active("/settings")?"app-nav-link active":"app-nav-link"} href="/settings">Settings</Link>{admin&&<Link className="app-nav-link" href="/admin">Admin</Link>}<Link className="btn primary app-upload" href="/upload"><span>Upload</span><NavIcon name="upload"/></Link></div>
+      <div className="app-nav-actions"><Link className="app-nav-link workspace-change" href="/workspaces">Switch workspace</Link><Link className={active("/settings")?"app-nav-link active":"app-nav-link"} href="/settings">Settings</Link>{admin&&<Link className="app-nav-link" href="/admin">Admin</Link>}<Link className="btn primary app-upload" href={ca?caHref("/ca/upload"):"/upload"}><span>Upload</span><span aria-hidden="true">↗</span></Link></div>
     </div>
   </header>;
 }

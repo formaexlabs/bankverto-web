@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 
-async function currentWorkspace(s:any,requested?:string){ const {data,error}=await s.rpc('get_user_ca_workspaces'); if(error) return {error:NextResponse.json({error:'Could not resolve CA workspace'},{status:500})}; const workspace=(data||[]).find((w:any)=>requested&&w.workspace_id===requested)||(data||[]).find((w:any)=>w.role==='admin'||w.role==='owner')||(data||[])[0]; return {workspace:workspace||null}; }
+async function currentWorkspace(s:any,requested?:string){ const {data,error}=await s.rpc('get_user_ca_workspaces'); if(error) return {error:NextResponse.json({error:'Could not resolve CA workspace'},{status:500})}; const workspace=requested?(data||[]).find((w:any)=>w.workspace_id===requested):(data||[]).find((w:any)=>w.role==='admin'||w.role==='owner')||(data||[])[0]; return {workspace:workspace||null}; }
 export async function GET(req:Request){
  const s=await createClient(); const {data:{user}}=await s.auth.getUser();
  if(!user) return NextResponse.json({error:'Authentication required'},{status:401});
