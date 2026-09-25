@@ -1,3 +1,4 @@
+import AppNav from '../components/AppNav';
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
@@ -7,7 +8,7 @@ type Usage={plan_code:string|null;plan_name:string|null;page_limit:number|null;p
 export default function CABillingPage(){
  const [usage,setUsage]=useState<Usage|null>(null); const [error,setError]=useState(""); const [loading,setLoading]=useState(true);
  useEffect(()=>{(async()=>{const r=await fetch("/api/ca/billing"+window.location.search,{cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.ok)setUsage(d.usage);else setError(d.error||"Could not load CA workspace usage.");setLoading(false)})()},[]);
- return <main className="page"><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Usage</h1><p className="muted">CA Workspace is included for free. Standard upload quota applies per user.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><CAWorkspaceSwitcher /><Link className="btn" href="/ca">CA Workspace</Link><Link className="btn" href="/dashboard">Dashboard</Link></div></div>
+ return <main className="page"><AppNav /><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Usage</h1><p className="muted">CA Workspace is included for free. Standard upload quota applies per user.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><CAWorkspaceSwitcher /><Link className="btn" href="/ca">CA Workspace</Link><Link className="btn" href="/dashboard">Dashboard</Link></div></div>
  {loading?<div className="card">Loading…</div>:error?<div className="status warn">{error}</div>:usage&&<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:14}}>
   <div className="card"><div className="muted">Plan</div><strong>Free</strong><p>All CA features included</p></div>
   <div className="card"><div className="muted">Pages</div><strong>{usage.pages_used.toLocaleString()} / {usage.page_limit?.toLocaleString()||"—"}</strong><p>Current month</p></div>
