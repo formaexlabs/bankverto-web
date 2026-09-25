@@ -1,10 +1,12 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
+import {normalizeTaxRegion} from '@/lib/tax-regions';
 function csvCell(v:unknown){const s=String(v??'').replace(/[\r\n]+/g,' ').trim();return '"'+s.replace(/"/g,'""')+'"';}
 export async function GET(request:Request){
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user)return NextResponse.json({error:'Unauthorized'},{status:401});
  const {data:workspaces,error:wsError}=await supabase.rpc('get_user_ca_workspaces'); if(wsError||!workspaces?.length)return NextResponse.json({error:'CA Workspace not found'},{status:404});
- const requestedWorkspaceId=new URL(request.url).searchParams.get('workspaceId');
+ const url=new URL(request.url); const requestedWorkspaceId=url.searchParams.get('workspaceId');
+ const taxRegion=normalizeTaxRegion(url.searchParams.get('region'));
  const selected=(workspaces||[]).find((w:any)=>requestedWorkspaceId&&w.workspace_id===requestedWorkspaceId);
  if(requestedWorkspaceId&&!selected)return NextResponse.json({error:'CA Workspace not found'},{status:404});
  const selectedWorkspace=selected||workspaces.find((w:any)=>w.role==='admin'||w.role==='owner')||workspaces[0];
@@ -22,8 +24,8 @@ export async function GET(request:Request){
  const {data,error}=await query;
  if(error)return NextResponse.json({error:'Export failed'},{status:500});
  const categories=await supabase.from('categories').select('id,name').or('workspace_id.is.null,workspace_id.eq.'+workspaceId); const names=new Map((categories.data||[]).map(x=>[x.id,x.name]));
- const header=['Date','Merchant Raw','Merchant','Description','Amount','Currency','Direction','Category','Confidence','Review Required','Source Page','Source Row'];
- const lines=[header.map(csvCell).join(',')]; for(const r of data||[])lines.push([r.transaction_date,r.merchant_raw,r.merchant_name,r.description,r.amount,r.currency,r.direction,names.get(r.category_id)||'Uncategorized',r.confidence,r.review_required,r.source_page,r.source_row].map(csvCell).join(','));
+ const header=['Tax Region','Date','Merchant Raw','Merchant','Description','Amount','Currency','Direction','Category','Confidence','Review Required','Source Page','Source Row'];
+ const lines=[header.map(csvCell).join(',')]; for(const r of data||[])lines.push([taxRegion,r.transaction_date,r.merchant_raw,r.merchant_name,r.description,r.amount,r.currency,r.direction,names.get(r.category_id)||'Uncategorized',r.confidence,r.review_required,r.source_page,r.source_row].map(csvCell).join(','));
  const stamp=new Date().toISOString().slice(0,10);
  return new NextResponse('\ufeff'+lines.join('\r\n'),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="bankverto-ca-ledger-'+stamp+'.csv"','Cache-Control':'no-store'}});
 }
