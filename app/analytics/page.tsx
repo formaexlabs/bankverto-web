@@ -1,3 +1,4 @@
+import AppNav from '../components/AppNav';
 import Link from "next/link";
 import {createClient} from "@/lib/supabase/server";
 function money(n:number){return "₹"+n.toLocaleString("en-IN",{maximumFractionDigits:2});}
@@ -17,7 +18,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  debit.forEach(x=>{const k=names.get(x.category_id||"")||"Uncategorized";category.set(k,(category.get(k)||0)+Number(x.amount||0))});
  const merchants=new Map<string,number>(); debit.forEach(x=>{const k=x.merchant_name||x.description||"Unknown";merchants.set(k,(merchants.get(k)||0)+Number(x.amount||0))});
  const top=[...merchants.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10),cats=[...category.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
- return <main className="shell dashboard"><nav className="nav"><Link className="brand" href="/">Bank<span>verto</span></Link><div style={{display:"flex",gap:10}}><Link className="btn" href="/transactions">Transactions</Link><Link className="btn primary" href="/upload">Upload</Link></div></nav>
+ return <main className="shell dashboard"><AppNav />
  <div className="topline"><div><div className="eyebrow">Financial intelligence</div><h1>Analytics</h1><p className="muted">{from||to?"Filtered "+(from||"start")+" to "+(to||"today"):"All available transactions (up to 10,000)"}</p></div></div>
  <form className="card filters" method="get" style={{marginBottom:18}}><label>From <input type="date" name="from" defaultValue={from}/></label><label>To <input type="date" name="to" defaultValue={to}/></label><button className="btn primary" type="submit">Apply</button><Link className="btn" href="/analytics">Clear</Link></form>
  <section className="grid grid3"><div className="card"><div className="eyebrow">Income</div><div className="metric">{money(sum(credit))}</div><p className="muted">{credit.length} credit transactions</p></div><div className="card"><div className="eyebrow">Expenses</div><div className="metric">{money(sum(debit))}</div><p className="muted">{debit.length} debit transactions</p></div><div className="card"><div className="eyebrow">Net cash flow</div><div className="metric">{money(sum(credit)-sum(debit))}</div><p className="muted">{tx.length} transactions analyzed</p></div></section>
