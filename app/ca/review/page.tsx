@@ -1,4 +1,5 @@
 "use client";
+import AppNav from '../components/AppNav';
 
 import {useEffect,useState} from "react";
 import Link from "next/link";
@@ -18,7 +19,7 @@ export default function CAReview(){
      .finally(()=>setLoading(false));
  },[]);
 
- return <main className="page">
+ return <main className="page"><AppNav />
    <div className="section-head">
      <div><div className="eyebrow">CA Workspace</div><h1>Review queue</h1><p className="muted">Transactions flagged for human review, including low-confidence or duplicate candidates.</p></div>
      <div style={{display:"flex",gap:8,alignItems:"center"}}><CAWorkspaceSwitcher/><Link className="btn" href="/ca/documents">Documents</Link><Link className="btn" href="/ca/team">Team</Link></div>
