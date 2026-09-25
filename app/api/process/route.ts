@@ -46,5 +46,17 @@ export async function POST(req: Request) {
   });
 
   const payload = await response.json().catch(() => ({ error: "Invalid processing response" }));
-  return NextResponse.json({ jobId: job.id, processing: payload }, { status: response.ok ? 200 : 502 });
+  if (!response.ok) return NextResponse.json({ jobId: job.id, processing: payload }, { status: 502 });
+
+  try {
+    const { send } = await import("@vercel/queue");
+    await send("bankverto-processing", { jobId: job.id }, {
+      idempotencyKey: job.id,
+      retentionSeconds: 7 * 24 * 60 * 60,
+    });
+  } catch {
+    return NextResponse.json({ error: "Processing queue unavailable" }, { status: 503 });
+  }
+
+  return NextResponse.json({ jobId: job.id, processing: payload, queued: true }, { status: 200 });
 }
