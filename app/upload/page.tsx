@@ -1,5 +1,5 @@
-import AppNav from '../components/AppNav';
 'use client';
+import AppNav from '../components/AppNav';
 import {useState} from 'react';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/browser';
