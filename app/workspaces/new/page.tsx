@@ -1,0 +1,10 @@
+import Link from "next/link";
+import {redirect} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
+import Brand from "../../components/Brand";
+import CreateWorkspace from "../CreateWorkspace";
+
+export default async function NewWorkspacePage(){
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
+ return <main className="workspace-picker workspace-setup-page"><header><Brand/><Link href="/workspaces">← All workspaces</Link></header><section className="workspace-setup-panel"><span className="eyebrow">CA practice / setup</span><h1>Give your practice a name.</h1><p>Client records and uploads will stay in this practice workspace. You can return to Personal finance at any time.</p><CreateWorkspace/></section></main>;
+}
