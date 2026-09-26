@@ -8,7 +8,7 @@ type Month={key:string;label:string;income:number;expense:number;count:number};
 
 const money=(value:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(value);
 const merchantKey=(value:string)=>value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('en-IN').replace(/[^a-z0-9]+/g,' ').trim();
-const barStyle=(value:number,max:number)=>({'--bar':`${max?Math.max(2,(value/max)*100):0}%`} as CSSProperties);
+const barStyle=(value:number,max:number)=>({'--bar-scale':max?Math.max(.02,value/max):0} as CSSProperties);
 
 export default async function Analytics({searchParams}:{searchParams:Promise<{from?:string;to?:string}>}){
  const supabase=await createClient();
