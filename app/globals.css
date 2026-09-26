@@ -441,3 +441,8 @@ footer{color:var(--muted)}
 .account-page{max-width:650px}.account-page>.card{margin-top:56px!important}
 .legal-page article{box-shadow:none}.legal-page article h1{font-family:var(--display);font-size:clamp(42px,5vw,64px);line-height:1.05;letter-spacing:-.04em;font-weight:400}
 @media(max-width:640px){.account-panel{margin:42px auto 70px}.account-panel>.grid{grid-template-columns:1fr}.account-page>.card{margin-top:35px!important}.account-links .btn{flex:1 1 auto}}
+
+/* Transaction identity: normalized name first, source text preserved beneath it. */
+.merchant-cell{display:grid;gap:5px;min-width:190px;max-width:320px}
+.merchant-clean-name{font-weight:650;color:var(--ink)}
+.merchant-original{display:block;max-width:100%;color:var(--muted);font:500 10px/1.35 var(--mono);letter-spacing:.01em;white-space:normal;overflow-wrap:anywhere}

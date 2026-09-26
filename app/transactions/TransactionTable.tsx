@@ -31,7 +31,7 @@ export default function TransactionTable({initialRows}:{initialRows:Row[]}){
   <table className='table'><thead><tr><th>Date</th><th>Merchant</th><th>Category</th><th>Description</th><th>Direction</th><th>Amount</th><th>Confidence</th><th></th></tr></thead><tbody>
    {visible.map(r=><tr key={r.id}>
     <td>{r.transaction_date}</td>
-    <td><input aria-label='Merchant name' className='cell-input' value={r.merchant_name||r.merchant_raw||''} onChange={e=>setRows(rs=>rs.map(x=>x.id===r.id?{...x,merchant_name:e.target.value}:x))} onBlur={e=>update(r.id,{merchant_name:e.target.value})}/></td>
+    <td><div className='merchant-cell'><input aria-label='Cleaned merchant name' className='cell-input merchant-clean-name' value={r.merchant_name||r.merchant_raw||''} onChange={e=>setRows(rs=>rs.map(x=>x.id===r.id?{...x,merchant_name:e.target.value}:x))} onBlur={e=>update(r.id,{merchant_name:e.target.value})}/>{r.merchant_raw&&<span className='merchant-original' title={r.merchant_raw}>Original: {r.merchant_raw}</span>}</div></td>
     <td><select aria-label='Transaction category' className='cell-input' value={r.category_id||''} onChange={e=>update(r.id,{category_id:e.target.value||null})}><option value=''>Uncategorized</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
     <td><input aria-label='Transaction description' className='cell-input' value={r.description||''} onChange={e=>setRows(rs=>rs.map(x=>x.id===r.id?{...x,description:e.target.value}:x))} onBlur={e=>update(r.id,{description:e.target.value})}/></td>
     <td>{r.direction}</td><td className='amount'>{r.currency} {Number(r.amount).toLocaleString('en-IN')}</td><td>{r.confidence==null?'—':Math.round(r.confidence*100)+'%'}</td>
