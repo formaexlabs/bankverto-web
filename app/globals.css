@@ -411,3 +411,4 @@ footer{color:var(--muted)}
 .workspace-upload .upload-surface{width:100%;margin:24px 0 0}.workspace-upload .upload-surface .upload-drop{margin-top:18px}
 @media(max-width:900px){.app-nav-main{justify-content:stretch}.security-section{grid-template-columns:1fr;gap:42px}.security-proof{max-width:580px}}
 @media(max-width:640px){.workspace-picker-heading{padding:54px 0 30px}.workspace-picker-heading h1{font-size:clamp(45px,10vw,62px)}.workspace-setup-panel{margin:65px auto}.workspace-setup-panel h1{font-size:52px}.home-hero .hero-artifacts{min-height:430px}.home-hero .statement-sheet{top:8px}.home-hero .transaction-artifact{bottom:2px}.security-proof{padding:24px}.footer-feature{padding:38px 25px;display:block}.footer-feature .btn{margin-top:26px}.footer-bottom{flex-wrap:wrap;padding:30px 8px}.footer-bottom nav{order:3;width:100%;gap:22px}.footer-bottom small{margin-left:auto}}
+@media(max-width:640px){.site-footer>.footer-feature{display:block}}
