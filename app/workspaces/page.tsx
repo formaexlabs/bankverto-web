@@ -3,11 +3,25 @@ import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import Brand from "../components/Brand";
 import WorkspaceChoice from "./WorkspaceChoice";
-import CreateWorkspace from "./CreateWorkspace";
+
+type CAWorkspace={workspace_id:string;workspace_name:string;role:string};
 
 export default async function WorkspacesPage(){
- const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
- const {data:personal}=await s.from("workspaces").select("id").eq("owner_id",user.id).eq("workspace_type","personal").limit(1);
- const {data:ca,error}=await s.rpc("get_user_ca_workspaces");
- return <main className="workspace-picker"><header><Brand/><Link href="/settings">Account settings ↗</Link></header><div className="workspace-picker-heading"><span className="eyebrow">Your Bankverto account</span><h1>Choose your workspace.</h1><p>Personal finances and client work have separate documents, navigation and upload flows.</p></div><div className="workspace-picker-grid">{personal?.length?<Link className="workspace-choice" href="/dashboard"><span className="choice-index">01 / Personal</span><h2>Personal finance</h2><p>Your statements, transactions, analytics and exports.</p><span className="choice-action">Enter personal workspace ↗</span></Link>:null}{(ca||[]).map((w:{workspace_id:string;workspace_name:string;role:string})=><WorkspaceChoice key={w.workspace_id} workspace={w}/>)}</div><CreateWorkspace/>{!personal?.length&&<p className="status warn">Your personal workspace has not been provisioned. Contact support if this persists.</p>}{error&&<p className="status warn">Could not load your CA workspaces. Refresh to try again.</p>}</main>;
+ const supabase=await createClient();
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user)redirect("/login");
+ const [{data:personalId,error:personalError},{data:ca,error:caError}]=await Promise.all([
+  supabase.rpc("ensure_personal_workspace"),
+  supabase.rpc("get_user_ca_workspaces")
+ ]);
+ return <main className="workspace-picker">
+  <header><Brand/><Link href="/settings">Account settings ↗</Link></header>
+  <div className="workspace-picker-heading"><span className="eyebrow">Your account / your spaces</span><h1>Where are you working today?</h1><p>Personal finances and client work live in separate spaces. Pick one to see the right tools and upload your statements in the right place.</p></div>
+  <div className="workspace-picker-grid">
+   {personalId?<Link className="workspace-choice personal-choice" href="/dashboard"><span className="choice-index">Personal finance</span><h2>Your money, in focus.</h2><p>Statements, transactions, analytics and your own exports.</p><span className="choice-action">Open personal workspace <span aria-hidden="true">↗</span></span></Link>:<div className="workspace-choice workspace-unavailable"><span className="choice-index">Personal finance</span><h2>We couldn’t open this space.</h2><p>Refresh this page to retry. Your data is still private.</p><span className="status warn">{personalError?"Workspace setup could not finish.":"Workspace unavailable."}</span></div>}
+   {(ca||[]).map((w:CAWorkspace)=><WorkspaceChoice key={w.workspace_id} workspace={w}/>)}
+   {!caError&&!(ca||[]).length?<Link className="workspace-choice practice-setup" href="/workspaces/new"><span className="choice-index">CA practice</span><h2>Work with clients.</h2><p>Create a practice space for client documents, your team and accounting reviews.</p><span className="choice-action">Set up a CA workspace <span aria-hidden="true">↗</span></span></Link>:null}
+  </div>
+  {caError?<p className="status warn" role="alert">CA workspaces could not load. Refresh to try again.</p>:ca?.length?<Link className="workspace-new-link" href="/workspaces/new">Create another CA workspace ↗</Link>:null}
+ </main>;
 }

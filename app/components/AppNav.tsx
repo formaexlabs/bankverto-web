@@ -7,6 +7,8 @@ import Brand from "./Brand";
 
 const personal=[["Overview","/dashboard"],["Transactions","/transactions"],["Analytics","/analytics"],["Money Assistant","/assistant"],["Merchant memory","/merchant-memory"]];
 const practice=[["Overview","/ca"],["Clients","/ca/clients"],["Documents","/ca/documents"],["Review","/ca/review"],["Requests","/ca/requests"],["Team","/ca/team"],["Invites","/ca/invites"],["Rules","/ca/rules"],["Reconciliation","/ca/reconciliation"],["Ledger","/ca/ledger"],["Portal","/ca/portal"],["Usage","/ca/billing"]];
+const practicePrimary=practice.slice(0,4);
+const practiceMore=practice.slice(4);
 
 export default function AppNav({admin=false}:{admin?:boolean}) {
   const pathname=usePathname();
@@ -25,7 +27,8 @@ export default function AppNav({admin=false}:{admin?:boolean}) {
     <button className="mobile-menu-button" type="button" aria-expanded={open} aria-controls="app-navigation" aria-label={open?"Close navigation":"Open navigation"} onClick={()=>setOpen(v=>!v)}><span className="menu-lines" aria-hidden="true"><i/><i/></span></button>
     <div id="app-navigation" className="app-nav-panel">
       <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
-        {(ca?practice:personal).map(([label,href])=><Link key={href} className={active(href)?"active":""} aria-current={active(href)?"page":undefined} href={caHref(href)}>{label}</Link>)}
+        {(ca?practicePrimary:personal).map(([label,href])=><Link key={href} className={active(href)?"active":""} aria-current={active(href)?"page":undefined} href={caHref(href)}>{label}</Link>)}
+        {ca&&<details className="app-nav-group"><summary className={practiceMore.some(([,href])=>active(href))?"active":""}>More tools <span aria-hidden="true">⌄</span></summary><div className="app-nav-menu">{practiceMore.map(([label,href])=><Link key={href} className={active(href)?"active":""} href={caHref(href)}>{label}</Link>)}</div></details>}
       </nav>
       <div className="app-nav-actions"><Link className="app-nav-link workspace-change" href="/workspaces">Switch workspace</Link><Link className={active("/settings")?"app-nav-link active":"app-nav-link"} href="/settings">Settings</Link>{admin&&<Link className="app-nav-link" href="/admin">Admin</Link>}<Link className="btn primary app-upload" href={ca?caHref("/ca/upload"):"/upload"}><span>Upload</span><span aria-hidden="true">↗</span></Link></div>
     </div>
