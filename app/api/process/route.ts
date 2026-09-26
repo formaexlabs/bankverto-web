@@ -63,6 +63,7 @@ export async function POST(req: Request) {
     await send("bankverto-processing", { jobId: job.id, dispatchToken }, {
       idempotencyKey: `${job.id}:${dispatchToken.slice(0, 16)}`,
     });
+    await supabase.from("processing_jobs").update({ stage: "dispatched", progress: 2 }).eq("id", job.id).eq("status", "queued");
   } catch (queueError) {
     console.error("[processing-dispatch] queue publish failed", queueError instanceof Error ? {name:queueError.name,message:queueError.message} : {message:"unknown queue error"});
     return NextResponse.json({ error: "Your statement is saved, but processing could not be started yet.", code: "processing_dispatch_unavailable", jobId: job.id }, { status: 503 });

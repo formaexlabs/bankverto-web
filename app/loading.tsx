@@ -1,1 +1,7 @@
-export default function Loading(){return <main className="shell"><div className="card" style={{marginTop:80,maxWidth:760,marginInline:"auto"}}><div className="eyebrow">Bankverto</div><h1>Loading…</h1><p className="muted">Preparing your workspace.</p></div></main>}
+export default function Loading(){return <main className='shell route-loading' role='status' aria-label='Loading workspace'>
+ <div className='skeleton-nav'><span/><i/><i/><i/></div>
+ <div className='skeleton-heading'><span/><strong/><i/></div>
+ <div className='skeleton-grid'><div/><div/><div/></div>
+ <div className='skeleton-ledger'><span/><i/><i/><i/><i/></div>
+ <span className='sr-only'>Loading your workspace…</span>
+ </main>}

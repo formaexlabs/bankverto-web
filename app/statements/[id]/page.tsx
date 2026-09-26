@@ -2,6 +2,7 @@ import Link from "next/link";
 import {notFound} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import AppNav from "../../components/AppNav";
+import ProcessingStatus from "../../components/ProcessingStatus";
 
 export default async function StatementDetail({params}:{params:Promise<{id:string}>}){
  const {id}=await params; const supabase=await createClient();
@@ -18,7 +19,7 @@ export default async function StatementDetail({params}:{params:Promise<{id:strin
  const categoryNames=new Map((categories||[]).map(c=>[c.id,c.name]));
  return <main className="shell dashboard"><AppNav/>
  <div className="topline"><div><div className="eyebrow">Statement</div><h1>{doc.original_filename}</h1><p className="muted">Uploaded {new Date(doc.created_at).toLocaleString()}</p></div><span className={"status "+(doc.status==="completed"?"ok":doc.status==="failed"?"warn":"")}>{doc.status.replace("_"," ")}</span></div>
- <section className="grid grid3"><div className="card"><div className="eyebrow">Transactions</div><div className="metric">{count??0}</div></div><div className="card"><div className="eyebrow">File size</div><div className="metric">{Math.max(1,Math.round(doc.byte_size/1024))} KB</div></div><div className="card"><div className="eyebrow">Processing</div><div className="metric">{job?.progress??(doc.status==="completed"?100:0)}%</div>{job?.stage&&<p className="muted">{job.stage}</p>}</div></section>
+ <section className="statement-overview"><div className="card"><div className="eyebrow">Transactions</div><div className="metric">{count??0}</div></div><div className="card"><div className="eyebrow">File size</div><div className="metric">{Math.max(1,Math.round(doc.byte_size/1024))} KB</div></div><ProcessingStatus stage={job?.stage||doc.status} status={job?.status||doc.status} progress={job?.progress??(doc.status==="completed"?100:0)}/></section>
  {(doc.error_message||job?.error_message)&&<div className="card" style={{marginTop:18}}><h2>Processing issue</h2><p>{doc.error_message||job?.error_message}</p><p className="muted">{doc.error_code||job?.error_code||"PROCESSING_ERROR"}</p></div>}
  <div className="card" style={{marginTop:18}}><div className="section-head"><h2>Transactions</h2><span className="muted">Showing up to 100 latest rows</span></div>
  {transactions?.length ? <div style={{overflowX:"auto"}}><table className="table"><thead><tr><th>Date</th><th>Merchant</th><th>Description</th><th>Amount</th><th>Category</th><th>Review</th></tr></thead><tbody>{transactions.map(t=><tr key={t.id}><td>{t.transaction_date}</td><td><div className="merchant-cell"><strong>{t.merchant_name||t.merchant_raw||"—"}</strong>{t.merchant_raw&&<span className="merchant-original">Original: {t.merchant_raw}</span>}</div></td><td>{t.description||"—"}</td><td>{t.direction==="debit"?"−":"+"}{t.amount} {t.currency}</td><td>{categoryNames.get(t.category_id)||"Uncategorized"}</td><td>{t.review_required?"Review":"—"}</td></tr>)}</tbody></table></div> : <p className="muted">No transactions have been processed for this statement yet.</p>}</div>
