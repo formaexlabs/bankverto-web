@@ -1,6 +1,7 @@
 import Link from "next/link";
+import Brand from "../components/Brand";
 
-export default function PrivacyPage(){return <main className="shell"><nav className="nav"><Link className="brand" href="/">Bank<span>verto</span></Link><Link href="/pricing">Pricing</Link></nav><article className="card" style={{maxWidth:900,margin:"50px auto",lineHeight:1.7}}><div className="eyebrow">Legal</div><h1>Privacy Policy</h1><p className="muted">Last updated: September 24, 2026</p>
+export default function PrivacyPage(){return <main className="shell legal-page"><nav className="nav"><Brand/><Link href="/pricing">Pricing</Link></nav><article className="card" style={{maxWidth:900,margin:"50px auto",lineHeight:1.7}}><div className="eyebrow">Legal</div><h1>Privacy Policy</h1><p className="muted">Last updated: September 24, 2026</p>
 <h2>1. Scope</h2><p>This policy describes how Formaexlabs, operating Bankverto, handles account information, uploaded bank statements, extracted transactions and service telemetry.</p>
 <h2>2. Information processed</h2><p>We may process your email address, authentication data, uploaded documents, document metadata, extracted transaction records, corrections, merchant memory, usage/quota information, billing records and security/audit events needed to operate the service.</p>
 <h2>3. Financial documents</h2><p>Bank statements can contain highly sensitive financial information. Documents are intended to be stored in private application storage and processed only for the requested workflow and associated account/workspace.</p>

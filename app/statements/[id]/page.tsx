@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
+import AppNav from "../../components/AppNav";
 
 export default async function StatementDetail({params}:{params:Promise<{id:string}>}){
  const {id}=await params; const supabase=await createClient();
@@ -15,7 +16,7 @@ export default async function StatementDetail({params}:{params:Promise<{id:strin
  const categoryIds=[...new Set((transactions||[]).map(t=>t.category_id).filter(Boolean))];
  const {data:categories}=categoryIds.length ? await supabase.from("categories").select("id,name").in("id",categoryIds) : {data:[]};
  const categoryNames=new Map((categories||[]).map(c=>[c.id,c.name]));
- return <main className="shell dashboard"><nav className="nav"><Link className="brand" href="/">Bank<span>verto</span></Link><div style={{display:"flex",gap:10}}><Link className="btn" href="/dashboard">Dashboard</Link><Link className="btn primary" href="/transactions">Transactions</Link></div></nav>
+ return <main className="shell dashboard"><AppNav/>
  <div className="topline"><div><div className="eyebrow">Statement</div><h1>{doc.original_filename}</h1><p className="muted">Uploaded {new Date(doc.created_at).toLocaleString()}</p></div><span className={"status "+(doc.status==="completed"?"ok":doc.status==="failed"?"warn":"")}>{doc.status.replace("_"," ")}</span></div>
  <section className="grid grid3"><div className="card"><div className="eyebrow">Transactions</div><div className="metric">{count??0}</div></div><div className="card"><div className="eyebrow">File size</div><div className="metric">{Math.max(1,Math.round(doc.byte_size/1024))} KB</div></div><div className="card"><div className="eyebrow">Processing</div><div className="metric">{job?.progress??(doc.status==="completed"?100:0)}%</div>{job?.stage&&<p className="muted">{job.stage}</p>}</div></section>
  {(doc.error_message||job?.error_message)&&<div className="card" style={{marginTop:18}}><h2>Processing issue</h2><p>{doc.error_message||job?.error_message}</p><p className="muted">{doc.error_code||job?.error_code||"PROCESSING_ERROR"}</p></div>}

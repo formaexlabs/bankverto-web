@@ -3,7 +3,13 @@ import {NextResponse,type NextRequest} from "next/server";
 
 export async function middleware(request:NextRequest){
  let response=NextResponse.next({request:{headers:request.headers}});
- const supabase=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{cookies:{getAll(){return request.cookies.getAll()},setAll(items){items.forEach(({name,value})=>request.cookies.set(name,value));response=NextResponse.next({request:{headers:request.headers}});items.forEach(({name,value,options})=>response.cookies.set(name,value,options))}}});
+ const supabase=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{cookies:{getAll(){return request.cookies.getAll()},setAll(items){
+  items.forEach(({name,value})=>request.cookies.set(name,value));
+  const previousCookies=response.cookies.getAll();
+  response=NextResponse.next({request:{headers:request.headers}});
+  previousCookies.forEach(cookie=>response.cookies.set(cookie));
+  items.forEach(({name,value,options})=>response.cookies.set(name,value,options));
+ }}});
  const {data:{user}}=await supabase.auth.getUser();
  const path=request.nextUrl.pathname;
  const protectedPage=/^\/(dashboard|transactions|analytics|assistant|merchant-memory|upload|ca|settings|billing|admin|statements|workspaces)(\/|$)/.test(path);

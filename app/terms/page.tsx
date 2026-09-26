@@ -1,6 +1,7 @@
 import Link from "next/link";
+import Brand from "../components/Brand";
 
-export default function TermsPage(){return <main className="shell"><nav className="nav"><Link className="brand" href="/">Bank<span>verto</span></Link><Link href="/pricing">Pricing</Link></nav><article className="card" style={{maxWidth:900,margin:"50px auto",lineHeight:1.7}}><div className="eyebrow">Legal</div><h1>Terms of Service</h1><p className="muted">Last updated: September 24, 2026</p>
+export default function TermsPage(){return <main className="shell legal-page"><nav className="nav"><Brand/><Link href="/pricing">Pricing</Link></nav><article className="card" style={{maxWidth:900,margin:"50px auto",lineHeight:1.7}}><div className="eyebrow">Legal</div><h1>Terms of Service</h1><p className="muted">Last updated: September 24, 2026</p>
 <h2>1. Service</h2><p>Bankverto, operated by Formaexlabs, provides software for converting bank statements into structured financial data, reviewing transactions, analytics and related workflows. Features and limits depend on the selected product plan.</p>
 <h2>2. Account</h2><p>You are responsible for maintaining the confidentiality of your account credentials and for activity performed through your account. Keep recovery email access current.</p>
 <h2>3. Financial documents</h2><p>You retain responsibility for the documents and financial information you upload. You authorize Bankverto to process uploaded content to provide the service. Do not upload information you are not authorized to process.</p>
