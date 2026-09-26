@@ -4,8 +4,9 @@ import AppNav from '../../components/AppNav';
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
+import {directionLabel,identityRole,railLabel,typeLabel} from "@/lib/transaction-identity";
 
-type Item={id:string;transaction_date:string;merchant_name:string|null;description:string|null;amount:number;currency:string;ai_confidence:number|null;duplicate_candidate:boolean;document_id:string;documents?:{original_filename:string}|null};
+type Item={id:string;transaction_date:string;merchant_name:string|null;merchant_raw:string|null;description:string|null;transaction_label:string|null;transaction_type:string|null;payment_rail:string|null;identity_type:string|null;direction:string;amount:number;currency:string;ai_confidence:number|null;duplicate_candidate:boolean;document_id:string;documents?:{original_filename:string}|null};
 
 export default function CAReview(){
  const [items,setItems]=useState<Item[]>([]);
@@ -27,16 +28,15 @@ export default function CAReview(){
    {error&&<div className="status warn">{error}</div>}
    <section className="card">
      {loading?<p className="muted">Loading…</p>:items.length===0?<p className="muted">Review queue is clear.</p>:
-       <div className="table-wrap"><table><thead><tr><th>Date</th><th>Merchant</th><th>Amount</th><th>Document</th><th>AI confidence</th><th>Flags</th><th>Action</th></tr></thead>
+       <div className="table-wrap"><table className="identity-ledger"><thead><tr><th>Date</th><th>Counterparty / evidence</th><th>What happened</th><th>Amount</th><th>Document</th><th>Flags</th><th>Action</th></tr></thead>
        <tbody>{items.map(x=><tr key={x.id}>
-         <td>{x.transaction_date}</td><td>{x.merchant_name||x.description||"—"}</td>
-         <td>{x.currency||"INR"} {Number(x.amount||0).toLocaleString("en-IN")}</td>
+         <td>{x.transaction_date}</td><td><div className="merchant-cell"><span className="evidence-label">{identityRole(x.identity_type)}</span><strong>{x.merchant_name||x.description||"—"}</strong>{x.merchant_raw&&<details className="bank-narration"><summary>View bank narration</summary><span>{x.merchant_raw}</span></details>}</div></td>
+         <td><div className="transaction-meaning"><strong>{x.transaction_label||directionLabel(x.direction)}</strong><span><i>{railLabel(x.payment_rail)}</i><i>{typeLabel(x.transaction_type)}</i></span></div></td>
+         <td><div className={'ledger-amount '+x.direction}><strong>{x.direction==='debit'?'−':'+'}{x.currency||"INR"} {Number(x.amount||0).toLocaleString("en-IN")}</strong><span>{directionLabel(x.direction)}</span></div></td>
          <td>{x.documents?.original_filename||"—"}</td>
-         <td>{x.ai_confidence==null?"—":`${Math.round(Number(x.ai_confidence)*100)}%`}</td>
          <td>{x.duplicate_candidate?"Duplicate candidate":"Review required"}</td>
          <td><Link className="btn" href={`/statements/${x.document_id}`}>Open statement</Link></td>
        </tr>)}</tbody></table></div>}
    </section>
  </main>;
 }
-
