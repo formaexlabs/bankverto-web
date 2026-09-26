@@ -12,7 +12,7 @@ export async function GET(request:Request){
  const selectedWorkspace=selected||workspaces.find((w:any)=>w.role==='admin'||w.role==='owner')||workspaces[0];
  const workspaceId=selectedWorkspace.workspace_id;
  const managers=selectedWorkspace.role==='admin'||selectedWorkspace.role==='owner';
- let query=supabase.from('transactions').select('document_id,transaction_date,merchant_raw,merchant_name,description,amount,currency,direction,category_id,confidence,review_required,source_page,source_row').eq('workspace_id',workspaceId).order('transaction_date',{ascending:true});
+ let query=supabase.from('transactions').select('document_id,transaction_date,merchant_raw,merchant_name,description,transaction_label,transaction_type,payment_rail,identity_type,amount,currency,direction,category_id,confidence,review_required,source_page,source_row').eq('workspace_id',workspaceId).order('transaction_date',{ascending:true});
  if(!managers){
    if(!selected.client_id)return NextResponse.json({error:'No client access is assigned'},{status:403});
    const {data:linked,error:linkError}=await supabase.from('client_documents').select('document_id').eq('client_id',selected.client_id);
@@ -24,8 +24,8 @@ export async function GET(request:Request){
  const {data,error}=await query;
  if(error)return NextResponse.json({error:'Export failed'},{status:500});
  const categories=await supabase.from('categories').select('id,name').or('workspace_id.is.null,workspace_id.eq.'+workspaceId); const names=new Map((categories.data||[]).map(x=>[x.id,x.name]));
- const header=['Tax Region','Date','Merchant Raw','Merchant','Description','Amount','Currency','Direction','Category','Confidence','Review Required','Source Page','Source Row'];
- const lines=[header.map(csvCell).join(',')]; for(const r of data||[])lines.push([taxRegion,r.transaction_date,r.merchant_raw,r.merchant_name,r.description,r.amount,r.currency,r.direction,names.get(r.category_id)||'Uncategorized',r.confidence,r.review_required,r.source_page,r.source_row].map(csvCell).join(','));
+ const header=['Tax Region','Date','Bank Narration (Original)','Normalized Counterparty / Evidence','Plain-English Transaction','Transaction Type','Payment Rail','Evidence Type','Amount','Currency','Direction','Category','Extraction Confidence','Review Required','Source Page','Source Row'];
+ const lines=[header.map(csvCell).join(',')]; for(const r of data||[])lines.push([taxRegion,r.transaction_date,r.merchant_raw,r.merchant_name,r.transaction_label,r.transaction_type,r.payment_rail,r.identity_type,r.amount,r.currency,r.direction,names.get(r.category_id)||'Uncategorized',r.confidence,r.review_required,r.source_page,r.source_row].map(csvCell).join(','));
  const stamp=new Date().toISOString().slice(0,10);
  return new NextResponse('\ufeff'+lines.join('\r\n'),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="bankverto-ca-ledger-'+stamp+'.csv"','Cache-Control':'no-store'}});
 }

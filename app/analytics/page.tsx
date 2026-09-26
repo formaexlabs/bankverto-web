@@ -8,7 +8,7 @@ type Month={key:string;label:string;income:number;expense:number;count:number};
 
 const money=(value:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(value);
 const merchantKey=(value:string)=>value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('en-IN').replace(/[^a-z0-9]+/g,' ').trim();
-const barStyle=(value:number,max:number)=>({'--bar':`${max?Math.max(2,(value/max)*100):0}%`} as CSSProperties);
+const barStyle=(value:number,max:number)=>({'--bar-scale':max?Math.max(.02,value/max):0} as CSSProperties);
 
 export default async function Analytics({searchParams}:{searchParams:Promise<{from?:string;to?:string}>}){
  const supabase=await createClient();
@@ -66,7 +66,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
    </section>
 
    <section className='analytics-rankings'>
-    <div className='ranking-panel'><div className='analytics-section-title'><div><h2>Where money went</h2><p>Payees consolidated by normalized identity.</p></div></div>{merchants.length?<ol>{merchants.map((merchant,index)=><li key={merchantKey(merchant.name)} style={barStyle(merchant.amount,merchantMax)}><span className='rank'>{String(index+1).padStart(2,'0')}</span><div><strong>{merchant.name}</strong><small>{merchant.count} transaction{merchant.count===1?'':'s'}</small><i aria-hidden='true'/></div><b>{money(merchant.amount)}</b></li>)}</ol>:<p className='muted'>No debit transactions in this range.</p>}</div>
+    <div className='ranking-panel'><div className='analytics-section-title'><div><h2>Where money went</h2><p>Counterparties, card accounts, ATM locations, and other evidence are kept distinct.</p></div></div>{merchants.length?<ol>{merchants.map((merchant,index)=><li key={merchantKey(merchant.name)} style={barStyle(merchant.amount,merchantMax)}><span className='rank'>{String(index+1).padStart(2,'0')}</span><div><strong>{merchant.name}</strong><small>{merchant.count} transaction{merchant.count===1?'':'s'}</small><i aria-hidden='true'/></div><b>{money(merchant.amount)}</b></li>)}</ol>:<p className='muted'>No debit transactions in this range.</p>}</div>
     <div className='ranking-panel'><div className='analytics-section-title'><div><h2>Expense mix</h2><p>Category share of total outflow.</p></div></div>{categoryList.length?<ol>{categoryList.map((category,index)=><li key={category.name} style={barStyle(category.amount,categoryMax)}><span className='rank'>{String(index+1).padStart(2,'0')}</span><div><strong>{category.name}</strong><small>{expenses?Math.round(category.amount/expenses*100):0}% of expenses · {category.count} tx</small><i aria-hidden='true'/></div><b>{money(category.amount)}</b></li>)}</ol>:<p className='muted'>No categorized expenses in this range.</p>}</div>
    </section>
   </>}
