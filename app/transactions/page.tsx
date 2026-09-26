@@ -9,10 +9,10 @@ export default async function Transactions(){
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
  const {data:workspaceId}=await supabase.rpc('ensure_personal_workspace');
  if(!workspaceId)return <main className='shell'><AppNav/><div className='card' style={{marginTop:48}}><h1>Workspace unavailable</h1><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
- const {data:rows}=await supabase.from('transactions').select('id,transaction_date,merchant_name,merchant_raw,description,amount,currency,direction,confidence,review_required,category_id').eq('workspace_id',workspaceId).order('transaction_date',{ascending:false}).limit(1000);
+ const {data:rows}=await supabase.from('transactions').select('id,transaction_date,merchant_name,merchant_raw,description,amount,currency,direction,confidence,review_required,category_id,transaction_label,transaction_type,payment_rail,identity_type').eq('workspace_id',workspaceId).order('transaction_date',{ascending:false}).limit(1000);
  return <main className='shell dashboard'>
   <AppNav />
-  <div className='topline'><div><div className='eyebrow'>Verified ledger</div><h1>Transactions</h1><p className='muted'>Review your extracted transactions and correct merchant names or categories.</p></div><Link className='btn' href='/merchant-memory'>Saved merchant corrections ↗</Link></div>
+  <div className='topline'><div><div className='eyebrow'>Verified ledger</div><h1>Transactions</h1><p className='muted'>Plain-English transaction meaning, evidence-backed names, and the untouched bank narration in one audit trail.</p></div><Link className='btn' href='/merchant-memory'>Saved merchant corrections ↗</Link></div>
   <div className='card' style={{overflowX:'auto'}}><TransactionTable initialRows={rows||[]}/></div>
  </main>
 }
