@@ -36,19 +36,19 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   }
   const id=crypto.randomUUID(),safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),path=workspace.id+'/'+id+'/'+safe;
   const inserted=await supabase.from('documents').insert({id,workspace_id:workspace.id,uploaded_by:user.id,storage_path:path,original_filename:file.name,mime_type:file.type||'application/octet-stream',byte_size:file.size,status:'uploaded'});
-  if(inserted.error){const message=inserted.error.message.includes('monthly_upload_limit_reached')?'You have reached the 5-upload monthly limit. Please try again next month.':inserted.error.message;setError(message);setState('');return}
+  if(inserted.error){const message=inserted.error.message.includes('monthly_upload_limit_reached')?'Your monthly upload allowance has been reached. Check your plan or try again next month.':'This statement could not be added to your workspace. Please try again.';setError(message);setState('');return}
   if(isCA&&clientId){
    const assigned=await supabase.rpc('assign_ca_document_client',{p_document_id:id,p_client_id:clientId});
    if(assigned.error){await supabase.from('documents').delete().eq('id',id);setError('Could not associate the document with the selected client.');setState('');return}
   }
   setState('Uploading…');
   const up=await supabase.storage.from('bank-statements').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});
-  if(up.error){await supabase.from('documents').delete().eq('id',id);setError(up.error.message);setState('');return}
+  if(up.error){await supabase.from('documents').delete().eq('id',id);setError('The file could not be uploaded. Please try again.');setState('');return}
   const job=await supabase.from('processing_jobs').insert({document_id:id,workspace_id:workspace.id,status:'queued',idempotency_key:id}).select('id').single();
   if(job.error){
    await supabase.storage.from('bank-statements').remove([path]);
    await supabase.from('documents').delete().eq('id',id);
-   setError(job.error.message);setState('');return
+   setError('The statement could not be queued for processing. Please try again.');setState('');return
   }
   const queued=await supabase.from('documents').update({status:'queued'}).eq('id',id);
   if(queued.error){
@@ -63,6 +63,6 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   location.href=isCA?`/ca/documents?workspaceId=${encodeURIComponent(workspace.id)}`:'/dashboard';
  }
  const isCA=!!caContext||typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
- const form=<div className='upload-surface'><div className='eyebrow'>{isCA?'CA workspace / client intake':'Personal workspace / new statement'}</div>{!caContext&&<h1>{isCA?'Upload client statement.':'Upload securely.'}</h1>}<p className='muted'>PDF, CSV and JPG/PNG, up to 25 MB. Files are private and associated with your {isCA?'selected CA workspace and client.':'personal workspace'}.</p><label className='drop upload-drop'><input type='file' accept='.pdf,.csv,.jpg,.jpeg,.png' onChange={e=>setFile(e.target.files?.[0]||null)}/><h2>{file?.name||'Choose a statement'}</h2><p className='muted'>{file?'Ready to upload':'Click to browse files'}</p></label>{error&&<div className='status warn' role='alert'>{error}</div>}<button type='button' disabled={!file||!!state} className='btn primary' onClick={submit}>{state||'Secure upload'}</button></div>;
+ const form=<div className='upload-surface'><div className='eyebrow'>{isCA?'CA workspace / client intake':'Personal workspace / new statement'}</div>{!caContext&&<h1>{isCA?'Upload client statement.':'Upload securely.'}</h1>}<p className='muted'>PDF, CSV and JPG/PNG, up to 25 MB. Files are private and associated with your {isCA?'selected CA workspace and client.':'personal workspace'}.</p><label className='drop upload-drop'><input type='file' accept='.pdf,.csv,.jpg,.jpeg,.png' onChange={e=>setFile(e.target.files?.[0]||null)}/><h2>{file?.name||'Choose a statement'}</h2><p className='muted'>{file?'Ready to upload':'Click to browse files'}</p></label><div className='upload-actions'>{error&&<div className='upload-error' role='alert'>{error}</div>}<button type='button' disabled={!file||!!state} className='btn primary' onClick={submit}>{state||'Secure upload'}</button></div></div>;
  return caContext?form:<main className='shell dashboard'><AppNav />{form}</main>
 }

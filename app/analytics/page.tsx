@@ -5,10 +5,10 @@ function money(n:number){return "₹"+n.toLocaleString("en-IN",{maximumFractionD
 export default async function Analytics({searchParams}:{searchParams:Promise<{from?:string;to?:string}>}){
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
- const {data:workspace}=await supabase.from("workspaces").select("id").eq("owner_id",user.id).eq("workspace_type","personal").limit(1).single();
- if(!workspace)return <main className="shell"><h1>Workspace not found</h1></main>;
+ const {data:workspaceId}=await supabase.rpc('ensure_personal_workspace');
+ if(!workspaceId)return <main className="shell"><AppNav/><div className="card" style={{marginTop:48}}><h1>Workspace unavailable</h1><Link className="btn" href="/workspaces">View workspaces</Link></div></main>;
  const params=await searchParams; const from=params.from&&/^\d{4}-\d{2}-\d{2}$/.test(params.from)?params.from:""; const to=params.to&&/^\d{4}-\d{2}-\d{2}$/.test(params.to)?params.to:"";
- let query=supabase.from("transactions").select("amount,direction,category_id,merchant_name,description,transaction_date").eq("workspace_id",workspace.id).order("transaction_date",{ascending:false}).limit(10000);
+ let query=supabase.from("transactions").select("amount,direction,category_id,merchant_name,description,transaction_date").eq("workspace_id",workspaceId).order("transaction_date",{ascending:false}).limit(10000);
  if(from)query=query.gte("transaction_date",from); if(to)query=query.lte("transaction_date",to);
  const {data:rows}=await query; const tx=rows||[]; const debit=tx.filter(x=>x.direction==="debit"),credit=tx.filter(x=>x.direction==="credit");
  const sum=(a:{amount:number|string}[])=>a.reduce((n,x)=>n+Number(x.amount||0),0);
