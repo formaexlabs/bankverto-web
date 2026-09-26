@@ -34,7 +34,7 @@ export default function DashboardLive({initialDocs,workspaceId}:{initialDocs:Doc
     setBusy(true);setActionError('');
     try{
       const r=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId})});
-      if(!r.ok)throw new Error('Retry failed');
+      if(!r.ok){const data=await r.json().catch(()=>({}));throw new Error(data.error||'Processing could not be started. Please try again.');}
       await refresh();
     }catch(e){setActionError(e instanceof Error?e.message:'Retry failed')}finally{setBusy(false)}
   }
@@ -67,15 +67,14 @@ export default function DashboardLive({initialDocs,workspaceId}:{initialDocs:Doc
     <div className='section-head'><div><h2>Recent statements</h2><p className='muted'>Processing status updates automatically.</p></div><button className='btn' onClick={refresh}>Refresh</button></div>
     {actionError&&<div className='status warn' style={{marginBottom:12}}>{actionError}</div>}
     {docs.length?<table className='table'><thead><tr><th>File</th><th>Status</th><th>Progress</th><th>Created</th><th></th></tr></thead><tbody>
-      {docs.map(d=>{const j=jobs[d.id];const awaiting=d.status==='awaiting_input'||j?.status==='awaiting_input';return <tr key={d.id}>
+      {docs.map(d=>{const j=jobs[d.id];const awaiting=d.status==='awaiting_input'||j?.status==='awaiting_input';const waiting=(d.status==='queued'||j?.status==='queued')&&(j?.progress||0)===0;return <tr key={d.id}>
         <td><Link href={'/statements/'+d.id}>{d.original_filename}</Link>{d.status==='completed'&&<div className='muted' style={{fontSize:12,marginTop:4}}>Ready to review & export</div>}</td>
         <td><span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':(d.status==='failed'||j?.status==='failed')?'warn':'')}>{d.status}</span>{j?.stage&&<div className='muted' style={{fontSize:12,marginTop:5}}>{j.stage}</div>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:5}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
         <td style={{minWidth:150}}>{j?<><div className='progress'><span style={{width:j.progress+'%'}}/></div><small>{j.progress}%</small></>:'—'}</td>
         <td>{new Date(d.created_at).toLocaleString()}</td>
-        <td style={{display:'flex',gap:8,justifyContent:'flex-end'}}>{awaiting&&<button className='btn' onClick={()=>setPasswordJob(d.id)}>Enter password</button>}{(d.status==='failed'||j?.status==='failed')&&<button className='btn' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<button className='btn' disabled={busy} onClick={()=>deleteDocument(d.id)}>Delete</button></td>
+        <td style={{display:'flex',gap:8,justifyContent:'flex-end'}}>{awaiting&&<button className='btn' onClick={()=>setPasswordJob(d.id)}>Enter password</button>}{(waiting||d.status==='failed'||j?.status==='failed')&&<button className='btn' disabled={busy} onClick={()=>j&&retryJob(j.id)}>{waiting?'Start processing':'Retry'}</button>}<button className='btn' disabled={busy} onClick={()=>deleteDocument(d.id)}>Delete</button></td>
       </tr>})}
     </tbody></table>:<p className='muted'>No statements yet. Upload your first one.</p>}
     {passwordJob&&<div className='modal-backdrop'><div className='card modal'><h3>Statement password</h3><p className='muted'>This PDF is encrypted. The password is sent only to the processing service for this attempt and is not stored.</p><input aria-label='PDF password' autoFocus type='password' value={password} onChange={e=>setPassword(e.target.value)} placeholder='PDF password' onKeyDown={e=>{if(e.key==='Enter')submitPassword()}}/><div className='modal-actions'><button className='btn' onClick={()=>setPasswordJob(null)}>Cancel</button><button className='btn primary' disabled={busy||!password} onClick={submitPassword}>{busy?'Processing…':'Unlock & process'}</button></div></div></div>}
   </section>;
 }
-

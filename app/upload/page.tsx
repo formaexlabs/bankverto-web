@@ -58,7 +58,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   }
   setState('Starting processing…');
   const response=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:job.data.id})});
-  if(!response.ok){setError('Upload succeeded, but processing could not be started. You can retry from the dashboard.');setState('');return}
+  if(!response.ok){location.href=isCA?`/ca/documents?workspaceId=${encodeURIComponent(workspace.id)}&processing=pending`:'/dashboard?processing=pending';return}
   if(isCA&&requestId){await fetch('/api/ca/requests?workspaceId='+encodeURIComponent(workspace.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:requestId,status:'submitted'})})}
   location.href=isCA?`/ca/documents?workspaceId=${encodeURIComponent(workspace.id)}`:'/dashboard';
  }
