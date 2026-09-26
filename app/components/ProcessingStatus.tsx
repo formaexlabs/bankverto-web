@@ -34,8 +34,10 @@ export default function ProcessingStatus({stage,status,progress,compact=false}:{
   const current=processingStage(stage,status);
   const index=PIPELINE.findIndex(item=>item.key===current);
   const terminal=current==='completed'||current==='failed'||current==='awaiting_input';
-  const determinate=typeof progress==='number'&&Number.isFinite(progress)&&progress>0&&!['retrying','awaiting_input'].includes(current);
   const safeProgress=Math.max(0,Math.min(100,Number(progress||0)));
+  const determinate=typeof progress==='number'&&Number.isFinite(progress)&&(
+    current==='completed'&&safeProgress===100||current==='extracting'&&safeProgress>=20&&safeProgress<=50
+  );
   const label=STATUS_COPY[current]||'Processing statement';
 
   return <div className={`processing-status ${compact?'processing-compact':''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${safeProgress} percent complete`:''}`}>
