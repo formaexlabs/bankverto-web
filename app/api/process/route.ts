@@ -34,27 +34,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
   }
 
-  const processingUrl = process.env.PROCESSING_API_URL;
-  const processingSecret = process.env.PROCESSING_SHARED_SECRET;
-  if (!processingUrl || !processingSecret) return NextResponse.json({ error: "Processing service is not configured" }, { status: 503 });
-
-  const response = await fetch(`${processingUrl.replace(/\/$/, "")}/v1/jobs/${job.id}/submit`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Processing-Secret": processingSecret },
-    body: JSON.stringify(password !== undefined ? { password } : {}),
-    cache: "no-store",
-  });
-
-  const payload = await response.json().catch(() => ({ error: "Invalid processing response" }));
-  if (!response.ok) return NextResponse.json({ jobId: job.id, processing: payload }, { status: 502 });
+  const processingUrl = (process.env.PROCESSING_API_URL || "https://bankverto-processing.vercel.app").replace(/\/$/, "");
+  let payload: Record<string, unknown> = { status: "queued", job_id: job.id };
+  // A fresh upload is already queued atomically in Supabase. The processing API
+  // is only needed here when a retry/password must reset or enrich that job.
+  if (password !== undefined || job.status !== "queued") {
+    const processingSecret = process.env.PROCESSING_SHARED_SECRET;
+    if (!processingSecret) return NextResponse.json({ error: "Processing retry is not configured", code: "processing_retry_not_configured" }, { status: 503 });
+    const response = await fetch(`${processingUrl}/v1/jobs/${job.id}/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Processing-Secret": processingSecret },
+      body: JSON.stringify(password !== undefined ? { password } : {}),
+      cache: "no-store",
+    });
+    payload = await response.json().catch(() => ({ error: "Invalid processing response" }));
+    if (!response.ok) return NextResponse.json({ error: "Processing service rejected the job", code: "processing_submit_failed", jobId: job.id }, { status: 502 });
+  }
 
   try {
     const { send } = await import("@vercel/queue");
     await send("bankverto-processing", { jobId: job.id }, {
       idempotencyKey: job.id,
     });
-  } catch {
-    return NextResponse.json({ error: "Processing queue unavailable" }, { status: 503 });
+  } catch (queueError) {
+    console.error("[processing-dispatch] queue publish failed", queueError instanceof Error ? {name:queueError.name,message:queueError.message} : {message:"unknown queue error"});
+    return NextResponse.json({ error: "Your statement is saved, but processing could not be started yet.", code: "processing_dispatch_unavailable", jobId: job.id }, { status: 503 });
   }
 
   return NextResponse.json({ jobId: job.id, processing: payload, queued: true }, { status: 200 });

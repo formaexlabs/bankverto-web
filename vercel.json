@@ -42,6 +42,7 @@
   ],
   "functions": {
     "app/api/queues/process/route.ts": {
+      "maxDuration": 300,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
