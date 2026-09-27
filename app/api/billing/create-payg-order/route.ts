@@ -1,3 +1,4 @@
+import {createAdminClient} from '@/lib/supabase/admin';
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createRazorpayOrder, razorpayKeyId } from "@/lib/razorpay";
@@ -36,14 +37,15 @@ export async function POST(request: Request) {
   }
 
   const requestedWorkspaceId = new URL(request.url).searchParams.get("workspaceId");
-  const workspace = managers.find((w: any) => requestedWorkspaceId && w.workspace_id === requestedWorkspaceId) || managers[0];
+  const workspace = requestedWorkspaceId ? managers.find((w: any) => w.workspace_id === requestedWorkspaceId) : managers[0];
+  if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
   const workspaceId = workspace.workspace_id;
 
   const { data: caSubscription } = await supabase
     .from("subscriptions")
     .select("id")
     .eq("workspace_id", workspaceId)
-    .eq("status", "active")
+    .eq("status", "active").gt("current_period_end",new Date().toISOString())
     .limit(1)
     .maybeSingle();
   if (!caSubscription) {
@@ -84,9 +86,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This PAYG payment request is already being created. Please retry shortly with the same Idempotency-Key." }, { status: 409 });
   }
 
-  const { data: payment, error: claimError } = await supabase
-    .from("payment_transactions")
-    .insert({
+  const { data: payment, error: claimError } = await createAdminClient().from('payment_transactions').insert({
       user_id: user.id,
       workspace_id: workspaceId,
       kind: "payg",
@@ -136,9 +136,7 @@ export async function POST(request: Request) {
       },
     });
 
-    const { error: updateError } = await supabase
-      .from("payment_transactions")
-      .update({ razorpay_order_id: String(order.id) })
+    const { error: updateError } = await createAdminClient().from('payment_transactions').update({ razorpay_order_id: String(order.id) })
       .eq("id", payment.id)
       .eq("user_id", user.id);
 

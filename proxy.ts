@@ -1,8 +1,18 @@
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
 
-export async function middleware(request:NextRequest){
+export async function proxy(request:NextRequest){
+ const path=request.nextUrl.pathname;
+ const machineRoute=path==='/api/billing/webhook'||path==='/api/queues/process';
+ if(path.startsWith('/api/')&&!['GET','HEAD','OPTIONS'].includes(request.method)&&!machineRoute){
+  const origin=request.headers.get('origin');
+  if(origin&&origin!==request.nextUrl.origin)return NextResponse.json({error:'Request origin is not allowed.'},{status:403});
+  if(request.headers.get('sec-fetch-site')==='cross-site')return NextResponse.json({error:'Cross-site request rejected.'},{status:403});
+ }
  let response=NextResponse.next({request:{headers:request.headers}});
+ if(machineRoute)return response;
+ // Public static pages need no session refresh or database round trip.
+ if(['/login','/signup','/forgot-password','/terms','/privacy','/cookies','/robots.txt','/sitemap.xml','/manifest.webmanifest'].includes(path))return response;
  const supabase=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{cookies:{getAll(){return request.cookies.getAll()},setAll(items){
   items.forEach(({name,value})=>request.cookies.set(name,value));
   const previousCookies=response.cookies.getAll();
@@ -11,9 +21,14 @@ export async function middleware(request:NextRequest){
   items.forEach(({name,value,options})=>response.cookies.set(name,value,options));
  }}});
  const {data:{user}}=await supabase.auth.getUser();
- const path=request.nextUrl.pathname;
- const protectedPage=/^\/(dashboard|transactions|analytics|assistant|merchant-memory|upload|ca|settings|billing|admin|statements|workspaces)(\/|$)/.test(path);
+ const protectedPage=/^\/(dashboard|transactions|analytics|assistant|merchant-memory|upload|ca|settings|billing|admin|support|statements|workspaces)(\/|$)/.test(path);
  if(protectedPage&&!user){const url=request.nextUrl.clone();url.pathname="/login";url.search="";const redirect=NextResponse.redirect(url);response.cookies.getAll().forEach(cookie=>redirect.cookies.set(cookie));return redirect}
+ if(user&&path.startsWith('/api/')){
+  const bucket=path.startsWith('/api/export/')?'export':path==='/api/assistant'?'assistant':path==='/api/process'?'processing':'api';
+  const quota=await supabase.rpc('consume_api_quota',{p_bucket:bucket});
+  if(quota.error)return NextResponse.json({error:'Request limits could not be checked. Try again shortly.'},{status:503});
+  if(quota.data!==true)return NextResponse.json({error:'Too many requests. Try again in a minute.'},{status:429,headers:{'Retry-After':'60'}});
+ }
  // Supply the selected CA workspace to existing APIs even when a page link has no query string.
  const selected=request.cookies.get("bankverto_ca_workspace")?.value;
  if(user&&selected&&/^\/api\/ca(?:\/|$)/.test(path)&&!request.nextUrl.searchParams.has("workspaceId")){

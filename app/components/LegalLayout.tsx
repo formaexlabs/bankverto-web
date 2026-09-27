@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import Brand from './Brand';
+export default function LegalLayout({title,children}:{title:string;children:React.ReactNode}){return <main className="shell legal-page"><nav className="nav"><Brand/><Link href="/support">Help & privacy requests</Link></nav><article className="card" style={{maxWidth:850,margin:'48px auto',lineHeight:1.8,padding:'clamp(24px,5vw,56px)'}}><div className="eyebrow">Bankverto / legal</div><h1>{title}</h1><p className="muted">Version: September 27, 2026</p>{children}<hr/><nav className="auth-legal"><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/cookies">Cookies</Link></nav></article></main>}

@@ -20,6 +20,7 @@ async function razorpayFetch(path: string, init: RequestInit = {}) {
       ...(init.headers || {}),
     },
     cache: "no-store",
+    signal:AbortSignal.timeout(20000),
   });
   const text = await response.text();
   let data: any;

@@ -24,7 +24,10 @@ export async function POST(req: Request) {
   const { data: caWorkspaces } = await supabase.rpc("get_user_ca_workspaces");
   const caWorkspace = (caWorkspaces || []).find((w: any) => w.workspace_id === job.workspace_id);
   if (caWorkspace) {
-    if (caWorkspace.role !== "admin" && caWorkspace.role !== "owner") return NextResponse.json({ error: "Processing access denied" }, { status: 403 });
+    if (caWorkspace.role !== "admin" && caWorkspace.role !== "owner") {
+      const {data:ownDocument}=await supabase.from('documents').select('id').eq('id',job.document_id).eq('uploaded_by',user.id).maybeSingle();
+      if(!ownDocument)return NextResponse.json({error:'Processing access denied'},{status:403});
+    }
   } else {
     const { data: personal } = await supabase.from("workspaces").select("id").eq("id", job.workspace_id).eq("owner_id", user.id).eq("workspace_type", "personal").maybeSingle();
     if (!personal) return NextResponse.json({ error: "Job not found" }, { status: 404 });
@@ -52,7 +55,7 @@ export async function POST(req: Request) {
       method: "POST",
       headers,
       body: JSON.stringify({ ...(password !== undefined ? { password } : {}), dispatch_token: dispatchToken }),
-      cache: "no-store",
+      cache: "no-store",signal:AbortSignal.timeout(20000),
     });
     payload = await response.json().catch(() => ({ error: "Invalid processing response" }));
     if (!response.ok) return NextResponse.json({ error: "Processing service rejected the job", code: "processing_submit_failed", jobId: job.id }, { status: 502 });
@@ -63,7 +66,7 @@ export async function POST(req: Request) {
     await send("bankverto-processing", { jobId: job.id, dispatchToken }, {
       idempotencyKey: `${job.id}:${dispatchToken.slice(0, 16)}`,
     });
-    await supabase.from("processing_jobs").update({ stage: "dispatched", progress: 2 }).eq("id", job.id).eq("status", "queued");
+
   } catch (queueError) {
     console.error("[processing-dispatch] queue publish failed", queueError instanceof Error ? {name:queueError.name,message:queueError.message} : {message:"unknown queue error"});
     return NextResponse.json({ error: "Your statement is saved, but processing could not be started yet.", code: "processing_dispatch_unavailable", jobId: job.id }, { status: 503 });
