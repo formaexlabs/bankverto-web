@@ -448,6 +448,7 @@ footer{color:var(--muted)}
 /* Transaction identity: normalized name first, source text preserved beneath it. */
 .merchant-cell{display:grid;gap:5px;min-width:190px;max-width:320px}
 .merchant-clean-name{font-weight:650;color:var(--ink)}
+.name-quality{color:#47745a;font:600 9px/1.35 var(--mono);letter-spacing:.01em}.name-quality.needs-review{color:#9a4a25}
 .merchant-original{display:block;max-width:100%;color:var(--muted);font:500 10px/1.35 var(--mono);letter-spacing:.01em;white-space:normal;overflow-wrap:anywhere}
 .identity-ledger{min-width:1060px}.identity-ledger td{vertical-align:top}.identity-ledger th:nth-child(2){min-width:290px}.identity-ledger th:nth-child(3){min-width:210px}
 .evidence-label{color:var(--orange-deep);font:600 9px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase}
