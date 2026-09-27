@@ -22,3 +22,16 @@ export function railLabel(value:string|null|undefined){return words[value||'']||
 export function typeLabel(value:string|null|undefined){return words[value||'']||'Needs classification'}
 export function directionLabel(value:string|null|undefined){return value==='credit'?'Credit · money in':'Debit · money out'}
 
+export function extractionConfidenceLabel(value:number|string|null|undefined){
+  if(value==null)return 'Not scored';
+  const score=Math.max(0,Math.min(100,Number(value)*100));
+  return (score>=99.95?'100':score.toFixed(1))+'% extraction';
+}
+
+export function merchantQualityLabel(source:string|null|undefined,incomplete:boolean){
+  if(incomplete)return 'Bank-printed name is incomplete · Review';
+  if(source==='document_evidence')return 'Completed from statement evidence';
+  if(source==='merchant_memory')return 'Confirmed correction';
+  if(source==='manual')return 'Manually confirmed';
+  return 'Cleaned from statement evidence';
+}
