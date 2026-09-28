@@ -1,19 +1,73 @@
-"use client"
-import AppNav from '../../components/AppNav';;
-import {useEffect,useState} from "react";
+"use client";
+import AppNav from '../../components/AppNav';
+import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
-type Usage={plan_code:string|null;plan_name:string|null;page_limit:number|null;pages_used:number;payg_balance:number;seat_limit:number|null;seats_used:number;client_limit:number|null;clients_used:number;subscription_status:string;current_period_end:string|null;cancel_at_period_end:boolean};
+type Usage={
+  plan_code:string|null;plan_name:string|null;page_limit:number|null;pages_used:number;payg_balance:number;
+  seat_limit:number|null;seats_used:number;client_limit:number|null;clients_used:number;
+  subscription_status:string;current_period_start:string|null;current_period_end:string|null;cancel_at_period_end:boolean;
+};
+type Subscription={id:string;status:string;cancel_at_period_end:boolean;razorpay_subscription_id:string|null};
+type LedgerEntry={id:string;pages_delta:number;reason:string;expires_at:string|null;created_at:string;payment_transaction_id:string|null};
+type Payment={id:string;kind:string;status:string;amount_inr_paise:number;currency:string;created_at:string;metadata?:Record<string,unknown>|null};
+type Payload={workspace?:{workspace_id:string;workspace_name:string;role:string};usage?:Usage|null;subscription?:Subscription|null;ledger?:LedgerEntry[];payments?:Payment[];error?:string};
+
+const number=(value:number|null|undefined)=>value==null?"Unlimited":Number(value).toLocaleString();
+const money=(paise:number,currency="INR")=>new Intl.NumberFormat("en-IN",{style:"currency",currency:currency||"INR"}).format(Number(paise||0)/100);
+
 export default function CABillingPage(){
- const [usage,setUsage]=useState<Usage|null>(null); const [error,setError]=useState(""); const [loading,setLoading]=useState(true);
- useEffect(()=>{(async()=>{const r=await fetch("/api/ca/billing"+window.location.search,{cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.ok)setUsage(d.usage);else setError(d.error||"Could not load CA workspace usage.");setLoading(false)})()},[]);
- return <main className="page"><AppNav /><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Usage</h1><p className="muted">CA Workspace is included for free. Standard upload quota applies per user.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><CAWorkspaceSwitcher /><Link className="btn" href="/ca">CA Workspace</Link><Link className="btn" href="/dashboard">Dashboard</Link></div></div>
- {loading?<div className="card">Loading…</div>:error?<div className="status warn">{error}</div>:usage&&<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:14}}>
-  <div className="card"><div className="muted">Plan</div><strong>Free</strong><p>All CA features included</p></div>
-  <div className="card"><div className="muted">Pages</div><strong>{usage.pages_used.toLocaleString()} / {usage.page_limit?.toLocaleString()||"—"}</strong><p>Current month</p></div>
-  <div className="card"><div className="muted">Seats</div><strong>{usage.seats_used} / {usage.seat_limit??"Unlimited"}</strong><p>Workspace members</p></div>
-  <div className="card"><div className="muted">Clients</div><strong>{usage.clients_used} / {usage.client_limit??"Unlimited"}</strong><p>Active clients</p></div>
- </div><section className="card" style={{marginTop:20}}><h2>Billing status</h2><p className="muted">No paid CA plan is required. Existing historical payment/subscription records do not change current free entitlements.</p></section></>}
- </main>
+ const [data,setData]=useState<Payload|null>(null);
+ const [error,setError]=useState("");
+ const [loading,setLoading]=useState(true);
+
+ const load=useCallback(async()=>{
+  setLoading(true);setError("");
+  try{
+   const response=await fetch("/api/ca/billing"+window.location.search,{cache:"no-store"});
+   const payload=await response.json().catch(()=>({})) as Payload;
+   if(!response.ok)throw new Error(payload.error||"Could not load CA workspace usage.");
+   setData(payload);
+  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.");}
+  finally{setLoading(false);}
+ },[]);
+
+ useEffect(()=>{void load()},[load]);
+
+ const usage=data?.usage??null;
+ const payments=data?.payments??[];
+ const ledger=data?.ledger??[];
+ const planCode=usage?.plan_code||"ca_free";
+ const paid=planCode!=="ca_free";
+ const pageLimit=usage?.page_limit;
+ const remaining=pageLimit==null?null:Math.max(0,Number(pageLimit)-Number(usage?.pages_used||0));
+ const credit=Number(usage?.payg_balance||0);
+
+ return <main className="page"><AppNav/>
+  <div className="section-head">
+   <div><div className="eyebrow">CA Workspace</div><h1>Billing & usage</h1><p className="muted">Plan, processing capacity, PAYG credits and payment history are scoped to this CA workspace.</p></div>
+   <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/pricing?family=ca">Compare CA plans</Link><Link className="btn" href="/ca">CA Workspace</Link></div>
+  </div>
+
+  {error&&<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
+  {loading?<section className="card" role="status" aria-live="polite">Loading billing and usage…</section>:usage&&<>
+   <section className="grid grid3" aria-label="CA workspace usage">
+    <div className="card"><div className="eyebrow">Plan</div><strong>{usage.plan_name||"Free"}</strong><p className="muted">{paid?usage.subscription_status||"Subscription":"Foundation access"}{usage.cancel_at_period_end?" · renewal cancelled":""}</p>{usage.current_period_end&&<p className="muted">Current period ends {new Date(usage.current_period_end).toLocaleDateString()}</p>}</div>
+    <div className="card"><div className="eyebrow">Processing pages</div><strong>{Number(usage.pages_used||0).toLocaleString()} / {number(pageLimit)}</strong><p className="muted">{remaining==null?"No fixed plan page ceiling":`${remaining.toLocaleString()} plan pages remaining`}{credit>0?` · ${credit.toLocaleString()} PAYG pages available`:""}</p></div>
+    <div className="card"><div className="eyebrow">Workspace capacity</div><strong>{usage.clients_used} clients · {usage.seats_used} seats</strong><p className="muted">Limits: {number(usage.client_limit)} clients · {number(usage.seat_limit)} seats</p></div>
+   </section>
+
+   <section className="card" style={{marginTop:20}}>
+    <div className="section-head"><div><h2>PAYG page balance</h2><p className="muted">Extra pages are consumed only after the plan page allowance is exceeded.</p></div><Link className="btn" href={"/pricing?family=ca"+(data?.workspace?.workspace_id?`&workspaceId=${encodeURIComponent(data.workspace.workspace_id)}`:"")}>Buy pages</Link></div>
+    <div className="metric">{credit.toLocaleString()}</div>
+    {ledger.length>0&&<div className="table-wrap"><table><thead><tr><th>Date</th><th>Change</th><th>Reason</th><th>Expiry</th></tr></thead><tbody>{ledger.slice(0,20).map(item=><tr key={item.id}><td>{new Date(item.created_at).toLocaleDateString()}</td><td>{Number(item.pages_delta)>0?"+":""}{Number(item.pages_delta).toLocaleString()}</td><td>{item.reason.replaceAll("_"," ")}</td><td>{item.expires_at?new Date(item.expires_at).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}
+   </section>
+
+   <section className="card" style={{marginTop:20}}>
+    <h2>Payment history</h2>
+    {payments.length===0?<p className="muted">No CA payments have been recorded for this workspace.</p>:<div className="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td>{new Date(payment.created_at).toLocaleDateString()}</td><td>{payment.kind.replaceAll("_"," ")}</td><td>{money(payment.amount_inr_paise,payment.currency)}</td><td>{payment.status.replaceAll("_"," ")}</td></tr>)}</tbody></table></div>}
+   </section>
+  </>}
+ </main>;
 }
