@@ -7,7 +7,7 @@ export async function run(db,assert,{user,ws}){
  create unique index order_id_unique on payment_transactions(razorpay_order_id);
  create unique index credit_payment_unique on payg_credit_ledger(payment_transaction_id) where payment_transaction_id is not null;
  create unique index client_document_unique on client_documents(document_id,client_id);`);
- for(const name of ['20260927161000_signup_consent.sql','20260927166000_scope_and_capacity.sql','20260927168000_atomic_billing_webhooks.sql','20260927169000_support_requests.sql','20260927169500_billing_catalog.sql','20260927170000_ca_integrity.sql','20260927171000_exhausted_worker_claims.sql','20260927172000_reference_and_grant_hardening.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
+ for(const name of ['20260927161000_signup_consent.sql','20260927166000_scope_and_capacity.sql','20260927168000_atomic_billing_webhooks.sql','20260927169000_support_requests.sql','20260927169500_billing_catalog.sql','20260927170000_ca_integrity.sql','20260927171000_exhausted_worker_claims.sql','20260927172000_reference_and_grant_hardening.sql','20260927175000_personal_planning_workflows.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
  const other='44444444-4444-4444-8444-444444444444',ca='66666666-6666-4666-8666-666666666666',cl='77777777-7777-4777-8777-777777777777';
  await reject('insert into auth.users(id) values($1)',[other],'terms_acceptance_required','signup without consent rejected at database');
  await db.query('insert into auth.users values($1,$2)',[other,{terms_accepted:true,terms_version:'2026-09-27'}]);
@@ -53,6 +53,16 @@ export async function run(db,assert,{user,ws}){
  await db.query("update processing_jobs set status='processing',attempts=5,worker_id='dead',lease_until=now()-interval '1 minute' where id=$1",[exhausted]);
  await db.query("select * from claim_processing_jobs('batch')");
  assert((await db.query('select status from processing_jobs where id=$1',[exhausted])).rows[0].status==='failed','batch polling also terminates expired fifth attempts');
+ const budget=(await db.query("insert into personal_budgets(workspace_id,name,monthly_limit,currency,created_by) values($1,'Monthly spending',1000,'USD',$2) returning id",[ws,user])).rows[0].id;
+ const budgetSummary=(await db.query("select * from get_personal_budget_summary('2026-01-01') where budget_id=$1",[budget])).rows[0];
+ assert(String(budgetSummary.monthly_limit)==='1000.00'||String(budgetSummary.monthly_limit)==='1000','personal budget summary is workspace scoped and exact');
+ const account=(await db.query("select create_personal_financial_account('Primary account',null,'bank','USD','1234') id")).rows[0].id;
+ await db.query('select set_document_financial_account($1,$2)',[doc,account]);
+ assert((await db.query('select financial_account_id from documents where id=$1',[doc])).rows[0].financial_account_id===account,'personal statement can be assigned to an owned financial account');
+ await reject("select create_personal_financial_account('Second account',null,'bank','USD',null)",[],'multiple_accounts_plan_required','free personal plan cannot create a second financial account');
+ await db.query("insert into transactions(workspace_id,document_id,transaction_date,merchant_name,amount,currency,direction,recurring,subscription) values($1,$2,'2026-01-10','Example Subscription',20,'USD','debit',true,true),($1,$2,'2026-02-10','Example Subscription',25,'USD','debit',true,true)",[ws,doc]);
+ const recurring=(await db.query("select * from get_personal_recurring_insights('2026-01-01','2026-12-31') where merchant_name='Example Subscription'")).rows[0];
+ assert(recurring.transaction_count===2&&String(recurring.latest_amount)==='25','recurring insights preserve observed subscription amounts and cadence');
  await db.exec('set role authenticated');
  await reject('truncate merchant_memory',[],'permission denied','authenticated role cannot truncate tenant data outside RLS');
  await reject("update workspace_members set role='admin' where user_id=$1",[user],'permission denied','direct membership role mutation is denied');
