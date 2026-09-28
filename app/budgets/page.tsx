@@ -2,7 +2,7 @@
 import {FormEvent,useCallback,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import AppNav from "../components/AppNav";
-import {formatCurrencyDecimal} from "@/lib/decimal-format";
+import {formatCurrencyDecimal,sumDecimals} from "@/lib/decimal-format";
 
 type Budget={budget_id:string;name:string;category_id:string|null;category_name:string;currency:string;monthly_limit:string;spent:string;remaining:string;utilization:string};
 type Category={id:string;name:string;kind:string};
@@ -62,12 +62,12 @@ export default function BudgetsPage(){
  }
 
  const currencyTotals=useMemo(()=>{
-  const totals=new Map<string,{limit:number;spent:number}>();
+  const totals=new Map<string,{limits:string[];spend:string[]}>();
   for(const budget of budgets){
-   const current=totals.get(budget.currency)||{limit:0,spent:0};
-   current.limit+=Number(budget.monthly_limit||0);current.spent+=Number(budget.spent||0);totals.set(budget.currency,current);
+   const current=totals.get(budget.currency)||{limits:[],spend:[]};
+   current.limits.push(budget.monthly_limit||"0");current.spend.push(budget.spent||"0");totals.set(budget.currency,current);
   }
-  return [...totals.entries()].sort(([a],[b])=>a.localeCompare(b));
+  return [...totals.entries()].map(([currencyCode,total])=>[currencyCode,{limit:sumDecimals(total.limits),spent:sumDecimals(total.spend)}] as const).sort(([a],[b])=>a.localeCompare(b));
  },[budgets]);
 
  return <main className="shell dashboard"><AppNav/>
@@ -90,7 +90,7 @@ export default function BudgetsPage(){
      <button className="btn primary" disabled={saving}>{saving?"Saving…":"Create budget"}</button>
     </div>
    </form>
-   <div className="card"><div className="eyebrow">Selected month</div><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Budget totals stay separated by currency.</p><div className="metric">{budgets.length}</div><p className="muted">active budget{budgets.length===1?"":"s"}</p>{currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit.toFixed(2),currencyCode)} limit · {formatCurrencyDecimal(total.spent.toFixed(2),currencyCode)} spent</dd></div>)}</dl>}</div>
+   <div className="card"><div className="eyebrow">Selected month</div><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Budget totals stay separated by currency.</p><div className="metric">{budgets.length}</div><p className="muted">active budget{budgets.length===1?"":"s"}</p>{currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit,currencyCode)} limit · {formatCurrencyDecimal(total.spent,currencyCode)} spent</dd></div>)}</dl>}</div>
   </section>
 
   <section className="card" style={{marginTop:18}} aria-busy={loading}>
