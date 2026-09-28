@@ -25,6 +25,9 @@ export async function run(db,assert,{user,ws,ca,cl,other}){
  assert((await db.query('select id from transactions')).rows.length===1,'CA client cannot read another client transaction');
  assert((await db.query('select * from export_transaction_snapshot($1,$2)',[ca,'csv_export'])).rows[0].export_transaction_snapshot.length===1,'CA export snapshot preserves client-level RLS');
  assert((await db.query('select * from export_transaction_snapshot($1,$2,null,null,$3)',[ca,'csv_export',second])).rows[0].export_transaction_snapshot.length===0,'crafted sibling-client export returns no records');
+ try{await db.query("select prepare_transaction_export($1,'csv',null,null,$2)",[ca,second]);throw Error('sibling async export accepted')}catch(e){assert(e.message.includes('client_access_denied'),'crafted sibling-client asynchronous export is rejected')}
+ const exportId=(await db.query("select prepare_transaction_export($1,'csv') id",[ca])).rows[0].id;
+ try{await db.query('select * from export_snapshot_rows where export_id=$1',[exportId]);throw Error('private snapshot readable')}catch(e){assert(e.message.includes('permission denied'),'large-export snapshots are not readable by clients')}
  assert((await db.query('select * from storage.objects')).rows.length===1,'storage reads honor exact authorized document path');
  try{await db.query("insert into storage.objects(bucket_id,name) values('bank-statements',$1)",[`${ca}/${docIds[0]}/different.csv`]);throw Error('unexpected access')}catch(e){assert(e.message.includes('row-level security'),'alternate object name cannot bypass storage authorization')}
  const request=(await db.query('select id from ca_document_requests')).rows[0];
@@ -33,4 +36,6 @@ export async function run(db,assert,{user,ws,ca,cl,other}){
  assert((await db.query('select status from ca_document_requests where id=$1',[request.id])).rows[0].status==='submitted','client can submit its own open request');
  try{await db.query("insert into ca_rules(workspace_id,name,pattern,merchant_name) values($1,'Unauthorized','shop','Shop')",[ca]);throw Error('unexpected write')}catch(e){assert(e.message.includes('row-level security'),'portal member cannot create practice-wide rules')}
  await db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','service_role',false);`);
+ assert((await db.query('select row_count,client_id from exports where id=$1',[exportId])).rows[0].client_id===cl,'large CA export binds the snapshot to the caller assigned client');
+ assert((await db.query('select count(*)::int count from export_snapshot_rows where export_id=$1',[exportId])).rows[0].count===1,'large export materializes one stable client-scoped row');
 }
