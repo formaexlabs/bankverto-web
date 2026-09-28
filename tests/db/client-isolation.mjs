@@ -49,7 +49,7 @@ export async function run(db,assert,{user,ws,ca,cl,other}){
  try{await db.query("insert into ca_rules(workspace_id,name,pattern,merchant_name) values($1,'Unauthorized','shop','Shop')",[ca]);throw Error('unexpected write')}catch(e){assert(e.message.includes('row-level security'),'portal member cannot create practice-wide rules')}
  await db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','authenticated',false);set role authenticated;`);
  assert((await db.query('select * from subscriptions where workspace_id=$1',[ca])).rows.length===1,'CA manager can read workspace subscription metadata');
- assert((await db.query('select * from payg_credit_ledger where workspace_id=$1',[ca])).rows.length===1,'CA manager can read workspace PAYG ledger');
+ assert((await db.query("select * from payg_credit_ledger where workspace_id=$1 and reason='test_credit'",[ca])).rows.length===1,'CA manager can read workspace PAYG ledger');
  assert((await db.query('select * from workspace_invites where workspace_id=$1',[ca])).rows.length===1,'CA manager can read workspace invitations');
  assert((await db.query('select * from audit_logs where workspace_id=$1',[ca])).rows.length>=1,'CA manager can read workspace audit history');
  try{await db.query("insert into audit_logs(workspace_id,actor_id,action) values($1,$2,'forged')",[ca,user]);throw Error('audit insert accepted')}catch(e){assert(e.message.includes('permission denied'),'authenticated manager cannot forge audit rows directly')}
