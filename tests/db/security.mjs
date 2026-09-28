@@ -70,6 +70,7 @@ assert(!(await db.query("select consume_api_quota('export') ok")).rows[0].ok,'ex
 await import('./extended.mjs').then(m=>m.run(db,assert,{user,ws,plan}));
 await import('./continuations.mjs').then(m=>m.run(db,assert));
 await import('./uploads.mjs').then(m=>m.run(db,assert,{user,ws}));
+await db.exec(`select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','authenticated',false);`);
 try{await db.query('select remove_ca_workspace_member($1,$2)',[ca,user]);throw Error('manager removed')}catch(e){assert(e.message.includes('manager_removal_denied'),'CA owner or manager cannot be removed through member removal')}
 await db.query('select remove_ca_workspace_member($1,$2)',[ca,other]);
 assert((await db.query('select count(*)::int count from workspace_members where workspace_id=$1 and user_id=$2',[ca,other])).rows[0].count===0,'CA manager can remove an ordinary workspace member');
