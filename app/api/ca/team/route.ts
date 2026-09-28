@@ -28,3 +28,19 @@ export async function PATCH(req:Request){
  await s.from("audit_logs").insert({workspace_id:w.id,actor_id:user.id,action:"team_member_client_assigned",entity_type:"workspace_member",entity_id:memberId,metadata:{client_id:clientId}});
  return NextResponse.json({ok:true});
 }
+
+export async function DELETE(req:Request){
+ const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
+ const w=await managerWorkspace(s,requestedCAWorkspace(req));if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
+ const userId=new URL(req.url).searchParams.get("userId")||"";
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))return NextResponse.json({error:"Invalid member."},{status:400});
+ const result=await s.rpc("remove_ca_workspace_member",{p_workspace_id:w.id,p_user_id:userId});
+ if(result.error){
+  const message=String(result.error.message||"");
+  if(message.includes("manager_removal_denied"))return NextResponse.json({error:"Owners and managers cannot be removed here."},{status:409});
+  if(message.includes("member_not_found"))return NextResponse.json({error:"Member not found."},{status:404});
+  return NextResponse.json({error:"Could not remove member."},{status:400});
+ }
+ await s.from("audit_logs").insert({workspace_id:w.id,actor_id:user.id,action:"team_member_removed",entity_type:"workspace_member",entity_id:userId,metadata:{}});
+ return NextResponse.json({ok:true});
+}
