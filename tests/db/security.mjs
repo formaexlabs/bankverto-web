@@ -13,6 +13,7 @@ for(const [name,cols] of tables){
 for(const n of ['is_admin','is_workspace_member','is_ca_workspace_manager','can_access_ca_client','can_access_ca_document','current_personal_plan','get_effective_personal_entitlements','get_monthly_personal_usage','can_upload','has_plan_feature','enforce_document_upload_quota','enforce_document_page_quota'])await db.exec(fs.readFileSync(new URL('./fixtures/functions/'+n+'.sql',import.meta.url),'utf8'));
 await db.exec(`create trigger enforce_document_upload_quota before insert on public.documents for each row execute function public.enforce_document_upload_quota();grant truncate,references,trigger on all tables in schema public to anon,authenticated;grant update on workspace_members to authenticated;grant usage on schema public,auth to authenticated;grant select on all tables in schema public to authenticated;grant insert,update,delete on public.documents,public.transactions,public.processing_jobs to authenticated;`);
 const migration=fs.readFileSync('supabase/migrations/20260927160000_durable_usage_and_access.sql','utf8');
+await db.exec(fs.readFileSync('supabase/migrations/20260926054000_processing_dispatch_tokens.sql','utf8'));
 try {await db.exec(migration);} catch(e){console.error('Migration failed:',e.message,e.query);process.exit(1)}
 const user='11111111-1111-4111-8111-111111111111',ws='22222222-2222-4222-8222-222222222222',plan='33333333-3333-4333-8333-333333333333';
 await db.exec(`insert into auth.users(id) values('${user}');insert into profiles(id,role) values('${user}','user');insert into workspaces(id,owner_id,workspace_type) values('${ws}','${user}','personal');insert into workspace_members(workspace_id,user_id,role) values('${ws}','${user}','user');insert into billing_plans(id,code,family,active,upload_limit,page_limit,features) values('${plan}','personal_free','personal',true,5,500,'["csv_export"]');select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','authenticated',false);`);
@@ -65,4 +66,5 @@ await db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',fa
 for(let i=0;i<5;i++)assert((await db.query("select consume_api_quota('export') ok")).rows[0].ok,'export rate allowance '+(i+1));
 assert(!(await db.query("select consume_api_quota('export') ok")).rows[0].ok,'export request beyond allowance is denied');
 await import('./extended.mjs').then(m=>m.run(db,assert,{user,ws,plan}));
+await import('./continuations.mjs').then(m=>m.run(db,assert));
 console.log(passed+' database checks passed');await db.close();
