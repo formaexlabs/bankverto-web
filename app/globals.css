@@ -560,3 +560,5 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
  .identity-ledger .cell-input{width:100%;min-height:44px}
  .identity-ledger .btn{width:100%;min-height:44px}
 }
+
+.statement-balances{margin-top:24px}.balance-check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.balance-check-grid h3{font-size:13px;color:#637482}.balance-check-grid strong{font-size:22px;font-variant-numeric:tabular-nums}@media(max-width:600px){.balance-check-grid{grid-template-columns:1fr;gap:12px}}

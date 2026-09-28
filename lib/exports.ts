@@ -1,3 +1,4 @@
+import {requestedCAWorkspace} from './ca-workspace-request';
 import {createClient} from './supabase/server';
 
 export const exportColumns = 'id,document_id,transaction_date,value_date,transaction_time,bank_reference,running_balance,statement_sequence,merchant_raw,merchant_name,merchant_name_source,merchant_name_confidence,merchant_name_incomplete,description,transaction_label,transaction_type,payment_rail,identity_type,amount,currency,direction,category_id,confidence,review_required,source_page,source_row';
@@ -16,7 +17,7 @@ export async function exportData(request: Request, feature: string, ca = false) 
   const url = new URL(request.url);
   let workspaceId: string;
   if (ca) {
-    const requested = url.searchParams.get('workspaceId');
+    const requested = requestedCAWorkspace(request);
     const {data, error} = await client.rpc('get_user_ca_workspaces');
     const memberships = (data ?? []) as {workspace_id:string; role:string; client_id:string|null}[];
     const selected = requested ? memberships.find(w=>w.workspace_id===requested) : memberships[0];

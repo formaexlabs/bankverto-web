@@ -49,7 +49,7 @@ export default function HomeExperience(){
           {["Opening balance","NEFT transfer","UPI merchant","NACH mandate","Closing balance"].map((label,index)=><div className="statement-line" key={label}><span>{label}</span><i style={{width:`${78-index*7}%`}}/><b>{["84,291","12,500","684","1,940","94,047"][index]}</b></div>)}
         </div>
         <div className="transaction-artifact" data-artifact>
-          <div className="artifact-title"><div><small>Review-ready ledger</small><b>27 transactions</b></div><span className="status ok">Ready</span></div>
+          <div className="artifact-title"><div><small>Illustrative ledger preview</small><b>27 transactions</b></div><span className="status ok">Ready</span></div>
           {rows.slice(0,3).map(r=><div className="mini-transaction" key={r[1]}><span>{r[1]}</span><small>{r[2]}</small><b className={r[3].startsWith("+")?"credit":""}>{r[3]}</b></div>)}
         </div>
       </div>
@@ -60,7 +60,7 @@ export default function HomeExperience(){
     <section id="workflow" className="workflow-section" data-story>
       <div className="workflow-intro"><p>Your source document, connected to every transaction.</p><h2>One controlled path from source document to clean financial data.</h2></div>
       <div className="workflow-frame">
-        <div className="workflow-sidebar"><span>Source</span><strong>Statement_Sept.pdf</strong><dl><div><dt>Pages</dt><dd>12</dd></div><div><dt>Transactions</dt><dd>247</dd></div><div><dt>Needs review</dt><dd>6</dd></div></dl></div>
+        <div className="workflow-sidebar"><span>Example source</span><strong>Statement_Sept.pdf</strong><dl><div><dt>Pages</dt><dd>12</dd></div><div><dt>Transactions</dt><dd>247</dd></div><div><dt>Needs review</dt><dd>6</dd></div></dl></div>
         <div className="workflow-ledger"><div className="ledger-head"><span>Date</span><span>Merchant</span><span>Category</span><span>Amount</span></div>{rows.map((r,i)=><div className="ledger-row" data-flow-row key={r[1]}><span>{r[0]}</span><strong>{r[1]}</strong><span>{r[2]}</span><b className={i===1?"credit":""}>{r[3]}</b></div>)}</div>
       </div>
     </section>

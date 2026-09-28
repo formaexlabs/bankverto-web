@@ -11,7 +11,7 @@ for(const [name,cols] of tables){
  await db.exec('create table public."'+name+'"('+defs.join(',')+');');
 }
 for(const n of ['is_admin','is_workspace_member','is_ca_workspace_manager','can_access_ca_client','can_access_ca_document','current_personal_plan','get_effective_personal_entitlements','get_monthly_personal_usage','can_upload','has_plan_feature','enforce_document_upload_quota','enforce_document_page_quota'])await db.exec(fs.readFileSync(new URL('./fixtures/functions/'+n+'.sql',import.meta.url),'utf8'));
-await db.exec(`create trigger enforce_document_upload_quota before insert on public.documents for each row execute function public.enforce_document_upload_quota();grant usage on schema public,auth to authenticated;grant select on all tables in schema public to authenticated;grant insert,update,delete on public.documents,public.transactions,public.processing_jobs to authenticated;`);
+await db.exec(`create trigger enforce_document_upload_quota before insert on public.documents for each row execute function public.enforce_document_upload_quota();grant truncate,references,trigger on all tables in schema public to anon,authenticated;grant update on workspace_members to authenticated;grant usage on schema public,auth to authenticated;grant select on all tables in schema public to authenticated;grant insert,update,delete on public.documents,public.transactions,public.processing_jobs to authenticated;`);
 const migration=fs.readFileSync('supabase/migrations/20260927160000_durable_usage_and_access.sql','utf8');
 try {await db.exec(migration);} catch(e){console.error('Migration failed:',e.message,e.query);process.exit(1)}
 const user='11111111-1111-4111-8111-111111111111',ws='22222222-2222-4222-8222-222222222222',plan='33333333-3333-4333-8333-333333333333';
@@ -42,8 +42,9 @@ assert(!(await db.query('select update_processing_job($1,$2,$3) ok',[job,'old-wo
 assert(!(await db.query('select refresh_processing_job_lease($1,$2) ok',[job,'old-worker'])).rows[0].ok,'stale worker cannot refresh a lease');
 const txRows=[{transaction_date:'2026-01-01',merchant_raw:'Example',merchant_name:'Example',amount:'9007199254740.11',direction:'credit',currency:'USD',confidence:0.8,review_required:true}];
 try{await db.query('select finalize_processing_job($1,$2,300,$3,$4)',[job,'old-worker',txRows,{}]);throw Error('stale finalizer accepted')}catch(e){assert(e.message==='processing_lease_lost','stale finalizer cannot write transactions')}
-await db.query('select finalize_processing_job($1,$2,300,$3,$4)',[job,'new-worker',txRows,{}]);
+await db.query('select finalize_processing_job($1,$2,300,$3,$4)',[job,'new-worker',txRows,{statement:{opening_balance:'9007199254700.01',opening_check:'matched'}}]);
 assert((await db.query('select status from processing_jobs where id=$1',[job])).rows[0].status==='completed','fifth attempt can finalize atomically');
+assert((await db.query('select statement_metadata from documents where id=$1',[doc])).rows[0].statement_metadata.opening_balance==='9007199254700.01','statement metadata is committed atomically with exact decimal strings');
 const analytics=(await db.query('select personal_analytics(null,null,$1) result',['USD'])).rows[0].result;
 assert(analytics.income==='9007199254740.11'&&analytics.count===1,'analytics keeps decimal totals exact');
 await db.exec(`insert into transactions(workspace_id,document_id,transaction_date,amount,currency,direction) values('${ws}','${doc}','2026-01-02',500,'EUR','debit');`);
@@ -54,6 +55,7 @@ for(const policy of policies.filter(p=>p.schemaname==='public'&&['transactions',
  await db.exec(`alter table public.${policy.tablename} enable row level security;create policy "${policy.policyname}" on public.${policy.tablename} for ${policy.cmd} to authenticated ${policy.qual?'using ('+policy.qual+')':''} ${policy.with_check?'with check ('+policy.with_check+')':''}`);
 }
 await db.exec('set role authenticated');
+try{await db.query("update documents set statement_metadata='{}' where id=$1",[doc]);throw Error('metadata writable')}catch(e){assert(e.message.includes('permission denied'),'client cannot overwrite canonical statement metadata')}
 const snapshot=(await db.query('select export_transaction_snapshot($1,$2) result',[ws,'csv_export'])).rows[0].result;
 assert(snapshot.find(t=>t.currency==='USD').amount==='9007199254740.11','export returns exact decimal strings');
 await db.exec(`select set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',false)`);

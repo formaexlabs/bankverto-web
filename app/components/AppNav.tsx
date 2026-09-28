@@ -17,8 +17,9 @@ export default function AppNav({admin=false,caWorkspaceId}:{admin?:boolean;caWor
   const [open,setOpen]=useState(false);
   const [workspace,setWorkspace]=useState("");
   const [workspaceName,setWorkspaceName]=useState("");
+  const [clientAccess,setClientAccess]=useState(false);
   useEffect(()=>{setOpen(false);setCaUpload(pathname==="/upload"&&new URLSearchParams(window.location.search).get("ca")==="1");setWorkspace(caWorkspaceId||new URLSearchParams(window.location.search).get("workspaceId")||decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||""))},[pathname,caWorkspaceId]);
-  useEffect(()=>{if(!ca||!workspace)return;const controller=new AbortController();fetch("/api/ca/workspaces",{signal:controller.signal}).then(r=>r.json()).then(d=>{const match=(d.workspaces||[]).find((w:{workspace_id:string})=>w.workspace_id===workspace);setWorkspaceName(match?.workspace_name||"CA practice")}).catch(()=>{});return()=>controller.abort()},[ca,workspace]);
+  useEffect(()=>{if(!ca||!workspace)return;const controller=new AbortController();fetch("/api/ca/workspaces",{signal:controller.signal}).then(r=>r.json()).then(d=>{const match=(d.workspaces||[]).find((w:{workspace_id:string})=>w.workspace_id===workspace);setWorkspaceName(match?.workspace_name||"CA practice");setClientAccess(!!match&&!["owner","admin"].includes(match.role))}).catch(()=>{});return()=>controller.abort()},[ca,workspace]);
   const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/");
   const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
   return <header className={`app-nav ${open?"menu-open":""}`}>
@@ -27,8 +28,8 @@ export default function AppNav({admin=false,caWorkspaceId}:{admin?:boolean;caWor
     <button className="mobile-menu-button" type="button" aria-expanded={open} aria-controls="app-navigation" aria-label={open?"Close navigation":"Open navigation"} onClick={()=>setOpen(v=>!v)}><span className="menu-lines" aria-hidden="true"><i/><i/></span></button>
     <div id="app-navigation" className="app-nav-panel">
       <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
-        {(ca?practicePrimary:personal).map(([label,href])=><Link key={href} className={active(href)?"active":""} aria-current={active(href)?"page":undefined} href={caHref(href)}>{label}</Link>)}
-        {ca&&<details className="app-nav-group"><summary className={practiceMore.some(([,href])=>active(href))?"active":""}>More tools <span aria-hidden="true">⌄</span></summary><div className="app-nav-menu">{practiceMore.map(([label,href])=><Link key={href} className={active(href)?"active":""} href={caHref(href)}>{label}</Link>)}</div></details>}
+        {(ca?(clientAccess?[["Client portal","/ca/portal"],["Documents","/ca/documents"]]:practicePrimary):personal).map(([label,href])=><Link key={href} className={active(href)?"active":""} aria-current={active(href)?"page":undefined} href={caHref(href)}>{label}</Link>)}
+        {ca&&!clientAccess&&<details className="app-nav-group"><summary className={practiceMore.some(([,href])=>active(href))?"active":""}>More tools <span aria-hidden="true">⌄</span></summary><div className="app-nav-menu">{practiceMore.map(([label,href])=><Link key={href} className={active(href)?"active":""} href={caHref(href)}>{label}</Link>)}</div></details>}
       </nav>
       <div className="app-nav-actions"><Link className="app-nav-link workspace-change" href="/workspaces">Switch workspace</Link><Link className={active("/settings")?"app-nav-link active":"app-nav-link"} href="/settings">Settings</Link>{admin&&<Link className="app-nav-link" href="/admin">Admin</Link>}<Link className="btn primary app-upload" href={ca?caHref("/ca/upload"):"/upload"}><span>Upload</span><span aria-hidden="true">↗</span></Link></div>
     </div>

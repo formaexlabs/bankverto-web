@@ -7,7 +7,7 @@ export async function run(db,assert,{user,ws}){
  create unique index order_id_unique on payment_transactions(razorpay_order_id);
  create unique index credit_payment_unique on payg_credit_ledger(payment_transaction_id) where payment_transaction_id is not null;
  create unique index client_document_unique on client_documents(document_id,client_id);`);
- for(const name of ['20260927161000_signup_consent.sql','20260927166000_scope_and_capacity.sql','20260927168000_atomic_billing_webhooks.sql','20260927169000_support_requests.sql','20260927169500_billing_catalog.sql','20260927170000_ca_integrity.sql','20260927171000_exhausted_worker_claims.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
+ for(const name of ['20260927161000_signup_consent.sql','20260927166000_scope_and_capacity.sql','20260927168000_atomic_billing_webhooks.sql','20260927169000_support_requests.sql','20260927169500_billing_catalog.sql','20260927170000_ca_integrity.sql','20260927171000_exhausted_worker_claims.sql','20260927172000_reference_and_grant_hardening.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
  const other='44444444-4444-4444-8444-444444444444',ca='66666666-6666-4666-8666-666666666666',cl='77777777-7777-4777-8777-777777777777';
  await reject('insert into auth.users(id) values($1)',[other],'terms_acceptance_required','signup without consent rejected at database');
  await db.query('insert into auth.users values($1,$2)',[other,{terms_accepted:true,terms_version:'2026-09-27'}]);
@@ -21,6 +21,7 @@ export async function run(db,assert,{user,ws}){
  await db.exec(`insert into document_usage(document_id,workspace_id,user_id,period_start,pages) values(gen_random_uuid(),'${ca}','${user}',date_trunc('month',now())::date,80);`);
  assert((await db.query('select page_count from get_monthly_personal_usage($1)',[user])).rows[0].page_count===300,'CA page use is excluded from personal page count');
  const category=(await db.query('insert into categories(workspace_id,name) values($1,$2) returning id',[ws,'Private personal category'])).rows[0].id;
+ await reject('insert into merchant_memory(workspace_id,merchant_key,canonical_name,category_id) values($1,$2,$3,$4)',[ca,'example','Example',category],'category_workspace_mismatch','merchant memory cannot assign a category from a different workspace');
  await reject("insert into ca_rules(workspace_id,name,pattern,category_id) values($1,'test','groceries',$2)",[ca,category],'category_workspace_mismatch','CA rule cannot reference a personal category');
  await reject("insert into ca_document_requests(workspace_id,client_id) values($1,$2)",[ws,cl],'ca_workspace_required','CA request cannot be put in a personal workspace');
  const payload={payment:{entity:{id:'pay_1',order_id:'order_1',amount:9900,currency:'INR',status:'captured'}}};
@@ -53,6 +54,8 @@ export async function run(db,assert,{user,ws}){
  await db.query("select * from claim_processing_jobs('batch')");
  assert((await db.query('select status from processing_jobs where id=$1',[exhausted])).rows[0].status==='failed','batch polling also terminates expired fifth attempts');
  await db.exec('set role authenticated');
+ await reject('truncate merchant_memory',[],'permission denied','authenticated role cannot truncate tenant data outside RLS');
+ await reject("update workspace_members set role='admin' where user_id=$1",[user],'permission denied','direct membership role mutation is denied');
  await reject("insert into legal_acceptances(user_id,terms_version) values($1,'fake')",[user],'permission denied','client cannot forge a legal acceptance record');
  await reject("select apply_billing_webhook('forged','payment.captured',1,'{}')",[],'permission denied','client cannot invoke payment webhook mutation');
  await reject("select finalize_document_processing($1,$2,1,'[]')",['00000000-0000-4000-8000-000000000002',ws],'permission denied','legacy finalizer cannot bypass lease fencing');

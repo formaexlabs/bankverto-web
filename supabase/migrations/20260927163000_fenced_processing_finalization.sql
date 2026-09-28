@@ -1,3 +1,5 @@
+alter table public.documents add column statement_metadata jsonb not null default '{}'::jsonb;
+
 create function public.finalize_processing_job(p_job_id uuid,p_worker_id text,p_page_count integer,p_rows jsonb,p_metadata jsonb)
 returns integer language plpgsql security definer set search_path=public as $$
 declare j public.processing_jobs%rowtype; v_count integer;
@@ -11,7 +13,7 @@ begin
  v_count:=public.finalize_document_processing(j.document_id,j.workspace_id,p_page_count,p_rows);
  if v_count<>jsonb_array_length(p_rows) then raise exception 'transaction_count_mismatch'; end if;
  update public.documents set status='completed',password_required=false,error_code=null,error_message=null,
- extraction_engine=p_metadata->>'engine',extraction_version=p_metadata->>'extractor_version',
+ statement_metadata=coalesce(p_metadata->'statement','{}'::jsonb),extraction_engine=p_metadata->>'engine',extraction_version=p_metadata->>'extractor_version',
  extraction_pipeline_version=p_metadata->>'pipeline_version',processing_version=p_metadata->>'processing_version',extracted_at=now()
  where id=j.document_id;
  update public.processing_jobs set status='completed',stage='completed',progress=100,completed_at=now(),error_code=null,error_message=null,
