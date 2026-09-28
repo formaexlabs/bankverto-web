@@ -10,19 +10,19 @@ const practice=[["Overview","/ca"],["Clients","/ca/clients"],["Documents","/ca/d
 const practicePrimary=practice.slice(0,4);
 const practiceMore=practice.slice(4);
 
-export default function AppNav({admin=false}:{admin?:boolean}) {
+export default function AppNav({admin=false,caWorkspaceId}:{admin?:boolean;caWorkspaceId?:string}) {
   const pathname=usePathname();
   const [caUpload,setCaUpload]=useState(false);
-  const ca=pathname.startsWith("/ca")||pathname==="/upload"&&caUpload;
+  const ca=!!caWorkspaceId||pathname.startsWith("/ca")||pathname==="/upload"&&caUpload;
   const [open,setOpen]=useState(false);
   const [workspace,setWorkspace]=useState("");
   const [workspaceName,setWorkspaceName]=useState("");
-  useEffect(()=>{setOpen(false);setCaUpload(pathname==="/upload"&&new URLSearchParams(window.location.search).get("ca")==="1");setWorkspace(decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||""))},[pathname]);
+  useEffect(()=>{setOpen(false);setCaUpload(pathname==="/upload"&&new URLSearchParams(window.location.search).get("ca")==="1");setWorkspace(caWorkspaceId||new URLSearchParams(window.location.search).get("workspaceId")||decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||""))},[pathname,caWorkspaceId]);
   useEffect(()=>{if(!ca||!workspace)return;const controller=new AbortController();fetch("/api/ca/workspaces",{signal:controller.signal}).then(r=>r.json()).then(d=>{const match=(d.workspaces||[]).find((w:{workspace_id:string})=>w.workspace_id===workspace);setWorkspaceName(match?.workspace_name||"CA practice")}).catch(()=>{});return()=>controller.abort()},[ca,workspace]);
   const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/");
   const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
   return <header className={`app-nav ${open?"menu-open":""}`}>
-    <Brand href={ca?"/ca":"/dashboard"}/>
+    <Brand href={ca?caHref("/ca"):"/dashboard"}/>
     <span className="workspace-identity" title={ca?workspaceName:"Personal finance"}>{ca?workspaceName||"CA practice":"Personal"}</span>
     <button className="mobile-menu-button" type="button" aria-expanded={open} aria-controls="app-navigation" aria-label={open?"Close navigation":"Open navigation"} onClick={()=>setOpen(v=>!v)}><span className="menu-lines" aria-hidden="true"><i/><i/></span></button>
     <div id="app-navigation" className="app-nav-panel">

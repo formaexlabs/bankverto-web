@@ -19,3 +19,24 @@ begin
 end; $$;
 revoke all on function public.claim_processing_job(uuid,text) from public,anon,authenticated;
 grant execute on function public.claim_processing_job(uuid,text) to service_role;
+
+-- Sweep expired final attempts too; otherwise batch polling leaves them processing forever.
+create or replace function public.claim_processing_jobs(p_worker_id text,p_limit integer default 1)
+returns setof public.processing_jobs language plpgsql security definer set search_path=public as $$
+declare candidate record; claimed public.processing_jobs; taken integer:=0;
+begin
+ for candidate in
+  select id from processing_jobs
+  where status='queued' or (status='processing' and lease_until<now())
+  order by created_at for update skip locked limit 100
+ loop
+  claimed:=public.claim_processing_job(candidate.id,p_worker_id);
+  if claimed.status='processing' and claimed.worker_id=p_worker_id then
+   return next claimed;
+   taken:=taken+1;
+   if taken>=least(greatest(coalesce(p_limit,1),1),1) then exit; end if;
+  end if;
+ end loop;
+end; $$;
+revoke all on function public.claim_processing_jobs(text,integer) from public,anon,authenticated;
+grant execute on function public.claim_processing_jobs(text,integer) to service_role;

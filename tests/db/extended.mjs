@@ -49,9 +49,13 @@ export async function run(db,assert,{user,ws}){
  const exhausted=(await db.query("insert into processing_jobs(workspace_id,document_id,status,attempts,worker_id,lease_until) values($1,$2,'processing',5,'dead',now()-interval '1 minute') returning id",[ws,'00000000-0000-4000-8000-000000000003'])).rows[0].id;
  const exhaustedResult=(await db.query("select (claim_processing_job($1,'new')).status status",[exhausted])).rows[0];
  assert(exhaustedResult.status==='failed','expired fifth attempt becomes a visible terminal failure');
+ await db.query("update processing_jobs set status='processing',attempts=5,worker_id='dead',lease_until=now()-interval '1 minute' where id=$1",[exhausted]);
+ await db.query("select * from claim_processing_jobs('batch')");
+ assert((await db.query('select status from processing_jobs where id=$1',[exhausted])).rows[0].status==='failed','batch polling also terminates expired fifth attempts');
  await db.exec('set role authenticated');
  await reject("insert into legal_acceptances(user_id,terms_version) values($1,'fake')",[user],'permission denied','client cannot forge a legal acceptance record');
  await reject("select apply_billing_webhook('forged','payment.captured',1,'{}')",[],'permission denied','client cannot invoke payment webhook mutation');
  await reject("select finalize_document_processing($1,$2,1,'[]')",['00000000-0000-4000-8000-000000000002',ws],'permission denied','legacy finalizer cannot bypass lease fencing');
  await db.exec('reset role');
+ await import('./client-isolation.mjs').then(m=>m.run(db,assert,{user,ws,ca,cl,other}));
 }

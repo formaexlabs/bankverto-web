@@ -1,0 +1,34 @@
+import fs from 'node:fs';
+export async function run(db,assert,{user,ws,ca,cl,other}){
+ const policies=JSON.parse(fs.readFileSync(new URL('./fixtures/policies.json',import.meta.url),'utf8'));
+ for(const p of policies.filter(p=>['documents','ca_document_requests','ca_rules','ca_ledger_mappings','ca_reconciliation_items'].includes(p.tablename))){
+  if(p.policyname==='documents_insert_scoped')continue;
+  await db.exec(`alter table public.${p.tablename} enable row level security;create policy "${p.policyname}" on public.${p.tablename} for ${p.cmd} to authenticated ${p.qual?'using ('+p.qual+')':''} ${p.with_check?'with check ('+p.with_check+')':''}`);
+ }
+ await db.exec(`grant insert,update,delete on ca_document_requests,ca_rules,ca_ledger_mappings,ca_reconciliation_items to authenticated;grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;alter table storage.objects enable row level security;update billing_plans set client_limit=2 where code='ca_free';
+ insert into workspace_members(workspace_id,user_id,client_id,role) values('${ca}','${other}','${cl}','user');`);
+ const second=(await db.query("insert into ca_clients(workspace_id,status) values($1,'active') returning id",[ca])).rows[0].id;
+ const docIds=[];
+ for(const [clientId,owner] of [[cl,other],[second,user]]){
+  const id=(await db.query("insert into documents(workspace_id,uploaded_by,status,original_filename,byte_size) values($1,$2,'uploaded','test.csv',123) returning id",[ca,owner])).rows[0].id;
+  docIds.push(id);
+  await db.query('update documents set storage_path=$1 where id=$2',[`${ca}/${id}/test.csv`,id]);
+  await db.query('insert into client_documents(document_id,client_id) values($1,$2)',[id,clientId]);
+  await db.query("insert into transactions(document_id,workspace_id,transaction_date,amount,currency,direction) values($1,$2,'2026-01-01',12.34,'GBP','debit')",[id,ca]);
+  await db.query("insert into ca_document_requests(workspace_id,client_id,title,status,requested_by) values($1,$2,'Statement','open',$3)",[ca,clientId,user]);
+  await db.query("insert into storage.objects(bucket_id,name) values('bank-statements',$1)",[`${ca}/${id}/test.csv`]);
+ }
+ await db.exec(`select set_config('request.jwt.claim.sub','${other}',false);select set_config('request.jwt.claim.role','authenticated',false);set role authenticated;`);
+ assert((await db.query('select id from documents')).rows.map(r=>r.id).join()===docIds[0],'CA client sees only its assigned document, even in the same practice');
+ assert((await db.query('select id from transactions')).rows.length===1,'CA client cannot read another client transaction');
+ assert((await db.query('select * from export_transaction_snapshot($1,$2)',[ca,'csv_export'])).rows[0].export_transaction_snapshot.length===1,'CA export snapshot preserves client-level RLS');
+ assert((await db.query('select * from export_transaction_snapshot($1,$2,null,null,$3)',[ca,'csv_export',second])).rows[0].export_transaction_snapshot.length===0,'crafted sibling-client export returns no records');
+ assert((await db.query('select * from storage.objects')).rows.length===1,'storage reads honor exact authorized document path');
+ try{await db.query("insert into storage.objects(bucket_id,name) values('bank-statements',$1)",[`${ca}/${docIds[0]}/different.csv`]);throw Error('unexpected access')}catch(e){assert(e.message.includes('row-level security'),'alternate object name cannot bypass storage authorization')}
+ const request=(await db.query('select id from ca_document_requests')).rows[0];
+ try{await db.query("update ca_document_requests set status='submitted',title='Rewritten' where id=$1",[request.id]);throw Error('unexpected write')}catch(e){assert(e.message.includes('invalid_client_request_update'),'client submission cannot overwrite request content')}
+ await db.query("update ca_document_requests set status='submitted' where id=$1",[request.id]);
+ assert((await db.query('select status from ca_document_requests where id=$1',[request.id])).rows[0].status==='submitted','client can submit its own open request');
+ try{await db.query("insert into ca_rules(workspace_id,name,pattern,merchant_name) values($1,'Unauthorized','shop','Shop')",[ca]);throw Error('unexpected write')}catch(e){assert(e.message.includes('row-level security'),'portal member cannot create practice-wide rules')}
+ await db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','service_role',false);`);
+}

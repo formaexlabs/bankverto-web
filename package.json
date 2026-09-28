@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:db": "node tests/db/security.mjs"
+    "test:db": "node tests/db/security.mjs",
+    "test:exports": "node --experimental-strip-types tests/exports.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -20,7 +21,7 @@
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "xlsx": "^0.18.5"
+    "write-excel-file": "4.1.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",

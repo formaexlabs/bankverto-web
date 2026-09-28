@@ -15,7 +15,7 @@ export async function POST(req: Request) {
 
   const { data: job, error } = await supabase
     .from("processing_jobs")
-    .select("id,document_id,status,workspace_id")
+    .select("id,document_id,status,workspace_id,attempts")
     .eq("id", jobId)
     .single();
 
@@ -37,6 +37,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
   }
 
+  if ((job.attempts || 0) >= 5) return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
+
   const { data: dispatchToken, error: dispatchTokenError } = await supabase.rpc("prepare_processing_dispatch", { p_job_id: job.id });
   if (dispatchTokenError || typeof dispatchToken !== "string" || !dispatchToken) {
     console.error("[processing-dispatch] token creation failed", dispatchTokenError ? { code: dispatchTokenError.code, message: dispatchTokenError.message } : { message: "empty token" });
@@ -51,6 +53,7 @@ export async function POST(req: Request) {
     const processingSecret = process.env.PROCESSING_SHARED_SECRET;
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (processingSecret) headers["X-Processing-Secret"] = processingSecret;
+    try {
     const response = await fetch(`${processingUrl}/v1/jobs/${job.id}/submit`, {
       method: "POST",
       headers,
@@ -59,12 +62,15 @@ export async function POST(req: Request) {
     });
     payload = await response.json().catch(() => ({ error: "Invalid processing response" }));
     if (!response.ok) return NextResponse.json({ error: "Processing service rejected the job", code: "processing_submit_failed", jobId: job.id }, { status: 502 });
+    } catch {
+      return NextResponse.json({error:"The processing service could not be reached. Your statement is saved; try again shortly.",code:"processing_submit_unavailable",jobId:job.id},{status:503});
+    }
   }
 
   try {
     const { send } = await import("@vercel/queue");
     await send("bankverto-processing", { jobId: job.id, dispatchToken }, {
-      idempotencyKey: `${job.id}:${dispatchToken.slice(0, 16)}`,
+      idempotencyKey: `${job.id}:${job.attempts||0}:${dispatchToken.slice(0, 16)}`,
     });
 
   } catch (queueError) {
