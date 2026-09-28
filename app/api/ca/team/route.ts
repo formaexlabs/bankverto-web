@@ -11,7 +11,7 @@ async function managerWorkspace(s:any,requested?:string){
 export async function GET(request:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const w=await managerWorkspace(s,requestedCAWorkspace(request));if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
- const {data,error}=await s.rpc("get_ca_team",{p_workspace_id:w.id});if(error)return NextResponse.json({error:"Could not load team"},{status:500});
+ const {data,error}=await s.rpc("get_ca_team_directory",{p_workspace_id:w.id});if(error)return NextResponse.json({error:"Could not load team"},{status:500});
  return NextResponse.json({team:data||[]});
 }
 export async function PATCH(req:Request){
