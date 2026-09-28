@@ -17,7 +17,7 @@ await db.exec(`create trigger enforce_document_upload_quota before insert on pub
 const migration=fs.readFileSync('supabase/migrations/20260927160000_durable_usage_and_access.sql','utf8');
 await db.exec(fs.readFileSync('supabase/migrations/20260926054000_processing_dispatch_tokens.sql','utf8'));
 try {await db.exec(migration);} catch(e){console.error('Migration failed:',e.message,e.query);process.exit(1)}
-const user='11111111-1111-4111-8111-111111111111',ws='22222222-2222-4222-8222-222222222222',plan='33333333-3333-4333-8333-333333333333';
+const user='11111111-1111-4111-8111-111111111111',ws='22222222-2222-4222-8222-222222222222',plan='33333333-3333-4333-8333-333333333333',ca='66666666-6666-4666-8666-666666666666',other='44444444-4444-4444-8444-444444444444';
 await db.exec(`insert into auth.users(id) values('${user}');insert into profiles(id,role) values('${user}','user');insert into workspaces(id,owner_id,workspace_type) values('${ws}','${user}','personal');insert into workspace_members(workspace_id,user_id,role) values('${ws}','${user}','user');insert into billing_plans(id,code,family,active,upload_limit,page_limit,features) values('${plan}','personal_free','personal',true,5,500,'["csv_export","basic_budgets"]');select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','authenticated',false);`);
 let passed=0;
 function assert(value,desc){if(!value)throw Error(desc);console.log('PASS',desc);passed++}
@@ -70,4 +70,7 @@ assert(!(await db.query("select consume_api_quota('export') ok")).rows[0].ok,'ex
 await import('./extended.mjs').then(m=>m.run(db,assert,{user,ws,plan}));
 await import('./continuations.mjs').then(m=>m.run(db,assert));
 await import('./uploads.mjs').then(m=>m.run(db,assert,{user,ws}));
+try{await db.query('select remove_ca_workspace_member($1,$2)',[ca,user]);throw Error('manager removed')}catch(e){assert(e.message.includes('manager_removal_denied'),'CA owner or manager cannot be removed through member removal')}
+await db.query('select remove_ca_workspace_member($1,$2)',[ca,other]);
+assert((await db.query('select count(*)::int count from workspace_members where workspace_id=$1 and user_id=$2',[ca,other])).rows[0].count===0,'CA manager can remove an ordinary workspace member');
 console.log(passed+' database checks passed');await db.close();
