@@ -2,7 +2,7 @@ import Link from "next/link";
 import AppNav from "../components/AppNav";
 import ExportControls from "../components/ExportControls";
 import {createClient} from "@/lib/supabase/server";
-import {formatDecimal} from "@/lib/decimal-format";
+import {formatCurrencyDecimal} from "@/lib/decimal-format";
 
 type Search={from?:string;to?:string;currency?:string};
 const validDate=(value?:string)=>value&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:"";
@@ -25,7 +25,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
   s.from("transactions").select("id",{count:"exact",head:true}).eq("workspace_id",workspaceId).eq("duplicate_candidate",true)
  ]);
  if(analyticsError||!analytics)return <main className="shell dashboard"><AppNav/><section className="analytics-empty"><h1>Report could not load.</h1><p>Try a shorter date range or reset the filters.</p><Link className="btn" href="/reports">Reset report</Link></section></main>;
- const code=analytics.currency||"XXX";const money=(value:string|number)=>code==="XXX"?`${formatDecimal(value)} (currency unknown)`:new Intl.NumberFormat("en",{style:"currency",currency:code,maximumFractionDigits:2}).format(Number(value));
+ const code=analytics.currency||"XXX";const money=(value:string|number)=>formatCurrencyDecimal(value,code);
  return <main className="shell dashboard"><AppNav/>
   <div className="topline"><div><div className="eyebrow">Personal finance / Pro report</div><h1>Financial review report</h1><p className="muted">A review-oriented summary of processed transaction data. This is not an audited financial statement.</p></div><ExportControls/></div>
   <form className="analytics-filters" method="get"><label>From<input type="date" name="from" defaultValue={from}/></label><label>To<input type="date" name="to" defaultValue={to}/></label><label>Currency<select name="currency" defaultValue={code}>{(analytics.currencies||[]).map((c:string)=><option key={c} value={c}>{c==="XXX"?"Unidentified currency":c}</option>)}</select></label><div><button className="btn primary">Run report</button><Link className="btn" href="/reports">Reset</Link></div></form>
