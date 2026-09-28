@@ -10,6 +10,11 @@ export async function run(db,assert,{user,ws,ca,cl,other}){
  const directory=(await db.query('select * from get_ca_team_directory($1)',[ca])).rows;
  assert(directory.some(row=>row.user_id===other&&row.email==='client@example.com'),'CA manager team directory returns member email without exposing auth users directly');
  const second=(await db.query("insert into ca_clients(workspace_id,status) values($1,'active') returning id",[ca])).rows[0].id;
+ const caPlan=(await db.query("select id from billing_plans where code='ca_free'")).rows[0].id;
+ await db.query("insert into subscriptions(user_id,workspace_id,plan_id,billing_interval,status,current_period_end) values($1,$2,$3,'monthly','active',now()+interval '30 days')",[user,ca,caPlan]);
+ await db.query("insert into payg_credit_ledger(user_id,workspace_id,pages_delta,reason) values($1,$2,10,'test_credit')",[user,ca]);
+ await db.query("insert into workspace_invites(workspace_id,email,role,token_hash,expires_at) values($1,'pending@example.com','user','test-hash',now()+interval '1 day')",[ca]);
+ await db.query("insert into audit_logs(workspace_id,actor_id,action) values($1,$2,'manager_test')",[ca,user]);
  const docIds=[];
  for(const [clientId,owner] of [[cl,other],[second,user]]){
   const id=(await db.query("insert into documents(workspace_id,uploaded_by,status,original_filename,byte_size) values($1,$2,'uploaded','test.csv',123) returning id",[ca,owner])).rows[0].id;
@@ -24,6 +29,12 @@ export async function run(db,assert,{user,ws,ca,cl,other}){
  assert((await db.query('select id from documents')).rows.map(r=>r.id).join()===docIds[0],'CA client sees only its assigned document, even in the same practice');
  assert((await db.query('select id from transactions')).rows.length===1,'CA client cannot read another client transaction');
  try{await db.query('select * from get_ca_workspace_usage($1)',[ca]);throw Error('client billing usage accepted')}catch(e){assert(e.message.includes('workspace_manager_required'),'CA client cannot bypass manager-only billing usage RPC')}
+ assert((await db.query('select * from subscriptions where workspace_id=$1',[ca])).rows.length===0,'CA client cannot read practice subscription metadata directly');
+ assert((await db.query('select * from payg_credit_ledger where workspace_id=$1',[ca])).rows.length===0,'CA client cannot read practice PAYG ledger directly');
+ assert((await db.query('select * from workspace_invites where workspace_id=$1',[ca])).rows.length===0,'CA client cannot enumerate practice invitation emails');
+ assert((await db.query('select * from audit_logs where workspace_id=$1',[ca])).rows.length===0,'CA client cannot read practice audit history');
+ const visibleMembers=(await db.query('select user_id from workspace_members where workspace_id=$1 order by user_id',[ca])).rows;
+ assert(visibleMembers.length===1&&visibleMembers[0].user_id===other,'CA client can read only its own membership row');
  assert((await db.query('select * from export_transaction_snapshot($1,$2)',[ca,'csv_export'])).rows[0].export_transaction_snapshot.length===1,'CA export snapshot preserves client-level RLS');
  assert((await db.query('select * from export_transaction_snapshot($1,$2,null,null,$3)',[ca,'csv_export',second])).rows[0].export_transaction_snapshot.length===0,'crafted sibling-client export returns no records');
  try{await db.query("select prepare_transaction_export($1,'csv',null,null,$2)",[ca,second]);throw Error('sibling async export accepted')}catch(e){assert(e.message.includes('client_access_denied'),'crafted sibling-client asynchronous export is rejected')}
@@ -36,6 +47,12 @@ export async function run(db,assert,{user,ws,ca,cl,other}){
  await db.query("update ca_document_requests set status='submitted' where id=$1",[request.id]);
  assert((await db.query('select status from ca_document_requests where id=$1',[request.id])).rows[0].status==='submitted','client can submit its own open request');
  try{await db.query("insert into ca_rules(workspace_id,name,pattern,merchant_name) values($1,'Unauthorized','shop','Shop')",[ca]);throw Error('unexpected write')}catch(e){assert(e.message.includes('row-level security'),'portal member cannot create practice-wide rules')}
+ await db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','authenticated',false);set role authenticated;`);
+ assert((await db.query('select * from subscriptions where workspace_id=$1',[ca])).rows.length===1,'CA manager can read workspace subscription metadata');
+ assert((await db.query('select * from payg_credit_ledger where workspace_id=$1',[ca])).rows.length===1,'CA manager can read workspace PAYG ledger');
+ assert((await db.query('select * from workspace_invites where workspace_id=$1',[ca])).rows.length===1,'CA manager can read workspace invitations');
+ assert((await db.query('select * from audit_logs where workspace_id=$1',[ca])).rows.length>=1,'CA manager can read workspace audit history');
+ try{await db.query("insert into audit_logs(workspace_id,actor_id,action) values($1,$2,'forged')",[ca,user]);throw Error('audit insert accepted')}catch(e){assert(e.message.includes('permission denied'),'authenticated manager cannot forge audit rows directly')}
  await db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','service_role',false);`);
  assert((await db.query('select row_count,client_id from exports where id=$1',[exportId])).rows[0].client_id===cl,'large CA export binds the snapshot to the caller assigned client');
  assert((await db.query('select count(*)::int count from export_snapshot_rows where export_id=$1',[exportId])).rows[0].count===1,'large export materializes one stable client-scoped row');
