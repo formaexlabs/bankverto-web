@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 
 export async function run(db, assert) {
-  await db.exec(fs.readFileSync('supabase/migrations/20260927173000_durable_processing_continuations.sql', 'utf8'));
   const job = '55555555-5555-4555-8555-555555555555';
   const signature = 'a'.repeat(64);
   async function reject(sql, args, message, description) {
