@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {createAdminClient} from "@/lib/supabase/admin";
 import {createClient} from "@/lib/supabase/server";
 
 export async function DELETE(_req:Request,{params}:{params:Promise<{id:string}>}){
@@ -20,7 +21,7 @@ export async function DELETE(_req:Request,{params}:{params:Promise<{id:string}>}
  if(storage.error)return NextResponse.json({error:"Unable to remove stored file"},{status:500});
  const deleted=await supabase.from("documents").delete().eq("id",id).eq("workspace_id",doc.workspace_id).select("id").maybeSingle();
  if(deleted.error||!deleted.data)return NextResponse.json({error:"Could not delete document"},{status:500});
- await supabase.from("audit_logs").insert({workspace_id:doc.workspace_id,actor_id:user.id,action:"document.deleted",entity_type:"document",entity_id:id,metadata:{filename:doc.storage_path.split("/").pop()}});
+ await createAdminClient().from("audit_logs").insert({workspace_id:doc.workspace_id,actor_id:user.id,action:"document.deleted",entity_type:"document",entity_id:id,metadata:{filename:doc.storage_path.split("/").pop()}});
  return NextResponse.json({ok:true});
 }
 export async function GET(_req:Request,{params}:{params:Promise<{id:string}>}){
