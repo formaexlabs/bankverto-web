@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user)return NextResponse.json({error:'Unauthorized'},{status:401});
@@ -26,6 +27,6 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const {data:tx,error}=await supabase.from('transactions').update(patch).eq('id',id).eq('workspace_id',tx0.workspace_id).select('id,merchant_raw,merchant_name,merchant_name_source,merchant_name_confidence,merchant_name_incomplete,description,category_id,category_source,category_confidence,category_review_required,category_rationale,review_required').single();
  if(error||!tx)return NextResponse.json({error:'Transaction update rejected'},{status:404});
  if((!caWs||['owner','admin'].includes(caWs.role))&&('merchant_name' in patch||'category_id' in patch)){const merchantKey=String(tx.merchant_raw||tx.merchant_name||'').trim().toLowerCase();if(merchantKey)await supabase.from('merchant_memory').upsert({workspace_id:tx0.workspace_id,merchant_key:merchantKey,canonical_name:String(tx.merchant_name||tx.merchant_raw||''),category_id:tx.category_id||null,updated_by:user.id},{onConflict:'workspace_id,merchant_key'});}
- await supabase.from('audit_logs').insert({workspace_id:tx0.workspace_id,actor_id:user.id,action:'transaction_updated',entity_type:'transaction',entity_id:id,metadata:{fields:Object.keys(patch)}});
+ await createAdminClient().from('audit_logs').insert({workspace_id:tx0.workspace_id,actor_id:user.id,action:'transaction_updated',entity_type:'transaction',entity_id:id,metadata:{fields:Object.keys(patch)}});
  return NextResponse.json({transaction:tx});
 }
