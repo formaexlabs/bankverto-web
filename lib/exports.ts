@@ -20,7 +20,7 @@ export async function exportData(request: Request, feature: string, ca = false) 
     const requested = requestedCAWorkspace(request);
     const {data, error} = await client.rpc('get_user_ca_workspaces');
     const memberships = (data ?? []) as {workspace_id:string; role:string; client_id:string|null}[];
-    const selected = requested ? memberships.find(w=>w.workspace_id===requested) : memberships[0];
+    const selected = requested ? memberships.find(w=>w.workspace_id===requested) : memberships.find(w=>['admin','owner'].includes(w.role))||memberships[0];
     if (error || !selected) return {error:'Workspace not found.',status:404} as const;
     if (!['admin','owner'].includes(selected.role) && !selected.client_id) return {error:'Client access is required.',status:403} as const;
     workspaceId = selected.workspace_id;
@@ -34,8 +34,18 @@ export async function exportData(request: Request, feature: string, ca = false) 
   if (permission.data !== true) return {error:'Your plan does not include this export format.',status:403} as const;
   const from=url.searchParams.get('from'), to=url.searchParams.get('to');
   if ([from,to].some(value=>value && (!/^\d{4}-\d{2}-\d{2}$/.test(value)||Number.isNaN(Date.parse(value)))) || from&&to&&from>to) return {error:'Invalid date range.',status:400} as const;
-  const clientId=ca?url.searchParams.get('clientId'):null;
-  if(clientId&&!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(clientId))return {error:'Invalid client.',status:400} as const;
+  let clientId=ca?url.searchParams.get('clientId'):null;
+  if(clientId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientId))return {error:'Invalid client.',status:400} as const;
+  if(ca){
+    const {data:memberships}=await client.rpc('get_user_ca_workspaces');
+    const membership=((memberships||[]) as {workspace_id:string;role:string;client_id:string|null}[]).find(w=>w.workspace_id===workspaceId);
+    if(!membership)return {error:'Workspace not found.',status:404} as const;
+    if(!['admin','owner'].includes(membership.role)){
+      if(!membership.client_id)return {error:'Client access is required.',status:403} as const;
+      if(clientId&&clientId!==membership.client_id)return {error:'Client access denied.',status:403} as const;
+      clientId=membership.client_id;
+    }
+  }
   const result=await client.rpc('export_transaction_snapshot',{p_workspace_id:workspaceId,p_feature:feature,p_from:from||null,p_to:to||null,p_client_id:clientId});
   if(result.error)return {error:result.error.message.includes('export_row_limit')?'This export exceeds 25,000 rows. Choose a smaller date range.':'Export failed. No partial file was downloaded.',status:result.error.message.includes('export_row_limit')?413:503} as const;
   const rows:unknown[][]=(result.data||[]).map((r:Record<string,unknown>)=>[r.statement_sequence,r.transaction_date,r.transaction_time,r.value_date,r.merchant_raw,r.bank_reference,r.merchant_name,r.merchant_name_source,r.merchant_name_confidence,r.merchant_name_incomplete,r.transaction_label,r.transaction_type,r.payment_rail,r.identity_type,r.amount,r.currency,r.direction,r.running_balance,r.category_name??'Uncategorized',r.confidence,r.review_required,r.source_page,r.source_row,...(ca?[r.ledger_account,r.tax_code]:[])]);
