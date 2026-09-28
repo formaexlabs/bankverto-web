@@ -2,6 +2,7 @@ import type {CSSProperties} from 'react';
 import AppNav from '../components/AppNav';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
+import {formatCurrencyDecimal} from '@/lib/decimal-format';
 
 type Ranking={name:string;amount:string;count:number};
 type Month={key:string;label:string;income:string;expense:string;count:number};
@@ -21,7 +22,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const {data,error}=await supabase.rpc('personal_analytics',{p_from:from||null,p_to:to||null,p_currency:params.currency||null});
  if(error||!data)return <main className='shell dashboard'><AppNav/><section className='analytics-empty'><h1>Analytics could not load.</h1><p>Check your date range, then try again.</p><Link className='btn' href='/analytics'>Reset filters</Link></section></main>;
  const {income,expenses,net,currency,currencies,count,credits,debits}=data;
- const money=(value:string|number)=>currency==='XXX'?`${new Intl.NumberFormat('en',{maximumFractionDigits:3}).format(value as number)} (currency unknown)`:new Intl.NumberFormat('en',{style:'currency',currency,maximumFractionDigits:3}).format(value as number);
+ const money=(value:string|number)=>formatCurrencyDecimal(value,currency);
  const merchants=data.merchants as Ranking[],categoryList=data.categories as Ranking[];
  const months=(data.months as Month[]).map(m=>({...m,label:new Intl.DateTimeFormat('en',{month:'short',year:'2-digit',timeZone:'UTC'}).format(new Date(`${m.key}-01T00:00:00Z`))}));
  const monthMax=Math.max(0,...months.flatMap(m=>[Number(m.income),Number(m.expense)]));
