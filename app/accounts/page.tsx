@@ -1,0 +1,42 @@
+"use client";
+import {FormEvent,useCallback,useEffect,useState} from "react";
+import Link from "next/link";
+import AppNav from "../components/AppNav";
+
+type Account={id:string;name:string;institution:string|null;account_type:string;currency:string;last4:string|null;active:boolean;statementCount:number};
+type Payload={accounts?:Account[];error?:string};
+const labels:Record<string,string>={bank:"Bank account",credit_card:"Credit card",cash:"Cash",wallet:"Wallet",investment:"Investment",other:"Other"};
+
+export default function AccountsPage(){
+ const [accounts,setAccounts]=useState<Account[]>([]);
+ const [name,setName]=useState(""),[institution,setInstitution]=useState(""),[type,setType]=useState("bank"),[currency,setCurrency]=useState("INR"),[last4,setLast4]=useState("");
+ const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[busy,setBusy]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState("");
+
+ const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/accounts",{cache:"no-store"});const d=await r.json().catch(()=>({})) as Payload;if(!r.ok)throw Error(d.error||"Could not load accounts.");setAccounts(d.accounts||[])}catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}finally{setLoading(false)}},[]);
+ useEffect(()=>{void load()},[load]);
+
+ async function create(e:FormEvent){e.preventDefault();setSaving(true);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,institution:institution||null,accountType:type,currency,last4:last4||null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not create account.");setName("");setInstitution("");setLast4("");setMessage("Financial account created.");await load()}catch(e){setError(e instanceof Error?e.message:"Could not create account.")}finally{setSaving(false)}}
+
+ async function toggle(account:Account){setBusy(account.id);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:account.name,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:!account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not update account.");setAccounts(items=>items.map(x=>x.id===account.id?{...x,active:!x.active}:x));setMessage(account.active?"Account archived. Existing statement links are preserved.":"Account restored.")}catch(e){setError(e instanceof Error?e.message:"Could not update account.")}finally{setBusy("")}}
+
+ return <main className="shell dashboard"><AppNav/>
+  <div className="topline"><div><div className="eyebrow">Personal finance / organization</div><h1>Financial accounts</h1><p className="muted">Keep statements grouped by the real-world account they came from. One account is available on Free; Plus unlocks multiple accounts.</p></div><Link className="btn" href="/statements">Statements</Link></div>
+  {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
+  {message&&<div role="status" className="status ok">{message}</div>}
+
+  <section className="grid grid2" style={{marginTop:18}}>
+   <form className="card" onSubmit={create} aria-busy={saving}><div className="eyebrow">Add an account</div><h2>Account identity</h2><div className="grid" style={{gap:12,marginTop:16}}>
+    <label>Display name<input value={name} onChange={e=>setName(e.target.value)} required maxLength={120} placeholder="e.g. HDFC salary account"/></label>
+    <label>Institution<input value={institution} onChange={e=>setInstitution(e.target.value)} maxLength={160} placeholder="Bank or provider (optional)"/></label>
+    <div className="grid grid2"><label>Type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>Currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase())} required maxLength={3} pattern="[A-Za-z]{3}"/></label></div>
+    <label>Account suffix<input value={last4} onChange={e=>setLast4(e.target.value)} maxLength={8} pattern="[A-Za-z0-9]{2,8}" placeholder="Last 4 digits, optional"/></label>
+    <button className="btn primary" disabled={saving}>{saving?"Creating…":"Create account"}</button>
+   </div></form>
+   <div className="card"><div className="eyebrow">Why account grouping matters</div><h2>Keep evidence attached to the right source.</h2><p className="muted">Assigning a statement to an account does not alter extracted transactions. It only adds workspace-scoped organization for filtering, history, and future multi-account analytics.</p><Link className="btn" href="/pricing">Compare Personal plans</Link></div>
+  </section>
+
+  <section className="card" style={{marginTop:18}} aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Archived accounts remain attached to historical statements.</p></div></div>
+   {loading?<p role="status" className="muted">Loading accounts…</p>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:<div className="table-wrap"><table><thead><tr><th>Account</th><th>Type</th><th>Currency</th><th>Statements</th><th>Status</th><th></th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td><strong>{a.name}</strong><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td>{labels[a.account_type]||a.account_type}</td><td>{a.currency}</td><td>{a.statementCount}</td><td>{a.active?"Active":"Archived"}</td><td><button type="button" className="btn small" disabled={busy===a.id} onClick={()=>void toggle(a)}>{busy===a.id?"Saving…":a.active?"Archive":"Restore"}</button></td></tr>)}</tbody></table></div>}
+  </section>
+ </main>;
+}
