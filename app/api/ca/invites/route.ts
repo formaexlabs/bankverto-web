@@ -1,5 +1,6 @@
 import {requestedCAWorkspace} from '@/lib/ca-workspace-request';
 import {NextResponse} from "next/server";
+import {createAdminClient} from "@/lib/supabase/admin";
 import crypto from "node:crypto";
 import {createClient} from "@/lib/supabase/server";
 
@@ -41,7 +42,7 @@ export async function POST(req:Request){
  const token=crypto.randomBytes(32).toString("base64url");const hash=crypto.createHash("sha256").update(token).digest("hex");const expires=new Date(Date.now()+7*86400000).toISOString();
  const {data:invite,error}=await s.from("workspace_invites").insert({workspace_id:w.workspace_id,email,role,token_hash:hash,expires_at:expires}).select("id,email,role,expires_at,accepted_at,created_at").single();
  if(error)return NextResponse.json({error:"Could not create invitation."},{status:500});
- await s.from("audit_logs").insert({workspace_id:w.workspace_id,actor_id:user.id,action:"workspace_invite_created",entity_type:"workspace_invite",entity_id:invite.id,metadata:{email,role}});
+ await createAdminClient().from("audit_logs").insert({workspace_id:w.workspace_id,actor_id:user.id,action:"workspace_invite_created",entity_type:"workspace_invite",entity_id:invite.id,metadata:{email,role}});
  const base=process.env.NEXT_PUBLIC_APP_URL||new URL(req.url).origin;
  return NextResponse.json({invite,inviteUrl:`${base}/ca/invite/accept?token=${encodeURIComponent(token)}`},{status:201});
 }
@@ -58,6 +59,6 @@ export async function DELETE(req:Request){
  if(invite.accepted_at)return NextResponse.json({error:"Accepted invitations cannot be revoked."},{status:409});
  const {error}=await s.from("workspace_invites").delete().eq("id",id).eq("workspace_id",w.workspace_id).is("accepted_at",null);
  if(error)return NextResponse.json({error:"Could not revoke invitation."},{status:500});
- await s.from("audit_logs").insert({workspace_id:w.workspace_id,actor_id:user.id,action:"workspace_invite_revoked",entity_type:"workspace_invite",entity_id:id,metadata:{email:invite.email}});
+ await createAdminClient().from("audit_logs").insert({workspace_id:w.workspace_id,actor_id:user.id,action:"workspace_invite_revoked",entity_type:"workspace_invite",entity_id:id,metadata:{email:invite.email}});
  return NextResponse.json({ok:true});
 }
