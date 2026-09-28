@@ -189,17 +189,17 @@ begin
     where t.workspace_id=v_workspace and t.direction='debit' and (t.subscription or t.recurring)
       and t.transaction_date between v_from and v_to
   ), grouped as (
-    select merchant,currency,bool_or(subscription) subscription,bool_or(recurring) recurring,count(*) tx_count,
-      avg(amount) avg_amount,min(amount) min_amount,max(amount) max_amount,
-      array_agg(amount order by transaction_date desc,statement_sequence desc nulls last,id desc) amounts,
-      array_agg(transaction_date order by transaction_date desc,statement_sequence desc nulls last,id desc) dates
-    from source group by merchant,currency
+    select s.merchant,s.currency,bool_or(s.subscription) subscription,bool_or(s.recurring) recurring,count(*) tx_count,
+      avg(s.amount) avg_amount,min(s.amount) min_amount,max(s.amount) max_amount,
+      array_agg(s.amount order by s.transaction_date desc,s.statement_sequence desc nulls last,s.id desc) amounts,
+      array_agg(s.transaction_date order by s.transaction_date desc,s.statement_sequence desc nulls last,s.id desc) dates
+    from source s group by s.merchant,s.currency
   )
-  select merchant,currency,subscription,recurring,tx_count,round(avg_amount,2),min_amount,max_amount,
-    amounts[1],case when array_length(amounts,1)>=2 then amounts[2] end,
-    dates[1],case when array_length(dates,1)>=2 then dates[2] end,
-    case when array_length(dates,1)>=2 then round(((dates[1]-dates[array_length(dates,1)])::numeric)/(array_length(dates,1)-1),1) end
-  from grouped order by dates[1] desc,merchant;
+  select g.merchant,g.currency,g.subscription,g.recurring,g.tx_count,round(g.avg_amount,2),g.min_amount,g.max_amount,
+    g.amounts[1],case when array_length(g.amounts,1)>=2 then g.amounts[2] end,
+    g.dates[1],case when array_length(g.dates,1)>=2 then g.dates[2] end,
+    case when array_length(g.dates,1)>=2 then round(((g.dates[1]-g.dates[array_length(g.dates,1)])::numeric)/(array_length(g.dates,1)-1),1) end
+  from grouped g order by g.dates[1] desc,g.merchant;
 end; $$;
 revoke all on function public.get_personal_recurring_insights(date,date) from public,anon;
 grant execute on function public.get_personal_recurring_insights(date,date) to authenticated;
