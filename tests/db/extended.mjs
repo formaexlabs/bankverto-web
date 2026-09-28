@@ -7,10 +7,10 @@ export async function run(db,assert,{user,ws}){
  create unique index order_id_unique on payment_transactions(razorpay_order_id);
  create unique index credit_payment_unique on payg_credit_ledger(payment_transaction_id) where payment_transaction_id is not null;
  create unique index client_document_unique on client_documents(document_id,client_id);`);
- for(const name of ['20260927161000_signup_consent.sql','20260927166000_scope_and_capacity.sql','20260927168000_atomic_billing_webhooks.sql','20260927169000_support_requests.sql','20260927169500_billing_catalog.sql','20260927170000_ca_integrity.sql','20260927171000_exhausted_worker_claims.sql','20260927172000_reference_and_grant_hardening.sql','20260927175000_personal_planning_workflows.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
+ for(const name of ['20260927161000_signup_consent.sql','20260927166000_scope_and_capacity.sql','20260927168000_atomic_billing_webhooks.sql','20260927169000_support_requests.sql','20260927169500_billing_catalog.sql','20260927170000_ca_integrity.sql','20260927171000_exhausted_worker_claims.sql','20260927172000_reference_and_grant_hardening.sql','20260927175000_personal_planning_workflows.sql','20260927176000_ca_team_identity.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
  const other='44444444-4444-4444-8444-444444444444',ca='66666666-6666-4666-8666-666666666666',cl='77777777-7777-4777-8777-777777777777';
  await reject('insert into auth.users(id) values($1)',[other],'terms_acceptance_required','signup without consent rejected at database');
- await db.query('insert into auth.users values($1,$2)',[other,{terms_accepted:true,terms_version:'2026-09-27'}]);
+ await db.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)',[other,'client@example.com',{terms_accepted:true,terms_version:'2026-09-27'}]);
  assert((await db.query('select terms_version from legal_acceptances where user_id=$1',[other])).rows[0].terms_version==='2026-09-27','consent is recorded with current legal version');
  await db.exec(`insert into billing_plans(code,family,active,upload_limit,page_limit,client_limit,seat_limit,features) values('ca_free','ca',true,10,100,1,1,'[]');
  insert into workspaces(id,owner_id,workspace_type) values('${ca}','${user}','ca');
