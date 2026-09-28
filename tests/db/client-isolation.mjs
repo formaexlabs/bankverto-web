@@ -7,6 +7,8 @@ export async function run(db,assert,{user,ws,ca,cl,other}){
  }
  await db.exec(`grant insert,update,delete on ca_document_requests,ca_rules,ca_ledger_mappings,ca_reconciliation_items to authenticated;grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;alter table storage.objects enable row level security;update billing_plans set client_limit=2 where code='ca_free';
  insert into workspace_members(workspace_id,user_id,client_id,role) values('${ca}','${other}','${cl}','user');`);
+ const directory=(await db.query('select * from get_ca_team_directory($1)',[ca])).rows;
+ assert(directory.some(row=>row.user_id===other&&row.email==='client@example.com'),'CA manager team directory returns member email without exposing auth users directly');
  const second=(await db.query("insert into ca_clients(workspace_id,status) values($1,'active') returning id",[ca])).rows[0].id;
  const docIds=[];
  for(const [clientId,owner] of [[cl,other],[second,user]]){
