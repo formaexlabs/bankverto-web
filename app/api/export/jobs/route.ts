@@ -28,6 +28,7 @@ export async function POST(request:Request){
  if(error||typeof exportId!=="string"){
   const message=String(error?.message||"");
   if(message.includes("export_row_limit"))return NextResponse.json({error:"This export exceeds the 100,000-row background-export limit. Narrow the date range."},{status:413});
+  if(message.includes("api_rate_limited"))return NextResponse.json({error:"Too many export requests. Wait a moment before trying again."},{status:429});
   if(message.includes("export_access_denied")||message.includes("client_access"))return NextResponse.json({error:"Export access denied for this workspace or client."},{status:403});
   if(message.includes("invalid_date_range")||message.includes("invalid_client"))return NextResponse.json({error:"Invalid export filters."},{status:400});
   return NextResponse.json({error:"Large export could not be prepared."},{status:503});
