@@ -7,8 +7,9 @@ export async function GET(request:Request){
  if(!user) return NextResponse.json({error:'Authentication required'},{status:401});
  const {data:workspaces,error}=await s.rpc('get_user_ca_workspaces');
  if(error) return NextResponse.json({error:'Could not load CA workspaces'},{status:500});
- const requested=requestedCAWorkspace(request); const workspace=requested?(workspaces||[]).find((w:any)=>w.workspace_id===requested):(workspaces||[]).find((w:any)=>w.role==="admin"||w.role==="owner")||(workspaces||[])[0];
+ const requested=requestedCAWorkspace(request); const workspace=requested?(workspaces||[]).find((w:any)=>w.workspace_id===requested):(workspaces||[]).find((w:any)=>w.role==="admin"||w.role==="owner");
  if(!workspace) return NextResponse.json({error:'CA Workspace not found'},{status:404});
+ if(!["admin","owner"].includes(workspace.role)) return NextResponse.json({error:'CA Workspace manager access required.'},{status:403});
  const usage=await s.rpc('get_ca_workspace_usage',{p_workspace_id:workspace.workspace_id});
  if(usage.error) return NextResponse.json({error:'Could not load CA billing usage'},{status:500});
  const subscription=await s.from('subscriptions').select('id,status,cancel_at_period_end,razorpay_subscription_id').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(1).maybeSingle();
