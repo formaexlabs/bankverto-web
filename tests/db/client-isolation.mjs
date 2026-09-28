@@ -23,6 +23,7 @@ export async function run(db,assert,{user,ws,ca,cl,other}){
  await db.exec(`select set_config('request.jwt.claim.sub','${other}',false);select set_config('request.jwt.claim.role','authenticated',false);set role authenticated;`);
  assert((await db.query('select id from documents')).rows.map(r=>r.id).join()===docIds[0],'CA client sees only its assigned document, even in the same practice');
  assert((await db.query('select id from transactions')).rows.length===1,'CA client cannot read another client transaction');
+ try{await db.query('select * from get_ca_workspace_usage($1)',[ca]);throw Error('client billing usage accepted')}catch(e){assert(e.message.includes('workspace_manager_required'),'CA client cannot bypass manager-only billing usage RPC')}
  assert((await db.query('select * from export_transaction_snapshot($1,$2)',[ca,'csv_export'])).rows[0].export_transaction_snapshot.length===1,'CA export snapshot preserves client-level RLS');
  assert((await db.query('select * from export_transaction_snapshot($1,$2,null,null,$3)',[ca,'csv_export',second])).rows[0].export_transaction_snapshot.length===0,'crafted sibling-client export returns no records');
  try{await db.query("select prepare_transaction_export($1,'csv',null,null,$2)",[ca,second]);throw Error('sibling async export accepted')}catch(e){assert(e.message.includes('client_access_denied'),'crafted sibling-client asynchronous export is rejected')}
