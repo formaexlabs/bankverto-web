@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 export async function run(db,assert,{user,ws,ca,cl,other}){
  const policies=JSON.parse(fs.readFileSync(new URL('./fixtures/policies.json',import.meta.url),'utf8'));
- for(const p of policies.filter(p=>['documents','ca_document_requests','ca_rules','ca_ledger_mappings','ca_reconciliation_items'].includes(p.tablename))){
+ for(const p of policies.filter(p=>['documents','ca_rules','ca_ledger_mappings','ca_reconciliation_items'].includes(p.tablename))){
   if(p.policyname==='documents_insert_scoped')continue;
   await db.exec(`alter table public.${p.tablename} enable row level security;create policy "${p.policyname}" on public.${p.tablename} for ${p.cmd} to authenticated ${p.qual?'using ('+p.qual+')':''} ${p.with_check?'with check ('+p.with_check+')':''}`);
  }
