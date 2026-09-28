@@ -15,6 +15,7 @@ export const POST = handleCallback(async (message: { jobId?: string; dispatchTok
     headers,
     body: JSON.stringify({ job_id: message.jobId, dispatch_token: message.dispatchToken }),
     cache: "no-store",
+    signal: AbortSignal.timeout(280000),
   });
 
   if (!response.ok) {

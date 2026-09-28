@@ -1,0 +1,23 @@
+import Link from 'next/link';
+import {createClient} from '@/lib/supabase/server';
+import AppNav from '../components/AppNav';
+import ExportControls from '../components/ExportControls';
+
+export default async function Statements({searchParams}:{searchParams:Promise<{page?:string;q?:string}>}) {
+ const params=await searchParams;
+ const page=Math.max(1,Math.min(10000,parseInt(params.page||'1',10)||1));
+ const query=(params.q||'').trim().slice(0,200),size=50;
+ const s=await createClient();const {data:{user}}=await s.auth.getUser();
+ if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
+ const {data:workspace}=await s.from('workspaces').select('id').eq('owner_id',user.id).eq('workspace_type','personal').order('created_at').limit(1).maybeSingle();
+ let docs:any[]=[],count=0,error=false;
+ if(workspace){
+  let request=s.from('documents').select('id,original_filename,status,page_count,created_at',{count:'exact'}).eq('workspace_id',workspace.id).order('created_at',{ascending:false}).order('id',{ascending:false});
+  if(query)request=request.ilike('original_filename','%'+query.replace(/[\\%_]/g,'\\$&')+'%');
+  const result=await request.range((page-1)*size,page*size-1);docs=result.data||[];count=result.count||0;error=!!result.error;
+ }
+ const pageHref=(next:number)=>'/statements?'+new URLSearchParams({page:String(next),...(query?{q:query}:{})});
+ return <main className="shell dashboard"><AppNav/><div className="topline"><div><div className="eyebrow">Personal finance</div><h1>Statements</h1><p className="muted">Your complete document history, including statements that need attention.</p></div><Link className="btn primary" href="/upload">Upload statement</Link></div><div className="documents-toolbar"><form action="/statements" className="filters"><label>Find a statement<input name="q" defaultValue={query} maxLength={200} placeholder="Search filenames"/></label><button className="btn">Search</button>{query&&<Link href="/statements">Clear</Link>}</form><ExportControls/></div>
+ {error?<p className="status warn" role="alert">Statements could not load. Refresh to try again.</p>:<section className="card"><div className="section-head"><h2>{query?'Search results':'All statements'}</h2><span className="muted">{count} documents</span></div>{docs.length?<div className="table-wrap"><table className="table statement-table"><thead><tr><th>Statement</th><th>Status</th><th>Pages</th><th>Uploaded</th></tr></thead><tbody>{docs.map(doc=><tr key={doc.id}><td><Link href={'/statements/'+doc.id}>{doc.original_filename}</Link></td><td><span className={'status '+(doc.status==='completed'?'ok':['failed','awaiting_input'].includes(doc.status)?'warn':'')}>{doc.status.replaceAll('_',' ')}</span></td><td>{doc.page_count??'—'}</td><td>{new Date(doc.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>:<p className="muted">{query?'No statements match that filename.':'No statements yet. Upload a PDF, CSV or image to get started.'}</p>}<nav className="pagination" aria-label="Statement pages"><span>Page {page} of {Math.max(1,Math.ceil(count/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<count&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></section>}
+ </main>;
+}

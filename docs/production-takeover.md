@@ -4,7 +4,7 @@ This branch is in progress and is not a production-readiness certification.
 
 Implemented: durable usage accounting, exact-decimal analytics and export snapshots, scoped billing mutations, atomic payment webhooks, processing lease fences, API and provider rate limits, signup consent, CA reference integrity, support requests, shared auth/brand/loading components, and corrected plan display.
 
-Validated locally: production Next.js build (71 routes), TypeScript, 59 PostgreSQL/PGlite checks. The companion processing branch passes 99 Python tests with pinned dependencies, including decimal parsing, incomplete extraction rejection, lease loss, workspace rules, timeout termination, and real PDF rendering.
+Validated locally: production Next.js build (72 routes), TypeScript, 59 PostgreSQL/PGlite checks. The companion processing branch passes 106 Python tests with pinned dependencies, including decimal parsing, incomplete extraction rejection, lease loss, workspace rules, timeout termination, and real PDF rendering.
 
 Deployment coordination: apply the dated takeover migrations in order before deploying the companion processing service. The web proxy requires the API rate-limit RPC. Signup requires the new consent metadata. Do not activate paid checkout until Razorpay credentials, provider plans, signatures, and real lifecycle synchronization are verified.
 
@@ -23,3 +23,7 @@ Deployed checkpoint verification: both CI workflows passed at web 5c8d9aa / proc
 Workspace selection is now resolved consistently from an explicit request first and the saved workspace second, with membership checks retained on every route. Client portal navigation hides manager-only tools, and switching practices clears stale client/request/page filters. Remaining billing integration issue identified for the final Razorpay stage: subscription creation must supply a configured total_count or end_at; incomplete created checkouts also need resume/cancellation recovery. No provider activation or payment requests were made.
 
 Additional privilege hardening removes maintenance privileges (including TRUNCATE, which bypasses RLS) from public API roles, limits membership edits to client assignment, and validates merchant-memory category references in the database. Tests cover these alternate write paths.
+
+Fourth checkpoint: all personal statements are reachable through searchable, paginated history; source downloads issue short-lived links after document and storage authorization. Dashboard counts reflect all statements, hidden-tab polling recovers, password entry uses the statement screen, and settings recover after network failures. Shared-document deletion requires a practice manager and checks that the database deleted a row. Queue deliveries encountering a busy lease now remain retryable rather than acknowledging work whose original worker may subsequently fail; seven new tests cover busy, terminal, and removed jobs.
+
+Runtime work still outstanding: durable AI enrichment checkpoints/time budgets for very large datasets; the web queue callback has a 300-second execution budget and now aborts the upstream wait after 280 seconds. This preserves queue retries but does not by itself make arbitrarily long extraction/enrichment resumable within every hosting limit.
