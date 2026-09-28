@@ -10,7 +10,7 @@ export default async function StatementDetail({params,searchParams}:{params:Prom
  const {id}=await params;const page=Math.max(1,Math.min(10000,parseInt((await searchParams).page||'1',10)||1));const size=100;
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)notFound();
  // Document RLS authorizes the exact personal owner or linked CA client.
- const {data:doc,error:docError}=await s.from('documents').select('id,workspace_id,uploaded_by,original_filename,byte_size,status,page_count,created_at,error_code,error_message,statement_metadata').eq('id',id).maybeSingle();
+ const {data:doc,error:docError}=await s.from('documents').select('id,workspace_id,uploaded_by,original_filename,byte_size,status,page_count,created_at,error_code,error_message,statement_metadata,source_sha256,upload_request_id,client_documents(client_id)').eq('id',id).maybeSingle();
  if(docError||!doc)notFound();
  const {data:workspace}=await s.from('workspaces').select('workspace_type').eq('id',doc.workspace_id).single();if(!workspace)notFound();
  const evidence=doc.statement_metadata||{};
@@ -18,6 +18,10 @@ export default async function StatementDetail({params,searchParams}:{params:Prom
  const ca=workspace.workspace_type==='ca';
  const {data:memberships}=ca?await s.rpc('get_user_ca_workspaces'):{data:[]};
  const role=(memberships||[]).find((w:{workspace_id:string;role:string})=>w.workspace_id===doc.workspace_id)?.role;
+ const resumeParams=new URLSearchParams({resumeId:id,...(ca?{workspaceId:doc.workspace_id,clientId:doc.client_documents?.[0]?.client_id||''}:{}),...(doc.upload_request_id?{requestId:doc.upload_request_id}:{})});
+ const resumeUploadHref=doc.uploaded_by===user.id&&doc.source_sha256?(ca?'/ca/upload?':'/upload?')+resumeParams:undefined;
+ const newUploadParams=new URLSearchParams(resumeParams);newUploadParams.delete('resumeId');
+ const uploadHref=(ca?'/ca/upload':'/upload')+(newUploadParams.size?'?'+newUploadParams:'');
  const canProcess=doc.uploaded_by===user.id||['owner','admin'].includes(role);
  const [{data:job},{data:transactions,error,count}]=await Promise.all([
   s.from('processing_jobs').select('id,status,stage,progress,attempts,error_code,error_message').eq('document_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
@@ -25,7 +29,7 @@ export default async function StatementDetail({params,searchParams}:{params:Prom
  ]);
  return <main className="shell dashboard"><AppNav caWorkspaceId={ca?doc.workspace_id:undefined}/><div className="topline"><div><div className="eyebrow">{ca?'CA':'Personal'} statement</div><h1 className="filename-heading">{doc.original_filename}</h1><p className="muted">Uploaded {new Date(doc.created_at).toLocaleString()} · {doc.page_count??'—'} pages · {Math.max(1,Math.round(doc.byte_size/1024))} KB</p></div><Link className="btn" href={ca?'/ca/documents?workspaceId='+doc.workspace_id:'/statements'}>Back to statements</Link><a className="btn" href={'/api/documents/'+id}>Download source</a></div>
  {doc.status==='completed'&&<section className="card statement-balances"><h2>Statement balance checks</h2><p className="muted">Balances are read from explicit source labels. Missing balances are not estimated.</p><div className="balance-check-grid">{(['opening','closing'] as const).map(kind=><div key={kind}><h3>{kind==='opening'?'Opening balance':'Closing balance'}</h3><strong>{evidence[kind+'_balance']!=null?`${evidence.currency||''} ${formatDecimal(evidence[kind+'_balance'])}`:'Not available'}</strong><p className={['mismatch','ambiguous'].includes(evidence[kind+'_check'])?'status warn':'muted'}>{labels[evidence[kind+'_check']]||'Not evaluated by this processing version'}</p></div>)}</div>{evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className={evidence.net_change_check==='mismatch'?'status warn':'muted'}>Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'mismatch — review required'}</p>}</section>}
- <StatementProcessing job={job} documentStatus={doc.status} canProcess={canProcess}/>
+ <StatementProcessing job={job} documentStatus={doc.status} canProcess={canProcess} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref}/>
  {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total</span></div><div className="table-wrap"><TransactionTable key={page} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined}/></div></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={'/statements/'+id+'?page='+(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={'/statements/'+id+'?page='+(page+1)}>Next</Link>}</div></nav></>}
  </main>
 }

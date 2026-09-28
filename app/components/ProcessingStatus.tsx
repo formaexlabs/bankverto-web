@@ -11,6 +11,7 @@ const PIPELINE = [
 ] as const;
 
 const STAGE_ALIASES:Record<string,string>={
+  continuing:'continuing',awaiting_upload:'awaiting_upload',
   preparing:'uploading',uploading:'uploading',queuing:'uploading',starting:'uploading',
   queued:'uploading',dispatched:'uploading',downloading:'reading',reading:'reading',
   extracting:'extracting',normalizing:'cleaning',cleaning:'cleaning',enriching:'enriching',
@@ -19,6 +20,7 @@ const STAGE_ALIASES:Record<string,string>={
 };
 
 const STATUS_COPY:Record<string,string>={
+  continuing:'Continuing from saved progress',awaiting_upload:'Waiting for the source file',
   uploading:'Securing your statement',reading:'Reading the document',extracting:'Extracting transaction rows',
   cleaning:'Cleaning bank noise',enriching:'Classifying transactions',validating:'Checking financial fields',
   finalizing:'Saving your transaction record',completed:'Statement ready',failed:'Processing stopped',

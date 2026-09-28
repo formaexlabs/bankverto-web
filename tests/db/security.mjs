@@ -1,7 +1,9 @@
 process.on("uncaughtException", e=>{console.error(e.message,e.query?.slice(0,300));process.exit(1)});
 import {PGlite} from '@electric-sql/pglite';
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import fs from 'node:fs';
-const db = new PGlite();
+const db = new PGlite({extensions:{pgcrypto}});
+await db.exec('create schema extensions;create extension pgcrypto with schema extensions;');
 await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema storage;create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);create schema auth;create type public.app_role as enum ('admin','user');create type public.document_status as enum ('uploaded','queued','processing','completed','failed','awaiting_input','cancelled');create type public.transaction_direction as enum ('debit','credit');create table auth.users(id uuid primary key,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create function auth.role() returns text language sql stable as $$select nullif(current_setting('request.jwt.claim.role',true),'')$$;`);
 const schema=JSON.parse(fs.readFileSync(new URL('./fixtures/schema.json',import.meta.url),'utf8'));
 const tables=new Map();
@@ -67,4 +69,5 @@ for(let i=0;i<5;i++)assert((await db.query("select consume_api_quota('export') o
 assert(!(await db.query("select consume_api_quota('export') ok")).rows[0].ok,'export request beyond allowance is denied');
 await import('./extended.mjs').then(m=>m.run(db,assert,{user,ws,plan}));
 await import('./continuations.mjs').then(m=>m.run(db,assert));
+await import('./uploads.mjs').then(m=>m.run(db,assert,{user,ws}));
 console.log(passed+' database checks passed');await db.close();
