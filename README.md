@@ -9,8 +9,12 @@ Production Next.js frontend for Bankverto.
 - `PROCESSING_API_URL`
 - `PROCESSING_SHARED_SECRET`
 - `NEXT_PUBLIC_APP_URL`
+- `RAZORPAY_MONTHLY_TOTAL_COUNT` (required before monthly subscription checkout is enabled)
+- `RAZORPAY_YEARLY_TOTAL_COUNT` (required before annual subscription checkout is enabled)
 
-The processing API URL and shared secret are server-side values. Never prefix the secret with `NEXT_PUBLIC_`.
+The processing API URL, shared secret, Razorpay secrets, and subscription-cycle settings are server-side values. Never prefix secrets with `NEXT_PUBLIC_`.
+
+Razorpay requires an explicit total billing-cycle count when a subscription is created. Bankverto does not silently invent that commercial duration: configure the monthly and yearly total-count values as part of the final Razorpay activation, together with the provider plan IDs and webhook credentials.
 
 ## Production deployment
 
