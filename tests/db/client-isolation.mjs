@@ -53,6 +53,12 @@ export async function run(db,assert,{user,ws,ca,cl,other}){
  assert((await db.query('select * from workspace_invites where workspace_id=$1',[ca])).rows.length===1,'CA manager can read workspace invitations');
  assert((await db.query('select * from audit_logs where workspace_id=$1',[ca])).rows.length>=1,'CA manager can read workspace audit history');
  try{await db.query("insert into audit_logs(workspace_id,actor_id,action) values($1,$2,'forged')",[ca,user]);throw Error('audit insert accepted')}catch(e){assert(e.message.includes('permission denied'),'authenticated manager cannot forge audit rows directly')}
+ try{await db.query("insert into workspace_invites(workspace_id,email,role,token_hash,expires_at) values($1,'direct@example.com','user','direct',now()+interval '1 day')",[ca]);throw Error('direct invite insert accepted')}catch(e){assert(e.message.includes('permission denied'),'CA manager cannot bypass the server invitation route')}
+ try{await db.query("insert into payg_credit_ledger(user_id,workspace_id,pages_delta,reason) values($1,$2,999,'forged')",[user,ca]);throw Error('direct ledger insert accepted')}catch(e){assert(e.message.includes('permission denied'),'CA manager cannot forge PAYG credits directly')}
+ try{await db.query('delete from workspace_members where workspace_id=$1 and user_id=$2',[ca,other]);throw Error('direct member delete accepted')}catch(e){assert(e.message.includes('permission denied'),'CA manager cannot bypass the scoped member-removal RPC')}
+ await db.query('update workspace_members set client_id=$1 where workspace_id=$2 and user_id=$3',[second,ca,other]);
+ assert((await db.query('select client_id from workspace_members where workspace_id=$1 and user_id=$2',[ca,other])).rows[0].client_id===second,'CA manager retains narrow client-assignment column access')
+ await db.query('update workspace_members set client_id=$1 where workspace_id=$2 and user_id=$3',[cl,ca,other]);
  await db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','service_role',false);`);
  assert((await db.query('select row_count,client_id from exports where id=$1',[exportId])).rows[0].client_id===cl,'large CA export binds the snapshot to the caller assigned client');
  assert((await db.query('select count(*)::int count from export_snapshot_rows where export_id=$1',[exportId])).rows[0].count===1,'large export materializes one stable client-scoped row');
