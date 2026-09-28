@@ -38,6 +38,7 @@ declare
  v_user uuid:=auth.uid();v_feature text;v_type text;v_owner uuid;v_client uuid;v_export uuid;v_count integer;
 begin
  if v_user is null then raise exception 'authentication_required'; end if;
+ if not public.consume_api_quota('export') then raise exception 'api_rate_limited'; end if;
  v_feature:=case p_format when 'csv' then 'csv_export' when 'xlsx' then 'xlsx_export' when 'json' then 'json_export' else null end;
  if v_feature is null then raise exception 'invalid_export_format'; end if;
  if p_from is not null and p_to is not null and p_from>p_to then raise exception 'invalid_date_range'; end if;
