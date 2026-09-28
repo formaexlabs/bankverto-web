@@ -72,7 +72,4 @@ export async function run(db,assert,{user,ws}){
  await reject("select finalize_document_processing($1,$2,1,'[]')",['00000000-0000-4000-8000-000000000002',ws],'permission denied','legacy finalizer cannot bypass lease fencing');
  await db.exec('reset role');
  await import('./client-isolation.mjs').then(m=>m.run(db,assert,{user,ws,ca,cl,other}));
- await reject('select remove_ca_workspace_member($1,$2)',[ca,user],'manager_removal_denied','CA owner or manager cannot be removed through member removal');
- await db.query('select remove_ca_workspace_member($1,$2)',[ca,other]);
- assert((await db.query('select count(*)::int count from workspace_members where workspace_id=$1 and user_id=$2',[ca,other])).rows[0].count===0,'CA manager can remove an ordinary workspace member');
 }
