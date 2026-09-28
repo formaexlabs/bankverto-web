@@ -1,7 +1,7 @@
 import Link from "next/link";
 import AppNav from "../components/AppNav";
 import {createClient} from "@/lib/supabase/server";
-import {formatDecimal} from "@/lib/decimal-format";
+import {formatCurrencyDecimal} from "@/lib/decimal-format";
 
 type Insight={
  merchant_name:string;currency:string;is_subscription:boolean;is_recurring:boolean;transaction_count:number;
@@ -9,7 +9,7 @@ type Insight={
  latest_date:string;previous_date:string|null;interval_days:string|null;
 };
 
-const money=(value:string,code:string)=>{try{return new Intl.NumberFormat("en",{style:"currency",currency:code,maximumFractionDigits:2}).format(Number(value))}catch{return code+" "+formatDecimal(value)}};
+const money=(value:string,code:string)=>formatCurrencyDecimal(value,code);
 const cadence=(days:string|null)=>{const n=Number(days);if(!Number.isFinite(n)||n<=0)return "Cadence not established";if(n<10)return `About every ${Math.round(n)} days`;if(n<22)return "About every two weeks";if(n<45)return "About monthly";if(n<75)return "About every two months";if(n<120)return "About quarterly";if(n<220)return "About twice a year";return "About yearly"};
 const nextDate=(latest:string,days:string|null)=>{const n=Number(days);if(!Number.isFinite(n)||n<=0)return null;const d=new Date(latest+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+Math.max(1,Math.round(n)));return d};
 
