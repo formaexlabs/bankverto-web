@@ -24,12 +24,9 @@ drop policy if exists nvidia_nim_rate_events_deny_clients on public.nvidia_nim_r
 create policy nvidia_nim_rate_events_deny_clients on public.nvidia_nim_rate_events
 for all to anon,authenticated using(false) with check(false);
 
-do $ begin
- if to_regclass('public.processing_enrichment_batches') is not null then
-  execute 'drop policy if exists processing_enrichment_batches_deny_clients on public.processing_enrichment_batches';
-  execute 'create policy processing_enrichment_batches_deny_clients on public.processing_enrichment_batches for all to anon,authenticated using(false) with check(false)';
- end if;
-end $;
+drop policy if exists processing_enrichment_batches_deny_clients on public.processing_enrichment_batches;
+create policy processing_enrichment_batches_deny_clients on public.processing_enrichment_batches
+for all to anon,authenticated using(false) with check(false);
 
 -- Wrap auth.uid() in an initplan so it is evaluated once per statement.
 drop policy if exists usage_owner_read on public.document_usage;
