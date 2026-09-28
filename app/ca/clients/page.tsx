@@ -1,21 +1,53 @@
 "use client";
 import AppNav from '../../components/AppNav';
-import {useEffect,useState} from "react";
+import {FormEvent,useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Client={id:string;name:string;email:string|null;status:string;created_at:string};
+type Payload={clients?:Client[];error?:string};
 
 export default function CAClientsPage(){
  const [clients,setClients]=useState<Client[]>([]);
- const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [error,setError]=useState(""); const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false);
- async function load(){setLoading(true);const r=await fetch("/api/ca/clients"+window.location.search,{cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.ok)setClients(d.clients||[]);else setError(d.error||"Could not load clients.");setLoading(false);}
- useEffect(()=>{load()},[]);
- async function create(e:React.FormEvent){e.preventDefault();setError("");setSaving(true);const r=await fetch("/api/ca/clients"+window.location.search,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,email:email||null})});const d=await r.json().catch(()=>({}));setSaving(false);if(!r.ok){setError(d.error||"Could not create client.");return;}setName("");setEmail("");setClients(x=>[d.client,...x]);}
- return <main className="page"><AppNav /><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>CA Clients</h1><p className="muted">Manage clients and keep their statements isolated to the correct client record.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><CAWorkspaceSwitcher /><Link className="btn" href="/ca/billing">Billing & usage</Link><Link className="btn" href="/dashboard">Dashboard</Link></div></div>
- <form onSubmit={create} className="card" style={{display:"grid",gap:12,maxWidth:700,marginBottom:24}}>
-  <h2>Add client</h2><input aria-label="Client name" value={name} onChange={e=>setName(e.target.value)} placeholder="Client name" maxLength={200} required/><input aria-label="Client email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Client email (optional)" type="email" maxLength={320}/><button className="btn" disabled={saving}>{saving?"Creating…":"Create client"}</button>{error&&<p className="error">{error}</p>}
- </form>
- <section className="card"><h2>Clients</h2>{loading?<p className="muted">Loading…</p>:clients.length===0?<p className="muted">No clients yet.</p>:<div className="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead><tbody>{clients.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.email||"—"}</td><td>{c.status}</td><td>{c.status==="active"?<Link className="btn" href={`/ca/upload?clientId=${encodeURIComponent(c.id)}&workspaceId=${encodeURIComponent(new URLSearchParams(window.location.search).get("workspaceId")||decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||""))}`}>Upload statement</Link>:null}</td></tr>)}</tbody></table></div>}</section>
- </main>
+ const [name,setName]=useState(""),[email,setEmail]=useState("");
+ const [error,setError]=useState(""),[message,setMessage]=useState(""),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false);
+ const [workspaceId,setWorkspaceId]=useState("");
+
+ const load=useCallback(async()=>{
+  setLoading(true);setError("");
+  try{
+   const params=new URLSearchParams(window.location.search);
+   const selected=params.get("workspaceId")||decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||"");
+   setWorkspaceId(selected);
+   const response=await fetch("/api/ca/clients"+window.location.search,{cache:"no-store"});
+   const data=await response.json().catch(()=>({})) as Payload;
+   if(!response.ok)throw Error(data.error||"Could not load clients.");
+   setClients(data.clients||[]);
+  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
+  finally{setLoading(false)}
+ },[]);
+ useEffect(()=>{void load()},[load]);
+
+ async function create(e:FormEvent){
+  e.preventDefault();if(saving)return;setSaving(true);setError("");setMessage("");
+  try{
+   const response=await fetch("/api/ca/clients"+window.location.search,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,email:email.trim()||null})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw Error(data.error||"Could not create client.");
+   setName("");setEmail("");setMessage("Client created.");await load();
+  }catch(e){setError(e instanceof Error?e.message:"Could not create client.")}
+  finally{setSaving(false)}
+ }
+
+ return <main className="page"><AppNav/>
+  <div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Clients</h1><p className="muted">Manage client records and keep every statement inside the correct workspace and client boundary.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing">Billing & usage</Link><Link className="btn" href="/ca/documents">Documents</Link></div></div>
+  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
+  {message&&<div role="status" className="status ok">{message}</div>}
+  <form onSubmit={create} className="card" aria-busy={saving} style={{display:"grid",gap:12,maxWidth:700,marginBottom:24}}>
+   <h2>Add client</h2><label>Client name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Client name" maxLength={200} required/></label><label>Client email <span className="muted">(optional)</span><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="client@example.com" type="email" maxLength={320}/></label><button className="btn primary" disabled={saving||loading}>{saving?"Creating…":"Create client"}</button>
+  </form>
+  <section className="card" aria-busy={loading}><div className="section-head"><div><h2>Client directory</h2><p className="muted">Archived clients stay in history but cannot receive new uploads.</p></div><span className="muted">{clients.length} records</span></div>
+   {loading?<p role="status" className="muted">Loading clients…</p>:clients.length===0?<div className="empty-state"><h3>No clients yet</h3><p className="muted">Add the first client above before uploading client statements.</p></div>:<div className="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Added</th><th>Action</th></tr></thead><tbody>{clients.map(client=><tr key={client.id}><td><strong>{client.name}</strong></td><td>{client.email||"—"}</td><td>{client.status.replaceAll("_"," ")}</td><td>{new Date(client.created_at).toLocaleDateString()}</td><td>{client.status==="active"?<Link className="btn small" href={`/ca/upload?clientId=${encodeURIComponent(client.id)}${workspaceId?`&workspaceId=${encodeURIComponent(workspaceId)}`:""}`}>Upload statement</Link>:<span className="muted">Archived</span>}</td></tr>)}</tbody></table></div>}
+  </section>
+ </main>;
 }
