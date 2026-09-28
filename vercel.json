@@ -49,6 +49,15 @@
           "topic": "bankverto-processing"
         }
       ]
+    },
+    "app/api/queues/export/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "bankverto-exports"
+        }
+      ]
     }
   }
 }
