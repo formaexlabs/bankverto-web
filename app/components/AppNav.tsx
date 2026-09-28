@@ -7,7 +7,7 @@ import Brand from "./Brand";
 
 const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Money Assistant","/assistant"]];
 const personalMore=[["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Accounts","/accounts"],["Reports","/reports"]];
-const practice=[["Overview","/ca"],["Clients","/ca/clients"],["Documents","/ca/documents"],["Review","/ca/review"],["Requests","/ca/requests"],["Team","/ca/team"],["Invites","/ca/invites"],["Rules","/ca/rules"],["Reconciliation","/ca/reconciliation"],["Ledger","/ca/ledger"],["Portal","/ca/portal"],["Usage","/ca/billing"]];
+const practice=[["Overview","/ca"],["Clients","/ca/clients"],["Documents","/ca/documents"],["Review","/ca/review"],["Requests","/ca/requests"],["Team","/ca/team"],["Invites","/ca/invites"],["Rules","/ca/rules"],["Reconciliation","/ca/reconciliation"],["Ledger","/ca/ledger"],["Reports","/ca/reports"],["Portal","/ca/portal"],["Usage","/ca/billing"]];
 const practicePrimary=practice.slice(0,4);
 const practiceMore=practice.slice(4);
 
