@@ -2,14 +2,14 @@
 import {FormEvent,useCallback,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import AppNav from "../components/AppNav";
-import {formatDecimal} from "@/lib/decimal-format";
+import {formatCurrencyDecimal} from "@/lib/decimal-format";
 
 type Budget={budget_id:string;name:string;category_id:string|null;category_name:string;currency:string;monthly_limit:string;spent:string;remaining:string;utilization:string};
 type Category={id:string;name:string;kind:string};
 type Payload={budgets?:Budget[];categories?:Category[];error?:string};
 
 const monthKey=()=>new Date().toISOString().slice(0,7);
-const currency=(value:string,code:string)=>{try{return new Intl.NumberFormat("en",{style:"currency",currency:code,maximumFractionDigits:2}).format(Number(value))}catch{return code+" "+formatDecimal(value)}};
+const currency=(value:string,code:string)=>formatCurrencyDecimal(value,code);
 
 export default function BudgetsPage(){
  const [month,setMonth]=useState(monthKey());
@@ -61,8 +61,14 @@ export default function BudgetsPage(){
   finally{setBusy("")}
  }
 
- const total=useMemo(()=>budgets.reduce((sum,b)=>sum+Number(b.monthly_limit||0),0),[budgets]);
- const spent=useMemo(()=>budgets.reduce((sum,b)=>sum+Number(b.spent||0),0),[budgets]);
+ const currencyTotals=useMemo(()=>{
+  const totals=new Map<string,{limit:number;spent:number}>();
+  for(const budget of budgets){
+   const current=totals.get(budget.currency)||{limit:0,spent:0};
+   current.limit+=Number(budget.monthly_limit||0);current.spent+=Number(budget.spent||0);totals.set(budget.currency,current);
+  }
+  return [...totals.entries()].sort(([a],[b])=>a.localeCompare(b));
+ },[budgets]);
 
  return <main className="shell dashboard"><AppNav/>
   <div className="topline"><div><div className="eyebrow">Personal finance / planning</div><h1>Budgets</h1><p className="muted">Set monthly limits and compare them with categorized debit transactions. Bankverto never changes transaction amounts to make a budget reconcile.</p></div><Link className="btn" href="/analytics">Open analytics</Link></div>
@@ -84,7 +90,7 @@ export default function BudgetsPage(){
      <button className="btn primary" disabled={saving}>{saving?"Saving…":"Create budget"}</button>
     </div>
    </form>
-   <div className="card"><div className="eyebrow">Selected month</div><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Budget totals below are meaningful only when the displayed budgets share a currency.</p><div className="metric">{budgets.length}</div><p className="muted">active budget{budgets.length===1?"":"s"} · nominal limits {formatDecimal(total)} · nominal spend {formatDecimal(spent)}</p></div>
+   <div className="card"><div className="eyebrow">Selected month</div><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Budget totals stay separated by currency.</p><div className="metric">{budgets.length}</div><p className="muted">active budget{budgets.length===1?"":"s"}</p>{currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit.toFixed(2),currencyCode)} limit · {formatCurrencyDecimal(total.spent.toFixed(2),currencyCode)} spent</dd></div>)}</dl>}</div>
   </section>
 
   <section className="card" style={{marginTop:18}} aria-busy={loading}>
