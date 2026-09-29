@@ -1,44 +1,135 @@
 "use client";
-import {formatDecimal} from '@/lib/decimal-format';
-import AppNav from '../../components/AppNav';
+
 import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
+import AppNav from "../../components/AppNav";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
+import {formatDecimal} from "@/lib/decimal-format";
 import {directionLabel,railLabel,typeLabel} from "@/lib/transaction-identity";
 
-type Item={id:string;transaction_id:string;status:string;note:string|null;transactions?:{transaction_date:string;merchant_name:string|null;description:string|null;transaction_label:string|null;transaction_type:string|null;payment_rail:string|null;direction:string;amount:string;currency:string}|null};
+type TransactionEvidence={
+  transaction_date:string;
+  merchant_name:string|null;
+  description:string|null;
+  transaction_label:string|null;
+  transaction_type:string|null;
+  payment_rail:string|null;
+  direction:string;
+  amount:string;
+  currency:string;
+};
+
+type Item={
+  id:string;
+  transaction_id:string;
+  status:string;
+  note:string|null;
+  transactions?:TransactionEvidence|null;
+};
 
 export default function CAReconciliation(){
- const [items,setItems]=useState<Item[]>([]),[filter,setFilter]=useState("open"),[error,setError]=useState(""),[message,setMessage]=useState(""),[loading,setLoading]=useState(true),[updating,setUpdating]=useState("");
+  const [items,setItems]=useState<Item[]>([]);
+  const [filter,setFilter]=useState<"open"|"matched"|"ignored">("open");
+  const [error,setError]=useState("");
+  const [message,setMessage]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [updating,setUpdating]=useState("");
+  const [selectedId,setSelectedId]=useState("");
 
- const load=useCallback(async()=>{
-  setLoading(true);setError("");
-  try{
-   const params=new URLSearchParams(window.location.search);params.set("status",filter);
-   const response=await fetch("/api/ca/reconciliation?"+params.toString(),{cache:"no-store"});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw Error(data.error||"Could not load reconciliation queue.");
-   setItems(data.items||[]);
-  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
-  finally{setLoading(false)}
- },[filter]);
- useEffect(()=>{void load()},[load]);
+  const load=useCallback(async()=>{
+    setLoading(true);
+    setError("");
+    try{
+      const params=new URLSearchParams(window.location.search);
+      params.set("status",filter);
+      const response=await fetch("/api/ca/reconciliation?"+params.toString(),{cache:"no-store"});
+      const body:unknown=await response.json().catch(()=>({}));
+      const data=(body&&typeof body==="object"?body:{}) as {items?:Item[];error?:string};
+      if(!response.ok)throw new Error(data.error||"Could not load reconciliation queue.");
+      const next=Array.isArray(data.items)?data.items:[];
+      setItems(next);
+      setSelectedId(previous=>next.some(item=>item.id===previous)?previous:(next[0]?.id||""));
+    }catch(e){
+      setError(e instanceof Error?e.message:"Could not connect. Please retry.");
+    }finally{
+      setLoading(false);
+    }
+  },[filter]);
 
- async function resolve(id:string,status:"matched"|"ignored"){
-  if(updating)return;setUpdating(id);setError("");setMessage("");
-  try{
-   const response=await fetch("/api/ca/reconciliation"+window.location.search,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,status})});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw Error(data.error||"Could not update item.");
-   setMessage(status==="matched"?"Reconciliation item matched.":"Reconciliation item ignored with its audit trail preserved.");await load();
-  }catch(e){setError(e instanceof Error?e.message:"Could not update item.")}
-  finally{setUpdating("")}
- }
+  useEffect(()=>{void load()},[load]);
 
- return <main className="page"><AppNav/>
-  <div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Reconciliation</h1><p className="muted">Resolve transaction exceptions without altering the preserved source evidence.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Review queue</Link><Link className="btn" href="/ca/ledger">Ledger mapping</Link></div></div>
-  {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
-  <div className="filters" role="group" aria-label="Reconciliation status"><button type="button" aria-pressed={filter==="open"} className={filter==="open"?"btn primary":"btn"} onClick={()=>setFilter("open")}>Open</button><button type="button" aria-pressed={filter==="matched"} className={filter==="matched"?"btn primary":"btn"} onClick={()=>setFilter("matched")}>Matched</button><button type="button" aria-pressed={filter==="ignored"} className={filter==="ignored"?"btn primary":"btn"} onClick={()=>setFilter("ignored")}>Ignored</button></div>
-  <section className="card" aria-busy={loading}>{loading?<p role="status" className="muted">Loading reconciliation items…</p>:items.length===0?<div className="empty-state"><h2>No {filter} reconciliation items</h2><p className="muted">{filter==="open"?"There are no unresolved reconciliation exceptions in this workspace.":"No items have this reconciliation status."}</p></div>:<div className="table-wrap"><table><thead><tr><th>Date</th><th>Counterparty / evidence</th><th>What happened</th><th>Amount</th><th>Status</th><th>Note</th><th>Action</th></tr></thead><tbody>{items.map(x=>{const t=x.transactions;return <tr key={x.id}><td>{t?.transaction_date||"—"}</td><td>{t?.merchant_name||t?.description||"—"}</td><td><div className="transaction-meaning"><strong>{t?.transaction_label||directionLabel(t?.direction)}</strong><span><i>{railLabel(t?.payment_rail)}</i><i>{typeLabel(t?.transaction_type)}</i></span></div></td><td><div className={"ledger-amount "+(t?.direction||"")}><strong>{t?.direction==="debit"?"−":"+"}{t?.currency||"XXX"} {formatDecimal(t?.amount??"0")}</strong><span>{directionLabel(t?.direction)}</span></div></td><td>{x.status}</td><td>{x.note||"—"}</td><td>{x.status==="open"?<span style={{display:"flex",gap:6,flexWrap:"wrap"}}><button type="button" className="btn small" disabled={updating===x.id} onClick={()=>void resolve(x.id,"matched")}>{updating===x.id?"Saving…":"Match"}</button><button type="button" className="btn small" disabled={updating===x.id} onClick={()=>void resolve(x.id,"ignored")}>{updating===x.id?"Saving…":"Ignore"}</button></span>:<span className="muted">Resolved</span>}</td></tr>})}</tbody></table></div>}</section>
- </main>;
+  async function resolve(id:string,status:"matched"|"ignored"){
+    if(updating)return;
+    setUpdating(id);setError("");setMessage("");
+    try{
+      const response=await fetch("/api/ca/reconciliation"+window.location.search,{
+        method:"PATCH",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({id,status}),
+      });
+      const body:unknown=await response.json().catch(()=>({}));
+      const data=(body&&typeof body==="object"?body:{}) as {error?:string};
+      if(!response.ok)throw new Error(data.error||"Could not update item.");
+      setMessage(status==="matched"?"Reconciliation item matched.":"Reconciliation item ignored with its audit trail preserved.");
+      await load();
+    }catch(e){
+      setError(e instanceof Error?e.message:"Could not update item.");
+    }finally{
+      setUpdating("");
+    }
+  }
+
+  const selected=items.find(item=>item.id===selectedId)||items[0]||null;
+  const transaction=selected?.transactions||null;
+
+  return <main className="page ca-reconciliation-page">
+    <AppNav/>
+    <div className="section-head">
+      <div>
+        <div className="eyebrow">CA WORKSPACE / RECONCILIATION</div>
+        <h1>Reconciliation</h1>
+        <p className="muted">Resolve transaction exceptions without altering preserved source evidence.</p>
+      </div>
+      <div className="section-actions">
+        <CAWorkspaceSwitcher/>
+        <Link className="btn" href="/ca/review">Review queue</Link>
+        <Link className="btn" href="/ca/ledger">Ledger mapping</Link>
+      </div>
+    </div>
+
+    {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
+    {message&&<div role="status" className="status ok">{message}</div>}
+
+    <div className="recon-filter-tabs" role="group" aria-label="Reconciliation status">
+      {(["open","matched","ignored"] as const).map(value=><button key={value} type="button" aria-pressed={filter===value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{value}</button>)}
+    </div>
+
+    <section className="recon-workspace" aria-busy={loading}>
+      <aside className="recon-list">
+        <div className="recon-list-head"><span>QUEUE</span><b>{items.length}</b></div>
+        {loading?<div className="recon-loading"><i/><i/><i/></div>:items.length===0?
+          <div className="empty-state"><h2>No {filter} items</h2><p className="muted">{filter==="open"?"No unresolved reconciliation exceptions remain.":"No items have this status."}</p></div>
+          :items.map(item=>{
+            const tx=item.transactions;
+            return <button type="button" key={item.id} className={selected?.id===item.id?"active":""} onClick={()=>setSelectedId(item.id)}>
+              <span><strong>{tx?.merchant_name||tx?.description||"Unidentified counterparty"}</strong><small>{tx?.transaction_date||"—"} · {railLabel(tx?.payment_rail)}</small></span>
+              <b>{tx?.direction==="debit"?"−":"+"}{tx?.currency||"XXX"} {formatDecimal(tx?.amount??"0")}</b>
+            </button>;
+          })}
+      </aside>
+
+      <article className="recon-detail">
+        {selected&&transaction?<><div className="recon-detail-head">
+          <div><span className="eyebrow">SOURCE TRANSACTION</span><h2>{transaction.merchant_name||transaction.description||"Unidentified counterparty"}</h2><p>{transaction.transaction_label||directionLabel(transaction.direction)} · {typeLabel(transaction.transaction_type)}</p></div>
+          <span className={`status ${selected.status==="matched"?"ok":selected.status==="open"?"warn":""}`}>{selected.status}</span>
+        </div>
+        <div className="recon-compare">
+          <section><span>BANK EVIDENCE</span><dl><div><dt>Date</dt><dd>{transaction.transaction_date}</dd></div><div><dt>Direction</dt><dd>{directionLabel(transaction.direction)}</dd></div><div><dt>Rail</dt><dd>{railLabel(transaction.payment_rail)}</dd></div><div><dt>Amount</dt><dd>{transaction.direction==="debit"?"−":"+"}{transaction.currency} {formatDecimal(transaction.amount)}</dd></div></dl></section>
+          <section><span>RECONCILIATION STATE</span><dl><div><dt>Status</dt><dd>{selected.status}</dd></div><div><dt>Note</dt><dd>{selected.note||"No reviewer note"}</dd></div><div><dt>Evidence policy</dt><dd>Source row preserved</dd></div></dl></section>
+        </div>
+        {selected.status==="open"?<div className="recon-actions"><button type="button" className="btn primary" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"matched")}>{updating===selected.id?"Saving…":"Mark matched"}</button><button type="button" className="btn" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"ignored")}>{updating===selected.id?"Saving…":"Ignore exception"}</button></div>:<p className="muted">This item is resolved. Its source evidence and status history remain preserved.</p>}
+        </>:<div className="empty-state"><h2>Select an item</h2><p className="muted">Choose a reconciliation exception to inspect its evidence.</p></div>}
+      </article>
+    </section>
+  </main>;
 }
