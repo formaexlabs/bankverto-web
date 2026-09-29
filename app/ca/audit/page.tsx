@@ -1,0 +1,41 @@
+"use client";
+import {useCallback,useEffect,useMemo,useState} from "react";
+import AppNav from "../../components/AppNav";
+import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
+
+type AuditEvent={id:number|string;actor_id:string|null;actor:string;action:string;entity_type:string|null;entity_id:string|null;metadata:Record<string,unknown>|null;created_at:string};
+type Payload={workspace?:{id:string;name:string};events?:AuditEvent[];nextBeforeId?:string|null;error?:string};
+
+const label=(value:string)=>value.replaceAll("_"," ").replaceAll("."," ").replace(/\b\w/g,c=>c.toUpperCase());
+function details(metadata:Record<string,unknown>|null){
+ if(!metadata||!Object.keys(metadata).length)return "—";
+ return Object.entries(metadata).slice(0,5).map(([key,value])=>`${label(key)}: ${value==null?"—":typeof value==="object"?JSON.stringify(value):String(value)}`).join(" · ");
+}
+
+export default function CAAuditPage(){
+ const [events,setEvents]=useState<AuditEvent[]>([]),[cursor,setCursor]=useState<string|null>(null),[loading,setLoading]=useState(true),[more,setMore]=useState(false),[error,setError]=useState(""),[search,setSearch]=useState("");
+ const load=useCallback(async(beforeId?:string,append=false)=>{
+  append?setMore(true):setLoading(true);setError("");
+  try{
+   const params=new URLSearchParams(window.location.search);params.set("limit","100");if(beforeId)params.set("beforeId",beforeId);
+   const response=await fetch(`/api/ca/audit?${params.toString()}`,{cache:"no-store"});
+   const payload=await response.json().catch(()=>({})) as Payload;
+   if(!response.ok)throw Error(payload.error||"Could not load audit history.");
+   setEvents(current=>append?[...current,...(payload.events||[])]:payload.events||[]);
+   setCursor(payload.nextBeforeId||null);
+  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.");}
+  finally{setLoading(false);setMore(false);}
+ },[]);
+ useEffect(()=>{void load()},[load]);
+ const visible=useMemo(()=>{const q=search.trim().toLowerCase();if(!q)return events;return events.filter(e=>[e.action,e.actor,e.entity_type,e.entity_id,details(e.metadata)].some(v=>String(v||"").toLowerCase().includes(q)))},[events,search]);
+
+ return <main className="page"><AppNav/>
+  <div className="section-head"><div><div className="eyebrow">CA Workspace / controls</div><h1>Audit trail</h1><p className="muted">Manager-visible history of practice administration, review decisions and controlled changes.</p></div><CAWorkspaceSwitcher/></div>
+  <section className="card">
+   <div className="section-head"><div><h2>Workspace activity</h2><p className="muted">Newest events first. Client-portal members cannot read this history.</p></div><label>Search<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Action, actor or record"/></label></div>
+   {error&&<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
+   {loading?<p role="status" className="muted">Loading audit history…</p>:visible.length===0?<div className="empty-state"><h3>{events.length?"No matching events":"No audit events yet"}</h3><p className="muted">{events.length?"Try a broader search.":"Controlled workspace actions will appear here."}</p></div>:<div className="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody>{visible.map(event=><tr key={String(event.id)}><td>{new Date(event.created_at).toLocaleString()}</td><td>{event.actor}</td><td>{label(event.action)}</td><td>{event.entity_type?label(event.entity_type):"—"}{event.entity_id?<div className="muted">{event.entity_id.slice(0,8)}…</div>:null}</td><td className="muted">{details(event.metadata)}</td></tr>)}</tbody></table></div>}
+   {cursor&&!search&&<button className="btn" disabled={more} onClick={()=>void load(cursor,true)}>{more?"Loading…":"Load older activity"}</button>}
+  </section>
+ </main>;
+}
