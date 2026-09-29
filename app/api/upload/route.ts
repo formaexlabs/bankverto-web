@@ -29,15 +29,5 @@ export async function POST(req: Request) {
     if (code.includes('access_denied')) return NextResponse.json({error: 'You cannot upload to this workspace or client.'}, {status: 403});
     return NextResponse.json({error: 'The upload could not be prepared. Check the file and try again.'}, {status: 400});
   }
-  if (data.status === 'queued') {
-    try {
-      const {send} = await import('@vercel/queue');
-      await send('bankverto-processing', {jobId: data.jobId, dispatchToken: data.dispatchToken}, {
-        idempotencyKey: `upload:${data.jobId}:${data.dispatchToken.slice(0, 16)}`,
-      });
-    } catch {
-      return NextResponse.json({error: 'Processing could not be scheduled. Retry to continue this same upload.', documentId: data.documentId}, {status: 503});
-    }
-  }
   return NextResponse.json({documentId: data.documentId, jobId: data.jobId, storagePath: data.storagePath, uploaded: data.uploaded});
 }
