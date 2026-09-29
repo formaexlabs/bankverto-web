@@ -1,5 +1,6 @@
 import {requestedCAWorkspace} from '@/lib/ca-workspace-request';
 import {NextResponse} from 'next/server';
+import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 
 async function currentWorkspace(s:any,requested?:string){ const {data,error}=await s.rpc('get_user_ca_workspaces'); if(error) return {error:NextResponse.json({error:'Could not resolve CA workspace'},{status:500})}; const workspace=requested?(data||[]).find((w:any)=>w.workspace_id===requested):(data||[]).find((w:any)=>w.role==='admin'||w.role==='owner')||(data||[])[0]; return {workspace:workspace||null}; }
@@ -34,6 +35,6 @@ export async function POST(req:Request){
    const status=message.includes('not_found')?404:message.includes('access_denied')?403:400;
    return NextResponse.json({error:'Could not assign document to client',code:status===404?'not_found':status===403?'access_denied':'invalid_request'},{status});
  }
- await s.from('audit_logs').insert({workspace_id:workspace.workspace_id,actor_id:user.id,action:'ca_document_client_assigned',entity_type:'document',entity_id:documentId,metadata:{client_id:clientId}});
+ await createAdminClient().from('audit_logs').insert({workspace_id:workspace.workspace_id,actor_id:user.id,action:'ca_document_client_assigned',entity_type:'document',entity_id:documentId,metadata:{client_id:clientId}});
  return NextResponse.json({ok:true});
 }
