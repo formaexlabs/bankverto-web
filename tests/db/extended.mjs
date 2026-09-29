@@ -7,7 +7,7 @@ export async function run(db,assert,{user,ws}){
  create unique index order_id_unique on payment_transactions(razorpay_order_id);
  create unique index credit_payment_unique on payg_credit_ledger(payment_transaction_id) where payment_transaction_id is not null;
  create unique index client_document_unique on client_documents(document_id,client_id);`);
- for(const name of ['20260927161000_signup_consent.sql','20260927166000_scope_and_capacity.sql','20260927168000_atomic_billing_webhooks.sql','20260927169000_support_requests.sql','20260927169500_billing_catalog.sql','20260927170000_ca_integrity.sql','20260927171000_exhausted_worker_claims.sql','20260927172000_reference_and_grant_hardening.sql','20260927173000_durable_processing_continuations.sql','20260927175000_personal_planning_workflows.sql','20260927176000_ca_team_identity.sql','20260927177000_ca_team_member_removal.sql','20260927178000_async_exports.sql','20260927179000_advisor_security_cleanup.sql','20260927181000_policy_consolidation.sql','20260927182000_ca_usage_rpc_hardening.sql','20260927183000_ca_metadata_rls_hardening.sql','20260927184000_mutation_grant_hardening.sql','20260927185000_workspace_member_write_lockdown.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
+ for(const name of ['20260927161000_signup_consent.sql','20260927166000_scope_and_capacity.sql','20260927168000_atomic_billing_webhooks.sql','20260927169000_support_requests.sql','20260927169500_billing_catalog.sql','20260927170000_ca_integrity.sql','20260927171000_exhausted_worker_claims.sql','20260927172000_reference_and_grant_hardening.sql','20260927173000_durable_processing_continuations.sql','20260927175000_personal_planning_workflows.sql','20260927176000_ca_team_identity.sql','20260927177000_ca_team_member_removal.sql','20260927178000_async_exports.sql','20260927179000_advisor_security_cleanup.sql','20260927181000_policy_consolidation.sql','20260927182000_ca_usage_rpc_hardening.sql','20260927183000_ca_metadata_rls_hardening.sql','20260927184000_mutation_grant_hardening.sql','20260927185000_workspace_member_write_lockdown.sql','20260927186000_residual_mutation_acl_cleanup.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
  const triggerOnly=['enforce_client_capacity','enforce_personal_budget_entitlement','enforce_workspace_rule_limit','validate_ca_record_scope','validate_client_document_scope'];
  for(const fn of triggerOnly){
   assert(!(await db.query("select has_function_privilege('anon',$1,'EXECUTE') ok",[fn+'()'])).rows[0].ok,fn+' is not executable by anon');
@@ -75,6 +75,12 @@ export async function run(db,assert,{user,ws}){
  await reject("insert into legal_acceptances(user_id,terms_version) values($1,'fake')",[user],'permission denied','client cannot forge a legal acceptance record');
  await reject("select apply_billing_webhook('forged','payment.captured',1,'{}')",[],'permission denied','client cannot invoke payment webhook mutation');
  await reject("select finalize_document_processing($1,$2,1,'[]')",['00000000-0000-4000-8000-000000000002',ws],'permission denied','legacy finalizer cannot bypass lease fencing');
+ await reject("insert into billing_webhook_events(razorpay_event_id,event_name,payload) values('forged-table','payment.captured','{}')",[],'permission denied','client cannot insert billing webhook rows directly');
+ await reject("delete from plan_feature_entitlements",[],'permission denied','client cannot mutate feature-entitlement catalog');
+ await reject("update client_documents set client_id=client_id",[],'permission denied','client-document links have no direct update path');
+ await reject("delete from support_requests",[],'permission denied','support requests cannot be deleted directly');
+ await db.exec('reset role;set role anon');
+ await reject("delete from categories",[],'permission denied','anonymous role has no public-schema mutation grants');
  await db.exec('reset role');
  await import('./client-isolation.mjs').then(m=>m.run(db,assert,{user,ws,ca,cl,other}));
 }
