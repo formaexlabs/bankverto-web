@@ -19,20 +19,20 @@ export default function AccountsPage(){
 
  async function toggle(account:Account){setBusy(account.id);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:account.name,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:!account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not update account.");setAccounts(items=>items.map(x=>x.id===account.id?{...x,active:!x.active}:x));setMessage(account.active?"Account archived. Existing statement links are preserved.":"Account restored.")}catch(e){setError(e instanceof Error?e.message:"Could not update account.")}finally{setBusy("")}}
 
- return <main className="shell dashboard"><AppNav/>
-  <div className="topline"><div><div className="eyebrow">Personal finance / organization</div><h1>Financial accounts</h1><p className="muted">Keep statements grouped by the real-world account they came from. One account is available on Free; Plus unlocks multiple accounts.</p></div><Link className="btn" href="/statements">Statements</Link></div>
+ return <main className="shell dashboard accounts-page"><AppNav/>
+  <div className="topline"><div><div className="eyebrow">PERSONAL FINANCE / ORGANIZATION</div><h1>Financial accounts</h1><p className="muted">Keep statements grouped by the real-world account they came from. One account is available on Free; Plus unlocks multiple accounts.</p></div><Link className="btn" href="/statements">Statements</Link></div>
   {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
 
   <section className="grid grid2" style={{marginTop:18}}>
-   <form className="card" onSubmit={create} aria-busy={saving}><div className="eyebrow">Add an account</div><h2>Account identity</h2><div className="grid" style={{gap:12,marginTop:16}}>
+   <form className="card" onSubmit={create} aria-busy={saving}><div className="eyebrow">ADD AN ACCOUNT</div><h2>Account identity</h2><div className="grid" style={{gap:12,marginTop:16}}>
     <label>Display name<input value={name} onChange={e=>setName(e.target.value)} required maxLength={120} placeholder="e.g. HDFC salary account"/></label>
     <label>Institution<input value={institution} onChange={e=>setInstitution(e.target.value)} maxLength={160} placeholder="Bank or provider (optional)"/></label>
     <div className="grid grid2"><label>Type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>Currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase())} required maxLength={3} pattern="[A-Za-z]{3}"/></label></div>
     <label>Account suffix<input value={last4} onChange={e=>setLast4(e.target.value)} maxLength={8} pattern="[A-Za-z0-9]{2,8}" placeholder="Last 4 digits, optional"/></label>
     <button className="btn primary" disabled={saving}>{saving?"Creating…":"Create account"}</button>
    </div></form>
-   <div className="card"><div className="eyebrow">Why account grouping matters</div><h2>Keep evidence attached to the right source.</h2><p className="muted">Assigning a statement to an account does not alter extracted transactions. It only adds workspace-scoped organization for filtering, history, and future multi-account analytics.</p><Link className="btn" href="/pricing">Compare Personal plans</Link></div>
+   <div className="card"><div className="eyebrow">SOURCE ORGANIZATION</div><h2>Keep evidence attached to the right source.</h2><p className="muted">Assigning a statement to an account does not alter extracted transactions. It only adds workspace-scoped organization for filtering, history, and future multi-account analytics.</p><Link className="btn" href="/pricing">Compare Personal plans</Link></div>
   </section>
 
   <section className="card" style={{marginTop:18}} aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Archived accounts remain attached to historical statements.</p></div></div>

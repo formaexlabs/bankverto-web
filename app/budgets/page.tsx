@@ -70,8 +70,8 @@ export default function BudgetsPage(){
   return [...totals.entries()].map(([currencyCode,total])=>[currencyCode,{limit:sumDecimals(total.limits),spent:sumDecimals(total.spend)}] as const).sort(([a],[b])=>a.localeCompare(b));
  },[budgets]);
 
- return <main className="shell dashboard"><AppNav/>
-  <div className="topline"><div><div className="eyebrow">Personal finance / planning</div><h1>Budgets</h1><p className="muted">Set monthly limits and compare them with categorized debit transactions. Bankverto never changes transaction amounts to make a budget reconcile.</p></div><Link className="btn" href="/analytics">Open analytics</Link></div>
+ return <main className="shell dashboard budgets-page"><AppNav/>
+  <div className="topline"><div><div className="eyebrow">PERSONAL FINANCE / PLANNING</div><h1>Budgets</h1><p className="muted">Set monthly limits and compare them with categorized debit transactions. Bankverto never changes transaction amounts to make a budget reconcile.</p></div><Link className="btn" href="/analytics">Open analytics</Link></div>
 
   <section className="card">
    <div className="section-head"><div><h2>Month</h2><p className="muted">Spending is calculated in each budget's currency; currencies are never combined.</p></div><label>Budget month<input type="month" value={month} onChange={e=>setMonth(e.target.value)} max={monthKey()}/></label></div>
@@ -82,7 +82,7 @@ export default function BudgetsPage(){
 
   <section className="grid grid2" style={{marginTop:18}}>
    <form className="card" onSubmit={create} aria-busy={saving}>
-    <div className="eyebrow">New monthly budget</div><h2>Create a limit</h2>
+    <div className="eyebrow">NEW MONTHLY BUDGET</div><h2>Create a limit</h2>
     <div className="grid" style={{gap:12,marginTop:16}}>
      <label>Budget name<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Food & dining"/></label>
      <label>Category<select value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">All expenses</option>{categories.filter(c=>c.kind!=="income").map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
@@ -90,7 +90,7 @@ export default function BudgetsPage(){
      <button className="btn primary" disabled={saving}>{saving?"Saving…":"Create budget"}</button>
     </div>
    </form>
-   <div className="card"><div className="eyebrow">Selected month</div><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Budget totals stay separated by currency.</p><div className="metric">{budgets.length}</div><p className="muted">active budget{budgets.length===1?"":"s"}</p>{currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit,currencyCode)} limit · {formatCurrencyDecimal(total.spent,currencyCode)} spent</dd></div>)}</dl>}</div>
+   <div className="card"><div className="eyebrow">SELECTED MONTH</div><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Budget totals stay separated by currency.</p><div className="metric">{budgets.length}</div><p className="muted">active budget{budgets.length===1?"":"s"}</p>{currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit,currencyCode)} limit · {formatCurrencyDecimal(total.spent,currencyCode)} spent</dd></div>)}</dl>}</div>
   </section>
 
   <section className="card" style={{marginTop:18}} aria-busy={loading}>

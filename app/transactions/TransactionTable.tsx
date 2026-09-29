@@ -1,49 +1,283 @@
 'use client';
 
-import {useEffect,useMemo,useState} from 'react';
-import {directionLabel,extractionConfidenceLabel,identityRole,merchantQualityLabel,railLabel,typeLabel} from '@/lib/transaction-identity';
-
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {
+  directionLabel,
+  extractionConfidenceLabel,
+  identityRole,
+  merchantQualityLabel,
+  railLabel,
+  typeLabel,
+} from '@/lib/transaction-identity';
 import {formatDecimal} from '@/lib/decimal-format';
 
-type Row={id:string;transaction_date:string;value_date:string|null;transaction_time:string|null;bank_reference:string|null;running_balance:number|string|null;statement_sequence:number|null;source_page:number|null;source_row:number|null;merchant_name:string|null;merchant_name_source:string|null;merchant_name_confidence:number|null;merchant_name_incomplete:boolean;merchant_raw:string|null;description:string|null;amount:number|string;currency:string;direction:string;confidence:number|null;review_required:boolean;category_id:string|null;category_source:string|null;category_confidence:number|null;category_review_required:boolean;category_rationale:string|null;transaction_label:string|null;transaction_type:string|null;payment_rail:string|null;identity_type:string|null};
+type Row={
+  id:string;
+  transaction_date:string;
+  value_date:string|null;
+  transaction_time:string|null;
+  bank_reference:string|null;
+  running_balance:number|string|null;
+  statement_sequence:number|null;
+  source_page:number|null;
+  source_row:number|null;
+  merchant_name:string|null;
+  merchant_name_source:string|null;
+  merchant_name_confidence:number|null;
+  merchant_name_incomplete:boolean;
+  merchant_raw:string|null;
+  description:string|null;
+  amount:number|string;
+  currency:string;
+  direction:string;
+  confidence:number|null;
+  review_required:boolean;
+  category_id:string|null;
+  category_source:string|null;
+  category_confidence:number|null;
+  category_review_required:boolean;
+  category_rationale:string|null;
+  transaction_label:string|null;
+  transaction_type:string|null;
+  payment_rail:string|null;
+  identity_type:string|null;
+};
+
 type Category={id:string;name:string;kind:string};
 
+type FlowFilter='all'|'credit'|'debit';
+
 export default function TransactionTable({initialRows,caWorkspaceId}:{initialRows:Row[];caWorkspaceId?:string}){
- const [rows,setRows]=useState(initialRows);
- const [draftNames,setDraftNames]=useState<Record<string,string>>({});
- useEffect(()=>{setRows(initialRows)},[initialRows]);
- const [categories,setCategories]=useState<Category[]>([]);
- const [query,setQuery]=useState('');
- const [review,setReview]=useState(false);
- const [saving,setSaving]=useState<string|null>(null);
- const [error,setError]=useState('');
- useEffect(()=>{fetch(caWorkspaceId?'/api/ca/categories?workspaceId='+encodeURIComponent(caWorkspaceId):'/api/categories').then(async r=>{const x=await r.json();if(!r.ok)throw Error(x.error||'Could not load categories.');setCategories(x.categories||[])}).catch(e=>setError(e.message||'Could not load categories.'))},[caWorkspaceId]);
- const visible=useMemo(()=>rows.filter(r=>{
-   const q=query.toLowerCase();
-   return (!q||[r.merchant_name,r.merchant_raw,r.description].some(v=>String(v||'').toLowerCase().includes(q)))&&(!review||r.review_required);
- }),[rows,query,review]);
- async function update(id:string,patch:Record<string,unknown>){
-   if(saving)return;
-   setSaving(id);setError('');
-   try{
-    const r=await fetch('/api/transactions/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
-    const x=await r.json();
-    if(!r.ok)throw new Error(x.error||'Could not save transaction. Please try again.');
-    setRows(rs=>rs.map(row=>row.id===id?{...row,...x.transaction}:row));
-    if('merchant_name' in patch)setDraftNames(names=>{const next={...names};delete next[id];return next});
-   }catch(e){setError(e instanceof Error?e.message:'Could not save transaction')}finally{setSaving(null)}
- }
- return <div>{error&&<p role='alert' className='status warn'>{error}</p>}
-  <div className='filters'><input aria-label='Search transactions' value={query} onChange={e=>setQuery(e.target.value)} placeholder='Search this page…'/><label className='check'><input type='checkbox' checked={review} onChange={e=>setReview(e.target.checked)}/> Needs review</label><span className='muted'>{visible.length} transactions</span></div>
-  <table className='table identity-ledger'><thead><tr><th>Date</th><th>Counterparty / evidence</th><th>What happened</th><th>Category</th><th>Amount</th><th>Audit</th><th></th></tr></thead><tbody>
-   {visible.map(r=><tr key={r.id}>
-    <td data-label='Date'><div className='statement-date'><strong>{r.transaction_date}</strong>{r.transaction_time&&<span>{r.transaction_time}</span>}{r.value_date&&r.value_date!==r.transaction_date&&<span>Value {r.value_date}</span>}</div></td>
-    <td data-label='Counterparty'><div className='merchant-cell'><span className='evidence-label'>{identityRole(r.identity_type)}</span><input aria-label='Cleaned counterparty or statement evidence' className='cell-input merchant-clean-name' disabled={saving!==null} value={draftNames[r.id]??r.merchant_name??r.merchant_raw??''} onChange={e=>setDraftNames(names=>({...names,[r.id]:e.target.value}))} onBlur={e=>{const name=e.target.value.trim();if(!name){setError('Counterparty name cannot be empty.');return}if(name!==(r.merchant_name??r.merchant_raw??''))update(r.id,{merchant_name:name})}}/><span className={'name-quality '+(r.merchant_name_incomplete?'needs-review':'')}>{merchantQualityLabel(r.merchant_name_source,r.merchant_name_incomplete)}</span>{r.merchant_raw&&<details className='bank-narration'><summary>View source evidence</summary><span>{r.merchant_raw}</span><div className='transaction-audit-meta'>{r.bank_reference&&<p><b>Bank reference</b>{r.bank_reference}</p>}{r.running_balance!=null&&<p><b>Running balance</b>{r.currency} {formatDecimal(r.running_balance)}</p>}<p><b>Statement position</b>{r.statement_sequence?'Row '+r.statement_sequence:'Source row '+(r.source_row??'—')}{r.source_page?' · Page '+r.source_page:''}</p></div></details>}</div></td>
-    <td data-label='Transaction'><div className='transaction-meaning'><strong>{r.transaction_label||directionLabel(r.direction)}</strong><span><i>{railLabel(r.payment_rail)}</i><i>{typeLabel(r.transaction_type)}</i></span></div></td>
-    <td data-label='Category'><div className='category-cell'><select aria-label='Transaction category' className='cell-input' disabled={saving!==null} value={r.category_id||''} onChange={e=>update(r.id,{category_id:e.target.value||null})}><option value=''>Uncategorized</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><span className={r.category_review_required?'needs-review':''} title={r.category_rationale||''}>{r.category_source==='manual'?'Confirmed manually':r.category_review_required?'Category needs review':'Evidence categorized'}{r.category_confidence!=null?' · '+Math.round(Number(r.category_confidence)*100)+'%':''}</span></div></td>
-    <td data-label='Amount'><div className={'ledger-amount '+r.direction}><strong>{r.direction==='debit'?'−':'+'}{r.currency} {formatDecimal(r.amount)}</strong><span>{directionLabel(r.direction)}</span></div></td><td data-label='Audit'><div className='audit-state'><strong>Row: {extractionConfidenceLabel(r.confidence)}</strong><span>Name: {r.merchant_name_incomplete?'bank text incomplete':'evidence preserved'}</span><span>Category: {r.category_review_required?'review needed':'evidence backed'}</span></div></td>
-    <td><button className='btn small' disabled={saving!==null} onClick={()=>update(r.id,{review_required:!r.review_required})}>{r.review_required?'Mark reviewed':'Review'}</button></td>
-   </tr>)}
-  </tbody></table>{!visible.length&&<p className='muted'>No transactions match the current filters.</p>}
- </div>
+  const [rows,setRows]=useState<Row[]>(initialRows);
+  const [draftNames,setDraftNames]=useState<Record<string,string>>({});
+  const [categories,setCategories]=useState<Category[]>([]);
+  const [query,setQuery]=useState('');
+  const [review,setReview]=useState(false);
+  const [flow,setFlow]=useState<FlowFilter>('all');
+  const [from,setFrom]=useState('');
+  const [to,setTo]=useState('');
+  const [minAmount,setMinAmount]=useState('');
+  const [maxAmount,setMaxAmount]=useState('');
+  const [saving,setSaving]=useState<string|null>(null);
+  const [error,setError]=useState('');
+  const searchRef=useRef<HTMLInputElement|null>(null);
+
+  useEffect(()=>{setRows(initialRows)},[initialRows]);
+
+  useEffect(()=>{
+    const url=caWorkspaceId
+      ?'/api/ca/categories?workspaceId='+encodeURIComponent(caWorkspaceId)
+      :'/api/categories';
+
+    fetch(url)
+      .then(async response=>{
+        const body:unknown=await response.json().catch(()=>({}));
+        const data=(body&&typeof body==='object'?body:{}) as {categories?:Category[];error?:string};
+        if(!response.ok)throw new Error(data.error||'Could not load categories.');
+        setCategories(Array.isArray(data.categories)?data.categories:[]);
+      })
+      .catch(reason=>setError(reason instanceof Error?reason.message:'Could not load categories.'));
+  },[caWorkspaceId]);
+
+  useEffect(()=>{
+    const onKeyDown=(event:KeyboardEvent)=>{
+      if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown',onKeyDown);
+    return()=>window.removeEventListener('keydown',onKeyDown);
+  },[]);
+
+  const visible=useMemo(()=>{
+    const normalizedQuery=query.trim().toLowerCase();
+    const min=minAmount.trim()===''?null:Number(minAmount);
+    const max=maxAmount.trim()===''?null:Number(maxAmount);
+
+    return rows.filter(row=>{
+      const haystack=[row.merchant_name,row.merchant_raw,row.description]
+        .map(value=>String(value||'').toLowerCase())
+        .join(' ');
+      const amount=Math.abs(Number(row.amount));
+
+      return (!normalizedQuery||haystack.includes(normalizedQuery))
+        &&(!review||row.review_required)
+        &&(flow==='all'||row.direction===flow)
+        &&(!from||row.transaction_date>=from)
+        &&(!to||row.transaction_date<=to)
+        &&(min===null||Number.isNaN(min)||amount>=min)
+        &&(max===null||Number.isNaN(max)||amount<=max);
+    });
+  },[rows,query,review,flow,from,to,minAmount,maxAmount]);
+
+  async function update(id:string,patch:Record<string,unknown>){
+    if(saving)return;
+    setSaving(id);
+    setError('');
+    try{
+      const response=await fetch('/api/transactions/'+id,{
+        method:'PATCH',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(patch),
+      });
+      const body:unknown=await response.json().catch(()=>({}));
+      const data=(body&&typeof body==='object'?body:{}) as {transaction?:Partial<Row>;error?:string};
+      if(!response.ok)throw new Error(data.error||'Could not save transaction. Please try again.');
+      setRows(currentRows=>currentRows.map(row=>row.id===id?{...row,...(data.transaction||{})}:row));
+      if('merchant_name' in patch){
+        setDraftNames(current=>{
+          const next={...current};
+          delete next[id];
+          return next;
+        });
+      }
+    }catch(reason){
+      setError(reason instanceof Error?reason.message:'Could not save transaction.');
+    }finally{
+      setSaving(null);
+    }
+  }
+
+  function clearFilters(){
+    setQuery('');
+    setReview(false);
+    setFlow('all');
+    setFrom('');
+    setTo('');
+    setMinAmount('');
+    setMaxAmount('');
+  }
+
+  const filtered=query||review||flow!=='all'||from||to||minAmount||maxAmount;
+
+  return <div className='transaction-table-shell'>
+    {error&&<p role='alert' className='status warn'>{error}</p>}
+
+    <div className='ledger-filters'>
+      <label className='ledger-search'>
+        <span>Search</span>
+        <span className='search-control'>
+          <input ref={searchRef} aria-label='Search transactions' value={query} onChange={event=>setQuery(event.target.value)} placeholder='Merchant, narration, evidence'/>
+          <kbd>⌘K</kbd>
+        </span>
+      </label>
+
+      <label>
+        <span>From</span>
+        <input type='date' value={from} onChange={event=>setFrom(event.target.value)}/>
+      </label>
+
+      <label>
+        <span>To</span>
+        <input type='date' value={to} onChange={event=>setTo(event.target.value)}/>
+      </label>
+
+      <div className='ledger-segments' role='group' aria-label='Transaction direction'>
+        <span>Flow</span>
+        <div>
+          {(['all','credit','debit'] as const).map(value=><button type='button' key={value} aria-pressed={flow===value} className={flow===value?'active':''} onClick={()=>setFlow(value)}>
+            {value==='all'?'All':value==='credit'?'Inflow':'Outflow'}
+          </button>)}
+        </div>
+      </div>
+
+      <label className='amount-filter'>
+        <span>Amount</span>
+        <span>
+          <input inputMode='decimal' value={minAmount} onChange={event=>setMinAmount(event.target.value)} placeholder='Min'/>
+          <i>—</i>
+          <input inputMode='decimal' value={maxAmount} onChange={event=>setMaxAmount(event.target.value)} placeholder='Max'/>
+        </span>
+      </label>
+
+      <label className='review-filter'>
+        <span>Review</span>
+        <span><input type='checkbox' checked={review} onChange={event=>setReview(event.target.checked)}/>Needs review</span>
+      </label>
+    </div>
+
+    <div className='ledger-result-line'>
+      <span>{visible.length} visible on this page</span>
+      {filtered&&<button type='button' onClick={clearFilters}>Clear filters</button>}
+    </div>
+
+    <div className='table-wrap ledger-table-wrap'>
+      <table className='table identity-ledger'>
+        <thead><tr><th>Date</th><th>Counterparty / evidence</th><th>What happened</th><th>Category</th><th>Amount</th><th>Audit</th><th></th></tr></thead>
+        <tbody>
+          {visible.map(row=><tr key={row.id}>
+            <td data-label='Date'>
+              <div className='statement-date'>
+                <strong>{row.transaction_date}</strong>
+                {row.transaction_time&&<span>{row.transaction_time}</span>}
+                {row.value_date&&row.value_date!==row.transaction_date&&<span>Value {row.value_date}</span>}
+              </div>
+            </td>
+            <td data-label='Counterparty'>
+              <div className='merchant-cell'>
+                <span className='evidence-label'>{identityRole(row.identity_type)}</span>
+                <input
+                  aria-label='Cleaned counterparty or statement evidence'
+                  className='cell-input merchant-clean-name'
+                  disabled={saving!==null}
+                  value={draftNames[row.id]??row.merchant_name??row.merchant_raw??''}
+                  onChange={event=>setDraftNames(current=>({...current,[row.id]:event.target.value}))}
+                  onBlur={event=>{
+                    const name=event.target.value.trim();
+                    if(!name){setError('Counterparty name cannot be empty.');return}
+                    if(name!==(row.merchant_name??row.merchant_raw??''))void update(row.id,{merchant_name:name});
+                  }}
+                />
+                <span className={'name-quality '+(row.merchant_name_incomplete?'needs-review':'')}>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span>
+                {row.merchant_raw&&<details className='bank-narration'>
+                  <summary>View source evidence</summary>
+                  <span>{row.merchant_raw}</span>
+                  <div className='transaction-audit-meta'>
+                    {row.bank_reference&&<p><b>Bank reference</b>{row.bank_reference}</p>}
+                    {row.running_balance!=null&&<p><b>Running balance</b>{row.currency} {formatDecimal(row.running_balance)}</p>}
+                    <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?' · Page '+row.source_page:''}</p>
+                  </div>
+                </details>}
+              </div>
+            </td>
+            <td data-label='Transaction'>
+              <div className='transaction-meaning'>
+                <strong>{row.transaction_label||directionLabel(row.direction)}</strong>
+                <span><i>{railLabel(row.payment_rail)}</i><i>{typeLabel(row.transaction_type)}</i></span>
+              </div>
+            </td>
+            <td data-label='Category'>
+              <div className='category-cell'>
+                <select aria-label='Transaction category' className='cell-input' disabled={saving!==null} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
+                  <option value=''>Uncategorized</option>
+                  {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
+                </select>
+                <span className={row.category_review_required?'needs-review':''} title={row.category_rationale||''}>
+                  {row.category_source==='manual'?'Confirmed manually':row.category_review_required?'Category needs review':'Evidence categorized'}
+                  {row.category_confidence!=null?' · '+Math.round(Number(row.category_confidence)*100)+'%':''}
+                </span>
+              </div>
+            </td>
+            <td data-label='Amount'>
+              <div className={'ledger-amount '+row.direction}>
+                <strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatDecimal(row.amount)}</strong>
+                <span>{directionLabel(row.direction)}</span>
+              </div>
+            </td>
+            <td data-label='Audit'>
+              <div className='audit-state'>
+                <strong>Row: {extractionConfidenceLabel(row.confidence)}</strong>
+                <span>Name: {row.merchant_name_incomplete?'bank text incomplete':'evidence preserved'}</span>
+                <span>Category: {row.category_review_required?'review needed':'evidence backed'}</span>
+              </div>
+            </td>
+            <td><button className='btn small' disabled={saving!==null} onClick={()=>void update(row.id,{review_required:!row.review_required})}>{row.review_required?'Mark reviewed':'Review'}</button></td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
+
+    {!visible.length&&<div className='empty-state ledger-empty'><h3>No matching transactions</h3><p className='muted'>Adjust the ledger filters or clear them to return to the current page.</p></div>}
+  </div>;
 }

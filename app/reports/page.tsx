@@ -11,7 +11,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
  if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
  const {data:workspaceId}=await s.rpc("ensure_personal_workspace");
- if(!workspaceId)return <main className="shell dashboard"><AppNav/><section className="card"><h1>Workspace unavailable</h1><Link className="btn" href="/workspaces">View workspaces</Link></section></main>;
+ if(!workspaceId)return <main className="shell dashboard reports-page"><AppNav/><section className="card"><h1>Workspace unavailable</h1><Link className="btn" href="/workspaces">View workspaces</Link></section></main>;
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
  if(allowed!==true)return <main className="shell dashboard"><AppNav/><div className="topline"><div><div className="eyebrow">Personal finance / reports</div><h1>Advanced reports</h1><p className="muted">A Pro workspace turns reviewed transactions into longer-range, exportable reports.</p></div></div><section className="card"><h2>Available with Personal Pro</h2><p className="muted">Your transaction data remains available in Transactions and Analytics. Pro adds report-oriented summaries and longer-range reporting without changing source evidence.</p><Link className="btn primary" href="/pricing">Compare Personal plans</Link></section></main>;
 
@@ -27,13 +27,13 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
  if(analyticsError||!analytics)return <main className="shell dashboard"><AppNav/><section className="analytics-empty"><h1>Report could not load.</h1><p>Try a shorter date range or reset the filters.</p><Link className="btn" href="/reports">Reset report</Link></section></main>;
  const code=analytics.currency||"XXX";const money=(value:string|number)=>formatCurrencyDecimal(value,code);
  return <main className="shell dashboard"><AppNav/>
-  <div className="topline"><div><div className="eyebrow">Personal finance / Pro report</div><h1>Financial review report</h1><p className="muted">A review-oriented summary of processed transaction data. This is not an audited financial statement.</p></div><ExportControls/></div>
+  <div className="topline"><div><div className="eyebrow">PERSONAL FINANCE / PRO REPORT</div><h1>Financial review report</h1><p className="muted">A review-oriented summary of processed transaction data. This is not an audited financial statement.</p></div><ExportControls/></div>
   <form className="analytics-filters" method="get"><label>From<input type="date" name="from" defaultValue={from}/></label><label>To<input type="date" name="to" defaultValue={to}/></label><label>Currency<select name="currency" defaultValue={code}>{(analytics.currencies||[]).map((c:string)=><option key={c} value={c}>{c==="XXX"?"Unidentified currency":c}</option>)}</select></label><div><button className="btn primary">Run report</button><Link className="btn" href="/reports">Reset</Link></div></form>
 
   <section className="grid grid3" style={{marginTop:18}}>
-   <div className="card"><div className="eyebrow">Net cash flow</div><div className="metric">{money(analytics.net)}</div><p className="muted">{analytics.count} transactions in this report.</p></div>
-   <div className="card"><div className="eyebrow">Income</div><div className="metric">{money(analytics.income)}</div><p className="muted">{analytics.credits} credit transactions.</p></div>
-   <div className="card"><div className="eyebrow">Expenses</div><div className="metric">{money(analytics.expenses)}</div><p className="muted">{analytics.debits} debit transactions.</p></div>
+   <div className="card"><div className="eyebrow">NET CASH FLOW</div><div className="metric">{money(analytics.net)}</div><p className="muted">{analytics.count} transactions in this report.</p></div>
+   <div className="card"><div className="eyebrow">INCOME</div><div className="metric">{money(analytics.income)}</div><p className="muted">{analytics.credits} credit transactions.</p></div>
+   <div className="card"><div className="eyebrow">EXPENSES</div><div className="metric">{money(analytics.expenses)}</div><p className="muted">{analytics.debits} debit transactions.</p></div>
   </section>
 
   <section className="grid grid2" style={{marginTop:18}}>
