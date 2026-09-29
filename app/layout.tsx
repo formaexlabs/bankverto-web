@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const faviconUrl="/bankverto-favicon.png?v=20260929-2";
+const faviconUrl="/favicon-bankverto-transparent.png";
 
 export const metadata: Metadata={
   title:"Bankverto — Financial data, made reviewable",
