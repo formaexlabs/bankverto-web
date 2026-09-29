@@ -63,6 +63,13 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
    setStage('uploading');setTransferPercent(0);
    await transferSource(supabase,file,prepared.storagePath,mime,setTransferPercent);
   }
+  setStage('starting');
+  const dispatch=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId})});
+  const dispatchBody=await dispatch.json().catch(()=>({}));
+  if(!dispatch.ok){
+   setSavedId(id);
+   throw Error(dispatchBody.error||'The statement was uploaded but processing could not start yet. Open the saved statement and retry.');
+  }
   try {localStorage.removeItem(key)} catch {}
   reservation.current=null;
   location.href='/statements/'+id;
