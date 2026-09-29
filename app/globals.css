@@ -803,3 +803,19 @@ html,body{background:var(--warm-canvas)}body{font-family:var(--ui-sans);color:va
   .report-ranking li{grid-template-columns:30px 1fr}
   .report-ranking li>b{grid-column:2}
 }
+
+
+/* BANKVERTO TACTILE INTERACTION NORMALIZATION */
+button:not(:disabled){
+  transition:background-color .1s ease-out,color .1s ease-out,border-color .1s ease-out,transform .1s ease-out
+}
+button:not(:disabled):active{
+  transform:scale(.98)
+}
+.table tbody tr,table tbody tr{
+  transform:none!important
+}
+.modal-overlay,.drawer-overlay,[data-overlay="true"],[data-radix-dialog-overlay]{
+  background:rgba(0,0,0,.72)!important;
+  backdrop-filter:none!important
+}
