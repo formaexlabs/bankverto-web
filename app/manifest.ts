@@ -7,5 +7,5 @@ export default function manifest(): MetadataRoute.Manifest{return {
   display:"standalone",
   background_color:"#f6f5f1",
   theme_color:"#f6f5f1",
-  icons:[{src:"/bankverto-mark-v3.svg",sizes:"any",type:"image/svg+xml"}],
+  icons:[{src:"/bankverto-favicon.png?v=20260929-2",sizes:"48x48",type:"image/png"}],
 };}
