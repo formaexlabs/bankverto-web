@@ -33,15 +33,35 @@ export function razorpayKeyId() {
   return credentials().keyId;
 }
 
-export async function createRazorpayPlan(input:{name:string;amountPaise:number;period:"monthly"|"yearly";description:string}) {
+export async function createRazorpayPlan(input:{code:string;name:string;amountPaise:number;period:"monthly"|"yearly";description:string}) {
   return razorpayFetch("/plans", {
     method:"POST",
     body:JSON.stringify({
       period:input.period,
       interval:1,
       item:{name:input.name,amount:input.amountPaise,currency:"INR",description:input.description},
+      notes:{bankverto_plan_code:input.code},
     }),
   });
+}
+
+export async function findRazorpayPlanByCode(input:{code:string;amountPaise:number;period:"monthly"|"yearly"}) {
+  const matches:any[]=[];
+  for(let skip=0;skip<1000;skip+=100){
+    const data=await razorpayFetch(`/plans?count=100&skip=${skip}`);
+    const items=Array.isArray(data?.items)?data.items:[];
+    matches.push(...items.filter((item:any)=>item?.notes?.bankverto_plan_code===input.code));
+    if(items.length<100)break;
+  }
+  if(matches.length>1)throw new Error("razorpay_plan_conflict");
+  const match=matches[0];
+  if(!match)return null;
+  const amount=Number(match?.item?.amount??match?.item?.unit_amount);
+  const currency=String(match?.item?.currency||"").toUpperCase();
+  if(match.period!==input.period||Number(match.interval)!==1||amount!==input.amountPaise||currency!=="INR"){
+    throw new Error("razorpay_plan_conflict");
+  }
+  return match;
 }
 
 export function razorpaySubscriptionTotalCount(interval:string) {
