@@ -1,0 +1,3 @@
+import AppNav from "./AppNav";
+type Variant="dashboard"|"table"|"analytics"|"statement"|"ca"|"generic";
+export default function RouteSkeleton({variant="generic",withNav=false}:{variant?:Variant;withNav?:boolean}){return <main className={`shell dashboard route-skeleton route-skeleton-${variant}`} role="status" aria-label="Loading page">{withNav&&<AppNav/>}<div className="route-skeleton-heading"><span/><strong/><i/></div><div className="route-skeleton-grid"><div/><div/><div/><div/></div><div className="route-skeleton-panel"><b/><i/><i/><i/><i/></div><span className="sr-only">Loading page content…</span></main>}
