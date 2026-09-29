@@ -11,6 +11,7 @@ const PIPELINE = [
 ] as const;
 
 const STAGE_ALIASES:Record<string,string>={
+  continuing:'continuing',awaiting_upload:'awaiting_upload',
   preparing:'uploading',uploading:'uploading',queuing:'uploading',starting:'uploading',
   queued:'uploading',dispatched:'uploading',downloading:'reading',reading:'reading',
   extracting:'extracting',normalizing:'cleaning',cleaning:'cleaning',enriching:'enriching',
@@ -19,9 +20,10 @@ const STAGE_ALIASES:Record<string,string>={
 };
 
 const STATUS_COPY:Record<string,string>={
+  continuing:'Continuing from saved progress',awaiting_upload:'Waiting for the source file',
   uploading:'Securing your statement',reading:'Reading the document',extracting:'Extracting transaction rows',
   cleaning:'Cleaning bank noise',enriching:'Classifying transactions',validating:'Checking financial fields',
-  finalizing:'Saving the verified ledger',completed:'Statement ready',failed:'Processing stopped',
+  finalizing:'Saving your transaction record',completed:'Statement ready',failed:'Processing stopped',
   retrying:'Retrying safely',awaiting_input:'Password required',
 };
 
@@ -42,7 +44,7 @@ export default function ProcessingStatus({stage,status,progress,compact=false}:{
 
   return <div className={`processing-status ${compact?'processing-compact':''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${safeProgress} percent complete`:''}`}>
     <div className='processing-head'>
-      <span className='processing-orbit' aria-hidden='true'><i/><i/></span>
+      <span className='processing-indicator' aria-hidden='true'><i/><i/><i/></span>
       <span><strong>{label}</strong>{!compact&&<small>{terminal?(current==='completed'?'Your transactions are ready to review.':current==='failed'?'Your file is safe. Retry when ready.':'Enter the statement password to continue.'):'This updates from the processing service automatically.'}</small>}</span>
       {determinate&&<b>{Math.round(safeProgress)}%</b>}
     </div>

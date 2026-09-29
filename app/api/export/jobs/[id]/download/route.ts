@@ -1,0 +1,19 @@
+import {NextResponse} from "next/server";
+import {createClient} from "@/lib/supabase/server";
+import {createAdminClient} from "@/lib/supabase/admin";
+
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function GET(_request:Request,{params}:{params:Promise<{id:string}>}){
+ const {id}=await params;
+ if(!UUID.test(id))return NextResponse.json({error:"Invalid export."},{status:400});
+ const s=await createClient();const {data:{user}}=await s.auth.getUser();
+ if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
+ const {data:job,error}=await s.from("exports").select("id,status,storage_path,format,expires_at").eq("id",id).eq("requested_by",user.id).maybeSingle();
+ if(error||!job)return NextResponse.json({error:"Export not found."},{status:404});
+ if(job.status!=="completed"||!job.storage_path)return NextResponse.json({error:"Export is not ready yet."},{status:409});
+ if(job.expires_at&&new Date(job.expires_at).getTime()<=Date.now())return NextResponse.json({error:"This export has expired. Create a new export."},{status:410});
+ const {data:signed,error:signedError}=await createAdminClient().storage.from("bankverto-exports").createSignedUrl(job.storage_path,60,{download:`bankverto-export.${job.format}`});
+ if(signedError||!signed?.signedUrl)return NextResponse.json({error:"Export download could not be prepared."},{status:503});
+ return NextResponse.redirect(signed.signedUrl,302);
+}

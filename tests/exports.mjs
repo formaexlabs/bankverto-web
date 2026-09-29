@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {transactionWorkbook} from '../lib/excel.ts';
+import {formatDecimal} from '../lib/decimal-format.ts';
+const values=['9007199254740.11','=HYPERLINK("https://example.invalid","test")','+SUM(1,2)','<Merchant & Sons>','Crédit café','-123.4500'];
+const buffer=await transactionWorkbook(['Exact values'],values.map(value=>[value]));
+const verified=spawnSync('python3',['-c',`
+import io,json,sys,zipfile,xml.etree.ElementTree as ET
+z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+root=ET.fromstring(z.read('xl/worksheets/sheet1.xml'))
+assert not root.findall('.//s:f',ns), 'untrusted content became a formula'
+strings=[]
+if 'xl/sharedStrings.xml' in z.namelist():
+ for si in ET.fromstring(z.read('xl/sharedStrings.xml')).findall('s:si',ns):
+  strings.append(''.join(si.itertext()))
+values=[]
+for c in root.findall('.//s:c',ns):
+ if c.get('t')=='s': values.append(strings[int(c.find('s:v',ns).text)])
+ elif c.get('t')=='inlineStr': values.append(''.join(c.find('s:is',ns).itertext()))
+ else: raise AssertionError('expected explicit string cell')
+print(json.dumps(values))
+`],{input:buffer,encoding:'utf8'});
+assert.equal(verified.status,0,verified.stderr);
+assert.deepEqual(JSON.parse(verified.stdout),['Exact values',...values]);
+assert.equal(formatDecimal('9007199254740.11'),'9,007,199,254,740.11');
+assert.equal(formatDecimal('-123.4500'),'-123.4500');
+console.log('PASS Excel archive preserves exact decimals, Unicode and literal formula-like text');

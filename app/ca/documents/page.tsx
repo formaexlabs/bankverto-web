@@ -1,20 +1,39 @@
-"use client";
+'use client';
+import {useEffect,useState} from 'react';
+import Link from 'next/link';
 import AppNav from '../../components/AppNav';
-import {useEffect,useState} from "react";
-import Link from "next/link";
-import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
+import ExportControls from '../../components/ExportControls';
+import CAWorkspaceSwitcher from '../CAWorkspaceSwitcher';
 
-type Client={id:string;name:string;email:string|null;status:string};
+type Client={id:string;name:string;status:string};
+type Workspace={workspace_id:string;role:string};
 type Doc={id:string;original_filename:string;status:string;page_count:number|null;created_at:string;client_documents?:Array<{client_id:string;ca_clients:Client|null}>};
-
 export default function CADocumentsPage(){
- const [docs,setDocs]=useState<Doc[]>([]); const [clients,setClients]=useState<Client[]>([]); const [filter,setFilter]=useState(""); const [error,setError]=useState(""); const [loading,setLoading]=useState(true); const [assigning,setAssigning]=useState("");
- async function load(){setLoading(true);const [dr,cr]=await Promise.all([fetch(filter?`/api/ca/documents?clientId=${encodeURIComponent(filter)}&workspaceId=${encodeURIComponent(new URLSearchParams(window.location.search).get("workspaceId")||"")}`:"/api/ca/documents"+window.location.search,{cache:"no-store"}),fetch("/api/ca/clients"+window.location.search,{cache:"no-store"})]);const d=await dr.json().catch(()=>({}));const c=await cr.json().catch(()=>({}));if(dr.ok)setDocs(d.documents||[]);else setError(d.error||"Could not load documents.");if(cr.ok)setClients(c.clients||[]);setLoading(false)}
- useEffect(()=>{load()},[filter]);
- async function assign(documentId:string,clientId:string){if(!clientId)return;setError("");setAssigning(documentId);const r=await fetch("/api/ca/documents"+window.location.search,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({documentId,clientId})});if(!r.ok){const d=await r.json().catch(()=>({}));setError(d.error||"Could not assign document.");setAssigning("");return}setAssigning("");load()}
- return <main className="page"><AppNav /><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Client documents</h1><p className="muted">Every CA document is scoped to this workspace and can be assigned to one or more active clients.</p></div><div className="section-actions"><CAWorkspaceSwitcher /><Link className="btn" href="/ca/clients">Clients</Link><Link className="btn" href="/ca/billing">Billing</Link><Link className="btn primary" href="/ca/upload">Upload for client</Link></div></div>
- <div className="card" style={{marginBottom:16}}><label>Filter by client <select value={filter} onChange={e=>setFilter(e.target.value)} style={{marginLeft:8}}><option value="">All clients</option>{clients.filter(c=>c.status==="active").map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>
- {error&&<div className="status warn" style={{marginBottom:16}}>{error}</div>}
- <section className="card">{loading?<p className="muted">Loading…</p>:docs.length===0?<p className="muted">No CA documents found.</p>:<div className="table-wrap"><table><thead><tr><th>File</th><th>Status</th><th>Pages</th><th>Client</th><th>Uploaded</th></tr></thead><tbody>{docs.map(d=>{const current=d.client_documents?.[0]?.ca_clients;return <tr key={d.id}><td>{d.original_filename}</td><td>{d.status}</td><td>{d.page_count??"—"}</td><td><select aria-label="Assigned client" value={current?.id||""} disabled={assigning===d.id} onChange={e=>assign(d.id,e.target.value)}><option value="">Unassigned</option>{clients.filter(c=>c.status==="active").map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></td><td>{new Date(d.created_at).toLocaleString()}</td></tr>})}</tbody></table></div>}</section>
+ const [docs,setDocs]=useState<Doc[]>([]),[clients,setClients]=useState<Client[]>([]),[workspace,setWorkspace]=useState<Workspace|null>(null),[filter,setFilter]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(true),[assigning,setAssigning]=useState('');
+ const manager=workspace?.role==='admin'||workspace?.role==='owner';
+ async function load(signal?:AbortSignal){
+  setLoading(true);setError('');
+  const params=new URLSearchParams(window.location.search);if(filter)params.set('clientId',filter);
+  try{
+   const response=await fetch('/api/ca/documents?'+params,{cache:'no-store',signal});const data=await response.json();
+   if(!response.ok)throw Error(data.error||'Could not load documents.');
+   setDocs(data.documents||[]);setWorkspace(data.workspace);
+   if(['admin','owner'].includes(data.workspace?.role)){
+    const cr=await fetch('/api/ca/clients?workspaceId='+encodeURIComponent(data.workspace.workspace_id),{cache:'no-store',signal});const cd=await cr.json();
+    if(!cr.ok)throw Error(cd.error||'Could not load client assignments.');setClients(cd.clients||[]);
+   }
+  }catch(e){if(!signal?.aborted)setError(e instanceof Error?e.message:'Could not connect. Try again.')}finally{if(!signal?.aborted)setLoading(false)}
+ }
+ useEffect(()=>{const controller=new AbortController();void load(controller.signal);return()=>controller.abort()},[filter]);
+ async function assign(documentId:string,clientId:string){
+  if(!clientId||!workspace)return;setError('');setAssigning(documentId);
+  try{const response=await fetch('/api/ca/documents?workspaceId='+encodeURIComponent(workspace.workspace_id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId,clientId})});const data=await response.json();if(!response.ok)throw Error(data.error||'Could not share document.');await load()}
+  catch(e){setError(e instanceof Error?e.message:'Could not connect. Try again.')}finally{setAssigning('')}
+ }
+ const href=(path:string)=>workspace?path+'?workspaceId='+encodeURIComponent(workspace.workspace_id):path;
+ return <main className="page"><AppNav/><div className="section-head"><div><div className="eyebrow">CA workspace</div><h1>Client documents</h1><p className="muted">Open a statement to review its transactions and source evidence.</p></div><div className="section-actions"><CAWorkspaceSwitcher/>{manager&&<Link className="btn" href={href('/ca/clients')}>Clients</Link>}<Link className="btn primary" href={href('/ca/upload')}>Upload statement</Link></div></div>
+ <section className="card document-tools">{manager&&<label>Client<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All clients</option>{clients.filter(c=>c.status==='active').map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}{workspace&&<ExportControls workspaceId={workspace.workspace_id} clientId={filter||undefined}/>}</section>
+ {error&&<div role="alert" className="status warn">{error}<button className="btn" onClick={()=>load()}>Try again</button></div>}
+ <section className="card" aria-busy={loading}>{loading?<p role="status" className="muted">Loading statements…</p>:!error&&docs.length===0?<div className="empty-state"><h2>No statements here yet</h2><p className="muted">Upload a bank statement to begin reviewing client records.</p><Link className="btn" href={href('/ca/upload')}>Upload statement</Link></div>:<div className="table-wrap"><table className="document-table"><thead><tr><th>Statement</th><th>Status</th><th>Pages</th><th>Shared with</th><th>Uploaded</th></tr></thead><tbody>{docs.map(d=><tr key={d.id}><td><Link href={'/statements/'+d.id}>{d.original_filename}</Link></td><td><span className="status">{d.status.replaceAll('_',' ')}</span></td><td>{d.page_count??'—'}</td><td><div className="client-assignees">{d.client_documents?.map(link=><span key={link.client_id}>{link.ca_clients?.name||'Assigned client'}</span>)}</div>{manager&&<select aria-label={'Share '+d.original_filename+' with a client'} value="" disabled={assigning===d.id} onChange={e=>assign(d.id,e.target.value)}><option value="">{assigning===d.id?'Sharing…':'Add client access'}</option>{clients.filter(c=>c.status==='active'&&!d.client_documents?.some(link=>link.client_id===c.id)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}</td><td>{new Date(d.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div>}</section>
  </main>
 }

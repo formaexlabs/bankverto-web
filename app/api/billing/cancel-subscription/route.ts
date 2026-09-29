@@ -1,3 +1,4 @@
+import {createAdminClient} from '@/lib/supabase/admin';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {razorpayCancelSubscription} from '@/lib/razorpay';
@@ -15,8 +16,8 @@ export async function POST(req:Request){
  if(sub.cancel_at_period_end) return NextResponse.json({ok:true,cancelAtPeriodEnd:true});
  try{ await razorpayCancelSubscription(sub.razorpay_subscription_id); }
  catch{ return NextResponse.json({error:'Could not cancel subscription with payment provider.'},{status:502}); }
- const {error:updateError}=await s.from('subscriptions').update({cancel_at_period_end:true}).eq('id',sub.id).eq('user_id',user.id);
+ const {error:updateError}=await createAdminClient().from('subscriptions').update({cancel_at_period_end:true}).eq('id',sub.id).eq('user_id',user.id);
  if(updateError) return NextResponse.json({error:'Subscription cancelled with Razorpay but local sync failed; webhook will reconcile it.'},{status:202});
- if(sub.workspace_id) await s.from('audit_logs').insert({workspace_id:sub.workspace_id,actor_id:user.id,action:'subscription_cancel_at_period_end',entity_type:'subscription',entity_id:sub.id,metadata:{}});
+ if(sub.workspace_id) await createAdminClient().from('audit_logs').insert({workspace_id:sub.workspace_id,actor_id:user.id,action:'subscription_cancel_at_period_end',entity_type:'subscription',entity_id:sub.id,metadata:{}});
  return NextResponse.json({ok:true,cancelAtPeriodEnd:true});
 }

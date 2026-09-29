@@ -1,3 +1,4 @@
+import {createAdminClient} from '@/lib/supabase/admin';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {razorpayUpdateSubscription} from "@/lib/razorpay";
@@ -15,12 +16,7 @@ export async function POST(request:Request){
  const schedule=b?.scheduleChangeAt==="cycle_end"?"cycle_end":"now";
  try{await razorpayUpdateSubscription(sub.razorpay_subscription_id,{planId:target.razorpay_plan_id,scheduleChangeAt:schedule});}
  catch{return NextResponse.json({error:"Could not change subscription with payment provider."},{status:502});}
- if(schedule==="cycle_end"){
-  const {error}=await s.from("subscriptions").update({metadata:{plan_change:"scheduled",scheduled_plan_code:target.code,scheduled_plan_id:target.id,schedule_change_at:schedule}}).eq("id",sub.id).eq("user_id",user.id);
-  if(error)return NextResponse.json({error:"Razorpay accepted the scheduled plan change, but local synchronization failed. The webhook will reconcile it."},{status:202});
- }else{
-  const {error}=await s.from("subscriptions").update({plan_id:target.id,billing_interval:target.billing_interval,metadata:{plan_change:"immediate",plan_code:target.code,schedule_change_at:schedule}}).eq("id",sub.id).eq("user_id",user.id);
-  if(error)return NextResponse.json({error:"Razorpay accepted the plan change, but local synchronization failed. The webhook will reconcile it."},{status:202});
- }
+ const {error}=await createAdminClient().from('subscriptions').update({metadata:{plan_change:"awaiting_provider_confirmation",scheduled_plan_code:target.code,scheduled_plan_id:target.id,schedule_change_at:schedule}}).eq("id",sub.id).eq("user_id",user.id);
+ if(error)return NextResponse.json({error:"The payment provider accepted the change. Synchronization is pending."},{status:202});
  return NextResponse.json({ok:true,plan:{code:target.code,name:target.name},scheduleChangeAt:schedule});
 }

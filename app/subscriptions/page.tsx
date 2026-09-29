@@ -1,0 +1,45 @@
+import Link from "next/link";
+import AppNav from "../components/AppNav";
+import {createClient} from "@/lib/supabase/server";
+import {formatCurrencyDecimal} from "@/lib/decimal-format";
+
+type Insight={
+ merchant_name:string;currency:string;is_subscription:boolean;is_recurring:boolean;transaction_count:number;
+ average_amount:string;min_amount:string;max_amount:string;latest_amount:string;previous_amount:string|null;
+ latest_date:string;previous_date:string|null;interval_days:string|null;
+};
+
+const money=(value:string,code:string)=>formatCurrencyDecimal(value,code);
+const cadence=(days:string|null)=>{const n=Number(days);if(!Number.isFinite(n)||n<=0)return "Cadence not established";if(n<10)return `About every ${Math.round(n)} days`;if(n<22)return "About every two weeks";if(n<45)return "About monthly";if(n<75)return "About every two months";if(n<120)return "About quarterly";if(n<220)return "About twice a year";return "About yearly"};
+const nextDate=(latest:string,days:string|null)=>{const n=Number(days);if(!Number.isFinite(n)||n<=0)return null;const d=new Date(latest+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+Math.max(1,Math.round(n)));return d};
+
+export default async function SubscriptionsPage(){
+ const s=await createClient();const {data:{user}}=await s.auth.getUser();
+ if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
+ const {data:workspaceId}=await s.rpc("ensure_personal_workspace");
+ if(!workspaceId)return <main className="shell dashboard"><AppNav/><section className="card"><h1>Workspace unavailable</h1><Link className="btn" href="/workspaces">View workspaces</Link></section></main>;
+ const [{data:rows,error},{data:calendarAccess},{data:priceAccess}]=await Promise.all([
+  s.rpc("get_personal_recurring_insights",{p_from:null,p_to:null}),
+  s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"subscription_calendar"}),
+  s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"subscription_price_change_detection"})
+ ]);
+ const insights=(rows||[]) as Insight[];
+ const subscriptions=insights.filter(x=>x.is_subscription);
+ const recurring=insights.filter(x=>!x.is_subscription&&x.is_recurring);
+ const upcoming=calendarAccess===true?subscriptions.map(x=>({x,date:nextDate(x.latest_date,x.interval_days)})).filter((x):x is {x:Insight;date:Date}=>!!x.date).sort((a,b)=>a.date.getTime()-b.date.getTime()).slice(0,12):[];
+ return <main className="shell dashboard"><AppNav/>
+  <div className="topline"><div><div className="eyebrow">Personal finance / recurring activity</div><h1>Subscriptions & recurring payments</h1><p className="muted">Detected from transaction evidence. A recurring flag is not treated as proof of a merchant contract or future charge.</p></div><Link className="btn" href="/transactions">Open transactions</Link></div>
+  {error&&<div role="alert" className="status warn">Recurring-payment insights could not load. This view requires the latest production database migration.</div>}
+  {!error&&insights.length===0?<section className="analytics-empty"><h2>No recurring payments detected yet.</h2><p>Process more statements to establish recurring patterns and subscription evidence.</p><Link className="btn primary" href="/upload">Upload statement</Link></section>:<>
+   <section className="grid grid3">
+    <div className="card"><div className="eyebrow">Subscriptions detected</div><div className="metric">{subscriptions.length}</div><p className="muted">Transactions explicitly classified as subscriptions.</p></div>
+    <div className="card"><div className="eyebrow">Other recurring</div><div className="metric">{recurring.length}</div><p className="muted">Repeated debits not asserted to be subscriptions.</p></div>
+    <div className="card"><div className="eyebrow">Calendar</div><strong>{calendarAccess===true?"Enabled":"Plus feature"}</strong><p className="muted">{calendarAccess===true?"Upcoming dates are estimates from observed intervals.":"Upgrade to Plus to see an estimated subscription calendar and price-change signals."}</p>{calendarAccess!==true&&<Link className="btn small" href="/pricing">Compare plans</Link>}</div>
+   </section>
+
+   {calendarAccess===true&&<section className="card" style={{marginTop:18}}><div className="section-head"><div><h2>Estimated subscription calendar</h2><p className="muted">Dates are projections from historical intervals, not merchant billing commitments.</p></div></div>{upcoming.length===0?<p className="muted">More history is needed to estimate upcoming dates.</p>:<div className="table-wrap"><table><thead><tr><th>Estimated date</th><th>Merchant</th><th>Latest amount</th><th>Observed cadence</th>{priceAccess===true&&<th>Price signal</th>}</tr></thead><tbody>{upcoming.map(({x,date})=>{const changed=x.previous_amount!=null&&Number(x.previous_amount)!==Number(x.latest_amount);return <tr key={x.merchant_name+"-"+x.currency}><td>{date.toLocaleDateString("en",{timeZone:"UTC"})}</td><td><strong>{x.merchant_name}</strong></td><td>{money(x.latest_amount,x.currency)}</td><td>{cadence(x.interval_days)}</td>{priceAccess===true&&<td>{changed?<span className="status warn">Latest {money(x.latest_amount,x.currency)} · previous {money(x.previous_amount!,x.currency)}</span>:<span className="muted">No latest change detected</span>}</td>}</tr>})}</tbody></table></div>}</section>}
+
+   <section className="card" style={{marginTop:18}}><div className="section-head"><div><h2>Detected recurring activity</h2><p className="muted">Amounts stay separated by currency and are calculated from debit transactions only.</p></div></div><div className="table-wrap"><table><thead><tr><th>Merchant / counterparty</th><th>Classification</th><th>Latest</th><th>Average</th><th>Occurrences</th><th>Cadence</th></tr></thead><tbody>{insights.map(x=><tr key={x.merchant_name+"-"+x.currency}><td><strong>{x.merchant_name}</strong><div className="muted">Latest {new Date(x.latest_date+"T00:00:00Z").toLocaleDateString("en",{timeZone:"UTC"})}</div></td><td>{x.is_subscription?"Subscription":"Recurring payment"}</td><td>{money(x.latest_amount,x.currency)}</td><td>{money(x.average_amount,x.currency)}</td><td>{x.transaction_count}</td><td>{cadence(x.interval_days)}</td></tr>)}</tbody></table></div></section>
+  </>}
+ </main>;
+}

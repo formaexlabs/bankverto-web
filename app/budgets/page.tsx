@@ -1,0 +1,101 @@
+"use client";
+import {FormEvent,useCallback,useEffect,useMemo,useState} from "react";
+import Link from "next/link";
+import AppNav from "../components/AppNav";
+import {formatCurrencyDecimal,sumDecimals} from "@/lib/decimal-format";
+
+type Budget={budget_id:string;name:string;category_id:string|null;category_name:string;currency:string;monthly_limit:string;spent:string;remaining:string;utilization:string};
+type Category={id:string;name:string;kind:string};
+type Payload={budgets?:Budget[];categories?:Category[];error?:string};
+
+const monthKey=()=>new Date().toISOString().slice(0,7);
+const currency=(value:string,code:string)=>formatCurrencyDecimal(value,code);
+
+export default function BudgetsPage(){
+ const [month,setMonth]=useState(monthKey());
+ const [budgets,setBudgets]=useState<Budget[]>([]);
+ const [categories,setCategories]=useState<Category[]>([]);
+ const [name,setName]=useState("");
+ const [categoryId,setCategoryId]=useState("");
+ const [limit,setLimit]=useState("");
+ const [code,setCode]=useState("INR");
+ const [loading,setLoading]=useState(true);
+ const [saving,setSaving]=useState(false);
+ const [busy,setBusy]=useState("");
+ const [error,setError]=useState("");
+ const [message,setMessage]=useState("");
+
+ const load=useCallback(async()=>{
+  setLoading(true);setError("");
+  try{
+   const response=await fetch("/api/budgets?month="+encodeURIComponent(month),{cache:"no-store"});
+   const data=await response.json().catch(()=>({})) as Payload;
+   if(!response.ok)throw new Error(data.error||"Could not load budgets.");
+   setBudgets(data.budgets||[]);setCategories(data.categories||[]);
+  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
+  finally{setLoading(false)}
+ },[month]);
+
+ useEffect(()=>{void load()},[load]);
+
+ async function create(event:FormEvent){
+  event.preventDefault();if(saving)return;setSaving(true);setError("");setMessage("");
+  try{
+   const response=await fetch("/api/budgets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,categoryId:categoryId||null,monthlyLimit:limit,currency:code})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"Could not create budget.");
+   setName("");setCategoryId("");setLimit("");setMessage("Budget created.");await load();
+  }catch(e){setError(e instanceof Error?e.message:"Could not save budget.")}
+  finally{setSaving(false)}
+ }
+
+ async function remove(id:string){
+  if(!confirm("Delete this budget? Transaction data is not affected."))return;
+  setBusy(id);setError("");setMessage("");
+  try{
+   const response=await fetch("/api/budgets?id="+encodeURIComponent(id),{method:"DELETE"});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"Could not delete budget.");
+   setBudgets(items=>items.filter(item=>item.budget_id!==id));setMessage("Budget deleted.");
+  }catch(e){setError(e instanceof Error?e.message:"Could not delete budget.")}
+  finally{setBusy("")}
+ }
+
+ const currencyTotals=useMemo(()=>{
+  const totals=new Map<string,{limits:string[];spend:string[]}>();
+  for(const budget of budgets){
+   const current=totals.get(budget.currency)||{limits:[],spend:[]};
+   current.limits.push(budget.monthly_limit||"0");current.spend.push(budget.spent||"0");totals.set(budget.currency,current);
+  }
+  return [...totals.entries()].map(([currencyCode,total])=>[currencyCode,{limit:sumDecimals(total.limits),spent:sumDecimals(total.spend)}] as const).sort(([a],[b])=>a.localeCompare(b));
+ },[budgets]);
+
+ return <main className="shell dashboard"><AppNav/>
+  <div className="topline"><div><div className="eyebrow">Personal finance / planning</div><h1>Budgets</h1><p className="muted">Set monthly limits and compare them with categorized debit transactions. Bankverto never changes transaction amounts to make a budget reconcile.</p></div><Link className="btn" href="/analytics">Open analytics</Link></div>
+
+  <section className="card">
+   <div className="section-head"><div><h2>Month</h2><p className="muted">Spending is calculated in each budget's currency; currencies are never combined.</p></div><label>Budget month<input type="month" value={month} onChange={e=>setMonth(e.target.value)} max={monthKey()}/></label></div>
+  </section>
+
+  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
+  {message&&<div role="status" className="status ok">{message}</div>}
+
+  <section className="grid grid2" style={{marginTop:18}}>
+   <form className="card" onSubmit={create} aria-busy={saving}>
+    <div className="eyebrow">New monthly budget</div><h2>Create a limit</h2>
+    <div className="grid" style={{gap:12,marginTop:16}}>
+     <label>Budget name<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Food & dining"/></label>
+     <label>Category<select value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">All expenses</option>{categories.filter(c=>c.kind!=="income").map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+     <div className="grid grid2"><label>Monthly limit<input required inputMode="decimal" pattern="\d+(\.\d{1,2})?" value={limit} onChange={e=>setLimit(e.target.value)} placeholder="25000.00"/></label><label>Currency<input required maxLength={3} pattern="[A-Za-z]{3}" value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/></label></div>
+     <button className="btn primary" disabled={saving}>{saving?"Saving…":"Create budget"}</button>
+    </div>
+   </form>
+   <div className="card"><div className="eyebrow">Selected month</div><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Budget totals stay separated by currency.</p><div className="metric">{budgets.length}</div><p className="muted">active budget{budgets.length===1?"":"s"}</p>{currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit,currencyCode)} limit · {formatCurrencyDecimal(total.spent,currencyCode)} spent</dd></div>)}</dl>}</div>
+  </section>
+
+  <section className="card" style={{marginTop:18}} aria-busy={loading}>
+   <div className="section-head"><div><h2>Budget progress</h2><p className="muted">Only debit transactions in the selected month are counted.</p></div></div>
+   {loading?<p role="status" className="muted">Loading budgets…</p>:budgets.length===0?<div className="empty-state"><h3>No budgets yet</h3><p className="muted">Create a monthly limit above. Your existing transactions stay untouched.</p></div>:<div className="table-wrap"><table><thead><tr><th>Budget</th><th>Limit</th><th>Spent</th><th>Remaining</th><th>Usage</th><th></th></tr></thead><tbody>{budgets.map(b=>{const utilization=Math.max(0,Number(b.utilization||0));return <tr key={b.budget_id}><td><strong>{b.name}</strong><div className="muted">{b.category_name}</div></td><td>{currency(b.monthly_limit,b.currency)}</td><td>{currency(b.spent,b.currency)}</td><td className={Number(b.remaining)<0?"negative":""}>{currency(b.remaining,b.currency)}</td><td><strong>{Math.round(utilization)}%</strong><div className="processing-track" aria-label={`${Math.round(utilization)} percent used`}><span style={{width:Math.min(100,utilization)+"%"}}/></div></td><td><button className="btn small" type="button" disabled={busy===b.budget_id} onClick={()=>void remove(b.budget_id)}>{busy===b.budget_id?"Deleting…":"Delete"}</button></td></tr>})}</tbody></table></div>}
+  </section>
+ </main>;
+}

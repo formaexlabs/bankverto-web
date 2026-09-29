@@ -15,14 +15,20 @@ export const POST = handleCallback(async (message: { jobId?: string; dispatchTok
     headers,
     body: JSON.stringify({ job_id: message.jobId, dispatch_token: message.dispatchToken }),
     cache: "no-store",
+    signal: AbortSignal.timeout(280000),
   });
 
   if (!response.ok) {
     throw new Error("processing_worker_failed");
   }
+  const result = await response.json();
+  if (result.status === "continuing" || result.status === "idle") throw new Error("processing_continue");
+  if (!["completed", "already_completed", "terminal", "awaiting_input"].includes(result.status)) {
+    throw new Error("invalid_worker_response");
+  }
 }, {
   visibilityTimeoutSeconds: 1200,
-  retry: () => ({ afterSeconds: 30 }),
+  retry: (error) => ({ afterSeconds: error instanceof Error && error.message === "processing_continue" ? 1 : 30 }),
 });
 
 export const dynamic = "force-dynamic";

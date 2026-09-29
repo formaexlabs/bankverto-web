@@ -1,0 +1,416 @@
+[
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs",
+    "policyname": "audit_member_select",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "(is_workspace_member(workspace_id) OR is_admin())",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "billing_plans",
+    "policyname": "billing_plans_public_select",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "(active = true)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "billing_webhook_events",
+    "policyname": "billing_webhook_events_admin_select",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "is_admin()",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ca_clients",
+    "policyname": "ca_clients_manager_delete",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "( SELECT is_ca_workspace_manager(ca_clients.workspace_id) AS is_ca_workspace_manager)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ca_clients",
+    "policyname": "ca_clients_manager_insert",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "( SELECT is_ca_workspace_manager(ca_clients.workspace_id) AS is_ca_workspace_manager)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ca_clients",
+    "policyname": "ca_clients_manager_update",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "( SELECT is_ca_workspace_manager(ca_clients.workspace_id) AS is_ca_workspace_manager)",
+    "with_check": "( SELECT is_ca_workspace_manager(ca_clients.workspace_id) AS is_ca_workspace_manager)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ca_clients",
+    "policyname": "ca_clients_select_scoped",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "( SELECT can_access_ca_client(ca_clients.id) AS can_access_ca_client)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ca_document_requests",
+    "policyname": "ca_document_requests_client_select",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = ca_document_requests.workspace_id) AND (wm.user_id = ( SELECT auth.uid() AS uid)) AND (wm.client_id = ca_document_requests.client_id))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ca_document_requests",
+    "policyname": "ca_document_requests_client_submit",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = ca_document_requests.workspace_id) AND (wm.user_id = ( SELECT auth.uid() AS uid)) AND (wm.client_id = ca_document_requests.client_id))))",
+    "with_check": "(status = 'submitted'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ca_document_requests",
+    "policyname": "ca_document_requests_manager_all",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "is_ca_workspace_manager(workspace_id)",
+    "with_check": "is_ca_workspace_manager(workspace_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ca_ledger_mappings",
+    "policyname": "ca_ledger_mappings_manager_all",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "is_ca_workspace_manager(workspace_id)",
+    "with_check": "is_ca_workspace_manager(workspace_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ca_reconciliation_items",
+    "policyname": "ca_reconciliation_manager_all",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "is_ca_workspace_manager(workspace_id)",
+    "with_check": "is_ca_workspace_manager(workspace_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ca_rules",
+    "policyname": "ca_rules_manager_all",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "is_ca_workspace_manager(workspace_id)",
+    "with_check": "is_ca_workspace_manager(workspace_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "categories",
+    "policyname": "categories_global_select",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((workspace_id IS NULL) OR is_workspace_member(workspace_id) OR is_admin())",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "categories",
+    "policyname": "categories_workspace_delete",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "((workspace_id IS NOT NULL) AND (is_workspace_member(workspace_id) OR is_admin()))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "categories",
+    "policyname": "categories_workspace_insert",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((workspace_id IS NOT NULL) AND (is_workspace_member(workspace_id) OR is_admin()))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "categories",
+    "policyname": "categories_workspace_update",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((workspace_id IS NOT NULL) AND (is_workspace_member(workspace_id) OR is_admin()))",
+    "with_check": "((workspace_id IS NOT NULL) AND (is_workspace_member(workspace_id) OR is_admin()))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "client_documents",
+    "policyname": "client_documents_manager_delete",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "( SELECT is_ca_workspace_manager(( SELECT c.workspace_id\n           FROM ca_clients c\n          WHERE (c.id = client_documents.client_id))) AS is_ca_workspace_manager)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "client_documents",
+    "policyname": "client_documents_manager_insert",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "( SELECT is_ca_workspace_manager(( SELECT c.workspace_id\n           FROM ca_clients c\n          WHERE (c.id = client_documents.client_id))) AS is_ca_workspace_manager)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "client_documents",
+    "policyname": "client_documents_select_scoped",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "( SELECT can_access_ca_client(client_documents.client_id) AS can_access_ca_client)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "policyname": "documents_delete_scoped",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "(( SELECT is_admin() AS is_admin) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = documents.workspace_id) AND (w.workspace_type = 'personal'::text)))) AND (EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = documents.workspace_id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = documents.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT is_ca_workspace_manager(documents.workspace_id) AS is_ca_workspace_manager)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "policyname": "documents_insert_scoped",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((uploaded_by = ( SELECT auth.uid() AS uid)) AND (((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = documents.workspace_id) AND (w.workspace_type = 'personal'::text)))) AND ( SELECT can_upload() AS can_upload)) OR (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = documents.workspace_id) AND (w.workspace_type = 'ca'::text) AND (EXISTS ( SELECT 1\n           FROM workspace_members wm\n          WHERE ((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid))))))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "policyname": "documents_select_scoped",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((workspace_id IS NOT NULL) AND (( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = documents.workspace_id) AND (w.workspace_type = 'personal'::text) AND (EXISTS ( SELECT 1\n           FROM workspace_members wm\n          WHERE ((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = documents.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT can_access_ca_document(documents.id) AS can_access_ca_document))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "documents",
+    "policyname": "documents_update_scoped",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(( SELECT is_admin() AS is_admin) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = documents.workspace_id) AND (w.workspace_type = 'personal'::text)))) AND (EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = documents.workspace_id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = documents.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT can_access_ca_document(documents.id) AS can_access_ca_document)))",
+    "with_check": "(( SELECT is_admin() AS is_admin) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = documents.workspace_id) AND (w.workspace_type = 'personal'::text)))) AND (EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = documents.workspace_id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = documents.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT can_access_ca_document(documents.id) AS can_access_ca_document)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exports",
+    "policyname": "exports_scoped_all",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = exports.workspace_id) AND (w.workspace_type = 'personal'::text) AND (EXISTS ( SELECT 1\n           FROM workspace_members wm\n          WHERE ((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = exports.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT is_ca_workspace_manager(exports.workspace_id) AS is_ca_workspace_manager)))",
+    "with_check": "(( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = exports.workspace_id) AND (w.workspace_type = 'personal'::text) AND (EXISTS ( SELECT 1\n           FROM workspace_members wm\n          WHERE ((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = exports.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT is_ca_workspace_manager(exports.workspace_id) AS is_ca_workspace_manager)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "merchant_memory",
+    "policyname": "merchant_memory_scoped_all",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = merchant_memory.workspace_id) AND (w.workspace_type = 'personal'::text) AND (EXISTS ( SELECT 1\n           FROM workspace_members wm\n          WHERE ((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = merchant_memory.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT is_ca_workspace_manager(merchant_memory.workspace_id) AS is_ca_workspace_manager)))",
+    "with_check": "(( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = merchant_memory.workspace_id) AND (w.workspace_type = 'personal'::text) AND (EXISTS ( SELECT 1\n           FROM workspace_members wm\n          WHERE ((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = merchant_memory.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT is_ca_workspace_manager(merchant_memory.workspace_id) AS is_ca_workspace_manager)))"
+  },
+  {
+    "schemaname": "storage",
+    "tablename": "objects",
+    "policyname": "bank_statements_delete",
+    "roles": "{authenticated}",
+    "cmd": "DELETE",
+    "qual": "((bucket_id = 'bank-statements'::text) AND (EXISTS ( SELECT 1\n   FROM documents d\n  WHERE ((d.id = ((storage.foldername(objects.name))[2])::uuid) AND (d.workspace_id = ((storage.foldername(objects.name))[1])::uuid) AND ((EXISTS ( SELECT 1\n           FROM (workspaces w\n             JOIN workspace_members wm ON (((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))\n          WHERE ((w.id = d.workspace_id) AND (w.workspace_type = 'personal'::text)))) OR is_ca_workspace_manager(d.workspace_id) OR is_admin())))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "storage",
+    "tablename": "objects",
+    "policyname": "bank_statements_insert",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((bucket_id = 'bank-statements'::text) AND (EXISTS ( SELECT 1\n   FROM documents d\n  WHERE ((d.id = ((storage.foldername(objects.name))[2])::uuid) AND (d.workspace_id = ((storage.foldername(objects.name))[1])::uuid) AND ((EXISTS ( SELECT 1\n           FROM (workspaces w\n             JOIN workspace_members wm ON (((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))\n          WHERE ((w.id = d.workspace_id) AND (w.workspace_type = 'personal'::text)))) OR can_access_ca_document(d.id) OR is_admin())))))"
+  },
+  {
+    "schemaname": "storage",
+    "tablename": "objects",
+    "policyname": "bank_statements_select",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((bucket_id = 'bank-statements'::text) AND (EXISTS ( SELECT 1\n   FROM documents d\n  WHERE ((d.id = ((storage.foldername(objects.name))[2])::uuid) AND (d.workspace_id = ((storage.foldername(objects.name))[1])::uuid) AND ((EXISTS ( SELECT 1\n           FROM (workspaces w\n             JOIN workspace_members wm ON (((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))\n          WHERE ((w.id = d.workspace_id) AND (w.workspace_type = 'personal'::text)))) OR can_access_ca_document(d.id) OR is_admin())))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payg_credit_ledger",
+    "policyname": "payg_ledger_select_scoped",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((( SELECT auth.uid() AS uid) = user_id) OR ( SELECT is_admin() AS is_admin) OR ((workspace_id IS NOT NULL) AND ( SELECT is_workspace_member(payg_credit_ledger.workspace_id) AS is_workspace_member)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payg_packs",
+    "policyname": "payg_packs_public_select",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "(active = true)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payment_transactions",
+    "policyname": "payment_transactions_owner_select",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((( SELECT auth.uid() AS uid) = user_id) OR ( SELECT is_admin() AS is_admin))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payment_transactions",
+    "policyname": "payment_transactions_payg_owner_insert",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((( SELECT auth.uid() AS uid) = user_id) AND (kind = 'payg'::text) AND (workspace_id IS NOT NULL) AND is_ca_workspace_manager(workspace_id))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "plan_feature_entitlements",
+    "policyname": "plan_feature_entitlements_select",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "true",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "processing_chunks",
+    "policyname": "processing_chunks_select_scoped",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1\n   FROM processing_jobs j\n  WHERE ((j.id = processing_chunks.job_id) AND ((EXISTS ( SELECT 1\n           FROM (workspaces w\n             JOIN workspace_members wm ON ((wm.workspace_id = w.id)))\n          WHERE ((w.id = j.workspace_id) AND (w.workspace_type = 'personal'::text) AND (wm.user_id = ( SELECT auth.uid() AS uid))))) OR ((EXISTS ( SELECT 1\n           FROM workspaces w\n          WHERE ((w.id = j.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND can_access_ca_document(j.document_id)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "processing_jobs",
+    "policyname": "jobs_insert_scoped",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(( SELECT is_admin() AS is_admin) OR ((EXISTS ( SELECT 1\n   FROM documents d\n  WHERE ((d.id = processing_jobs.document_id) AND (d.workspace_id = processing_jobs.workspace_id)))) AND ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = processing_jobs.workspace_id) AND (w.workspace_type = 'personal'::text) AND (EXISTS ( SELECT 1\n           FROM workspace_members wm\n          WHERE ((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))))) OR (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = processing_jobs.workspace_id) AND (w.workspace_type = 'ca'::text) AND ( SELECT can_access_ca_document(processing_jobs.document_id) AS can_access_ca_document)))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "processing_jobs",
+    "policyname": "jobs_select_scoped",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "(( SELECT is_admin() AS is_admin) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = processing_jobs.workspace_id) AND (w.workspace_type = 'personal'::text)))) AND (EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = processing_jobs.workspace_id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = processing_jobs.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT can_access_ca_document(processing_jobs.document_id) AS can_access_ca_document)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "processing_jobs",
+    "policyname": "jobs_update_scoped",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "(( SELECT is_admin() AS is_admin) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = processing_jobs.workspace_id) AND (w.workspace_type = 'personal'::text)))) AND (EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = processing_jobs.workspace_id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = processing_jobs.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT can_access_ca_document(processing_jobs.document_id) AS can_access_ca_document)))",
+    "with_check": "(( SELECT is_admin() AS is_admin) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = processing_jobs.workspace_id) AND (w.workspace_type = 'personal'::text)))) AND (EXISTS ( SELECT 1\n   FROM workspace_members wm\n  WHERE ((wm.workspace_id = processing_jobs.workspace_id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = processing_jobs.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT can_access_ca_document(processing_jobs.document_id) AS can_access_ca_document)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "profiles",
+    "policyname": "profiles_self",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((( SELECT auth.uid() AS uid) = id) OR ( SELECT is_admin() AS is_admin))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "subscriptions",
+    "policyname": "subscriptions_select_scoped",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((( SELECT auth.uid() AS uid) = user_id) OR ( SELECT is_admin() AS is_admin) OR ((workspace_id IS NOT NULL) AND ( SELECT is_workspace_member(subscriptions.workspace_id) AS is_workspace_member)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transactions",
+    "policyname": "transactions_scoped_all",
+    "roles": "{authenticated}",
+    "cmd": "ALL",
+    "qual": "(( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = transactions.workspace_id) AND (w.workspace_type = 'personal'::text) AND (EXISTS ( SELECT 1\n           FROM workspace_members wm\n          WHERE ((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = transactions.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT can_access_ca_document(transactions.document_id) AS can_access_ca_document)))",
+    "with_check": "(( SELECT is_admin() AS is_admin) OR (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = transactions.workspace_id) AND (w.workspace_type = 'personal'::text) AND (EXISTS ( SELECT 1\n           FROM workspace_members wm\n          WHERE ((wm.workspace_id = w.id) AND (wm.user_id = ( SELECT auth.uid() AS uid)))))))) OR ((EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = transactions.workspace_id) AND (w.workspace_type = 'ca'::text)))) AND ( SELECT can_access_ca_document(transactions.document_id) AS can_access_ca_document)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "workspace_invites",
+    "policyname": "workspace_invites_member_select",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "(is_workspace_member(workspace_id) OR is_admin())",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "workspace_members",
+    "policyname": "workspace_members_manager_update",
+    "roles": "{authenticated}",
+    "cmd": "UPDATE",
+    "qual": "( SELECT is_ca_workspace_manager(workspace_members.workspace_id) AS is_ca_workspace_manager)",
+    "with_check": "(( SELECT is_ca_workspace_manager(workspace_members.workspace_id) AS is_ca_workspace_manager) AND ((role = 'user'::app_role) OR (user_id = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = workspace_members.workspace_id) AND (w.owner_id = workspace_members.user_id))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "workspace_members",
+    "policyname": "workspace_members_owner_insert",
+    "roles": "{authenticated}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM workspaces w\n  WHERE ((w.id = workspace_members.workspace_id) AND (w.owner_id = ( SELECT auth.uid() AS uid))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "workspace_members",
+    "policyname": "workspace_members_select",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR is_admin() OR ((client_id IS NULL) AND is_workspace_member(workspace_id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "workspaces",
+    "policyname": "workspaces_member_select",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((( SELECT auth.uid() AS uid) = owner_id) OR ( SELECT is_workspace_member(workspaces.id) AS is_workspace_member) OR ( SELECT is_admin() AS is_admin))",
+    "with_check": null
+  }
+]

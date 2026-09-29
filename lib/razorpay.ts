@@ -20,6 +20,7 @@ async function razorpayFetch(path: string, init: RequestInit = {}) {
       ...(init.headers || {}),
     },
     cache: "no-store",
+    signal:AbortSignal.timeout(20000),
   });
   const text = await response.text();
   let data: any;
@@ -32,27 +33,73 @@ export function razorpayKeyId() {
   return credentials().keyId;
 }
 
-export async function createRazorpayPlan(input:{name:string;amountPaise:number;period:"monthly"|"yearly";description:string}) {
+export async function createRazorpayPlan(input:{code:string;name:string;amountPaise:number;period:"monthly"|"yearly";description:string}) {
   return razorpayFetch("/plans", {
     method:"POST",
     body:JSON.stringify({
       period:input.period,
       interval:1,
       item:{name:input.name,amount:input.amountPaise,currency:"INR",description:input.description},
+      notes:{bankverto_plan_code:input.code},
     }),
   });
 }
 
-export async function createRazorpaySubscription(input:{planId:string;notes:Record<string,string>}) {
+export async function findRazorpayPlanByCode(input:{code:string;amountPaise:number;period:"monthly"|"yearly"}) {
+  const matches:any[]=[];
+  for(let skip=0;skip<1000;skip+=100){
+    const data=await razorpayFetch(`/plans?count=100&skip=${skip}`);
+    const items=Array.isArray(data?.items)?data.items:[];
+    matches.push(...items.filter((item:any)=>item?.notes?.bankverto_plan_code===input.code));
+    if(items.length<100)break;
+  }
+  if(matches.length>1)throw new Error("razorpay_plan_conflict");
+  const match=matches[0];
+  if(!match)return null;
+  const amount=Number(match?.item?.amount??match?.item?.unit_amount);
+  const currency=String(match?.item?.currency||"").toUpperCase();
+  if(match.period!==input.period||Number(match.interval)!==1||amount!==input.amountPaise||currency!=="INR"){
+    throw new Error("razorpay_plan_conflict");
+  }
+  return match;
+}
+
+export function razorpaySubscriptionTotalCount(interval:string) {
+  const key=interval==="yearly"?"RAZORPAY_YEARLY_TOTAL_COUNT":"RAZORPAY_MONTHLY_TOTAL_COUNT";
+  const raw=process.env[key];
+  const value=raw?Number.parseInt(raw,10):NaN;
+  if(!Number.isSafeInteger(value)||value<1)throw new Error(`${key} must be configured as a positive integer`);
+  return value;
+}
+
+export async function createRazorpaySubscription(input:{planId:string;notes:Record<string,string>;totalCount:number}) {
   return razorpayFetch("/subscriptions", {
     method:"POST",
     body:JSON.stringify({
       plan_id:input.planId,
+      total_count:input.totalCount,
       quantity:1,
       customer_notify:true,
       notes:input.notes,
     }),
   });
+}
+
+export async function findRazorpaySubscriptionByCheckout(input:{planId:string;checkoutKey:string;userId:string;workspaceId:string|null}) {
+  const from=Math.floor(Date.now()/1000)-7*24*60*60;
+  for(let skip=0;skip<500;skip+=100){
+    const data=await razorpayFetch(`/subscriptions?plan_id=${encodeURIComponent(input.planId)}&from=${from}&count=100&skip=${skip}`);
+    const items=Array.isArray(data?.items)?data.items:[];
+    const match=items.find((item:any)=>{
+      const notes=item?.notes||{};
+      return notes.bankverto_checkout_key===input.checkoutKey
+        && notes.bankverto_user_id===input.userId
+        && String(notes.bankverto_workspace_id||"")===String(input.workspaceId||"");
+    });
+    if(match)return match;
+    if(items.length<100)break;
+  }
+  return null;
 }
 
 export async function razorpayUpdateSubscription(subscriptionId:string,input:{planId:string;quantity?:number;remainingCount?:number;scheduleChangeAt?:"now"|"cycle_end";customerNotify?:boolean}){

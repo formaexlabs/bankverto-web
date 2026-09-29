@@ -42,14 +42,14 @@ export default function HomeExperience(){
         <div data-hero-line className="hero-actions"><Link className="btn primary large" href="/signup"><span>Start converting</span><i aria-hidden="true">↗</i></Link><a className="btn quiet large" href="#workflow">Explore the workflow</a></div>
         <p className="hero-footnote">PERSONAL FINANCE <span aria-hidden="true">/</span> CA PRACTICES <span aria-hidden="true">/</span> FIVE FREE UPLOADS EACH MONTH</p>
       </div>
-      <div className="hero-artifacts" aria-label="Preview of Bankverto transaction processing">
+      <div className="hero-artifacts" aria-label="Illustrative preview of Bankverto transaction processing">
         <div className="statement-sheet" data-artifact data-statement>
           <div className="statement-head"><Brand compact/><div><b>Current account</b><small>August—September 2026</small></div><span>••• 4821</span></div>
           <div className="statement-rule"/>
           {["Opening balance","NEFT transfer","UPI merchant","NACH mandate","Closing balance"].map((label,index)=><div className="statement-line" key={label}><span>{label}</span><i style={{width:`${78-index*7}%`}}/><b>{["84,291","12,500","684","1,940","94,047"][index]}</b></div>)}
         </div>
         <div className="transaction-artifact" data-artifact>
-          <div className="artifact-title"><div><small>Review-ready ledger</small><b>27 transactions</b></div><span className="status ok">Ready</span></div>
+          <div className="artifact-title"><div><small>Illustrative ledger preview</small><b>27 transactions</b></div><span className="status ok">Ready</span></div>
           {rows.slice(0,3).map(r=><div className="mini-transaction" key={r[1]}><span>{r[1]}</span><small>{r[2]}</small><b className={r[3].startsWith("+")?"credit":""}>{r[3]}</b></div>)}
         </div>
       </div>
@@ -58,21 +58,21 @@ export default function HomeExperience(){
     <section className="trust-strip" aria-label="Product capabilities"><span>PDF · CSV · JPG · PNG</span><span>Private workspace storage</span><span>Password-protected PDFs</span><span>CA-ready exports</span></section>
 
     <section id="workflow" className="workflow-section" data-story>
-      <div className="workflow-intro"><p>Built around the statement—not around generic dashboards.</p><h2>One controlled path from source document to clean financial data.</h2></div>
+      <div className="workflow-intro"><p>Your source document, connected to every transaction.</p><h2>One controlled path from source document to clean financial data.</h2></div>
       <div className="workflow-frame">
-        <div className="workflow-sidebar"><span>Source</span><strong>Statement_Sept.pdf</strong><dl><div><dt>Pages</dt><dd>12</dd></div><div><dt>Transactions</dt><dd>247</dd></div><div><dt>Needs review</dt><dd>6</dd></div></dl></div>
+        <div className="workflow-sidebar"><span>Example source</span><strong>Statement_Sept.pdf</strong><dl><div><dt>Pages</dt><dd>12</dd></div><div><dt>Transactions</dt><dd>247</dd></div><div><dt>Needs review</dt><dd>6</dd></div></dl></div>
         <div className="workflow-ledger"><div className="ledger-head"><span>Date</span><span>Merchant</span><span>Category</span><span>Amount</span></div>{rows.map((r,i)=><div className="ledger-row" data-flow-row key={r[1]}><span>{r[0]}</span><strong>{r[1]}</strong><span>{r[2]}</span><b className={i===1?"credit":""}>{r[3]}</b></div>)}</div>
       </div>
     </section>
 
     <section id="built-for" className="audience-section">
       <article className="audience-panel personal"><div><p>Personal finance</p><h2>Understand the movement, not just the balance.</h2></div><ul><li>Clean merchant names</li><li>Consistent categories</li><li>Cash-flow analytics</li><li>Money Assistant</li></ul><Link href="/signup">Open a personal workspace <span>↗</span></Link></article>
-      <article className="audience-panel practice"><div><p>CA practices</p><h2>Review client records with a proper audit trail.</h2></div><ul><li>Client-scoped documents</li><li>Review queues and rules</li><li>Reconciliation workflows</li><li>CA and ITR-ready exports</li></ul><Link href="/signup">Set up a CA workspace <span>↗</span></Link></article>
+      <article className="audience-panel practice"><div><p>CA practices</p><h2>Review client records with a proper audit trail.</h2></div><ul><li>Client-scoped documents</li><li>Review queues and rules</li><li>Reconciliation workflows</li><li>CSV, Excel and JSON exports</li></ul><Link href="/signup">Set up a CA workspace <span>↗</span></Link></article>
     </section>
 
     <section id="security" className="security-section"><div className="security-proof" aria-label="How your data stays organized"><span className="eyebrow">Built with boundaries</span><div><span>01</span><strong>Private source files</strong><small>Statements belong to your workspace.</small></div><div><span>02</span><strong>Scoped client access</strong><small>Practice records stay with the right client.</small></div><div><span>03</span><strong>Reviewable results</strong><small>Inspect and correct every transaction.</small></div></div><div><p>Security is part of the workflow</p><h2>Private files. Scoped access. Reviewable output.</h2><p>Authentication, workspace boundaries and private document storage protect the source. Deterministic calculations stay separate from AI enrichment, so every transaction remains inspectable and correctable.</p><Link className="text-link arrow" href="/privacy">Read how data is handled</Link></div></section>
 
-    <section className="final-cta"><p>Five uploads every month. Every feature included.</p><h2>Make your next statement usable.</h2><Link className="btn inverse large" href="/signup"><span>Start with Bankverto</span><i aria-hidden="true">↗</i></Link></section>
-    <footer className="site-footer"><div className="footer-feature"><div><span className="eyebrow">Bankverto / Formaexlabs</span><h2>Clearer numbers start here.</h2><p>Turn your statements into something you can actually work with.</p></div><Link className="btn primary large" href="/signup">Create your account <span aria-hidden="true">↗</span></Link></div><div className="footer-bottom"><Brand/><nav aria-label="Footer"><Link href="/pricing">Pricing</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav><small>© {new Date().getFullYear()} Formaexlabs</small></div></footer>
+    <section className="final-cta"><p>Start with five free uploads each month.</p><h2>Make your next statement usable.</h2><Link className="btn inverse large" href="/signup"><span>Start with Bankverto</span><i aria-hidden="true">↗</i></Link></section>
+    <footer className="site-footer"><div className="footer-feature"><div><span className="eyebrow">Bankverto / Formaexlabs</span><h2>Clearer numbers start here.</h2><p>Turn your statements into something you can actually work with.</p></div><Link className="btn primary large" href="/signup">Create your account <span aria-hidden="true">↗</span></Link></div><div className="footer-bottom"><Brand/><nav aria-label="Footer"><Link href="/pricing">Pricing</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cookies">Cookies</Link></nav><small>© {new Date().getFullYear()} Formaexlabs</small></div></footer>
   </main>;
 }

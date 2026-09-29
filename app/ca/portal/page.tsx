@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ExportControls from "../../components/ExportControls";
 import AppNav from '../../components/AppNav';
 import {createClient} from "@/lib/supabase/server";
 import {cookies} from "next/headers";
@@ -20,7 +21,7 @@ export default async function CAPortal({searchParams}:{searchParams:Promise<{wor
   supabase.from("ca_document_requests").select("id,title,description,status,due_at,created_at").eq("client_id",membership.client_id).order("created_at",{ascending:false}).limit(50)
  ]);
  if(!client)return <main className="page"><div className="status warn">Client profile is unavailable.</div></main>;
- return <main className="page">
+ return <main className="page"><AppNav/>
   <div className="section-head"><div><div className="eyebrow">CA Client Portal</div><h1>{client.name}</h1><p className="muted">Your shared documents and requests from the accounting firm.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Link className="btn primary" href={`/upload?ca=1&workspaceId=${membership.workspace_id}&clientId=${client.id}`}>Upload document</Link><Link className="btn" href="/settings">Account</Link></div></div>
   <div className="grid grid3">
    <div className="card"><div className="muted">Client status</div><strong>{client.status}</strong><p className="muted">Workspace access is scoped to this client.</p></div>
@@ -28,6 +29,6 @@ export default async function CAPortal({searchParams}:{searchParams:Promise<{wor
    <div className="card"><div className="muted">Open requests</div><div className="metric">{(requests||[]).filter((x:any)=>x.status!=="completed").length}</div><p className="muted">Items requiring attention</p></div>
   </div>
   <section className="card" style={{marginTop:20}}><h2>Document requests</h2>{!requests?.length?<p className="muted">No document requests.</p>:<div className="table-wrap"><table><thead><tr><th>Request</th><th>Status</th><th>Due</th><th>Created</th><th></th></tr></thead><tbody>{requests.map((x:any)=><tr key={x.id}><td><strong>{x.title}</strong>{x.description&&<div className="muted">{x.description}</div>}</td><td>{x.status}</td><td>{x.due_at?new Date(x.due_at).toLocaleDateString():"—"}</td><td>{new Date(x.created_at).toLocaleDateString()}</td><td>{x.status!=="completed"&&x.status!=="cancelled"?<Link className="btn" href={`/upload?ca=1&workspaceId=${membership.workspace_id}&clientId=${client.id}&requestId=${x.id}`}>Upload</Link>:null}</td></tr>)}</tbody></table></div>}</section>
-  <section className="card" style={{marginTop:20}}><h2>Shared documents</h2>{!docs?.length?<p className="muted">No documents yet. Upload a statement to share it with the firm.</p>:<div className="table-wrap"><table><thead><tr><th>File</th><th>Status</th><th>Added</th></tr></thead><tbody>{docs.map((x:any)=><tr key={x.document_id}><td>{x.documents?.original_filename||"Document"}</td><td>{x.documents?.status||"—"}</td><td>{x.documents?.created_at?new Date(x.documents.created_at).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}</section>
+  <section className="card" style={{marginTop:20}}><h2>Shared documents</h2><ExportControls workspaceId={membership.workspace_id} clientId={client.id}/>{!docs?.length?<p className="muted">No documents yet. Upload a statement to share it with the firm.</p>:<div className="table-wrap"><table><thead><tr><th>File</th><th>Status</th><th>Added</th></tr></thead><tbody>{docs.map((x:any)=><tr key={x.document_id}><td><Link href={`/statements/${x.document_id}`}>{x.documents?.original_filename||"Document"}</Link></td><td>{x.documents?.status||"—"}</td><td>{x.documents?.created_at?new Date(x.documents.created_at).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}</section>
  </main>;
 }
