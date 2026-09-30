@@ -1,0 +1,11 @@
+/* Responsive */
+@media(max-width:1180px){
+  .app-nav-main>a:nth-child(4){display:none}
+  .app-nav-main>a,.app-nav-link,.app-nav-group>summary{padding-inline:8px}
+  .overview-bento,.analytics-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home-hero{grid-template-columns:minmax(0,1fr) minmax(360px,.82fr)}
+  .pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ledger-filters{grid-template-columns:1.5fr 1fr 1fr}.ledger-segments,.amount-filter,.review-filter{grid-column:auto}
+  .global-footer-grid{grid-template-columns:1.35fr 1fr 1fr}.global-footer-grid nav:last-child{grid-column:2/4}
+}
+

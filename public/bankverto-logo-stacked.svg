@@ -1,0 +1,7 @@
+<svg width="136" height="104" viewBox="0 0 136 104" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bankverto">
+  <g transform="translate(50 8)">
+    <path d="M4 3.5H16.5V8.5H9V27.5H16.5V32.5H4V3.5ZM19.5 3.5H32V32.5H19.5V27.5H27V8.5H19.5V3.5Z" fill="#202020"/>
+    <path d="M12 11.5H24V15.5H12V11.5ZM12 20H20.2L24.2 24H12V20Z" fill="#B84929"/>
+  </g>
+  <text x="68" y="78" text-anchor="middle" fill="#202020" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.8">Bankverto</text>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 40" fill="none">
+  <path fill="#F7F6F2" d="M4 3.5h12.5v5H9v19h7.5v5H4v-29Zm15.5 0H32v29H19.5v-5H27v-19h-7.5v-5Z"/>
+  <path fill="#D46C4A" d="M12 11.5h12v4H12v-4Zm0 8.5h8.2l4 4H12v-4Z"/>
+  <text x="45" y="27" fill="#F7F6F2" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="600" letter-spacing="-1.2">Bankverto</text>
+</svg>

@@ -10,7 +10,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 const rows=[
   ["02 Sep","UPI · Swiggy","Food & dining","− ₹684.00"],
-  ["04 Sep","ACH · ACME Payroll","Income","+ ₹62,400.00"],
+  ["04 Sep","ACH · Salary credit","Income","+ ₹62,400.00"],
   ["08 Sep","NACH · HDFC ERGO","Insurance","− ₹1,940.00"],
   ["11 Sep","UPI · Mumbai Metro","Transport","− ₹120.00"],
 ];
@@ -37,8 +37,8 @@ export default function HomeExperience(){
     <section className="home-hero">
       <div className="hero-copy">
         <p className="hero-kicker"><span aria-hidden="true"/> Statement intelligence / Bankverto</p>
-        <h1><span data-hero-line>Statements</span><span data-hero-line>into <em>signal.</em></span></h1>
-        <p data-hero-line className="hero-lede">Turn PDFs, scans and spreadsheets into transactions you can inspect, correct and export. One place for your finances. A separate place for every CA practice.</p>
+        <h1><span data-hero-line>Source files</span><span data-hero-line>into <em>records.</em></span></h1>
+        <p data-hero-line className="hero-lede">Turn statements and financial documents into transactions you can inspect, correct and export—while keeping every result connected to its source evidence.</p>
         <div data-hero-line className="hero-actions"><Link className="btn primary large" href="/signup"><span>Start converting</span><i aria-hidden="true">↗</i></Link><a className="btn quiet large" href="#workflow">Explore the workflow</a></div>
         <p className="hero-footnote">PERSONAL FINANCE <span aria-hidden="true">/</span> CA PRACTICES <span aria-hidden="true">/</span> FIVE FREE UPLOADS EACH MONTH</p>
       </div>
