@@ -74,4 +74,5 @@ await db.exec(`select set_config('request.jwt.claim.sub','${user}',false);select
 try{await db.query('select remove_ca_workspace_member($1,$2)',[ca,user]);throw Error('manager removed')}catch(e){assert(e.message.includes('manager_removal_denied'),'CA owner or manager cannot be removed through member removal')}
 await db.query('select remove_ca_workspace_member($1,$2)',[ca,other]);
 assert((await db.query('select count(*)::int count from workspace_members where workspace_id=$1 and user_id=$2',[ca,other])).rows[0].count===0,'CA manager can remove an ordinary workspace member');
+await import('./claim-enum-regression.mjs').then(m=>m.run(assert));
 console.log(passed+' database checks passed');await db.close();

@@ -3,6 +3,7 @@ import {randomUUID} from 'node:crypto';
 
 export async function run(db, assert, {user, ws}) {
   await db.exec(fs.readFileSync('supabase/migrations/20260927174000_durable_upload_preparation.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20260930170000_fix_processing_claim_terminal_enum_comparison.sql', 'utf8'));
   await db.exec(fs.readFileSync('supabase/migrations/20260927180000_cover_new_foreign_keys.sql', 'utf8'));
   // Earlier checks deliberately exhausted the free allowance.
   await db.exec("update billing_plans set upload_limit=20 where code='personal_free'");
