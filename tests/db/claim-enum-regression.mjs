@@ -83,11 +83,20 @@ export async function run(assert) {
   )).rows[0];
   assert(claimed.status==='processing','production document_status enum can claim queued jobs without 22P02');
 
-  const terminal=(await db.query(
+  const second=(await db.query(
     `select (public.claim_processing_job($1,'ignored')).status::text as status`,
     [job]
   )).rows[0];
-  assert(terminal.status==='processing','live lease is not stolen by a second claim');
+  const owner=(await db.query(
+    `select worker_id,status::text as status from public.processing_jobs where id=$1`,
+    [job]
+  )).rows[0];
+  assert(
+    second.status==null &&
+    owner.worker_id==='enum-regression-worker' &&
+    owner.status==='processing',
+    'live lease is not stolen by a second claim'
+  );
 
   await db.close();
 }
