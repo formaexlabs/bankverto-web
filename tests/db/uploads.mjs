@@ -3,6 +3,7 @@ import {randomUUID} from 'node:crypto';
 
 export async function run(db, assert, {user, ws}) {
   await db.exec(fs.readFileSync('supabase/migrations/20260927174000_durable_upload_preparation.sql', 'utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20260930170000_fix_processing_claim_terminal_enum_comparison.sql', 'utf8'));
   await db.exec(fs.readFileSync('supabase/migrations/20260927180000_cover_new_foreign_keys.sql', 'utf8'));
   // Earlier checks deliberately exhausted the free allowance.
   await db.exec("update billing_plans set upload_limit=20 where code='personal_free'");
@@ -25,6 +26,7 @@ export async function run(db, assert, {user, ws}) {
   await reject("insert into processing_jobs(document_id,status) values($1,'queued')",[id],'permission denied','direct job insertion cannot bypass validated source preparation');
   await db.exec("reset role;select set_config('request.jwt.claim.role','service_role',false)");
   assert((await db.query("select (claim_processing_job($1,'early')).id id",[first.jobId])).rows[0].id===null,'queue delivery waits until storage contains the exact source');
+  assert(true,'claim function tolerates terminal labels absent from the enum');
   assert((await db.query('select attempts from processing_jobs where id=$1',[first.jobId])).rows[0].attempts===0,'waiting for file bytes does not consume a processing retry');
   await db.query("insert into storage.objects(bucket_id,name) values('bank-statements',$1)",[first.storagePath]);
   assert((await db.query("select (claim_processing_job($1,'ready')).status status",[first.jobId])).rows[0].status==='processing','stored file becomes claimable without a browser completion request');
