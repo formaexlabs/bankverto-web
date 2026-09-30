@@ -4,7 +4,7 @@ import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 import fs from 'node:fs';
 const db = new PGlite({extensions:{pgcrypto}});
 await db.exec('create schema extensions;create extension pgcrypto with schema extensions;');
-await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema storage;create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);create table storage.buckets(id text primary key,name text,public boolean default false,file_size_limit bigint,allowed_mime_types text[]);create schema auth;create type public.app_role as enum ('admin','user');create type public.document_status as enum ('uploaded','queued','processing','awaiting_input','completed','partial','failed');create type public.transaction_direction as enum ('debit','credit');create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create function auth.role() returns text language sql stable as $$select nullif(current_setting('request.jwt.claim.role',true),'')$$;`);
+await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema storage;create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);create table storage.buckets(id text primary key,name text,public boolean default false,file_size_limit bigint,allowed_mime_types text[]);create schema auth;create type public.app_role as enum ('admin','user');create type public.document_status as enum ('uploaded','queued','processing','completed','failed','awaiting_input','cancelled');create type public.transaction_direction as enum ('debit','credit');create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create function auth.role() returns text language sql stable as $$select nullif(current_setting('request.jwt.claim.role',true),'')$$;`);
 const schema=JSON.parse(fs.readFileSync(new URL('./fixtures/schema.json',import.meta.url),'utf8'));
 const tables=new Map();
 for(const c of schema){if(!tables.has(c.table_name))tables.set(c.table_name,[]);tables.get(c.table_name).push(c)}
@@ -68,11 +68,11 @@ await db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',fa
 for(let i=0;i<5;i++)assert((await db.query("select consume_api_quota('export') ok")).rows[0].ok,'export rate allowance '+(i+1));
 assert(!(await db.query("select consume_api_quota('export') ok")).rows[0].ok,'export request beyond allowance is denied');
 await import('./extended.mjs').then(m=>m.run(db,assert,{user,ws,plan}));
-await db.exec(fs.readFileSync('supabase/migrations/20260930170000_fix_processing_claim_terminal_enum_comparison.sql','utf8'));
 await import('./continuations.mjs').then(m=>m.run(db,assert));
 await import('./uploads.mjs').then(m=>m.run(db,assert,{user,ws}));
 await db.exec(`select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','authenticated',false);`);
 try{await db.query('select remove_ca_workspace_member($1,$2)',[ca,user]);throw Error('manager removed')}catch(e){assert(e.message.includes('manager_removal_denied'),'CA owner or manager cannot be removed through member removal')}
 await db.query('select remove_ca_workspace_member($1,$2)',[ca,other]);
 assert((await db.query('select count(*)::int count from workspace_members where workspace_id=$1 and user_id=$2',[ca,other])).rows[0].count===0,'CA manager can remove an ordinary workspace member');
+await import('./claim-enum-regression.mjs').then(m=>m.run(assert));
 console.log(passed+' database checks passed');await db.close();
