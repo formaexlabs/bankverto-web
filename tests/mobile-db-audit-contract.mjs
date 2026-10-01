@@ -17,9 +17,10 @@ assert.match(migration,/NOT public\.is_ca_workspace_manager\(v_tx\.workspace_id\
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.search_personal_transactions/i);
 assert.match(migration,/SECURITY INVOKER[\s\S]*search_path = public/i,'full-ledger search should run with caller privileges');
 assert.match(migration,/OR t\.category_review_required[\s\S]*OR t\.merchant_name_incomplete/i,'review search must include all review signals');
-assert.match(migration,/CREATE OR REPLACE FUNCTION public\.record_workspace_audit/i);
-assert.match(migration,/p_action NOT IN/i,'audit RPC must whitelist action names');
 assert.match(migration,/GRANT INSERT, DELETE ON TABLE public\.workspace_invites TO authenticated/i,'invite grants must match RLS policies');
+assert.doesNotMatch(migration,/record_workspace_audit/i,'generic audit writing must not be client-callable');
+assert.match(audit,/createAdminClient/,'audit writes must stay server-side');
+assert.match(audit,/workspace_audit_unavailable/,'audit failures must remain isolated');
 assert.match(migration,/CREATE POLICY bank_statements_select/i);
 assert.match(migration,/public\.can_access_ca_document\(d\.id\)/i,'storage reads must respect CA document access');
 assert.match(migration,/file_size_limit=26214400/i,'storage byte limit must match upload contract');
