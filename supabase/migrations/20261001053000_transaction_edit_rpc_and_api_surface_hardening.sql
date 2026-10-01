@@ -160,6 +160,110 @@ $function$;
 REVOKE ALL ON FUNCTION public.update_transaction_review(uuid,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.update_transaction_review(uuid,jsonb) TO authenticated, service_role;
 
+
+
+CREATE OR REPLACE FUNCTION public.search_personal_transactions(
+  p_page integer DEFAULT 1,
+  p_page_size integer DEFAULT 100,
+  p_query text DEFAULT NULL,
+  p_review_only boolean DEFAULT false,
+  p_direction text DEFAULT NULL,
+  p_from date DEFAULT NULL,
+  p_to date DEFAULT NULL,
+  p_min_amount numeric DEFAULT NULL,
+  p_max_amount numeric DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $function$
+DECLARE
+  v_user uuid := auth.uid();
+  v_workspace uuid;
+  v_page integer := greatest(1,coalesce(p_page,1));
+  v_size integer := greatest(25,least(100,coalesce(p_page_size,100)));
+  v_query text := nullif(trim(coalesce(p_query,'')),'');
+  v_result jsonb;
+BEGIN
+  IF v_user IS NULL THEN
+    RAISE EXCEPTION 'authentication_required' USING ERRCODE='42501';
+  END IF;
+  IF v_query IS NOT NULL AND length(v_query)>200 THEN
+    RAISE EXCEPTION 'invalid_transaction_query';
+  END IF;
+  IF p_direction IS NOT NULL AND p_direction NOT IN ('credit','debit') THEN
+    RAISE EXCEPTION 'invalid_transaction_direction';
+  END IF;
+  IF p_from IS NOT NULL AND p_to IS NOT NULL AND p_from>p_to THEN
+    RAISE EXCEPTION 'invalid_transaction_date_range';
+  END IF;
+  IF p_min_amount IS NOT NULL AND p_min_amount<0
+     OR p_max_amount IS NOT NULL AND p_max_amount<0
+     OR p_min_amount IS NOT NULL AND p_max_amount IS NOT NULL AND p_min_amount>p_max_amount THEN
+    RAISE EXCEPTION 'invalid_transaction_amount_range';
+  END IF;
+
+  SELECT w.id INTO v_workspace
+  FROM public.workspaces w
+  WHERE w.owner_id=v_user AND w.workspace_type='personal'
+  ORDER BY w.created_at
+  LIMIT 1;
+
+  IF v_workspace IS NULL THEN
+    RETURN jsonb_build_object('count',0,'rows','[]'::jsonb);
+  END IF;
+
+  WITH filtered AS (
+    SELECT
+      t.id,t.transaction_date,t.value_date,t.transaction_time,t.bank_reference,
+      t.running_balance,t.statement_sequence,t.source_page,t.source_row,
+      t.merchant_name,t.merchant_name_source,t.merchant_name_confidence,
+      t.merchant_name_incomplete,t.merchant_raw,t.description,t.amount,t.currency,
+      t.direction,t.confidence,t.review_required,t.category_id,t.category_source,
+      t.category_confidence,t.category_review_required,t.category_rationale,
+      t.transaction_label,t.transaction_type,t.payment_rail,t.identity_type
+    FROM public.transactions t
+    WHERE t.workspace_id=v_workspace
+      AND (
+        v_query IS NULL
+        OR lower(concat_ws(' ',t.merchant_name,t.merchant_raw,t.description,t.bank_reference))
+           LIKE '%'||lower(v_query)||'%'
+      )
+      AND (NOT coalesce(p_review_only,false)
+           OR t.review_required OR t.category_review_required OR t.merchant_name_incomplete)
+      AND (p_direction IS NULL OR t.direction::text=p_direction)
+      AND (p_from IS NULL OR t.transaction_date>=p_from)
+      AND (p_to IS NULL OR t.transaction_date<=p_to)
+      AND (p_min_amount IS NULL OR t.amount>=p_min_amount)
+      AND (p_max_amount IS NULL OR t.amount<=p_max_amount)
+  ),
+  page_rows AS (
+    SELECT *
+    FROM filtered
+    ORDER BY transaction_date DESC, statement_sequence DESC NULLS LAST, id DESC
+    OFFSET (v_page-1)*v_size
+    LIMIT v_size
+  )
+  SELECT jsonb_build_object(
+    'count',(SELECT count(*) FROM filtered),
+    'rows',coalesce(
+      (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.transaction_date DESC,p.statement_sequence DESC NULLS LAST,p.id DESC)
+       FROM page_rows p),
+      '[]'::jsonb
+    )
+  ) INTO v_result;
+
+  RETURN v_result;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.search_personal_transactions(integer,integer,text,boolean,text,date,date,numeric,numeric)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.search_personal_transactions(integer,integer,text,boolean,text,date,date,numeric,numeric)
+  TO authenticated, service_role;
+
 REVOKE SELECT ON TABLE
   public.audit_logs,
   public.billing_webhook_events,
