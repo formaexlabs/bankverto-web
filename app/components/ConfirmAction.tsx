@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect,useId,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 
 export default function ConfirmAction({
  label,
@@ -25,13 +25,31 @@ export default function ConfirmAction({
  const [submitting,setSubmitting]=useState(false);
  const titleId=useId();
  const descriptionId=useId();
+ const triggerRef=useRef<HTMLButtonElement|null>(null);
+ const cancelRef=useRef<HTMLButtonElement|null>(null);
+ const dialogRef=useRef<HTMLElement|null>(null);
  const locked=disabled||busy||submitting;
 
  useEffect(()=>{
   if(!open)return;
-  const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!locked)setOpen(false)};
+  const previousOverflow=document.body.style.overflow;
+  document.body.style.overflow='hidden';
+  queueMicrotask(()=>cancelRef.current?.focus());
+  const onKey=(event:KeyboardEvent)=>{
+   if(event.key==='Escape'&&!locked){setOpen(false);return}
+   if(event.key!=='Tab'||!dialogRef.current)return;
+   const focusable=[...dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled])')];
+   if(!focusable.length)return;
+   const first=focusable[0],last=focusable[focusable.length-1];
+   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  };
   window.addEventListener('keydown',onKey);
-  return()=>window.removeEventListener('keydown',onKey);
+  return()=>{
+   document.body.style.overflow=previousOverflow;
+   window.removeEventListener('keydown',onKey);
+   triggerRef.current?.focus();
+  };
  },[open,locked]);
 
  async function confirm(){
@@ -46,14 +64,14 @@ export default function ConfirmAction({
  }
 
  return <>
-  <button type="button" className={className} disabled={locked} onClick={()=>setOpen(true)}>{busy?confirmLabel+'…':label}</button>
+  <button ref={triggerRef} type="button" className={className} disabled={locked} onClick={()=>setOpen(true)}>{busy?confirmLabel+'…':label}</button>
   {open&&<div className="confirm-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!locked)setOpen(false)}}>
-   <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
+   <section ref={dialogRef} className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
     <span className="eyebrow">CONFIRM ACTION</span>
     <h2 id={titleId}>{title}</h2>
     <p id={descriptionId}>{description}</p>
     <div className="confirm-actions">
-     <button type="button" className="btn" disabled={locked} onClick={()=>setOpen(false)}>Cancel</button>
+     <button ref={cancelRef} type="button" className="btn" disabled={locked} onClick={()=>setOpen(false)}>Cancel</button>
      <button type="button" className="btn primary" disabled={locked} onClick={()=>void confirm()}>{submitting||busy?confirmLabel+'…':confirmLabel}</button>
     </div>
    </section>
