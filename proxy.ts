@@ -1,5 +1,6 @@
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
+import {AUTH_COOKIE_OPTIONS} from "@/lib/supabase/cookie-options";
 
 export async function proxy(request:NextRequest){
  const path=request.nextUrl.pathname;
@@ -11,18 +12,29 @@ export async function proxy(request:NextRequest){
  }
  let response=NextResponse.next({request:{headers:request.headers}});
  if(machineRoute)return response;
- // Public static pages need no session refresh or database round trip.
- if(['/login','/signup','/forgot-password','/terms','/privacy','/cookies','/robots.txt','/sitemap.xml','/manifest.webmanifest'].includes(path))return response;
- const supabase=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{cookies:{getAll(){return request.cookies.getAll()},setAll(items){
-  items.forEach(({name,value})=>request.cookies.set(name,value));
-  const previousCookies=response.cookies.getAll();
-  response=NextResponse.next({request:{headers:request.headers}});
-  previousCookies.forEach(cookie=>response.cookies.set(cookie));
-  items.forEach(({name,value,options})=>response.cookies.set(name,value,options));
- }}});
+ const pendingCookies=new Map<string,{name:string;value:string;options:any}>();
+ const supabase=createServerClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+  {
+   cookieOptions:AUTH_COOKIE_OPTIONS,
+   cookies:{
+    getAll(){return request.cookies.getAll()},
+    setAll(items){
+     items.forEach(({name,value,options})=>{
+      request.cookies.set(name,value);
+      pendingCookies.set(name,{name,value,options});
+     });
+     response=NextResponse.next({request:{headers:request.headers}});
+     pendingCookies.forEach(({name,value,options})=>response.cookies.set(name,value,options));
+    },
+   },
+  }
+ );
  const {data:{user}}=await supabase.auth.getUser();
  const protectedPage=/^\/(dashboard|transactions|analytics|assistant|merchant-memory|upload|ca|settings|billing|admin|support|statements|workspaces)(\/|$)/.test(path);
  if(protectedPage&&!user){const url=request.nextUrl.clone();url.pathname="/login";url.search="";const redirect=NextResponse.redirect(url);response.cookies.getAll().forEach(cookie=>redirect.cookies.set(cookie));return redirect}
+ if(user&&(path==="/login"||path==="/signup")){const url=request.nextUrl.clone();url.pathname="/workspaces";url.search="";const redirect=NextResponse.redirect(url);response.cookies.getAll().forEach(cookie=>redirect.cookies.set(cookie));return redirect}
  if(user&&path.startsWith('/api/')){
   const bucket=path.startsWith('/api/export/')?'export':path==='/api/assistant'?'assistant':path==='/api/process'?'processing':'api';
   const quota=await supabase.rpc('consume_api_quota',{p_bucket:bucket});
