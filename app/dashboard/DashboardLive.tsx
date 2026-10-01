@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {createClient} from '@/lib/supabase/browser';
@@ -18,6 +18,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
   const [deletingId,setDeletingId]=useState('');
   const [actionError,setActionError]=useState('');
   const supabase=useMemo(()=>createClient(),[]);
+  const recoveredJobs=useRef(new Set<string>());
 
   const refresh=useCallback(async()=>{
     if(!workspaceId)return;
@@ -44,6 +45,17 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
       await refresh();
     }catch(e){setActionError(e instanceof Error?e.message:'Retry failed')}finally{setBusy(false)}
   }
+
+  useEffect(()=>{
+    const recovered=Object.values(jobs).find(job=>
+      job.status==='failed' &&
+      job.error_code==='platform_schema_recovered' &&
+      !recoveredJobs.current.has(job.id)
+    );
+    if(!recovered||busy)return;
+    recoveredJobs.current.add(recovered.id);
+    void retryJob(recovered.id);
+  },[jobs,busy]);
 
   async function deleteDocument(documentId:string){
     if(!confirm('Delete this statement and its processed transactions? This cannot be undone.'))return;
