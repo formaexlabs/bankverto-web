@@ -47,7 +47,7 @@ type Category={id:string;name:string;kind:string};
 
 type FlowFilter='all'|'credit'|'debit';
 
-export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean}){
+export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean}){
   const [rows,setRows]=useState<Row[]>(initialRows);
   const [draftNames,setDraftNames]=useState<Record<string,string>>({});
   const [categories,setCategories]=useState<Category[]>([]);
@@ -154,6 +154,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
 
   return <div className='transaction-table-shell'>
     {error&&<p role='alert' className='status warn'>{error}</p>}
+    {readOnly&&<p className='ledger-readonly-note'>Firm-managed CA record · transaction corrections are view-only for client members.</p>}
 
     {!hideFilters&&<div className='ledger-filters'>
       <label className='ledger-search'>
@@ -221,10 +222,11 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 <input
                   aria-label='Cleaned counterparty or statement evidence'
                   className='cell-input merchant-clean-name'
-                  disabled={saving!==null}
+                  disabled={readOnly||saving!==null}
                   value={draftNames[row.id]??row.merchant_name??row.merchant_raw??''}
                   onChange={event=>setDraftNames(current=>({...current,[row.id]:event.target.value}))}
                   onBlur={event=>{
+                    if(readOnly)return;
                     const name=event.target.value.trim();
                     if(!name){setError('Counterparty name cannot be empty.');return}
                     if(name!==(row.merchant_name??row.merchant_raw??''))void update(row.id,{merchant_name:name});
@@ -250,7 +252,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td data-label='Category'>
               <div className='category-cell'>
-                <select aria-label='Transaction category' className='cell-input' disabled={saving!==null} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
+                <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
                   <option value=''>Uncategorized</option>
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
@@ -273,7 +275,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 <span>Category: {row.category_review_required?'review needed':'evidence backed'}</span>
               </div>
             </td>
-            <td data-label='Action'><button className='btn small' disabled={saving!==null} onClick={()=>void update(row.id,{review_required:!row.review_required})}>{row.review_required?'Mark reviewed':'Review'}</button></td>
+            <td data-label='Action'>{readOnly?<span className='muted'>View only</span>:<button className='btn small' disabled={saving!==null} onClick={()=>void update(row.id,{review_required:!row.review_required})}>{row.review_required?'Mark reviewed':'Review'}</button>}</td>
           </tr>)}
         </tbody>
       </table>
