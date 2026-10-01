@@ -1,9 +1,12 @@
-type AuditClient={
- rpc:(name:string,args:Record<string,unknown>)=>PromiseLike<{error:{code?:string;message?:string}|null}>;
+import 'server-only';
+import {createAdminClient} from '@/lib/supabase/admin';
+
+type SessionClient={
+ auth:{getUser:()=>Promise<{data:{user:{id:string}|null}}>}
 };
 
 export async function recordAudit(
- client:AuditClient,
+ client:SessionClient,
  event:{
   workspaceId:string;
   action:string;
@@ -13,12 +16,16 @@ export async function recordAudit(
  }
 ){
  try{
-  const {error}=await client.rpc('record_workspace_audit',{
-   p_workspace_id:event.workspaceId,
-   p_action:event.action,
-   p_entity_type:event.entityType,
-   p_entity_id:event.entityId||null,
-   p_metadata:event.metadata||{},
+  const {data:{user}}=await client.auth.getUser();
+  if(!user)return;
+  const admin=createAdminClient();
+  const {error}=await admin.from('audit_logs').insert({
+   workspace_id:event.workspaceId,
+   actor_id:user.id,
+   action:event.action,
+   entity_type:event.entityType,
+   entity_id:event.entityId||null,
+   metadata:event.metadata||{},
   });
   if(error)console.error('workspace_audit_failed',{action:event.action,code:error.code});
  }catch(error){
