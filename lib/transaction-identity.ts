@@ -23,9 +23,11 @@ export function typeLabel(value:string|null|undefined){return words[value||'']||
 export function directionLabel(value:string|null|undefined){return value==='credit'?'Credit · money in':'Debit · money out'}
 
 export function extractionConfidenceLabel(value:number|string|null|undefined){
-  if(value==null)return 'Not scored';
-  const score=Math.max(0,Math.min(100,Number(value)*100));
-  return (score>=99.95?'100':score.toFixed(1))+'% extraction';
+  if(value==null)return 'Financial fields not reconciled';
+  const score=Math.max(0,Math.min(1,Number(value)));
+  if(score>=.99)return 'Amount + balance reconciled';
+  if(score>=.9)return 'Structured financial fields';
+  return 'Financial fields need review';
 }
 
 export function merchantQualityLabel(source:string|null|undefined,incomplete:boolean){
