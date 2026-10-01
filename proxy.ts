@@ -31,10 +31,14 @@ export async function proxy(request:NextRequest){
    },
   }
  );
+ const copyPendingCookies=(target:NextResponse)=>{
+  pendingCookies.forEach(({name,value,options})=>target.cookies.set(name,value,options));
+  return target;
+ };
  const {data:{user}}=await supabase.auth.getUser();
  const protectedPage=/^\/(dashboard|transactions|analytics|assistant|merchant-memory|upload|ca|settings|billing|admin|support|statements|workspaces)(\/|$)/.test(path);
- if(protectedPage&&!user){const url=request.nextUrl.clone();url.pathname="/login";url.search="";const redirect=NextResponse.redirect(url);response.cookies.getAll().forEach(cookie=>redirect.cookies.set(cookie));return redirect}
- if(user&&(path==="/login"||path==="/signup")){const url=request.nextUrl.clone();url.pathname="/workspaces";url.search="";const redirect=NextResponse.redirect(url);response.cookies.getAll().forEach(cookie=>redirect.cookies.set(cookie));return redirect}
+ if(protectedPage&&!user){const url=request.nextUrl.clone();url.pathname="/login";url.search="";return copyPendingCookies(NextResponse.redirect(url))}
+ if(user&&(path==="/login"||path==="/signup")){const url=request.nextUrl.clone();url.pathname="/workspaces";url.search="";return copyPendingCookies(NextResponse.redirect(url))}
  if(user&&path.startsWith('/api/')){
   const bucket=path.startsWith('/api/export/')?'export':path==='/api/assistant'?'assistant':path==='/api/process'?'processing':'api';
   const quota=await supabase.rpc('consume_api_quota',{p_bucket:bucket});
@@ -45,7 +49,7 @@ export async function proxy(request:NextRequest){
  const selected=request.cookies.get("bankverto_ca_workspace")?.value;
  if(user&&selected&&/^\/api\/ca(?:\/|$)/.test(path)&&!request.nextUrl.searchParams.has("workspaceId")){
   const url=request.nextUrl.clone();url.searchParams.set("workspaceId",selected);
-  const rewrite=NextResponse.rewrite(url,{request:{headers:request.headers}});response.cookies.getAll().forEach(cookie=>rewrite.cookies.set(cookie));return rewrite;
+  return copyPendingCookies(NextResponse.rewrite(url,{request:{headers:request.headers}}));
  }
  return response;
 }
