@@ -18,16 +18,22 @@ export async function GET(request:Request){
 export async function PATCH(req:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const w=await managerWorkspace(s,requestedCAWorkspace(req));if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
- const b=await req.json().catch(()=>null) as any;const memberId=typeof b?.userId==="string"?b.userId:"";const clientId=b?.clientId===null?null:(typeof b?.clientId==="string"?b.clientId:"");
- if(!memberId||clientId==="")return NextResponse.json({error:"Invalid member or client."},{status:400});
- const {data:member}=await s.from("workspace_members").select("user_id,client_id,role").eq("workspace_id",w.id).eq("user_id",memberId).maybeSingle();
- if(!member)return NextResponse.json({error:"Member not found."},{status:404});
- if(["owner","admin"].includes(member.role))return NextResponse.json({error:"Manager assignments cannot be changed here."},{status:400});
- if(clientId){const {data:client}=await s.from("ca_clients").select("id").eq("id",clientId).eq("workspace_id",w.id).maybeSingle();if(!client)return NextResponse.json({error:"Client not found."},{status:400});}
- const {error}=await s.from("workspace_members").update({client_id:clientId}).eq("workspace_id",w.id).eq("user_id",memberId).eq("role","user");
- if(error)return NextResponse.json({error:"Could not assign client."},{status:500});
+ const b=await req.json().catch(()=>null) as any;
+ const memberId=typeof b?.userId==="string"?b.userId:"";
+ const clientId=b?.clientId===null?null:(typeof b?.clientId==="string"?b.clientId:"");
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ if(!uuid.test(memberId)||(clientId!==null&&!uuid.test(clientId)))return NextResponse.json({error:"Invalid member or client."},{status:400});
+ const result=await s.rpc("assign_ca_workspace_member_client",{p_workspace_id:w.id,p_user_id:memberId,p_client_id:clientId});
+ if(result.error){
+  const message=String(result.error.message||"");
+  if(message.includes("member_not_found"))return NextResponse.json({error:"Member not found."},{status:404});
+  if(message.includes("client_not_found"))return NextResponse.json({error:"Client not found or inactive."},{status:400});
+  if(message.includes("manager_assignment_denied"))return NextResponse.json({error:"Manager assignments cannot be changed here."},{status:409});
+  if(message.includes("workspace_manager_required"))return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
+  return NextResponse.json({error:"Could not assign client."},{status:500});
+ }
  void recordAudit(s,{workspaceId:w.id,action:"team_member_client_assigned",entityType:"workspace_member",entityId:memberId,metadata:{client_id:clientId}});
- return NextResponse.json({ok:true});
+ return NextResponse.json({ok:true,assignment:result.data});
 }
 
 export async function DELETE(req:Request){
