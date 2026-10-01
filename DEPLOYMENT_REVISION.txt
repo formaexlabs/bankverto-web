@@ -1,0 +1,3 @@
+Bankverto production deployment revision
+source_head=a581489ec6f02e382a63404bd09549c9a07cb99f
+cutover=processing-ui-2026-10-01
