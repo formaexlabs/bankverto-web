@@ -12,7 +12,8 @@
     "test:exports": "node --experimental-strip-types tests/exports.mjs",
     "test:billing": "node --experimental-strip-types tests/billing.mjs",
     "test:delete": "node tests/delete-contract.mjs",
-    "test:session-settings": "node tests/session-settings-contract.mjs"
+    "test:session-settings": "node tests/session-settings-contract.mjs",
+    "test:quota-retention": "node tests/quota-retention-contract.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
