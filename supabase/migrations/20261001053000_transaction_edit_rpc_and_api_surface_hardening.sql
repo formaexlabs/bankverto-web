@@ -452,3 +452,15 @@ SET file_size_limit=26214400,
       'image/png'
     ]::text[]
 WHERE id='bank-statements';
+
+
+-- Remove an exact duplicate of the unique (job_id, chunk_index) index.
+DROP INDEX IF EXISTS public.processing_chunks_job_idx;
+
+-- Support the full-ledger ordering and the combined review queue used by the UI.
+CREATE INDEX IF NOT EXISTS transactions_workspace_ledger_order_idx
+  ON public.transactions(workspace_id,transaction_date DESC,statement_sequence DESC,id DESC);
+
+CREATE INDEX IF NOT EXISTS transactions_workspace_any_review_idx
+  ON public.transactions(workspace_id,transaction_date DESC,id DESC)
+  WHERE review_required OR category_review_required OR merchant_name_incomplete;
