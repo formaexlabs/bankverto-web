@@ -14,7 +14,8 @@
     "test:delete": "node tests/delete-contract.mjs",
     "test:session-settings": "node tests/session-settings-contract.mjs",
     "test:quota-retention": "node tests/quota-retention-contract.mjs",
-    "test:processing-status": "node tests/processing-status-contract.mjs"
+    "test:processing-status": "node tests/processing-status-contract.mjs",
+    "test:mobile-db-audit": "node tests/mobile-db-audit-contract.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
