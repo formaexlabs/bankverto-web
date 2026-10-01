@@ -1,13 +1,13 @@
 'use client';
 
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {createClient} from '@/lib/supabase/browser';
 import ProcessingStatus from '../components/ProcessingStatus';
 
 type Doc={id:string;original_filename:string;status:string;created_at:string};
-type Job={id:string;document_id:string;status:string;progress:number;stage:string|null;error_code:string|null;error_message:string|null};
+type Job={id:string;document_id:string;status:string;progress:number;stage:string|null;attempts:number;error_code:string|null;error_message:string|null};
 const friendlyError=(j:Job)=>j.error_message||({password_required:'This statement needs its PDF password.',invalid_password:'The password was not accepted. Try again.',file_too_large:'The file is too large.',quota_exceeded:'Your plan quota has been reached.'}[j.error_code||'']||'Processing could not be completed.');
 
 export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{initialDocs:Doc[];initialJobs:Job[];workspaceId:string}){
@@ -18,6 +18,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
   const [deletingId,setDeletingId]=useState('');
   const [actionError,setActionError]=useState('');
   const supabase=useMemo(()=>createClient(),[]);
+  const recoveredJobs=useRef(new Set<string>());
 
   const refresh=useCallback(async()=>{
     if(!workspaceId)return;
@@ -25,7 +26,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
     if(data)setDocs(data as Doc[]);else throw Error('Could not load statements.');
     const ids=(data||[]).map(d=>d.id);
     if(!ids.length)return;
-    const {data:jobRows}=await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,error_code,error_message').in('document_id',ids);
+    const {data:jobRows}=await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,attempts,error_code,error_message').in('document_id',ids);
     if(jobRows)setJobs(Object.fromEntries((jobRows as Job[]).map((j:Job)=>[j.document_id,j])));
   },[supabase,workspaceId]);
 
@@ -44,6 +45,17 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
       await refresh();
     }catch(e){setActionError(e instanceof Error?e.message:'Retry failed')}finally{setBusy(false)}
   }
+
+  useEffect(()=>{
+    const recovered=Object.values(jobs).find(job=>
+      job.status==='failed' &&
+      job.error_code==='platform_schema_recovered' &&
+      !recoveredJobs.current.has(job.id)
+    );
+    if(!recovered||busy)return;
+    recoveredJobs.current.add(recovered.id);
+    void retryJob(recovered.id);
+  },[jobs,busy]);
 
   async function deleteDocument(documentId:string){
     if(!confirm('Delete this statement and its processed transactions? This cannot be undone.'))return;
@@ -72,7 +84,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
     {docs.length?<div className='table-wrap'><table className='table statement-table'><thead><tr><th>File</th><th>Processing</th><th>Created</th><th><span className='sr-only'>Actions</span></th></tr></thead><tbody>
       {docs.map(d=>{const j=jobs[d.id];const awaiting=d.status==='awaiting_input'||j?.status==='awaiting_input';return <tr key={d.id}>
         <td><Link href={'/statements/'+d.id}>{d.original_filename}</Link>{d.status==='completed'&&<div className='muted' style={{fontSize:12,marginTop:4}}>Ready to review & export</div>}</td>
-        <td>{j?<ProcessingStatus compact stage={j.stage} status={j.status} progress={j.progress}/>:<span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status.replaceAll('_',' ')}</span>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:7}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
+        <td>{j?<ProcessingStatus compact stage={j.stage} status={j.status} progress={j.progress} attempts={j.attempts} errorCode={j.error_code}/>:<span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status.replaceAll('_',' ')}</span>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:7}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
         <td>{new Date(d.created_at).toLocaleString()}</td>
         <td><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&j&&<button className='btn small' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<button className='btn small' disabled={busy||!!deletingId} aria-busy={deletingId===d.id} onClick={()=>deleteDocument(d.id)}>{deletingId===d.id?'Deleting…':'Delete'}</button></div></td>
       </tr>})}
