@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const dashboard=fs.readFileSync('app/dashboard/page.tsx','utf8');
+const durable=fs.readFileSync('supabase/migrations/20260927160000_durable_usage_and_access.sql','utf8');
+
+assert.match(dashboard,/MONTHLY QUOTA/,'dashboard must label quota as monthly');
+assert.match(dashboard,/Resets \$\{resetLabel\} \(UTC\)/,'dashboard must show the next monthly reset');
+assert.match(dashboard,/Deleting a statement does not restore this month/,'dashboard must explain deletion does not refund quota');
+assert.match(durable,/create table public\.document_usage/i,'durable usage ledger must exist');
+assert.match(durable,/document_id uuid primary key/i,'usage ledger keeps document identity independently');
+assert.doesNotMatch(durable,/document_id uuid[^;]*references public\.documents/i,'usage ledger must not cascade away when a document is deleted');
+assert.match(durable,/select count\(\*\).*from public\.document_usage/is,'monthly upload usage must be counted from durable usage ledger');
+assert.match(durable,/insert into public\.document_usage\(document_id,workspace_id,user_id,period_start\)/i,'new uploads must be charged to durable usage ledger');
+
+console.log('monthly quota retention contract OK');
