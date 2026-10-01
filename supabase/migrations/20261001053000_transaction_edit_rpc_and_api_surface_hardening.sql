@@ -264,6 +264,193 @@ REVOKE ALL ON FUNCTION public.search_personal_transactions(integer,integer,text,
 GRANT EXECUTE ON FUNCTION public.search_personal_transactions(integer,integer,text,boolean,text,date,date,numeric,numeric)
   TO authenticated, service_role;
 
+
+
+CREATE OR REPLACE FUNCTION public.record_workspace_audit(
+  p_workspace_id uuid,
+  p_action text,
+  p_entity_type text,
+  p_entity_id uuid DEFAULT NULL,
+  p_metadata jsonb DEFAULT '{}'::jsonb
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+  v_user uuid := auth.uid();
+BEGIN
+  IF v_user IS NULL THEN
+    RAISE EXCEPTION 'authentication_required' USING ERRCODE='42501';
+  END IF;
+  IF p_workspace_id IS NULL
+     OR NOT (
+       public.is_admin()
+       OR public.is_workspace_member(p_workspace_id)
+       OR EXISTS (
+         SELECT 1 FROM public.workspaces w
+         WHERE w.id=p_workspace_id AND w.owner_id=v_user
+       )
+     ) THEN
+    RAISE EXCEPTION 'workspace_access_denied' USING ERRCODE='42501';
+  END IF;
+  IF p_action IS NULL OR p_action !~ '^[a-z0-9_.:-]{1,120}  public.audit_logs,
+  public.billing_webhook_events,
+  public.ca_clients,
+  public.ca_document_requests,
+  public.ca_ledger_mappings,
+  public.ca_reconciliation_items,
+  public.ca_rules,
+  public.client_documents,
+  public.documents,
+  public.exports,
+  public.financial_accounts,
+  public.merchant_memory,
+  public.payg_credit_ledger,
+  public.payment_transactions,
+  public.personal_budgets,
+  public.processing_jobs,
+  public.profiles,
+  public.subscriptions,
+  public.support_requests,
+  public.transactions,
+  public.workspace_invites,
+  public.workspace_members,
+  public.workspaces
+FROM anon;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
+
+DROP POLICY IF EXISTS bank_statements_select ON storage.objects;
+CREATE POLICY bank_statements_select
+ON storage.objects
+FOR SELECT
+TO authenticated
+USING (
+  bucket_id='bank-statements'
+  AND EXISTS (
+    SELECT 1
+    FROM public.documents d
+    WHERE d.storage_path=storage.objects.name
+      AND (
+        public.is_admin()
+        OR EXISTS (
+          SELECT 1 FROM public.workspaces w
+          WHERE w.id=d.workspace_id
+            AND w.workspace_type='personal'
+            AND w.owner_id=(SELECT auth.uid())
+        )
+        OR (
+          EXISTS (
+            SELECT 1 FROM public.workspaces w
+            WHERE w.id=d.workspace_id AND w.workspace_type='ca'
+          )
+          AND public.can_access_ca_document(d.id)
+        )
+      )
+  )
+);
+
+UPDATE storage.buckets
+SET file_size_limit=26214400,
+    allowed_mime_types=ARRAY[
+      'application/pdf',
+      'text/csv',
+      'image/jpeg',
+      'image/png'
+    ]::text[]
+WHERE id='bank-statements';
+
+     OR p_entity_type IS NULL OR p_entity_type !~ '^[a-z0-9_.:-]{1,80}  public.audit_logs,
+  public.billing_webhook_events,
+  public.ca_clients,
+  public.ca_document_requests,
+  public.ca_ledger_mappings,
+  public.ca_reconciliation_items,
+  public.ca_rules,
+  public.client_documents,
+  public.documents,
+  public.exports,
+  public.financial_accounts,
+  public.merchant_memory,
+  public.payg_credit_ledger,
+  public.payment_transactions,
+  public.personal_budgets,
+  public.processing_jobs,
+  public.profiles,
+  public.subscriptions,
+  public.support_requests,
+  public.transactions,
+  public.workspace_invites,
+  public.workspace_members,
+  public.workspaces
+FROM anon;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
+
+DROP POLICY IF EXISTS bank_statements_select ON storage.objects;
+CREATE POLICY bank_statements_select
+ON storage.objects
+FOR SELECT
+TO authenticated
+USING (
+  bucket_id='bank-statements'
+  AND EXISTS (
+    SELECT 1
+    FROM public.documents d
+    WHERE d.storage_path=storage.objects.name
+      AND (
+        public.is_admin()
+        OR EXISTS (
+          SELECT 1 FROM public.workspaces w
+          WHERE w.id=d.workspace_id
+            AND w.workspace_type='personal'
+            AND w.owner_id=(SELECT auth.uid())
+        )
+        OR (
+          EXISTS (
+            SELECT 1 FROM public.workspaces w
+            WHERE w.id=d.workspace_id AND w.workspace_type='ca'
+          )
+          AND public.can_access_ca_document(d.id)
+        )
+      )
+  )
+);
+
+UPDATE storage.buckets
+SET file_size_limit=26214400,
+    allowed_mime_types=ARRAY[
+      'application/pdf',
+      'text/csv',
+      'image/jpeg',
+      'image/png'
+    ]::text[]
+WHERE id='bank-statements';
+
+     OR p_metadata IS NULL OR jsonb_typeof(p_metadata)<>'object'
+     OR pg_column_size(p_metadata)>16384 THEN
+    RAISE EXCEPTION 'invalid_audit_event';
+  END IF;
+
+  INSERT INTO public.audit_logs(
+    workspace_id,actor_id,action,entity_type,entity_id,metadata
+  ) VALUES (
+    p_workspace_id,v_user,p_action,p_entity_type,p_entity_id,p_metadata
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.record_workspace_audit(uuid,text,text,uuid,jsonb)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.record_workspace_audit(uuid,text,text,uuid,jsonb)
+  TO authenticated, service_role;
+
 REVOKE SELECT ON TABLE
   public.audit_logs,
   public.billing_webhook_events,
