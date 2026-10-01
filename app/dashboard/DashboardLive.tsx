@@ -15,6 +15,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
   const [docs,setDocs]=useState(initialDocs);
   const [jobs,setJobs]=useState<Record<string,Job>>(()=>Object.fromEntries(initialJobs.map(job=>[job.document_id,job])));
   const [busy,setBusy]=useState(false);
+  const [deletingId,setDeletingId]=useState('');
   const [actionError,setActionError]=useState('');
   const supabase=useMemo(()=>createClient(),[]);
 
@@ -46,12 +47,23 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
 
   async function deleteDocument(documentId:string){
     if(!confirm('Delete this statement and its processed transactions? This cannot be undone.'))return;
-    setBusy(true);setActionError('');
+    setDeletingId(documentId);setActionError('');
     try{
       const r=await fetch('/api/documents/'+documentId,{method:'DELETE'});
-      if(!r.ok)throw new Error('Delete failed');
-      await refresh();router.refresh();
-    }catch(e){setActionError(e instanceof Error?e.message:'Delete failed')}finally{setBusy(false)}
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(data.error||'Statement could not be deleted. Please try again.');
+      setDocs(current=>current.filter(doc=>doc.id!==documentId));
+      setJobs(current=>{
+        const next={...current};
+        delete next[documentId];
+        return next;
+      });
+      router.refresh();
+    }catch(e){
+      setActionError(e instanceof Error?e.message:'Statement could not be deleted. Please try again.');
+    }finally{
+      setDeletingId('');
+    }
   }
 
   return <section className='card statements-card' style={{marginTop:18}}>
@@ -62,7 +74,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
         <td><Link href={'/statements/'+d.id}>{d.original_filename}</Link>{d.status==='completed'&&<div className='muted' style={{fontSize:12,marginTop:4}}>Ready to review & export</div>}</td>
         <td>{j?<ProcessingStatus compact stage={j.stage} status={j.status} progress={j.progress}/>:<span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status.replaceAll('_',' ')}</span>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:7}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
         <td>{new Date(d.created_at).toLocaleString()}</td>
-        <td><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&j&&<button className='btn small' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<button className='btn small' disabled={busy} onClick={()=>deleteDocument(d.id)}>Delete</button></div></td>
+        <td><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&j&&<button className='btn small' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<button className='btn small' disabled={busy||!!deletingId} aria-busy={deletingId===d.id} onClick={()=>deleteDocument(d.id)}>{deletingId===d.id?'Deleting…':'Delete'}</button></div></td>
       </tr>})}
     </tbody></table></div>:<p className='muted'>No statements yet. Upload your first one.</p>}
 
