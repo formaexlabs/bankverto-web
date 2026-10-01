@@ -1,26 +1,6 @@
 import {NextResponse} from 'next/server';
-import {createAdminClient} from '@/lib/supabase/admin';
+import {recordAudit} from '@/lib/audit';
 import {createClient} from '@/lib/supabase/server';
-
-async function writeAudit(workspaceId:string,userId:string,id:string,fields:string[]){
- try{
-  const admin=createAdminClient();
-  const {error}=await admin.from('audit_logs').insert({
-   workspace_id:workspaceId,
-   actor_id:userId,
-   action:'transaction_updated',
-   entity_type:'transaction',
-   entity_id:id,
-   metadata:{fields},
-  });
-  if(error)console.error('transaction_audit_failed',{transactionId:id,code:error.code});
- }catch(error){
-  console.error('transaction_audit_unavailable',{
-   transactionId:id,
-   error:error instanceof Error?error.message:'unknown',
-  });
- }
-}
 
 export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const supabase=await createClient();
@@ -76,6 +56,6 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
   }
  }
 
- void writeAudit(before.workspace_id,user.id,id,Object.keys(patch));
+ void recordAudit(supabase,{workspaceId:before.workspace_id,action:'transaction_updated',entityType:'transaction',entityId:id,metadata:{fields:Object.keys(patch)}});
  return NextResponse.json({transaction:tx});
 }
