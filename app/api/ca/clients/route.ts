@@ -1,6 +1,6 @@
 import {requestedCAWorkspace} from '@/lib/ca-workspace-request';
 import {NextResponse} from "next/server";
-import {createAdminClient} from "@/lib/supabase/admin";
+import {recordAudit} from "@/lib/audit";
 
 const currentWorkspace=async(s:any,requested?:string)=>{const {data,error}=await s.rpc("get_user_ca_workspaces");if(error)return null;const w=requested?(data||[]).find((x:any)=>x.workspace_id===requested):(data||[]).find((x:any)=>x.role==="admin"||x.role==="owner")||(data||[])[0];return w?{id:w.workspace_id,role:w.role,clientId:w.client_id||null}:null;};
 export async function GET(request:Request){
@@ -33,6 +33,6 @@ export async function POST(request:Request){
  if(limitCheck.error)return NextResponse.json({error:"Client limit reached or CA subscription is inactive."},{status:403});
  const {data:client,error}=await s.from("ca_clients").insert({workspace_id:workspace.id,name,email,status:"active"}).select("id,name,email,status,created_at").single();
  if(error)return NextResponse.json({error:"Could not create client."},{status:500});
- await createAdminClient().from("audit_logs").insert({workspace_id:workspace.id,actor_id:user.id,action:"client_created",entity_type:"ca_client",entity_id:client.id,metadata:{email}});
+ void recordAudit(s,{workspaceId:workspace.id,action:"client_created",entityType:"ca_client",entityId:client.id,metadata:{email}});
  return NextResponse.json({client},{status:201});
 }

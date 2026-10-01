@@ -51,3 +51,115 @@
 .processing-status.processing-compact .processing-track{height:3px;margin-top:8px}
 @media(max-width:920px){.processing-status .processing-stages{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:660px){.processing-status:not(.processing-compact){padding:19px}.processing-status .processing-head{grid-template-columns:28px minmax(0,1fr);align-items:start}.processing-status .processing-meta{grid-column:2;justify-items:start;text-align:left}.processing-status .processing-stages{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px}.processing-status .processing-copy strong{font-size:14px}.processing-status .processing-copy small{font-size:10px}}
+
+
+/* Confirmation surface — replaces browser-native confirm() with an accessible product dialog. */
+.confirm-backdrop{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:24px;background:rgba(24,23,21,.42);backdrop-filter:blur(5px)}
+.confirm-dialog{width:min(460px,100%);max-height:calc(100dvh - 48px);overflow:auto;padding:26px;background:var(--paper);border:1px solid var(--line);border-radius:18px 5px 18px 18px;box-shadow:0 30px 90px rgba(20,19,17,.24)}
+.confirm-dialog h2{margin:10px 0 8px;font-size:28px;line-height:1.05;letter-spacing:-.035em}
+.confirm-dialog p{margin:0;color:var(--muted);line-height:1.55}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+
+/* Dense tables become readable record cards on phones instead of 1180px swipe surfaces. */
+@media(max-width:660px){
+  body{overflow-x:clip}
+  .shell,.page,.root-content,.card,.ledger-shell,.transaction-table-shell{min-width:0}
+  .section-actions,.topline>div:last-child{width:100%;display:grid;grid-template-columns:1fr;gap:8px}
+  .section-actions>.btn,.section-actions>.ca-workspace-switcher,.topline>div:last-child>.btn{width:100%}
+  .ca-workspace-switcher{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .ca-workspace-switcher select{min-width:0;width:100%}
+  .document-tools{display:grid!important;grid-template-columns:1fr!important;gap:12px!important}
+  .document-tools .export-controls,.document-tools .export-controls form{width:100%}
+  .search-control kbd{display:none}
+
+  .table-wrap:has(.mobile-card-table){overflow:visible;border:0;background:transparent}
+  .mobile-card-table{display:block;width:100%;min-width:0!important}
+  .mobile-card-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .mobile-card-table tbody{display:grid;gap:10px}
+  .mobile-card-table tr{display:grid;grid-template-columns:1fr;gap:0;padding:4px 14px;background:var(--paper);border:1px solid var(--line);border-radius:14px 4px 14px 14px}
+  .mobile-card-table td{display:grid!important;grid-template-columns:minmax(88px,.42fr) minmax(0,1fr);gap:12px;align-items:start;width:auto!important;min-width:0!important;max-width:none!important;padding:11px 0!important;border:0!important;border-top:1px solid var(--line-soft)!important;text-align:left!important;white-space:normal!important}
+  .mobile-card-table td:first-child{border-top:0!important}
+  .mobile-card-table td::before{content:attr(data-label);padding-top:2px;color:var(--muted);font:600 8px/1.35 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+  .mobile-card-table td>*{min-width:0;max-width:100%}
+  .mobile-card-table td .btn,.mobile-card-table td select,.mobile-card-table td input{max-width:100%}
+  .mobile-card-table td .btn{justify-self:start}
+  .mobile-card-table code{white-space:normal;overflow-wrap:anywhere}
+  .mobile-card-table .merchant-cell,.mobile-card-table .transaction-meaning,.mobile-card-table .category-cell,.mobile-card-table .audit-state{min-width:0}
+  .mobile-card-table .ledger-amount{justify-items:start}
+  .mobile-card-table .row-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%}
+  .mobile-card-table .row-actions .btn{width:100%}
+  .identity-ledger{min-width:0}
+  .ledger-table-wrap{margin-inline:0;width:100%}
+  .statement-table td:first-child,.document-table td:first-child{min-width:0;max-width:none}
+  .client-assignees{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+
+  .confirm-backdrop{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));align-items:end}
+  .confirm-dialog{width:100%;max-height:min(78dvh,620px);padding:22px;border-radius:18px 18px 6px 6px}
+  .confirm-actions{display:grid;grid-template-columns:1fr 1fr}
+  .confirm-actions .btn{width:100%}
+}
+
+@media(pointer:coarse){
+  .mobile-card-table td .btn,.confirm-actions .btn{min-height:44px}
+}
+
+
+.ledger-readonly-note{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--muted);font-size:11px;line-height:1.45}
+
+
+/* Final phone-density pass: reduce desktop-scale typography and dead vertical space. */
+@media(max-width:660px){
+  .topline,.section-head{padding-top:28px;padding-bottom:18px;gap:14px}
+  .topline h1,.page h1,.section-head h1,.account-panel>h1,.filename-heading{font-size:clamp(34px,10.5vw,42px);line-height:.98;overflow-wrap:anywhere;text-wrap:balance}
+  .section-head h2{font-size:clamp(24px,7.5vw,30px)}
+  .metric{font-size:clamp(34px,11vw,46px)}
+  .card{padding:17px}
+  .status{max-width:100%;overflow-wrap:anywhere}
+  .row-actions{justify-content:stretch;width:100%}
+  .row-actions>.btn{flex:1}
+
+  .home-hero{min-height:auto;padding:38px 16px 46px;gap:22px}
+  .hero-copy h1{font-size:clamp(44px,13vw,58px);line-height:.91}
+  .hero-lede{font-size:14px;line-height:1.55}
+  .hero-artifacts{min-height:330px}
+  .statement-sheet{padding:15px 12px}
+  .transaction-artifact{padding:13px}
+  .workflow-section{padding:64px 10px}
+  .workflow-intro h2{font-size:clamp(34px,10vw,42px)}
+  .audience-panel{min-height:auto!important;padding:42px 18px!important}
+  .audience-panel h2{font-size:clamp(36px,10vw,44px)}
+  .audience-panel ul{margin:34px 0}
+  .security-section{padding:62px 0}
+  .security-section h2{font-size:clamp(36px,10vw,44px)}
+  .final-cta{padding:64px 16px}
+  .final-cta h2{font-size:clamp(40px,11vw,48px)}
+
+  .auth-aside{min-height:auto;padding:22px}
+  .auth-story{margin:28px 0 0}
+  .auth-story h1{font-size:clamp(38px,11vw,46px);margin:14px 0}
+  .auth-story>p{font-size:14px}
+  .auth-ledger-art,.auth-aside-foot{display:none}
+  .auth-form{padding:28px 18px 34px}
+  .auth-card h2{font-size:30px}
+
+  .upload-surface,.workspace-upload{margin:40px auto}
+  .upload-surface h1,.workspace-upload h1{font-size:clamp(38px,11vw,46px)}
+  .upload-drop{padding:40px 14px}
+  .upload-pipeline{grid-template-columns:1fr;gap:6px}
+  .upload-pipeline li{min-height:64px;grid-template-columns:auto 1fr;align-items:center}
+  .upload-pipeline b{margin-right:4px}
+
+  .pricing-content{margin-top:42px}
+  .pricing-content>h1{font-size:clamp(40px,11vw,48px)}
+  .ca-hero{padding-top:44px}
+  .ca-hero h1{font-size:clamp(40px,11vw,48px)}
+  .workspace-row{grid-template-columns:44px minmax(0,1fr) auto}
+  .workspace-row>span{font-size:7px}
+}
+
+
+@media(max-width:660px){
+  .app-nav-panel{top:calc(72px + env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));max-height:calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .global-footer{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+  .cookie-consent{bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+}

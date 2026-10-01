@@ -47,7 +47,7 @@ type Category={id:string;name:string;kind:string};
 
 type FlowFilter='all'|'credit'|'debit';
 
-export default function TransactionTable({initialRows,caWorkspaceId}:{initialRows:Row[];caWorkspaceId?:string}){
+export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean}){
   const [rows,setRows]=useState<Row[]>(initialRows);
   const [draftNames,setDraftNames]=useState<Record<string,string>>({});
   const [categories,setCategories]=useState<Category[]>([]);
@@ -91,6 +91,7 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
   },[]);
 
   const visible=useMemo(()=>{
+    if(hideFilters)return rows;
     const normalizedQuery=query.trim().toLowerCase();
     const min=minAmount.trim()===''?null:Number(minAmount);
     const max=maxAmount.trim()===''?null:Number(maxAmount);
@@ -102,14 +103,14 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
       const amount=Math.abs(Number(row.amount));
 
       return (!normalizedQuery||haystack.includes(normalizedQuery))
-        &&(!review||row.review_required)
+        &&(!review||(row.review_required||row.category_review_required||row.merchant_name_incomplete))
         &&(flow==='all'||row.direction===flow)
         &&(!from||row.transaction_date>=from)
         &&(!to||row.transaction_date<=to)
         &&(min===null||Number.isNaN(min)||amount>=min)
         &&(max===null||Number.isNaN(max)||amount<=max);
     });
-  },[rows,query,review,flow,from,to,minAmount,maxAmount]);
+  },[rows,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
 
   async function update(id:string,patch:Record<string,unknown>){
     if(saving)return;
@@ -153,13 +154,14 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
 
   return <div className='transaction-table-shell'>
     {error&&<p role='alert' className='status warn'>{error}</p>}
+    {readOnly&&<p className='ledger-readonly-note'>Firm-managed CA record · transaction corrections are view-only for client members.</p>}
 
-    <div className='ledger-filters'>
+    {!hideFilters&&<div className='ledger-filters'>
       <label className='ledger-search'>
         <span>Search</span>
         <span className='search-control'>
           <input ref={searchRef} aria-label='Search transactions' value={query} onChange={event=>setQuery(event.target.value)} placeholder='Merchant, narration, evidence'/>
-          <kbd>⌘K</kbd>
+          <kbd>Ctrl/⌘ K</kbd>
         </span>
       </label>
 
@@ -195,15 +197,15 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
         <span>Review</span>
         <span><input type='checkbox' checked={review} onChange={event=>setReview(event.target.checked)}/>Needs review</span>
       </label>
-    </div>
+    </div>}
 
-    <div className='ledger-result-line'>
-      <span>{visible.length} visible on this page</span>
+    {!hideFilters&&<div className='ledger-result-line'>
+      <span>{visible.length} visible on this statement page</span>
       {filtered&&<button type='button' onClick={clearFilters}>Clear filters</button>}
-    </div>
+    </div>}
 
     <div className='table-wrap ledger-table-wrap'>
-      <table className='table identity-ledger'>
+      <table className='table identity-ledger mobile-card-table'>
         <thead><tr><th>Date</th><th>Counterparty / evidence</th><th>What happened</th><th>Category</th><th>Amount</th><th>Audit</th><th></th></tr></thead>
         <tbody>
           {visible.map(row=><tr key={row.id}>
@@ -220,10 +222,11 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
                 <input
                   aria-label='Cleaned counterparty or statement evidence'
                   className='cell-input merchant-clean-name'
-                  disabled={saving!==null}
+                  disabled={readOnly||saving!==null}
                   value={draftNames[row.id]??row.merchant_name??row.merchant_raw??''}
                   onChange={event=>setDraftNames(current=>({...current,[row.id]:event.target.value}))}
                   onBlur={event=>{
+                    if(readOnly)return;
                     const name=event.target.value.trim();
                     if(!name){setError('Counterparty name cannot be empty.');return}
                     if(name!==(row.merchant_name??row.merchant_raw??''))void update(row.id,{merchant_name:name});
@@ -249,7 +252,7 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
             </td>
             <td data-label='Category'>
               <div className='category-cell'>
-                <select aria-label='Transaction category' className='cell-input' disabled={saving!==null} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
+                <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
                   <option value=''>Uncategorized</option>
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
@@ -272,12 +275,12 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
                 <span>Category: {row.category_review_required?'review needed':'evidence backed'}</span>
               </div>
             </td>
-            <td><button className='btn small' disabled={saving!==null} onClick={()=>void update(row.id,{review_required:!row.review_required})}>{row.review_required?'Mark reviewed':'Review'}</button></td>
+            <td data-label='Action'>{readOnly?<span className='muted'>View only</span>:<button className='btn small' disabled={saving!==null} onClick={()=>void update(row.id,{review_required:!row.review_required})}>{row.review_required?'Mark reviewed':'Review'}</button>}</td>
           </tr>)}
         </tbody>
       </table>
     </div>
 
-    {!visible.length&&<div className='empty-state ledger-empty'><h3>No matching transactions</h3><p className='muted'>Adjust the ledger filters or clear them to return to the current page.</p></div>}
+    {!visible.length&&<div className='empty-state ledger-empty'><h3>No matching transactions</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
   </div>;
 }

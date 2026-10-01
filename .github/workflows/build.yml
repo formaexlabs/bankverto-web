@@ -18,6 +18,7 @@ jobs:
       - run: npm run test:session-settings
       - run: npm run test:quota-retention
       - run: npm run test:processing-status
+      - run: npm run test:mobile-db-audit
       - run: npm run typecheck
       - run: npm run build
         env:

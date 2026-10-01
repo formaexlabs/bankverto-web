@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {createClient} from '@/lib/supabase/browser';
 import ProcessingStatus from '../components/ProcessingStatus';
+import ConfirmAction from '../components/ConfirmAction';
 
 type Doc={id:string;original_filename:string;status:string;created_at:string};
 type Job={id:string;document_id:string;status:string;progress:number;stage:string|null;attempts:number;error_code:string|null;error_message:string|null};
@@ -58,7 +59,6 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
   },[jobs,busy]);
 
   async function deleteDocument(documentId:string){
-    if(!confirm('Delete this statement and its processed transactions? This cannot be undone.'))return;
     setDeletingId(documentId);setActionError('');
     try{
       const r=await fetch('/api/documents/'+documentId,{method:'DELETE'});
@@ -86,7 +86,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
         <td><Link href={'/statements/'+d.id}>{d.original_filename}</Link>{d.status==='completed'&&<div className='muted' style={{fontSize:12,marginTop:4}}>Ready to review & export</div>}</td>
         <td>{j?<ProcessingStatus compact stage={j.stage} status={j.status} progress={j.progress} attempts={j.attempts} errorCode={j.error_code}/>:<span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status.replaceAll('_',' ')}</span>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:7}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
         <td>{new Date(d.created_at).toLocaleString()}</td>
-        <td><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&j&&<button className='btn small' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<button className='btn small' disabled={busy||!!deletingId} aria-busy={deletingId===d.id} onClick={()=>deleteDocument(d.id)}>{deletingId===d.id?'Deleting…':'Delete'}</button></div></td>
+        <td><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&j&&<button className='btn small' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<ConfirmAction label='Delete' title='Delete this statement?' description='The source file and processed transactions will be removed. Monthly quota already consumed by the upload is not restored.' confirmLabel='Delete statement' busy={deletingId===d.id} disabled={busy||Boolean(deletingId&&deletingId!==d.id)} onConfirm={()=>deleteDocument(d.id)}/></div></td>
       </tr>})}
     </tbody></table></div>:<p className='muted'>No statements yet. Upload your first one.</p>}
 
