@@ -8,6 +8,7 @@ const transactionTable=read('app/transactions/TransactionTable.tsx');
 const statementPage=read('app/statements/[id]/page.tsx');
 const upload=read('app/upload/page.tsx');
 const nav=read('app/components/AppNav.tsx');
+const audit=read('lib/audit.ts');
 const confirmAction=read('app/components/ConfirmAction.tsx');
 const refinements=read('app/styles/route-refinements.css');
 
