@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 
 const read=path=>fs.readFileSync(path,'utf8');
 const migration=read('supabase/migrations/20261001053000_transaction_edit_rpc_and_api_surface_hardening.sql');
+const teamMigration=read('supabase/migrations/20261001122000_ca_team_assignment_rpc.sql');
+const teamRoute=read('app/api/ca/team/route.ts');
 const transactionPage=read('app/transactions/page.tsx');
 const transactionTable=read('app/transactions/TransactionTable.tsx');
 const statementPage=read('app/statements/[id]/page.tsx');
@@ -27,6 +29,13 @@ assert.match(migration,/file_size_limit=26214400/i,'storage byte limit must matc
 assert.match(migration,/DROP INDEX IF EXISTS public\.processing_chunks_job_idx/i,'duplicate processing index must be removed');
 assert.match(migration,/transactions_workspace_ledger_order_idx/i);
 assert.match(migration,/transactions_workspace_any_review_idx/i);
+assert.match(teamMigration,/CREATE OR REPLACE FUNCTION public\.assign_ca_workspace_member_client/i);
+assert.match(teamMigration,/NOT public\.is_ca_workspace_manager\(p_workspace_id\)/i,'team assignment must be manager scoped');
+assert.match(teamMigration,/manager_assignment_denied/i,'manager rows must not be reassigned');
+assert.match(teamMigration,/status='active'/i,'only active CA clients can be assigned');
+assert.match(teamMigration,/REVOKE ALL ON FUNCTION public\.assign_ca_workspace_member_client/i);
+assert.match(teamRoute,/\.rpc\("assign_ca_workspace_member_client"/,'team route must use the scoped RPC');
+assert.doesNotMatch(teamRoute,/\.from\("workspace_members"\)\.update/,'team route must not depend on revoked table UPDATE');
 
 assert.match(transactionPage,/search_personal_transactions/,'transaction filters must query the full ledger');
 assert.match(transactionPage,/Filters search the full ledger, not only this page/);
