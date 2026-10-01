@@ -16,6 +16,7 @@ jobs:
       - run: npm run test:db
       - run: npm run test:delete
       - run: npm run test:session-settings
+      - run: npm run test:quota-retention
       - run: npm run typecheck
       - run: npm run build
         env:
