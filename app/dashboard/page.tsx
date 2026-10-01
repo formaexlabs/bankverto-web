@@ -19,7 +19,7 @@ export default async function Dashboard(){
  const {data:docs,error:documentsError,count:documentCount}=await supabase.from('documents').select('id,original_filename,status,created_at',{count:'exact'}).eq('workspace_id',personalId).order('created_at',{ascending:false}).limit(10);
  const recent=docs||[];
  const recentIds=recent.map(doc=>doc.id);
- const {data:jobs}=recentIds.length?await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,error_code,error_message').in('document_id',recentIds):{data:[]};
+ const {data:jobs}=recentIds.length?await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,attempts,error_code,error_message').in('document_id',recentIds):{data:[]};
  const {data:profile}=await supabase.from('profiles').select('role').eq('id',user.id).single();
  const {data:entitlements}=await supabase.rpc('get_effective_personal_entitlements',{p_user_id:user.id});
  const {data:usage}=await supabase.rpc('get_monthly_personal_usage',{p_user_id:user.id});
