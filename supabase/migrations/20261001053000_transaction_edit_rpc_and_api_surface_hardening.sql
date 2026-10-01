@@ -292,3 +292,44 @@ FROM anon;
 
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
+
+DROP POLICY IF EXISTS bank_statements_select ON storage.objects;
+CREATE POLICY bank_statements_select
+ON storage.objects
+FOR SELECT
+TO authenticated
+USING (
+  bucket_id='bank-statements'
+  AND EXISTS (
+    SELECT 1
+    FROM public.documents d
+    WHERE d.storage_path=storage.objects.name
+      AND (
+        public.is_admin()
+        OR EXISTS (
+          SELECT 1 FROM public.workspaces w
+          WHERE w.id=d.workspace_id
+            AND w.workspace_type='personal'
+            AND w.owner_id=(SELECT auth.uid())
+        )
+        OR (
+          EXISTS (
+            SELECT 1 FROM public.workspaces w
+            WHERE w.id=d.workspace_id AND w.workspace_type='ca'
+          )
+          AND public.can_access_ca_document(d.id)
+        )
+      )
+  )
+);
+
+UPDATE storage.buckets
+SET file_size_limit=26214400,
+    allowed_mime_types=ARRAY[
+      'application/pdf',
+      'text/csv',
+      'image/jpeg',
+      'image/png'
+    ]::text[]
+WHERE id='bank-statements';
