@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const route=fs.readFileSync('app/api/documents/[id]/route.ts','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261001034500_fix_statement_delete_storage_policy.sql','utf8');
+
+assert.match(route,/alreadyDeleted:true/,'repeat or already-complete deletes must be idempotent');
+assert.match(route,/document_delete_audit_unavailable/,'audit failures must be isolated from delete success');
+assert.match(route,/sourceObjectStillExists/,'storage removal must be verified before deleting the database row');
+assert.doesNotMatch(route,/await createAdminClient\(\)\.from\("audit_logs"\)/,'audit must not be able to throw through the DELETE response');
+assert.match(migration,/d\.storage_path\s*=\s*storage\.objects\.name/i,'storage delete policy must authorize the actual object path');
+assert.doesNotMatch(migration,/d\.storage_path\s*=\s*w\.name/i,'storage delete policy must not compare a file path to workspace name');
+
+console.log('statement delete contract OK');

@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:db": "node tests/db/security.mjs",
     "test:exports": "node --experimental-strip-types tests/exports.mjs",
-    "test:billing": "node --experimental-strip-types tests/billing.mjs"
+    "test:billing": "node --experimental-strip-types tests/billing.mjs",
+    "test:delete": "node tests/delete-contract.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
