@@ -48,7 +48,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
   p_to:to||null,
   p_min_amount:min||null,
   p_max_amount:max||null,
- }):{data:null,error:{message:string}};
+ }):{data:null,error:{message:'Invalid filter range'}};
 
  const payload=(result.data&&typeof result.data==='object'?result.data:{}) as {count?:number;rows?:unknown[]};
  const rows=Array.isArray(payload.rows)?payload.rows:[];
