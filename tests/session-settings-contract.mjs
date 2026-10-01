@@ -1,0 +1,26 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const proxy=fs.readFileSync('proxy.ts','utf8');
+const browser=fs.readFileSync('lib/supabase/browser.ts','utf8');
+const server=fs.readFileSync('lib/supabase/server.ts','utf8');
+const cookieOptions=fs.readFileSync('lib/supabase/cookie-options.ts','utf8');
+const shell=fs.readFileSync('app/components/PersistentShell.tsx','utf8');
+const consent=fs.readFileSync('app/components/CookieConsent.tsx','utf8');
+const settings=fs.readFileSync('app/settings/SettingsClient.tsx','utf8');
+
+assert.match(cookieOptions,/400\*24\*60\*60/,'auth cookies must be durable across browser restarts');
+assert.match(browser,/persistSession:true/,'browser auth session persistence must be explicit');
+assert.match(browser,/autoRefreshToken:true/,'browser auth token refresh must stay enabled');
+assert.match(proxy,/pendingCookies=new Map/,'proxy must retain cookie metadata during refresh');
+assert.match(proxy,/pendingCookies\.forEach\(\(\{name,value,options\}\)=>target\.cookies\.set\(name,value,options\)\)/,'redirects must preserve refreshed cookie options');
+assert.doesNotMatch(proxy,/previousCookies\.forEach\(cookie=>response\.cookies\.set\(cookie\)\)/,'proxy must not downgrade durable cookies to session cookies');
+assert.match(server,/cookieOptions:AUTH_COOKIE_OPTIONS/,'server auth client must share durable cookie options');
+assert.match(shell,/CookieConsent/,'cookie prompt must be mounted site-wide');
+assert.match(consent,/Accept cookies/,'cookie prompt must offer acceptance');
+assert.match(consent,/Essential only/,'cookie prompt must preserve an essential-only choice');
+assert.match(settings,/Review cookie choices/,'settings must expose cookie preferences');
+assert.match(settings,/Stay signed in/,'settings must explain persistent session behavior');
+assert.match(settings,/id="security"/,'settings must provide a dedicated security section');
+
+console.log('session, settings and cookie consent contract OK');
