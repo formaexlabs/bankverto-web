@@ -1,0 +1,79 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const read=path=>fs.readFileSync(path,'utf8');
+const migration=read('supabase/migrations/20261001053000_transaction_edit_rpc_and_api_surface_hardening.sql');
+const transactionPage=read('app/transactions/page.tsx');
+const transactionTable=read('app/transactions/TransactionTable.tsx');
+const statementPage=read('app/statements/[id]/page.tsx');
+const upload=read('app/upload/page.tsx');
+const nav=read('app/components/AppNav.tsx');
+const confirmAction=read('app/components/ConfirmAction.tsx');
+const refinements=read('app/styles/route-refinements.css');
+
+assert.match(migration,/CREATE OR REPLACE FUNCTION public\.update_transaction_review/i);
+assert.match(migration,/NOT public\.is_ca_workspace_manager\(v_tx\.workspace_id\)/i,'CA transaction edits must be manager-only');
+assert.match(migration,/CREATE OR REPLACE FUNCTION public\.search_personal_transactions/i);
+assert.match(migration,/SECURITY INVOKER[\s\S]*search_path = public/i,'full-ledger search should run with caller privileges');
+assert.match(migration,/OR t\.category_review_required[\s\S]*OR t\.merchant_name_incomplete/i,'review search must include all review signals');
+assert.match(migration,/CREATE OR REPLACE FUNCTION public\.record_workspace_audit/i);
+assert.match(migration,/p_action NOT IN/i,'audit RPC must whitelist action names');
+assert.match(migration,/GRANT INSERT, DELETE ON TABLE public\.workspace_invites TO authenticated/i,'invite grants must match RLS policies');
+assert.match(migration,/CREATE POLICY bank_statements_select/i);
+assert.match(migration,/public\.can_access_ca_document\(d\.id\)/i,'storage reads must respect CA document access');
+assert.match(migration,/file_size_limit=26214400/i,'storage byte limit must match upload contract');
+assert.match(migration,/DROP INDEX IF EXISTS public\.processing_chunks_job_idx/i,'duplicate processing index must be removed');
+assert.match(migration,/transactions_workspace_ledger_order_idx/i);
+assert.match(migration,/transactions_workspace_any_review_idx/i);
+
+assert.match(transactionPage,/search_personal_transactions/,'transaction filters must query the full ledger');
+assert.match(transactionPage,/Filters search the full ledger, not only this page/);
+assert.match(transactionTable,/row\.review_required\|\|row\.category_review_required\|\|row\.merchant_name_incomplete/);
+assert.match(transactionTable,/readOnly\?:boolean/);
+assert.match(statementPage,/readOnly=\{!canEditTransactions\}/,'CA client statement rows must render view-only');
+assert.match(upload,/NIM ENRICH/,'upload flow must describe the actual enrichment stage');
+assert.match(nav,/document\.body\.style\.overflow="hidden"/,'open mobile navigation must not scroll the page behind it');
+assert.match(confirmAction,/role="alertdialog"/);
+assert.match(confirmAction,/querySelectorAll<HTMLElement>/,'confirmation dialog must trap keyboard focus');
+assert.match(refinements,/\.mobile-card-table td::before\{content:attr\(data-label\)/);
+assert.match(refinements,/env\(safe-area-inset-bottom\)/);
+
+const mobileTables=[
+ 'app/accounts/page.tsx',
+ 'app/billing/page.tsx',
+ 'app/budgets/page.tsx',
+ 'app/ca/audit/page.tsx',
+ 'app/ca/billing/page.tsx',
+ 'app/ca/clients/page.tsx',
+ 'app/ca/documents/page.tsx',
+ 'app/ca/invites/page.tsx',
+ 'app/ca/ledger/page.tsx',
+ 'app/ca/portal/page.tsx',
+ 'app/ca/reports/page.tsx',
+ 'app/ca/requests/page.tsx',
+ 'app/ca/review/page.tsx',
+ 'app/ca/rules/page.tsx',
+ 'app/ca/team/page.tsx',
+ 'app/cookies/page.tsx',
+ 'app/reports/page.tsx',
+ 'app/statements/page.tsx',
+ 'app/subscriptions/page.tsx',
+ 'app/merchant-memory/MerchantMemoryTable.tsx',
+ 'app/transactions/TransactionTable.tsx',
+];
+for(const path of mobileTables){
+ const source=read(path);
+ assert.match(source,/mobile-card-table/,path+' must opt into mobile record cards');
+ const unlabeled=[...source.matchAll(/<td(?![^>]*data-label)[^>]*>/g)];
+ assert.equal(unlabeled.length,0,path+' has mobile table cells without data-label');
+}
+
+const confirmFiles=[
+ 'app/budgets/page.tsx',
+ 'app/ca/invites/page.tsx',
+ 'app/ca/team/page.tsx',
+ 'app/merchant-memory/MerchantMemoryTable.tsx',
+];
+for(const path of confirmFiles)assert.doesNotMatch(read(path),/\bconfirm\(/,path+' must not use browser-native confirm()');
+
+console.log('mobile + database audit contract OK');
