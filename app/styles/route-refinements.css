@@ -156,3 +156,10 @@
   .workspace-row{grid-template-columns:44px minmax(0,1fr) auto}
   .workspace-row>span{font-size:7px}
 }
+
+
+@media(max-width:660px){
+  .app-nav-panel{top:calc(72px + env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));max-height:calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .global-footer{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+  .cookie-consent{bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+}
