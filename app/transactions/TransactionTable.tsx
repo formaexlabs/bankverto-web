@@ -102,7 +102,7 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
       const amount=Math.abs(Number(row.amount));
 
       return (!normalizedQuery||haystack.includes(normalizedQuery))
-        &&(!review||row.review_required)
+        &&(!review||(row.review_required||row.category_review_required||row.merchant_name_incomplete))
         &&(flow==='all'||row.direction===flow)
         &&(!from||row.transaction_date>=from)
         &&(!to||row.transaction_date<=to)
@@ -159,7 +159,7 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
         <span>Search</span>
         <span className='search-control'>
           <input ref={searchRef} aria-label='Search transactions' value={query} onChange={event=>setQuery(event.target.value)} placeholder='Merchant, narration, evidence'/>
-          <kbd>⌘K</kbd>
+          <kbd>Ctrl/⌘ K</kbd>
         </span>
       </label>
 
@@ -203,7 +203,7 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
     </div>
 
     <div className='table-wrap ledger-table-wrap'>
-      <table className='table identity-ledger'>
+      <table className='table identity-ledger mobile-card-table'>
         <thead><tr><th>Date</th><th>Counterparty / evidence</th><th>What happened</th><th>Category</th><th>Amount</th><th>Audit</th><th></th></tr></thead>
         <tbody>
           {visible.map(row=><tr key={row.id}>
@@ -272,7 +272,7 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
                 <span>Category: {row.category_review_required?'review needed':'evidence backed'}</span>
               </div>
             </td>
-            <td><button className='btn small' disabled={saving!==null} onClick={()=>void update(row.id,{review_required:!row.review_required})}>{row.review_required?'Mark reviewed':'Review'}</button></td>
+            <td data-label='Action'><button className='btn small' disabled={saving!==null} onClick={()=>void update(row.id,{review_required:!row.review_required})}>{row.review_required?'Mark reviewed':'Review'}</button></td>
           </tr>)}
         </tbody>
       </table>
