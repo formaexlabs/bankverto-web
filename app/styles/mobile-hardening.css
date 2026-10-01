@@ -155,3 +155,18 @@ html,body{max-width:100%;overflow-x:hidden}
  .assistant-submit .btn{width:100%}
  .upload-pipeline{grid-template-columns:1fr 1fr}
 }
+
+
+@media(max-width:660px){
+ .ca-audit-table td:nth-child(1)::before{content:"Time"}.ca-audit-table td:nth-child(2)::before{content:"Actor"}.ca-audit-table td:nth-child(3)::before{content:"Action"}.ca-audit-table td:nth-child(4)::before{content:"Record"}.ca-audit-table td:nth-child(5)::before{content:"Details"}
+ .ca-invites-table td:nth-child(1)::before{content:"Email"}.ca-invites-table td:nth-child(2)::before{content:"Status"}.ca-invites-table td:nth-child(3)::before{content:"Expires"}.ca-invites-table td:nth-child(4)::before{content:"Action"}
+ .ca-ledger-table td:nth-child(1)::before{content:"Category"}.ca-ledger-table td:nth-child(2)::before{content:"Ledger account"}.ca-ledger-table td:nth-child(3)::before{content:"Tax code"}
+ .ca-reports-table td:nth-child(1)::before{content:"Statement"}.ca-reports-table td:nth-child(2)::before{content:"Client"}.ca-reports-table td:nth-child(3)::before{content:"Status"}.ca-reports-table td:nth-child(4)::before{content:"Pages"}.ca-reports-table td:nth-child(5)::before{content:"Added"}
+ .ca-requests-table td:nth-child(1)::before{content:"Client"}.ca-requests-table td:nth-child(2)::before{content:"Request"}.ca-requests-table td:nth-child(3)::before{content:"Status"}.ca-requests-table td:nth-child(4)::before{content:"Due"}.ca-requests-table td:nth-child(5)::before{content:"Created"}.ca-requests-table td:nth-child(6)::before{content:"Action"}
+ .ca-review-table td:nth-child(1)::before{content:"Date"}.ca-review-table td:nth-child(2)::before{content:"Counterparty"}.ca-review-table td:nth-child(3)::before{content:"Transaction"}.ca-review-table td:nth-child(4)::before{content:"Amount"}.ca-review-table td:nth-child(5)::before{content:"Document"}.ca-review-table td:nth-child(6)::before{content:"Flags"}.ca-review-table td:nth-child(7)::before{content:"Action"}
+ .ca-rules-table td:nth-child(1)::before{content:"Name"}.ca-rules-table td:nth-child(2)::before{content:"Pattern"}.ca-rules-table td:nth-child(3)::before{content:"Merchant"}.ca-rules-table td:nth-child(4)::before{content:"Category"}.ca-rules-table td:nth-child(5)::before{content:"Status"}.ca-rules-table td:nth-child(6)::before{content:"Action"}
+ .reports-counterparty-table td:nth-child(1)::before{content:"Counterparty"}.reports-counterparty-table td:nth-child(2)::before{content:"Transactions"}.reports-counterparty-table td:nth-child(3)::before{content:"Outflow"}
+ .ledger-server-filters{grid-template-columns:1fr!important}
+ .ledger-filter-actions{display:grid;grid-template-columns:1fr}
+ .ledger-filter-actions .btn{width:100%;justify-content:center}
+}
