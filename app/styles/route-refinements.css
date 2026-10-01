@@ -105,3 +105,54 @@
 
 
 .ledger-readonly-note{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--muted);font-size:11px;line-height:1.45}
+
+
+/* Final phone-density pass: reduce desktop-scale typography and dead vertical space. */
+@media(max-width:660px){
+  .topline,.section-head{padding-top:28px;padding-bottom:18px;gap:14px}
+  .topline h1,.page h1,.section-head h1,.account-panel>h1,.filename-heading{font-size:clamp(34px,10.5vw,42px);line-height:.98;overflow-wrap:anywhere;text-wrap:balance}
+  .section-head h2{font-size:clamp(24px,7.5vw,30px)}
+  .metric{font-size:clamp(34px,11vw,46px)}
+  .card{padding:17px}
+  .status{max-width:100%;overflow-wrap:anywhere}
+  .row-actions{justify-content:stretch;width:100%}
+  .row-actions>.btn{flex:1}
+
+  .home-hero{min-height:auto;padding:38px 16px 46px;gap:22px}
+  .hero-copy h1{font-size:clamp(44px,13vw,58px);line-height:.91}
+  .hero-lede{font-size:14px;line-height:1.55}
+  .hero-artifacts{min-height:330px}
+  .statement-sheet{padding:15px 12px}
+  .transaction-artifact{padding:13px}
+  .workflow-section{padding:64px 10px}
+  .workflow-intro h2{font-size:clamp(34px,10vw,42px)}
+  .audience-panel{min-height:auto!important;padding:42px 18px!important}
+  .audience-panel h2{font-size:clamp(36px,10vw,44px)}
+  .audience-panel ul{margin:34px 0}
+  .security-section{padding:62px 0}
+  .security-section h2{font-size:clamp(36px,10vw,44px)}
+  .final-cta{padding:64px 16px}
+  .final-cta h2{font-size:clamp(40px,11vw,48px)}
+
+  .auth-aside{min-height:auto;padding:22px}
+  .auth-story{margin:28px 0 0}
+  .auth-story h1{font-size:clamp(38px,11vw,46px);margin:14px 0}
+  .auth-story>p{font-size:14px}
+  .auth-ledger-art,.auth-aside-foot{display:none}
+  .auth-form{padding:28px 18px 34px}
+  .auth-card h2{font-size:30px}
+
+  .upload-surface,.workspace-upload{margin:40px auto}
+  .upload-surface h1,.workspace-upload h1{font-size:clamp(38px,11vw,46px)}
+  .upload-drop{padding:40px 14px}
+  .upload-pipeline{grid-template-columns:1fr;gap:6px}
+  .upload-pipeline li{min-height:64px;grid-template-columns:auto 1fr;align-items:center}
+  .upload-pipeline b{margin-right:4px}
+
+  .pricing-content{margin-top:42px}
+  .pricing-content>h1{font-size:clamp(40px,11vw,48px)}
+  .ca-hero{padding-top:44px}
+  .ca-hero h1{font-size:clamp(40px,11vw,48px)}
+  .workspace-row{grid-template-columns:44px minmax(0,1fr) auto}
+  .workspace-row>span{font-size:7px}
+}
