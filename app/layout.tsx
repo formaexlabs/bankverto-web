@@ -11,6 +11,7 @@ import "./styles/responsive-920.css";
 import "./styles/responsive-660.css";
 import "./styles/responsive-global.css";
 import "./styles/route-refinements.css";
+import "./styles/mobile-hardening.css";
 import PersistentShell from "./components/PersistentShell";
 
 export const metadata:Metadata={
