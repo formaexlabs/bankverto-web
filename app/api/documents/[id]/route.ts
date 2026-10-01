@@ -1,25 +1,6 @@
 import {NextResponse} from "next/server";
-import {createAdminClient} from "@/lib/supabase/admin";
+import {recordAudit} from "@/lib/audit";
 import {createClient} from "@/lib/supabase/server";
-
-async function writeDeleteAudit(workspaceId:string,actorId:string,documentId:string,storagePath:string){
- try{
-  const admin=createAdminClient();
-  const {error}=await admin.from("audit_logs").insert({
-   workspace_id:workspaceId,
-   actor_id:actorId,
-   action:"document.deleted",
-   entity_type:"document",
-   entity_id:documentId,
-   metadata:{filename:storagePath.split("/").pop()}
-  });
-  if(error)console.error("document_delete_audit_failed",{documentId,code:error.code});
- }catch(error){
-  // Audit logging must never turn a completed destructive action into a
-  // user-visible failure. The delete itself has already succeeded.
-  console.error("document_delete_audit_unavailable",{documentId,error:error instanceof Error?error.message:"unknown"});
- }
-}
 
 async function sourceObjectStillExists(supabase:any,storagePath:string){
  const parts=storagePath.split("/").filter(Boolean);
@@ -75,9 +56,7 @@ export async function DELETE(_req:Request,{params}:{params:Promise<{id:string}>}
  if(!deleted.data)return NextResponse.json({ok:true,alreadyDeleted:true});
 
  // Cascading FKs remove processing jobs/chunks, client links and transactions.
- // Audit is intentionally best-effort so a missing server-only key cannot make
- // a completed deletion look like a failure to the user.
- void writeDeleteAudit(doc.workspace_id,user.id,id,doc.storage_path);
+ void recordAudit(supabase,{workspaceId:doc.workspace_id,action:'document.deleted',entityType:'document',entityId:id,metadata:{filename:doc.storage_path.split('/').pop()}});
  return NextResponse.json({ok:true});
 }
 
