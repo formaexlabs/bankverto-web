@@ -8,7 +8,7 @@ const audit=fs.readFileSync('lib/audit.ts','utf8');
 assert.match(route,/alreadyDeleted:true/,'repeat or already-complete deletes must be idempotent');
 assert.match(route,/void recordAudit\(supabase/,'audit logging must be fire-and-forget after successful deletion');
 assert.match(audit,/try\{[\s\S]*client\.rpc\('record_workspace_audit'/,'audit helper must isolate RPC failures');
-assert.match(audit,/workspace_audit_unavailable/,'audit helper must catch unexpected failures');
+assert.match(audit,/workspace_audit_unavailable/,'audit helper must catch unexpected failures');\nassert.doesNotMatch(audit,/record_workspace_audit/,'delete audit must not depend on a client-callable generic RPC');
 assert.match(route,/sourceObjectStillExists/,'storage removal must be verified before deleting the database row');
 assert.doesNotMatch(route,/await createAdminClient\(\)\.from\("audit_logs"\)/,'audit must not be able to throw through the DELETE response');
 assert.match(migration,/d\.storage_path\s*=\s*storage\.objects\.name/i,'storage delete policy must authorize the actual object path');
