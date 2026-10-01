@@ -1,6 +1,6 @@
 import {requestedCAWorkspace} from '@/lib/ca-workspace-request';
 import {NextResponse} from "next/server";
-import {createAdminClient} from "@/lib/supabase/admin";
+import {recordAudit} from "@/lib/audit";
 import {createClient} from "@/lib/supabase/server";
 
 async function currentWorkspace(s:any,requested?:string){ const {data,error}=await s.rpc("get_user_ca_workspaces"); if(error)return null; const w=requested?(data||[]).find((x:any)=>x.workspace_id===requested):(data||[]).find((x:any)=>x.role==="admin"||x.role==="owner")||(data||[])[0]; return w?{id:w.workspace_id,role:w.role}:null; }
@@ -24,9 +24,9 @@ export async function PATCH(req:Request){
  if(!member)return NextResponse.json({error:"Member not found."},{status:404});
  if(["owner","admin"].includes(member.role))return NextResponse.json({error:"Manager assignments cannot be changed here."},{status:400});
  if(clientId){const {data:client}=await s.from("ca_clients").select("id").eq("id",clientId).eq("workspace_id",w.id).maybeSingle();if(!client)return NextResponse.json({error:"Client not found."},{status:400});}
- const {error}=await createAdminClient().from("workspace_members").update({client_id:clientId}).eq("workspace_id",w.id).eq("user_id",memberId).eq("role","user");
+ const {error}=await s.from("workspace_members").update({client_id:clientId}).eq("workspace_id",w.id).eq("user_id",memberId).eq("role","user");
  if(error)return NextResponse.json({error:"Could not assign client."},{status:500});
- await createAdminClient().from("audit_logs").insert({workspace_id:w.id,actor_id:user.id,action:"team_member_client_assigned",entity_type:"workspace_member",entity_id:memberId,metadata:{client_id:clientId}});
+ void recordAudit(s,{workspaceId:w.id,action:"team_member_client_assigned",entityType:"workspace_member",entityId:memberId,metadata:{client_id:clientId}});
  return NextResponse.json({ok:true});
 }
 
@@ -42,6 +42,6 @@ export async function DELETE(req:Request){
   if(message.includes("member_not_found"))return NextResponse.json({error:"Member not found."},{status:404});
   return NextResponse.json({error:"Could not remove member."},{status:400});
  }
- await createAdminClient().from("audit_logs").insert({workspace_id:w.id,actor_id:user.id,action:"team_member_removed",entity_type:"workspace_member",entity_id:userId,metadata:{}});
+ void recordAudit(s,{workspaceId:w.id,action:"team_member_removed",entityType:"workspace_member",entityId:userId,metadata:{}});
  return NextResponse.json({ok:true});
 }
