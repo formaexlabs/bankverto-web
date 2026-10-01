@@ -8,10 +8,10 @@ export default function Cookies(){
 
   <h2>Storage used by Bankverto</h2>
   <p>Necessary browser storage supports secure account sessions, workspace selection, and your saved cookie preference. Blocking session cookies prevents sign-in.</p>
-  <div className="table-wrap"><table><thead><tr><th>Name</th><th>Purpose</th><th>Duration</th></tr></thead><tbody>
-   <tr><td>Supabase session cookies (sb-…)</td><td>Maintain and securely refresh your authenticated session.</td><td>Up to 400 days, refreshed while your session remains valid; cleared on sign-out or revocation.</td></tr>
-   <tr><td>bankverto_ca_workspace</td><td>Remember the CA workspace you selected. Permissions are checked separately on the server.</td><td>Browser-defined workspace preference duration.</td></tr>
-   <tr><td>bankverto_cookie_consent</td><td>Remember whether you accepted the current cookie notice or chose essential-only storage.</td><td>180 days.</td></tr>
+  <div className="table-wrap"><table className="mobile-card-table"><thead><tr><th>Name</th><th>Purpose</th><th>Duration</th></tr></thead><tbody>
+   <tr><td data-label="Name">Supabase session cookies (sb-…)</td><td data-label="Purpose">Maintain and securely refresh your authenticated session.</td><td data-label="Duration">Up to 400 days, refreshed while your session remains valid; cleared on sign-out or revocation.</td></tr>
+   <tr><td data-label="Name">bankverto_ca_workspace</td><td data-label="Purpose">Remember the CA workspace you selected. Permissions are checked separately on the server.</td><td data-label="Duration">Browser-defined workspace preference duration.</td></tr>
+   <tr><td data-label="Name">bankverto_cookie_consent</td><td data-label="Purpose">Remember whether you accepted the current cookie notice or chose essential-only storage.</td><td data-label="Duration">180 days.</td></tr>
   </tbody></table></div>
 
   <h2>Payment checkout</h2>
