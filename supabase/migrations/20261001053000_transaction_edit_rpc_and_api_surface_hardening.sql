@@ -320,6 +320,8 @@ BEGIN
   public.workspaces
 FROM anon;
 
+GRANT INSERT, DELETE ON TABLE public.workspace_invites TO authenticated;
+
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 
