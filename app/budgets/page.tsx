@@ -3,6 +3,7 @@ import {FormEvent,useCallback,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import AppNav from "../components/AppNav";
 import {formatCurrencyDecimal,sumDecimals} from "@/lib/decimal-format";
+import ConfirmAction from "../components/ConfirmAction";
 
 type Budget={budget_id:string;name:string;category_id:string|null;category_name:string;currency:string;monthly_limit:string;spent:string;remaining:string;utilization:string};
 type Category={id:string;name:string;kind:string};
@@ -50,7 +51,6 @@ export default function BudgetsPage(){
  }
 
  async function remove(id:string){
-  if(!confirm("Delete this budget? Transaction data is not affected."))return;
   setBusy(id);setError("");setMessage("");
   try{
    const response=await fetch("/api/budgets?id="+encodeURIComponent(id),{method:"DELETE"});
@@ -95,7 +95,7 @@ export default function BudgetsPage(){
 
   <section className="card" style={{marginTop:18}} aria-busy={loading}>
    <div className="section-head"><div><h2>Budget progress</h2><p className="muted">Only debit transactions in the selected month are counted.</p></div></div>
-   {loading?<p role="status" className="muted">Loading budgets…</p>:budgets.length===0?<div className="empty-state"><h3>No budgets yet</h3><p className="muted">Create a monthly limit above. Your existing transactions stay untouched.</p></div>:<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th>Budget</th><th>Limit</th><th>Spent</th><th>Remaining</th><th>Usage</th><th></th></tr></thead><tbody>{budgets.map(b=>{const utilization=Math.max(0,Number(b.utilization||0));return <tr key={b.budget_id}><td data-label="Budget"><strong>{b.name}</strong><div className="muted">{b.category_name}</div></td><td data-label="Limit">{currency(b.monthly_limit,b.currency)}</td><td data-label="Spent">{currency(b.spent,b.currency)}</td><td data-label="Remaining" className={Number(b.remaining)<0?"negative":""}>{currency(b.remaining,b.currency)}</td><td data-label="Usage"><strong>{Math.round(utilization)}%</strong><div className="processing-track" aria-label={`${Math.round(utilization)} percent used`}><span style={{width:Math.min(100,utilization)+"%"}}/></div></td><td data-label="Action"><button className="btn small" type="button" disabled={busy===b.budget_id} onClick={()=>void remove(b.budget_id)}>{busy===b.budget_id?"Deleting…":"Delete"}</button></td></tr>})}</tbody></table></div>}
+   {loading?<p role="status" className="muted">Loading budgets…</p>:budgets.length===0?<div className="empty-state"><h3>No budgets yet</h3><p className="muted">Create a monthly limit above. Your existing transactions stay untouched.</p></div>:<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th>Budget</th><th>Limit</th><th>Spent</th><th>Remaining</th><th>Usage</th><th></th></tr></thead><tbody>{budgets.map(b=>{const utilization=Math.max(0,Number(b.utilization||0));return <tr key={b.budget_id}><td data-label="Budget"><strong>{b.name}</strong><div className="muted">{b.category_name}</div></td><td data-label="Limit">{currency(b.monthly_limit,b.currency)}</td><td data-label="Spent">{currency(b.spent,b.currency)}</td><td data-label="Remaining" className={Number(b.remaining)<0?"negative":""}>{currency(b.remaining,b.currency)}</td><td data-label="Usage"><strong>{Math.round(utilization)}%</strong><div className="processing-track" aria-label={`${Math.round(utilization)} percent used`}><span style={{width:Math.min(100,utilization)+"%"}}/></div></td><td data-label="Action"><ConfirmAction label="Delete" title="Delete this budget?" description="The budget limit will be removed. Your transaction data and categories are not changed." confirmLabel="Delete budget" busy={busy===b.budget_id} disabled={Boolean(busy&&busy!==b.budget_id)} onConfirm={()=>remove(b.budget_id)}/></td></tr>})}</tbody></table></div>}
   </section>
  </main>;
 }
