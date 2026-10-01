@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const read=path=>fs.readFileSync(path,'utf8');
 const migration=read('supabase/migrations/20261001053000_transaction_edit_rpc_and_api_surface_hardening.sql');
 const teamMigration=read('supabase/migrations/20261001122000_ca_team_assignment_rpc.sql');
+const defaultsMigration=read('supabase/migrations/20261001122500_secure_postgres_default_privileges.sql');
 const teamRoute=read('app/api/ca/team/route.ts');
 const transactionPage=read('app/transactions/page.tsx');
 const transactionTable=read('app/transactions/TransactionTable.tsx');
@@ -35,6 +36,10 @@ assert.match(teamMigration,/manager_assignment_denied/i,'manager rows must not b
 assert.match(teamMigration,/status='active'/i,'only active CA clients can be assigned');
 assert.match(teamMigration,/REVOKE ALL ON FUNCTION public\.assign_ca_workspace_member_client/i);
 assert.match(teamRoute,/\.rpc\("assign_ca_workspace_member_client"/,'team route must use the scoped RPC');
+assert.match(defaultsMigration,/ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public/);
+assert.match(defaultsMigration,/REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated/);
+assert.match(defaultsMigration,/REVOKE ALL ON TABLES FROM anon, authenticated/);
+assert.match(defaultsMigration,/REVOKE ALL ON SEQUENCES FROM anon, authenticated/);
 assert.doesNotMatch(teamRoute,/\.from\("workspace_members"\)\.update/,'team route must not depend on revoked table UPDATE');
 
 assert.match(transactionPage,/search_personal_transactions/,'transaction filters must query the full ledger');
