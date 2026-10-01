@@ -47,7 +47,7 @@ type Category={id:string;name:string;kind:string};
 
 type FlowFilter='all'|'credit'|'debit';
 
-export default function TransactionTable({initialRows,caWorkspaceId}:{initialRows:Row[];caWorkspaceId?:string}){
+export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean}){
   const [rows,setRows]=useState<Row[]>(initialRows);
   const [draftNames,setDraftNames]=useState<Record<string,string>>({});
   const [categories,setCategories]=useState<Category[]>([]);
@@ -91,6 +91,7 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
   },[]);
 
   const visible=useMemo(()=>{
+    if(hideFilters)return rows;
     const normalizedQuery=query.trim().toLowerCase();
     const min=minAmount.trim()===''?null:Number(minAmount);
     const max=maxAmount.trim()===''?null:Number(maxAmount);
@@ -109,7 +110,7 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
         &&(min===null||Number.isNaN(min)||amount>=min)
         &&(max===null||Number.isNaN(max)||amount<=max);
     });
-  },[rows,query,review,flow,from,to,minAmount,maxAmount]);
+  },[rows,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
 
   async function update(id:string,patch:Record<string,unknown>){
     if(saving)return;
@@ -154,7 +155,7 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
   return <div className='transaction-table-shell'>
     {error&&<p role='alert' className='status warn'>{error}</p>}
 
-    <div className='ledger-filters'>
+    {!hideFilters&&<div className='ledger-filters'>
       <label className='ledger-search'>
         <span>Search</span>
         <span className='search-control'>
@@ -195,12 +196,12 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
         <span>Review</span>
         <span><input type='checkbox' checked={review} onChange={event=>setReview(event.target.checked)}/>Needs review</span>
       </label>
-    </div>
+    </div>}
 
-    <div className='ledger-result-line'>
-      <span>{visible.length} visible on this page</span>
+    {!hideFilters&&<div className='ledger-result-line'>
+      <span>{visible.length} visible on this statement page</span>
       {filtered&&<button type='button' onClick={clearFilters}>Clear filters</button>}
-    </div>
+    </div>}
 
     <div className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger mobile-card-table'>
@@ -278,6 +279,6 @@ export default function TransactionTable({initialRows,caWorkspaceId}:{initialRow
       </table>
     </div>
 
-    {!visible.length&&<div className='empty-state ledger-empty'><h3>No matching transactions</h3><p className='muted'>Adjust the ledger filters or clear them to return to the current page.</p></div>}
+    {!visible.length&&<div className='empty-state ledger-empty'><h3>No matching transactions</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
   </div>;
 }
