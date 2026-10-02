@@ -1,3 +1,4 @@
 Bankverto production deployment revision
-source_head=a581489ec6f02e382a63404bd09549c9a07cb99f
-cutover=processing-ui-2026-10-01
+source_head=da7fef601df5a3e87c4e0d2d5f8a60b970007bdd
+cutover=latest-main-2026-10-02
+deployment_retry=rate-limit-reset-1
