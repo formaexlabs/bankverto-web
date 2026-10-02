@@ -1,5 +1,7 @@
 'use client';
 
+import {isRecoverableAIProviderError} from '@/lib/processing-errors';
+
 const PIPELINE = [
   {key:'uploading',label:'Uploading'},
   {key:'reading',label:'Reading'},
@@ -58,6 +60,7 @@ function supportingCopy(current:string,attempts:number,errorCode?:string|null){
     if(errorCode==='processing_contract_error')return 'The service could not save the processed output. Retry after the service update.';
     if(errorCode==='platform_schema_recovered')return 'The service issue was fixed. Retry to continue from saved progress.';
     if(errorCode==='enrichment_upgrade_available')return 'A newer AI enrichment pass is ready. Refreshing human-readable names and transaction meaning from the saved statement.';
+    if(isRecoverableAIProviderError(errorCode))return 'Extraction is saved. AI enrichment can resume from its saved checkpoint when the provider is reachable.';
     return 'Your source file is safe. Retry when ready.';
   }
   if(current==='awaiting_input')return 'Enter the statement password to continue.';
@@ -84,7 +87,7 @@ export default function ProcessingStatus({
   const label=STATUS_COPY[current]||'Processing statement';
   const attemptCount=Math.max(1,Number(attempts||1));
   const step=index>=0?index+1:current==='completed'?PIPELINE.length:0;
-  const percent=current==='completed'?100:safeProgress;
+  const percent=current==='completed'?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
 
   return <div className={`processing-status ${compact?'processing-compact':''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete`:''}`}>
     <div className='processing-head'>
