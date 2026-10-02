@@ -31,6 +31,8 @@ export function extractionConfidenceLabel(value:number|string|null|undefined){
 }
 
 export function merchantQualityLabel(source:string|null|undefined,incomplete:boolean){
+  if(source==='ai_humanized'&&incomplete)return 'AI could not fully resolve bank-truncated name · Review';
+  if(source==='ai_humanized')return 'AI-humanized from statement context';
   if(incomplete)return 'Bank-printed name is incomplete · Review';
   if(source==='document_evidence')return 'Completed from statement evidence';
   if(source==='merchant_memory')return 'Confirmed correction';
