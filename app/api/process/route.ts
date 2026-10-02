@@ -16,7 +16,7 @@ export async function POST(req: Request) {
 
   const { data: job, error } = await supabase
     .from("processing_jobs")
-    .select("id,document_id,status,workspace_id,attempts,error_code")
+    .select("id,document_id,status,workspace_id,attempts,error_code,updated_at")
     .eq("id", jobId)
     .single();
 
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
   try {
     const { send } = await import("@vercel/queue");
     await send("bankverto-processing", { jobId: job.id, dispatchToken }, {
-      idempotencyKey: `${job.id}:${job.attempts||0}:${dispatchToken.slice(0, 16)}`,
+      idempotencyKey: `${job.id}:${job.attempts||0}:${job.updated_at}:${dispatchToken.slice(0, 16)}`,
     });
 
   } catch (queueError) {
