@@ -37,5 +37,5 @@ export function merchantQualityLabel(source:string|null|undefined,incomplete:boo
   if(source==='document_evidence')return 'Completed from statement evidence';
   if(source==='merchant_memory')return 'Confirmed correction';
   if(source==='manual')return 'Manually confirmed';
-  return 'Cleaned from statement evidence';
+  return 'Statement-backed identity';
 }
