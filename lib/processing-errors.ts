@@ -2,9 +2,12 @@ export function isRecoverableAIProviderError(code:string|null|undefined){
   const value=String(code||'');
   if([
     'ai_provider_network_error',
+    'ai_provider_timeout',
     'ai_rate_limit_backend_error',
     'ai_rate_limit_unavailable',
     'ai_retry_exhausted',
+    'ai_invalid_output',
+    'ai_enrichment_deadline',
   ].includes(value))return true;
   const match=/^ai_provider_http_(\d{3})$/.exec(value);
   if(!match)return false;
