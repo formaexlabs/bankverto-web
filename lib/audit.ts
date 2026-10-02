@@ -1,8 +1,7 @@
 import 'server-only';
-import {createAdminClient} from '@/lib/supabase/admin';
-
 type SessionClient={
  auth:{getUser:()=>Promise<{data:{user:{id:string}|null}}>}
+ from:(table:string)=>any;
 };
 
 export async function recordAudit(
@@ -18,8 +17,7 @@ export async function recordAudit(
  try{
   const {data:{user}}=await client.auth.getUser();
   if(!user)return;
-  const admin=createAdminClient();
-  const {error}=await admin.from('audit_logs').insert({
+  const {error}=await client.from('audit_logs').insert({
    workspace_id:event.workspaceId,
    actor_id:user.id,
    action:event.action,
