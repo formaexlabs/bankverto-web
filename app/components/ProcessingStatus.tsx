@@ -57,6 +57,7 @@ function supportingCopy(current:string,attempts:number,errorCode?:string|null){
   if(current==='failed'){
     if(errorCode==='processing_contract_error')return 'The service could not save the processed output. Retry after the service update.';
     if(errorCode==='platform_schema_recovered')return 'The service issue was fixed. Retry to continue from saved progress.';
+    if(errorCode==='enrichment_upgrade_available')return 'A newer AI enrichment pass is ready. Refreshing human-readable names and transaction meaning from the saved statement.';
     return 'Your source file is safe. Retry when ready.';
   }
   if(current==='awaiting_input')return 'Enter the statement password to continue.';
