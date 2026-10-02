@@ -151,12 +151,13 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   }
 
   const filtered=query||review||flow!=='all'||from||to||minAmount||maxAmount;
+  const noFinalizedRows=rows.length===0;
 
   return <div className='transaction-table-shell'>
     {error&&<p role='alert' className='status warn'>{error}</p>}
     {readOnly&&<p className='ledger-readonly-note'>Firm-managed CA record · transaction corrections are view-only for client members.</p>}
 
-    {!hideFilters&&<div className='ledger-filters'>
+    {!hideFilters&&!noFinalizedRows&&<div className='ledger-filters'>
       <label className='ledger-search'>
         <span>Search</span>
         <span className='search-control'>
@@ -199,12 +200,12 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       </label>
     </div>}
 
-    {!hideFilters&&<div className='ledger-result-line'>
+    {!hideFilters&&!noFinalizedRows&&<div className='ledger-result-line'>
       <span>{visible.length} visible on this statement page</span>
       {filtered&&<button type='button' onClick={clearFilters}>Clear filters</button>}
     </div>}
 
-    <div className='table-wrap ledger-table-wrap'>
+    {!noFinalizedRows&&<div className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger mobile-card-table'>
         <thead><tr><th>Date</th><th>Counterparty / evidence</th><th>What happened</th><th>Category</th><th>Amount</th><th>Audit</th><th></th></tr></thead>
         <tbody>
@@ -279,8 +280,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
           </tr>)}
         </tbody>
       </table>
-    </div>
+    </div>}
 
-    {!visible.length&&<div className='empty-state ledger-empty'><h3>No matching transactions</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
+    {!visible.length&&<div className='empty-state ledger-empty'><h3>{noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{noFinalizedRows?'The statement has not completed finalization. Check the processing status above; saved extraction and enrichment checkpoints will be reused on retry.':hideFilters?'Adjust the full-ledger filters above to broaden the result set.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
   </div>;
 }
