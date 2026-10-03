@@ -24,13 +24,17 @@ export async function POST(){
  const admin=createAdminClient();
  const synced:string[]=[];const recovered:string[]=[];const alreadyConfigured:string[]=[];
  for(const plan of plans||[]){
-  if(plan.razorpay_plan_id){alreadyConfigured.push(plan.code);continue}
   if(!plan.amount_inr_paise||!["monthly","yearly"].includes(plan.billing_interval)){
    return NextResponse.json({error:"A paid plan has invalid commercial terms; provider sync was stopped.",planCode:plan.code,synced,recovered},{status:409});
   }
   try{
    const spec={code:plan.code,amountPaise:Number(plan.amount_inr_paise),period:plan.billing_interval as "monthly"|"yearly"};
    let providerPlan=await findRazorpayPlanByCode(spec);
+   if(plan.razorpay_plan_id){
+    if(!providerPlan||String(providerPlan.id)!==String(plan.razorpay_plan_id))throw new Error("razorpay_plan_conflict");
+    alreadyConfigured.push(plan.code);
+    continue;
+   }
    const wasRecovered=Boolean(providerPlan);
    if(!providerPlan){
     providerPlan=await createRazorpayPlan({...spec,name:`Bankverto ${plan.name} ${plan.billing_interval}`,description:plan.description||`Bankverto ${plan.name}`});
@@ -56,5 +60,14 @@ export async function POST(){
    },{status:503});
   }
  }
- return NextResponse.json({synced,recovered,alreadyConfigured,activationRequired:true,total:SYNCABLE_CODES.length});
+ const activation=await admin.rpc("activate_billing_catalog_after_provider_sync");
+ if(activation.error){
+  return NextResponse.json({
+   error:"All Razorpay plans are synchronized, but Bankverto catalog activation is still pending. Retry plan sync after the database activation issue is resolved.",
+   synced,recovered,alreadyConfigured,activationPending:true,total:SYNCABLE_CODES.length,
+  },{status:503});
+ }
+ return NextResponse.json({
+  synced,recovered,alreadyConfigured,activated:true,activation:activation.data,total:SYNCABLE_CODES.length,
+ });
 }

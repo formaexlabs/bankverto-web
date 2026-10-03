@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createRazorpayPlan,findRazorpayPlanByCode,razorpaySubscriptionTotalCount} from '../lib/razorpay.ts';
 
@@ -58,3 +59,10 @@ try{
 }finally{
  globalThis.fetch=originalFetch;
 }
+
+const syncRoute=fs.readFileSync('app/api/billing/sync-plans/route.ts','utf8');
+const activationMigration=fs.readFileSync('supabase/migrations/20261003073500_activate_billing_catalog_after_provider_sync.sql','utf8');
+assert.match(syncRoute,/findRazorpayPlanByCode\(spec\)[\s\S]*plan\.razorpay_plan_id[\s\S]*providerPlan\.id/,'configured Razorpay plan IDs must be revalidated before activation');
+assert.match(syncRoute,/activate_billing_catalog_after_provider_sync/,'provider sync must activate the local catalog only after all plans are synchronized');
+assert.match(activationMigration,/count\(distinct p\.razorpay_plan_id\)/i,'activation must require distinct provider plan IDs');
+assert.match(activationMigration,/revoke all on function public\.activate_billing_catalog_after_provider_sync\(\) from public, anon, authenticated/i,'activation RPC must stay service-role-only');
