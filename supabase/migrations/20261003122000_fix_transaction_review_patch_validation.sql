@@ -1,5 +1,5 @@
--- Production fix: jsonb_object_length is not available in the deployed
--- Postgres surface. Validate an empty object with jsonb_object_keys instead.
+-- Production fix: the prior JSON object-length helper is unavailable on the deployed
+-- Postgres surface. Validate an empty object by enumerating its keys instead.
 
 create or replace function public.update_transaction_review(
   p_transaction_id uuid,
