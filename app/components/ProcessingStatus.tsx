@@ -142,7 +142,7 @@ export default function ProcessingStatus({
  const etaLabel=useMemo(()=>{
   if(!active)return '';
   if(etaSeconds===null)return 'ETA calibrating';
-  const spread=attemptCount>1||continuationCount>0?.38:.22;
+  const spread=(attemptCount>1||continuationCount>0)?0.38:0.22;
   const low=Math.max(10,etaSeconds*(1-spread));
   const high=Math.max(low,etaSeconds*(1+spread));
   if(high-low<40)return `ETA ${formatEta(etaSeconds)}`;
