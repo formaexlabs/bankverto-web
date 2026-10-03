@@ -18,6 +18,7 @@ const refinements=read('app/styles/route-refinements.css');
 const analytics=read('app/analytics/page.tsx');
 const analyticsCss=read('app/styles/product-core-3.css');
 const reviewAnalyticsMigration=read('supabase/migrations/20261003121500_fix_analytics_and_review_persistence.sql');
+const reviewValidationMigration=read('supabase/migrations/20261003122000_fix_transaction_review_patch_validation.sql');
 
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.update_transaction_review/i);
 assert.match(migration,/NOT public\.is_ca_workspace_manager\(v_tx\.workspace_id\)/i,'CA transaction edits must be manager-only');
@@ -57,6 +58,8 @@ assert.match(transactionTable,/readOnly\?:boolean/);
 assert.match(transactionTable,/Save &amp; mark reviewed/,'review action must save edits and review state together');
 assert.match(transactionTable,/merchant_name:name,review_required:false/,'review confirmation must include the current merchant draft atomically');
 assert.match(reviewAnalyticsMigration,/merchant_name_source=case when p_patch \? 'merchant_name' then 'manual'/i,'confirming an unchanged source name must clear incomplete-name review state');
+assert.doesNotMatch(reviewValidationMigration,/jsonb_object_length/i,'review patch validation must use functions available on production Postgres');
+assert.match(reviewValidationMigration,/not exists\(select 1 from jsonb_object_keys\(p_patch\)\)/i,'empty review patches must be rejected without unsupported jsonb helpers');
 assert.match(reviewAnalyticsMigration,/s\.category_name not in \('Transfers','Investments','Cash & ATM','Refunds & Reversals'\)/i,'analytics spending must exclude non-spending movements');
 assert.match(analytics,/Top spending counterparties/,'analytics must distinguish spending counterparties from all debit destinations');
 assert.match(analytics,/MONEY OUT/,'analytics must distinguish total outflow from spending');
