@@ -1,0 +1,69 @@
+'use client';
+import {useCallback,useEffect,useState} from 'react';
+
+type Status={
+ apiConfigured:boolean;
+ webhookConfigured:boolean;
+ providerReachable:boolean;
+ readyForSync:boolean;
+ activated:boolean;
+ plans:{total:number;configured:number;active:number};
+ payg:{total:number;active:number};
+};
+
+export default function RazorpayActivation(){
+ const [status,setStatus]=useState<Status|null>(null);
+ const [busy,setBusy]=useState(false);
+ const [message,setMessage]=useState('');
+ const [error,setError]=useState('');
+
+ const refresh=useCallback(async()=>{
+  setError('');
+  try{
+   const r=await fetch('/api/billing/admin-status',{cache:'no-store'});
+   const d=await r.json();
+   if(!r.ok)throw Error(d.error||'Could not load Razorpay readiness.');
+   setStatus(d);
+  }catch(e){setError(e instanceof Error?e.message:'Could not load Razorpay readiness.')}
+ },[]);
+
+ useEffect(()=>{void refresh()},[refresh]);
+
+ async function sync(){
+  if(busy)return;
+  setBusy(true);setError('');setMessage('');
+  try{
+   const r=await fetch('/api/billing/sync-plans',{method:'POST'});
+   const d=await r.json();
+   if(!r.ok)throw Error(d.error||'Razorpay plan synchronization failed.');
+   setMessage(`Razorpay synchronized. ${d.total||10} paid plans verified and Bankverto billing activated.`);
+   await refresh();
+  }catch(e){setError(e instanceof Error?e.message:'Razorpay plan synchronization failed.')}
+  finally{setBusy(false)}
+ }
+
+ const pill=(ok:boolean,label:string)=><span className={`status ${ok?'ok':'warn'}`} style={{display:'inline-block',marginRight:8,marginBottom:8}}>{label}: {ok?'Ready':'Pending'}</span>;
+
+ return <section className="card" style={{marginTop:18}}>
+  <div className="topline" style={{alignItems:'flex-start'}}>
+   <div>
+    <div className="eyebrow">Payments</div>
+    <h2>Razorpay production activation</h2>
+    <p className="muted">Secrets remain server-side. This panel exposes readiness only and can synchronize the provider catalog after credentials and webhook signing are configured.</p>
+   </div>
+   <button className="btn primary" onClick={sync} disabled={busy||!status?.readyForSync||status?.activated}>
+    {busy?'Synchronizing…':status?.activated?'Activated':'Synchronize & activate'}
+   </button>
+  </div>
+  {status&&<div style={{marginTop:14}}>
+   <div>{pill(status.apiConfigured,'API credentials')}{pill(status.webhookConfigured,'Webhook secret')}{pill(status.providerReachable,'Provider connection')}</div>
+   <div className="grid grid3" style={{marginTop:10}}>
+    <div><div className="eyebrow">Plan IDs</div><div className="metric">{status.plans.configured}/{status.plans.total}</div></div>
+    <div><div className="eyebrow">Paid plans active</div><div className="metric">{status.plans.active}/{status.plans.total}</div></div>
+    <div><div className="eyebrow">PAYG packs active</div><div className="metric">{status.payg.active}/{status.payg.total}</div></div>
+   </div>
+  </div>}
+  {message&&<p className="status ok" style={{marginTop:12}}>{message}</p>}
+  {error&&<p className="status warn" role="alert" style={{marginTop:12}}>{error}</p>}
+ </section>;
+}

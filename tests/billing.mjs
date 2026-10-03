@@ -81,3 +81,11 @@ const envExample=fs.readFileSync('.env.example','utf8');
 assert.match(envExample,/RAZORPAY_MONTHLY_TOTAL_COUNT=/);
 assert.match(envExample,/RAZORPAY_YEARLY_TOTAL_COUNT=/);
 assert.doesNotMatch(envExample,/NEXT_PUBLIC_RAZORPAY_KEY_ID/,'checkout key ID is returned by the server and should not be duplicated as a public env variable');
+
+const statusRoute=fs.readFileSync('app/api/billing/admin-status/route.ts','utf8');
+const activationPanel=fs.readFileSync('app/admin/RazorpayActivation.tsx','utf8');
+assert.match(statusRoute,/profile\?\.role!==["']admin["']/,'Razorpay readiness must be admin-only');
+assert.match(statusRoute,/razorpayReadinessStatus/,'admin readiness must verify provider connectivity server-side');
+assert.doesNotMatch(statusRoute,/RAZORPAY_KEY_SECRET[^\n]*json/i,'secret values must never be returned');
+assert.match(activationPanel,/\/api\/billing\/sync-plans/,'admin activation panel must use the hardened sync route');
+assert.match(activationPanel,/disabled=\{busy\|\|!status\?\.readyForSync\|\|status\?\.activated\}/,'activation must remain unavailable until server-side provider config is ready');

@@ -153,3 +153,16 @@ export function verifyRazorpaySubscriptionSignature(subscriptionId:string,paymen
   return timingSafeHex(digest,signature);
 }
 
+
+export async function razorpayReadinessStatus() {
+  const apiConfigured=Boolean(process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET);
+  const webhookConfigured=Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
+  let providerReachable=false;
+  if(apiConfigured){
+    try{
+      await razorpayFetch("/plans?count=1&skip=0");
+      providerReachable=true;
+    }catch{}
+  }
+  return {apiConfigured,webhookConfigured,providerReachable};
+}
