@@ -27,6 +27,9 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const spending=String(data.spending??data.expenses??0);
  const netMovement=String(data.net_movement??data.net??0);
  const spendingCount=Number(data.spending_count??0);
+ const advanced=Boolean(data.advanced_analytics);
+ const historyMonths=Number(data.history_months??3);
+ const annualizedSpending=data.annualized_spending==null?null:String(data.annualized_spending);
  const money=(value:string|number)=>formatCurrencyDisplay(value,currency);
  const merchants=(data.merchants||[]) as Ranking[];
  const categoryList=(data.categories||[]) as Ranking[];
@@ -53,9 +56,18 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
     <article className='card analytics-stat'><span>SPENDING</span><strong>{money(spending)}</strong><small>{spendingCount} spending transactions · transfers/cash/investments excluded</small></article>
    </section>
 
+   {!advanced&&<section className='card' style={{marginTop:14}}>
+    <div className='section-head'><div><div className='eyebrow'>PLUS ANALYTICS</div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/pricing'>Compare plans</Link></div>
+   </section>}
+
+   {advanced&&annualizedSpending!==null&&<section className='grid grid2' style={{marginTop:14}}>
+    <article className='card'><div className='eyebrow'>ANNUALIZED SPENDING</div><div className='metric'>{money(annualizedSpending)}</div><p className='muted'>Run-rate based on spending observed in the selected period. It is not a forecast or commitment.</p></article>
+    <article className='card'><div className='eyebrow'>HISTORY DEPTH</div><div className='metric'>{historyMonths}</div><p className='muted'>Monthly periods included in the detailed movement and comparison view.</p></article>
+   </section>}
+
    <section className='analytics-flow' aria-labelledby='cash-flow-title'>
     <div className='analytics-section-title'>
-     <div><h2 id='cash-flow-title'>Monthly movement</h2><p>Total money in and money out. This chart describes account movement, not spending categories.</p></div>
+     <div><h2 id='cash-flow-title'>{advanced?'Monthly movement':'Recent movement'}</h2><p>{advanced?'Eight-month account movement and historical comparison.':'Free includes the three most recent monthly periods. Plus expands the history to eight.'}</p></div>
      <div className='chart-legend' aria-label='Chart legend'><span><i className='inflow-key'/>Money in</span><span><i className='outflow-key'/>Money out</span></div>
     </div>
     {months.length?<div className='cashflow-chart'>{months.map(month=><div className='cashflow-month' key={month.key}>
@@ -68,13 +80,13 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
 
    <section className='analytics-rankings'>
     <div className='ranking-panel'>
-     <div className='analytics-section-title'><div><h2>Top spending counterparties</h2><p>Actual spending only. Transfers, cash withdrawals, investments and reversals are excluded.</p></div></div>
+     <div className='analytics-section-title'><div><h2>Top spending counterparties</h2><p>{advanced?'Top 8 actual-spending counterparties.':'Top 3 actual-spending counterparties on Free.'} Transfers, cash withdrawals, investments and reversals are excluded.</p></div></div>
      {merchants.length?<ol>{merchants.map((merchant,index)=><li key={merchant.name} style={barStyle(merchant.amount,merchantMax)}>
       <span className='rank'>{String(index+1).padStart(2,'0')}</span><div><strong>{merchant.name}</strong><small>{merchant.count} transaction{merchant.count===1?'':'s'}</small><i aria-hidden='true'/></div><b>{money(merchant.amount)}</b>
      </li>)}</ol>:<p className='muted'>No spending transactions in this range.</p>}
     </div>
     <div className='ranking-panel'>
-     <div className='analytics-section-title'><div><h2>Spending mix</h2><p>Category share of actual spending, excluding transfers and balance-sheet movements.</p></div></div>
+     <div className='analytics-section-title'><div><h2>Spending mix</h2><p>{advanced?'Top 8 category shares.':'Top 3 category shares on Free.'} Transfers and balance-sheet movements are excluded.</p></div></div>
      {categoryList.length?<ol>{categoryList.map((category,index)=><li key={category.name} style={barStyle(category.amount,categoryMax)}>
       <span className='rank'>{String(index+1).padStart(2,'0')}</span><div><strong>{category.name}</strong><small>{Number(spending)?Math.round(Number(category.amount)/Number(spending)*100):0}% of spending · {category.count} tx</small><i aria-hidden='true'/></div><b>{money(category.amount)}</b>
      </li>)}</ol>:<p className='muted'>No categorized spending in this range.</p>}

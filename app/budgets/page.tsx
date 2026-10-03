@@ -7,7 +7,7 @@ import ConfirmAction from "../components/ConfirmAction";
 
 type Budget={budget_id:string;name:string;category_id:string|null;category_name:string;currency:string;monthly_limit:string;spent:string;remaining:string;utilization:string};
 type Category={id:string;name:string;kind:string};
-type Payload={budgets?:Budget[];categories?:Category[];error?:string};
+type Payload={budgets?:Budget[];categories?:Category[];advancedBudgeting?:boolean;activeBudgetLimit?:number|null;error?:string};
 
 const monthKey=()=>new Date().toISOString().slice(0,7);
 const currency=(value:string,code:string)=>formatCurrencyDecimal(value,code);
@@ -25,6 +25,8 @@ export default function BudgetsPage(){
  const [busy,setBusy]=useState("");
  const [error,setError]=useState("");
  const [message,setMessage]=useState("");
+ const [advancedBudgeting,setAdvancedBudgeting]=useState(false);
+ const [activeBudgetLimit,setActiveBudgetLimit]=useState<number|null>(3);
 
  const load=useCallback(async()=>{
   setLoading(true);setError("");
@@ -32,7 +34,7 @@ export default function BudgetsPage(){
    const response=await fetch("/api/budgets?month="+encodeURIComponent(month),{cache:"no-store"});
    const data=await response.json().catch(()=>({})) as Payload;
    if(!response.ok)throw new Error(data.error||"Could not load budgets.");
-   setBudgets(data.budgets||[]);setCategories(data.categories||[]);
+   setBudgets(data.budgets||[]);setCategories(data.categories||[]);setAdvancedBudgeting(data.advancedBudgeting===true);setActiveBudgetLimit(data.activeBudgetLimit??null);
   }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
   finally{setLoading(false)}
  },[month]);
@@ -87,7 +89,8 @@ export default function BudgetsPage(){
      <label>Budget name<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Food & dining"/></label>
      <label>Category<select value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">All expenses</option>{categories.filter(c=>c.kind!=="income").map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
      <div className="grid grid2"><label>Monthly limit<input required inputMode="decimal" pattern="\d+(\.\d{1,2})?" value={limit} onChange={e=>setLimit(e.target.value)} placeholder="25000.00"/></label><label>Currency<input required maxLength={3} pattern="[A-Za-z]{3}" value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/></label></div>
-     <button className="btn primary" disabled={saving}>{saving?"Saving…":"Create budget"}</button>
+     <button className="btn primary" disabled={saving||(!advancedBudgeting&&activeBudgetLimit!==null&&budgets.length>=activeBudgetLimit)}>{saving?"Saving…":"Create budget"}</button>
+     {!advancedBudgeting&&<p className="muted">Free includes up to {activeBudgetLimit??3} active budgets. <Link href="/pricing">Plus removes the active-budget limit.</Link></p>}
     </div>
    </form>
    <div className="card"><div className="eyebrow">SELECTED MONTH</div><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Budget totals stay separated by currency.</p><div className="metric">{budgets.length}</div><p className="muted">active budget{budgets.length===1?"":"s"}</p>{currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit,currencyCode)} limit · {formatCurrencyDecimal(total.spent,currencyCode)} spent</dd></div>)}</dl>}</div>

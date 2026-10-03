@@ -18,10 +18,13 @@ export async function GET(request:Request){
  const ctx=await context();if("error" in ctx)return ctx.error;
  const month=new URL(request.url).searchParams.get("month");
  if(month&&!/^\d{4}-\d{2}$/.test(month))return NextResponse.json({error:"Invalid month"},{status:400});
- const {data,error}=await ctx.s.rpc("get_personal_budget_summary",{p_month:month?`${month}-01`:null});
+ const [{data,error},{data:advancedBudgeting},{data:categories}]=await Promise.all([
+  ctx.s.rpc("get_personal_budget_summary",{p_month:month?`${month}-01`:null}),
+  ctx.s.rpc("has_plan_feature",{p_user_id:ctx.user.id,p_workspace_id:ctx.workspaceId,p_feature_key:"advanced_budgeting"}),
+  ctx.s.from("categories").select("id,name,kind").or(`workspace_id.is.null,workspace_id.eq.${ctx.workspaceId}`).order("name"),
+ ]);
  if(error)return NextResponse.json({error:"Could not load budgets"},{status:500});
- const {data:categories}=await ctx.s.from("categories").select("id,name,kind").or(`workspace_id.is.null,workspace_id.eq.${ctx.workspaceId}`).order("name");
- return NextResponse.json({budgets:data||[],categories:categories||[],workspaceId:ctx.workspaceId});
+ return NextResponse.json({budgets:data||[],categories:categories||[],workspaceId:ctx.workspaceId,advancedBudgeting:advancedBudgeting===true,activeBudgetLimit:advancedBudgeting===true?null:3});
 }
 
 export async function POST(request:Request){
@@ -43,6 +46,7 @@ export async function POST(request:Request){
  if(error){
   if(error.code==="23505")return NextResponse.json({error:"A budget already exists for that category and currency."},{status:409});
   if(error.message.includes("budget_plan_required"))return NextResponse.json({error:"Your plan does not include budgets."},{status:403});
+  if(error.message.includes("basic_budget_limit_reached"))return NextResponse.json({error:"Free includes up to 3 active budgets. Upgrade to Plus for unlimited active budgets."},{status:403});
   return NextResponse.json({error:"Could not create budget."},{status:500});
  }
  return NextResponse.json({id:data.id},{status:201});
@@ -59,7 +63,10 @@ export async function PATCH(request:Request){
  if(typeof body?.active==="boolean")patch.active=body.active;
  if(!Object.keys(patch).length)return NextResponse.json({error:"No changes supplied."},{status:400});
  const {data,error}=await ctx.s.from("personal_budgets").update(patch).eq("id",id).eq("workspace_id",ctx.workspaceId).select("id").maybeSingle();
- if(error)return NextResponse.json({error:"Could not update budget."},{status:500});
+ if(error){
+  if(error.message.includes("basic_budget_limit_reached"))return NextResponse.json({error:"Free includes up to 3 active budgets. Upgrade to Plus for unlimited active budgets."},{status:403});
+  return NextResponse.json({error:"Could not update budget."},{status:500});
+ }
  if(!data)return NextResponse.json({error:"Budget not found."},{status:404});
  return NextResponse.json({ok:true});
 }

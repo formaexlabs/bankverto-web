@@ -10,12 +10,12 @@ function planBullets(plan:Plan){
  const code=plan.code.replace('_annual','');
  const bullets:Record<string,string[]>={
   personal_free:['CA-grade statement extraction and humanized transaction naming','Basic analytics and budgets','CSV and Excel exports','Basic Money Assistant'],
-  personal_plus:['Everything in Free','Multiple financial accounts and advanced analytics','Advanced budgeting, subscription calendar and price-change detection','Advanced Money Assistant and priority processing'],
-  personal_pro:['Everything in Plus','Advanced cash-flow, rules and reports','Scheduled exports, JSON export and API access','Long-range Money Assistant and higher processing priority'],
+  personal_plus:['Everything in Free','Multiple financial accounts and 8-month advanced analytics','Unlimited active budgets, subscription calendar and price-change detection','Advanced Money Assistant with up to 2 years of history'],
+  personal_pro:['Everything in Plus','Advanced cash-flow and Pro financial reports','JSON export and long-range Money Assistant','Up to 10 years of Money Assistant history'],
   ca_free:['CA-grade extraction and humanized counterparties','Review queue, provenance and basic reconciliation','CSV and Excel exports','500 pages, 5 uploads, 1 practice seat and 5 client records'],
-  ca_solo:['Everything in CA Free','Custom rules, ledger mapping and audit trail','Tally and JSON exports','2,000 processing pages for a solo practice'],
-  ca_practice:['Everything in Solo','Client portal, document requests and team roles','Advanced reconciliation and accounting workflows','5 seats, 100 clients and priority support'],
-  ca_firm:['Everything in Practice','Firm automation and advanced approval controls','API, webhooks, integrations and scheduled exports','15 seats, unlimited clients and high-volume processing'],
+  ca_solo:['Everything in CA Free','Custom rules, ledger mapping and audit trail','JSON export and richer review workflows','2,000 processing pages for a solo practice'],
+  ca_practice:['Everything in Solo','Client portal, document requests and team roles','Client assignment and advanced practice reports','5 seats, 100 clients and collaborative workflows'],
+  ca_firm:['Everything in Practice','30,000 monthly processing pages','15 seats and unlimited clients','High-volume firm capacity with the full Practice workflow'],
   ca_enterprise:['Everything in Firm','Custom capacity, processing and data-residency controls','SSO, custom integrations and SLA options','Dedicated onboarding and support'],
  };
  return bullets[code]||['Statement extraction with source evidence','Transaction review and corrections','Exports and financial workflows'];

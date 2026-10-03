@@ -19,6 +19,11 @@ const analytics=read('app/analytics/page.tsx');
 const analyticsCss=read('app/styles/product-core-3.css');
 const reviewAnalyticsMigration=read('supabase/migrations/20261003121500_fix_analytics_and_review_persistence.sql');
 const reviewValidationMigration=read('supabase/migrations/20261003122000_fix_transaction_review_patch_validation.sql');
+const featureTierMigration=read('supabase/migrations/20261003133000_feature_tier_enforcement.sql');
+const assistantRoute=read('app/api/assistant/route.ts');
+const budgetRoute=read('app/api/budgets/route.ts');
+const portalPage=read('app/ca/portal/page.tsx');
+const pricingCheckout=read('app/pricing/PricingCheckout.tsx');
 
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.update_transaction_review/i);
 assert.match(migration,/NOT public\.is_ca_workspace_manager\(v_tx\.workspace_id\)/i,'CA transaction edits must be manager-only');
@@ -65,6 +70,13 @@ assert.match(analytics,/Top spending counterparties/,'analytics must distinguish
 assert.match(analytics,/MONEY OUT/,'analytics must distinguish total outflow from spending');
 assert.match(analyticsCss,/height:var\(--inflow,0%\)/,'monthly chart must apply computed inflow heights');
 assert.match(analyticsCss,/width:calc\(var\(--bar-scale,0\)\*100%\)/,'ranking bars must use the computed proportional scale');
+assert.match(featureTierMigration,/basic_budget_limit_reached/,'Free budget count must be enforced in the database');
+assert.match(analytics,/annualizedSpending/,'Plus analytics must surface annualized spending');
+assert.match(analytics,/Free includes the three most recent monthly periods/,'Free analytics must clearly expose reduced history depth');
+assert.match(assistantRoute,/historyDays=longRange===true\?3650:advanced===true\?730:90/,'assistant history must be tier scoped');
+assert.match(budgetRoute,/advancedBudgeting/,'budget API must expose plan capability state');
+assert.match(portalPage,/p_feature_key:"client_portal"/,'client portal must be plan-gated server-side');
+assert.doesNotMatch(pricingCheckout,/API access/i,'product UI must not advertise API access');
 assert.match(statementPage,/readOnly=\{!canEditTransactions\}/,'CA client statement rows must render view-only');
 assert.match(upload,/AI ENRICHMENT/,'upload flow must describe AI Enrichment generically');
 assert.doesNotMatch(upload,/NVIDIA|NIM|gpt-oss/i,'upload flow must not expose provider/model branding');

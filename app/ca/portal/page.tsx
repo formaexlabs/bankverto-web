@@ -14,6 +14,8 @@ export default async function CAPortal({searchParams}:{searchParams:Promise<{wor
  if(selected)memberQuery=memberQuery.eq("workspace_id",selected);
  const {data:membership}=await memberQuery.maybeSingle();
  if(!membership?.workspace_id||!membership.client_id)return <main className="page"><AppNav /><div className="section-head"><div><div className="eyebrow">CA Client Portal</div><h1>No client workspace access</h1><p className="muted">Your account is not currently linked to a CA client. Ask the firm to assign your account to a client profile.</p></div><Link className="btn" href="/dashboard">Dashboard</Link></div></main>;
+ const {data:portalAccess}=await supabase.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:membership.workspace_id,p_feature_key:"client_portal"});
+ if(portalAccess!==true)return <main className="page"><AppNav/><section className="card"><div className="eyebrow">CA CLIENT PORTAL</div><h1>Portal access is not active</h1><p className="muted">The accounting workspace needs CA Practice or higher to provide client-portal access.</p><Link className="btn" href="/dashboard">Back to dashboard</Link></section></main>;
 
  const [{data:client},{data:docs},{data:requests}]=await Promise.all([
   supabase.from("ca_clients").select("id,name,status").eq("id",membership.client_id).eq("workspace_id",membership.workspace_id).maybeSingle(),

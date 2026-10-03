@@ -9,15 +9,18 @@ async function managerWorkspace(s:any,requested?:string){
  const {data}=await s.rpc("is_ca_workspace_manager",{p_workspace_id:w.id});
  return data?w:null;
 }
+async function feature(s:any,userId:string,workspaceId:string,key:string){const {data,error}=await s.rpc("has_plan_feature",{p_user_id:userId,p_workspace_id:workspaceId,p_feature_key:key});return !error&&data===true;}
 export async function GET(request:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const w=await managerWorkspace(s,requestedCAWorkspace(request));if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
+ if(!await feature(s,user.id,w.id,"team_roles"))return NextResponse.json({error:"Team management requires CA Practice or higher."},{status:403});
  const {data,error}=await s.rpc("get_ca_team_directory",{p_workspace_id:w.id});if(error)return NextResponse.json({error:"Could not load team"},{status:500});
  return NextResponse.json({team:data||[]});
 }
 export async function PATCH(req:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const w=await managerWorkspace(s,requestedCAWorkspace(req));if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
+ if(!await feature(s,user.id,w.id,"client_assignment"))return NextResponse.json({error:"Client assignment requires CA Practice or higher."},{status:403});
  const b=await req.json().catch(()=>null) as any;
  const memberId=typeof b?.userId==="string"?b.userId:"";
  const clientId=b?.clientId===null?null:(typeof b?.clientId==="string"?b.clientId:"");
@@ -30,6 +33,7 @@ export async function PATCH(req:Request){
   if(message.includes("client_not_found"))return NextResponse.json({error:"Client not found or inactive."},{status:400});
   if(message.includes("manager_assignment_denied"))return NextResponse.json({error:"Manager assignments cannot be changed here."},{status:409});
   if(message.includes("workspace_manager_required"))return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
+  if(message.includes("client_assignment_plan_required"))return NextResponse.json({error:"Client assignment requires CA Practice or higher."},{status:403});
   return NextResponse.json({error:"Could not assign client."},{status:500});
  }
  void recordAudit(s,{workspaceId:w.id,action:"team_member_client_assigned",entityType:"workspace_member",entityId:memberId,metadata:{client_id:clientId}});
@@ -39,6 +43,7 @@ export async function PATCH(req:Request){
 export async function DELETE(req:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const w=await managerWorkspace(s,requestedCAWorkspace(req));if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
+ if(!await feature(s,user.id,w.id,"team_roles"))return NextResponse.json({error:"Team management requires CA Practice or higher."},{status:403});
  const userId=new URL(req.url).searchParams.get("userId")||"";
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))return NextResponse.json({error:"Invalid member."},{status:400});
  const result=await s.rpc("remove_ca_workspace_member",{p_workspace_id:w.id,p_user_id:userId});
