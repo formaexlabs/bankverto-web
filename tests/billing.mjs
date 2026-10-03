@@ -66,3 +66,11 @@ assert.match(syncRoute,/findRazorpayPlanByCode\(spec\)[\s\S]*plan\.razorpay_plan
 assert.match(syncRoute,/activate_billing_catalog_after_provider_sync/,'provider sync must activate the local catalog only after all plans are synchronized');
 assert.match(activationMigration,/count\(distinct p\.razorpay_plan_id\)/i,'activation must require distinct provider plan IDs');
 assert.match(activationMigration,/revoke all on function public\.activate_billing_catalog_after_provider_sync\(\) from public, anon, authenticated/i,'activation RPC must stay service-role-only');
+
+const changeRoute=fs.readFileSync('app/api/billing/change-plan/route.ts','utf8');
+assert.match(changeRoute,/provider\?\.id[\s\S]*provider\.plan_id/,'subscription change must validate the provider response');
+assert.match(changeRoute,/plan_id:target\.id[\s\S]*billing_interval:target\.billing_interval[\s\S]*provider_confirmed/,'immediate provider-confirmed changes must update the local plan immediately');
+const envExample=fs.readFileSync('.env.example','utf8');
+assert.match(envExample,/RAZORPAY_MONTHLY_TOTAL_COUNT=/);
+assert.match(envExample,/RAZORPAY_YEARLY_TOTAL_COUNT=/);
+assert.doesNotMatch(envExample,/NEXT_PUBLIC_RAZORPAY_KEY_ID/,'checkout key ID is returned by the server and should not be duplicated as a public env variable');

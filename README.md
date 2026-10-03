@@ -9,6 +9,9 @@ Production Next.js frontend for Bankverto.
 - `PROCESSING_API_URL`
 - `PROCESSING_SHARED_SECRET`
 - `NEXT_PUBLIC_APP_URL`
+- `RAZORPAY_KEY_ID` (Live mode key ID)
+- `RAZORPAY_KEY_SECRET` (Live mode secret; server-only)
+- `RAZORPAY_WEBHOOK_SECRET` (Live webhook signing secret; server-only)
 - `RAZORPAY_MONTHLY_TOTAL_COUNT` (required before monthly subscription checkout is enabled)
 - `RAZORPAY_YEARLY_TOTAL_COUNT` (required before annual subscription checkout is enabled)
 
@@ -31,3 +34,14 @@ npm install
 npm run typecheck
 npm run build
 ```
+
+
+## Razorpay production activation
+
+1. Generate **Live mode** Razorpay API keys and configure the server-only environment variables above in the production deployment.
+2. Configure the live webhook URL as `https://bankverto.vercel.app/api/billing/webhook` with the same secret stored in `RAZORPAY_WEBHOOK_SECRET`.
+3. Subscribe the webhook to: `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.paused`, `subscription.resumed`, `subscription.cancelled`, `subscription.completed`, and `subscription.expired`.
+4. Keep Razorpay payment capture configured for automatic capture; Bankverto grants PAYG credits only after a captured/paid provider event.
+5. As a Bankverto admin, POST `/api/billing/sync-plans`. The route creates or recovers the 10 tagged Razorpay plans, revalidates any existing provider IDs, and atomically activates the paid catalog + PAYG packs only when all ten plans are valid.
+
+Do not activate paid plans manually in the database before plan synchronization succeeds.

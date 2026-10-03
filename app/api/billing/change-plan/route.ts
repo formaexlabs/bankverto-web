@@ -14,9 +14,20 @@ export async function POST(request:Request){
  if(current?.family!==target.family)return NextResponse.json({error:"Personal Finance and CA Workspace subscriptions cannot be switched across products."},{status:409});
  if(sub.plan_id===target.id)return NextResponse.json({error:"You are already on this plan."},{status:409});
  const schedule=b?.scheduleChangeAt==="cycle_end"?"cycle_end":"now";
- try{await razorpayUpdateSubscription(sub.razorpay_subscription_id,{planId:target.razorpay_plan_id,scheduleChangeAt:schedule});}
+ let provider:any;
+ try{provider=await razorpayUpdateSubscription(sub.razorpay_subscription_id,{planId:target.razorpay_plan_id,scheduleChangeAt:schedule});}
  catch{return NextResponse.json({error:"Could not change subscription with payment provider."},{status:502});}
- const {error}=await createAdminClient().from('subscriptions').update({metadata:{plan_change:"awaiting_provider_confirmation",scheduled_plan_code:target.code,scheduled_plan_id:target.id,schedule_change_at:schedule}}).eq("id",sub.id).eq("user_id",user.id);
+ if(!provider?.id||String(provider.id)!==String(sub.razorpay_subscription_id))return NextResponse.json({error:"Payment provider returned an invalid subscription response."},{status:502});
+ const immediate=schedule==="now";
+ if(immediate&&String(provider.plan_id||"")!==String(target.razorpay_plan_id))return NextResponse.json({error:"Payment provider did not confirm the requested plan change."},{status:502});
+ const patch=immediate?{
+  plan_id:target.id,
+  billing_interval:target.billing_interval,
+  metadata:{plan_change:"provider_confirmed",scheduled_plan_code:null,scheduled_plan_id:null,schedule_change_at:"now"},
+ }:{
+  metadata:{plan_change:"awaiting_provider_confirmation",scheduled_plan_code:target.code,scheduled_plan_id:target.id,schedule_change_at:"cycle_end"},
+ };
+ const {error}=await createAdminClient().from('subscriptions').update(patch).eq("id",sub.id).eq("user_id",user.id);
  if(error)return NextResponse.json({error:"The payment provider accepted the change. Synchronization is pending."},{status:202});
- return NextResponse.json({ok:true,plan:{code:target.code,name:target.name},scheduleChangeAt:schedule});
+ return NextResponse.json({ok:true,plan:{code:target.code,name:target.name},scheduleChangeAt:schedule,providerConfirmed:immediate});
 }
