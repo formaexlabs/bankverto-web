@@ -149,3 +149,18 @@ export function verifyRazorpaySubscriptionSignature(subscriptionId:string,paymen
   const digest=crypto.createHmac("sha256",keySecret).update(`${paymentId}|${subscriptionId}`).digest("hex");
   return timingSafeHex(digest,signature);
 }
+
+export async function razorpayProviderProbe() {
+  const configured = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  const webhookConfigured = Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
+  const monthlyCountConfigured = /^[1-9]\d*$/.test(process.env.RAZORPAY_MONTHLY_TOTAL_COUNT || "");
+  const yearlyCountConfigured = /^[1-9]\d*$/.test(process.env.RAZORPAY_YEARLY_TOTAL_COUNT || "");
+  let providerReachable = false;
+  if (configured) {
+    try {
+      await razorpayFetch("/plans?count=1&skip=0");
+      providerReachable = true;
+    } catch {}
+  }
+  return { configured, webhookConfigured, monthlyCountConfigured, yearlyCountConfigured, providerReachable };
+}
