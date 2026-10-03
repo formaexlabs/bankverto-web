@@ -102,3 +102,11 @@ const exportsLib=fs.readFileSync('lib/exports.ts','utf8');
 assert.match(assistantRoute,/consume_api_quota[^\n]*assistant/,'Money Assistant must consume its server rate bucket');
 assert.match(processRoute,/consume_api_quota[^\n]*processing/,'manual processing dispatch must consume its server rate bucket');
 assert.match(exportsLib,/consume_api_quota[^\n]*export/,'direct exports must consume the export rate bucket');
+
+const collaborationMigration=fs.readFileSync('supabase/migrations/20261003103500_close_collaboration_downgrade_gaps.sql','utf8');
+assert.match(collaborationMigration,/ca_document_requests_select_scoped[\s\S]*has_plan_feature\(\(select auth\.uid\(\)\),workspace_id,'document_requests'\)/i,'document-request reads must be plan-gated after downgrade');
+assert.match(collaborationMigration,/workspace_invites_manager_insert[\s\S]*has_plan_feature\(\(select auth\.uid\(\)\),workspace_id,'team_roles'\)/i,'team invites must be plan-gated in RLS');
+const requestRoute=fs.readFileSync('app/api/ca/requests/route.ts','utf8');
+const inviteRoute=fs.readFileSync('app/api/ca/invites/route.ts','utf8');
+assert.match(requestRoute,/documentRequestsEnabled/,'document request API must expose a friendly plan gate');
+assert.match(inviteRoute,/teamRolesEnabled/,'team invitation API must expose a friendly plan gate');

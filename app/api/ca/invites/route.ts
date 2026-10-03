@@ -6,6 +6,8 @@ import {createClient} from "@/lib/supabase/server";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+async function teamRolesEnabled(s:any,userId:string,workspaceId:string){const access=await s.rpc("has_plan_feature",{p_user_id:userId,p_workspace_id:workspaceId,p_feature_key:"team_roles"});return !access.error&&access.data===true;}
+
 async function managerWorkspace(s:any,request:Request){
  const {data,error}=await s.rpc("get_user_ca_workspaces");
  if(error)return null;
@@ -22,6 +24,7 @@ export async function GET(request:Request){
  if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const w=await managerWorkspace(s,request);
  if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
+ if(!await teamRolesEnabled(s,user.id,w.workspace_id))return NextResponse.json({error:"Team invitations require CA Practice or higher."},{status:403});
  const {data,error}=await s.from("workspace_invites").select("id,email,role,expires_at,accepted_at,created_at").eq("workspace_id",w.workspace_id).order("created_at",{ascending:false});
  if(error)return NextResponse.json({error:"Could not load invitations"},{status:500});
  return NextResponse.json({invites:data||[]});
@@ -32,6 +35,7 @@ export async function POST(req:Request){
  if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const w=await managerWorkspace(s,req);
  if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
+ if(!await teamRolesEnabled(s,user.id,w.workspace_id))return NextResponse.json({error:"Team invitations require CA Practice or higher."},{status:403});
  const b=await req.json().catch(()=>null) as any;const email=typeof b?.email==="string"?b.email.trim().toLowerCase():"";
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>320)return NextResponse.json({error:"Invalid email"},{status:400});
  const role=b?.role==="user"?"user":null;if(!role)return NextResponse.json({error:"Invalid role"},{status:400});
@@ -52,6 +56,7 @@ export async function DELETE(req:Request){
  if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const w=await managerWorkspace(s,req);
  if(!w)return NextResponse.json({error:"CA Workspace manager access required."},{status:403});
+ if(!await teamRolesEnabled(s,user.id,w.workspace_id))return NextResponse.json({error:"Team invitations require CA Practice or higher."},{status:403});
  const id=new URL(req.url).searchParams.get("id")||"";
  if(!UUID.test(id))return NextResponse.json({error:"Invalid invitation."},{status:400});
  const {data:invite,error:readError}=await s.from("workspace_invites").select("id,email,accepted_at").eq("id",id).eq("workspace_id",w.workspace_id).maybeSingle();
