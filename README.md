@@ -12,12 +12,12 @@ Production Next.js frontend for Bankverto.
 - `RAZORPAY_KEY_ID` (Live mode key ID)
 - `RAZORPAY_KEY_SECRET` (Live mode secret; server-only)
 - `RAZORPAY_WEBHOOK_SECRET` (Live webhook signing secret; server-only)
-- `RAZORPAY_MONTHLY_TOTAL_COUNT` (required before monthly subscription checkout is enabled)
-- `RAZORPAY_YEARLY_TOTAL_COUNT` (required before annual subscription checkout is enabled)
+- `RAZORPAY_MONTHLY_TOTAL_COUNT` (optional override; default 120 monthly cycles / 10 years)
+- `RAZORPAY_YEARLY_TOTAL_COUNT` (optional override; default 10 yearly cycles / 10 years)
 
 The processing API URL, shared secret, Razorpay secrets, and subscription-cycle settings are server-side values. Never prefix secrets with `NEXT_PUBLIC_`.
 
-Razorpay requires an explicit total billing-cycle count when a subscription is created. Bankverto does not silently invent that commercial duration: configure the monthly and yearly total-count values as part of the final Razorpay activation, together with the provider plan IDs and webhook credentials.
+Razorpay requires an explicit total billing-cycle count when a subscription is created and supports subscriptions for a maximum of 10 years. Bankverto therefore defaults to the maximum supported horizon (120 monthly cycles or 10 yearly cycles). The two total-count environment variables are optional overrides for a shorter commercial term.
 
 ## Production deployment
 

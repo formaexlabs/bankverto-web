@@ -4,8 +4,8 @@ import {createRazorpayPlan,findRazorpayPlanByCode,razorpaySubscriptionTotalCount
 
 process.env.RAZORPAY_KEY_ID='rzp_test_bankverto';
 process.env.RAZORPAY_KEY_SECRET='secret';
-process.env.RAZORPAY_MONTHLY_TOTAL_COUNT='12';
-process.env.RAZORPAY_YEARLY_TOTAL_COUNT='3';
+delete process.env.RAZORPAY_MONTHLY_TOTAL_COUNT;
+delete process.env.RAZORPAY_YEARLY_TOTAL_COUNT;
 
 const originalFetch=globalThis.fetch;
 try{
@@ -53,8 +53,15 @@ try{
  ]}),{status:200,headers:{'Content-Type':'application/json'}});
  await assert.rejects(()=>findRazorpayPlanByCode({code:'personal_plus',amountPaise:14900,period:'monthly'}),/razorpay_plan_conflict/);
 
- assert.equal(razorpaySubscriptionTotalCount('monthly'),12);
- assert.equal(razorpaySubscriptionTotalCount('yearly'),3);
+ assert.equal(razorpaySubscriptionTotalCount('monthly'),120);
+ assert.equal(razorpaySubscriptionTotalCount('yearly'),10);
+ process.env.RAZORPAY_MONTHLY_TOTAL_COUNT='60';
+ process.env.RAZORPAY_YEARLY_TOTAL_COUNT='5';
+ assert.equal(razorpaySubscriptionTotalCount('monthly'),60);
+ assert.equal(razorpaySubscriptionTotalCount('yearly'),5);
+ process.env.RAZORPAY_MONTHLY_TOTAL_COUNT='121';
+ await assert.rejects(async()=>razorpaySubscriptionTotalCount('monthly'),/between 1 and 120/);
+ delete process.env.RAZORPAY_MONTHLY_TOTAL_COUNT;
  console.log('PASS deferred Razorpay catalog sync is tagged, recoverable and term-checked');
 }finally{
  globalThis.fetch=originalFetch;

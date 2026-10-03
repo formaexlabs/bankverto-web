@@ -65,10 +65,13 @@ export async function findRazorpayPlanByCode(input:{code:string;amountPaise:numb
 }
 
 export function razorpaySubscriptionTotalCount(interval:string) {
-  const key=interval==="yearly"?"RAZORPAY_YEARLY_TOTAL_COUNT":"RAZORPAY_MONTHLY_TOTAL_COUNT";
-  const raw=process.env[key];
-  const value=raw?Number.parseInt(raw,10):NaN;
-  if(!Number.isSafeInteger(value)||value<1)throw new Error(`${key} must be configured as a positive integer`);
+  const yearly=interval==="yearly";
+  const key=yearly?"RAZORPAY_YEARLY_TOTAL_COUNT":"RAZORPAY_MONTHLY_TOTAL_COUNT";
+  const raw=process.env[key]?.trim();
+  if(!raw)return yearly?10:120;
+  const value=Number.parseInt(raw,10);
+  const max=yearly?10:120;
+  if(!Number.isSafeInteger(value)||value<1||value>max)throw new Error(`${key} must be an integer between 1 and ${max}`);
   return value;
 }
 
