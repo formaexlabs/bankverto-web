@@ -15,6 +15,9 @@ const nav=read('app/components/AppNav.tsx');
 const audit=read('lib/audit.ts');
 const confirmAction=read('app/components/ConfirmAction.tsx');
 const refinements=read('app/styles/route-refinements.css');
+const analytics=read('app/analytics/page.tsx');
+const analyticsCss=read('app/styles/product-core-3.css');
+const reviewAnalyticsMigration=read('supabase/migrations/20261003121500_fix_analytics_and_review_persistence.sql');
 
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.update_transaction_review/i);
 assert.match(migration,/NOT public\.is_ca_workspace_manager\(v_tx\.workspace_id\)/i,'CA transaction edits must be manager-only');
@@ -51,8 +54,17 @@ assert.match(transactionPage,/search_personal_transactions/,'transaction filters
 assert.match(transactionPage,/Filters search the full ledger, not only this page/);
 assert.match(transactionTable,/row\.review_required\|\|row\.category_review_required\|\|row\.merchant_name_incomplete/);
 assert.match(transactionTable,/readOnly\?:boolean/);
+assert.match(transactionTable,/Save &amp; mark reviewed/,'review action must save edits and review state together');
+assert.match(transactionTable,/merchant_name:name,review_required:false/,'review confirmation must include the current merchant draft atomically');
+assert.match(reviewAnalyticsMigration,/merchant_name_source=case when p_patch \? 'merchant_name' then 'manual'/i,'confirming an unchanged source name must clear incomplete-name review state');
+assert.match(reviewAnalyticsMigration,/s\.category_name not in \('Transfers','Investments','Cash & ATM','Refunds & Reversals'\)/i,'analytics spending must exclude non-spending movements');
+assert.match(analytics,/Top spending counterparties/,'analytics must distinguish spending counterparties from all debit destinations');
+assert.match(analytics,/MONEY OUT/,'analytics must distinguish total outflow from spending');
+assert.match(analyticsCss,/height:var\(--inflow,0%\)/,'monthly chart must apply computed inflow heights');
+assert.match(analyticsCss,/width:calc\(var\(--bar-scale,0\)\*100%\)/,'ranking bars must use the computed proportional scale');
 assert.match(statementPage,/readOnly=\{!canEditTransactions\}/,'CA client statement rows must render view-only');
-assert.match(upload,/NIM ENRICH/,'upload flow must describe the actual enrichment stage');
+assert.match(upload,/AI ENRICHMENT/,'upload flow must describe AI Enrichment generically');
+assert.doesNotMatch(upload,/NVIDIA|NIM|gpt-oss/i,'upload flow must not expose provider/model branding');
 assert.match(nav,/document\.body\.style\.overflow="hidden"/,'open mobile navigation must not scroll the page behind it');
 assert.match(confirmAction,/role="alertdialog"/);
 assert.match(confirmAction,/querySelectorAll<HTMLElement>/,'confirmation dialog must trap keyboard focus');

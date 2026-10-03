@@ -4,7 +4,7 @@ function fallback(question:string,context:any){
  const summaries=context.summaries as any[];
  if(!summaries.some(s=>s.count))return 'There are no processed transactions in this date range. Upload a statement or widen the dates to begin.';
  if(/recurring|subscription/.test(question.toLowerCase()))return 'Recurring payments need review across multiple statements. This summary does not establish a subscription or a payment schedule.';
- return summaries.map(s=>`${s.currency==='XXX'?'Unidentified currency':s.currency}: ${s.count} transactions. Income ${s.income}; expenses ${s.expenses}; net cash flow ${s.net}. Largest expense categories: ${s.categories.slice(0,5).map((x:any)=>`${x.name} ${x.amount}`).join(', ')||'none'}.`).join('\n\n');
+ return summaries.map(s=>`${s.currency==='XXX'?'Unidentified currency':s.currency}: ${s.count} transactions. Money in ${s.inflow}; money out ${s.outflow}; actual spending ${s.spending}; net account movement ${s.net_movement}. Largest spending categories: ${s.categories.slice(0,5).map((x:any)=>`${x.name} ${x.amount}`).join(', ')||'none'}.`).join('\n\n');
 }
 export async function POST(request:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:'Authentication required'},{status:401});
@@ -18,7 +18,7 @@ export async function POST(request:Request){
  const first=await s.rpc('personal_analytics',{p_from:from,p_to:to});if(first.error)return NextResponse.json({error:'Financial data could not load. Check the dates and retry.'},{status:503});
  const currencies=first.data.currencies as string[];if(currencies.length>20)return NextResponse.json({error:'Choose a smaller date range with fewer currencies.'},{status:400});
  const summaries=[first.data];for(const currency of currencies.filter(c=>c!==first.data.currency)){const r=await s.rpc('personal_analytics',{p_from:from,p_to:to,p_currency:currency});if(r.error)return NextResponse.json({error:'Financial data could not load.'},{status:503});summaries.push(r.data)}
- const context={summaries,date_range:{from,to},scope:'All processed personal-workspace transactions in the selected date range; currencies are separate; summary only.'};
+ const context={summaries,date_range:{from,to},scope:'All processed personal-workspace transactions in the selected date range. Currencies are separate. Spending excludes transfers, cash withdrawals, investments and reversals; money in/out describes account movement.'};
  const deterministic=fallback(question,context);const url=process.env.PROCESSING_API_URL?.replace(/\/$/,''),secret=process.env.PROCESSING_SHARED_SECRET;
  if(!url||!secret)return NextResponse.json({answer:deterministic,provider:'deterministic'});
  try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(25000)});const d=await r.json();return NextResponse.json(r.ok&&d?.answer?d:{answer:deterministic,provider:'deterministic'})}catch{return NextResponse.json({answer:deterministic,provider:'deterministic'})}

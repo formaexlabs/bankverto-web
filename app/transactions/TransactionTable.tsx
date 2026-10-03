@@ -59,6 +59,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [minAmount,setMinAmount]=useState('');
   const [maxAmount,setMaxAmount]=useState('');
   const [saving,setSaving]=useState<string|null>(null);
+  const [lastSaved,setLastSaved]=useState<string|null>(null);
   const [error,setError]=useState('');
   const searchRef=useRef<HTMLInputElement|null>(null);
 
@@ -113,7 +114,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   },[rows,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
 
   async function update(id:string,patch:Record<string,unknown>){
-    if(saving)return;
+    if(saving)return false;
     setSaving(id);
     setError('');
     try{
@@ -126,6 +127,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       const data=(body&&typeof body==='object'?body:{}) as {transaction?:Partial<Row>;error?:string};
       if(!response.ok)throw new Error(data.error||'Could not save transaction. Please try again.');
       setRows(currentRows=>currentRows.map(row=>row.id===id?{...row,...(data.transaction||{})}:row));
+      setLastSaved(id);
       if('merchant_name' in patch){
         setDraftNames(current=>{
           const next={...current};
@@ -133,11 +135,24 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
           return next;
         });
       }
+      return true;
     }catch(reason){
       setError(reason instanceof Error?reason.message:'Could not save transaction.');
+      return false;
     }finally{
       setSaving(null);
     }
+  }
+
+  const needsReview=(row:Row)=>row.review_required||row.category_review_required||row.merchant_name_incomplete;
+
+  async function saveAndMarkReviewed(row:Row){
+    const name=(draftNames[row.id]??row.merchant_name??row.merchant_raw??'').trim();
+    if(!name){setError('Confirm a counterparty name before marking this transaction reviewed.');return}
+    if(row.category_review_required&&!row.category_id){setError('Choose a category before marking this transaction reviewed.');return}
+    const patch:Record<string,unknown>={merchant_name:name,review_required:false};
+    if(row.category_id)patch.category_id=row.category_id;
+    await update(row.id,patch);
   }
 
   function clearFilters(){
@@ -276,7 +291,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 <span>Category: {row.category_review_required?'review needed':'evidence backed'}</span>
               </div>
             </td>
-            <td data-label='Action'>{readOnly?<span className='muted'>View only</span>:<button className='btn small' disabled={saving!==null} onClick={()=>void update(row.id,{review_required:!row.review_required})}>{row.review_required?'Mark reviewed':'Review'}</button>}</td>
+            <td data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>Save &amp; mark reviewed</button>:<button className='btn small' disabled={saving!==null} onClick={()=>void update(row.id,{review_required:true})}>Flag for review</button>}{lastSaved===row.id&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
           </tr>)}
         </tbody>
       </table>

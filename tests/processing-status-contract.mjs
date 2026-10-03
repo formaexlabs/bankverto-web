@@ -22,3 +22,6 @@ assert.match(component,/startedAt/,'ETA must use active worker start telemetry')
 assert.match(component,/AI Enrichment/,'user-facing processing copy must use AI Enrichment rather than provider branding');
 assert.doesNotMatch(component,/NVIDIA|NIM|gpt-oss/i,'processing UI must not expose AI infrastructure branding');
 assert.match(css,/background:var\(--paper\)/,'processing surface should use the light product surface instead of a heavy black box');
+
+assert.match(css,/processing-compact\{width:min\(300px,100%\)/,'compact status must not stretch across the whole table cell');
+assert.match(css,/processing-compact\.processing-completed[\s\S]*processing-track[\s\S]*display:none/,'completed compact status must not render a redundant full progress bar');

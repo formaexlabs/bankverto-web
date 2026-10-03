@@ -165,3 +165,12 @@
   .global-footer{padding-bottom:max(24px,env(safe-area-inset-bottom))}
   .cookie-consent{bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
 }
+
+
+/* Compact completed processing rows should read like status, not a second card. */
+.processing-status.processing-compact{width:min(300px,100%);max-width:300px;min-width:0;box-shadow:none}
+.processing-status.processing-compact.processing-completed{padding:9px 11px;background:transparent!important;color:var(--text)!important;border-color:var(--line)!important}
+.processing-status.processing-compact.processing-completed .processing-copy strong{display:flex;align-items:center;gap:8px;color:var(--text)}
+.processing-status.processing-compact.processing-completed .processing-copy strong::before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--green-ink)}
+.processing-status.processing-compact.processing-completed .processing-track,.processing-status.processing-compact.processing-completed .processing-meta b{display:none}
+.review-action{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.transaction-save-state{color:var(--green-ink);font:650 9px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase}
