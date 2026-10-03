@@ -11,6 +11,8 @@ export async function GET(request:Request){
  const requested=requestedCAWorkspace(request);
  const workspace=requested?(members||[]).find((w:any)=>w.workspace_id===requested):(members||[]).find((w:any)=>w.role==='owner'||w.role==='admin');
  if(!workspace||!['owner','admin'].includes(workspace.role))return NextResponse.json({error:'CA Workspace manager access required'},{status:403});
+ const access=await s.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:workspace.workspace_id,p_feature_key:'audit_trail'});
+ if(access.error||access.data!==true)return NextResponse.json({error:'Audit history requires CA Solo or higher.'},{status:403});
 
  const params=new URL(request.url).searchParams;
  const cursor=params.get('beforeId');

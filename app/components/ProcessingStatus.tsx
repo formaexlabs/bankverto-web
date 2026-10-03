@@ -1,114 +1,187 @@
 'use client';
 
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {isRecoverableAIProviderError} from '@/lib/processing-errors';
 
-const PIPELINE = [
-  {key:'uploading',label:'Uploading'},
-  {key:'reading',label:'Reading'},
-  {key:'extracting',label:'Extracting'},
-  {key:'cleaning',label:'Cleaning'},
-  {key:'enriching',label:'Enriching'},
-  {key:'validating',label:'Validating'},
-  {key:'finalizing',label:'Finalizing'},
+const PIPELINE=[
+ {key:'uploading',label:'Upload'},
+ {key:'reading',label:'Read'},
+ {key:'extracting',label:'Extract'},
+ {key:'cleaning',label:'Clean'},
+ {key:'enriching',label:'AI Enrichment'},
+ {key:'validating',label:'Validate'},
+ {key:'finalizing',label:'Finalize'},
 ] as const;
 
 const STAGE_ALIASES:Record<string,string>={
-  awaiting_upload:'awaiting_upload',
-  preparing:'uploading',uploading:'uploading',queuing:'uploading',starting:'uploading',queued:'uploading',
-  dispatched:'uploading',downloading:'reading',reading:'reading',
-  extracting:'extracting',normalizing:'cleaning',cleaning:'cleaning',
-  enriching:'enriching',validating_transactions:'validating',validating:'validating',
-  finalizing:'finalizing',completed:'completed',failed:'failed',awaiting_input:'awaiting_input',
-  worker_claimed:'resume',continuing:'resume',retrying:'resume',
+ awaiting_upload:'awaiting_upload',
+ preparing:'uploading',uploading:'uploading',queuing:'uploading',starting:'uploading',queued:'uploading',
+ dispatched:'uploading',downloading:'reading',reading:'reading',
+ extracting:'extracting',normalizing:'cleaning',cleaning:'cleaning',
+ enriching:'enriching',validating_transactions:'validating',validating:'validating',
+ finalizing:'finalizing',completed:'completed',failed:'failed',awaiting_input:'awaiting_input',
+ worker_claimed:'resume',continuing:'resume',retrying:'resume',
 };
 
 const STATUS_COPY:Record<string,string>={
-  awaiting_upload:'Waiting for the source file',
-  uploading:'Securing your statement',
-  reading:'Reading the document',
-  extracting:'Extracting transaction rows',
-  cleaning:'Cleaning statement narration',
-  enriching:'Classifying transactions',
-  validating:'Checking financial fields',
-  finalizing:'Saving your transaction record',
-  completed:'Statement ready',
-  failed:'Processing needs attention',
-  awaiting_input:'Password required',
+ awaiting_upload:'Waiting for the source file',
+ uploading:'Securing your statement',
+ reading:'Reading the document',
+ extracting:'Extracting transaction rows',
+ cleaning:'Cleaning statement narration',
+ enriching:'AI Enrichment',
+ validating:'Checking financial integrity',
+ finalizing:'Saving the reviewed ledger',
+ completed:'Statement ready',
+ failed:'Processing needs attention',
+ awaiting_input:'Password required',
 };
 
 function stageFromProgress(progress:number){
-  if(progress>=90)return 'finalizing';
-  if(progress>=80)return 'validating';
-  if(progress>=60)return 'enriching';
-  if(progress>=50)return 'cleaning';
-  if(progress>=20)return 'extracting';
-  if(progress>=10)return 'reading';
-  return 'uploading';
+ if(progress>=90)return 'finalizing';
+ if(progress>=80)return 'validating';
+ if(progress>=60)return 'enriching';
+ if(progress>=50)return 'cleaning';
+ if(progress>=20)return 'extracting';
+ if(progress>=10)return 'reading';
+ return 'uploading';
 }
 
 export function processingStage(stage?:string|null,status?:string|null,progress?:number|null){
-  const raw=(stage||status||'queued').toLowerCase();
-  const mapped=STAGE_ALIASES[raw]||raw;
-  if(mapped==='resume')return stageFromProgress(Math.max(0,Math.min(100,Number(progress||0))));
-  if(PIPELINE.some(item=>item.key===mapped)||['completed','failed','awaiting_input','awaiting_upload'].includes(mapped))return mapped;
-  return stageFromProgress(Math.max(0,Math.min(100,Number(progress||0))));
+ const raw=(stage||status||'queued').toLowerCase();
+ const mapped=STAGE_ALIASES[raw]||raw;
+ if(mapped==='resume')return stageFromProgress(Math.max(0,Math.min(100,Number(progress||0))));
+ if(PIPELINE.some(item=>item.key===mapped)||['completed','failed','awaiting_input','awaiting_upload'].includes(mapped))return mapped;
+ return stageFromProgress(Math.max(0,Math.min(100,Number(progress||0))));
 }
 
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
-  if(current==='completed')return 'Your transactions are ready to review.';
-  if(current==='failed'){
-    if(errorCode==='processing_contract_error')return 'The service could not save the processed output. Retry after the service update.';
-    if(errorCode==='platform_schema_recovered')return 'The service issue was fixed. Retry to continue from saved progress.';
-    if(errorCode==='enrichment_upgrade_available')return 'A newer AI enrichment pass is ready. Refreshing human-readable names and transaction meaning from the saved statement.';
-    if(isRecoverableAIProviderError(errorCode))return 'Extraction is saved. AI enrichment can resume from its saved checkpoint when the provider is reachable.';
-    return 'Your source file is safe. Retry when ready.';
-  }
-  if(current==='awaiting_input')return 'Enter the statement password to continue.';
-  if(current==='awaiting_upload')return 'Processing starts automatically after the source file finishes uploading.';
-  if(attempts>1)return 'Recovered from a temporary issue and continuing from saved progress.';
-  return 'Progress updates automatically while the processing service works.';
+ if(current==='completed')return 'Transactions, balances and audit fields are ready to review.';
+ if(current==='failed'){
+  if(errorCode==='processing_contract_error')return 'The processed output could not be finalized safely. Retry after the service update.';
+  if(errorCode==='platform_schema_recovered')return 'The service issue was fixed. Retry to continue from the saved checkpoint.';
+  if(errorCode==='enrichment_upgrade_available')return 'A newer AI Enrichment pass is ready to refresh transaction names and meaning.';
+  if(isRecoverableAIProviderError(errorCode))return 'Extraction is saved. AI Enrichment can resume from its saved checkpoint.';
+  return 'Your source file and completed checkpoints are safe. Retry when ready.';
+ }
+ if(current==='awaiting_input')return 'Enter the statement password to continue from the saved document.';
+ if(current==='awaiting_upload')return 'Processing starts automatically after the source file finishes uploading.';
+ if(current==='enriching')return 'Humanizing counterparties, classifying transactions and preserving source evidence.';
+ if(current==='validating')return 'Verifying amounts, directions, balances and review flags before anything is saved.';
+ if(attempts>1)return 'Recovered from a temporary interruption and continuing from saved progress.';
+ return 'Progress is checkpointed continuously so a retry does not restart completed work.';
 }
 
-export default function ProcessingStatus({
-  stage,status,progress,attempts=1,errorCode,compact=false,
-}:{
-  stage?:string|null;
-  status?:string|null;
-  progress?:number|null;
-  attempts?:number|null;
-  errorCode?:string|null;
-  compact?:boolean;
-}){
-  const safeProgress=Math.max(0,Math.min(100,Number(progress||0)));
-  const current=processingStage(stage,status,safeProgress);
-  const index=PIPELINE.findIndex(item=>item.key===current);
-  const terminal=['completed','failed','awaiting_input'].includes(current);
-  const determinate=Number.isFinite(safeProgress)&&safeProgress>0&&current!=='awaiting_upload';
-  const label=STATUS_COPY[current]||'Processing statement';
-  const attemptCount=Math.max(1,Number(attempts||1));
-  const step=index>=0?index+1:current==='completed'?PIPELINE.length:0;
-  const percent=current==='completed'?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
+function formatEta(seconds:number){
+ const minutes=Math.max(1,Math.ceil(seconds/60));
+ if(minutes===1)return 'about 1 min';
+ if(minutes<60)return `about ${minutes} min`;
+ const hours=Math.floor(minutes/60),rest=minutes%60;
+ return rest?`about ${hours}h ${rest}m`:`about ${hours}h`;
+}
 
-  return <div className={`processing-status ${compact?'processing-compact':''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete`:''}`}>
-    <div className='processing-head'>
-      <span className='processing-indicator' aria-hidden='true'><i/><i/><i/></span>
-      <span className='processing-copy'>
-        <strong>{label}</strong>
-        {!compact&&<small>{supportingCopy(current,attemptCount,errorCode)}</small>}
-      </span>
-      <span className='processing-meta'>
-        {determinate&&<b>{Math.round(percent)}%</b>}
-        {!compact&&step>0&&!terminal&&<small>Step {step} of {PIPELINE.length}{attemptCount>1?` · Attempt ${attemptCount} of 5`:''}</small>}
-      </span>
+type Sample={progress:number;at:number};
+
+export default function ProcessingStatus({
+ stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,
+}:{
+ stage?:string|null;
+ status?:string|null;
+ progress?:number|null;
+ attempts?:number|null;
+ errorCode?:string|null;
+ compact?:boolean;
+ startedAt?:string|null;
+ updatedAt?:string|null;
+ continuations?:number|null;
+}){
+ const safeProgress=Math.max(0,Math.min(100,Number(progress||0)));
+ const current=processingStage(stage,status,safeProgress);
+ const index=PIPELINE.findIndex(item=>item.key===current);
+ const terminal=['completed','failed','awaiting_input'].includes(current);
+ const active=!terminal&&current!=='awaiting_upload';
+ const determinate=Number.isFinite(safeProgress)&&safeProgress>0&&current!=='awaiting_upload';
+ const label=STATUS_COPY[current]||'Processing statement';
+ const attemptCount=Math.max(1,Number(attempts||1));
+ const continuationCount=Math.max(0,Number(continuations||0));
+ const step=index>=0?index+1:current==='completed'?PIPELINE.length:0;
+ const percent=current==='completed'?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
+ const samples=useRef<Sample[]>([]);
+ const [etaSeconds,setEtaSeconds]=useState<number|null>(null);
+
+ useEffect(()=>{
+  if(!active||percent<=0||percent>=100){samples.current=[];setEtaSeconds(null);return}
+  const now=Date.now();
+  const rounded=Math.round(percent*10)/10;
+  const last=samples.current.at(-1);
+  if(!last||rounded!==last.progress){
+   samples.current=[...samples.current,{progress:rounded,at:now}]
+    .filter(sample=>now-sample.at<=180000)
+    .slice(-8);
+  }
+  const usable=samples.current;
+  let estimate:number|null=null;
+  if(usable.length>=2){
+   const first=usable[0],latest=usable.at(-1)!;
+   const delta=latest.progress-first.progress;
+   const elapsed=(latest.at-first.at)/1000;
+   if(delta>=1&&elapsed>=4)estimate=(100-percent)/(delta/elapsed);
+  }
+  if(estimate===null&&attemptCount===1&&continuationCount===0&&startedAt&&percent>=15){
+   const started=Date.parse(startedAt);
+   const elapsed=(now-started)/1000;
+   if(Number.isFinite(elapsed)&&elapsed>=20&&elapsed<3600){
+    estimate=elapsed*(100-percent)/Math.max(percent,1);
+   }
+  }
+  if(estimate!==null&&Number.isFinite(estimate)){
+   setEtaSeconds(Math.max(15,Math.min(21600,estimate)));
+  }
+ },[active,percent,startedAt,attemptCount,continuationCount]);
+
+ const etaLabel=useMemo(()=>{
+  if(!active)return '';
+  if(etaSeconds===null)return 'ETA calibrating';
+  const spread=attemptCount>1||continuationCount>0?.38:.22;
+  const low=Math.max(10,etaSeconds*(1-spread));
+  const high=Math.max(low,etaSeconds*(1+spread));
+  if(high-low<40)return `ETA ${formatEta(etaSeconds)}`;
+  return `ETA ${formatEta(low).replace('about ','')}–${formatEta(high).replace('about ','')}`;
+ },[active,etaSeconds,attemptCount,continuationCount]);
+
+ const checkpointLabel=useMemo(()=>{
+  if(!updatedAt)return continuationCount?`${continuationCount} checkpoint continuations`:'Checkpointing enabled';
+  const age=Math.max(0,Date.now()-Date.parse(updatedAt));
+  if(!Number.isFinite(age))return 'Checkpointing enabled';
+  if(age<65000)return 'Checkpoint updated just now';
+  const mins=Math.max(1,Math.round(age/60000));
+  return `Checkpoint updated ${mins}m ago`;
+ },[updatedAt,continuationCount,percent]);
+
+ return <div className={`processing-status ${compact?'processing-compact':''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete`:''}`}>
+   <div className='processing-head'>
+    <div className='processing-copy'>
+     {!compact&&<span className='processing-kicker'>Statement processing</span>}
+     <strong>{label}</strong>
+     {!compact&&<small>{supportingCopy(current,attemptCount,errorCode)}</small>}
     </div>
-    <div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} aria-hidden='true'>
-      <span style={determinate?{width:`${percent}%`}:undefined}/>
+    <div className='processing-meta'>
+     {determinate&&<b>{Math.round(percent)}%</b>}
+     {active&&<span className='processing-eta'>{etaLabel}</span>}
     </div>
-    {!compact&&!terminal&&current!=='awaiting_upload'&&<ol className='processing-stages' aria-label='Processing stages'>
-      {PIPELINE.map((item,itemIndex)=><li key={item.key} className={item.key===current?'active':itemIndex<index?'done':''}>
-        <span className='processing-step-number'>{itemIndex+1}</span>
-        <span className='processing-step-label'>{item.label}</span>
-      </li>)}
-    </ol>}
+   </div>
+   <div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} aria-hidden='true'>
+    <span style={determinate?{width:`${percent}%`}:undefined}/>
+   </div>
+   {!compact&&<div className='processing-facts'>
+    <span>{step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:current==='completed'?'7 of 7 stages complete':checkpointLabel}</span>
+    <span>{step>0&&!terminal?checkpointLabel:''}{attemptCount>1?` · Attempt ${attemptCount}`:''}</span>
+   </div>}
+   {!compact&&!terminal&&current!=='awaiting_upload'&&<ol className='processing-stages' aria-label='Processing stages'>
+    {PIPELINE.map((item,itemIndex)=><li key={item.key} className={item.key===current?'active':itemIndex<index?'done':''}>
+     <span className='processing-step-number'>{itemIndex+1}</span>
+     <span className='processing-step-label'>{item.label}</span>
+    </li>)}
+   </ol>}
   </div>;
 }

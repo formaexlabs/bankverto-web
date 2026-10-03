@@ -42,6 +42,10 @@ export async function POST(req: Request) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 
+  const rate=await supabase.rpc("consume_api_quota",{p_bucket:"processing"});
+  if(rate.error)return NextResponse.json({error:"Could not verify processing capacity. Please retry."},{status:503});
+  if(rate.data!==true)return NextResponse.json({error:"Too many processing requests. Wait a minute and try again.",code:"processing_rate_limited"},{status:429});
+
   const { data: dispatchToken, error: dispatchTokenError } = await supabase.rpc("prepare_processing_dispatch", { p_job_id: job.id });
   if (dispatchTokenError || typeof dispatchToken !== "string" || !dispatchToken) {
     console.error("[processing-dispatch] token creation failed", dispatchTokenError ? { code: dispatchTokenError.code, message: dispatchTokenError.message } : { message: "empty token" });

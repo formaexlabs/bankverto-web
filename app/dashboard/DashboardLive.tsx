@@ -8,8 +8,8 @@ import ProcessingStatus from '../components/ProcessingStatus';
 import ConfirmAction from '../components/ConfirmAction';
 
 type Doc={id:string;original_filename:string;status:string;created_at:string};
-type Job={id:string;document_id:string;status:string;progress:number;stage:string|null;attempts:number;error_code:string|null;error_message:string|null};
-const friendlyError=(j:Job)=>j.error_message||({password_required:'This statement needs its PDF password.',invalid_password:'The password was not accepted. Try again.',file_too_large:'The file is too large.',quota_exceeded:'Your plan quota has been reached.'}[j.error_code||'']||'Processing could not be completed.');
+type Job={id:string;document_id:string;status:string;progress:number;stage:string|null;attempts:number;continuations:number;started_at:string|null;updated_at:string|null;error_code:string|null;error_message:string|null};
+const friendlyError=(j:Job)=>({password_required:'This statement needs its PDF password.',invalid_password:'The password was not accepted. Try again.',file_too_large:'The file is too large.',quota_exceeded:'Your plan quota has been reached.',ai_provider_timeout:'AI Enrichment timed out temporarily. Saved progress can be resumed.',ai_rate_limit_unavailable:'AI Enrichment is temporarily busy. Saved progress can be resumed.',ai_retry_exhausted:'AI Enrichment paused after repeated temporary failures. Saved progress can be resumed.'}[j.error_code||'']||'Processing could not be completed. Your saved checkpoints are preserved.');
 
 export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{initialDocs:Doc[];initialJobs:Job[];workspaceId:string}){
   const router=useRouter();
@@ -27,7 +27,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
     if(data)setDocs(data as Doc[]);else throw Error('Could not load statements.');
     const ids=(data||[]).map(d=>d.id);
     if(!ids.length)return;
-    const {data:jobRows}=await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,attempts,error_code,error_message').in('document_id',ids);
+    const {data:jobRows}=await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,attempts,continuations,started_at,updated_at,error_code,error_message').in('document_id',ids);
     if(jobRows)setJobs(Object.fromEntries((jobRows as Job[]).map((j:Job)=>[j.document_id,j])));
   },[supabase,workspaceId]);
 
@@ -84,7 +84,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
     {docs.length?<div className='table-wrap'><table className='table statement-table'><thead><tr><th>File</th><th>Processing</th><th>Created</th><th><span className='sr-only'>Actions</span></th></tr></thead><tbody>
       {docs.map(d=>{const j=jobs[d.id];const awaiting=d.status==='awaiting_input'||j?.status==='awaiting_input';return <tr key={d.id}>
         <td><Link href={'/statements/'+d.id}>{d.original_filename}</Link>{d.status==='completed'&&<div className='muted' style={{fontSize:12,marginTop:4}}>Ready to review & export</div>}</td>
-        <td>{j?<ProcessingStatus compact stage={j.stage} status={j.status} progress={j.progress} attempts={j.attempts} errorCode={j.error_code}/>:<span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status.replaceAll('_',' ')}</span>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:7}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
+        <td>{j?<ProcessingStatus compact stage={j.stage} status={j.status} progress={j.progress} attempts={j.attempts} continuations={j.continuations} startedAt={j.started_at} updatedAt={j.updated_at} errorCode={j.error_code}/>:<span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status.replaceAll('_',' ')}</span>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:7}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
         <td>{new Date(d.created_at).toLocaleString()}</td>
         <td><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&j&&<button className='btn small' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<ConfirmAction label='Delete' title='Delete this statement?' description='The source file and processed transactions will be removed. Monthly quota already consumed by the upload is not restored.' confirmLabel='Delete statement' busy={deletingId===d.id} disabled={busy||Boolean(deletingId&&deletingId!==d.id)} onConfirm={()=>deleteDocument(d.id)}/></div></td>
       </tr>})}

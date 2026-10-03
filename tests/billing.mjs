@@ -89,3 +89,16 @@ assert.match(statusRoute,/razorpayReadinessStatus/,'admin readiness must verify 
 assert.doesNotMatch(statusRoute,/RAZORPAY_KEY_SECRET[^\n]*json/i,'secret values must never be returned');
 assert.match(activationPanel,/\/api\/billing\/sync-plans/,'admin activation panel must use the hardened sync route');
 assert.match(activationPanel,/disabled=\{busy\|\|!status\?\.readyForSync\|\|status\?\.activated\}/,'activation must remain unavailable until server-side provider config is ready');
+
+const commercialMigration=fs.readFileSync('supabase/migrations/20261003102000_commercial_entitlement_hardening.sql','utf8');
+assert.match(commercialMigration,/code='ca_free'[\s\S]*page_limit=500|page_limit=500[\s\S]*code='ca_free'/i,'CA Free must be capped at 500 pages');
+assert.match(commercialMigration,/seat_limit=1[\s\S]*client_limit=5/i,'CA Free must cap seats and clients');
+assert.match(commercialMigration,/has_plan_feature\(\(select auth\.uid\(\)\),workspace_id,'custom_rules'\)/i,'custom rules must be database-paywalled');
+assert.match(commercialMigration,/has_plan_feature\(\(select auth\.uid\(\)\),workspace_id,'ledger_mapping'\)/i,'ledger mappings must be database-paywalled');
+assert.match(commercialMigration,/p_feature_key:'document_requests'|document_requests/i,'document requests must be represented in the commercial gate');
+const assistantRoute=fs.readFileSync('app/api/assistant/route.ts','utf8');
+const processRoute=fs.readFileSync('app/api/process/route.ts','utf8');
+const exportsLib=fs.readFileSync('lib/exports.ts','utf8');
+assert.match(assistantRoute,/consume_api_quota[^\n]*assistant/,'Money Assistant must consume its server rate bucket');
+assert.match(processRoute,/consume_api_quota[^\n]*processing/,'manual processing dispatch must consume its server rate bucket');
+assert.match(exportsLib,/consume_api_quota[^\n]*export/,'direct exports must consume the export rate bucket');

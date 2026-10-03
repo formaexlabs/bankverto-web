@@ -46,6 +46,9 @@ export async function exportData(request: Request, feature: string, ca = false) 
       clientId=membership.client_id;
     }
   }
+  const rate=await client.rpc('consume_api_quota',{p_bucket:'export'});
+  if(rate.error)return {error:'Could not verify export capacity. Please retry.',status:503} as const;
+  if(rate.data!==true)return {error:'Too many export requests. Wait a minute and try again.',status:429} as const;
   const result=await client.rpc('export_transaction_snapshot',{p_workspace_id:workspaceId,p_feature:feature,p_from:from||null,p_to:to||null,p_client_id:clientId});
   if(result.error)return {error:result.error.message.includes('export_row_limit')?'This export exceeds 25,000 rows. Choose a smaller date range.':'Export failed. No partial file was downloaded.',status:result.error.message.includes('export_row_limit')?413:503} as const;
   const rows:unknown[][]=(result.data||[]).map((r:Record<string,unknown>)=>[r.statement_sequence,r.transaction_date,r.transaction_time,r.value_date,r.merchant_raw,r.bank_reference,r.merchant_name,r.merchant_name_source,r.merchant_name_confidence,r.merchant_name_incomplete,r.transaction_label,r.transaction_type,r.payment_rail,r.identity_type,r.amount,r.currency,r.direction,r.running_balance,r.category_name??'Uncategorized',r.confidence,r.review_required,r.source_page,r.source_row,...(ca?[r.ledger_account,r.tax_code]:[])]);
