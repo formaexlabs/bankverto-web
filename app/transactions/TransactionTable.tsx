@@ -9,7 +9,7 @@ import {
   railLabel,
   typeLabel,
 } from '@/lib/transaction-identity';
-import {formatDecimal} from '@/lib/decimal-format';
+import {formatDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
 
 type Row={
   id:string;
@@ -290,7 +290,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td data-label='Amount'>
               <div className={'ledger-amount '+row.direction}>
-                <strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatDecimal(row.amount)}</strong>
+                <strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount)}</strong>
                 <span>{directionLabel(row.direction)}</span>
               </div>
             </td>

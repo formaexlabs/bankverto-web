@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {transactionWorkbook} from '../lib/excel.ts';
-import {formatDecimal} from '../lib/decimal-format.ts';
+import {formatDecimal,formatTransactionDecimal} from '../lib/decimal-format.ts';
 const values=['9007199254740.11','=HYPERLINK("https://example.invalid","test")','+SUM(1,2)','<Merchant & Sons>','Crédit café','-123.4500'];
 const buffer=await transactionWorkbook(['Exact values'],values.map(value=>[value]));
 const verified=spawnSync('python3',['-c',`
@@ -25,4 +25,9 @@ assert.equal(verified.status,0,verified.stderr);
 assert.deepEqual(JSON.parse(verified.stdout),['Exact values',...values]);
 assert.equal(formatDecimal('9007199254740.11'),'9,007,199,254,740.11');
 assert.equal(formatDecimal('-123.4500'),'-123.4500');
+assert.equal(formatTransactionDecimal('510.0000'),formatTransactionDecimal(510));
+assert.equal(formatTransactionDecimal('510.0000'),'510.00');
+assert.equal(formatTransactionDecimal('-123.4500'),'-123.45');
+assert.equal(formatTransactionDecimal('9007199254740.1101'),'9,007,199,254,740.1101');
+assert.equal(formatTransactionDecimal('0.00001'),'0.00001');
 console.log('PASS Excel archive preserves exact decimals, Unicode and literal formula-like text');
