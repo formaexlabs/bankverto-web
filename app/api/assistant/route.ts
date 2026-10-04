@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
+import {assistantReply} from '@/lib/assistant-reply';
 function validDate(value:unknown){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value}
 function fallback(question:string,context:any){
  const summaries=context.summaries as any[];
@@ -38,7 +39,7 @@ export async function POST(request:Request){
  const summaries=[first.data];for(const currency of currencies.filter(c=>c!==first.data.currency)){const r=await s.rpc('personal_analytics',{p_from:effectiveFrom,p_to:effectiveTo,p_currency:currency});if(r.error)return NextResponse.json({error:'Financial data could not load.'},{status:503});summaries.push(r.data)}
  const context={summaries,date_range:{from:effectiveFrom,to:effectiveTo},assistant_tier:tier,history_days:historyDays,scope:'Processed personal-workspace transactions inside the plan-allowed history window. Currencies are separate. Spending excludes transfers, cash withdrawals, investments and reversals; money in/out describes account movement.'};
  const deterministic=fallback(question,context);const url=process.env.PROCESSING_API_URL?.replace(/\/$/,''),secret=process.env.PROCESSING_SHARED_SECRET;
- if(!url||!secret)return NextResponse.json({answer:deterministic,provider:'deterministic'});
- try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(25000)});const d=await r.json();return NextResponse.json(r.ok&&d?.answer?d:{answer:deterministic,provider:'deterministic'})}catch{return NextResponse.json({answer:deterministic,provider:'deterministic'})}
+ const reply=(result?:unknown)=>NextResponse.json(assistantReply(result,deterministic,{from:effectiveFrom,to:effectiveTo,historyDays,tier}));
+ if(!url||!secret)return reply();
+ try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(25000)});const d:unknown=await r.json();return reply(r.ok?d:undefined)}catch{return reply()}
 }
-

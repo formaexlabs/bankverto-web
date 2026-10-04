@@ -51,6 +51,9 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [rows,setRows]=useState<Row[]>(initialRows);
   const [draftNames,setDraftNames]=useState<Record<string,string>>({});
   const [categories,setCategories]=useState<Category[]>([]);
+  const [categoriesLoaded,setCategoriesLoaded]=useState(false);
+  const [categoryError,setCategoryError]=useState('');
+  const [categoryRetry,setCategoryRetry]=useState(0);
   const [query,setQuery]=useState('');
   const [review,setReview]=useState(false);
   const [flow,setFlow]=useState<FlowFilter>('all');
@@ -66,21 +69,26 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   useEffect(()=>{setRows(initialRows)},[initialRows]);
 
   useEffect(()=>{
+    const controller=new AbortController();
+    setCategoriesLoaded(false);setCategoryError('');
     const url=caWorkspaceId
       ?'/api/ca/categories?workspaceId='+encodeURIComponent(caWorkspaceId)
       :'/api/categories';
 
-    fetch(url)
+    fetch(url,{signal:controller.signal,cache:'no-store'})
       .then(async response=>{
         const body:unknown=await response.json().catch(()=>({}));
         const data=(body&&typeof body==='object'?body:{}) as {categories?:Category[];error?:string};
         if(!response.ok)throw new Error(data.error||'Could not load categories.');
         setCategories(Array.isArray(data.categories)?data.categories:[]);
+        setCategoriesLoaded(true);
       })
-      .catch(reason=>setError(reason instanceof Error?reason.message:'Could not load categories.'));
-  },[caWorkspaceId]);
+      .catch(reason=>{if(!controller.signal.aborted)setCategoryError(reason instanceof Error?reason.message:'Could not load categories.')});
+    return()=>controller.abort();
+  },[caWorkspaceId,categoryRetry]);
 
   useEffect(()=>{
+    if(hideFilters)return;
     const onKeyDown=(event:KeyboardEvent)=>{
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){
         event.preventDefault();
@@ -89,7 +97,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     };
     window.addEventListener('keydown',onKeyDown);
     return()=>window.removeEventListener('keydown',onKeyDown);
-  },[]);
+  },[hideFilters]);
 
   const visible=useMemo(()=>{
     if(hideFilters)return rows;
@@ -169,6 +177,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const noFinalizedRows=rows.length===0;
 
   return <div className='transaction-table-shell'>
+    {categoryError&&<p role='alert' className='status warn'>{categoryError} <button type='button' className='btn small' onClick={()=>setCategoryRetry(value=>value+1)}>Retry categories</button></p>}
     {error&&<p role='alert' className='status warn'>{error}</p>}
     {readOnly&&<p className='ledger-readonly-note'>Firm-managed CA record · transaction corrections are view-only for client members.</p>}
 
@@ -203,9 +212,9 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       <label className='amount-filter'>
         <span>Amount</span>
         <span>
-          <input inputMode='decimal' value={minAmount} onChange={event=>setMinAmount(event.target.value)} placeholder='Min'/>
+          <input aria-label='Minimum amount' inputMode='decimal' value={minAmount} onChange={event=>setMinAmount(event.target.value)} placeholder='Min'/>
           <i>—</i>
-          <input inputMode='decimal' value={maxAmount} onChange={event=>setMaxAmount(event.target.value)} placeholder='Max'/>
+          <input aria-label='Maximum amount' inputMode='decimal' value={maxAmount} onChange={event=>setMaxAmount(event.target.value)} placeholder='Max'/>
         </span>
       </label>
 
@@ -268,8 +277,9 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td data-label='Category'>
               <div className='category-cell'>
-                <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
+                <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null||!categoriesLoaded} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
                   <option value=''>Uncategorized</option>
+                  {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
                 <span className={row.category_review_required?'needs-review':''} title={row.category_rationale||''}>
@@ -297,6 +307,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       </table>
     </div>}
 
-    {!visible.length&&<div className='empty-state ledger-empty'><h3>{noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{noFinalizedRows?'The statement has not completed finalization. Check the processing status above; saved extraction and enrichment checkpoints will be reused on retry.':hideFilters?'Adjust the full-ledger filters above to broaden the result set.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
+    {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'The statement has not completed finalization. Check the processing status above; saved extraction and enrichment checkpoints will be reused on retry.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
   </div>;
 }
