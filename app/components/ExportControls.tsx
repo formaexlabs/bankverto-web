@@ -2,12 +2,13 @@
 import {useEffect,useState} from 'react';
 
 const sleep=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export default function ExportControls({workspaceId,clientId}:{workspaceId?:string;clientId?:string}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[pendingId,setPendingId]=useState('');
  const storageKey=`bankverto:export:${workspaceId||'personal'}:${clientId||'all'}`;
- function rememberJob(id:string){setPendingId(id);try{if(id)localStorage.setItem(storageKey,id);else localStorage.removeItem(storageKey)}catch{}}
- useEffect(()=>{try{const id=localStorage.getItem(storageKey)||'';if(/^[0-9a-f-]{36}$/i.test(id)){setPendingId(id);setMessage('A background export was started here. Check its current status below.')}}catch{}},[storageKey]);
+ function rememberJob(id:string){setPendingId(id);try{if(id)localStorage.setItem(storageKey,JSON.stringify({id,expiresAt:Date.now()+7*24*60*60*1000}));else localStorage.removeItem(storageKey)}catch{}}
+ useEffect(()=>{try{const raw=localStorage.getItem(storageKey)||'';if(!raw)return;const saved=UUID.test(raw)?{id:raw,expiresAt:Date.now()+7*24*60*60*1000}:JSON.parse(raw);if(UUID.test(saved?.id)&&Number.isFinite(saved.expiresAt)&&saved.expiresAt>Date.now()){setPendingId(saved.id);setMessage('A background export was started here. Check its current status below.')}else localStorage.removeItem(storageKey)}catch{try{localStorage.removeItem(storageKey)}catch{}}},[storageKey]);
 
  function downloadBlob(blob:Blob,format:string){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='bankverto-transactions.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 
@@ -30,7 +31,7 @@ export default function ExportControls({workspaceId,clientId}:{workspaceId?:stri
   const response=await fetch('/api/export/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({format,from:from||null,to:to||null,workspaceId:workspaceId||null,clientId:clientId||null})});
   const body=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(body.error||'Large export could not be queued.');
-  const id=String(body.exportId||'');if(!id)throw Error('Large export did not return a job reference.');
+  const id=String(body.exportId||'');if(!UUID.test(id))throw Error('Background export did not return a valid job reference.');
   rememberJob(id);setMessage('Bankverto queued a durable background export. You can return to this export control in the same browser to check it later.');
   for(let i=0;i<40;i++){await sleep(3000);if(await checkJob(id))return}
   setMessage('The export is still running. Use “Check export” below later; the job will continue without keeping this page open.');

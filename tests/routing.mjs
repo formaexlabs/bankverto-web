@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {isProtectedPage,safeReturnTo} from '../lib/navigation.ts';
 import {caWorkspaceHref} from '../lib/ca-navigation.ts';
+import {caPageAccess} from '../lib/ca-page-access.ts';
 
 for(const path of ['/accounts','/budgets','/reports','/subscriptions','/ca/invite/accept','/statements/example']){
  assert.equal(isProtectedPage(path),true,path);
@@ -19,3 +20,9 @@ assert.equal(caWorkspaceHref('/ca?workspaceId=workspace-b','workspace-a'),'/ca?w
 assert.equal(caWorkspaceHref('/transactions','workspace-a'),'/transactions');
 assert.equal(caWorkspaceHref('//example.org/ca','workspace-a'),'//example.org/ca');
 console.log('PASS protected planning routes and safe deep-link destinations');
+assert.equal(caPageAccess('/ca/invite/accept',null,[]),'invitation');
+assert.equal(caPageAccess('/ca/clients',null,[]),'missing');
+assert.equal(caPageAccess('/ca/documents','removed',[{workspace_id:'available'}]),'selection_required');
+assert.equal(caPageAccess('/ca/documents','available',[{workspace_id:'available'}]),'ready');
+assert.equal(caPageAccess('/ca',null,[{workspace_id:'available'}]),'ready');
+console.log('PASS invitation exemption, missing practice and unavailable workspace routing');
