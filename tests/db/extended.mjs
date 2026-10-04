@@ -67,6 +67,7 @@ export async function run(db,assert,{user,ws}){
  assert((await db.query('select financial_account_id from documents where id=$1',[planningDoc])).rows[0].financial_account_id===account,'personal statement can be assigned to an owned financial account');
  await reject("select create_personal_financial_account('Second account',null,'bank','USD',null)",[],'multiple_accounts_plan_required','free personal plan cannot create a second financial account');
  await db.query("insert into transactions(workspace_id,document_id,transaction_date,merchant_name,amount,currency,direction,recurring,subscription) values($1,$2,'2026-01-10','Example Subscription',20,'USD','debit',true,true),($1,$2,'2026-02-10','Example Subscription',25,'USD','debit',true,true)",[ws,planningDoc]);
+ await db.exec(fs.readFileSync('supabase/migrations/20261004182000_recurring_currency_type.sql','utf8'));
  const recurring=(await db.query("select * from get_personal_recurring_insights('2026-01-01','2026-12-31') where merchant_name='Example Subscription'")).rows[0];
  assert(Number(recurring.transaction_count)===2&&Number(recurring.latest_amount)===25,'recurring insights preserve observed subscription amounts and cadence');
  await db.exec('set role authenticated');
@@ -84,3 +85,4 @@ export async function run(db,assert,{user,ws}){
  await db.exec('reset role');
  await import('./client-isolation.mjs').then(m=>m.run(db,assert,{user,ws,ca,cl,other}));
 }
+

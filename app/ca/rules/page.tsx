@@ -8,17 +8,18 @@ type Rule={id:string;name:string;pattern:string;merchant_name:string|null;catego
 type Category={id:string;name:string};
 
 export default function CARules(){
+ const [restricted,setRestricted]=useState(false);
  const [items,setItems]=useState<Rule[]>([]),[cats,setCats]=useState<Category[]>([]);
  const [name,setName]=useState(""),[pattern,setPattern]=useState(""),[merchant,setMerchant]=useState(""),[category,setCategory]=useState("");
  const [error,setError]=useState(""),[message,setMessage]=useState(""),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[toggling,setToggling]=useState("");
 
  const load=useCallback(async()=>{
-  setLoading(true);setError("");
+  setLoading(true);setError("");setRestricted(false);
   try{
    const suffix=window.location.search;
    const [rulesResponse,categoriesResponse]=await Promise.all([fetch("/api/ca/rules"+suffix,{cache:"no-store"}),fetch("/api/ca/categories"+suffix,{cache:"no-store"})]);
    const [ruleData,categoryData]=await Promise.all([rulesResponse.json().catch(()=>({})),categoriesResponse.json().catch(()=>({}))]);
-   if(!rulesResponse.ok)throw Error(ruleData.error||"Could not load rules.");
+   if(rulesResponse.status===403)setRestricted(true);if(!rulesResponse.ok)throw Error(ruleData.error||"Could not load rules.");
    if(!categoriesResponse.ok)throw Error(categoryData.error||"Could not load categories.");
    setItems(ruleData.rules||[]);setCats(categoryData.categories||[]);
   }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
@@ -37,8 +38,11 @@ export default function CARules(){
   finally{setToggling("")}
  }
  return <main className="page"><AppNav/><div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Rule library</h1><p className="muted">Match literal text in bank narration, ignoring case. Rules apply to new processing; conflicting rules require review.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Review</Link><Link className="btn" href="/ca/clients">Clients</Link></div></div>
-  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
+  {restricted?<section className="card"><h2>Access required</h2><p className="muted">{error}</p><Link className="btn" href={"/ca/billing"+(typeof window!=="undefined"?window.location.search:"")}>View practice plans</Link><Link className="btn" href="/workspaces">Switch workspace</Link></section>:<>
+ {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
   <form className="card" onSubmit={create} aria-busy={saving} style={{display:"grid",gap:10,maxWidth:820,marginBottom:20}}><h2>New rule</h2><input aria-label="Rule name" required maxLength={200} value={name} onChange={e=>setName(e.target.value)} placeholder="Rule name"/><input aria-label="Match pattern" required minLength={3} maxLength={500} value={pattern} onChange={e=>setPattern(e.target.value)} placeholder="Match text or merchant pattern"/><input aria-label="Canonical merchant name" maxLength={200} value={merchant} onChange={e=>setMerchant(e.target.value)} placeholder="Canonical merchant name (optional)"/><select aria-label="Category override" value={category} onChange={e=>setCategory(e.target.value)}><option value="">No category override</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button className="btn primary" disabled={saving||loading}>{saving?"Saving…":"Create rule"}</button></form>
   <section className="card" aria-busy={loading}><h2>Rules</h2>{loading?<p role="status" className="muted">Loading rules…</p>:items.length===0?<div className="empty-state"><h3>No rules yet</h3><p className="muted">Create a rule only when statement evidence supports a reusable correction.</p></div>:<div className="table-wrap"><table className="mobile-card-table ca-rules-table"><thead><tr><th>Name</th><th>Pattern</th><th>Merchant</th><th>Category</th><th>Status</th><th/></tr></thead><tbody>{items.map(x=><tr key={x.id}><td data-label="Name">{x.name}</td><td data-label="Pattern">{x.pattern}</td><td data-label="Merchant">{x.merchant_name||"—"}</td><td data-label="Category">{cats.find(c=>c.id===x.category_id)?.name||"—"}</td><td data-label="Status">{x.enabled?"Enabled":"Disabled"}</td><td data-label="Action"><button type="button" className="btn small" disabled={toggling===x.id} onClick={()=>void toggle(x)}>{toggling===x.id?"Saving…":x.enabled?"Disable":"Enable"}</button></td></tr>)}</tbody></table></div>}</section>
+ </>}
  </main>;
 }
+

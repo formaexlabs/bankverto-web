@@ -46,6 +46,7 @@ export default async function Dashboard(){
     <span className='eyebrow'>{plan?.plan_code?.replace('personal_','').replaceAll('_',' ')||'PLAN'} / MONTHLY QUOTA</span>
     <div className='metric'>{profile?.role==='admin'?'∞':`${monthlyUploads}/${uploadLimit??'∞'}`}</div>
     <p className='muted'>{profile?.role==='admin'?'Unlimited uploads · admin':plan?`${monthlyPages}/${pageLimit??'∞'} pages used this month · Resets ${resetLabel} (UTC)`:'Usage information unavailable'}</p>
+    {plan?.plan_code==='personal_free'&&<small className='muted quota-retention-note'>Free uploads are shared across your free Personal and CA workspaces.</small>}
     {profile?.role!=='admin'&&plan&&<small className='muted quota-retention-note'>Deleting a statement does not restore this month&apos;s upload or page allowance.</small>}
     {profile?.role!=='admin'&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='btn small' href='/pricing'>View access</Link>}
    </article>
@@ -56,3 +57,4 @@ export default async function Dashboard(){
   <DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/>
  </main>;
 }
+

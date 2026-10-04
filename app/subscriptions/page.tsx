@@ -29,7 +29,7 @@ export default async function SubscriptionsPage(){
  const upcoming=calendarAccess===true?subscriptions.map(x=>({x,date:nextDate(x.latest_date,x.interval_days)})).filter((x):x is {x:Insight;date:Date}=>!!x.date).sort((a,b)=>a.date.getTime()-b.date.getTime()).slice(0,12):[];
  return <main className="shell dashboard"><AppNav/>
   <div className="topline"><div><div className="eyebrow">Personal finance / recurring activity</div><h1>Subscriptions & recurring payments</h1><p className="muted">Detected from transaction evidence. A recurring flag is not treated as proof of a merchant contract or future charge.</p></div><Link className="btn" href="/transactions">Open transactions</Link></div>
-  {error&&<div role="alert" className="status warn">Recurring-payment insights could not load. This view requires the latest production database migration.</div>}
+  {error&&<div role="alert" className="status warn">Recurring-payment insights could not load. Refresh this page to try again.</div>}
   {!error&&insights.length===0?<section className="analytics-empty"><h2>No recurring payments detected yet.</h2><p>Process more statements to establish recurring patterns and subscription evidence.</p><Link className="btn primary" href="/upload">Upload statement</Link></section>:<>
    <section className="grid grid3">
     <div className="card"><div className="eyebrow">Subscriptions detected</div><div className="metric">{subscriptions.length}</div><p className="muted">Transactions explicitly classified as subscriptions.</p></div>
@@ -43,3 +43,4 @@ export default async function SubscriptionsPage(){
   </>}
  </main>;
 }
+

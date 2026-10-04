@@ -18,7 +18,7 @@ type Params={
 };
 
 export default async function Transactions({searchParams}:{searchParams:Promise<Params>}){
- const raw=await searchParams;
+ const raw=Object.fromEntries(Object.entries(await searchParams).map(([key,value])=>[key,Array.isArray(value)?value[0]:value])) as Params;
  const page=Math.max(1,Math.min(10000,Number.parseInt(raw.page||'1',10)||1));
  const size=100;
  const q=(raw.q||'').trim().slice(0,200);
