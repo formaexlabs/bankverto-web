@@ -19,6 +19,14 @@ export default async function Statements({searchParams}:{searchParams:Promise<{p
   let request=s.from('documents').select('id,original_filename,status,page_count,created_at',{count:'exact'}).eq('workspace_id',workspace.id).order('created_at',{ascending:false}).order('id',{ascending:false});
   if(query)request=request.ilike('original_filename','%'+query.replace(/[\\%_]/g,'\\$&')+'%');
   const result=await request.range((page-1)*size,page*size-1);docs=result.data||[];count=result.count||0;error=!!result.error;
+  // PostgREST returns PGRST103 rather than an empty page when the offset
+  // exceeds the result count. Recover the exact filtered count under RLS.
+  if(page>1&&result.error?.code==='PGRST103'){
+   let totalRequest=s.from('documents').select('id',{count:'exact',head:true}).eq('workspace_id',workspace.id);
+   if(query)totalRequest=totalRequest.ilike('original_filename','%'+query.replace(/[\\%_]/g,'\\$&')+'%');
+   const total=await totalRequest;
+   if(!total.error&&typeof total.count==='number'){count=total.count;error=false;}
+  }
  }
  const pageHref=(next:number)=>'/statements?'+new URLSearchParams({page:String(next),...(query?{q:query}:{})});
  if(!error&&page>Math.max(1,Math.ceil(count/size)))redirect(pageHref(Math.max(1,Math.ceil(count/size))));
