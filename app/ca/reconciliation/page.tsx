@@ -59,7 +59,7 @@ export default function CAReconciliation(){
   useEffect(()=>{void load()},[load]);
 
   async function resolve(id:string,status:"matched"|"ignored"){
-    if(updating)return;
+    if(updating||loading)return;
     setUpdating(id);setError("");setMessage("");
     try{
       const response=await fetch("/api/ca/reconciliation"+window.location.search,{
@@ -101,13 +101,13 @@ export default function CAReconciliation(){
     {message&&<div role="status" className="status ok">{message}</div>}
 
     <div className="recon-filter-tabs" role="group" aria-label="Reconciliation status">
-      {(["open","matched","ignored"] as const).map(value=><button key={value} type="button" aria-pressed={filter===value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{value}</button>)}
+      {(["open","matched","ignored"] as const).map(value=><button key={value} type="button" disabled={Boolean(updating)} aria-pressed={filter===value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{value}</button>)}
     </div>
 
     <section className="recon-workspace" aria-busy={loading}>
       <aside className="recon-list">
-        <div className="recon-list-head"><span>QUEUE</span><b>{items.length}</b></div>
-        {loading?<div className="recon-loading"><i/><i/><i/></div>:items.length===0?
+        <div className="recon-list-head"><span>QUEUE</span><b>{loading?"…":items.length}</b></div>
+        {loading?<div className="recon-loading" role="status" aria-label="Loading reconciliation items"><i/><i/><i/></div>:items.length===0?
           <div className="empty-state"><h2>No {filter} items</h2><p className="muted">{filter==="open"?"No unresolved reconciliation exceptions remain.":"No items have this status."}</p></div>
           :items.map(item=>{
             const tx=item.transactions;
@@ -119,7 +119,7 @@ export default function CAReconciliation(){
       </aside>
 
       <article className="recon-detail">
-        {selected&&transaction?<><div className="recon-detail-head">
+        {loading?<p role="status" className="muted">Loading reconciliation evidence…</p>:selected&&transaction?<><div className="recon-detail-head">
           <div><span className="eyebrow">SOURCE TRANSACTION</span><h2>{transaction.merchant_name||transaction.description||"Unidentified counterparty"}</h2><p>{transaction.transaction_label||directionLabel(transaction.direction)} · {typeLabel(transaction.transaction_type)}</p></div>
           <span className={`status ${selected.status==="matched"?"ok":selected.status==="open"?"warn":""}`}>{selected.status}</span>
         </div>
@@ -133,4 +133,3 @@ export default function CAReconciliation(){
     </section>
   </main>;
 }
-
