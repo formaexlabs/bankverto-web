@@ -5,6 +5,7 @@
   --surface-2:#f3f1ec;
   --surface-3:#e7e4dc;
   --ink:#202020;
+  --text:var(--ink);
   --graphite:#202020;
   --steel:#4d4d4d;
   --muted:#6d6a63;

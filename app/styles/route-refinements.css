@@ -21,7 +21,7 @@
 
 
 /* Processing status — calm, legible and telemetry-driven */
-.processing-status:not(.processing-compact){padding:22px 24px 20px;border:1px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:0 12px 34px rgba(22,21,19,.06)}
+.processing-status:not(.processing-compact){padding:22px 24px 20px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--text);box-shadow:0 12px 34px rgba(22,21,19,.06)}
 .processing-status .processing-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:end}
 .processing-status .processing-copy{display:grid;gap:5px;min-width:0}
 .processing-status .processing-kicker{font:650 8px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
