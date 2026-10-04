@@ -49,8 +49,9 @@ export async function proxy(request:NextRequest){
  if(protectedPage&&!user){const url=request.nextUrl.clone();url.pathname="/login";url.search="";url.searchParams.set('next',path+request.nextUrl.search);return copyPendingCookies(NextResponse.redirect(url))}
  if(user&&(path==="/login"||path==="/signup")){const destination=safeReturnTo(request.nextUrl.searchParams.get('next'));return copyPendingCookies(NextResponse.redirect(new URL(destination,request.url)))}
  if(user&&path.startsWith('/api/')){
-  const bucket=path.startsWith('/api/export/')?'export':path==='/api/assistant'?'assistant':path==='/api/process'?'processing':'api';
-  const quota=await supabase.rpc('consume_api_quota',{p_bucket:bucket});
+  // Feature handlers charge their own export/processing/assistant buckets.
+  // Polling and ordinary reads use only the general request allowance.
+  const quota=await supabase.rpc('consume_api_quota',{p_bucket:'api'});
   if(quota.error)return copyPendingCookies(NextResponse.json({error:'Request limits could not be checked. Try again shortly.'},{status:503}));
   if(quota.data!==true)return copyPendingCookies(NextResponse.json({error:'Too many requests. Try again in a minute.'},{status:429,headers:{'Retry-After':'60'}}));
  }
