@@ -16,7 +16,7 @@ function planBullets(plan:Plan){
   ca_solo:['Everything in CA Free','Custom rules, ledger mapping and audit trail','JSON export and richer review workflows','2,000 processing pages for a solo practice'],
   ca_practice:['Everything in Solo','Client portal, document requests and team roles','Client assignment and advanced practice reports','5 seats, 100 clients and collaborative workflows'],
   ca_firm:['Everything in Practice','30,000 monthly processing pages','15 seats and unlimited clients','High-volume firm capacity with the full Practice workflow'],
-  ca_enterprise:['Everything in Firm','Custom capacity, processing and data-residency controls','SSO, custom integrations and SLA options','Dedicated onboarding and support'],
+  ca_enterprise:['Everything in Firm','Discuss custom capacity and deployment requirements','Integration and identity requirements assessed before purchase','Scope and support agreed before onboarding'],
  };
  return bullets[code]||['Statement extraction with source evidence','Transaction review and corrections','Exports and financial workflows'];
 }
