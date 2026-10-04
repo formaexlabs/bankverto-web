@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import AppNav from "../../components/AppNav";
+import Link from "next/link";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type AuditEvent={id:number|string;actor_id:string|null;actor:string;action:string;entity_type:string|null;entity_id:string|null;metadata:Record<string,unknown>|null;created_at:string};
@@ -13,14 +14,15 @@ function details(metadata:Record<string,unknown>|null){
 }
 
 export default function CAAuditPage(){
+ const [restricted,setRestricted]=useState(false);
  const [events,setEvents]=useState<AuditEvent[]>([]),[cursor,setCursor]=useState<string|null>(null),[loading,setLoading]=useState(true),[more,setMore]=useState(false),[error,setError]=useState(""),[search,setSearch]=useState("");
  const load=useCallback(async(beforeId?:string,append=false)=>{
-  append?setMore(true):setLoading(true);setError("");
+  append?setMore(true):setLoading(true);setError("");setRestricted(false);
   try{
    const params=new URLSearchParams(window.location.search);params.set("limit","100");if(beforeId)params.set("beforeId",beforeId);
    const response=await fetch(`/api/ca/audit?${params.toString()}`,{cache:"no-store"});
    const payload=await response.json().catch(()=>({})) as Payload;
-   if(!response.ok)throw Error(payload.error||"Could not load audit history.");
+   if(response.status===403)setRestricted(true);if(!response.ok)throw Error(payload.error||"Could not load audit history.");
    setEvents(current=>append?[...current,...(payload.events||[])]:payload.events||[]);
    setCursor(payload.nextBeforeId||null);
   }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.");}
@@ -31,11 +33,12 @@ export default function CAAuditPage(){
 
  return <main className="page"><AppNav/>
   <div className="section-head"><div><div className="eyebrow">CA Workspace / controls</div><h1>Audit trail</h1><p className="muted">Manager-visible history of practice administration, review decisions and controlled changes.</p></div><CAWorkspaceSwitcher/></div>
-  <section className="card">
+  {restricted?<section className="card"><h2>Access required</h2><p className="muted">{error}</p><Link className="btn" href={"/ca/billing"+(typeof window!=="undefined"?window.location.search:"")}>View practice plans</Link></section>:<section className="card">
    <div className="section-head"><div><h2>Workspace activity</h2><p className="muted">Newest events first. Client-portal members cannot read this history.</p></div><label>Search<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Action, actor or record"/></label></div>
    {error&&<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
    {loading?<p role="status" className="muted">Loading audit history…</p>:visible.length===0?<div className="empty-state"><h3>{events.length?"No matching events":"No audit events yet"}</h3><p className="muted">{events.length?"Try a broader search.":"Controlled workspace actions will appear here."}</p></div>:<div className="table-wrap"><table className="mobile-card-table ca-audit-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody>{visible.map(event=><tr key={String(event.id)}><td data-label="Time">{new Date(event.created_at).toLocaleString()}</td><td data-label="Actor">{event.actor}</td><td data-label="Action">{label(event.action)}</td><td data-label="Record">{event.entity_type?label(event.entity_type):"—"}{event.entity_id?<div className="muted">{event.entity_id.slice(0,8)}…</div>:null}</td><td data-label="Details" className="muted">{details(event.metadata)}</td></tr>)}</tbody></table></div>}
    {cursor&&!search&&<button className="btn" disabled={more} onClick={()=>void load(cursor,true)}>{more?"Loading…":"Load older activity"}</button>}
-  </section>
+  </section>}
  </main>;
 }
+
