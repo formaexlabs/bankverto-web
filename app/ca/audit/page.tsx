@@ -1,7 +1,7 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import AppNav from "../../components/AppNav";
-import Link from "next/link";
+import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type AuditEvent={id:number|string;actor_id:string|null;actor:string;action:string;entity_type:string|null;entity_id:string|null;metadata:Record<string,unknown>|null;created_at:string};

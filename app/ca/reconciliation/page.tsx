@@ -1,7 +1,7 @@
 "use client";
 
 import {useCallback,useEffect,useState} from "react";
-import Link from "next/link";
+import Link from "../CAWorkspaceLink";
 import AppNav from "../../components/AppNav";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 import {formatDecimal} from "@/lib/decimal-format";
@@ -133,3 +133,4 @@ export default function CAReconciliation(){
     </section>
   </main>;
 }
+

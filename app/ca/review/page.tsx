@@ -2,7 +2,7 @@
 import {formatDecimal} from '@/lib/decimal-format';
 import AppNav from '../../components/AppNav';
 import {useCallback,useEffect,useState} from "react";
-import Link from "next/link";
+import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 import {directionLabel,identityRole,merchantQualityLabel,railLabel,typeLabel} from "@/lib/transaction-identity";
 
@@ -36,3 +36,4 @@ export default function CAReview(){
   </section>
  </main>;
 }
+

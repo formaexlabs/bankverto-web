@@ -1,7 +1,7 @@
 "use client";
 import AppNav from '../../components/AppNav';
 import {FormEvent,useCallback,useEffect,useState} from "react";
-import Link from "next/link";
+import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Rule={id:string;name:string;pattern:string;merchant_name:string|null;category_id:string|null;enabled:boolean};

@@ -1,7 +1,7 @@
 "use client";
 import AppNav from '../../components/AppNav';
 import {useEffect,useState} from "react";
-import Link from "next/link";
+import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 import ConfirmAction from "../../components/ConfirmAction";
 type Member={user_id:string;email:string|null;role:string;client_id:string|null;client_name:string|null;created_at:string};type Client={id:string;name:string};

@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {assistantReply} from '@/lib/assistant-reply';
+export const maxDuration=60;
 function validDate(value:unknown){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value}
 function fallback(question:string,context:any){
  const summaries=context.summaries as any[];
@@ -41,5 +42,5 @@ export async function POST(request:Request){
  const deterministic=fallback(question,context);const url=process.env.PROCESSING_API_URL?.replace(/\/$/,''),secret=process.env.PROCESSING_SHARED_SECRET;
  const reply=(result?:unknown)=>NextResponse.json(assistantReply(result,deterministic,{from:effectiveFrom,to:effectiveTo,historyDays,tier}));
  if(!url||!secret)return reply();
- try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(25000)});const d:unknown=await r.json();return reply(r.ok?d:undefined)}catch{return reply()}
+ try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(45000)});const d:unknown=await r.json();return reply(r.ok?d:undefined)}catch{return reply()}
 }

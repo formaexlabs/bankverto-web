@@ -1,7 +1,7 @@
 "use client";
 import AppNav from '../../components/AppNav';
 import {useCallback,useEffect,useState} from "react";
-import Link from "next/link";
+import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 import ConfirmAction from "../../components/ConfirmAction";
 type Invite={id:string;email:string;role:string;expires_at:string;accepted_at:string|null;created_at:string};

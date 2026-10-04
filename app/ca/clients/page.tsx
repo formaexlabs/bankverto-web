@@ -1,7 +1,7 @@
 "use client";
 import AppNav from '../../components/AppNav';
 import {FormEvent,useCallback,useEffect,useState} from "react";
-import Link from "next/link";
+import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Client={id:string;name:string;email:string|null;status:string;created_at:string};
@@ -51,3 +51,4 @@ export default function CAClientsPage(){
   </section>
  </main>;
 }
+

@@ -1,7 +1,7 @@
 "use client";
 import AppNav from '../../components/AppNav';
 import {FormEvent,useCallback,useEffect,useState} from "react";
-import Link from "next/link";
+import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Mapping={id:string;category_id:string;ledger_account:string;tax_code:string|null};
