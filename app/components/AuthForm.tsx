@@ -3,9 +3,12 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/browser';
 import Brand from './Brand';
+import {safeReturnTo} from '@/lib/navigation';
 
-export default function AuthForm({mode}:{mode:'login'|'signup'}){
+export default function AuthForm({mode,next}:{mode:'login'|'signup';next?:string}){
  const signup=mode==='signup';
+ const destination=safeReturnTo(next);
+ const authHref=(path:string)=>destination==='/workspaces'?path:`${path}?next=${encodeURIComponent(destination)}`;
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[accepted,setAccepted]=useState(false),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  async function submit(event:React.FormEvent){
   event.preventDefault();if(busy)return;setBusy(true);setError('');setMessage('');
@@ -13,17 +16,17 @@ export default function AuthForm({mode}:{mode:'login'|'signup'}){
    if(signup){
     const response=await fetch('/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,acceptTerms:accepted,termsVersion:'2026-09-27'})});
     const result=await response.json();if(!response.ok)throw new Error(result.error||'Account creation failed.');
-    if(result.signedIn){window.location.assign('/workspaces');return}setMessage(result.message);
+    if(result.signedIn){window.location.assign(destination);return}setMessage(result.message);
    }else{
     const {error}=await createClient().auth.signInWithPassword({email:email.trim(),password});
     if(error)throw new Error('We could not sign you in. Check your email and password, and verify your email if you have just joined.');
-    window.location.assign('/workspaces');return;
+    window.location.assign(destination);return;
    }
   }catch(e){setError(e instanceof Error?e.message:'Could not connect. Please try again.')}finally{setBusy(false)}
  }
  return <main className="auth-shell auth-rebuilt">
   <section className="auth-aside"><Brand className="auth-brand"/><div className="auth-story"><span className="eyebrow">A clearer financial record</span><h1>From statement<br/>to understanding.</h1><p>Keep the original evidence. Review the details. Know where your money went.</p><div className="auth-ledger-art" aria-hidden="true"><div><span>01 / Import</span><b>Your bank statement</b></div><div><span>02 / Structure</span><b>Dates. Amounts. Counterparties.</b></div><div><span>03 / Review</span><b>A record you can work with.</b></div></div></div><p className="auth-aside-foot">Personal finance & accounting workspaces</p></section>
-  <section className="auth-form"><div className="auth-card"><nav className="auth-tabs" aria-label="Account access"><Link href="/login" aria-current={!signup?'page':undefined}>Sign in</Link><Link href="/signup" aria-current={signup?'page':undefined}>Create account</Link></nav><h2>{signup?'Start with clarity.':'Welcome back.'}</h2><p className="muted">{signup?'Create your free Personal Finance workspace.':'Sign in to continue working with your statements.'}</p>
+  <section className="auth-form"><div className="auth-card"><nav className="auth-tabs" aria-label="Account access"><Link href={authHref("/login")} aria-current={!signup?'page':undefined}>Sign in</Link><Link href={authHref("/signup")} aria-current={signup?'page':undefined}>Create account</Link></nav><h2>{signup?'Start with clarity.':'Welcome back.'}</h2><p className="muted">{signup?'Create your free Personal Finance workspace.':'Sign in to continue working with your statements.'}</p>
   <form onSubmit={submit} className="auth-fields" aria-busy={busy}><label htmlFor="email">Email address<input id="email" name="email" required type="email" autoComplete="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label><label htmlFor="password">Password<div className="password-field"><input id="password" name="password" required type={visible?'text':'password'} autoComplete={signup?'new-password':'current-password'} minLength={signup?8:undefined} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} aria-describedby={signup?'password-hint':undefined}/><button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible?'Hide password':'Show password'}>{visible?'Hide':'Show'}</button></div></label>{signup?<><p id="password-hint" className="field-hint">Use at least 8 characters. A unique passphrase works well.</p><label className="consent-field"><input type="checkbox" required checked={accepted} onChange={e=>setAccepted(e.target.checked)}/><span>I accept the <Link href="/terms" target="_blank">Terms & Conditions</Link> and have read the <Link href="/privacy" target="_blank">Privacy Policy</Link>.</span></label></>:<Link className="auth-forgot" href="/forgot-password">Forgot password?</Link>}
   {error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}<button className="btn primary" type="submit" disabled={busy||signup&&!accepted}>{busy?(signup?'Creating account…':'Signing in…'):(signup?'Create free account':'Sign in')}<span aria-hidden="true">↗</span></button></form>
   <footer className="auth-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cookies">Cookies</Link></footer></div></section>

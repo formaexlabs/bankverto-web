@@ -1,4 +1,3 @@
-Bankverto production deployment revision
-source_head=da7fef601df5a3e87c4e0d2d5f8a60b970007bdd
-cutover=latest-main-2026-10-02
-deployment_retry=rate-limit-reset-1
+Bankverto web release
+verification=2026-10-04
+source=Vercel Git commit metadata

@@ -9,7 +9,7 @@ const MAX_AGE=180*24*60*60;
 function readChoice(){
  if(typeof document==='undefined')return '';
  const match=document.cookie.match(new RegExp('(?:^|; )'+COOKIE_NAME+'=([^;]*)'));
- return match?decodeURIComponent(match[1]):'';
+ try{const value=match?decodeURIComponent(match[1]):'';return value==='all'||value==='essential'?value:''}catch{return ''}
 }
 
 function saveChoice(value:'all'|'essential'){
@@ -27,10 +27,10 @@ export default function CookieConsent(){
  },[]);
  if(!open)return null;
  const choose=(value:'all'|'essential')=>{saveChoice(value);setOpen(false)};
- return <aside className="cookie-consent" role="dialog" aria-live="polite" aria-label="Cookie choices">
+ return <aside className="cookie-consent" role="dialog" aria-live="polite" aria-labelledby="cookie-choice-title">
   <div>
    <span className="eyebrow">COOKIE CHOICES</span>
-   <h2>Keep Bankverto working securely.</h2>
+   <h2 id="cookie-choice-title">Keep Bankverto working securely.</h2>
    <p>Bankverto uses necessary cookies for secure sign-in and workspace selection. We do not currently run optional advertising or audience-analytics cookies. <Link href="/cookies">Read the Cookie Policy</Link>.</p>
   </div>
   <div className="cookie-consent-actions">

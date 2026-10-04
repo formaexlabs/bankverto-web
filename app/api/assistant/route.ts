@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
+function validDate(value:unknown){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value}
 function fallback(question:string,context:any){
  const summaries=context.summaries as any[];
  if(!summaries.some(s=>s.count))return 'There are no processed transactions in this date range. Upload a statement or widen the dates to begin.';
@@ -11,7 +12,7 @@ export async function POST(request:Request){
  const body=await request.json().catch(()=>null);const question=typeof body?.question==='string'?body.question.trim():'';
  if(!question||question.length>1200)return NextResponse.json({error:'Enter a question of up to 1,200 characters.'},{status:400});
  const from=body?.from||null,to=body?.to||null;
- if([from,to].some(v=>v&&(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)))||from&&to&&from>to)return NextResponse.json({error:'Invalid date range.'},{status:400});
+ if([from,to].some(v=>v&&(!validDate(v)))||from&&to&&from>to)return NextResponse.json({error:'Invalid date range.'},{status:400});
  const {data:w}=await s.from('workspaces').select('id').eq('owner_id',user.id).eq('workspace_type','personal').maybeSingle();if(!w)return NextResponse.json({error:'Workspace not found.'},{status:404});
  const [{data:basic,error:accessError},{data:advanced},{data:longRange},{data:latest}]=await Promise.all([
   s.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:w.id,p_feature_key:'basic_money_assistant'}),
@@ -40,3 +41,4 @@ export async function POST(request:Request){
  if(!url||!secret)return NextResponse.json({answer:deterministic,provider:'deterministic'});
  try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(25000)});const d=await r.json();return NextResponse.json(r.ok&&d?.answer?d:{answer:deterministic,provider:'deterministic'})}catch{return NextResponse.json({answer:deterministic,provider:'deterministic'})}
 }
+

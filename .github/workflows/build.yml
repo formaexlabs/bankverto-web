@@ -11,6 +11,7 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci --no-audit --no-fund
+      - run: npm run test:routing
       - run: npm run test:exports
       - run: npm run test:billing
       - run: npm run test:db
@@ -24,3 +25,4 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://efauuvcfhevoqwzuwhvo.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+

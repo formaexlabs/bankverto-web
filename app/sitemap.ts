@@ -1,2 +1,2 @@
 import type { MetadataRoute } from "next";
-export default function sitemap(): MetadataRoute.Sitemap{const base=process.env.NEXT_PUBLIC_APP_URL||"https://bankverto.com";return ["/","/pricing","/terms","/privacy","/cookies","/login","/signup"].map(path=>({url:base.replace(/\/$/,"")+path,lastModified:new Date()}));}
+export default function sitemap(): MetadataRoute.Sitemap{const base=process.env.NEXT_PUBLIC_APP_URL||"https://bankverto.vercel.app";return ["/","/pricing","/terms","/privacy","/cookies"].map(path=>({url:base.replace(/\/$/,"")+path}));}

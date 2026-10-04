@@ -1,17 +1,26 @@
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
 import {AUTH_COOKIE_OPTIONS} from "@/lib/supabase/cookie-options";
+import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
+
+function privateResponse(response:NextResponse){
+ response.headers.set('Cache-Control','private, no-store, max-age=0');
+ response.headers.set('CDN-Cache-Control','no-store');
+ response.headers.set('Vercel-CDN-Cache-Control','no-store');
+ response.headers.set('X-Robots-Tag','noindex, nofollow');
+ return response;
+}
 
 export async function proxy(request:NextRequest){
  const path=request.nextUrl.pathname;
- const machineRoute=path==='/api/billing/webhook'||path==='/api/queues/process';
+ const machineRoute=path==='/api/billing/webhook'||path==='/api/queues/process'||path==='/api/queues/export';
  if(path.startsWith('/api/')&&!['GET','HEAD','OPTIONS'].includes(request.method)&&!machineRoute){
   const origin=request.headers.get('origin');
   if(origin&&origin!==request.nextUrl.origin)return NextResponse.json({error:'Request origin is not allowed.'},{status:403});
   if(request.headers.get('sec-fetch-site')==='cross-site')return NextResponse.json({error:'Cross-site request rejected.'},{status:403});
  }
  let response=NextResponse.next({request:{headers:request.headers}});
- if(machineRoute)return response;
+ if(machineRoute)return privateResponse(response);
  const pendingCookies=new Map<string,{name:string;value:string;options:any}>();
  const supabase=createServerClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -33,17 +42,17 @@ export async function proxy(request:NextRequest){
  );
  const copyPendingCookies=(target:NextResponse)=>{
   pendingCookies.forEach(({name,value,options})=>target.cookies.set(name,value,options));
-  return target;
+  return privateResponse(target);
  };
  const {data:{user}}=await supabase.auth.getUser();
- const protectedPage=/^\/(dashboard|transactions|analytics|assistant|merchant-memory|upload|ca|settings|billing|admin|support|statements|workspaces)(\/|$)/.test(path);
- if(protectedPage&&!user){const url=request.nextUrl.clone();url.pathname="/login";url.search="";return copyPendingCookies(NextResponse.redirect(url))}
- if(user&&(path==="/login"||path==="/signup")){const url=request.nextUrl.clone();url.pathname="/workspaces";url.search="";return copyPendingCookies(NextResponse.redirect(url))}
+ const protectedPage=isProtectedPage(path);
+ if(protectedPage&&!user){const url=request.nextUrl.clone();url.pathname="/login";url.search="";url.searchParams.set('next',path+request.nextUrl.search);return copyPendingCookies(NextResponse.redirect(url))}
+ if(user&&(path==="/login"||path==="/signup")){const destination=safeReturnTo(request.nextUrl.searchParams.get('next'));return copyPendingCookies(NextResponse.redirect(new URL(destination,request.url)))}
  if(user&&path.startsWith('/api/')){
   const bucket=path.startsWith('/api/export/')?'export':path==='/api/assistant'?'assistant':path==='/api/process'?'processing':'api';
   const quota=await supabase.rpc('consume_api_quota',{p_bucket:bucket});
-  if(quota.error)return NextResponse.json({error:'Request limits could not be checked. Try again shortly.'},{status:503});
-  if(quota.data!==true)return NextResponse.json({error:'Too many requests. Try again in a minute.'},{status:429,headers:{'Retry-After':'60'}});
+  if(quota.error)return copyPendingCookies(NextResponse.json({error:'Request limits could not be checked. Try again shortly.'},{status:503}));
+  if(quota.data!==true)return copyPendingCookies(NextResponse.json({error:'Too many requests. Try again in a minute.'},{status:429,headers:{'Retry-After':'60'}}));
  }
  // Supply the selected CA workspace to existing APIs even when a page link has no query string.
  const selected=request.cookies.get("bankverto_ca_workspace")?.value;
@@ -51,6 +60,6 @@ export async function proxy(request:NextRequest){
   const url=request.nextUrl.clone();url.searchParams.set("workspaceId",selected);
   return copyPendingCookies(NextResponse.rewrite(url,{request:{headers:request.headers}}));
  }
- return response;
+ return user||protectedPage||path.startsWith('/api/')||pendingCookies.size?privateResponse(response):response;
 }
-export const config={matcher:["/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"]};
+export const config={matcher:["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|woff2?)$).*)"]};
