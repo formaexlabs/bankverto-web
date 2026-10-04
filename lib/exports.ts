@@ -1,4 +1,5 @@
 import {requestedCAWorkspace} from './ca-workspace-request';
+import {validCalendarDate} from './transaction-filters';
 import {createClient} from './supabase/server';
 
 export const exportColumns = 'id,document_id,transaction_date,value_date,transaction_time,bank_reference,running_balance,statement_sequence,merchant_raw,merchant_name,merchant_name_source,merchant_name_confidence,merchant_name_incomplete,description,transaction_label,transaction_type,payment_rail,identity_type,amount,currency,direction,category_id,confidence,review_required,source_page,source_row';
@@ -33,7 +34,7 @@ export async function exportData(request: Request, feature: string, ca = false) 
   if (permission.error) return {error:'Could not check export access.',status:503} as const;
   if (permission.data !== true) return {error:'Your plan does not include this export format.',status:403} as const;
   const from=url.searchParams.get('from'), to=url.searchParams.get('to');
-  if ([from,to].some(value=>value && (!/^\d{4}-\d{2}-\d{2}$/.test(value)||Number.isNaN(Date.parse(value)))) || from&&to&&from>to) return {error:'Invalid date range.',status:400} as const;
+  if ([from,to].some(value=>value && !validCalendarDate(value)) || from&&to&&from>to) return {error:'Invalid date range.',status:400} as const;
   let clientId=ca?url.searchParams.get('clientId'):null;
   if(clientId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientId))return {error:'Invalid client.',status:400} as const;
   if(ca){
@@ -54,3 +55,4 @@ export async function exportData(request: Request, feature: string, ca = false) 
   const rows:unknown[][]=(result.data||[]).map((r:Record<string,unknown>)=>[r.statement_sequence,r.transaction_date,r.transaction_time,r.value_date,r.merchant_raw,r.bank_reference,r.merchant_name,r.merchant_name_source,r.merchant_name_confidence,r.merchant_name_incomplete,r.transaction_label,r.transaction_type,r.payment_rail,r.identity_type,r.amount,r.currency,r.direction,r.running_balance,r.category_name??'Uncategorized',r.confidence,r.review_required,r.source_page,r.source_row,...(ca?[r.ledger_account,r.tax_code]:[])]);
   return {rows,workspaceId,headers:ca?[...exportHeaders,'Ledger account','Tax code']:exportHeaders} as const;
 }
+

@@ -76,7 +76,7 @@ export default function BudgetsPage(){
   <div className="topline"><div><div className="eyebrow">PERSONAL FINANCE / PLANNING</div><h1>Budgets</h1><p className="muted">Set monthly limits and compare them with categorized debit transactions. Bankverto never changes transaction amounts to make a budget reconcile.</p></div><Link className="btn" href="/analytics">Open analytics</Link></div>
 
   <section className="card">
-   <div className="section-head"><div><h2>Month</h2><p className="muted">Spending is calculated in each budget's currency; currencies are never combined.</p></div><label>Budget month<input type="month" value={month} onChange={e=>setMonth(e.target.value)} max={monthKey()}/></label></div>
+   <div className="section-head"><div><h2>Month</h2><p className="muted">Spending is calculated in each budget&apos;s currency; currencies are never combined.</p></div><label>Budget month<input type="month" value={month} onChange={e=>setMonth(e.target.value)} max={monthKey()}/></label></div>
   </section>
 
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
@@ -102,3 +102,4 @@ export default function BudgetsPage(){
   </section>
  </main>;
 }
+

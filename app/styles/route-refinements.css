@@ -178,3 +178,6 @@
 
 .footer-cookie-choices{border:0;background:transparent;padding:0;color:inherit;font:inherit;cursor:pointer;min-height:44px;text-align:left}
 .footer-cookie-choices:hover{text-decoration:underline}
+.export-controls label.export-background{display:flex;align-items:center;gap:8px;min-height:44px;white-space:normal}
+.export-controls .export-background input{width:16px;min-height:16px;accent-color:var(--orange)}
+@media(max-width:660px){.export-controls label.export-background{grid-column:1/-1}}

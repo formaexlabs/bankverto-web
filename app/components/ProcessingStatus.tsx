@@ -2,6 +2,7 @@
 
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {isRecoverableAIProviderError} from '@/lib/processing-errors';
+import {useBrowserClock} from '@/lib/browser-clock';
 
 const PIPELINE=[
  {key:'uploading',label:'Upload'},
@@ -108,6 +109,7 @@ export default function ProcessingStatus({
  const percent=current==='completed'?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
  const samples=useRef<Sample[]>([]);
  const [etaSeconds,setEtaSeconds]=useState<number|null>(null);
+ const clock=useBrowserClock();
 
  useEffect(()=>{
   if(!active||percent<=0||percent>=100){samples.current=[];setEtaSeconds(null);return}
@@ -150,13 +152,13 @@ export default function ProcessingStatus({
  },[active,etaSeconds,attemptCount,continuationCount]);
 
  const checkpointLabel=useMemo(()=>{
-  if(!updatedAt)return continuationCount?`${continuationCount} checkpoint continuations`:'Checkpointing enabled';
-  const age=Math.max(0,Date.now()-Date.parse(updatedAt));
+  if(!updatedAt||clock===null)return continuationCount?`${continuationCount} checkpoint continuations`:'Checkpointing enabled';
+  const age=Math.max(0,clock-Date.parse(updatedAt));
   if(!Number.isFinite(age))return 'Checkpointing enabled';
   if(age<65000)return 'Checkpoint updated just now';
   const mins=Math.max(1,Math.round(age/60000));
   return `Checkpoint updated ${mins}m ago`;
- },[updatedAt,continuationCount,percent]);
+ },[updatedAt,continuationCount,clock]);
 
  return <div className={`processing-status ${compact?'processing-compact':''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete`:''}`}>
    <div className='processing-head'>

@@ -33,6 +33,7 @@ export default function ConfirmAction({
  useEffect(()=>{
   if(!open)return;
   const previousOverflow=document.body.style.overflow;
+  const trigger=triggerRef.current;
   document.body.style.overflow='hidden';
   queueMicrotask(()=>cancelRef.current?.focus());
   const onKey=(event:KeyboardEvent)=>{
@@ -48,7 +49,7 @@ export default function ConfirmAction({
   return()=>{
    document.body.style.overflow=previousOverflow;
    window.removeEventListener('keydown',onKey);
-   triggerRef.current?.focus();
+   trigger?.focus();
   };
  },[open,locked]);
 

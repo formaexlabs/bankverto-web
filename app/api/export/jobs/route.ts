@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
-import {createAdminClient} from "@/lib/supabase/admin";
+import {validCalendarDate} from "@/lib/transaction-filters";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FORMATS=new Set(["csv","xlsx","json"]);
@@ -12,7 +12,7 @@ export async function POST(request:Request){
  const format=typeof body?.format==="string"?body.format:"";
  if(!FORMATS.has(format))return NextResponse.json({error:"Invalid export format."},{status:400});
  const from=typeof body?.from==="string"&&body.from?body.from:null,to=typeof body?.to==="string"&&body.to?body.to:null;
- if([from,to].some(value=>value&&!/^\d{4}-\d{2}-\d{2}$/.test(value))||from&&to&&from>to)return NextResponse.json({error:"Invalid date range."},{status:400});
+ if([from,to].some(value=>value&&!validCalendarDate(value))||from&&to&&from>to)return NextResponse.json({error:"Invalid date range."},{status:400});
  let workspaceId:string;
  if(typeof body?.workspaceId==="string"&&body.workspaceId){
   if(!UUID.test(body.workspaceId))return NextResponse.json({error:"Invalid workspace."},{status:400});
@@ -37,7 +37,7 @@ export async function POST(request:Request){
   const {send}=await import("@vercel/queue");
   await send("bankverto-exports",{exportId},{idempotencyKey:`export:${exportId}`});
  }catch{
-  await createAdminClient().from("exports").update({status:"failed",error_code:"export_dispatch_unavailable"}).eq("id",exportId).eq("requested_by",user.id);
+  await s.rpc("fail_transaction_export_dispatch",{p_export_id:exportId});
   return NextResponse.json({error:"The export was prepared but could not be scheduled. Please try again.",exportId},{status:503});
  }
  return NextResponse.json({exportId,status:"queued",rowCount:null},{status:202});
@@ -50,6 +50,7 @@ export async function GET(request:Request){
  if(!UUID.test(id))return NextResponse.json({error:"Invalid export."},{status:400});
  const {data,error}=await s.from("exports").select("id,format,status,row_count,error_code,created_at,completed_at,expires_at").eq("id",id).eq("requested_by",user.id).maybeSingle();
  if(error||!data)return NextResponse.json({error:"Export not found."},{status:404});
+ if(!data.expires_at||!Number.isFinite(Date.parse(data.expires_at))||Date.parse(data.expires_at)<=Date.now())return NextResponse.json({error:"This export has expired. Create a new export."},{status:410});
  return NextResponse.json({
   export:{...data,downloadUrl:data.status==="completed"?`/api/export/jobs/${data.id}/download`:null},
  });

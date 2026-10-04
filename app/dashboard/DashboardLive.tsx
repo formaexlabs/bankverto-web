@@ -1,4 +1,5 @@
 'use client';
+import {formatDateTime} from "@/lib/display-date";
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import Link from 'next/link';
@@ -38,14 +39,14 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
     return()=>window.clearInterval(timer);
   },[hasActiveJob,refresh]);
 
-  async function retryJob(jobId:string){
+  const retryJob=useCallback(async(jobId:string)=>{
     setBusy(true);setActionError('');
     try{
       const r=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId})});
       if(!r.ok){const data=await r.json().catch(()=>({}));throw new Error(data.error||'Processing could not be started. Please try again.');}
       await refresh();
     }catch(e){setActionError(e instanceof Error?e.message:'Retry failed')}finally{setBusy(false)}
-  }
+  },[refresh]);
 
   useEffect(()=>{
     const recovered=Object.values(jobs).find(job=>
@@ -56,7 +57,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
     if(!recovered||busy)return;
     recoveredJobs.current.add(recovered.id);
     void retryJob(recovered.id);
-  },[jobs,busy]);
+  },[jobs,busy,retryJob]);
 
   async function deleteDocument(documentId:string){
     setDeletingId(documentId);setActionError('');
@@ -85,10 +86,11 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
       {docs.map(d=>{const j=jobs[d.id];const awaiting=d.status==='awaiting_input'||j?.status==='awaiting_input';return <tr key={d.id}>
         <td><Link href={'/statements/'+d.id}>{d.original_filename}</Link>{d.status==='completed'&&<div className='muted' style={{fontSize:12,marginTop:4}}>Ready to review & export</div>}</td>
         <td>{j?<ProcessingStatus compact stage={j.stage} status={j.status} progress={j.progress} attempts={j.attempts} continuations={j.continuations} startedAt={j.started_at} updatedAt={j.updated_at} errorCode={j.error_code}/>:<span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status.replaceAll('_',' ')}</span>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:7}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
-        <td>{new Date(d.created_at).toLocaleString()}</td>
+        <td>{formatDateTime(d.created_at)}</td>
         <td><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&j&&<button className='btn small' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<ConfirmAction label='Delete' title='Delete this statement?' description='The source file and processed transactions will be removed. Monthly quota already consumed by the upload is not restored.' confirmLabel='Delete statement' busy={deletingId===d.id} disabled={busy||Boolean(deletingId&&deletingId!==d.id)} onConfirm={()=>deleteDocument(d.id)}/></div></td>
       </tr>})}
     </tbody></table></div>:<p className='muted'>No statements yet. Upload your first one.</p>}
 
   </section>;
 }
+

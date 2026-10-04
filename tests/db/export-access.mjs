@@ -1,0 +1,42 @@
+import fs from 'node:fs';
+export async function run(db,assert,{user,ws}){
+ await db.exec(fs.readFileSync('supabase/migrations/20261004200000_export_worker_least_privilege.sql','utf8'));
+ const id='f0000000-0000-4000-8000-000000000001',path=ws+'/'+id+'/bankverto-export.csv';
+ await db.query("insert into exports(id,workspace_id,requested_by,format,status,storage_path,expires_at) values($1,$2,$3,'csv','completed',$4,now()+interval '1 day')",[id,ws,user,path]);
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
+ assert((await db.query('select can_download_transaction_export($1) ok',[path])).rows[0].ok,'export requester with current workspace access can download');
+ assert(!(await db.query('select can_download_transaction_export($1) ok',[path+'-forged'])).rows[0].ok,'a forged export path is denied');
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",['44444444-4444-4444-8444-444444444444']);
+ assert(!(await db.query('select can_download_transaction_export($1) ok',[path])).rows[0].ok,'a foreign user cannot download a completed export');
+ assert(!(await db.query('select fail_transaction_export_dispatch($1) ok',[id])).rows[0].ok,'foreign user cannot alter export dispatch status');
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
+ await db.query("update exports set expires_at=now()-interval '1 second' where id=$1",[id]);
+ assert(!(await db.query('select can_download_transaction_export($1) ok',[path])).rows[0].ok,'expired output is denied even to requester');
+ await db.query("update exports set expires_at=now()+interval '1 day',status='queued',attempts=0 where id=$1",[id]);
+ assert(!(await db.query('select can_download_transaction_export($1) ok',[path])).rows[0].ok,'unfinished output is denied');
+ assert((await db.query('select fail_transaction_export_dispatch($1) ok',[id])).rows[0].ok,'requester can mark an undispatched job failed');
+ assert(!(await db.query('select fail_transaction_export_dispatch($1) ok',[id])).rows[0].ok,'dispatch failure is idempotent');
+ await db.query("update exports set status='processing',worker_id='leased',attempts=1 where id=$1",[id]);
+ assert(!(await db.query('select fail_transaction_export_dispatch($1) ok',[id])).rows[0].ok,'requester cannot cancel a leased worker through dispatch failure RPC');
+ await db.query("update exports set status='completed',expires_at=now()+interval '1 day' where id=$1",[id]);
+ await db.exec("alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select on storage.objects to authenticated;");
+ await db.query("insert into storage.objects(bucket_id,name) values('bankverto-exports',$1),('bank-statements',$1),('bankverto-exports',$2)",[path,path+'-forged']);
+ await db.exec('set role authenticated');
+ assert((await db.query('select name from storage.objects where name like $1',[path+'%'])).rows.length===1,'actual Storage RLS permits only the exact export path in the export bucket');
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",['44444444-4444-4444-8444-444444444444']);
+ assert((await db.query('select name from storage.objects where name like $1',[path+'%'])).rows.length===0,'actual Storage RLS denies another identity');
+ await db.exec('reset role');
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
+ await db.query("update exports set expires_at=null where id=$1",[id]);
+ assert(!(await db.query('select can_download_transaction_export($1) ok',[path])).rows[0].ok,'missing export expiry fails closed');
+ const memberSpace='f0000000-0000-4000-8000-000000000002',foreign='44444444-4444-4444-8444-444444444444';
+ await db.query("insert into workspaces(id,owner_id,workspace_type) values($1,$2,'ca')",[memberSpace,foreign]);
+ await db.query("insert into workspace_members(workspace_id,user_id,role) values($1,$2,'user')",[memberSpace,user]);
+ await db.query("update exports set workspace_id=$1,expires_at=now()+interval '1 day' where id=$2",[memberSpace,id]);
+ assert((await db.query('select can_download_transaction_export($1) ok',[path])).rows[0].ok,'requester who is a current practice member can retrieve own export');
+ await db.query('delete from workspace_members where workspace_id=$1 and user_id=$2',[memberSpace,user]);
+ assert(!(await db.query('select can_download_transaction_export($1) ok',[path])).rows[0].ok,'revoked practice membership immediately blocks export downloads');
+ await db.exec('set role anon');
+ try{await db.query('select can_download_transaction_export($1)',[path]);throw Error('anonymous accepted')}catch(e){assert(e.message.includes('permission denied'),'anonymous callers cannot invoke privileged download helper')}
+ await db.exec('reset role');
+}

@@ -77,5 +77,5 @@ assert((await db.query('select count(*)::int count from workspace_members where 
 await import('./claim-enum-regression.mjs').then(m=>m.run(assert));
 await import('./api-quota.mjs').then(m=>m.run(db,assert,{user}));
 await import('./ca-workspace-creation.mjs').then(m=>m.run(db,assert,{user}));
+await import('./export-access.mjs').then(m=>m.run(db,assert,{user,ws}));
 console.log(passed+' database checks passed');await db.close();
-

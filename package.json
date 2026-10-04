@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:db": "node tests/db/security.mjs",
     "test:exports": "node --experimental-strip-types tests/exports.mjs",
@@ -37,6 +37,8 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "^16.3.6",
     "typescript": "^5.7.0"
   }
 }

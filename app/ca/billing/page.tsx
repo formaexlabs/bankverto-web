@@ -1,4 +1,5 @@
 "use client";
+import {formatDate} from "@/lib/display-date";
 import AppNav from '../../components/AppNav';
 import {useCallback,useEffect,useState} from "react";
 import Link from "../CAWorkspaceLink";
@@ -53,7 +54,7 @@ export default function CABillingPage(){
   {error&&<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {loading?<section className="card" role="status" aria-live="polite">Loading billing and usage…</section>:usage&&<>
    <section className="grid grid3" aria-label="CA workspace usage">
-    <div className="card"><div className="eyebrow">Plan</div><strong>{usage.plan_name||"Free"}</strong><p className="muted">{paid?usage.subscription_status||"Subscription":"Foundation access"}{usage.cancel_at_period_end?" · renewal cancelled":""}</p>{usage.current_period_end&&<p className="muted">Current period ends {new Date(usage.current_period_end).toLocaleDateString()}</p>}</div>
+    <div className="card"><div className="eyebrow">Plan</div><strong>{usage.plan_name||"Free"}</strong><p className="muted">{paid?usage.subscription_status||"Subscription":"Foundation access"}{usage.cancel_at_period_end?" · renewal cancelled":""}</p>{usage.current_period_end&&<p className="muted">Current period ends {formatDate(usage.current_period_end)}</p>}</div>
     <div className="card"><div className="eyebrow">Processing pages</div><strong>{Number(usage.pages_used||0).toLocaleString()} / {number(pageLimit)}</strong><p className="muted">{remaining==null?"No fixed plan page ceiling":`${remaining.toLocaleString()} plan pages remaining`}{credit>0?` · ${credit.toLocaleString()} PAYG pages available`:""}</p></div>
     <div className="card"><div className="eyebrow">Workspace capacity</div><strong>{usage.clients_used} clients · {usage.seats_used} seats</strong><p className="muted">Limits: {number(usage.client_limit)} clients · {number(usage.seat_limit)} seats</p></div>
    </section>
@@ -61,12 +62,12 @@ export default function CABillingPage(){
    <section className="card" style={{marginTop:20}}>
     <div className="section-head"><div><h2>PAYG page balance</h2><p className="muted">Extra pages are consumed only after the plan page allowance is exceeded.</p></div><Link className="btn" href={"/pricing?family=ca"+(data?.workspace?.workspace_id?`&workspaceId=${encodeURIComponent(data.workspace.workspace_id)}`:"")}>Buy pages</Link></div>
     <div className="metric">{credit.toLocaleString()}</div>
-    {ledger.length>0&&<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th>Date</th><th>Change</th><th>Reason</th><th>Expiry</th></tr></thead><tbody>{ledger.slice(0,20).map(item=><tr key={item.id}><td data-label="Date">{new Date(item.created_at).toLocaleDateString()}</td><td data-label="Change">{Number(item.pages_delta)>0?"+":""}{Number(item.pages_delta).toLocaleString()}</td><td data-label="Reason">{item.reason.replaceAll("_"," ")}</td><td data-label="Expiry">{item.expires_at?new Date(item.expires_at).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}
+    {ledger.length>0&&<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th>Date</th><th>Change</th><th>Reason</th><th>Expiry</th></tr></thead><tbody>{ledger.slice(0,20).map(item=><tr key={item.id}><td data-label="Date">{formatDate(item.created_at)}</td><td data-label="Change">{Number(item.pages_delta)>0?"+":""}{Number(item.pages_delta).toLocaleString()}</td><td data-label="Reason">{item.reason.replaceAll("_"," ")}</td><td data-label="Expiry">{item.expires_at?formatDate(item.expires_at):"—"}</td></tr>)}</tbody></table></div>}
    </section>
 
    <section className="card" style={{marginTop:20}}>
     <h2>Payment history</h2>
-    {payments.length===0?<p className="muted">No CA payments have been recorded for this workspace.</p>:<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td data-label="Date">{new Date(payment.created_at).toLocaleDateString()}</td><td data-label="Type">{payment.kind.replaceAll("_"," ")}</td><td data-label="Amount">{money(payment.amount_inr_paise,payment.currency)}</td><td data-label="Status">{payment.status.replaceAll("_"," ")}</td></tr>)}</tbody></table></div>}
+    {payments.length===0?<p className="muted">No CA payments have been recorded for this workspace.</p>:<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td data-label="Date">{formatDate(payment.created_at)}</td><td data-label="Type">{payment.kind.replaceAll("_"," ")}</td><td data-label="Amount">{money(payment.amount_inr_paise,payment.currency)}</td><td data-label="Status">{payment.status.replaceAll("_"," ")}</td></tr>)}</tbody></table></div>}
    </section>
   </>}
  </main>;

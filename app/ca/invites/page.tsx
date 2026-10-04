@@ -1,11 +1,14 @@
 "use client";
+import {formatDateTime} from "@/lib/display-date";
 import AppNav from '../../components/AppNav';
 import {useCallback,useEffect,useState} from "react";
 import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 import ConfirmAction from "../../components/ConfirmAction";
+import {useBrowserClock} from '@/lib/browser-clock';
 type Invite={id:string;email:string;role:string;expires_at:string;accepted_at:string|null;created_at:string};
 export default function CAInvites(){
+ const now=useBrowserClock();
  const [restricted,setRestricted]=useState(false);
  const [items,setItems]=useState<Invite[]>([]),[email,setEmail]=useState(""),[link,setLink]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState(""),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[revoking,setRevoking]=useState("");
  const load=useCallback(async()=>{setLoading(true);setError("");setRestricted(false);try{const r=await fetch("/api/ca/invites"+window.location.search,{cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.status===403)setRestricted(true);if(!r.ok)throw Error(d.error||"Could not load invitations.");setItems(d.invites||[])}catch(e){setError(e instanceof Error?e.message:"Could not load invitations. Please retry.")}finally{setLoading(false)}},[]);
@@ -16,8 +19,7 @@ export default function CAInvites(){
  {restricted?<section className="card"><h2>Access required</h2><p className="muted">{error}</p><Link className="btn" href={"/ca/billing"+(typeof window!=="undefined"?window.location.search:"")}>View practice plans</Link><Link className="btn" href="/workspaces">Switch workspace</Link></section>:<>
  {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
  <form onSubmit={create} className="card" style={{display:"grid",gap:12,maxWidth:700,marginBottom:24}} aria-busy={saving}><h2>Invite member</h2><input aria-label="Invitee email" type="email" required maxLength={320} value={email} onChange={e=>setEmail(e.target.value)} placeholder="team.member@example.com"/><button className="btn primary" disabled={saving||loading}>{saving?"Creating…":"Create invitation"}</button>{link&&<div><p className="muted">Copy this link now; the token is not stored in plaintext.</p><input aria-label="Invitation link" readOnly value={link} onFocus={e=>e.currentTarget.select()}/></div>}</form>
- <section className="card" aria-busy={loading}><h2>Invitation history</h2>{loading?<p role="status" className="muted">Loading invitations…</p>:items.length===0?<div className="empty-state"><h3>No invitations</h3><p className="muted">Invite a practice member when you are ready to grant workspace access.</p></div>:<div className="table-wrap"><table className="mobile-card-table ca-invites-table"><thead><tr><th>Email</th><th>Status</th><th>Expires</th><th></th></tr></thead><tbody>{items.map(i=>{const expired=new Date(i.expires_at).getTime()<Date.now();const pending=!i.accepted_at&&!expired;return <tr key={i.id}><td data-label="Email">{i.email}</td><td data-label="Status">{i.accepted_at?"Accepted":expired?"Expired":"Pending"}</td><td data-label="Expires">{new Date(i.expires_at).toLocaleString()}</td><td data-label="Action">{pending?<ConfirmAction label="Revoke" title="Revoke this invitation?" description="The existing secure invitation link will stop working immediately." confirmLabel="Revoke invitation" busy={revoking===i.id} disabled={Boolean(revoking&&revoking!==i.id)} onConfirm={()=>revoke(i.id)}/>:<span className="muted">—</span>}</td></tr>})}</tbody></table></div>}</section>
+ <section className="card" aria-busy={loading}><h2>Invitation history</h2>{loading?<p role="status" className="muted">Loading invitations…</p>:items.length===0?<div className="empty-state"><h3>No invitations</h3><p className="muted">Invite a practice member when you are ready to grant workspace access.</p></div>:<div className="table-wrap"><table className="mobile-card-table ca-invites-table"><thead><tr><th>Email</th><th>Status</th><th>Expires</th><th></th></tr></thead><tbody>{items.map(i=>{const expired=now!==null&&new Date(i.expires_at).getTime()<now;const pending=!i.accepted_at&&!expired;return <tr key={i.id}><td data-label="Email">{i.email}</td><td data-label="Status">{i.accepted_at?"Accepted":expired?"Expired":"Pending"}</td><td data-label="Expires">{formatDateTime(i.expires_at)}</td><td data-label="Action">{pending?<ConfirmAction label="Revoke" title="Revoke this invitation?" description="The existing secure invitation link will stop working immediately." confirmLabel="Revoke invitation" busy={revoking===i.id} disabled={Boolean(revoking&&revoking!==i.id)} onConfirm={()=>revoke(i.id)}/>:<span className="muted">—</span>}</td></tr>})}</tbody></table></div>}</section>
  </>}
  </main>
 }
-

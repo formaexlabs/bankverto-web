@@ -1,25 +1,28 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 
 const sleep=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 
 export default function ExportControls({workspaceId,clientId}:{workspaceId?:string;clientId?:string}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[pendingId,setPendingId]=useState('');
+ const storageKey=`bankverto:export:${workspaceId||'personal'}:${clientId||'all'}`;
+ function rememberJob(id:string){setPendingId(id);try{if(id)localStorage.setItem(storageKey,id);else localStorage.removeItem(storageKey)}catch{}}
+ useEffect(()=>{try{const id=localStorage.getItem(storageKey)||'';if(/^[0-9a-f-]{36}$/i.test(id)){setPendingId(id);setMessage('A background export was started here. Check its current status below.')}}catch{}},[storageKey]);
 
  function downloadBlob(blob:Blob,format:string){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='bankverto-transactions.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 
  async function checkJob(id:string,download=true){
   const response=await fetch('/api/export/jobs?id='+encodeURIComponent(id),{cache:'no-store'});
   const body=await response.json().catch(()=>({}));
-  if(!response.ok)throw Error(body.error||'Export status could not be checked.');
+  if(!response.ok){if(response.status===404||response.status===410)rememberJob('');throw Error(body.error||'Export status could not be checked.')}
   const job=body.export;
   if(job.status==='completed'&&job.downloadUrl){
-   setPendingId('');setMessage('Large export ready · '+Number(job.row_count||0).toLocaleString()+' rows.');
+   rememberJob('');setMessage('Background export ready · '+Number(job.row_count||0).toLocaleString()+' rows.');
    if(download)window.location.assign(job.downloadUrl);
    return true;
   }
-  if(job.status==='failed'){setPendingId('');throw Error(job.error_code==='export_retry_limit'?'Large export could not be generated after several attempts. Narrow the date range and retry.':'Large export failed. Please try again.')}
-  setMessage('Large export is '+job.status+'. You can leave it running and check again.');
+  if(job.status==='failed'){rememberJob('');throw Error(job.error_code==='export_retry_limit'?'Background export could not be generated after several attempts. Narrow the date range and retry.':'Background export failed. Please try again.')}
+  setMessage('Background export is '+job.status+'. You can leave it running and check again.');
   return false;
  }
 
@@ -28,7 +31,7 @@ export default function ExportControls({workspaceId,clientId}:{workspaceId?:stri
   const body=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(body.error||'Large export could not be queued.');
   const id=String(body.exportId||'');if(!id)throw Error('Large export did not return a job reference.');
-  setPendingId(id);setMessage('This dataset is too large for a single request, so Bankverto queued a durable background export.');
+  rememberJob(id);setMessage('Bankverto queued a durable background export. You can return to this export control in the same browser to check it later.');
   for(let i=0;i<40;i++){await sleep(3000);if(await checkJob(id))return}
   setMessage('The export is still running. Use “Check export” below later; the job will continue without keeping this page open.');
  }
@@ -38,6 +41,7 @@ export default function ExportControls({workspaceId,clientId}:{workspaceId?:stri
   const data=new FormData(e.currentTarget);const format=String(data.get('format'));const from=String(data.get('from')||''),to=String(data.get('to')||'');
   const params=new URLSearchParams();if(from)params.set('from',from);if(to)params.set('to',to);if(workspaceId){params.set('workspaceId',workspaceId);params.set('workspace','ca');if(clientId)params.set('clientId',clientId)}
   try{
+   if(data.get('background')==='on'){await queueLarge(format,from,to);return}
    const path=workspaceId&&format==='csv'?'/api/export/ca?format='+encodeURIComponent(format)+'&'+params.toString():'/api/export/'+encodeURIComponent(format)+'?'+params.toString();
    const response=await fetch(path);
    if(response.status===413){await queueLarge(format,from,to);return}
@@ -49,5 +53,5 @@ export default function ExportControls({workspaceId,clientId}:{workspaceId?:stri
 
  async function recheck(){if(!pendingId||busy)return;setBusy(true);setError('');try{await checkJob(pendingId)}catch(e){setError(e instanceof Error?e.message:'Export status could not be checked.')}finally{setBusy(false)}}
 
- return <details className="export-controls"><summary>Export transactions</summary><form onSubmit={submit} aria-busy={busy}><label>From<input type="date" name="from"/></label><label>To<input type="date" name="to"/></label><label>Format<select name="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label><button className="btn primary" disabled={busy}>{busy?'Preparing export…':'Download export'}</button>{pendingId&&<button type="button" className="btn" disabled={busy} onClick={()=>void recheck()}>Check export</button>}{error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}</form></details>
+ return <details className="export-controls"><summary>Export transactions</summary><form onSubmit={submit} aria-busy={busy}><label>From<input type="date" name="from"/></label><label>To<input type="date" name="to"/></label><label>Format<select name="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label><label className="export-background"><input type="checkbox" name="background"/>Prepare in background</label><button className="btn primary" disabled={busy}>{busy?'Preparing export…':'Download export'}</button>{pendingId&&<button type="button" className="btn" disabled={busy} onClick={()=>void recheck()}>Check export</button>}{error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}</form></details>
 }
