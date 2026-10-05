@@ -9,7 +9,7 @@ import {
   railLabel,
   typeLabel,
 } from '@/lib/transaction-identity';
-import {formatDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
+import {formatCurrencyDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
 
 type Row={
   id:string;
@@ -263,7 +263,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   <span>{row.merchant_raw}</span>
                   <div className='transaction-audit-meta'>
                     {row.bank_reference&&<p><b>Bank reference</b>{row.bank_reference}</p>}
-                    {row.running_balance!=null&&<p><b>Running balance</b>{row.currency} {formatDecimal(row.running_balance)}</p>}
+                    {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,row.currency)}</p>}
                     <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?' · Page '+row.source_page:''}</p>
                   </div>
                 </details>}
@@ -290,7 +290,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td data-label='Amount'>
               <div className={'ledger-amount '+row.direction}>
-                <strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount)}</strong>
+                <strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
                 <span>{directionLabel(row.direction)}</span>
               </div>
             </td>

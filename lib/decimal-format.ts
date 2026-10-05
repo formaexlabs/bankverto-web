@@ -6,22 +6,32 @@ export function formatDecimal(value: string | number): string {
   return match[1]+match[2].replace(/\B(?=(\d{3})+(?!\d))/g,',')+(match[3]!==undefined?'.'+match[3]:'');
 }
 
+/** Indian grouping uses the last three digits, then pairs, without float conversion. */
+export function formatIndianDecimal(value:string|number):string {
+  const text=String(value);
+  const match=/^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
+  if(!match)return text;
+  const whole=match[2],tail=whole.slice(-3),head=whole.slice(0,-3);
+  const grouped=head?head.replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+tail:tail;
+  return match[1]+grouped+(match[3]!==undefined?'.'+match[3]:'');
+}
+
 /** Stable ledger display for numeric RPC rows and decimal-string document rows.
  * Remove only insignificant zeroes; preserve every non-zero fractional digit.
  * Exports and calculations keep their original canonical values.
  */
-export function formatTransactionDecimal(value:string|number):string {
+export function formatTransactionDecimal(value:string|number,currency?:string):string {
   const text=String(value);
   const match=/^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
   if(!match)return formatDecimal(value);
   const fraction=(match[3]||'').replace(/0+$/,'').padEnd(2,'0');
-  return formatDecimal(match[1]+match[2]+'.'+fraction);
+  return (currency?.toUpperCase()==='INR'?formatIndianDecimal:formatDecimal)(match[1]+match[2]+'.'+fraction);
 }
 
 /** Preserve canonical decimal precision while making the currency explicit. */
 export function formatCurrencyDecimal(value:string|number,currency:string):string {
   const code=(currency||"XXX").toUpperCase();
-  const amount=formatDecimal(value);
+  const amount=code==="INR"?formatIndianDecimal(value):formatDecimal(value);
   return code==="XXX"?amount+" (currency unknown)":code+" "+amount;
 }
 
@@ -31,7 +41,7 @@ export function formatCurrencyDisplay(value:string|number,currency:string):strin
   const numeric=Number(value);
   if(code==="XXX"||!Number.isFinite(numeric))return formatCurrencyDecimal(value,code);
   try{
-    return new Intl.NumberFormat('en-US',{
+    return new Intl.NumberFormat(code==='INR'?'en-IN':'en-US',{
       style:'currency',
       currency:code,
       currencyDisplay:'code',

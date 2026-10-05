@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {transactionWorkbook} from '../lib/excel.ts';
-import {formatDecimal,formatTransactionDecimal} from '../lib/decimal-format.ts';
+import {formatDecimal,formatTransactionDecimal,formatCurrencyDecimal,formatIndianDecimal} from '../lib/decimal-format.ts';
 const values=['9007199254740.11','=HYPERLINK("https://example.invalid","test")','+SUM(1,2)','<Merchant & Sons>','Crédit café','-123.4500'];
 const buffer=await transactionWorkbook(['Exact values'],values.map(value=>[value]));
 const verified=spawnSync('python3',['-c',`
@@ -31,3 +31,10 @@ assert.equal(formatTransactionDecimal('-123.4500'),'-123.45');
 assert.equal(formatTransactionDecimal('9007199254740.1101'),'9,007,199,254,740.1101');
 assert.equal(formatTransactionDecimal('0.00001'),'0.00001');
 console.log('PASS Excel archive preserves exact decimals, Unicode and literal formula-like text');
+
+assert.equal(formatCurrencyDecimal('1234567.8901','INR'),'INR 12,34,567.8901');
+assert.equal(formatTransactionDecimal('-1234567.8900','INR'),'-12,34,567.89');
+assert.equal(formatIndianDecimal('9007199254740993.1101'),'9,00,71,99,25,47,40,993.1101');
+assert.equal(formatTransactionDecimal('0.00001','INR'),'0.00001');
+assert.equal(formatCurrencyDecimal('1234567.8901','USD'),'USD 1,234,567.8901');
+console.log('PASS Indian currency grouping preserves exact large values, signs and fractional precision');
