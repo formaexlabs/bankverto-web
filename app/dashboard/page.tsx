@@ -48,7 +48,7 @@ export default async function Dashboard(){
     <p className='muted'>{profile?.role==='admin'?'Unlimited uploads · admin':plan?`${monthlyPages}/${pageLimit??'∞'} pages used this month · Resets ${resetLabel} (UTC)`:'Usage information unavailable'}</p>
     {plan?.plan_code==='personal_free'&&<small className='muted quota-retention-note'>Free uploads are shared across your free Personal and CA workspaces.</small>}
     {profile?.role!=='admin'&&plan&&<small className='muted quota-retention-note'>Deleting a statement does not restore this month&apos;s upload or page allowance.</small>}
-    {profile?.role!=='admin'&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='btn small' href='/billing/upgrade'>Compare plans</Link>}
+    {profile?.role!=='admin'&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='btn small' href='/billing/upgrade'>Upgrade</Link>}
    </article>
    <article className='card bento-metric'><span className='eyebrow'>PROCESSING</span><div className='metric'>{activeJobs}</div><p className='muted'>Statements currently queued or processing.</p></article>
    <article className='card bento-metric'><span className='eyebrow'>ATTENTION</span><div className='metric'>{attention}</div><p className='muted'>Recent statements that need input or retry.</p></article>

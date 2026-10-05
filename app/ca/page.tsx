@@ -8,7 +8,6 @@ import {createClient} from "@/lib/supabase/server";
 const intake=[
   {title:"Clients",description:"Add clients and manage their records.",href:"/ca/clients",meta:"Directory"},
   {title:"Documents",description:"Find statements and check their progress.",href:"/ca/documents",meta:"Intake"},
-  {title:"Requests",description:"Ask clients for missing statements.",href:"/ca/requests",meta:"Collection"},
 ];
 const review=[
   {title:"Review queue",description:"Check uncertain rows and possible duplicates.",href:"/ca/review",meta:"Attention"},
@@ -35,6 +34,6 @@ export default async function CAWorkspaceHome({searchParams}:{searchParams:Promi
  return <main className="page ca-page ca-home"><AppNav caWorkspaceId={workspaceId}/>
   <header className="ca-overview-header"><div><h1>Practice overview</h1><p className="muted">Collect client statements, review transactions and prepare your exports.</p></div><div className="section-actions"><Link className="btn" href={hrefFor("/ca/clients",workspaceId)}>Clients</Link><Link className="btn primary" href={hrefFor("/ca/upload",workspaceId)}>Upload statement</Link></div></header>
   <div className="ca-workflow-columns"><section aria-labelledby="collect-heading"><h2 id="collect-heading">Client documents</h2>{intake.map(item=><WorkspaceRow key={item.href} item={item} workspaceId={workspaceId}/>)}</section><section aria-labelledby="review-heading"><h2 id="review-heading">Review and export</h2>{review.map(item=><WorkspaceRow key={item.href} item={item} workspaceId={workspaceId}/>)}</section></div>
-  <details className="ca-administration"><summary>Practice settings</summary><nav aria-label="Practice settings"><Link href={hrefFor("/ca/team",workspaceId)}>Team and assignments</Link><Link href={hrefFor("/ca/invites",workspaceId)}>Invitations</Link><Link href={hrefFor("/ca/billing",workspaceId)}>Billing and usage</Link><Link href={hrefFor("/ca/billing/upgrade",workspaceId)}>Compare plans</Link><Link href={hrefFor("/ca/reports",workspaceId)}>Practice reports</Link><Link href={hrefFor("/ca/audit",workspaceId)}>Activity log</Link></nav></details>
+  <nav className="ca-home-settings" aria-label="Practice administration"><Link href={hrefFor("/ca/settings",workspaceId)}>Practice settings →</Link><Link href={hrefFor("/ca/billing",workspaceId)}>Billing and usage →</Link><Link href={hrefFor("/ca/billing/upgrade",workspaceId)}>Upgrade practice →</Link></nav>
  </main>
 }

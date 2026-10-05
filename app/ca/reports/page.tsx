@@ -1,3 +1,4 @@
+import FeatureAccess from "../../components/FeatureAccess";
 import {formatDate} from "@/lib/display-date";
 import Link from "next/link";
 import {cookies} from "next/headers";
@@ -11,11 +12,11 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
  const requested=(await searchParams).workspaceId||(await cookies()).get("bankverto_ca_workspace")?.value;
  const {data:workspaces,error:workspaceError}=await s.rpc("get_user_ca_workspaces");
  if(workspaceError)return <main className="page ca-page"><AppNav/><div role="alert" className="status warn">CA workspaces could not load.</div></main>;
- const membership=(workspaces||[]).find((w:{workspace_id:string})=>w.workspace_id===requested)||(workspaces||[]).find((w:{role:string})=>["owner","admin"].includes(w.role));
- if(!membership||!["owner","admin"].includes(membership.role))return <main className="page ca-page"><AppNav/><section className="card"><h1>Manager access required</h1><p className="muted">Practice-wide reports are limited to CA workspace owners and administrators.</p><Link className="btn" href="/ca/portal">Open client portal</Link></section></main>;
+ const membership=requested?(workspaces||[]).find((w:{workspace_id:string})=>w.workspace_id===requested):(workspaces||[]).find((w:{role:string})=>["owner","admin"].includes(w.role));
+ if(!membership||!["owner","admin"].includes(membership.role))return <main className="page ca-page"><AppNav/><section className="card"><h1>Manager access required</h1><p className="muted">Practice-wide reports are limited to CA workspace owners and administrators.</p><Link className="btn" href="/workspaces">Choose workspace</Link></section></main>;
  const workspaceId=membership.workspace_id;
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
- if(allowed!==true)return <main className="page ca-page"><AppNav caWorkspaceId={workspaceId}/><div className="topline"><div><h1>Practice reports</h1><p className="muted">Advanced practice reporting is available on eligible CA plans.</p></div></div><section className="card"><h2>Reporting is not included in this workspace plan</h2><p className="muted">Document review and exports remain available according to the active workspace entitlements.</p><Link className="btn primary" href={`/ca/billing/upgrade?workspaceId=${encodeURIComponent(workspaceId)}`}>Compare plans</Link></section></main>;
+ if(allowed!==true)return <main className="page ca-page"><AppNav caWorkspaceId={workspaceId}/><div className="topline"><div><h1>Practice reports</h1><p className="muted">Advanced practice reporting is available on eligible CA plans.</p></div></div><FeatureAccess feature="Practice reports" plan="CA Practice" description="Review statement volumes, reconciliation work and transactions that still need checking."/></main>;
 
  const [{count:clients},{count:documents},{count:transactions},{count:review},{count:openReconciliation},{data:recentDocs}]=await Promise.all([
   s.from("ca_clients").select("id",{count:"exact",head:true}).eq("workspace_id",workspaceId).eq("status","active"),
@@ -37,7 +38,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
    <div className="card"><div className="eyebrow">Open reconciliation</div><div className="metric">{openReconciliation??0}</div><p className="muted">Reconciliation exceptions not yet resolved.</p></div>
    <div className="card"><div className="eyebrow">Recent document quality</div><strong>{completed} completed · {attention} attention</strong><p className="muted">Across the 20 most recent statements.</p></div>
   </section>
-  <section className="card" style={{marginTop:18}}><div className="section-head"><div><h2>Recent statement activity</h2><p className="muted">Check each statement’s status and client before reviewing.</p></div></div>{!recentDocs?.length?<p className="muted">No statements yet.</p>:<div className="table-wrap"><table className="mobile-card-table ca-reports-table"><thead><tr><th>Statement</th><th>Client</th><th>Status</th><th>Pages</th><th>Added</th></tr></thead><tbody>{recentDocs.map((doc:any)=><tr key={doc.id}><td data-label="Statement"><Link href={`/statements/${doc.id}`}>{doc.original_filename}</Link></td><td data-label="Client">{doc.client_documents?.map((x:any)=>x.ca_clients?.name).filter(Boolean).join(", ")||"Unassigned"}</td><td data-label="Status">{doc.status.replaceAll("_"," ")}</td><td data-label="Pages">{doc.page_count??"—"}</td><td data-label="Added">{formatDate(doc.created_at)}</td></tr>)}</tbody></table></div>}</section>
+  <section className="card" style={{marginTop:18}}><div className="section-head"><div><h2>Recent statement activity</h2><p className="muted">Check each statement’s status and client before reviewing.</p></div></div>{!recentDocs?.length?<p className="muted">No statements yet.</p>:<div className="table-wrap"><table className="mobile-card-table ca-reports-table"><thead><tr><th>Statement</th><th>Client</th><th>Status</th><th>Pages</th><th>Added</th></tr></thead><tbody>{recentDocs.map((doc:any)=><tr key={doc.id}><td data-label="Statement"><Link href={`/ca/documents/${doc.id}?workspaceId=${workspaceId}`}>{doc.original_filename}</Link></td><td data-label="Client">{doc.client_documents?.map((x:any)=>x.ca_clients?.name).filter(Boolean).join(", ")||"Unassigned"}</td><td data-label="Status">{doc.status.replaceAll("_"," ")}</td><td data-label="Pages">{doc.page_count??"—"}</td><td data-label="Added">{formatDate(doc.created_at)}</td></tr>)}</tbody></table></div>}</section>
  </main>;
 }
 

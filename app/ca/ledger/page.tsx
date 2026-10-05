@@ -1,4 +1,5 @@
 "use client";
+import FeatureAccess from "../../components/FeatureAccess";
 import AppNav from '../../components/AppNav';
 import {FormEvent,useCallback,useEffect,useState} from "react";
 import Link from "../CAWorkspaceLink";
@@ -9,6 +10,7 @@ type Category={id:string;name:string};
 
 export default function CALedger(){
  const [restricted,setRestricted]=useState(false);
+ const [planRequired,setPlanRequired]=useState(false);
  const [items,setItems]=useState<Mapping[]>([]),[cats,setCats]=useState<Category[]>([]);
  const [category,setCategory]=useState(""),[account,setAccount]=useState(""),[tax,setTax]=useState("");
  const [error,setError]=useState(""),[message,setMessage]=useState(""),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false);
@@ -19,7 +21,7 @@ export default function CALedger(){
    const suffix=window.location.search;
    const [mappingResponse,categoryResponse]=await Promise.all([fetch("/api/ca/ledger"+suffix,{cache:"no-store"}),fetch("/api/ca/categories"+suffix,{cache:"no-store"})]);
    const [mappingData,categoryData]=await Promise.all([mappingResponse.json().catch(()=>({})),categoryResponse.json().catch(()=>({}))]);
-   if(mappingResponse.status===403)setRestricted(true);if(!mappingResponse.ok)throw Error(mappingData.error||"Could not load mappings.");
+   if(mappingResponse.status===403){setRestricted(true);setPlanRequired(mappingData.code==="plan_required")}if(!mappingResponse.ok)throw Error(mappingData.error||"Could not load mappings.");
    if(!categoryResponse.ok)throw Error(categoryData.error||"Could not load categories.");
    setItems(mappingData.mappings||[]);setCats(categoryData.categories||[]);
   }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
@@ -33,7 +35,7 @@ export default function CALedger(){
   finally{setSaving(false)}
  }
  return <main className="page ca-page"><AppNav/><div className="section-head"><div><h1>Ledger mapping</h1><p className="muted">Map Bankverto categories to accounting ledger accounts and tax codes.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></div>
-  {restricted?<section className="card"><h2>Access required</h2><p className="muted">{error}</p><Link className="btn" href={"/ca/billing/upgrade"+(typeof window!=="undefined"?window.location.search:"")}>View practice plans</Link><Link className="btn" href="/workspaces">Switch workspace</Link></section>:<>
+  {restricted?<FeatureAccess feature="Ledger mapping" plan="CA Solo" description="Assign accounting ledgers and tax codes to transaction categories before export." planRequired={planRequired}/>:<>
  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
   <form className="card" onSubmit={create} aria-busy={saving} style={{display:"grid",gap:10,maxWidth:820,marginBottom:20}}><h2>Add mapping</h2><select aria-label="Category" required value={category} onChange={e=>setCategory(e.target.value)}><option value="">Select category</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><input aria-label="Ledger account" required maxLength={200} value={account} onChange={e=>setAccount(e.target.value)} placeholder="Ledger account"/><input aria-label="Tax code" maxLength={100} value={tax} onChange={e=>setTax(e.target.value)} placeholder="Tax code (optional)"/><button className="btn primary" disabled={saving||loading}>{saving?"Saving…":"Save mapping"}</button></form>
   <section className="card" aria-busy={loading}><h2>Mappings</h2>{loading?<p role="status" className="muted">Loading ledger mappings…</p>:items.length===0?<div className="empty-state"><h3>No ledger mappings yet</h3><p className="muted">Choose a ledger account for each category you want to export.</p></div>:<div className="table-wrap"><table className="mobile-card-table ca-ledger-table"><thead><tr><th>Category</th><th>Ledger account</th><th>Tax code</th></tr></thead><tbody>{items.map(x=><tr key={x.id}><td data-label="Category">{cats.find(c=>c.id===x.category_id)?.name||"—"}</td><td data-label="Ledger account">{x.ledger_account}</td><td data-label="Tax code">{x.tax_code||"—"}</td></tr>)}</tbody></table></div>}</section>

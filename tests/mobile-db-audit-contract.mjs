@@ -9,7 +9,7 @@ const auditPolicy=read('supabase/migrations/20261002191704_allow_scoped_audit_in
 const teamRoute=read('app/api/ca/team/route.ts');
 const transactionPage=read('app/transactions/page.tsx');
 const transactionTable=read('app/transactions/TransactionTable.tsx');
-const statementPage=read('app/statements/[id]/page.tsx');
+const statementPage=read('app/statements/[id]/StatementDetail.tsx');
 const upload=read('app/upload/page.tsx');
 const nav=read('app/components/AppNav.tsx');
 const audit=read('lib/audit.ts');
@@ -94,11 +94,9 @@ const mobileTables=[
  'app/ca/billing/page.tsx',
  'app/ca/clients/page.tsx',
  'app/ca/documents/page.tsx',
- 'app/ca/invites/page.tsx',
  'app/ca/ledger/page.tsx',
  'app/ca/portal/page.tsx',
  'app/ca/reports/page.tsx',
- 'app/ca/requests/page.tsx',
  'app/ca/review/page.tsx',
  'app/ca/rules/page.tsx',
  'app/ca/team/page.tsx',
@@ -118,7 +116,6 @@ for(const path of mobileTables){
 
 const confirmFiles=[
  'app/budgets/page.tsx',
- 'app/ca/invites/page.tsx',
  'app/ca/team/page.tsx',
  'app/merchant-memory/MerchantMemoryTable.tsx',
 ];

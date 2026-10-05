@@ -49,7 +49,7 @@ export default function CABillingPage(){
  return <main className="page ca-page"><AppNav/>
   <div className="section-head">
    <div><h1>Billing & usage</h1><p className="muted">Check this practice&apos;s plan, page allowance and payment history.</p></div>
-   <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing/upgrade">Compare plans</Link><Link className="btn" href="/ca">CA Workspace</Link></div>
+   <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing/upgrade">Upgrade</Link><Link className="btn" href="/ca">CA Workspace</Link></div>
   </div>
 
   {error&&<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}

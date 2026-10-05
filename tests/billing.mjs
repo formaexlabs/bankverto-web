@@ -108,8 +108,8 @@ assert.match(collaborationMigration,/ca_document_requests_select_scoped[\s\S]*ha
 assert.match(collaborationMigration,/workspace_invites_manager_insert[\s\S]*has_plan_feature\(\(select auth\.uid\(\)\),workspace_id,'team_roles'\)/i,'team invites must be plan-gated in RLS');
 const requestRoute=fs.readFileSync('app/api/ca/requests/route.ts','utf8');
 const inviteRoute=fs.readFileSync('app/api/ca/invites/route.ts','utf8');
-assert.match(requestRoute,/documentRequestsEnabled/,'document request API must expose a friendly plan gate');
-assert.match(inviteRoute,/teamRolesEnabled/,'team invitation API must expose a friendly plan gate');
+assert.match(requestRoute,/status:410/,'document request API must reject the retired feature');
+assert.match(inviteRoute,/status:410/,'invitation API must reject the retired feature');
 
 const featureTierMigration=fs.readFileSync('supabase/migrations/20261003133000_feature_tier_enforcement.sql','utf8');
 const pricingSource=fs.readFileSync('app/pricing/PricingCheckout.tsx','utf8');
@@ -126,3 +126,4 @@ assert.match(moneyAssistant,/assistant_pro[\s\S]*assistant_advanced[\s\S]*assist
 assert.match(moneyAssistant,/historyDays=longRange===true\?3650:advanced===true\?730:90/,'Money Assistant history must expand by tier');
 assert.match(caTeamRoute,/team_roles/,'CA team routes must be Practice-gated');
 assert.match(caTeamRoute,/client_assignment/,'CA client assignment must be Practice-gated');
+

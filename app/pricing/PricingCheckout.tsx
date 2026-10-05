@@ -15,7 +15,7 @@ function planBullets(plan:Plan){
   personal_pro:['Everything in Plus','Advanced cash-flow and Pro financial reports','JSON export and long-range Money Assistant','Up to 10 years of Money Assistant history'],
   ca_free:['Read statements and check transaction names against the source','Review queue, change history and basic reconciliation','CSV and Excel exports','500 pages, 5 uploads, 1 practice seat and 5 client records'],
   ca_solo:['Everything in CA Free','Custom rules, ledger mapping and audit trail','JSON exports and additional review tools','2,000 processing pages for a solo practice'],
-  ca_practice:['Everything in Solo','Client portal, document requests and team roles','Client assignment and advanced practice reports','5 seats, 100 clients and collaborative workflows'],
+  ca_practice:['Everything in Solo','Client portal and team roles','Client assignment and advanced practice reports','5 seats, 100 clients and collaborative workflows'],
   ca_firm:['Everything in Practice','30,000 monthly processing pages','15 seats and unlimited clients','All Practice tools with higher processing limits'],
   ca_enterprise:['Everything in Firm','Discuss custom capacity and deployment requirements','Integration and identity requirements assessed before purchase','Scope and support agreed before onboarding'],
  };

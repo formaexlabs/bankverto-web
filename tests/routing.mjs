@@ -20,9 +20,17 @@ assert.equal(caWorkspaceHref('/ca?workspaceId=workspace-b','workspace-a'),'/ca?w
 assert.equal(caWorkspaceHref('/transactions','workspace-a'),'/transactions');
 assert.equal(caWorkspaceHref('//example.org/ca','workspace-a'),'//example.org/ca');
 console.log('PASS protected planning routes and safe deep-link destinations');
-assert.equal(caPageAccess('/ca/invite/accept',null,[]),'invitation');
+assert.equal(caPageAccess('/ca/invite/accept',null,[]),'retired');
 assert.equal(caPageAccess('/ca/clients',null,[]),'missing');
 assert.equal(caPageAccess('/ca/documents','removed',[{workspace_id:'available'}]),'selection_required');
 assert.equal(caPageAccess('/ca/documents','available',[{workspace_id:'available'}]),'ready');
 assert.equal(caPageAccess('/ca',null,[{workspace_id:'available'}]),'ready');
-console.log('PASS invitation exemption, missing practice and unavailable workspace routing');
+console.log('PASS retired feature redirect, missing practice and unavailable workspace routing');
+
+const {statementHref,settingsHref}=await import('../lib/workspace-routes.ts');
+assert.equal(statementHref('doc','ca','practice-a'),'/ca/documents/doc?workspaceId=practice-a');
+assert.equal(statementHref('doc','personal'),'/statements/doc');
+assert.throws(()=>statementHref('doc','ca'),/require a workspace/);
+assert.equal(settingsHref('ca','practice-a'),'/ca/settings?workspaceId=practice-a');
+assert.equal(settingsHref('personal'),'/settings');
+console.log('PASS isolated statement and settings destinations');

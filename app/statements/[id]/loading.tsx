@@ -1,1 +1,1 @@
-import RouteSkeleton from "../../components/RouteSkeleton";export default function Loading(){return <RouteSkeleton variant="statement" withNav/>}
+import RouteSkeleton from "../../components/RouteSkeleton";export default function Loading(){return <RouteSkeleton variant="statement"/>}

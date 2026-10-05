@@ -4,7 +4,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/browser';
 
-export default function SettingsClient({email,emailConfirmed,createdAt}:{email:string;emailConfirmed:boolean;createdAt:string}){
+export default function SettingsClient({email,emailConfirmed,createdAt,workspaceId,workspaceName,canManageBilling=true}:{email:string;emailConfirmed:boolean;createdAt:string;workspaceId?:string;workspaceName?:string;canManageBilling?:boolean}){
  const [password,setPassword]=useState('');
  const [confirm,setConfirm]=useState('');
  const [message,setMessage]=useState('');
@@ -44,69 +44,17 @@ export default function SettingsClient({email,emailConfirmed,createdAt}:{email:s
   window.dispatchEvent(new Event('bankverto:cookie-preferences'));
  }
 
- const joined=new Date(createdAt).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
-
- return <div className="settings-layout">
-  <aside className="settings-nav" aria-label="Settings sections">
-   <span className="eyebrow">SETTINGS</span>
-   <a href="#account">Account</a>
-   <a href="#security">Security</a>
-   <a href="#privacy">Privacy & cookies</a>
-   <a href="#billing">Billing</a>
-   <a href="#session">Session</a>
-  </aside>
-
-  <div className="settings-content">
-   <header className="settings-heading">
-    <div><span className="eyebrow">Account settings</span><h1>Settings</h1><p className="muted">Manage your account, cookie choices, billing and sign-in on this device.</p></div>
-   </header>
-
-   {error&&<div className="status warn settings-feedback" role="alert">{error}</div>}
-   {message&&<div className="status ok settings-feedback" role="status">{message}</div>}
-
-   <section id="account" className="settings-section">
-    <div className="settings-section-copy"><span className="settings-index">01</span><div><h2>Account</h2><p>Your account details and sign-in status.</p></div></div>
-    <div className="settings-panel">
-     <div className="settings-row"><div><span className="settings-label">Email address</span><strong>{email}</strong></div><span className={'status '+(emailConfirmed?'ok':'warn')}>{emailConfirmed?'Verified':'Verification pending'}</span></div>
-     <div className="settings-row"><div><span className="settings-label">Member since</span><strong>{joined}</strong></div></div>
-     <div className="settings-row"><div><span className="settings-label">Workspace access</span><p className="muted">Your account can access a personal workspace and separate CA practices.</p></div><Link className="btn" href="/workspaces">Manage workspaces</Link></div>
-    </div>
-   </section>
-
-   <section id="security" className="settings-section">
-    <div className="settings-section-copy"><span className="settings-index">02</span><div><h2>Security</h2><p>Change the password used to access your account.</p></div></div>
-    <div className="settings-panel">
-     <form onSubmit={updatePassword} className="settings-password-form">
-      <div className="settings-form-grid">
-       <label>New password<input minLength={8} maxLength={128} required type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label>
-       <label>Confirm password<input minLength={8} maxLength={128} required type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>
-      </div>
-      <div className="settings-action-row"><p className="muted">Use at least 8 characters and avoid reusing a password from another service.</p><button className="btn primary" disabled={updating}>{updating?'Updating…':'Update password'}</button></div>
-     </form>
-    </div>
-   </section>
-
-   <section id="privacy" className="settings-section">
-    <div className="settings-section-copy"><span className="settings-index">03</span><div><h2>Privacy & cookies</h2><p>Check how we use browser storage and your financial records.</p></div></div>
-    <div className="settings-panel">
-     <div className="settings-row"><div><span className="settings-label">Cookie choices</span><p className="muted">Open your cookie choices again at any time.</p></div><button className="btn" type="button" onClick={reopenCookieChoices}>Review cookie choices</button></div>
-     <div className="settings-link-grid"><Link href="/privacy">Privacy Policy <span>↗</span></Link><Link href="/cookies">Cookie Policy <span>↗</span></Link><Link href="/terms">Terms & Conditions <span>↗</span></Link><Link href="/support">Privacy & support requests <span>↗</span></Link></div>
-    </div>
-   </section>
-
-   <section id="billing" className="settings-section">
-    <div className="settings-section-copy"><span className="settings-index">04</span><div><h2>Billing</h2><p>Review current access, usage, and available subscription plans.</p></div></div>
-    <div className="settings-panel settings-row"><div><span className="settings-label">Plans & usage</span><p className="muted">Check your allowance or change your plan from Billing.</p></div><div className="account-links"><Link className="btn" href="/billing">Open billing</Link><Link className="btn" href="/billing/upgrade">Compare plans</Link></div></div>
-   </section>
-
-   <section id="session" className="settings-section">
-    <div className="settings-section-copy"><span className="settings-index">05</span><div><h2>Session</h2><p>Control this browser session.</p></div></div>
-    <div className="settings-panel">
-     <div className="settings-row"><div><span className="settings-label">Stay signed in</span><p className="muted">This browser stays signed in until you sign out or your session is revoked. Bankverto refreshes the session automatically.</p></div><span className="status ok">Active</span></div>
-     <div className="settings-danger-row"><div><strong>Sign out of this device</strong><p className="muted">Ends the local Bankverto session on this browser.</p></div><button className="btn" type="button" disabled={signingOut} onClick={signOut}>{signingOut?'Signing out…':'Sign out'}</button></div>
-    </div>
-   </section>
-  </div>
- </div>;
+ const joined=new Date(createdAt).toLocaleDateString('en-IN',{year:'numeric',month:'long',day:'numeric'});
+ const ca=Boolean(workspaceId),scope=workspaceName||'Personal workspace';
+ const href=(path:string)=>ca?path+'?'+new URLSearchParams({workspaceId:workspaceId!}):path;
+ return <div className="settings-layout"><div className="settings-content">
+  <header className="settings-heading"><h1>{ca?'Practice settings':'Settings'}</h1><p className="muted">{scope} · Manage this workspace and your account.</p></header>
+  {error&&<div className="status warn settings-feedback" role="alert">{error}</div>}
+  {message&&<div className="status ok settings-feedback" role="status">{message}</div>}
+  <section id="billing" className="settings-section"><h2>{ca?'This practice':'Your workspace'}</h2><div className="settings-row"><div><strong>{scope}</strong><p className="muted">{ca?'This practice has its own plan, billing and client records.':'Your Personal plan covers your own statements and finances.'}</p></div></div>{canManageBilling&&<div className="account-links"><Link className="btn" href={href(ca?'/ca/billing':'/billing')}>Billing and usage</Link><Link className="btn primary" href={href(ca?'/ca/billing/upgrade':'/billing/upgrade')}>{ca?'Upgrade practice':'Upgrade Personal'}</Link></div>}</section>
+  {ca&&canManageBilling&&<section className="settings-section"><h2>Practice administration</h2><nav className="settings-admin-links" aria-label="Practice administration"><Link href={href('/ca/team')}>Team and client assignments →</Link><Link href={href('/ca/reports')}>Practice reports →</Link><Link href={href('/ca/audit')}>Activity log →</Link></nav></section>}
+  <section id="account" className="settings-section"><h2>Your account</h2><div className="settings-row"><div><span className="settings-label">Email address</span><strong>{email}</strong></div><span className={'status '+(emailConfirmed?'ok':'warn')}>{emailConfirmed?'Verified':'Verification pending'}</span></div><p className="muted">Member since {joined}. Your sign-in and password apply to all your workspaces.</p><details id="security"><summary>Change password</summary><form onSubmit={updatePassword} className="settings-password-form"><div className="settings-form-grid"><label>New password<input minLength={8} maxLength={128} required type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Confirm password<input minLength={8} maxLength={128} required type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label></div><div className="settings-action-row"><p className="muted">Use at least 8 characters.</p><button className="btn primary" disabled={updating}>{updating?'Updating…':'Update password'}</button></div></form></details></section>
+  <section id="privacy" className="settings-section"><h2>Privacy and cookies</h2><button className="btn" type="button" onClick={reopenCookieChoices}>Review cookie choices</button><div className="settings-link-grid"><Link href="/privacy">Privacy policy</Link><Link href="/cookies">Cookie policy</Link><Link href="/terms">Terms</Link></div></section>
+  <section id="session" className="settings-section"><h2>This device</h2><div className="settings-danger-row"><div><strong>Stay signed in</strong><p className="muted">This browser stays signed in until you sign out or your session is revoked.</p></div><button className="btn" type="button" disabled={signingOut} onClick={signOut}>{signingOut?'Signing out…':'Sign out'}</button></div></section>
+ </div></div>;
 }
-

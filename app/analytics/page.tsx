@@ -57,7 +57,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
    </section>
 
    {!advanced&&<section className='card' style={{marginTop:14}}>
-    <div className='section-head'><div><div className='eyebrow'>PLUS ANALYTICS</div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/billing/upgrade'>Compare plans</Link></div>
+    <div className='section-head'><div><div className='eyebrow'>PLUS ANALYTICS</div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/billing/upgrade'>Upgrade</Link></div>
    </section>}
 
    {advanced&&annualizedSpending!==null&&<section className='grid grid2' style={{marginTop:14}}>

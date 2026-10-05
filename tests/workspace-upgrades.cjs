@@ -47,3 +47,23 @@ assert.equal(caNavigationMembership(memberships,'client-practice').workspace_id,
 assert.equal(caNavigationMembership(memberships,'revoked-practice'),undefined);
 assert.equal(caNavigationMembership([],''),undefined);
 console.log('PASS generic CA navigation resolves the right membership and unavailable explicit selections fail closed');
+
+const Settings=compile('app/settings/SettingsClient.tsx',{'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}}}).default;
+const account={email:'test@example.com',emailConfirmed:true,createdAt:'2026-10-05T00:00:00Z'};
+const caSettings=renderToStaticMarkup(React.createElement(Settings,{...account,workspaceId:'practice-1',workspaceName:'Test practice'}));
+assert.match(caSettings,/href="\/ca\/billing\/upgrade\?workspaceId=practice-1"/);
+assert.match(caSettings,/href="\/ca\/team\?workspaceId=practice-1"/);
+assert.doesNotMatch(caSettings,/href="\/(?:billing|dashboard|settings)"|Invitations|Requests/);
+const clientSettings=renderToStaticMarkup(React.createElement(Settings,{...account,workspaceId:'practice-1',canManageBilling:false}));
+assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration/);
+const personalSettings=renderToStaticMarkup(React.createElement(Settings,account));
+assert.match(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
+console.log('PASS settings billing isolation and client permission handling');
+const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+'?workspaceId=practice-1'},children);
+const FeatureAccess=compile('app/components/FeatureAccess.tsx',{'../ca/CAWorkspaceLink':{default:ScopedLink}}).default;
+const feature={feature:'Ledger mapping',plan:'CA Solo',description:'Map categories to ledger accounts.'};
+const paidGate=renderToStaticMarkup(React.createElement(FeatureAccess,feature));
+assert.match(paidGate,/Upgrade practice/);assert.match(paidGate,/\/ca\/billing\/upgrade\?workspaceId=practice-1/);assert.doesNotMatch(paidGate,/Switch workspace|Access required/);
+const roleGate=renderToStaticMarkup(React.createElement(FeatureAccess,{...feature,planRequired:false}));
+assert.match(roleGate,/Practice manager access required/);assert.doesNotMatch(roleGate,/Upgrade practice|billing\/upgrade/);
+console.log('PASS plan gates show scoped upgrades and role gates never sell access');

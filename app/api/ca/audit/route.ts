@@ -10,9 +10,10 @@ export async function GET(request:Request){
  if(membershipError)return NextResponse.json({error:'Could not resolve CA workspace'},{status:503});
  const requested=requestedCAWorkspace(request);
  const workspace=requested?(members||[]).find((w:any)=>w.workspace_id===requested):(members||[]).find((w:any)=>w.role==='owner'||w.role==='admin');
- if(!workspace||!['owner','admin'].includes(workspace.role))return NextResponse.json({error:'CA Workspace manager access required'},{status:403});
+ if(!workspace||!['owner','admin'].includes(workspace.role))return NextResponse.json({error:'CA Workspace manager access required',code:"access_denied"},{status:403});
  const access=await s.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:workspace.workspace_id,p_feature_key:'audit_trail'});
- if(access.error||access.data!==true)return NextResponse.json({error:'Audit history requires CA Solo or higher.'},{status:403});
+ if(access.error)return NextResponse.json({error:'Plan access could not load. Retry shortly.'},{status:503});
+ if(access.data!==true)return NextResponse.json({error:'Audit history requires CA Solo or higher.',code:"plan_required"},{status:403});
 
  const params=new URL(request.url).searchParams;
  const cursor=params.get('beforeId');
@@ -32,3 +33,4 @@ export async function GET(request:Request){
  const last=events.at(-1);
  return NextResponse.json({workspace:{id:workspace.workspace_id,name:workspace.workspace_name},events,nextBeforeId:events.length===limit&&last?String(last.id):null});
 }
+
