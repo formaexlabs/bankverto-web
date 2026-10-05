@@ -6,6 +6,6 @@ export default defineConfig([
   // Request-start and browser-hydration state updates are intentional in the
   // current client loaders. Keep this compiler performance advice visible;
   // hook ordering, dependencies, purity and Next.js correctness stay enforced.
-  { rules: { 'react-hooks/set-state-in-effect': 'warn' } },
+  { files: ['**/*.{js,jsx,mjs,ts,tsx}'], rules: { 'react-hooks/set-state-in-effect': 'warn' } },
   globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),
 ]);
