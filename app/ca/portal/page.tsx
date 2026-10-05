@@ -1,6 +1,7 @@
 import {formatDate} from "@/lib/display-date";
 import Link from "next/link";
 import ExportControls from "../../components/ExportControls";
+import AccessPanel from "../../components/AccessPanel";
 import AppNav from '../../components/AppNav';
 import {createClient} from "@/lib/supabase/server";
 import {cookies} from "next/headers";
@@ -16,7 +17,7 @@ export default async function CAPortal({searchParams}:{searchParams:Promise<{wor
  const {data:membership}=await memberQuery.maybeSingle();
  if(!membership?.workspace_id||!membership.client_id)return <main className="page ca-page"><AppNav /><div className="section-head"><div><h1>No client workspace access</h1><p className="muted">Your account has no assigned client. Ask the practice to link your account to your client record.</p></div><Link className="btn" href="/workspaces">All workspaces</Link></div></main>;
  const {data:portalAccess}=await supabase.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:membership.workspace_id,p_feature_key:"client_portal"});
- if(portalAccess!==true)return <main className="page ca-page"><AppNav/><section className="card"><h1>Portal access is not active</h1><p className="muted">The practice needs a CA Practice plan or higher to use the client portal.</p><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
+ if(portalAccess!==true)return <main className="page ca-page"><AppNav/><header className="section-head"><div><h1>Client portal</h1><p className="muted">Your statements shared with the practice.</p></div></header><AccessPanel title="Portal access is not active" description="The practice needs a CA Practice plan or higher to use the client portal. Ask your practice contact to check its subscription." secondary={<Link className="access-secondary" href="/workspaces">All workspaces</Link>}/></main>;
 
  const [{data:client},{data:docs}]=await Promise.all([
   supabase.from("ca_clients").select("id,name,status").eq("id",membership.client_id).eq("workspace_id",membership.workspace_id).maybeSingle(),

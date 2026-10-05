@@ -13,9 +13,9 @@ export default async function WorkspaceUpgrade({family,requestedWorkspace}:{fami
  if(family==='ca'){
   const requested=requestedWorkspace||(await cookies()).get('bankverto_ca_workspace')?.value;
   const {data:memberships,error}=await s.rpc('get_user_ca_workspaces');
-  if(error)return <main className="page ca-page"><h1>Plans could not load</h1><p role="alert">Refresh the page to try again.</p></main>;
+  if(error)return <main className="page ca-page"><h1>Upgrades could not load</h1><p role="alert">Refresh the page to try again.</p></main>;
   const workspace=requested?(memberships||[]).find((w:any)=>w.workspace_id===requested):(memberships||[]).find((w:any)=>['owner','admin'].includes(w.role));
-  if(!workspace||!['owner','admin'].includes(workspace.role))return <main className="page ca-page"><h1>Plan access unavailable</h1><p>Choose a practice you manage to view its plans.</p><Link className="btn" href="/workspaces">Choose workspace</Link></main>;
+  if(!workspace||!['owner','admin'].includes(workspace.role))return <main className="page ca-page"><h1>Upgrade access unavailable</h1><p>Choose a practice you manage to view its plans.</p><Link className="btn" href="/workspaces">Choose workspace</Link></main>;
   workspaceId=workspace.workspace_id;workspaceName=workspace.workspace_name;
   const {data:owned}=await s.from('workspaces').select('id').eq('id',workspaceId).eq('owner_id',user.id).maybeSingle();
   canPurchase=Boolean(owned);
@@ -31,6 +31,6 @@ export default async function WorkspaceUpgrade({family,requestedWorkspace}:{fami
  return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page':'')}><AppNav caWorkspaceId={workspaceId||undefined}/><header className="section-head"><div><h1>{family==='ca'?'Upgrade practice':'Upgrade Personal'}</h1><p className="muted">{family==='ca'?`Plans and extra pages for ${workspaceName}.`:'Choose the upload allowance and tools you need for your personal finances.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></header>
  {!canPurchase&&<p className="status">The practice owner manages purchases. You can compare plans here.</p>}
  {!paymentReady&&<p className="status">Paid checkout is not available yet. You can still compare plans and use your current allowance.</p>}
- {plans.error||packs.error?<p role="alert" className="status warn">Plans could not load. Refresh to try again.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} lockedFamily={family} lockedWorkspaceId={workspaceId||undefined} currentPlanCode={currentCode} canPurchase={canPurchase} paymentReady={paymentReady}/>}
+ {plans.error||packs.error?<p role="alert" className="status warn">Upgrades could not load. Refresh to try again.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} lockedFamily={family} lockedWorkspaceId={workspaceId||undefined} currentPlanCode={currentCode} canPurchase={canPurchase} paymentReady={paymentReady}/>}
  </main>;
 }

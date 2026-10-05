@@ -2,6 +2,7 @@ import SupportInbox from './SupportInbox';
 import RazorpayActivation from './RazorpayActivation';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
+import AccessPanel from '../components/AccessPanel';
 import AppNav from '../components/AppNav';
 
 export default async function Admin(){
@@ -9,7 +10,7 @@ export default async function Admin(){
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
  const {data:profile}=await supabase.from('profiles').select('role').eq('id',user.id).single();
- if(profile?.role!=='admin')return <main className="shell"><AppNav/><div className="card" style={{marginTop:48}}><h1>Admin access required</h1><p className="muted">This area is restricted to administrators.</p><Link className="btn" href="/dashboard">Back to dashboard</Link></div></main>;
+ if(profile?.role!=='admin')return <main className="shell dashboard"><AppNav/><header className="topline"><div><h1>Administration</h1><p className="muted">Service activity and account support.</p></div></header><AccessPanel title="Admin access required" description="This area is restricted to administrators." secondary={<Link className="access-secondary" href="/workspaces">Choose a workspace</Link>}/></main>;
  const [{count:users},{count:documents},{count:completed},{count:failed},{count:queued},{count:transactions}]=await Promise.all([
   supabase.from('profiles').select('id',{count:'exact',head:true}),
   supabase.from('documents').select('id',{count:'exact',head:true}),

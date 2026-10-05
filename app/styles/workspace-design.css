@@ -1,0 +1,118 @@
+/* Workspace composition: a stable task rail, readable content and explicit access states. */
+.has-persistent-nav{--radius-card:12px;--radius-panel:12px;--radius-control:8px;--workspace-rail:232px}
+.has-persistent-nav .persistent-nav{position:fixed;inset:0 auto 0 0;width:var(--workspace-rail);margin:0;z-index:40}
+.has-persistent-nav .root-content,.has-persistent-nav>.workspace-footer{margin-left:var(--workspace-rail)}
+.has-persistent-nav .shell,.has-persistent-nav .page{width:calc(100% - 64px);max-width:1280px;padding:40px 0 64px}
+.has-persistent-nav .workspace-footer{width:calc(100% - var(--workspace-rail) - 64px);max-width:none;margin-top:24px;padding:20px 32px;font-size:12px}
+.workspace-navigation.app-nav{position:relative;top:0;display:flex;flex-direction:column;align-items:stretch;gap:0;height:100dvh;min-height:0;padding:28px 16px 16px;background:var(--surface-2);border:0;border-right:1px solid var(--line-soft);border-radius:0;backdrop-filter:none;box-shadow:none}
+.workspace-navigation .brand-lockup{align-self:flex-start;margin:0 8px 28px;flex-shrink:0}
+.workspace-navigation .brand-word{font-size:21px}.workspace-navigation .brand-symbol{width:29px;height:29px}
+.workspace-navigation .workspace-identity{display:flex;align-items:center;gap:10px;width:100%;max-width:none;padding:0 8px 24px;margin:0;border:0;white-space:normal;color:var(--ink);text-transform:none;letter-spacing:0}
+.workspace-navigation .workspace-identity>svg{flex-shrink:0;color:var(--steel)}
+.workspace-navigation .workspace-identity>span{min-width:0;display:grid;gap:3px}
+.workspace-navigation .workspace-identity small{font-size:11px;font-weight:500;color:var(--muted)}
+.workspace-navigation .workspace-identity strong{font-size:13px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
+.workspace-navigation .mobile-menu-button{display:none}
+.workspace-navigation .app-nav-panel{position:static;display:flex;flex-direction:column;align-items:stretch;gap:20px;flex:1;min-height:0;width:100%;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow-y:auto;overscroll-behavior:contain}
+.workspace-navigation .app-upload{flex:none;margin:0;width:100%;min-height:42px;justify-content:center;font-size:13px;gap:8px;transform:none}
+.workspace-navigation .app-nav-main{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:20px;flex:1;min-width:0}
+.workspace-navigation .app-nav-section{display:grid;gap:2px}
+.workspace-navigation .nav-section-label{padding:0 12px 6px;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0;text-transform:none}
+.workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link{display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:10px 12px;min-height:40px;border-radius:7px;font-size:13px;font-weight:500;line-height:1.4;color:var(--steel);white-space:normal;text-decoration:none;transition:background-color .15s ease,color .15s ease}
+.workspace-navigation .app-nav-section>a svg,.workspace-navigation .app-nav-link svg{flex-shrink:0}
+.workspace-navigation .app-nav-section>a:hover,.workspace-navigation .app-nav-link:hover{background:var(--surface-3);color:var(--ink)}
+.workspace-navigation .app-nav-section>a.active,.workspace-navigation .app-nav-link.active{background:var(--paper);color:var(--ink);font-weight:650;box-shadow:inset 3px 0 var(--orange)}
+.workspace-navigation .app-nav-actions{display:grid;grid-template-columns:1fr;gap:2px;flex:none;padding:16px 0 0;border-top:1px solid var(--line);margin:0}
+.workspace-navigation .workspace-change{margin:0}
+.workspace-navigation :is(a,button):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.has-persistent-nav :is(.topline,.ca-overview-header,.ca-page>.section-head,.workspace-upgrade>.section-head){padding:0 0 28px;align-items:flex-start;gap:24px}
+.has-persistent-nav :is(.topline h1,.page h1,.settings-heading h1,.section-head h1){font-size:32px;line-height:1.22;font-weight:600;letter-spacing:-.035em;margin:0}
+.has-persistent-nav :is(.topline p,.ca-overview-header p,.page>.section-head p){font-size:14px;line-height:1.65;margin-top:10px;max-width:66ch}
+.has-persistent-nav .card{border-radius:12px;padding:24px;border-color:var(--line-soft);box-shadow:none}
+.has-persistent-nav .card h2{font-size:20px;line-height:1.35;font-weight:600}
+.has-persistent-nav .grid{gap:20px}
+.has-persistent-nav :is(.card .eyebrow,.card .muted){letter-spacing:0;text-transform:none}
+.has-persistent-nav :is(.card .eyebrow){font-size:12px;font-weight:500}
+.has-persistent-nav .metric{font-size:clamp(28px,2.5vw,36px);letter-spacing:-.035em}
+.has-persistent-nav .ca-workflow-columns{gap:40px;margin:8px 0 32px}
+.has-persistent-nav .ca-workflow-columns h2{font-size:18px;margin:0 0 12px}
+.has-persistent-nav .workspace-row{padding:18px 0;min-height:84px}
+.has-persistent-nav .ca-home-settings{margin-top:24px;padding-top:20px;font-size:13px}
+.has-persistent-nav .settings-layout{max-width:760px;margin-left:0}
+.has-persistent-nav .settings-heading{margin-bottom:28px}
+.has-persistent-nav .settings-section{padding:24px 0}
+.has-persistent-nav .settings-section>h2{font-size:18px}
+.has-persistent-nav .settings-section .muted{font-size:14px}
+.has-persistent-nav .settings-row strong{font-size:14px}
+/* Locked tools explain the output instead of presenting an oversized error card. */
+.access-panel{display:grid;grid-template-columns:1fr 1fr;overflow:hidden;max-width:1040px;border:1px solid var(--line-soft);border-radius:12px;background:var(--paper);margin:4px 0 24px}
+.access-intro{padding:36px;min-width:0}
+.access-label{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;line-height:1.5;color:var(--orange-deep);margin-bottom:24px}
+.access-panel h2{font-size:27px;line-height:1.3;font-weight:600;letter-spacing:-.025em;margin:0 0 14px;max-width:18ch}
+.access-intro>p{font-size:14px;color:var(--steel);line-height:1.75;max-width:46ch;margin:0}
+.access-actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:28px}
+.access-actions .btn{gap:8px;font-size:13px}
+.access-secondary{font-size:13px;font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center}
+.access-intro>p.access-note{font-size:12px;line-height:1.6;color:var(--muted);margin-top:18px;max-width:48ch}
+.access-contents{background:var(--surface-2);padding:36px;border-left:1px solid var(--line-soft);min-width:0}
+.access-contents h3{font-size:13px;font-weight:600;margin:0 0 24px;color:var(--steel)}
+.access-contents dl{margin:0;display:grid;gap:20px}
+.access-contents dl>div{border-bottom:1px solid var(--line);padding-bottom:20px}
+.access-contents dl>div:last-child{padding-bottom:0;border-bottom:0}
+.access-contents dt{font-size:14px;font-weight:600;margin-bottom:6px}
+.access-contents dd{font-size:13px;line-height:1.7;color:var(--steel);margin:0;max-width:46ch}
+.access-panel-simple{grid-template-columns:1fr;max-width:680px}.access-panel-simple h2{max-width:none}
+/* Plans share a baseline so prices, allowances and actions are easy to compare. */
+.has-persistent-nav .pricing-switches{margin:24px 0;justify-content:flex-start}
+.has-persistent-nav .pricing-switches>div{display:flex;gap:2px;background:var(--surface);padding:4px;border-radius:9px;width:fit-content}
+.has-persistent-nav .pricing-switches .btn{background:transparent;border:0;color:var(--steel);min-height:36px;padding:8px 16px;font-size:13px;box-shadow:none}
+.has-persistent-nav .pricing-switches .btn.primary{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #20202012}
+.has-persistent-nav .pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.has-persistent-nav .plan-card{display:flex;flex-direction:column;align-items:stretch;min-height:0;padding:24px;position:relative}
+.has-persistent-nav .plan-card:has(.current-plan){border-color:var(--steel)}
+.has-persistent-nav .plan-card h3{font-size:16px;line-height:1.5;margin:0 0 24px}
+.has-persistent-nav .plan-card h2{font-size:30px;line-height:1.3;margin:0 0 16px;font-weight:600}
+.has-persistent-nav .plan-card h2 small{font-size:12px;font-weight:400;letter-spacing:0;display:inline}
+.has-persistent-nav .plan-card .current-plan{position:absolute;top:24px;right:16px;font-size:10px;padding:2px 6px;margin:0;background:var(--surface-2);border:0}
+.has-persistent-nav .plan-card>.muted{font-size:12px;line-height:1.7;min-height:40px;margin:0 0 12px}
+.has-persistent-nav .plan-card ul{font-size:13px;line-height:1.7;padding:20px 0 0;margin:4px 0 24px;border-top:1px solid var(--line-soft);list-style:none;flex:1;display:grid;align-content:start;gap:12px}
+.has-persistent-nav .plan-card li{padding-left:0}
+.has-persistent-nav .plan-card>.btn{width:100%;min-height:44px;font-size:13px;margin-top:auto}
+.has-persistent-nav .plan-card>.btn:disabled{opacity:1;color:var(--muted);background:var(--surface);border:1px solid var(--line-soft)}
+@media(min-width:1024px) and (max-height:850px){.workspace-navigation.app-nav{padding-top:20px}.workspace-navigation .brand-lockup{margin-bottom:18px}.workspace-navigation .workspace-identity{padding-bottom:16px}.workspace-navigation .app-nav-panel,.workspace-navigation .app-nav-main{gap:14px}.workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link{padding-block:8px;min-height:36px}}
+@media(max-width:1180px) and (min-width:1024px){.has-persistent-nav{--workspace-rail:212px}.has-persistent-nav .shell,.has-persistent-nav .page{width:calc(100% - 48px)}.access-intro,.access-contents{padding:28px}.has-persistent-nav .pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1023px){
+ .has-persistent-nav .persistent-nav{position:sticky;inset:auto;top:0;width:100%;margin:0;background:var(--surface-2)}
+ .has-persistent-nav .root-content,.has-persistent-nav>.workspace-footer{margin-left:0}
+ .workspace-navigation.app-nav{height:auto;min-height:72px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:12px 24px;border-right:0;border-bottom:1px solid var(--line)}
+ .workspace-navigation .brand-lockup{margin:0}.workspace-navigation .workspace-identity{padding:0 0 0 16px;border-left:1px solid var(--line);gap:8px}.workspace-navigation .workspace-identity>svg{display:none}
+ .workspace-navigation .workspace-identity small{font-size:10px}.workspace-navigation .workspace-identity strong{font-size:12px}
+ .workspace-navigation .mobile-menu-button{display:flex;min-height:44px;min-width:44px}
+ .workspace-navigation .app-nav-panel{display:none;position:absolute;top:100%;left:0;right:0;width:100%;max-height:calc(100dvh - 72px);padding:20px 24px;background:var(--paper);border-bottom:1px solid var(--line);overflow-y:auto;box-shadow:0 16px 24px #2020200a}
+ .workspace-navigation.menu-open .app-nav-panel{display:flex;animation:surface-arrive .16s var(--ease) both}
+ .workspace-navigation .app-nav-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+ .workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link{min-height:44px;font-size:14px}
+ .workspace-navigation .app-nav-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace-navigation .app-upload{width:fit-content;min-height:44px}
+ .has-persistent-nav .shell,.has-persistent-nav .page{width:calc(100% - 48px);padding-top:32px}
+ .has-persistent-nav .workspace-footer{width:calc(100% - 48px);margin:16px auto 0;padding:20px 0}
+ .access-intro,.access-contents{padding:28px}.has-persistent-nav .pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:660px){
+ .workspace-navigation.app-nav{padding:10px 16px;gap:10px;min-height:68px}.workspace-navigation .brand-word{font-size:17px}.workspace-navigation .brand-symbol{width:25px;height:25px}.workspace-navigation .workspace-identity{padding-left:10px}.workspace-navigation .workspace-identity strong{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.workspace-navigation .workspace-identity small{font-size:10px}
+ .workspace-navigation .app-nav-panel{padding:20px 16px;max-height:calc(100dvh - 68px)}.workspace-navigation .app-nav-main{grid-template-columns:1fr;gap:20px}
+ .has-persistent-nav .shell,.has-persistent-nav .page{width:calc(100% - 32px);padding:28px 0 48px}
+ .has-persistent-nav :is(.topline,.ca-overview-header,.ca-page>.section-head,.workspace-upgrade>.section-head){padding:0 0 24px;flex-direction:column;gap:16px}
+ .has-persistent-nav :is(.topline h1,.page h1,.settings-heading h1,.section-head h1){font-size:28px}
+ .has-persistent-nav .card{padding:20px}.has-persistent-nav .grid{gap:16px}
+ .access-panel{grid-template-columns:1fr;margin-top:0}.access-intro,.access-contents{padding:24px}.access-label{margin-bottom:18px}.access-panel h2{font-size:24px;max-width:none}.access-contents{border-left:0;border-top:1px solid var(--line-soft)}.access-contents h3{margin-bottom:20px}.access-actions{align-items:flex-start;gap:8px;margin-top:24px}.access-actions .btn{width:100%;justify-content:center}.access-secondary{min-height:44px}
+ .has-persistent-nav .pricing-grid{grid-template-columns:1fr}.has-persistent-nav .plan-card{padding:24px}.has-persistent-nav .plan-card>.muted{min-height:0}.has-persistent-nav .plan-card h2{font-size:32px}
+ .has-persistent-nav .workspace-footer{width:calc(100% - 32px);font-size:12px;gap:12px}.has-persistent-nav .workspace-footer nav{gap:12px 16px}
+}
+@media(prefers-reduced-motion:reduce){.workspace-navigation.menu-open .app-nav-panel{animation:none}.workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link{transition:none}}
+.has-persistent-nav :is(.analytics-flow,.ranking-panel,.analytics-empty,.ca-create-panel){border-radius:12px}
+.has-persistent-nav .analytics-empty{padding:28px;max-width:880px}.has-persistent-nav .analytics-empty :is(h1,h2){font-size:23px;font-weight:600;line-height:1.35}.has-persistent-nav .analytics-empty p{font-size:14px;max-width:60ch}.has-persistent-nav .analytics-empty .btn{margin-top:12px}
+.has-persistent-nav .empty-state{padding:24px 0}.has-persistent-nav .empty-state :is(h2,h3){font-size:18px;margin:0 0 8px;line-height:1.4}.has-persistent-nav .empty-state p{font-size:14px;max-width:60ch}
+.has-persistent-nav .analytics-section-title h2{font-size:21px}.has-persistent-nav .analytics-stat{min-height:148px}.has-persistent-nav .analytics-stat>strong{font-family:var(--sans);font-size:30px;font-variant-numeric:tabular-nums}
+.account-add-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:32px;align-items:start}.account-add-help{padding:16px 0}.account-add-help h2{font-size:18px;margin:0 0 12px}.account-add-help p{font-size:14px;line-height:1.7}.account-add-help .btn{margin-top:12px}
+@media(max-width:660px){.account-add-layout{grid-template-columns:1fr;gap:16px}.account-add-help{padding:8px 0 24px}.has-persistent-nav .analytics-empty{padding:24px}.has-persistent-nav .empty-state{padding:20px 0}}

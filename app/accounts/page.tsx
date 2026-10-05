@@ -25,7 +25,7 @@ export default function AccountsPage(){
   {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
 
-  <section className="grid grid2" style={{marginTop:18}}>
+  <section className="account-add-layout">
    <form className="card" onSubmit={create} aria-busy={saving}><h2>Add an account</h2><div className="grid" style={{gap:12,marginTop:16}}>
     <label>Display name<input value={name} onChange={e=>setName(e.target.value)} required maxLength={120} placeholder="e.g. HDFC salary account"/></label>
     <label>Institution<input value={institution} onChange={e=>setInstitution(e.target.value)} maxLength={160} placeholder="Bank or provider (optional)"/></label>
@@ -33,7 +33,7 @@ export default function AccountsPage(){
     <label>Account suffix<input value={last4} onChange={e=>setLast4(e.target.value)} maxLength={8} pattern="[A-Za-z0-9]{2,8}" placeholder="Last 4 digits, optional"/></label>
     <button className="btn primary" disabled={saving||loading}>{saving?"Creating…":"Create account"}</button>
    </div></form>
-   <div className="card"><h2>Group statements by account.</h2><p className="muted">Assign an account to organise and filter statements in this workspace. The extracted transactions stay unchanged.</p><Link className="btn" href="/billing/upgrade">View Personal upgrades</Link></div>
+   <aside className="account-add-help"><h2>Group your statements</h2><p className="muted">Assign an account to organise and filter statements in this workspace. The extracted transactions stay unchanged.</p><Link className="btn" href="/billing/upgrade">Upgrade Personal</Link></aside>
   </section>
 
   <section className="card" style={{marginTop:18}} aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Archived accounts remain attached to historical statements.</p></div></div>

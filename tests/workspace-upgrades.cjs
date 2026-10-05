@@ -60,7 +60,8 @@ const personalSettings=renderToStaticMarkup(React.createElement(Settings,account
 assert.match(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
 console.log('PASS settings billing isolation and client permission handling');
 const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+'?workspaceId=practice-1'},children);
-const FeatureAccess=compile('app/components/FeatureAccess.tsx',{'../ca/CAWorkspaceLink':{default:ScopedLink}}).default;
+const AccessPanel=compile('app/components/AccessPanel.tsx',{'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)}}).default;
+const FeatureAccess=compile('app/components/FeatureAccess.tsx',{'../ca/CAWorkspaceLink':{default:ScopedLink},'./AccessPanel':{default:AccessPanel}}).default;
 const feature={feature:'Ledger mapping',plan:'CA Solo',description:'Map categories to ledger accounts.'};
 const paidGate=renderToStaticMarkup(React.createElement(FeatureAccess,feature));
 assert.match(paidGate,/Upgrade practice/);assert.match(paidGate,/\/ca\/billing\/upgrade\?workspaceId=practice-1/);assert.doesNotMatch(paidGate,/Switch workspace|Access required/);

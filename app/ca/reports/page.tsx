@@ -16,7 +16,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
  if(!membership||!["owner","admin"].includes(membership.role))return <main className="page ca-page"><AppNav/><section className="card"><h1>Manager access required</h1><p className="muted">Practice-wide reports are limited to CA workspace owners and administrators.</p><Link className="btn" href="/workspaces">Choose workspace</Link></section></main>;
  const workspaceId=membership.workspace_id;
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
- if(allowed!==true)return <main className="page ca-page"><AppNav caWorkspaceId={workspaceId}/><div className="topline"><div><h1>Practice reports</h1><p className="muted">Advanced practice reporting is available on eligible CA plans.</p></div></div><FeatureAccess feature="Practice reports" plan="CA Practice" description="Review statement volumes, reconciliation work and transactions that still need checking."/></main>;
+ if(allowed!==true)return <main className="page ca-page"><AppNav caWorkspaceId={workspaceId}/><div className="topline"><div><h1>Practice reports</h1><p className="muted">Statement activity and review work across your practice.</p></div></div><FeatureAccess feature="Practice reports" plan="CA Practice" description="Review statement volumes, reconciliation work and transactions that still need checking."/></main>;
 
  const [{count:clients},{count:documents},{count:transactions},{count:review},{count:openReconciliation},{data:recentDocs}]=await Promise.all([
   s.from("ca_clients").select("id",{count:"exact",head:true}).eq("workspace_id",workspaceId).eq("status","active"),

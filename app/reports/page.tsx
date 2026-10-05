@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {PersonalReportAccess} from "../components/AccessPanel";
 import AppNav from "../components/AppNav";
 import ExportControls from "../components/ExportControls";
 import {createClient} from "@/lib/supabase/server";
@@ -13,7 +14,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
  const {data:workspaceId}=await s.rpc("ensure_personal_workspace");
  if(!workspaceId)return <main className="shell dashboard reports-page"><AppNav/><section className="card"><h1>Workspace unavailable</h1><Link className="btn" href="/workspaces">View workspaces</Link></section></main>;
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
- if(allowed!==true)return <main className="shell dashboard"><AppNav/><div className="topline"><div><h1>Advanced reports</h1><p className="muted">Personal Pro includes reports for longer periods and export options.</p></div></div><section className="card"><h2>Available with Personal Pro</h2><p className="muted">Your transactions and analytics are still available. Pro adds report summaries and longer reporting periods. Original statement details stay unchanged.</p><Link className="btn primary" href="/billing/upgrade">Compare Personal plans</Link></section></main>;
+ if(allowed!==true)return <main className="shell dashboard reports-page"><AppNav/><header className="topline"><div><h1>Reports</h1><p className="muted">Cash flow, spending and source quality for a period you choose.</p></div></header><PersonalReportAccess/></main>;
 
  const params=await searchParams;const from=validDate(params.from),to=validDate(params.to);const currency=params.currency&&/^[A-Z]{3}$/.test(params.currency)?params.currency:undefined;
  const [{data:analytics,error:analyticsError},{count:documents},{count:completed},{count:failed},{count:reviews},{count:duplicates}]=await Promise.all([
