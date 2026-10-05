@@ -1,7 +1,7 @@
 import LegalLayout from '../components/LegalLayout';
 
 export default function Cookies(){
- return <LegalLayout title="Cookie Policy" version="October 4, 2026">
+ return <LegalLayout title="Cookie Policy" version="October 5, 2026" summary="Bankverto currently uses necessary storage for sign-in, workspace selection and interrupted workflows. Optional advertising and audience-analytics cookies are not currently used. You can reopen your cookie choices from the footer.">
   <h2>Cookie choices</h2>
   <p>Bankverto shows a cookie prompt when you first visit. You can accept the site&apos;s current cookie use or choose essential-only storage. Bankverto does not currently run optional advertising or audience-analytics cookies.</p>
   <p>You can reopen the cookie choices from the Cookie Choices button in the footer or <a href="/settings#privacy">Settings → Privacy & cookies</a>.</p>

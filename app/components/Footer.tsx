@@ -6,7 +6,7 @@ const product=[
  ["Upload & process","/upload"],
  ["Transactions","/transactions"],
  ["Analytics","/analytics"],
- ["Reports & exports","/reports"],
+ ["Reports","/reports"],["Exports in Transactions","/transactions"],
 ];
 const practice=[
  ["Practice overview","/ca"],

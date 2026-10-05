@@ -1,0 +1,90 @@
+/* Editorial expression outside the ledger, clear typography within it. */
+.brand-lockup{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.hero-copy h1,.workflow-intro h2,.audience-panel h2,.security-section h2,
+.final-cta h2,.auth-story h1,.workspace-picker-heading h1,.legal-card h1{
+ font-family:var(--editorial);font-weight:400;letter-spacing:-.025em;line-height:1.02;
+ text-wrap:balance;font-synthesis:none;
+}
+.hero-copy h1{font-size:clamp(64px,7.5vw,112px)}
+.hero-copy h1 em{font-family:var(--editorial);font-weight:400}
+.hero-copy h1 em{font-style:italic}
+.marketing-more{display:none;position:relative}
+.marketing-more summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600}
+.marketing-more summary::-webkit-details-marker{display:none}
+.marketing-more nav{position:absolute;top:calc(100% + 10px);right:0;min-width:190px;padding:8px;display:grid;background:var(--paper);border:1px solid var(--line);border-radius:12px;z-index:50;box-shadow:0 15px 35px rgba(36,32,25,.12);animation:surface-arrive .18s var(--ease)}
+.marketing-more nav a{min-height:44px;padding:10px 12px;font-size:14px}
+.marketing-more nav a:hover{background:var(--surface-2);border-radius:8px}
+.workflow-intro h2,.audience-panel h2,.security-section h2{font-size:clamp(40px,4.6vw,68px)}
+.final-cta h2{font-size:clamp(48px,6.5vw,92px)}
+.topline h1,.section-head h1,.account-panel>h1,.pricing-content>h1{
+ font-family:var(--sans);font-weight:550;letter-spacing:-.035em;text-wrap:balance;
+}
+.topline p,.section-head p{max-width:72ch;line-height:1.65}
+.legal-card{max-width:960px;margin-inline:auto}
+.legal-card h1{font-size:clamp(42px,5.4vw,72px)}
+.legal-card h2{margin-top:34px;line-height:1.25;text-wrap:balance}
+.legal-card p{max-width:72ch;line-height:1.8}
+.legal-card .legal-summary{margin-block:24px 30px;padding:20px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--surface-2)}
+.legal-summary p{margin:0}
+.legal-card .table-wrap{margin-block:24px}
+.card .section-head{padding-top:0}
+.section-head>div,.topline>div{min-width:0}
+.account-panel,.analytics-empty{max-width:100%}
+.global-footer nav a{width:fit-content;max-width:100%}
+.global-footer nav a:hover{color:var(--ink)}
+.global-footer-bottom{row-gap:14px}
+.global-footer-bottom>div{flex-wrap:wrap}
+.btn:active:not(:disabled){transform:translateY(1px) scale(.985)}
+.cookie-consent,.confirm-dialog,.app-nav-menu{animation:surface-arrive .2s var(--ease) both}
+.confirm-backdrop{animation:backdrop-arrive .16s ease-out both}
+.root-content>main:not(.marketing-shell):not(.route-skeleton){animation:page-arrive .24s var(--ease)}
+.route-skeleton :is(.route-skeleton-grid,.route-skeleton-panel){animation:skeleton-breathe 1.5s ease-in-out infinite alternate}
+.root-route-fallback>i{display:none}
+.route-progress.is-complete>span{transform:none}
+@keyframes surface-arrive{from{opacity:.7;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes backdrop-arrive{from{opacity:0}to{opacity:1}}
+@keyframes page-arrive{from{opacity:.94;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes skeleton-breathe{from{opacity:.6}to{opacity:1}}
+
+/* Keep every navigation item available at intermediate widths. */
+@media(max-width:1280px){
+ .app-nav{display:grid;grid-template-columns:auto 1fr auto;padding:9px 10px}
+ .workspace-identity{border-left:0;justify-self:start}
+ .mobile-menu-button{display:flex}
+ .app-nav-panel{position:absolute;top:calc(100% + 8px);left:0;right:0;padding:12px;display:none;align-items:stretch;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 45px rgba(36,32,25,.12)}
+ .menu-open .app-nav-panel{display:grid;animation:surface-arrive .18s var(--ease)}
+ .app-nav-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ .app-nav-main>a:nth-child(4){display:flex}
+ .app-nav-main>a,.app-nav-group>summary{justify-content:flex-start;min-height:44px;padding:11px 12px}
+ .app-nav-group{position:static;grid-column:1/-1}
+ .app-nav-menu{position:static;transform:none;width:100%;margin-top:4px;box-shadow:none;background:var(--canvas);grid-template-columns:1fr 1fr}
+ .app-nav-actions{padding-top:10px;border-top:1px solid var(--line-soft);flex-wrap:wrap}
+ .workspace-change{margin-right:auto}
+}
+@media(max-width:660px){
+ .hero-copy h1{font-size:clamp(52px,14vw,76px)}
+ .hero-copy h1 em{letter-spacing:-.025em}
+ .auth-story h1{font-size:48px}
+ .app-nav-panel{position:fixed;top:72px;left:10px;right:10px;max-height:calc(100dvh - 84px);overflow:auto;overscroll-behavior:contain}
+ .app-nav-main,.app-nav-menu{grid-template-columns:1fr}
+ .app-nav-group{grid-column:auto}
+ .app-nav-actions{display:grid;grid-template-columns:1fr 1fr}
+ .app-nav-actions .app-nav-link{justify-content:flex-start}
+ .cookie-consent-actions{display:grid;grid-template-columns:1fr 1fr}
+ .cookie-consent-actions .btn{width:100%}
+ .legal-card .legal-summary{padding:16px}
+ .legal-card h2{font-size:23px}
+ .global-footer nav a{min-height:44px;display:flex;align-items:center}
+}
+@media(max-width:920px){
+ .marketing-nav{grid-template-columns:auto 1fr auto;gap:14px}
+ .marketing-more{display:block;justify-self:end}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ .root-content>main,.cookie-consent,.confirm-dialog,.app-nav-menu,.menu-open .app-nav-panel{animation:none;transform:none}
+ .route-progress>span,.root-route-fallback>span:first-child{animation:none;width:100%;transform:none}
+ .btn:active:not(:disabled){transform:none}
+ .route-skeleton :is(.route-skeleton-grid,.route-skeleton-panel){animation:none}
+}

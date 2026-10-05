@@ -1,0 +1,30 @@
+export async function run(db,assert,{user}){
+ const clientUser='44444444-4444-4444-8444-444444444444';
+ const practice='66666666-6666-4666-8666-666666666666';
+ const client='77777777-7777-4777-8777-777777777777';
+ await db.exec('reset role');
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
+ await db.query("select set_config('request.jwt.claim.role','authenticated',false)");
+ await db.exec('set role authenticated');
+ const request=(await db.query("insert into support_requests(user_id,kind,message) values($1,'support','Synthetic permission check') returning id",[user])).rows[0].id;
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[clientUser]);
+ assert((await db.query('select id from support_requests where id=$1',[request])).rows.length===0,'ordinary user cannot read another user support request');
+ await db.exec('reset role');
+ await db.query("insert into profiles(id,role) values($1,'admin') on conflict(id) do update set role=excluded.role",[clientUser]);
+ await db.exec('set role authenticated');
+ assert((await db.query('select id from support_requests where id=$1',[request])).rows.length===1,'administrator can read support inbox under actual RLS');
+ const updated=await db.query("update support_requests set status='resolved',response='Synthetic resolution',updated_at=now() where id=$1 returning status",[request]);
+ assert(updated.rows[0]?.status==='resolved','administrator can resolve a support request under actual RLS');
+ await db.exec('reset role');
+ await db.query("update profiles set role='user' where id=$1",[clientUser]);
+ await db.query("insert into workspace_members(workspace_id,user_id,role,client_id) values($1,$2,'user',$3)",[practice,clientUser,client]);
+ await db.exec('set role authenticated');
+ assert((await db.query('select id from ca_clients where id=$1',[client])).rows.length===1,'assigned CA client user can view own portal client');
+ assert((await db.query('select is_ca_workspace_manager($1) ok',[practice])).rows[0].ok===false,'assigned client remains outside CA manager permissions');
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
+ assert((await db.query('select is_ca_workspace_manager($1) ok',[practice])).rows[0].ok===true,'CA workspace administrator has manager permissions');
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[clientUser]);
+ assert((await db.query('select response from support_requests where id=$1',[request])).rows.length===0,'removing admin role immediately revokes foreign support inbox access');
+ await db.exec('reset role');
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);
+}

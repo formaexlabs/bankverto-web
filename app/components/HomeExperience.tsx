@@ -18,19 +18,24 @@ const rows=[
 export default function HomeExperience(){
   const root=useRef<HTMLElement>(null);
   useLayoutEffect(()=>{
-    if(!root.current||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-    const ctx=gsap.context(()=>{
-      gsap.from("[data-hero-line]",{y:48,opacity:0,clipPath:"inset(0 0 100% 0)",duration:.9,stagger:.1,ease:"power4.out"});
-      gsap.from("[data-artifact]",{y:28,opacity:0,scale:.96,duration:.8,stagger:.09,delay:.25,ease:"power3.out"});
-      gsap.to("[data-statement]",{yPercent:-9,scrollTrigger:{trigger:"[data-story]",start:"top bottom",end:"bottom top",scrub:.8}});
-      gsap.from("[data-flow-row]",{x:34,opacity:.22,stagger:.1,scrollTrigger:{trigger:"[data-story]",start:"top 68%",end:"center 48%",scrub:.7}});
+    if(!root.current)return;
+    const media=gsap.matchMedia();
+    media.add({motion:"(prefers-reduced-motion: no-preference)",wide:"(min-width:921px)"},context=>{
+      if(!context.conditions?.motion)return;
+      gsap.from("[data-hero-line]",{y:24,opacity:0,duration:.65,stagger:.07,ease:"power3.out"});
+      gsap.from("[data-artifact]",{y:16,opacity:0,scale:.98,duration:.6,stagger:.08,delay:.15,ease:"power3.out"});
+      if(context.conditions.wide){
+        gsap.to("[data-statement]",{yPercent:-6,scrollTrigger:{trigger:"[data-story]",start:"top bottom",end:"bottom top",scrub:.8}});
+        gsap.from("[data-flow-row]",{x:18,opacity:.5,stagger:.08,scrollTrigger:{trigger:"[data-story]",start:"top 68%",end:"center 48%",scrub:.7}});
+      }
     },root);
-    return()=>ctx.revert();
+    return()=>media.revert();
   },[]);
   return <main ref={root} className="marketing-shell">
     <header className="marketing-nav">
       <Brand />
       <nav className="marketing-links" aria-label="Main navigation"><a href="#workflow">Workflow</a><a href="#built-for">Built for</a><a href="#security">Security</a><Link href="/pricing">Pricing</Link></nav>
+      <details className="marketing-more"><summary>Explore</summary><nav aria-label="Mobile main navigation"><a href="#workflow">Workflow</a><a href="#built-for">Built for</a><a href="#security">Security</a><Link href="/pricing">Pricing</Link><Link href="/login">Sign in</Link></nav></details>
       <div className="marketing-actions"><Link className="text-link" href="/login">Sign in</Link><Link className="btn primary" href="/signup"><span>Start free</span><i aria-hidden="true">↗</i></Link></div>
     </header>
 
@@ -55,7 +60,7 @@ export default function HomeExperience(){
       </div>
     </section>
 
-    <section className="trust-strip" aria-label="Product capabilities"><span>PDF · CSV · JPG · PNG</span><span>Private workspace storage</span><span>Password-protected PDFs</span><span>CA-ready exports</span></section>
+    <section className="trust-strip" aria-label="Product capabilities"><span>PDF · CSV · JPG · PNG</span><span>Private workspace storage</span><span>Password-protected PDFs</span><span>Reviewable accounting exports</span></section>
 
     <section id="workflow" className="workflow-section" data-story>
       <div className="workflow-intro"><p>Your source document, connected to every transaction.</p><h2>One controlled path from source document to clean financial data.</h2></div>
@@ -70,9 +75,10 @@ export default function HomeExperience(){
       <article className="audience-panel practice"><div><p>CA practices</p><h2>Review client records with a proper audit trail.</h2></div><ul><li>Client-scoped documents</li><li>Review queues and rules</li><li>Reconciliation workflows</li><li>CSV, Excel and JSON exports</li></ul><Link href="/signup">Set up a CA workspace <span>↗</span></Link></article>
     </section>
 
-    <section id="security" className="security-section"><div className="security-proof" aria-label="How your data stays organized"><span className="eyebrow">Built with boundaries</span><div><span>01</span><strong>Private source files</strong><small>Statements belong to your workspace.</small></div><div><span>02</span><strong>Scoped client access</strong><small>Practice records stay with the right client.</small></div><div><span>03</span><strong>Reviewable results</strong><small>Inspect and correct every transaction.</small></div></div><div><p>Security is part of the workflow</p><h2>Private files. Scoped access. Reviewable output.</h2><p>Authentication, workspace boundaries and private document storage protect the source. Deterministic calculations stay separate from AI enrichment, so every transaction remains inspectable and correctable.</p><Link className="text-link arrow" href="/privacy">Read how data is handled</Link></div></section>
+    <section id="security" className="security-section"><div className="security-proof" aria-label="How your data stays organized"><span className="eyebrow">Built with boundaries</span><div><span>01</span><strong>Private source files</strong><small>Statements belong to your workspace.</small></div><div><span>02</span><strong>Scoped client access</strong><small>Practice records stay with the right client.</small></div><div><span>03</span><strong>Reviewable results</strong><small>Inspect and correct every transaction.</small></div></div><div><p>Security is part of the workflow</p><h2>Private files. Scoped access. Reviewable output.</h2><p>Authentication, workspace boundaries and private document storage protect the source. Deterministic calculations stay separate from AI enrichment, so you can review extracted transactions against their source.</p><Link className="text-link arrow" href="/privacy">Read how data is handled</Link></div></section>
 
     <section className="final-cta"><p>Start with five free uploads each month.</p><h2>Make your next statement usable.</h2><Link className="btn inverse large" href="/signup"><span>Start with Bankverto</span><i aria-hidden="true">↗</i></Link></section>
     <footer className="site-footer"><div className="footer-feature"><div><span className="eyebrow">Bankverto / Formaexlabs</span><h2>Clearer numbers start here.</h2><p>Turn your statements into something you can actually work with.</p></div><Link className="btn primary large" href="/signup">Create your account <span aria-hidden="true">↗</span></Link></div><div className="footer-bottom"><Brand/><nav aria-label="Footer"><Link href="/pricing">Pricing</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cookies">Cookies</Link></nav><small>© {new Date().getFullYear()} Formaexlabs</small></div></footer>
   </main>;
 }
+

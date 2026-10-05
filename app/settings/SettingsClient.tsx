@@ -90,7 +90,7 @@ export default function SettingsClient({email,emailConfirmed,createdAt}:{email:s
     <div className="settings-section-copy"><span className="settings-index">03</span><div><h2>Privacy & cookies</h2><p>Review how browser storage and financial-source data are handled.</p></div></div>
     <div className="settings-panel">
      <div className="settings-row"><div><span className="settings-label">Cookie choices</span><p className="muted">Re-open the site-wide cookie prompt at any time.</p></div><button className="btn" type="button" onClick={reopenCookieChoices}>Review cookie choices</button></div>
-     <div className="settings-link-grid"><Link href="/privacy">Privacy Policy <span>↗</span></Link><Link href="/cookies">Cookie Policy <span>↗</span></Link><Link href="/terms">Terms of Service <span>↗</span></Link><Link href="/support">Privacy & support requests <span>↗</span></Link></div>
+     <div className="settings-link-grid"><Link href="/privacy">Privacy Policy <span>↗</span></Link><Link href="/cookies">Cookie Policy <span>↗</span></Link><Link href="/terms">Terms & Conditions <span>↗</span></Link><Link href="/support">Privacy & support requests <span>↗</span></Link></div>
     </div>
    </section>
 
@@ -109,3 +109,4 @@ export default function SettingsClient({email,emailConfirmed,createdAt}:{email:s
   </div>
  </div>;
 }
+

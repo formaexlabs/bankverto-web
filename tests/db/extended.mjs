@@ -48,6 +48,9 @@ export async function run(db,assert,{user,ws}){
  await hook('sub_pending','subscription.pending',10,sub);
  assert((await db.query("select status from subscriptions where razorpay_subscription_id='sub_1'")).rows[0].status==='active','older subscription event cannot overwrite newer state');
  assert((await db.query("select has_plan_feature($1,$2,'csv_export') ok",[user,ws])).rows[0].ok,'paid feature inheritance includes free exports');
+ assert((await db.query("select has_plan_feature($1,$2,'xlsx_export') ok",[user,ws])).rows[0].ok,'active paid subscription grants its included XLSX feature');
+ const paidRows=(await db.query("select export_transaction_snapshot($1,'xlsx_export') result",[ws])).rows[0].result;
+ assert(paidRows.length===2&&paidRows.some(row=>row.amount==='9007199254740.11'),'paid XLSX snapshot accepts entitled user and preserves exact money');
  await db.exec("update subscriptions set current_period_end=now()-interval '1 second' where razorpay_subscription_id='sub_1'");
  assert(!(await db.query("select has_plan_feature($1,$2,'xlsx_export') ok",[user,ws])).rows[0].ok,'expired subscription loses paid feature access');
  for(let i=0;i<40;i++){const row=(await db.query('select * from acquire_nvidia_nim_slot(1000)')).rows[0];if(!row.allowed)throw Error('provider allowance ended early')}
