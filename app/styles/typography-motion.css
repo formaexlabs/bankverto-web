@@ -89,3 +89,11 @@
  .btn:active:not(:disabled){transform:none}
  .route-skeleton :is(.route-skeleton-grid,.route-skeleton-panel){animation:none}
 }
+
+/* Source filenames need reading space without displacing the review ledger. */
+.statement-heading h1.filename-heading{
+ font-size:clamp(26px,3vw,42px);
+ line-height:1.18;
+ letter-spacing:-.025em;
+ text-wrap:pretty;
+}
