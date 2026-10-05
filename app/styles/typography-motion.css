@@ -41,7 +41,7 @@
 .route-skeleton :is(.route-skeleton-grid,.route-skeleton-panel){animation:skeleton-breathe 1.5s ease-in-out infinite alternate}
 .root-route-fallback>i{display:none}
 .route-progress.is-complete>span{transform:none}
-@keyframes surface-arrive{from{opacity:.7;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes surface-arrive{from{opacity:.7;translate:0 7px}to{opacity:1;translate:0 0}}
 @keyframes backdrop-arrive{from{opacity:0}to{opacity:1}}
 @keyframes page-arrive{from{opacity:.94;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes skeleton-breathe{from{opacity:.6}to{opacity:1}}
@@ -83,7 +83,8 @@
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
- .root-content>main,.cookie-consent,.confirm-dialog,.app-nav-menu,.menu-open .app-nav-panel{animation:none;transform:none}
+ .root-content>main,.cookie-consent,.confirm-dialog,.menu-open .app-nav-panel{animation:none;transform:none}
+ .app-nav-menu{animation:none;translate:none}
  .route-progress>span,.root-route-fallback>span:first-child{animation:none;width:100%;transform:none}
  .btn:active:not(:disabled){transform:none}
  .route-skeleton :is(.route-skeleton-grid,.route-skeleton-panel){animation:none}
