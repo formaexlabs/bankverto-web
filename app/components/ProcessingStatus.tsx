@@ -173,7 +173,7 @@ export default function ProcessingStatus({
     </div>
    </div>
    <div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} aria-hidden='true'>
-    <span style={determinate?{width:`${percent}%`}:undefined}/>
+    <span style={determinate?{transform:`scaleX(${percent/100})`}:undefined}/>
    </div>
    {!compact&&<div className='processing-facts'>
     <span>{step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:current==='completed'?'7 of 7 stages complete':checkpointLabel}</span>

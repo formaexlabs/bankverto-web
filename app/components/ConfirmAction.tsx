@@ -29,6 +29,8 @@ export default function ConfirmAction({
  const cancelRef=useRef<HTMLButtonElement|null>(null);
  const dialogRef=useRef<HTMLElement|null>(null);
  const locked=disabled||busy||submitting;
+ const lockedRef=useRef(locked);
+ useEffect(()=>{lockedRef.current=locked},[locked]);
 
  useEffect(()=>{
   if(!open)return;
@@ -37,12 +39,13 @@ export default function ConfirmAction({
   document.body.style.overflow='hidden';
   queueMicrotask(()=>cancelRef.current?.focus());
   const onKey=(event:KeyboardEvent)=>{
-   if(event.key==='Escape'&&!locked){setOpen(false);return}
+   if(event.key==='Escape'&&!lockedRef.current){setOpen(false);return}
    if(event.key!=='Tab'||!dialogRef.current)return;
    const focusable=[...dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled])')];
-   if(!focusable.length)return;
+   if(!focusable.length){event.preventDefault();dialogRef.current.focus();return;}
    const first=focusable[0],last=focusable[focusable.length-1];
-   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+   if(!dialogRef.current.contains(document.activeElement)){event.preventDefault();first.focus()}
+   else if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
   };
   window.addEventListener('keydown',onKey);
@@ -51,7 +54,7 @@ export default function ConfirmAction({
    window.removeEventListener('keydown',onKey);
    trigger?.focus();
   };
- },[open,locked]);
+ },[open]);
 
  async function confirm(){
   if(locked)return;
@@ -67,7 +70,7 @@ export default function ConfirmAction({
  return <>
   <button ref={triggerRef} type="button" className={className} disabled={locked} onClick={()=>setOpen(true)}>{busy?confirmLabel+'…':label}</button>
   {open&&<div className="confirm-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!locked)setOpen(false)}}>
-   <section ref={dialogRef} className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
+   <section ref={dialogRef} className="confirm-dialog" tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
     <h2 id={titleId}>{title}</h2>
     <p id={descriptionId}>{description}</p>
     <div className="confirm-actions">

@@ -74,7 +74,7 @@ strong,b,.metric,.ledger-amount,.statement-date{font-variant-numeric:tabular-num
 .route-progress.is-active,.root-route-fallback{opacity:1}
 .route-progress>span,.root-route-fallback>span:first-child{position:absolute;inset:0 auto 0 0;width:34%;background:var(--ink);animation:route-progress 1.05s var(--ease) infinite}
 .route-progress>span::after,.root-route-fallback>span:first-child::after{content:"";position:absolute;right:-16px;top:0;width:16px;height:100%;background:var(--orange)}
-.route-progress.is-complete>span{width:100%;animation:none;transition:width .13s ease-out}
+.route-progress.is-complete>span{width:100%;animation:none;transition:opacity .13s ease-out}
 @keyframes route-progress{0%{transform:translateX(-120%)}100%{transform:translateX(390%)}}
 
 /* Controls */
