@@ -38,3 +38,12 @@ const subscribed=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',curren
 assert.match(subscribed,/href="\/ca\/billing\?workspaceId=practice-1">Manage subscription/);
 assert.doesNotMatch(subscribed,/>Choose plan</,'existing subscribers manage their subscription instead of creating a second one');
 console.log('PASS rendered product/workspace isolation, deferred catalog, purchase permissions and subscription management');
+
+const {caNavigationMembership}=compile('lib/ca-navigation.ts');
+const memberships=[{workspace_id:'client-practice',role:'client',client_id:'client-1'},{workspace_id:'owned-practice',role:'admin'}];
+assert.equal(caNavigationMembership(memberships,'').workspace_id,'owned-practice');
+assert.equal(caNavigationMembership(memberships,'',true).workspace_id,'client-practice');
+assert.equal(caNavigationMembership(memberships,'client-practice').workspace_id,'client-practice');
+assert.equal(caNavigationMembership(memberships,'revoked-practice'),undefined);
+assert.equal(caNavigationMembership([],''),undefined);
+console.log('PASS generic CA navigation resolves the right membership and unavailable explicit selections fail closed');
