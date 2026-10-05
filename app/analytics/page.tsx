@@ -53,9 +53,10 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
     <article className='card analytics-stat analytics-stat-net'><span>NET ACCOUNT MOVEMENT</span><strong className={Number(netMovement)<0?'negative':''}>{money(netMovement)}</strong><small>Money in minus all money out</small></article>
     <article className='card analytics-stat'><span>MONEY IN</span><strong>{money(inflow)}</strong><small>{credits} credits</small></article>
     <article className='card analytics-stat'><span>MONEY OUT</span><strong>{money(outflow)}</strong><small>{debits} debits · includes transfers and cash movement</small></article>
-    <article className='card analytics-stat'><span>SPENDING</span><strong>{money(spending)}</strong><small>{spendingCount} spending transactions · transfers/cash/investments excluded</small></article>
+    <article className='card analytics-stat'><span>SPENDING</span><strong>{money(spending)}</strong><small>{spendingCount} spending transactions · confirmed repayments excluded; linked refunds deducted</small></article>
    </section>
 
+   {data.adjusted_income!=null&&<p className='analytics-adjustments'>Income after excluding confirmed transfers, repayments and linked refunds: <strong>{money(String(data.adjusted_income))}</strong>. Bank inflow and outflow above retain every source movement.</p>}
    {!advanced&&<section className='card' style={{marginTop:14}}>
     <div className='section-head'><div><div className='eyebrow'>PLUS ANALYTICS</div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/billing/upgrade'>Upgrade</Link></div>
    </section>}

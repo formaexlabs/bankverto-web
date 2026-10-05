@@ -28,6 +28,7 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  });
  if(error){
   const message=String(error.message||'');
+  if(message.includes('review_period_locked'))return NextResponse.json({error:'Reopen the statement or its review period before making corrections.'},{status:409});
   if(message.includes('transaction_not_found')||message.includes('transaction_access_denied'))return NextResponse.json({error:'Transaction not found'},{status:404});
   if(message.includes('invalid_merchant_name'))return NextResponse.json({error:'Counterparty name must be 1–300 characters.'},{status:400});
   if(message.includes('invalid_description'))return NextResponse.json({error:'Description is too long.'},{status:400});
@@ -59,3 +60,4 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  void recordAudit(supabase,{workspaceId:before.workspace_id,action:'transaction_updated',entityType:'transaction',entityId:id,metadata:{fields:Object.keys(patch)}});
  return NextResponse.json({transaction:tx});
 }
+

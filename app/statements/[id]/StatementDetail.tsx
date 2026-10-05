@@ -7,13 +7,14 @@ import AppNav from '../../components/AppNav';
 import TransactionTable from '../../transactions/TransactionTable';
 import StatementProcessing from './StatementProcessing';
 import {formatCurrencyDecimal} from '@/lib/decimal-format';
+import StatementReviewActions from '../../components/StatementReviewActions';
 import AccountAssignment from './AccountAssignment';
 
 export default async function StatementDetail({params,searchParams,expectedFamily}:{params:Promise<{id:string}>;searchParams:Promise<{page?:string;workspaceId?:string}>;expectedFamily:'personal'|'ca'}){
  const {id}=await params;const query=await searchParams;const page=Math.max(1,Math.min(10000,parseInt((await searchParams).page||'1',10)||1));const size=250;
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)notFound();
  // Document RLS authorizes the exact personal owner or linked CA client.
- const {data:initialDoc,error:docError}=await s.from('documents').select('id,workspace_id,uploaded_by,original_filename,byte_size,status,page_count,created_at,error_code,error_message,statement_metadata,source_sha256,upload_request_id,financial_account_id,client_documents(client_id)').eq('id',id).maybeSingle();
+ const {data:initialDoc,error:docError}=await s.from('documents').select('id,workspace_id,uploaded_by,original_filename,byte_size,status,page_count,created_at,error_code,error_message,statement_metadata,source_sha256,upload_request_id,financial_account_id,review_account_label,review_period_start,review_period_end,client_documents(client_id)').eq('id',id).maybeSingle();
  if(docError||!initialDoc)notFound();
  let doc=initialDoc;
  const {data:workspace}=await s.from('workspaces').select('workspace_type').eq('id',doc.workspace_id).single();if(!workspace)notFound();
@@ -42,12 +43,18 @@ export default async function StatementDetail({params,searchParams,expectedFamil
   if(completedDocument)doc={...doc,...completedDocument};
  }
  const evidence=doc.statement_metadata||{};
+ const {data:reviewState,error:reviewStateError}=await s.rpc('get_document_review_state',{p_document:id});
+ const signedAt=typeof reviewState?.signed_at==='string'?reviewState.signed_at:null;
+ const periodLocked=reviewState?.period_locked===true;
+ const locked=!!signedAt||periodLocked||!!reviewStateError;
  const lastPage=Math.max(1,Math.ceil((count||0)/size));
  if(!error&&page>lastPage)redirect(pageHref(lastPage));
  return <main className="shell dashboard"><AppNav caWorkspaceId={ca?doc.workspace_id:undefined}/><div className="topline statement-topline"><div className="statement-heading"><div className="eyebrow">{ca?'CA':'Personal'} statement</div><h1 className="filename-heading">{doc.original_filename}</h1><p className="muted">Uploaded {formatDateTime(doc.created_at)} · {doc.page_count??'—'} {doc.page_count===1?'page':'pages'} · {Math.max(1,Math.round(doc.byte_size/1024))} KB</p></div><div className="statement-actions" aria-label="Statement actions"><Link className="btn small quiet" href={ca?'/ca/documents?workspaceId='+doc.workspace_id:'/statements'}><span aria-hidden="true">←</span> Statements</Link><a className="btn small primary" href={'/api/documents/'+id}>Download source <span aria-hidden="true">↓</span></a></div></div>
  {doc.status==='completed'&&<section className="card statement-balances"><h2>Statement balance checks</h2><p className="muted">Balances come from the bank&apos;s statement labels. If labels are missing, we calculate them only when every running balance matches the transactions.</p><div className="balance-check-grid">{(['opening','closing'] as const).map(kind=>{const source=evidence[kind+'_balance_source'];return <div key={kind}><h3>{kind==='opening'?'Opening balance':'Closing balance'}</h3><strong>{evidence[kind+'_balance']!=null?formatCurrencyDecimal(evidence[kind+'_balance'],evidence.currency||'XXX'):'Not available'}</strong><p className={['mismatch','ambiguous'].includes(evidence[kind+'_check'])?'status warn':'muted'}>{source==='verified_ledger'?(kind==='opening'?'Verified from first running balance + first transaction':'Verified from final running balance and full ledger chain'):labels[evidence[kind+'_check']]||'Not evaluated by this processing version'}</p></div>})}</div>{evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className={evidence.net_change_check==='mismatch'?'status warn':'muted'}>Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'mismatch — review required'}</p>}</section>}
- {!ca&&<AccountAssignment documentId={doc.id} value={doc.financial_account_id||null} accounts={(accounts||[]) as any[]}/>} 
- <StatementProcessing job={job} documentStatus={doc.status} canProcess={canProcess} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>
- {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div><TransactionTable key={page} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></>}
+ {doc.status==='completed'&&canEditTransactions&&!reviewStateError&&<StatementReviewActions documentId={doc.id} workspaceId={ca?doc.workspace_id:undefined} signedAt={signedAt} periodLocked={periodLocked} accountLabel={doc.review_account_label||''} start={doc.review_period_start||evidence.period_start||''} end={doc.review_period_end||evidence.period_end||''}/>}
+ {reviewStateError&&<p role='alert' className='status warn'>Could not check review locks. Refresh before making corrections.</p>}
+ {!ca&&!locked&&<AccountAssignment documentId={doc.id} value={doc.financial_account_id||null} accounts={(accounts||[]) as any[]}/>}
+ <StatementProcessing job={job} documentStatus={doc.status} canProcess={canProcess&&!locked} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>
+ {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div><TransactionTable key={page} documentId={doc.id} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions||locked}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></>}
  </main>
 }

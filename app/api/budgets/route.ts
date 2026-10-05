@@ -17,9 +17,9 @@ async function context(){
 export async function GET(request:Request){
  const ctx=await context();if("error" in ctx)return ctx.error;
  const month=new URL(request.url).searchParams.get("month");
- if(month&&!/^\d{4}-\d{2}$/.test(month))return NextResponse.json({error:"Invalid month"},{status:400});
+ if(month&&(!/^\d{4}-\d{2}$/.test(month)||Number(month.slice(5))<1||Number(month.slice(5))>12))return NextResponse.json({error:"Invalid month"},{status:400});
  const [{data,error},{data:advancedBudgeting},{data:categories}]=await Promise.all([
-  ctx.s.rpc("get_personal_budget_summary",{p_month:month?`${month}-01`:null}),
+  ctx.s.rpc("personal_budget_planning",{p_month:month?`${month}-01`:null}),
   ctx.s.rpc("has_plan_feature",{p_user_id:ctx.user.id,p_workspace_id:ctx.workspaceId,p_feature_key:"advanced_budgeting"}),
   ctx.s.from("categories").select("id,name,kind").or(`workspace_id.is.null,workspace_id.eq.${ctx.workspaceId}`).order("name"),
  ]);
@@ -29,7 +29,7 @@ export async function GET(request:Request){
 
 export async function POST(request:Request){
  const ctx=await context();if("error" in ctx)return ctx.error;
- const body=await request.json().catch(()=>null) as {name?:unknown;categoryId?:unknown;monthlyLimit?:unknown;currency?:unknown}|null;
+ const body=await request.json().catch(()=>null) as {name?:unknown;categoryId?:unknown;monthlyLimit?:unknown;currency?:unknown;rollover?:unknown}|null;
  const name=typeof body?.name==="string"?body.name.trim():"";
  const categoryId=typeof body?.categoryId==="string"&&body.categoryId?body.categoryId:null;
  const monthlyLimit=typeof body?.monthlyLimit==="string"?body.monthlyLimit.trim():String(body?.monthlyLimit??"");
@@ -42,8 +42,9 @@ export async function POST(request:Request){
   const {data:category}=await ctx.s.from("categories").select("id").eq("id",categoryId).or(`workspace_id.is.null,workspace_id.eq.${ctx.workspaceId}`).maybeSingle();
   if(!category)return NextResponse.json({error:"Category not available in this workspace."},{status:400});
  }
- const {data,error}=await ctx.s.from("personal_budgets").insert({workspace_id:ctx.workspaceId,category_id:categoryId,name,monthly_limit:monthlyLimit,currency,created_by:ctx.user.id}).select("id").single();
+ const {data,error}=await ctx.s.from("personal_budgets").insert({workspace_id:ctx.workspaceId,category_id:categoryId,name,monthly_limit:monthlyLimit,currency,created_by:ctx.user.id,rollover:body?.rollover===true}).select("id").single();
  if(error){
+  if(error.message.includes("advanced_budgeting_required"))return NextResponse.json({error:"Rollover budgets require Personal Plus or higher.",code:"plan_required"},{status:403});
   if(error.code==="23505")return NextResponse.json({error:"A budget already exists for that category and currency."},{status:409});
   if(error.message.includes("budget_plan_required"))return NextResponse.json({error:"Your plan does not include budgets."},{status:403});
   if(error.message.includes("basic_budget_limit_reached"))return NextResponse.json({error:"Free includes up to 3 active budgets. Upgrade to Plus for unlimited active budgets."},{status:403});
@@ -54,16 +55,18 @@ export async function POST(request:Request){
 
 export async function PATCH(request:Request){
  const ctx=await context();if("error" in ctx)return ctx.error;
- const body=await request.json().catch(()=>null) as {id?:unknown;name?:unknown;monthlyLimit?:unknown;active?:unknown}|null;
+ const body=await request.json().catch(()=>null) as {id?:unknown;name?:unknown;monthlyLimit?:unknown;active?:unknown;rollover?:unknown}|null;
  const id=typeof body?.id==="string"?body.id:"";
  if(!UUID.test(id))return NextResponse.json({error:"Invalid budget."},{status:400});
  const patch:Record<string,unknown>={};
  if(typeof body?.name==="string"){const name=body.name.trim();if(!name||name.length>120)return NextResponse.json({error:"Budget name must be 1–120 characters."},{status:400});patch.name=name;}
  if(body?.monthlyLimit!==undefined){const value=typeof body.monthlyLimit==="string"?body.monthlyLimit.trim():String(body.monthlyLimit);if(!MONEY.test(value)||Number(value)<=0)return NextResponse.json({error:"Enter a valid monthly limit."},{status:400});patch.monthly_limit=value;}
+ if(typeof body?.rollover==="boolean")patch.rollover=body.rollover;
  if(typeof body?.active==="boolean")patch.active=body.active;
  if(!Object.keys(patch).length)return NextResponse.json({error:"No changes supplied."},{status:400});
  const {data,error}=await ctx.s.from("personal_budgets").update(patch).eq("id",id).eq("workspace_id",ctx.workspaceId).select("id").maybeSingle();
  if(error){
+  if(error.message.includes("advanced_budgeting_required"))return NextResponse.json({error:"Rollover budgets require Personal Plus or higher.",code:"plan_required"},{status:403});
   if(error.message.includes("basic_budget_limit_reached"))return NextResponse.json({error:"Free includes up to 3 active budgets. Upgrade to Plus for unlimited active budgets."},{status:403});
   return NextResponse.json({error:"Could not update budget."},{status:500});
  }
@@ -80,3 +83,4 @@ export async function DELETE(request:Request){
  if(!data)return NextResponse.json({error:"Budget not found."},{status:404});
  return NextResponse.json({ok:true});
 }
+

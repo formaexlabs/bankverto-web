@@ -1,0 +1,37 @@
+'use client';
+import {useEffect,useState} from 'react';
+import type {Voucher} from '@/lib/accounting';
+import Link from 'next/link';
+
+type Preview={count:number;ready:number;issueCount:number;issues:{id:string;message:string}[];vouchers:Voucher[]};
+export default function AccountingExport({workspaceId,clientId}:{workspaceId:string;clientId:string}){
+  const [documents,setDocuments]=useState<{id:string;original_filename:string;status:string}[]>([]),[documentId,setDocumentId]=useState(''),[company,setCompany]=useState(''),[bankLedger,setBankLedger]=useState('');
+  const [preview,setPreview]=useState<Preview|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[planRequired,setPlanRequired]=useState(false);
+  const suffix='?'+new URLSearchParams({workspaceId,clientId});
+  useEffect(()=>{const controller=new AbortController();fetch('/api/ca/documents'+suffix,{signal:controller.signal,cache:'no-store'}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Could not load statements.');setDocuments(b.documents||[])}).catch(e=>{if(!controller.signal.aborted)setError(e.message)});return()=>controller.abort()},[suffix]);
+  async function prepare(download:boolean){
+    setBusy(true);setError('');setPlanRequired(false);
+    try{
+      const r=await fetch('/api/export/tally'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId,company,bankLedger,download}),signal:AbortSignal.timeout(60000)});
+      if(!r.ok){const b=await r.json();setPlanRequired(b.code==='plan_required');throw Error(b.error||'Export unavailable.');}
+      if(download){const url=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=url;a.download='bankverto-tally-vouchers.xml';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+      else setPreview(await r.json());
+    }catch(e){setError(e instanceof Error?e.message:'Could not prepare vouchers.');}finally{setBusy(false);}
+  }
+  return <details className='accounting-export'><summary>Export to Tally</summary>
+    <p className='muted'>Export one bank statement at a time. Use the exact company and ledger names already created in Tally. INR Payment and Receipt vouchers are supported.</p>
+    <form className='workflow-form' onSubmit={e=>{e.preventDefault();void prepare(false)}} onChange={()=>setPreview(null)}>
+      <label>Statement<select required value={documentId} onChange={e=>setDocumentId(e.target.value)}><option value=''>Choose a completed statement</option>{documents.filter(d=>d.status==='completed').map(d=><option key={d.id} value={d.id}>{d.original_filename}</option>)}</select></label>
+      <label>Tally company<input required maxLength={160} value={company} onChange={e=>setCompany(e.target.value)}/></label>
+      <label>Bank ledger<input required maxLength={160} value={bankLedger} onChange={e=>setBankLedger(e.target.value)} placeholder='Exact ledger name in Tally'/></label>
+      <button className='btn' disabled={busy}>{busy?'Preparing…':'Check vouchers'}</button>
+    </form>
+    {error&&<p role='alert' className='status warn'>{error}{planRequired&&<> <Link href={'/ca/billing/upgrade?'+new URLSearchParams({workspaceId})}>Upgrade CA workspace</Link></>}</p>}
+    {preview&&<div className='voucher-preview'><p role='status'>{preview.ready} of {preview.count} transactions ready.{preview.issueCount?` ${preview.issueCount} need attention.`:' All voucher totals balance.'}</p>
+      {preview.issues.length>0&&<ul>{preview.issues.map(i=><li key={i.id}>{i.message} <Link href={'/ca/documents/'+documentId+'?'+new URLSearchParams({workspaceId})}>Review statement</Link></li>)}</ul>}
+      {preview.vouchers.length>0&&<div className='table-wrap'><table><caption>First {preview.vouchers.length} vouchers</caption><thead><tr><th>Date</th><th>Type</th><th>Ledger entries</th></tr></thead><tbody>{preview.vouchers.map(v=><tr key={v.id}><td>{v.date.slice(0,4)+'-'+v.date.slice(4,6)+'-'+v.date.slice(6)}</td><td>{v.type}</td><td>{v.entries.map((e,i)=><div key={i}>{e.ledger} · {e.debit?'Dr':'Cr'} INR {e.amount.replace(/^-/,'')}</div>)}</td></tr>)}</tbody></table></div>}
+      <p className='field-hint'>Import into a backup copy of your Tally company first and check its import log. Existing voucher handling depends on your Tally import settings.</p>
+      <button type='button' className='btn primary' disabled={busy||preview.issueCount>0} onClick={()=>void prepare(true)}>Download Tally XML</button>
+    </div>}
+  </details>;
+}

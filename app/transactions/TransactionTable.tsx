@@ -9,6 +9,9 @@ import {
   railLabel,
   typeLabel,
 } from '@/lib/transaction-identity';
+import ConfirmAction from '../components/ConfirmAction';
+import TransactionAccounting from '../components/TransactionAccounting';
+import SourceReview,{type SourceSelection} from '../components/SourceReview';
 import {formatCurrencyDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
 
 type Row={
@@ -47,7 +50,12 @@ type Category={id:string;name:string;kind:string};
 
 type FlowFilter='all'|'credit'|'debit';
 
-export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean}){
+export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string}){
+  const [selected,setSelected]=useState<string[]>([]);
+  const [bulkBusy,setBulkBusy]=useState(false);
+  const [bulkMessage,setBulkMessage]=useState('');
+  const [sourceSelection,setSourceSelection]=useState<SourceSelection|null>(null);
+  const [undo,setUndo]=useState<{id:string;patch:Record<string,unknown>}|null>(null);
   const [rows,setRows]=useState<Row[]>(initialRows);
   const [draftNames,setDraftNames]=useState<Record<string,string>>({});
   const [categories,setCategories]=useState<Category[]>([]);
@@ -134,6 +142,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       const body:unknown=await response.json().catch(()=>({}));
       const data=(body&&typeof body==='object'?body:{}) as {transaction?:Partial<Row>;error?:string};
       if(!response.ok)throw new Error(data.error||'Could not save transaction. Please try again.');
+      const previous=rows.find(row=>row.id===id);
+      if(previous)setUndo({id,patch:Object.fromEntries(Object.keys(patch).map(key=>[key,previous[key as keyof Row]]))});
       setRows(currentRows=>currentRows.map(row=>row.id===id?{...row,...(data.transaction||{})}:row));
       setLastSaved(id);
       if('merchant_name' in patch){
@@ -163,6 +173,22 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     await update(row.id,patch);
   }
 
+  async function reviewSelected(){
+    setBulkBusy(true);setBulkMessage('');
+    const failed:string[]=[],saved:string[]=[];
+    try{
+      for(const row of rows.filter(r=>selected.includes(r.id))){
+        const name=(draftNames[row.id]??row.merchant_name??row.merchant_raw??'').trim();
+        if(!name||row.category_review_required&&!row.category_id){failed.push(row.id);continue;}
+        const patch:Record<string,unknown>={merchant_name:name,review_required:false};
+        if(row.category_id)patch.category_id=row.category_id;
+        if(await update(row.id,patch))saved.push(row.id);else failed.push(row.id);
+      }
+      setSelected(current=>current.filter(id=>!saved.includes(id)));
+      setBulkMessage(`${saved.length} transactions marked reviewed.${failed.length?` ${failed.length} could not be confirmed; check their names and categories and retry.`:''}`);
+    }finally{setBulkBusy(false);}
+  }
+
   function clearFilters(){
     setQuery('');
     setReview(false);
@@ -178,8 +204,10 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
 
   return <div className='transaction-table-shell'>
     {categoryError&&<p role='alert' className='status warn'>{categoryError} <button type='button' className='btn small' onClick={()=>setCategoryRetry(value=>value+1)}>Retry categories</button></p>}
+    {bulkMessage&&<p role='status'>{bulkMessage}</p>}
     {error&&<p role='alert' className='status warn'>{error}</p>}
-    {readOnly&&<p className='ledger-readonly-note'>The practice manages this record. Client members can view it but cannot make corrections.</p>}
+    {undo&&!readOnly&&<p role='status'>Last correction saved. <button type='button' className='btn small' disabled={saving!==null||bulkBusy} onClick={async()=>{const previous=undo;if(await update(previous.id,previous.patch))setUndo(null)}}>Undo correction</button></p>}
+    {readOnly&&<p className='ledger-readonly-note'>This record is read-only. Review locks and workspace permissions control corrections.</p>}
 
     {!hideFilters&&!noFinalizedRows&&<div className='ledger-filters'>
       <label className='ledger-search'>
@@ -226,14 +254,17 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
 
     {!hideFilters&&!noFinalizedRows&&<div className='ledger-result-line'>
       <span>{visible.length} visible on this statement page</span>
+      {!readOnly&&<div className='review-batch-actions'><button type='button' className='btn small' disabled={bulkBusy||saving!==null} onClick={()=>setSelected(visible.slice(0,50).map(r=>r.id))}>Select up to 50 visible rows</button>{selected.length>0&&<><ConfirmAction label={`Mark ${selected.length} reviewed`} title='Confirm the selected transactions?' description='Check the displayed names and categories against their sources before confirming. Transactions with a missing required category will remain selected.' confirmLabel='Mark selected reviewed' busy={bulkBusy} disabled={saving!==null} onConfirm={reviewSelected}/><button type='button' className='btn small quiet' disabled={bulkBusy} onClick={()=>setSelected([])}>Clear selection</button></>}</div>}
       {filtered&&<button type='button' onClick={clearFilters}>Clear filters</button>}
     </div>}
 
+    <div className={sourceSelection?'source-review-layout':''}>
     {!noFinalizedRows&&<div className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger mobile-card-table'>
-        <thead><tr><th>Date</th><th>Counterparty / evidence</th><th>What happened</th><th>Category</th><th>Amount</th><th>Audit</th><th></th></tr></thead>
+        <thead><tr>{!readOnly&&<th scope='col'>Select</th>}<th>Date</th><th>Counterparty / evidence</th><th>What happened</th><th>Category</th><th>Amount</th><th>Audit</th><th></th></tr></thead>
         <tbody>
           {visible.map(row=><tr key={row.id}>
+            {!readOnly&&<td data-label='Select'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></td>}
             <td data-label='Date'>
               <div className='statement-date'>
                 <strong>{row.transaction_date}</strong>
@@ -247,7 +278,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 <input
                   aria-label='Cleaned counterparty or statement evidence'
                   className='cell-input merchant-clean-name'
-                  disabled={readOnly||saving!==null}
+                  disabled={readOnly||saving!==null||bulkBusy}
                   value={draftNames[row.id]??row.merchant_name??row.merchant_raw??''}
                   onChange={event=>setDraftNames(current=>({...current,[row.id]:event.target.value}))}
                   onBlur={event=>{
@@ -257,6 +288,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     if(name!==(row.merchant_name??row.merchant_raw??''))void update(row.id,{merchant_name:name});
                   }}
                 />
+                {documentId&&<button type='button' className='source-row-button' onClick={()=>setSourceSelection({page:row.source_page,row:row.source_row,narration:row.merchant_raw||'',name:row.merchant_name||'Transaction'})}>Inspect source{row.source_page?' · p. '+row.source_page:''}</button>}
                 <span className={'name-quality '+(row.merchant_name_incomplete?'needs-review':'')}>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span>
                 {row.merchant_raw&&<details className='bank-narration'>
                   <summary>View source evidence</summary>
@@ -277,7 +309,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td data-label='Category'>
               <div className='category-cell'>
-                <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null||!categoriesLoaded} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
+                <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null||bulkBusy||!categoriesLoaded} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
                   <option value=''>Uncategorized</option>
                   {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
@@ -292,6 +324,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
               <div className={'ledger-amount '+row.direction}>
                 <strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
                 <span>{directionLabel(row.direction)}</span>
+                {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
               </div>
             </td>
             <td data-label='Audit'>
@@ -301,12 +334,14 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 <span>Category: {row.category_review_required?'review needed':'evidence backed'}</span>
               </div>
             </td>
-            <td data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>Save &amp; mark reviewed</button>:<button className='btn small' disabled={saving!==null} onClick={()=>void update(row.id,{review_required:true})}>Flag for review</button>}{lastSaved===row.id&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
+            <td data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>Save &amp; mark reviewed</button>:<button className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>void update(row.id,{review_required:true})}>Flag for review</button>}{lastSaved===row.id&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
           </tr>)}
         </tbody>
       </table>
     </div>}
 
+    {sourceSelection&&documentId&&<SourceReview documentId={documentId} workspaceId={caWorkspaceId} selection={sourceSelection} onClose={()=>setSourceSelection(null)}/>}
+    </div>
     {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'This statement is still being processed. Check its progress above. A retry will use the work already saved.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
   </div>;
 }

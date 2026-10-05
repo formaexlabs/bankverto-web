@@ -15,6 +15,7 @@ import "./styles/route-refinements.css";
 import "./styles/mobile-hardening.css";
 import "./styles/typography-motion.css";
 import "./styles/ca-workspace-layout.css";
+import "./styles/review-planning.css";
 import PersistentShell from "./components/PersistentShell";
 import "./styles/workspace-clarity.css";
 

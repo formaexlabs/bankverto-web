@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {recordAudit} from "@/lib/audit";
+import {validCalendarDate} from '@/lib/transaction-filters';
 import {createClient} from "@/lib/supabase/server";
 
 async function sourceObjectStillExists(supabase:any,storagePath:string){
@@ -37,13 +38,20 @@ export async function DELETE(_req:Request,{params}:{params:Promise<{id:string}>}
   if(!personal)return NextResponse.json({ok:true,alreadyDeleted:true});
  }
 
+ const lock=await supabase.rpc('get_document_review_state',{p_document:id});
+ if(lock.error)return NextResponse.json({error:'Could not check review locks. Retry shortly.'},{status:503});
+ if(lock.data?.signed_at||lock.data?.period_locked)return NextResponse.json({error:'Reopen the statement or its review period before deleting it.'},{status:409});
+ const reserved=await supabase.rpc('set_document_deletion_intent',{p_document:id,p_deleting:true});
+ if(reserved.error)return NextResponse.json({error:reserved.error.message.includes('locked')?'Reopen the review before deleting this statement.':'Could not reserve statement deletion. Retry shortly.'},{status:409});
+ const release=()=>supabase.rpc('set_document_deletion_intent',{p_document:id,p_deleting:false});
  const storage=await supabase.storage.from("bank-statements").remove([doc.storage_path]);
- if(storage.error)return NextResponse.json({error:"Could not remove the source file. Please try again."},{status:503});
+ if(storage.error){await release();return NextResponse.json({error:"Could not remove the source file. Please try again."},{status:503});}
 
  const removed=(storage.data||[]).some((item:any)=>item?.name===doc.storage_path||item?.name===doc.storage_path.split("/").pop());
  if(!removed){
   try{
    if(await sourceObjectStillExists(supabase,doc.storage_path)){
+    await release();
     return NextResponse.json({error:"The source file could not be removed. Please try again."},{status:503});
    }
   }catch{
@@ -75,15 +83,25 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
  if(!user)return NextResponse.json({error:'Authentication required'},{status:401});
  const {id}=await params;
- const body=await req.json().catch(()=>null) as {financialAccountId?:unknown}|null;
+ const body=await req.json().catch(()=>null) as {financialAccountId?:unknown;accountLabel?:unknown;periodStart?:unknown;periodEnd?:unknown}|null;
+ if(body&&'accountLabel' in body){
+  const from=body.periodStart===null?null:typeof body.periodStart==='string'?body.periodStart:undefined;
+  const to=body.periodEnd===null?null:typeof body.periodEnd==='string'?body.periodEnd:undefined;
+  if(typeof body.accountLabel!=='string'||body.accountLabel.length>120||from===undefined||to===undefined||!!from!==!!to||from&&!validCalendarDate(from)||to&&!validCalendarDate(to))return NextResponse.json({error:'Confirm an account label and valid statement dates.'},{status:400});
+  const result=await s.rpc('set_document_review_scope',{p_document:id,p_account_label:body.accountLabel,p_start:from,p_end:to});
+  if(result.error)return NextResponse.json({error:result.error.message.includes('locked')?'Reopen this statement or its review period first.':'Could not confirm statement details.'},{status:409});
+  return NextResponse.json({ok:true});
+ }
  const accountId=body?.financialAccountId===null||body?.financialAccountId===''?null:typeof body?.financialAccountId==='string'?body.financialAccountId:undefined;
  if(accountId===undefined)return NextResponse.json({error:'financialAccountId is required.'},{status:400});
  if(accountId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(accountId))return NextResponse.json({error:'Invalid financial account.'},{status:400});
  const {error}=await s.rpc('set_document_financial_account',{p_document_id:id,p_account_id:accountId});
  if(error){
+  if(error.message.includes('review_period_locked'))return NextResponse.json({error:'Reopen the statement or its review period before changing its account.'},{status:409});
   if(error.message.includes('document_not_found'))return NextResponse.json({error:'Statement not found.'},{status:404});
   if(error.message.includes('account_not_found'))return NextResponse.json({error:'Financial account not found.'},{status:400});
   return NextResponse.json({error:'Could not update statement account.'},{status:500});
  }
  return NextResponse.json({ok:true,financialAccountId:accountId});
 }
+

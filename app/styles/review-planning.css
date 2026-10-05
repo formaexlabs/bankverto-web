@@ -1,0 +1,48 @@
+/* Extend the established paper/canvas workspace system. */
+.batch-files{list-style:none;margin:24px 0;padding:0;border-top:1px solid var(--line)}
+.batch-files>li{padding:20px 0;border-bottom:1px solid var(--line);min-width:0}
+.batch-file-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.batch-file-heading strong{overflow-wrap:anywhere;max-width:70ch}
+.batch-file-heading>span{color:var(--steel);font-size:13px}
+.batch-file-controls,.workflow-form{display:flex;align-items:end;flex-wrap:wrap;gap:16px;margin:18px 0}
+.batch-file-controls>label,.workflow-form>label{display:grid;gap:6px;flex:1 1 180px;min-width:0;max-width:400px}
+.batch-file-controls input,.batch-file-controls select,.workflow-form input,.workflow-form select{width:100%;min-width:0}
+.upload-drop>strong,.upload-drop>span{display:block;margin:10px auto;overflow-wrap:anywhere}
+.completeness-panel,.personal-planning,.statement-review-actions,.accounting-export{margin:24px 0;padding:20px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.completeness-panel>summary,.personal-planning>summary,.statement-review-actions>summary,.accounting-export>summary{cursor:pointer;font-weight:600;font-size:16px;min-height:44px;display:list-item;align-content:center}
+.completeness-panel p,.personal-planning>p,.statement-review-actions p,.accounting-export p{max-width:var(--reading)}
+.coverage-link{display:inline-block;text-decoration:underline;margin:4px 8px}
+.coverage-bridges{padding-left:22px;overflow-wrap:anywhere}
+.coverage-bridges li{margin:10px 0}
+.period-review-actions,.period-reopen{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.period-reopen>label{display:grid;gap:8px;max-width:600px;margin-bottom:16px}
+.period-reopen>div{margin:12px 0;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.source-row-button{display:block;text-align:left;background:none;border:0;padding:8px 0;color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px;min-height:44px;font-size:13px}
+.source-review-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.8fr);gap:24px;align-items:start}
+.source-review{min-width:0;background:var(--surface-2);padding:20px;border:1px solid var(--line);border-radius:var(--radius-panel);position:sticky;top:100px}
+.source-review h3{margin:0}
+.source-review iframe{display:block;width:100%;height:65vh;min-height:400px;border:1px solid var(--line);background:var(--paper)}
+.source-review img{width:100%;height:auto;object-fit:contain}
+.source-narration{margin:16px 0;padding:12px;background:var(--paper);border:1px solid var(--line);overflow-wrap:anywhere;font-size:13px}
+.source-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.transaction-accounting{font-size:13px;white-space:normal;color:var(--ink);font-variant-numeric:normal;text-align:left;margin-top:12px}
+.transaction-accounting>summary{cursor:pointer;min-height:44px;align-content:center;color:var(--orange-deep)}
+.transaction-accounting-body{width:clamp(250px,25vw,460px);max-width:100%;display:grid;gap:10px;padding:12px 0}
+.transaction-accounting-body label{display:grid;gap:6px;min-width:0}
+.transaction-accounting-body input,.transaction-accounting-body select{width:100%;min-width:0;max-width:100%}
+.transaction-accounting-body h4{margin:16px 0 0;font-size:14px}
+.transaction-accounting-body p{margin:0;white-space:normal}
+.transaction-accounting-body .btn{white-space:normal}
+.allocation-fields{display:grid;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.allocation-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.rollover-choice{display:flex!important;gap:10px!important;align-items:start}
+.rollover-choice input{width:18px;flex:0 0 18px;margin-top:3px}
+.export-tools-group{min-width:0;width:100%}
+.accounting-export .voucher-preview{margin-top:24px}
+.voucher-preview table{min-width:500px}
+.voucher-preview caption{text-align:left;padding:12px 0;font-weight:600}
+.planning-form{margin-bottom:24px}
+@media(max-width:1100px){.source-review-layout{grid-template-columns:minmax(0,1fr)}.source-review{position:static}.source-review iframe{height:70vh}}
+@media(max-width:660px){.batch-file-controls,.workflow-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.workflow-form>label,.batch-file-controls>label{max-width:none}.workflow-form>.btn{width:100%}.source-review{padding:14px}.source-review iframe{min-height:340px;height:60vh}.completeness-panel,.personal-planning,.statement-review-actions,.accounting-export{padding:16px 0}.transaction-accounting-body{width:100%;max-width:100%}}
+.review-batch-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.analytics-adjustments{max-width:var(--reading);margin:20px 0;color:var(--steel)}

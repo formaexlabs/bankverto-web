@@ -81,4 +81,5 @@ await import('./export-access.mjs').then(m=>m.run(db,assert,{user,ws}));
 await import('./positive-roles.mjs').then(m=>m.run(db,assert,{user}));
 await import('./quota-reset.mjs').then(m=>m.run(db,assert));
 await import('./retired-collaboration.mjs').then(m=>m.run(db,assert));
+await import('./review-planning.mjs').then(m=>m.run(db,assert));
 console.log(passed+' database checks passed');await db.close();

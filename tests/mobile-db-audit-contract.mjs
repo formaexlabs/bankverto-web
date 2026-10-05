@@ -77,8 +77,8 @@ assert.match(assistantRoute,/historyDays=longRange===true\?3650:advanced===true\
 assert.match(budgetRoute,/advancedBudgeting/,'budget API must expose plan capability state');
 assert.match(portalPage,/p_feature_key:"client_portal"/,'client portal must be plan-gated server-side');
 assert.doesNotMatch(pricingCheckout,/API access/i,'product UI must not advertise API access');
-assert.match(statementPage,/readOnly=\{!canEditTransactions\}/,'CA client statement rows must render view-only');
-assert.match(upload,/IDENTIFY NAMES/,'upload flow must describe transaction naming without provider branding');
+assert.match(statementPage,/readOnly=\{!canEditTransactions\|\|locked\}/,'CA client statement rows must render view-only');
+assert.match(upload,/identify names/i,'upload flow must describe transaction naming without provider branding');
 assert.doesNotMatch(upload,/NVIDIA|NIM|gpt-oss/i,'upload flow must not expose provider/model branding');
 assert.match(nav,/document\.body\.style\.overflow="hidden"/,'open mobile navigation must not scroll the page behind it');
 assert.match(confirmAction,/role="alertdialog"/);

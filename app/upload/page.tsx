@@ -1,82 +1,114 @@
 'use client';
 import AppNav from '../components/AppNav';
-import {useRef,useState} from 'react';
+import Link from 'next/link';
+import {useEffect,useRef,useState} from 'react';
 import {sourceChecksum,transferSource,uploadMime} from '@/lib/upload-source';
 import {createClient} from '@/lib/supabase/browser';
-import ProcessingStatus from '../components/ProcessingStatus';
 
+type Entry={key:string;file:File;password:string;accountId:string;stage:string;percent:number;id?:string;error?:string};
+type Account={id:string;name:string;active:boolean};
 type Workspace={id:string;workspace_type:string};
-type CAWorkspace={workspace_id:string;workspace_type?:string;role:string};
-
+type CAWorkspace={workspace_id:string;role:string};
+const MAX_FILES=30;
 export default function Upload({caContext}:{caContext?:{workspaceId:string;clientId:string}}){
- const reservation=useRef<{key:string;id:string}|null>(null);
- const [password,setPassword]=useState('');
- const [transferPercent,setTransferPercent]=useState(0);
- const [savedId,setSavedId]=useState<string|null>(null);
- const [file,setFile]=useState<File|null>(null),[stage,setStage]=useState<string|null>(null),[error,setError]=useState('');
- async function submit(){
-  if(!file||stage)return;
-  setStage('preparing');setError('');setSavedId(null);
-  if(file.size===0){setError('Choose a non-empty statement.');setStage(null);return}
-  if(file.size>25*1024*1024){setError('Maximum file size is 25 MB.');setStage(null);return}
-  const mime=uploadMime(file.name);
-  if(!mime){setError('Unsupported file type. Use PDF, CSV, JPG or PNG.');setStage(null);return}
-  try {
-  const supabase=createClient();
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user){location.href='/login';return}
-  const params=new URLSearchParams(window.location.search),isCA=!!caContext||params.get('ca')==='1',clientId=caContext?.clientId||params.get('clientId'),selectedWorkspaceId=caContext?.workspaceId||params.get('workspaceId')||decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||'');
-  let workspace:Workspace|null=null;
-  if(isCA){
-   const {data:workspaces,error:workspaceError}=await supabase.rpc('get_user_ca_workspaces');
-   if(workspaceError){setError('Could not resolve CA workspace.');setStage(null);return}
-   const caWorkspace=(workspaces as CAWorkspace[]|null)?.find(w=>w.workspace_id===selectedWorkspaceId)||null;
-   if(!caWorkspace){setError('Select a CA workspace before uploading.');setStage(null);return}
-   if(!clientId){setError('Select a client before uploading.');setStage(null);return}
-   const {data:client}=await supabase.from('ca_clients').select('id').eq('id',clientId).eq('workspace_id',caWorkspace.workspace_id).eq('status','active').maybeSingle();
-   if(!client){setError('Client not found or you are not assigned to this client.');setStage(null);return}
-   workspace={id:caWorkspace.workspace_id,workspace_type:'ca'};
-  } else {
-   const {data:personal}=await supabase.from('workspaces').select('id,workspace_type').eq('owner_id',user.id).eq('workspace_type','personal').order('created_at',{ascending:true}).limit(1).maybeSingle();
-   if(!personal){const {data:repaired,error:repairError}=await supabase.rpc('ensure_personal_workspace');if(repairError||!repaired){setError('Personal workspace could not be opened. Please try again.');setStage(null);return}workspace={id:repaired,workspace_type:'personal'}}else workspace=personal;
-  }
-  const sha256=await sourceChecksum(file);
-  const key=`bankverto-upload:${user.id}:${workspace.id}:${clientId||''}::${sha256}:${file.name}`;
-  let id=params.get('resumeId')||(reservation.current?.key===key?reservation.current.id:'');
-  try {id=id||localStorage.getItem(key)||''} catch {}
-  if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
-  reservation.current={key,id};
-  try {localStorage.setItem(key,id)} catch {}
-  setStage('queuing');
-  const response=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-   documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,
-   filename:file.name,mimeType:mime,byteSize:file.size,sha256,
-  })});
-  const prepared=await response.json();
-  if(!response.ok){
-   if(prepared.documentId)setSavedId(prepared.documentId);
-   if(prepared.code==='upload_session_expired'){try{localStorage.removeItem(key)}catch{};reservation.current=null}
-   throw Error(prepared.error||'The upload could not be prepared. Please retry.');
-  }
-  setSavedId(id);
-  if(!prepared.uploaded){
-   setStage('uploading');setTransferPercent(0);
-   await transferSource(supabase,file,prepared.storagePath,mime,setTransferPercent);
-  }
-  setStage('starting');
-  const dispatch=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId,...(mime==='application/pdf'&&password?{password}:{})})});
-  const dispatchBody=await dispatch.json().catch(()=>({}));
-  if(!dispatch.ok){
-   setSavedId(id);
-   throw Error(dispatchBody.error||'The statement was uploaded but processing could not start yet. Open the saved statement and retry.');
-  }
-  try {localStorage.removeItem(key)} catch {}
-  reservation.current=null;setPassword('');
-  location.href=isCA?'/ca/documents/'+id+'?'+new URLSearchParams({workspaceId:workspace.id}):'/statements/'+id;
-  } catch(e) {setError(e instanceof Error?e.message:'The connection was interrupted. Retry with the same file to resume.');setStage(null)}
- }
+ const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]);
+ const [workspaceId,setWorkspaceId]=useState(caContext?.workspaceId||'');
+ const running=useRef(false);
  const isCA=!!caContext||typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
- const form=<div className='upload-surface'><div className='eyebrow'>{isCA?'CA workspace / client intake':'Personal workspace / new statement'}</div>{!caContext&&<h1>{isCA?'Upload client statement.':'Upload a statement'}</h1>}<span className='upload-format-pill'>PDF · CSV · JPG · PNG · 25MB MAX</span><p className='muted'>Files are private and associated with your {isCA?'selected CA workspace and client':'personal workspace'}.</p><label className='drop upload-drop'><input disabled={!!stage} type='file' accept='.pdf,.csv,.jpg,.jpeg,.png' onChange={e=>{setFile(e.target.files?.[0]||null);setPassword('')}}/><h2>{file?.name||'Choose a statement'}</h2><p className='muted'>{file?'Ready to upload':'Click to browse files'}</p></label>{file&&uploadMime(file.name)==='application/pdf'&&<div className='upload-password'><label>PDF password (if needed)<input type='password' autoComplete='off' maxLength={512} disabled={!!stage} value={password} onChange={e=>setPassword(e.target.value)} aria-describedby='pdf-password-help'/></label><p id='pdf-password-help' className='field-hint'>You can leave this blank. If the PDF is locked, we will ask for its password after upload.</p></div>}<ol className='upload-pipeline' aria-label='Statement processing pipeline'><li className={stage==='preparing'||stage==='uploading'||stage==='queuing'?'active':''}><b>01</b><span>TRANSFER</span></li><li className={stage==='starting'?'active':''}><b>02</b><span>READ & EXTRACT</span></li><li><b>03</b><span>CLEAN DESCRIPTIONS</span></li><li><b>04</b><span>IDENTIFY NAMES</span></li><li><b>05</b><span>CHECK & SAVE</span></li></ol><div className='upload-actions'>{error&&<div className='upload-error' role='alert'>{error}{savedId&&<p><a href={isCA?'/ca/documents/'+savedId+'?'+new URLSearchParams({workspaceId:caContext?.workspaceId||new URLSearchParams(window.location.search).get('workspaceId')||''}):'/statements/'+savedId}>Check saved statement</a></p>}</div>}{stage&&<ProcessingStatus stage={stage}/>}{stage==='uploading'&&<p role='status'>Uploaded {transferPercent}% · Keep this tab open until the transfer finishes. Processing continues automatically afterward.</p>}<button type='button' disabled={!file||!!stage} className='btn primary' onClick={submit}>{stage?'Uploading…':'Upload statement'}</button></div></div>;
- return caContext?form:<main className='shell dashboard'><AppNav />{form}</main>
+ useEffect(()=>{if(isCA)return;const controller=new AbortController();fetch('/api/accounts',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setAccounts(b.accounts||[])}}).catch(()=>{});return()=>controller.abort()},[isCA]);
+ const patch=(key:string,value:Partial<Entry>)=>setEntries(current=>current.map(e=>e.key===key?{...e,...value}:e));
+ function choose(files:FileList|File[]|null){
+  if(!files||busy)return;
+  const selected=Array.from(files);setError('');
+  if(entries.length+selected.length>MAX_FILES){setError('Choose up to 30 files per batch.');return;}
+  const next:Entry[]=[];
+  for(const file of selected){
+   if(file.size===0||file.size>25*1024*1024||!uploadMime(file.name)){setError('Each file must be a non-empty PDF, CSV, JPG or PNG, up to 25 MB.');return;}
+   if([...entries,...next].some(e=>e.file.name===file.name&&e.file.size===file.size&&e.file.lastModified===file.lastModified))continue;
+   next.push({key:crypto.randomUUID(),file,password:'',accountId:'',stage:'ready',percent:0});
+  }
+  setEntries(current=>[...current,...next]);
+ }
+ const href=(id:string)=>isCA?'/ca/documents/'+id+'?'+new URLSearchParams({workspaceId}):'/statements/'+id;
+ async function submit(){
+  if(running.current||!entries.some(e=>e.stage!=='queued'))return;
+  running.current=true;setBusy(true);setError('');
+  try{
+   const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
+   if(!user){setError('Sign in again to upload these files.');return;}
+   const params=new URLSearchParams(window.location.search),clientId=caContext?.clientId||params.get('clientId');
+   let workspace:Workspace|null=null;
+   if(isCA){
+    const selectedWorkspaceId=caContext?.workspaceId||params.get('workspaceId')||decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||'');
+    const {data,error:workspaceError}=await supabase.rpc('get_user_ca_workspaces');
+    const selected=(data as CAWorkspace[]|null)?.find(w=>w.workspace_id===selectedWorkspaceId);
+    if(workspaceError||!selected||!clientId)throw Error('Select a CA workspace and client before uploading.');
+    const {data:client}=await supabase.from('ca_clients').select('id').eq('id',clientId).eq('workspace_id',selected.workspace_id).eq('status','active').maybeSingle();
+    if(!client)throw Error('This client is unavailable in the selected practice.');
+    workspace={id:selected.workspace_id,workspace_type:'ca'};
+   }else{
+    const {data,error:repairError}=await supabase.rpc('ensure_personal_workspace');
+    if(repairError||!data)throw Error('Personal workspace could not be opened. Please try again.');
+    workspace={id:data,workspace_type:'personal'};
+   }
+   setWorkspaceId(workspace.id);
+   for(const entry of entries.filter(e=>e.stage!=='queued')){
+    const file=entry.file,mime=uploadMime(file.name)!;let key='';let savedId=entry.id;
+    try{
+     patch(entry.key,{stage:'preparing',error:undefined});
+     const sha256=await sourceChecksum(file);
+     key=`bankverto-upload:${user.id}:${workspace.id}:${isCA?clientId||'':''}::${sha256}:${file.name}`;
+     // This is a resume reference, not a stored password or statement payload.
+     let id=entries.length===1?params.get('resumeId')||entry.id||'':entry.id||'';
+     try{id=id||localStorage.getItem(key)||''}catch{}
+     if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
+     try{localStorage.setItem(key,id)}catch{}
+     savedId=id;
+     const response=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256}),signal:AbortSignal.timeout(30000)});
+     const prepared=await response.json();
+     if(!response.ok){
+      if(prepared.code==='upload_session_expired'){try{localStorage.removeItem(key)}catch{};savedId=undefined;patch(entry.key,{id:undefined});}
+      if(response.status===429){patch(entry.key,{stage:'error',error:prepared.error||'Upload allowance reached.'});setError('The batch paused at your upload allowance. Files already uploaded remain saved.');break;}
+      throw Error(prepared.error||'The upload could not be prepared.');
+     }
+     patch(entry.key,{id});
+     if(!prepared.uploaded){patch(entry.key,{stage:'uploading',percent:0});await transferSource(supabase,file,prepared.storagePath,mime,percent=>patch(entry.key,{percent}));}
+     if(!isCA&&entry.accountId){
+      const assigned=await fetch('/api/documents/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({financialAccountId:entry.accountId})});
+      if(!assigned.ok)throw Error('The file was saved, but account assignment failed. Retry this file.');
+     }
+     patch(entry.key,{stage:'starting'});
+     const dispatch=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId,...(mime==='application/pdf'&&entry.password?{password:entry.password}:{})}),signal:AbortSignal.timeout(60000)});
+     const body=await dispatch.json().catch(()=>({}));
+     if(dispatch.status===429){patch(entry.key,{id,stage:'error',password:'',error:body.error||'Processing is busy. Retry this saved file shortly.'});setError('Processing is busy. The batch paused; saved files remain available. Retry the remaining files shortly.');break;}
+     if(!dispatch.ok)throw Error(body.error||'The file was saved. Open it to retry processing.');
+     try{localStorage.removeItem(key)}catch{}
+     patch(entry.key,{stage:'queued',password:'',percent:100});
+    }catch(reason){patch(entry.key,{id:savedId,stage:'error',password:'',error:reason instanceof Error?reason.message:'Connection interrupted. Retry with the same file to resume.'});}
+   }
+  }catch(reason){setError(reason instanceof Error?reason.message:'Could not start the batch.');}
+  finally{running.current=false;setBusy(false);}
+ }
+ const form=<section className='upload-surface'>
+  {!caContext&&<h1>{isCA?'Upload client statements':'Upload statements'}</h1>}
+  <p className='muted'>Choose up to 30 files. Each file uses your normal upload and page allowance. Processing continues in the background after transfer to read transactions, identify names and flag uncertain rows for review.</p>
+  <label className='drop upload-drop' onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(e.dataTransfer.files)}}>
+   <input type='file' multiple disabled={busy} accept='.pdf,.csv,.jpg,.jpeg,.png' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
+   <strong>Choose statements or drop files here</strong><span className='muted'>PDF, CSV, JPG or PNG · 25 MB per file</span>
+  </label>
+  {error&&<p role='alert' className='status warn'>{error}</p>}
+  {entries.length>0&&<ol className='batch-files'>{entries.map(entry=><li key={entry.key}>
+   <div className='batch-file-heading'><strong>{entry.file.name}</strong><span role='status'>{entry.stage==='queued'?'Saved; processing in background':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing':entry.stage==='preparing'?'Preparing':'Ready'}</span></div>
+   {entry.stage!=='queued'&&<div className='batch-file-controls'>
+    {!isCA&&accounts.length>0&&<label>Account<select disabled={busy} value={entry.accountId} onChange={e=>patch(entry.key,{accountId:e.target.value})}><option value=''>Assign later</option>{accounts.filter(a=>a.active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
+    {uploadMime(entry.file.name)==='application/pdf'&&<label>PDF password (if needed)<input type='password' autoComplete='off' maxLength={512} disabled={busy} value={entry.password} onChange={e=>patch(entry.key,{password:e.target.value})}/></label>}
+    <button type='button' className='btn small quiet' disabled={busy} onClick={()=>setEntries(current=>current.filter(e=>e.key!==entry.key))}>Remove from batch</button>
+   </div>}
+   {entry.error&&<p role='alert' className='status warn'>{entry.error}</p>}
+   {entry.id&&<Link className='btn small' href={href(entry.id)}>Open saved statement</Link>}
+  </li>)}</ol>}
+  {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
+  <div className='upload-actions'><button type='button' className='btn primary' disabled={busy||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry remaining files':entries.length===1?'Upload statement':'Upload batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
+ </section>;
+ return caContext?form:<main className='shell dashboard'><AppNav/>{form}</main>;
 }
-
