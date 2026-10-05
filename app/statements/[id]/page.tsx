@@ -12,10 +12,10 @@ export default async function StatementDetail({params,searchParams}:{params:Prom
  const {id}=await params;const page=Math.max(1,Math.min(10000,parseInt((await searchParams).page||'1',10)||1));const size=250;
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)notFound();
  // Document RLS authorizes the exact personal owner or linked CA client.
- const {data:doc,error:docError}=await s.from('documents').select('id,workspace_id,uploaded_by,original_filename,byte_size,status,page_count,created_at,error_code,error_message,statement_metadata,source_sha256,upload_request_id,financial_account_id,client_documents(client_id)').eq('id',id).maybeSingle();
- if(docError||!doc)notFound();
+ const {data:initialDoc,error:docError}=await s.from('documents').select('id,workspace_id,uploaded_by,original_filename,byte_size,status,page_count,created_at,error_code,error_message,statement_metadata,source_sha256,upload_request_id,financial_account_id,client_documents(client_id)').eq('id',id).maybeSingle();
+ if(docError||!initialDoc)notFound();
+ let doc=initialDoc;
  const {data:workspace}=await s.from('workspaces').select('workspace_type').eq('id',doc.workspace_id).single();if(!workspace)notFound();
- const evidence=doc.statement_metadata||{};
  const labels:Record<string,string>={matched:'Matches extracted transactions',mismatch:'Does not match — review statement',ambiguous:'Multiple or unclear source balances',unverifiable:'Not enough evidence to verify',unavailable:'Not available from source or a verified running-balance chain'};
  const ca=workspace.workspace_type==='ca';
  const [{data:memberships},{data:globalAdmin}]=ca?await Promise.all([s.rpc('get_user_ca_workspaces'),s.rpc('is_admin')]):[{data:[]},{data:false}];
@@ -30,6 +30,13 @@ export default async function StatementDetail({params,searchParams}:{params:Prom
   s.from('transactions').select('id,transaction_date,value_date,transaction_time,bank_reference,running_balance::text,statement_sequence,source_page,source_row,merchant_name,merchant_name_source,merchant_name_confidence,merchant_name_incomplete,merchant_raw,description,amount::text,currency,direction,confidence,review_required,category_id,category_source,category_confidence,category_review_required,category_rationale,transaction_label,transaction_type,payment_rail,identity_type',{count:'exact'}).eq('document_id',id).order('transaction_date',{ascending:false}).order('statement_sequence',{ascending:false}).order('id',{ascending:false}).range((page-1)*size,page*size-1),
   ca?Promise.resolve({data:[] as any[]}):s.from('financial_accounts').select('id,name,institution,currency,active').eq('workspace_id',doc.workspace_id).order('active',{ascending:false}).order('created_at')
  ]);
+ // Finalization can commit between the initial document read and the job read.
+ // Read the committed document again before a terminal job stops route polling.
+ if(job?.status==='completed'&&doc.status!=='completed'){
+  const {data:completedDocument}=await s.from('documents').select('status,page_count,statement_metadata').eq('id',id).maybeSingle();
+  if(completedDocument)doc={...doc,...completedDocument};
+ }
+ const evidence=doc.statement_metadata||{};
  const lastPage=Math.max(1,Math.ceil((count||0)/size));
  if(!error&&page>lastPage)redirect('/statements/'+id+(lastPage>1?'?page='+lastPage:''));
  return <main className="shell dashboard"><AppNav caWorkspaceId={ca?doc.workspace_id:undefined}/><div className="topline statement-topline"><div className="statement-heading"><div className="eyebrow">{ca?'CA':'Personal'} statement</div><h1 className="filename-heading">{doc.original_filename}</h1><p className="muted">Uploaded {formatDateTime(doc.created_at)} · {doc.page_count??'—'} pages · {Math.max(1,Math.round(doc.byte_size/1024))} KB</p></div><div className="statement-actions" aria-label="Statement actions"><Link className="btn small quiet" href={ca?'/ca/documents?workspaceId='+doc.workspace_id:'/statements'}><span aria-hidden="true">←</span> Statements</Link><a className="btn small primary" href={'/api/documents/'+id}>Download source <span aria-hidden="true">↓</span></a></div></div>
@@ -39,4 +46,3 @@ export default async function StatementDetail({params,searchParams}:{params:Prom
  {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div><TransactionTable key={page} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={'/statements/'+id+'?page='+(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={'/statements/'+id+'?page='+(page+1)}>Next</Link>}</div></nav></>}
  </main>
 }
-
