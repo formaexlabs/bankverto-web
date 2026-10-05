@@ -42,6 +42,7 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
  <div className="workspace-identity" title={ca?workspaceName:"Personal finance"}>{ca?<Building2 size={18} aria-hidden="true"/>:<UserRound size={18} aria-hidden="true"/>}<span><small>{ca?"CA workspace":"Your workspace"}</small><strong>{ca?workspaceName||"CA practice":"Personal finance"}</strong></span></div>
  <button className="mobile-menu-button" type="button" aria-expanded={open} aria-controls="app-navigation" aria-label={open?"Close navigation":"Open navigation"} onClick={()=>setOpen(v=>!v)}><span className="menu-lines" aria-hidden="true"><i/><i/></span></button>
  <div id="app-navigation" className="app-nav-panel">
+  <p className="mobile-workspace-name">{ca?workspaceName||"CA practice":"Personal finance"}</p>
   <Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><Upload size={16} aria-hidden="true"/><span>Upload statement</span></Link>
   <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
    <div className="app-nav-section"><span className="nav-section-label">{ca?"Practice":"Finances"}</span>{navLinks(primary)}</div>

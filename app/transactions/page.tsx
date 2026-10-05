@@ -84,9 +84,9 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
 
   <>
    <section className='ledger-shell'>
-    <div className='ledger-toolbar-head'><div><span className='eyebrow'>LEDGER CONTROLS</span><strong>{validRange&&!result.error?`${count} matching record${count===1?'':'s'}`:'Adjust filters'}</strong></div><ExportControls/></div>
+    <div className='ledger-toolbar-head'><div><span className='eyebrow'>Transaction records</span><strong>{validRange&&!result.error?`${count} matching record${count===1?'':'s'}`:'Adjust filters'}</strong></div><ExportControls/></div>
     <form className='ledger-filters ledger-server-filters' method='get'>
-     <label className='ledger-search'><span>Search all records</span><span className='search-control'><input name='q' defaultValue={q} maxLength={200} placeholder='Merchant, narration, reference'/></span></label>
+     <label className='ledger-search'><span>Search all records</span><span className='search-control'><input name='q' defaultValue={q} maxLength={200} placeholder='Counterparty or bank reference'/></span></label>
      <label><span>From</span><input type='date' name='from' defaultValue={from}/></label>
      <label><span>To</span><input type='date' name='to' defaultValue={to}/></label>
      <label><span>Flow</span><select name='flow' defaultValue={flow}><option value=''>All</option><option value='credit'>Inflow</option><option value='debit'>Outflow</option></select></label>
@@ -94,7 +94,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
      <label className='review-filter'><span>Review</span><span><input type='checkbox' name='review' value='1' defaultChecked={review}/>Needs review</span></label>
      <div className='ledger-filter-actions'><button className='btn primary' type='submit'>Apply filters</button>{filtered&&<Link className='btn' href='/transactions'>Clear</Link>}</div>
     </form>
-    {!result.error&&validRange&&<><div className='ledger-result-line'><span>{resultLabel}</span><span>Filters search the full ledger, not only this page.</span></div>
+    {!result.error&&validRange&&<><div className='ledger-result-line'><span>{resultLabel}</span><span>Search covers all your transactions.</span></div>
     <TransactionTable key={href(page)} initialRows={rows as any[]} hideFilters/></>}
    </section>
    {!result.error&&validRange&&<nav className='pagination' aria-label='Transaction pages'>

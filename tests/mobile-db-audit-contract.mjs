@@ -57,7 +57,7 @@ assert.match(defaultsMigration,/REVOKE ALL ON SEQUENCES FROM anon, authenticated
 assert.doesNotMatch(teamRoute,/\.from\("workspace_members"\)\.update/,'team route must not depend on revoked table UPDATE');
 
 assert.match(transactionPage,/search_personal_transactions/,'transaction filters must query the full ledger');
-assert.match(transactionPage,/Filters search the full ledger, not only this page/);
+assert.match(transactionPage,/Search covers all your transactions/);
 assert.match(transactionTable,/row\.review_required\|\|row\.category_review_required\|\|row\.merchant_name_incomplete/);
 assert.match(transactionTable,/readOnly\?:boolean/);
 assert.match(transactionTable,/Save &amp; mark reviewed/,'review action must save edits and review state together');

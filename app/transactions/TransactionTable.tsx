@@ -9,6 +9,7 @@ import {
   railLabel,
   typeLabel,
 } from '@/lib/transaction-identity';
+import {formatDate} from '@/lib/display-date';
 import ConfirmAction from '../components/ConfirmAction';
 import TransactionAccounting from '../components/TransactionAccounting';
 import SourceReview,{type SourceSelection} from '../components/SourceReview';
@@ -261,20 +262,19 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     <div className={sourceSelection?'source-review-layout':''}>
     {!noFinalizedRows&&<div className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger mobile-card-table'>
-        <thead><tr>{!readOnly&&<th scope='col'>Select</th>}<th scope="col">Date</th><th scope="col">Counterparty / evidence</th><th scope="col">What happened</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Audit</th><th scope="col">Actions</th></tr></thead>
+        <thead><tr>{!readOnly&&<th scope='col'>Select</th>}<th scope="col">Date</th><th scope="col">Counterparty</th><th scope="col">Description</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Actions</th></tr></thead>
         <tbody>
           {visible.map(row=><tr key={row.id}>
             {!readOnly&&<td data-label='Select'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></td>}
             <td data-label='Date'>
               <div className='statement-date'>
-                <strong>{row.transaction_date}</strong>
+                <strong><time dateTime={row.transaction_date}>{formatDate(row.transaction_date)}</time></strong>
                 {row.transaction_time&&<span>{row.transaction_time}</span>}
-                {row.value_date&&row.value_date!==row.transaction_date&&<span>Value {row.value_date}</span>}
+                {row.value_date&&row.value_date!==row.transaction_date&&<span>Value {formatDate(row.value_date)}</span>}
               </div>
             </td>
             <td data-label='Counterparty'>
               <div className='merchant-cell'>
-                <span className='evidence-label'>{identityRole(row.identity_type)}</span>
                 <input
                   aria-label='Cleaned counterparty or statement evidence'
                   className='cell-input merchant-clean-name'
@@ -288,17 +288,19 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     if(name!==(row.merchant_name??row.merchant_raw??''))void update(row.id,{merchant_name:name});
                   }}
                 />
+                <span className='evidence-label'>{identityRole(row.identity_type)}</span>
                 {documentId&&<button type='button' className='source-row-button' onClick={()=>setSourceSelection({page:row.source_page,row:row.source_row,narration:row.merchant_raw||'',name:row.merchant_name||'Transaction'})}>Inspect source{row.source_page?' · p. '+row.source_page:''}</button>}
-                <span className={'name-quality '+(row.merchant_name_incomplete?'needs-review':'')}>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span>
-                {row.merchant_raw&&<details className='bank-narration'>
-                  <summary>View source evidence</summary>
-                  <span>{row.merchant_raw}</span>
+                {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check counterparty name</span>}
+                <details className='bank-narration'>
+                  <summary>Source and checks</summary>
+                  {row.merchant_raw&&<span>{row.merchant_raw}</span>}
+                  <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span></div>
                   <div className='transaction-audit-meta'>
                     {row.bank_reference&&<p><b>Bank reference</b>{row.bank_reference}</p>}
                     {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,row.currency)}</p>}
                     <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?' · Page '+row.source_page:''}</p>
                   </div>
-                </details>}
+                </details>
               </div>
             </td>
             <td data-label='Transaction'>
@@ -315,7 +317,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
                 <span className={row.category_review_required?'needs-review':''} title={row.category_rationale||''}>
-                  {row.category_source==='manual'?'Confirmed manually':row.category_review_required?'Category needs review':'Evidence categorized'}
+                  {!row.category_id?'No category assigned':row.category_source==='manual'?'Confirmed manually':row.category_review_required?'Category needs review':'Evidence categorized'}
                   {row.category_confidence!=null?' · '+Math.round(Number(row.category_confidence)*100)+'%':''}
                 </span>
               </div>
@@ -325,13 +327,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 <strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
                 <span>{directionLabel(row.direction)}</span>
                 {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
-              </div>
-            </td>
-            <td data-label='Audit'>
-              <div className='audit-state'>
-                <strong>Row: {extractionConfidenceLabel(row.confidence)}</strong>
-                <span>Name: {row.merchant_name_incomplete?'bank text incomplete':'evidence preserved'}</span>
-                <span>Category: {row.category_review_required?'review needed':'evidence backed'}</span>
               </div>
             </td>
             <td data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>Save &amp; mark reviewed</button>:<button className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>void update(row.id,{review_required:true})}>Flag for review</button>}{lastSaved===row.id&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
