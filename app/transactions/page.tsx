@@ -75,7 +75,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
  return <main className='shell dashboard transactions-page'>
   <AppNav/>
   <div className='topline'>
-   <div><div className='eyebrow'>TRANSACTION LEDGER / EVIDENCE</div><h1>Transactions</h1><p className='muted'>Search your transactions and correct names or categories. Original bank descriptions stay available.</p></div>
+   <div><h1>Transactions</h1><p className='muted'>Search your transactions and correct names or categories. Original bank descriptions stay available.</p></div>
    <Link className='btn' href='/merchant-memory'>Merchant memory ↗</Link>
   </div>
 

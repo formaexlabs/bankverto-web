@@ -14,8 +14,8 @@
 .ca-page form{row-gap:18px!important}
 .ca-page form .btn{justify-self:start;min-width:140px}
 .ca-page .table-wrap{margin-top:16px}
-.ca-page table th{font-size:11px;letter-spacing:.03em;line-height:1.5}
-.ca-page table td{font-size:13px;line-height:1.5;padding-top:18px;padding-bottom:18px;vertical-align:top}
+.ca-page table th{font-size:12px;letter-spacing:.02em;line-height:1.5}
+.ca-page table td{font-size:14px;line-height:1.6;padding-top:18px;padding-bottom:18px;vertical-align:top}
 .ca-page table .btn{min-height:40px}
 .ca-page .grid{gap:22px}
 .ca-create-panel{margin-bottom:28px;border:1px solid var(--line);background:var(--paper);border-radius:14px}

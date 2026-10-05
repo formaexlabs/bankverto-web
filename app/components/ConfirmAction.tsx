@@ -68,7 +68,6 @@ export default function ConfirmAction({
   <button ref={triggerRef} type="button" className={className} disabled={locked} onClick={()=>setOpen(true)}>{busy?confirmLabel+'…':label}</button>
   {open&&<div className="confirm-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!locked)setOpen(false)}}>
    <section ref={dialogRef} className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
-    <span className="eyebrow">CONFIRM ACTION</span>
     <h2 id={titleId}>{title}</h2>
     <p id={descriptionId}>{description}</p>
     <div className="confirm-actions">

@@ -120,7 +120,7 @@ export default function CAReconciliation(){
 
       <article className="recon-detail">
         {loading?<p role="status" className="muted">Loading reconciliation evidence…</p>:selected&&transaction?<><div className="recon-detail-head">
-          <div><span className="eyebrow">SOURCE TRANSACTION</span><h2>{transaction.merchant_name||transaction.description||"Unidentified counterparty"}</h2><p>{transaction.transaction_label||directionLabel(transaction.direction)} · {typeLabel(transaction.transaction_type)}</p></div>
+          <div><h2>{transaction.merchant_name||transaction.description||"Unidentified counterparty"}</h2><p>{transaction.transaction_label||directionLabel(transaction.direction)} · {typeLabel(transaction.transaction_type)}</p></div>
           <span className={`status ${selected.status==="matched"?"ok":selected.status==="open"?"warn":""}`}>{selected.status}</span>
         </div>
         <div className="recon-compare">

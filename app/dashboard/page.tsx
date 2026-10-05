@@ -36,11 +36,11 @@ export default async function Dashboard(){
  return <main className='shell dashboard dashboard-brutalist'>
   <AppNav admin={profile?.role==='admin'}/>
   <div className='topline'>
-   <div><div className='eyebrow'>Personal finance</div><h1>Overview</h1><p className='muted'>Your statements, processing progress and monthly allowance.</p></div>
+   <div><h1>Overview</h1><p className='muted'>Your statements, processing progress and monthly allowance.</p></div>
    <span className='status ok'>Workspace ready</span>
   </div>
   <section className='overview-bento'>
-   <article className='overview-ingest'><div><span className='eyebrow'>Statements</span><h2>Upload and review your statements.</h2><p>Upload a statement and check its progress here.</p></div><Link className='btn inverse' href='/upload'>Upload statement ↗</Link></article>
+   <article className='overview-ingest'><div><h2>Upload and review your statements.</h2><p>Upload a statement and check its progress here.</p></div><Link className='btn inverse' href='/upload'>Upload statement ↗</Link></article>
    <article className='card bento-metric'><span className='eyebrow'>STATEMENTS</span><div className='metric'>{documentsError?'—':documentCount??0}</div><p className='muted'>Documents retained in your private workspace.</p></article>
    <article className='card bento-metric quota-metric'>
     <span className='eyebrow'>{plan?.plan_code?.replace('personal_','').replaceAll('_',' ')||'PLAN'} / MONTHLY QUOTA</span>

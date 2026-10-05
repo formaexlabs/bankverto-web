@@ -15,6 +15,7 @@ export default function ForgotPasswordPage(){
   }catch{setError("Could not connect. Please try again.")}finally{setLoading(false)}
  }
  return <main className="shell account-page"><nav className="nav"><Brand/><Link href="/login">Back to sign in</Link></nav>
- <div className="card" style={{marginTop:70}}><div className="eyebrow">Account recovery</div><h1 style={{fontSize:48,letterSpacing:"-.05em"}}>Reset your password.</h1><p className="muted">Enter the email associated with your Bankverto account.</p>
+ <div className="card" style={{marginTop:70}}><h1 style={{fontSize:48,letterSpacing:"-.05em"}}>Reset your password.</h1><p className="muted">Enter the email associated with your Bankverto account.</p>
  <form onSubmit={submit} className="grid" style={{marginTop:24}}><label>Email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>{error&&<div className="status warn">{error}</div>}{message&&<div className="status ok">{message}</div>}<button disabled={loading} className="btn primary" type="submit">{loading?"Sending…":"Send reset link"}</button></form></div></main>;
 }
+

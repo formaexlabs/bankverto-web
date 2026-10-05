@@ -19,7 +19,7 @@ export default function AccountAssignment({documentId,value,accounts}:{documentI
   finally{setSaving(false)}
  }
  return <section className="card statement-account">
-  <div><div className="eyebrow">Financial account</div><h2>Source account</h2><p className="muted">Group this statement with an account. Its transactions stay unchanged.</p></div>
+  <div><h2>Source account</h2><p className="muted">Group this statement with an account. Its transactions stay unchanged.</p></div>
   <label>Account<select disabled={saving} value={selected} onChange={e=>void change(e.target.value)}><option value="">Unassigned</option>{accounts.filter(a=>a.active||a.id===value).map(a=><option key={a.id} value={a.id}>{a.name}{a.institution?" · "+a.institution:""} · {a.currency}</option>)}</select></label>
   {error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}
  </section>;

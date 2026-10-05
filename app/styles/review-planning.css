@@ -39,7 +39,7 @@
 .rollover-choice input{width:18px;flex:0 0 18px;margin-top:3px}
 .export-tools-group{min-width:0;width:100%}
 .accounting-export .voucher-preview{margin-top:24px}
-.voucher-preview table{min-width:500px}
+.voucher-preview table{min-width:0}
 .voucher-preview caption{text-align:left;padding:12px 0;font-weight:600}
 .planning-form{margin-bottom:24px}
 @media(max-width:1100px){.source-review-layout{grid-template-columns:minmax(0,1fr)}.source-review{position:static}.source-review iframe{height:70vh}}

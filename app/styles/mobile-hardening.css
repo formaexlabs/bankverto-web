@@ -3,7 +3,8 @@
    record cards on phone-sized screens. */
 
 html,body{max-width:100%;overflow-x:hidden}
-.filename-heading,.section-head h1,.topline h1,.card h2,.card h3{overflow-wrap:anywhere}
+.filename-heading{overflow-wrap:anywhere}
+.section-head h1,.topline h1,.card h2,.card h3{overflow-wrap:break-word}
 .table-wrap{max-width:100%}
 .row-actions{display:flex;gap:7px;flex-wrap:wrap}
 .section-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -18,7 +19,7 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 
 @media(max-width:660px){
-  body{font-size:14px}
+  body{font-size:15px}
   .shell,.page{min-width:0}
   .card{min-width:0}
   .topline>.btn,.topline>a.btn{width:100%}
@@ -40,8 +41,8 @@ html,body{max-width:100%;overflow-x:hidden}
   .mobile-card-table tr{display:block;width:100%;padding:6px 12px;background:var(--paper);border:1px solid var(--line-soft);border-radius:13px;box-shadow:none}
   .mobile-card-table td{display:grid;grid-template-columns:minmax(88px,.42fr) minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0!important;padding:10px 0!important;border:0!important;border-bottom:1px solid var(--line-soft)!important;text-align:left!important;vertical-align:top}
   .mobile-card-table td:last-child{border-bottom:0!important}
-  .mobile-card-table td[data-label]::before{content:attr(data-label);padding-top:2px;color:var(--muted);font:600 8px/1.35 var(--mono);letter-spacing:.06em;text-transform:uppercase}
-  .mobile-card-table td:not([data-label])::before{color:var(--muted);font:600 8px/1.35 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+  .mobile-card-table td[data-label]::before{content:attr(data-label);padding-top:2px;color:var(--muted);font:600 12px/1.45 var(--sans);letter-spacing:0;text-transform:none}
+  .mobile-card-table td:not([data-label])::before{color:var(--muted);font:600 12px/1.45 var(--sans);letter-spacing:0;text-transform:none}
   .mobile-card-table td>*{min-width:0;max-width:100%}
   .mobile-card-table td>select,.mobile-card-table td>input,.mobile-card-table td>.btn{width:100%}
   .mobile-card-table a,.mobile-card-table strong,.mobile-card-table code,.mobile-card-table span{overflow-wrap:anywhere;word-break:break-word}
@@ -80,11 +81,11 @@ html,body{max-width:100%;overflow-x:hidden}
 
   .auth-aside{min-height:220px;padding:22px}
   .auth-story{margin:20px 0}
-  .auth-story h1{font-size:38px;margin:12px 0}
+  .auth-story h2{font-size:38px;margin:12px 0}
   .auth-story>p{font-size:13px}
   .auth-ledger-art{display:none}
   .auth-form{padding:28px 18px}
-  .auth-card h2{font-size:30px}
+  .auth-card h1{font-size:30px}
 
   .home-hero{min-height:auto}
   .hero-copy h1{font-size:clamp(44px,14vw,62px)}
@@ -170,3 +171,4 @@ html,body{max-width:100%;overflow-x:hidden}
  .ledger-filter-actions{display:grid;grid-template-columns:1fr}
  .ledger-filter-actions .btn{width:100%;justify-content:center}
 }
+
