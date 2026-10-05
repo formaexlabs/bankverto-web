@@ -10,6 +10,7 @@ type CAWorkspace={workspace_id:string;workspace_type?:string;role:string};
 
 export default function Upload({caContext}:{caContext?:{workspaceId:string;clientId:string;requestId?:string}}){
  const reservation=useRef<{key:string;id:string}|null>(null);
+ const [password,setPassword]=useState('');
  const [transferPercent,setTransferPercent]=useState(0);
  const [savedId,setSavedId]=useState<string|null>(null);
  const [file,setFile]=useState<File|null>(null),[stage,setStage]=useState<string|null>(null),[error,setError]=useState('');
@@ -64,19 +65,19 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
    await transferSource(supabase,file,prepared.storagePath,mime,setTransferPercent);
   }
   setStage('starting');
-  const dispatch=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId})});
+  const dispatch=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId,...(mime==='application/pdf'&&password?{password}:{})})});
   const dispatchBody=await dispatch.json().catch(()=>({}));
   if(!dispatch.ok){
    setSavedId(id);
    throw Error(dispatchBody.error||'The statement was uploaded but processing could not start yet. Open the saved statement and retry.');
   }
   try {localStorage.removeItem(key)} catch {}
-  reservation.current=null;
+  reservation.current=null;setPassword('');
   location.href='/statements/'+id;
   } catch(e) {setError(e instanceof Error?e.message:'The connection was interrupted. Retry with the same file to resume.');setStage(null)}
  }
  const isCA=!!caContext||typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
- const form=<div className='upload-surface'><div className='eyebrow'>{isCA?'CA workspace / client intake':'Personal workspace / new statement'}</div>{!caContext&&<h1>{isCA?'Upload client statement.':'Upload securely.'}</h1>}<span className='upload-format-pill'>PDF · CSV · JPG · PNG · 25MB MAX</span><p className='muted'>Files are private and associated with your {isCA?'selected CA workspace and client':'personal workspace'}.</p><label className='drop upload-drop'><input disabled={!!stage} type='file' accept='.pdf,.csv,.jpg,.jpeg,.png' onChange={e=>setFile(e.target.files?.[0]||null)}/><h2>{file?.name||'Choose a statement'}</h2><p className='muted'>{file?'Ready to upload':'Click to browse files'}</p></label><ol className='upload-pipeline' aria-label='Statement processing pipeline'><li className={stage==='preparing'||stage==='uploading'||stage==='queuing'?'active':''}><b>01</b><span>TRANSFER</span></li><li className={stage==='starting'?'active':''}><b>02</b><span>READ & EXTRACT</span></li><li><b>03</b><span>CLEAN EVIDENCE</span></li><li><b>04</b><span>AI ENRICHMENT</span></li><li><b>05</b><span>VALIDATE & SAVE</span></li></ol><div className='upload-actions'>{error&&<div className='upload-error' role='alert'>{error}{savedId&&<p><a href={'/statements/'+savedId}>Check saved statement</a></p>}</div>}{stage&&<ProcessingStatus stage={stage}/>}{stage==='uploading'&&<p role='status'>Uploaded {transferPercent}% · Keep this tab open until the transfer finishes. Processing continues automatically afterward.</p>}<button type='button' disabled={!file||!!stage} className='btn primary' onClick={submit}>{stage?'Working automatically…':'Secure upload'}</button></div></div>;
+ const form=<div className='upload-surface'><div className='eyebrow'>{isCA?'CA workspace / client intake':'Personal workspace / new statement'}</div>{!caContext&&<h1>{isCA?'Upload client statement.':'Upload a statement'}</h1>}<span className='upload-format-pill'>PDF · CSV · JPG · PNG · 25MB MAX</span><p className='muted'>Files are private and associated with your {isCA?'selected CA workspace and client':'personal workspace'}.</p><label className='drop upload-drop'><input disabled={!!stage} type='file' accept='.pdf,.csv,.jpg,.jpeg,.png' onChange={e=>{setFile(e.target.files?.[0]||null);setPassword('')}}/><h2>{file?.name||'Choose a statement'}</h2><p className='muted'>{file?'Ready to upload':'Click to browse files'}</p></label>{file&&uploadMime(file.name)==='application/pdf'&&<div className='upload-password'><label>PDF password (if needed)<input type='password' autoComplete='off' maxLength={512} disabled={!!stage} value={password} onChange={e=>setPassword(e.target.value)} aria-describedby='pdf-password-help'/></label><p id='pdf-password-help' className='field-hint'>You can leave this blank. If the PDF is locked, we will ask for its password after upload.</p></div>}<ol className='upload-pipeline' aria-label='Statement processing pipeline'><li className={stage==='preparing'||stage==='uploading'||stage==='queuing'?'active':''}><b>01</b><span>TRANSFER</span></li><li className={stage==='starting'?'active':''}><b>02</b><span>READ & EXTRACT</span></li><li><b>03</b><span>CLEAN DESCRIPTIONS</span></li><li><b>04</b><span>IDENTIFY NAMES</span></li><li><b>05</b><span>CHECK & SAVE</span></li></ol><div className='upload-actions'>{error&&<div className='upload-error' role='alert'>{error}{savedId&&<p><a href={'/statements/'+savedId}>Check saved statement</a></p>}</div>}{stage&&<ProcessingStatus stage={stage}/>}{stage==='uploading'&&<p role='status'>Uploaded {transferPercent}% · Keep this tab open until the transfer finishes. Processing continues automatically afterward.</p>}<button type='button' disabled={!file||!!stage} className='btn primary' onClick={submit}>{stage?'Uploading…':'Upload statement'}</button></div></div>;
  return caContext?form:<main className='shell dashboard'><AppNav />{form}</main>
 }
 

@@ -23,19 +23,20 @@ export function typeLabel(value:string|null|undefined){return words[value||'']||
 export function directionLabel(value:string|null|undefined){return value==='credit'?'Credit · money in':'Debit · money out'}
 
 export function extractionConfidenceLabel(value:number|string|null|undefined){
-  if(value==null)return 'Financial fields not reconciled';
+  if(value==null)return 'Amounts and balances need checking';
   const score=Math.max(0,Math.min(1,Number(value)));
   if(score>=.99)return 'Amount + balance reconciled';
-  if(score>=.9)return 'Structured financial fields';
-  return 'Financial fields need review';
+  if(score>=.9)return 'Amounts read from the statement';
+  return 'Amounts need review';
 }
 
 export function merchantQualityLabel(source:string|null|undefined,incomplete:boolean){
-  if(source==='ai_humanized'&&incomplete)return 'Source identity preserved · Verify if needed';
-  if(source==='ai_humanized')return 'Humanized from statement context';
-  if(incomplete)return 'Source name appears truncated · Verify';
-  if(source==='document_evidence')return 'Completed from statement evidence';
+  if(source==='ai_humanized'&&incomplete)return 'AI kept the original name. Check it if needed.';
+  if(source==='ai_humanized')return 'AI suggested name from statement details';
+  if(incomplete)return 'Name looks incomplete. Please check it.';
+  if(source==='document_evidence')return 'Name completed from statement details';
   if(source==='merchant_memory')return 'Confirmed correction';
   if(source==='manual')return 'Manually confirmed';
-  return 'Statement-backed identity';
+  return 'Name from the statement';
 }
+

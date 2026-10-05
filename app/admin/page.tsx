@@ -21,9 +21,10 @@ export default async function Admin(){
  const {data:requests}=await supabase.from('support_requests').select('id,kind,message,status,response,created_at').order('created_at',{ascending:false}).limit(100);
  const stats=[['Users',users],['Documents',documents],['Completed',completed],['Failed',failed],['Active jobs',queued],['Transactions',transactions]];
  return <main className="shell dashboard"><AppNav admin/>
- <div className="topline"><div><div className="eyebrow">Operations</div><h1>Admin</h1><p className="muted">System-level operational counters. Financial records remain workspace-scoped.</p></div></div>
+ <div className="topline"><div><div className="eyebrow">Operations</div><h1>Admin</h1><p className="muted">Service activity across Bankverto. Financial records stay in their own workspaces.</p></div></div>
  <section className="grid grid3">{stats.map(([label,value])=><div className="card" key={String(label)}><div className="eyebrow">{label}</div><div className="metric">{value??0}</div></div>)}</section>
- <section className="card" style={{marginTop:18}}><h2>Operational notes</h2><p className="muted">Processing uses the private Supabase storage bucket and the authenticated processing service. No statement contents are exposed on this dashboard.</p></section>
+ <section className="card" style={{marginTop:18}}><h2>Operational notes</h2><p className="muted">This dashboard shows processing activity. It does not display statement contents.</p></section>
  <RazorpayActivation/>
  <SupportInbox items={requests||[]}/></main>;
 }
+

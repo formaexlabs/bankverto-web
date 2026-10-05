@@ -14,18 +14,18 @@ export default async function CAPortal({searchParams}:{searchParams:Promise<{wor
  let memberQuery=supabase.from("workspace_members").select("workspace_id,client_id,role,workspaces!inner(workspace_type)").eq("user_id",user.id).eq("workspaces.workspace_type","ca").not("client_id","is",null).order("created_at",{ascending:true}).limit(1);
  if(selected)memberQuery=memberQuery.eq("workspace_id",selected);
  const {data:membership}=await memberQuery.maybeSingle();
- if(!membership?.workspace_id||!membership.client_id)return <main className="page"><AppNav /><div className="section-head"><div><div className="eyebrow">CA Client Portal</div><h1>No client workspace access</h1><p className="muted">Your account is not currently linked to a CA client. Ask the firm to assign your account to a client profile.</p></div><Link className="btn" href="/dashboard">Dashboard</Link></div></main>;
+ if(!membership?.workspace_id||!membership.client_id)return <main className="page ca-page"><AppNav /><div className="section-head"><div><h1>No client workspace access</h1><p className="muted">Your account has no assigned client. Ask the practice to link your account to your client record.</p></div><Link className="btn" href="/dashboard">Dashboard</Link></div></main>;
  const {data:portalAccess}=await supabase.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:membership.workspace_id,p_feature_key:"client_portal"});
- if(portalAccess!==true)return <main className="page"><AppNav/><section className="card"><div className="eyebrow">CA CLIENT PORTAL</div><h1>Portal access is not active</h1><p className="muted">The accounting workspace needs CA Practice or higher to provide client-portal access.</p><Link className="btn" href="/dashboard">Back to dashboard</Link></section></main>;
+ if(portalAccess!==true)return <main className="page ca-page"><AppNav/><section className="card"><h1>Portal access is not active</h1><p className="muted">The practice needs a CA Practice plan or higher to use the client portal.</p><Link className="btn" href="/dashboard">Back to dashboard</Link></section></main>;
 
  const [{data:client},{data:docs},{data:requests}]=await Promise.all([
   supabase.from("ca_clients").select("id,name,status").eq("id",membership.client_id).eq("workspace_id",membership.workspace_id).maybeSingle(),
   supabase.from("client_documents").select("document_id,documents!inner(id,original_filename,status,created_at)").eq("client_id",membership.client_id).order("created_at",{ascending:false}).limit(50),
   supabase.from("ca_document_requests").select("id,title,description,status,due_at,created_at").eq("client_id",membership.client_id).order("created_at",{ascending:false}).limit(50)
  ]);
- if(!client)return <main className="page"><div className="status warn">Client profile is unavailable.</div></main>;
- return <main className="page"><AppNav/>
-  <div className="section-head"><div><div className="eyebrow">CA Client Portal</div><h1>{client.name}</h1><p className="muted">Your shared documents and requests from the accounting firm.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Link className="btn primary" href={`/upload?ca=1&workspaceId=${membership.workspace_id}&clientId=${client.id}`}>Upload document</Link><Link className="btn" href="/settings">Account</Link></div></div>
+ if(!client)return <main className="page ca-page"><div className="status warn">Client profile is unavailable.</div></main>;
+ return <main className="page ca-page"><AppNav/>
+  <div className="section-head"><div><h1>{client.name}</h1><p className="muted">Your shared documents and requests from the accounting firm.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Link className="btn primary" href={`/upload?ca=1&workspaceId=${membership.workspace_id}&clientId=${client.id}`}>Upload document</Link><Link className="btn" href="/settings">Account</Link></div></div>
   <div className="grid grid3">
    <div className="card"><div className="muted">Client status</div><strong>{client.status}</strong><p className="muted">Workspace access is scoped to this client.</p></div>
    <div className="card"><div className="muted">Documents</div><div className="metric">{docs?.length||0}</div><p className="muted">Shared with your firm</p></div>

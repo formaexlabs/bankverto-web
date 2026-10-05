@@ -24,7 +24,7 @@ const trust=[
 
 export default function Footer(){return <footer className="global-footer">
  <div className="global-footer-grid">
-  <section className="footer-brand-column"><Brand href="/" className="footer-brand"/><p>Turn financial source documents into structured records you can inspect, correct and export—without losing the connection to the original evidence.</p><span className="telemetry-pill"><i aria-hidden="true"/>SOURCE EVIDENCE → REVIEWABLE RECORD</span></section>
+  <section className="footer-brand-column"><Brand href="/" className="footer-brand"/><p>Upload bank statements, check the transactions and export your records. Original descriptions stay available for review.</p><span className="telemetry-pill"><i aria-hidden="true"/>Bank statements and transaction review</span></section>
   <nav aria-label="Personal finance"><span className="footer-kicker">PERSONAL FINANCE</span>{product.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
   <nav aria-label="CA practice"><span className="footer-kicker">CA PRACTICE</span>{practice.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
   <nav aria-label="Trust and support"><span className="footer-kicker">TRUST / SUPPORT</span>{trust.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}<a href={SUPPORT_EMAIL_URL}>{SUPPORT_EMAIL}</a></nav>

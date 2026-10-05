@@ -40,13 +40,13 @@ export default function CAClientsPage(){
   finally{setSaving(false)}
  }
 
- return <main className="page"><AppNav/>
-  <div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Clients</h1><p className="muted">Manage client records and keep every statement inside the correct workspace and client boundary.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing">Billing & usage</Link><Link className="btn" href="/ca/documents">Documents</Link></div></div>
+ return <main className="page ca-page"><AppNav/>
+  <div className="section-head"><div><h1>Clients</h1><p className="muted">Add clients and open their statements.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing">Billing & usage</Link><Link className="btn" href="/ca/documents">Documents</Link></div></div>
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
-  <form onSubmit={create} className="card" aria-busy={saving} style={{display:"grid",gap:12,maxWidth:700,marginBottom:24}}>
-   <h2>Add client</h2><label>Client name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Client name" maxLength={200} required/></label><label>Client email <span className="muted">(optional)</span><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="client@example.com" type="email" maxLength={320}/></label><button className="btn primary" disabled={saving||loading}>{saving?"Creating…":"Create client"}</button>
-  </form>
+  <details className="ca-create-panel" open={clients.length===0}><summary>Add client</summary><form onSubmit={create} className="card" aria-busy={saving} style={{display:"grid",gap:12,maxWidth:700,marginBottom:24}}>
+<label>Client name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Client name" maxLength={200} required/></label><label>Client email <span className="muted">(optional)</span><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="client@example.com" type="email" maxLength={320}/></label><button className="btn primary" disabled={saving||loading}>{saving?"Creating…":"Create client"}</button>
+  </form></details>
   <section className="card" aria-busy={loading}><div className="section-head"><div><h2>Client directory</h2><p className="muted">Archived clients stay in history but cannot receive new uploads.</p></div><span className="muted">{clients.length} records</span></div>
    {loading?<p role="status" className="muted">Loading clients…</p>:clients.length===0?<div className="empty-state"><h3>No clients yet</h3><p className="muted">Add the first client above before uploading client statements.</p></div>:<div className="table-wrap"><table className="mobile-card-table ca-clients-table"><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Added</th><th>Action</th></tr></thead><tbody>{clients.map(client=><tr key={client.id}><td data-label="Name"><strong>{client.name}</strong></td><td data-label="Email">{client.email||"—"}</td><td data-label="Status">{client.status.replaceAll("_"," ")}</td><td data-label="Added">{formatDate(client.created_at)}</td><td data-label="Action">{client.status==="active"?<Link className="btn small" href={`/ca/upload?clientId=${encodeURIComponent(client.id)}${workspaceId?`&workspaceId=${encodeURIComponent(workspaceId)}`:""}`}>Upload statement</Link>:<span className="muted">Archived</span>}</td></tr>)}</tbody></table></div>}
   </section>

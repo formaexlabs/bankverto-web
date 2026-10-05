@@ -60,7 +60,7 @@ export async function POST(request:Request){
   }catch{
    return NextResponse.json({error:"Checkout reconciliation could not reach the payment provider. Retry this same checkout later.",code:"checkout_reconciliation_pending"},{status:503});
   }
-  return NextResponse.json({error:"A previous checkout attempt is being reconciled. Retry this same checkout later rather than starting another.",code:"checkout_reconciliation_pending"},{status:409});
+  return NextResponse.json({error:"We are checking your earlier checkout. Return to the same checkout later to avoid a second payment request.",code:"checkout_reconciliation_pending"},{status:409});
  }
 
  let totalCount:number;
@@ -92,7 +92,7 @@ export async function POST(request:Request){
   }catch{}
   if(!payload?.id){
    await createAdminClient().from("subscriptions").update({metadata:{...metadata,provider_setup:"reconciliation_pending"}}).eq("id",local.id).eq("user_id",user.id);
-   return NextResponse.json({error:"Payment-provider setup did not complete cleanly. This checkout is reserved and will not be duplicated; retry the same checkout later.",code:"checkout_reconciliation_pending"},{status:502});
+   return NextResponse.json({error:"Payment setup did not finish. Your checkout is saved; try the same checkout again later.",code:"checkout_reconciliation_pending"},{status:502});
   }
  }
 
@@ -118,3 +118,4 @@ export async function POST(request:Request){
   return NextResponse.json({error:"Payment provider configuration is incomplete."},{status:503});
  }
 }
+

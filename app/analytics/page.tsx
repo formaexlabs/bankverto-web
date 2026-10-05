@@ -48,7 +48,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
    <label>Currency<select name='currency' defaultValue={currency}>{(currencies as string[]).map(c=><option key={c} value={c}>{c==='XXX'?'Unidentified currency':c}</option>)}</select></label>
    <div><button className='btn primary' type='submit'>Apply range</button><Link className='btn' href='/analytics'>Reset</Link></div>
   </form>
-  {!count?<section className='analytics-empty'><h2>No transactions in this range.</h2><p>Choose a wider date range or upload a statement to build your financial view.</p><Link className='btn primary' href='/upload'>Upload statement</Link></section>:<>
+  {!count?<section className='analytics-empty'><h2>No transactions in this range.</h2><p>Try a wider date range or upload a statement.</p><Link className='btn primary' href='/upload'>Upload statement</Link></section>:<>
    <section className='analytics-bento' aria-label='Cash flow summary'>
     <article className='card analytics-stat analytics-stat-net'><span>NET ACCOUNT MOVEMENT</span><strong className={Number(netMovement)<0?'negative':''}>{money(netMovement)}</strong><small>Money in minus all money out</small></article>
     <article className='card analytics-stat'><span>MONEY IN</span><strong>{money(inflow)}</strong><small>{credits} credits</small></article>
@@ -57,12 +57,12 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
    </section>
 
    {!advanced&&<section className='card' style={{marginTop:14}}>
-    <div className='section-head'><div><div className='eyebrow'>PLUS ANALYTICS</div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/pricing'>Compare plans</Link></div>
+    <div className='section-head'><div><div className='eyebrow'>PLUS ANALYTICS</div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/billing/upgrade'>Compare plans</Link></div>
    </section>}
 
    {advanced&&annualizedSpending!==null&&<section className='grid grid2' style={{marginTop:14}}>
-    <article className='card'><div className='eyebrow'>ANNUALIZED SPENDING</div><div className='metric'>{money(annualizedSpending)}</div><p className='muted'>Run-rate based on spending observed in the selected period. It is not a forecast or commitment.</p></article>
-    <article className='card'><div className='eyebrow'>HISTORY DEPTH</div><div className='metric'>{historyMonths}</div><p className='muted'>Monthly periods included in the detailed movement and comparison view.</p></article>
+    <article className='card'><div className='eyebrow'>ANNUALIZED SPENDING</div><div className='metric'>{money(annualizedSpending)}</div><p className='muted'>This estimate uses spending in the selected period. It does not predict future spending.</p></article>
+    <article className='card'><div className='eyebrow'>HISTORY DEPTH</div><div className='metric'>{historyMonths}</div><p className='muted'>Months included in this comparison.</p></article>
    </section>}
 
    <section className='analytics-flow' aria-labelledby='cash-flow-title'>
@@ -95,3 +95,4 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
   </>}
  </main>;
 }
+

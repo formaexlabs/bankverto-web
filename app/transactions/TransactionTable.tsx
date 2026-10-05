@@ -179,7 +179,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   return <div className='transaction-table-shell'>
     {categoryError&&<p role='alert' className='status warn'>{categoryError} <button type='button' className='btn small' onClick={()=>setCategoryRetry(value=>value+1)}>Retry categories</button></p>}
     {error&&<p role='alert' className='status warn'>{error}</p>}
-    {readOnly&&<p className='ledger-readonly-note'>Firm-managed CA record · transaction corrections are view-only for client members.</p>}
+    {readOnly&&<p className='ledger-readonly-note'>The practice manages this record. Client members can view it but cannot make corrections.</p>}
 
     {!hideFilters&&!noFinalizedRows&&<div className='ledger-filters'>
       <label className='ledger-search'>
@@ -307,6 +307,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       </table>
     </div>}
 
-    {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'The statement has not completed finalization. Check the processing status above; saved extraction and enrichment checkpoints will be reused on retry.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
+    {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'This statement is still being processed. Check its progress above. A retry will use the work already saved.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
   </div>;
 }

@@ -14,6 +14,7 @@ import "./styles/responsive-global.css";
 import "./styles/route-refinements.css";
 import "./styles/mobile-hardening.css";
 import "./styles/typography-motion.css";
+import "./styles/ca-workspace-layout.css";
 import PersistentShell from "./components/PersistentShell";
 
 const jakarta=localFont({src:"./fonts/plus-jakarta-sans.woff2",weight:"200 800",display:"swap",variable:"--font-jakarta",adjustFontFallback:"Arial"});

@@ -5,7 +5,7 @@ export const maxDuration=60;
 function validDate(value:unknown){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value}
 function fallback(question:string,context:any){
  const summaries=context.summaries as any[];
- if(!summaries.some(s=>s.count))return 'There are no processed transactions in this date range. Upload a statement or widen the dates to begin.';
+ if(!summaries.some(s=>s.count))return 'No processed transactions fall within these dates. Upload a statement or choose a wider range.';
  if(/recurring|subscription/.test(question.toLowerCase()))return 'Recurring payments need review across multiple statements. This summary does not establish a subscription or a payment schedule.';
  return summaries.map(s=>`${s.currency==='XXX'?'Unidentified currency':s.currency}: ${s.count} transactions. Money in ${s.inflow}; money out ${s.outflow}; actual spending ${s.spending}; net account movement ${s.net_movement}. Largest spending categories: ${s.categories.slice(0,5).map((x:any)=>`${x.name} ${x.amount}`).join(', ')||'none'}.`).join('\n\n');
 }
@@ -38,7 +38,7 @@ export async function POST(request:Request){
  const first=await s.rpc('personal_analytics',{p_from:effectiveFrom,p_to:effectiveTo});if(first.error)return NextResponse.json({error:'Financial data could not load. Check the dates and retry.'},{status:503});
  const currencies=first.data.currencies as string[];if(currencies.length>20)return NextResponse.json({error:'Choose a smaller date range with fewer currencies.'},{status:400});
  const summaries=[first.data];for(const currency of currencies.filter(c=>c!==first.data.currency)){const r=await s.rpc('personal_analytics',{p_from:effectiveFrom,p_to:effectiveTo,p_currency:currency});if(r.error)return NextResponse.json({error:'Financial data could not load.'},{status:503});summaries.push(r.data)}
- const context={summaries,date_range:{from:effectiveFrom,to:effectiveTo},assistant_tier:tier,history_days:historyDays,scope:'Processed personal-workspace transactions inside the plan-allowed history window. Currencies are separate. Spending excludes transfers, cash withdrawals, investments and reversals; money in/out describes account movement.'};
+ const context={summaries,date_range:{from:effectiveFrom,to:effectiveTo},assistant_tier:tier,history_days:historyDays,scope:'This answer uses processed personal transactions within your plan\'s history limit. Currencies are shown separately. Spending excludes transfers, cash withdrawals, investments and reversals. Money in and money out include account movements.'};
  const deterministic=fallback(question,context);const url=process.env.PROCESSING_API_URL?.replace(/\/$/,''),secret=process.env.PROCESSING_SHARED_SECRET;
  const reply=(result?:unknown)=>NextResponse.json(assistantReply(result,deterministic,{from:effectiveFrom,to:effectiveTo,historyDays,tier}));
  if(!url||!secret)return reply();

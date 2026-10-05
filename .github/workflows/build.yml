@@ -15,6 +15,7 @@ jobs:
       - run: npm run test:routing
       - run: npm run test:exports
       - run: npm run test:billing
+      - run: npm run test:workspace-upgrades
       - run: npm run test:db
       - run: npm run test:delete
       - run: npm run test:session-settings

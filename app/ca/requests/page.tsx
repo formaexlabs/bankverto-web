@@ -39,9 +39,9 @@ export default function CARequests(){
   finally{setUpdating("")}
  }
 
- return <main className="page"><AppNav/>
-  <div className="section-head"><div><div className="eyebrow">CA Workspace</div><h1>Document requests</h1><p className="muted">Track documents requested from clients and their completion status.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/clients">Clients</Link></div></div>
-  {restricted?<section className="card"><h2>Access required</h2><p className="muted">{error}</p><Link className="btn" href={"/ca/billing"+(typeof window!=="undefined"?window.location.search:"")}>View practice plans</Link><Link className="btn" href="/workspaces">Switch workspace</Link></section>:<>
+ return <main className="page ca-page"><AppNav/>
+  <div className="section-head"><div><h1>Document requests</h1><p className="muted">Track documents requested from clients and their completion status.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/clients">Clients</Link></div></div>
+  {restricted?<section className="card"><h2>Access required</h2><p className="muted">{error}</p><Link className="btn" href={"/ca/billing/upgrade"+(typeof window!=="undefined"?window.location.search:"")}>View practice plans</Link><Link className="btn" href="/workspaces">Switch workspace</Link></section>:<>
  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
   <form className="card" onSubmit={create} aria-busy={saving} style={{display:"grid",gap:10,maxWidth:800,marginBottom:20}}><h2>New request</h2><input aria-label="Request title" value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. April bank statement" maxLength={200} required/><select aria-label="Client" value={clientId} onChange={e=>setClientId(e.target.value)} required><option value="">Select client</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><textarea aria-label="Request details" value={description} onChange={e=>setDescription(e.target.value)} placeholder="Optional details" maxLength={2000}/><label>Due date<input type="date" value={dueAt} onChange={e=>setDueAt(e.target.value)}/></label><button className="btn primary" disabled={saving||loading}>{saving?"Creating…":"Create request"}</button></form>

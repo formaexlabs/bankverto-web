@@ -24,9 +24,9 @@ export default function CAWorkspaceGate({children}:{children:React.ReactNode}){
  useEffect(()=>{if(invitation)return;const controller=new AbortController();void load(controller.signal);return()=>controller.abort()},[invitation,load]);
  if(invitation)return <>{children}</>;
  if(loading)return <RouteSkeleton variant="ca"/>;
- if(error)return <main className="page"><section className="card"><h1>Workspace access unavailable</h1><p className="status warn" role="alert">{error}</p><button className="btn" onClick={()=>void load()}>Retry</button><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
+ if(error)return <main className="page ca-page"><section className="card"><h1>Workspace access unavailable</h1><p className="status warn" role="alert">{error}</p><button className="btn" onClick={()=>void load()}>Retry</button><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
  const access=caPageAccess(path,query.get('workspaceId')||saved,items);
- if(access==='missing')return <main className="page"><section className="card"><div className="eyebrow">CA practice</div><h1>No CA workspace yet</h1><p className="muted">Create a practice workspace before adding clients, uploading documents or using accounting tools.</p><Link className="btn primary" href="/workspaces/new">Create CA workspace</Link><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
- if(access==='selection_required')return <main className="page"><section className="card"><h1>Choose an available workspace</h1><p className="muted">This workspace was removed or is no longer available to your account. Choose a practice you can access.</p><Link className="btn primary" href="/workspaces">Choose workspace</Link></section></main>;
+ if(access==='missing')return <main className="page ca-page"><section className="card"><div className="eyebrow">CA practice</div><h1>No CA workspace yet</h1><p className="muted">Create a practice to add clients and upload their statements.</p><Link className="btn primary" href="/workspaces/new">Create CA workspace</Link><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
+ if(access==='selection_required')return <main className="page ca-page"><section className="card"><h1>Choose an available workspace</h1><p className="muted">You no longer have access to this workspace. Choose another practice.</p><Link className="btn primary" href="/workspaces">Choose workspace</Link></section></main>;
  return <>{children}</>;
 }

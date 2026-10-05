@@ -9,7 +9,7 @@ const PIPELINE=[
  {key:'reading',label:'Read'},
  {key:'extracting',label:'Extract'},
  {key:'cleaning',label:'Clean'},
- {key:'enriching',label:'AI Enrichment'},
+ {key:'enriching',label:'Organise'},
  {key:'validating',label:'Validate'},
  {key:'finalizing',label:'Finalize'},
 ] as const;
@@ -30,7 +30,7 @@ const STATUS_COPY:Record<string,string>={
  reading:'Reading the document',
  extracting:'Extracting transaction rows',
  cleaning:'Cleaning statement narration',
- enriching:'AI Enrichment',
+ enriching:'Organising transactions',
  validating:'Checking financial integrity',
  finalizing:'Saving the reviewed ledger',
  completed:'Statement ready',
@@ -59,18 +59,18 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
  if(current==='completed')return 'Transactions, balances and audit fields are ready to review.';
  if(current==='failed'){
-  if(errorCode==='processing_contract_error')return 'The processed output could not be finalized safely. Retry after the service update.';
-  if(errorCode==='platform_schema_recovered')return 'The service issue was fixed. Retry to continue from the saved checkpoint.';
-  if(errorCode==='enrichment_upgrade_available')return 'A newer AI Enrichment pass is ready to refresh transaction names and meaning.';
-  if(isRecoverableAIProviderError(errorCode))return 'Extraction is saved. AI Enrichment can resume from its saved checkpoint.';
-  return 'Your source file and completed checkpoints are safe. Retry when ready.';
+  if(errorCode==='processing_contract_error')return 'The results could not be saved. Try again after the service is updated.';
+  if(errorCode==='platform_schema_recovered')return 'The service issue is fixed. Retry to continue from saved progress.';
+  if(errorCode==='enrichment_upgrade_available')return 'Transaction names and descriptions can now be updated. Retry to apply the update.';
+  if(isRecoverableAIProviderError(errorCode))return 'Your extracted transactions are saved. Retry to finish organising them.';
+  return 'Your file and saved progress are still available. Retry when you are ready.';
  }
  if(current==='awaiting_input')return 'Enter the statement password to continue from the saved document.';
  if(current==='awaiting_upload')return 'Processing starts automatically after the source file finishes uploading.';
- if(current==='enriching')return 'Humanizing counterparties, classifying transactions and preserving source evidence.';
- if(current==='validating')return 'Verifying amounts, directions, balances and review flags before anything is saved.';
- if(attempts>1)return 'Recovered from a temporary interruption and continuing from saved progress.';
- return 'Progress is checkpointed continuously so a retry does not restart completed work.';
+ if(current==='enriching')return 'Reading transaction descriptions to identify names and categories. Original bank text stays available.';
+ if(current==='validating')return 'Checking transaction amounts and balances before saving.';
+ if(attempts>1)return 'Processing has resumed from saved progress.';
+ return 'Progress is saved as the statement is processed. Retries continue from the last saved step.';
 }
 
 function formatEta(seconds:number){
@@ -143,7 +143,7 @@ export default function ProcessingStatus({
 
  const etaLabel=useMemo(()=>{
   if(!active)return '';
-  if(etaSeconds===null)return 'ETA calibrating';
+  if(etaSeconds===null)return 'Estimating time remaining';
   const spread=(attemptCount>1||continuationCount>0)?0.38:0.22;
   const low=Math.max(10,etaSeconds*(1-spread));
   const high=Math.max(low,etaSeconds*(1+spread));
@@ -152,9 +152,9 @@ export default function ProcessingStatus({
  },[active,etaSeconds,attemptCount,continuationCount]);
 
  const checkpointLabel=useMemo(()=>{
-  if(!updatedAt||clock===null)return continuationCount?`${continuationCount} checkpoint continuations`:'Checkpointing enabled';
+  if(!updatedAt||clock===null)return continuationCount?`${continuationCount} checkpoint continuations`:'Progress saved as you go';
   const age=Math.max(0,clock-Date.parse(updatedAt));
-  if(!Number.isFinite(age))return 'Checkpointing enabled';
+  if(!Number.isFinite(age))return 'Progress saved as you go';
   if(age<65000)return 'Checkpoint updated just now';
   const mins=Math.max(1,Math.round(age/60000));
   return `Checkpoint updated ${mins}m ago`;

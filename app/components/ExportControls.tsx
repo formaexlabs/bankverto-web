@@ -37,9 +37,9 @@ export default function ExportControls({workspaceId,clientId}:{workspaceId?:stri
   const body=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(body.error||'Large export could not be queued.');
   const id=String(body.exportId||'');if(!UUID.test(id))throw Error('Background export did not return a valid job reference.');
-  rememberJob(id);setMessage('Bankverto queued a durable background export. You can return to this export control in the same browser to check it later.');
+  rememberJob(id);setMessage('Your export is running in the background. Return here in the same browser to check its progress.');
   for(let i=0;i<40;i++){await waitForExportPoll(signal);if(await checkJob(id,true,signal))return}
-  setMessage('The export is still running. Use “Check export” below later; the job will continue without keeping this page open.');
+  setMessage('Your export is still running. You can close this page and use Check export when you return.');
  }
 
  async function submit(e:React.FormEvent<HTMLFormElement>){

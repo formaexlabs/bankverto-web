@@ -78,7 +78,7 @@ assert.match(budgetRoute,/advancedBudgeting/,'budget API must expose plan capabi
 assert.match(portalPage,/p_feature_key:"client_portal"/,'client portal must be plan-gated server-side');
 assert.doesNotMatch(pricingCheckout,/API access/i,'product UI must not advertise API access');
 assert.match(statementPage,/readOnly=\{!canEditTransactions\}/,'CA client statement rows must render view-only');
-assert.match(upload,/AI ENRICHMENT/,'upload flow must describe AI Enrichment generically');
+assert.match(upload,/IDENTIFY NAMES/,'upload flow must describe transaction naming without provider branding');
 assert.doesNotMatch(upload,/NVIDIA|NIM|gpt-oss/i,'upload flow must not expose provider/model branding');
 assert.match(nav,/document\.body\.style\.overflow="hidden"/,'open mobile navigation must not scroll the page behind it');
 assert.match(confirmAction,/role="alertdialog"/);
@@ -125,3 +125,4 @@ const confirmFiles=[
 for(const path of confirmFiles)assert.doesNotMatch(read(path),/\bconfirm\(/,path+' must not use browser-native confirm()');
 
 console.log('mobile + database audit contract OK');
+

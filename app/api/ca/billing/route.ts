@@ -10,10 +10,13 @@ export async function GET(request:Request){
  const requested=requestedCAWorkspace(request); const workspace=requested?(workspaces||[]).find((w:any)=>w.workspace_id===requested):(workspaces||[]).find((w:any)=>w.role==="admin"||w.role==="owner");
  if(!workspace) return NextResponse.json({error:'CA Workspace not found'},{status:404});
  if(!["admin","owner"].includes(workspace.role)) return NextResponse.json({error:'CA Workspace manager access required.'},{status:403});
+ const {data:owned}=await s.from('workspaces').select('id').eq('id',workspace.workspace_id).eq('owner_id',user.id).maybeSingle();
  const usage=await s.rpc('get_ca_workspace_usage',{p_workspace_id:workspace.workspace_id});
  if(usage.error) return NextResponse.json({error:'Could not load CA billing usage'},{status:500});
  const subscription=await s.from('subscriptions').select('id,status,cancel_at_period_end,razorpay_subscription_id').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(1).maybeSingle();
  const ledger=await s.from('payg_credit_ledger').select('id,pages_delta,reason,expires_at,created_at,payment_transaction_id').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(100);
  const payments=await s.from('payment_transactions').select('id,kind,status,amount_inr_paise,currency,razorpay_order_id,razorpay_payment_id,created_at,updated_at,metadata').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(100);
- return NextResponse.json({workspace,usage:usage.data?.[0]||null,subscription:subscription.data||null,ledger:ledger.data||[],payments:payments.data||[]});
+ const plans=await s.from('billing_plans').select('code,name,billing_interval').eq('family','ca').eq('active',true).not('razorpay_plan_id','is',null).order('sort_order');
+ return NextResponse.json({workspace:{...workspace,is_owner:Boolean(owned)},plans:plans.data||[],usage:usage.data?.[0]||null,subscription:subscription.data||null,ledger:ledger.data||[],payments:payments.data||[]});
 }
+

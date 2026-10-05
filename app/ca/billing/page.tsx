@@ -3,6 +3,7 @@ import {formatDate} from "@/lib/display-date";
 import AppNav from '../../components/AppNav';
 import {useCallback,useEffect,useState} from "react";
 import Link from "../CAWorkspaceLink";
+import SubscriptionActions from '../../billing/SubscriptionActions';
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Usage={
@@ -13,7 +14,7 @@ type Usage={
 type Subscription={id:string;status:string;cancel_at_period_end:boolean;razorpay_subscription_id:string|null};
 type LedgerEntry={id:string;pages_delta:number;reason:string;expires_at:string|null;created_at:string;payment_transaction_id:string|null};
 type Payment={id:string;kind:string;status:string;amount_inr_paise:number;currency:string;created_at:string;metadata?:Record<string,unknown>|null};
-type Payload={workspace?:{workspace_id:string;workspace_name:string;role:string};usage?:Usage|null;subscription?:Subscription|null;ledger?:LedgerEntry[];payments?:Payment[];error?:string};
+type Payload={plans?:{code:string;name:string;billing_interval:string}[];workspace?:{workspace_id:string;workspace_name:string;role:string;is_owner:boolean};usage?:Usage|null;subscription?:Subscription|null;ledger?:LedgerEntry[];payments?:Payment[];error?:string};
 
 const number=(value:number|null|undefined)=>value==null?"Unlimited":Number(value).toLocaleString();
 const money=(paise:number,currency="INR")=>new Intl.NumberFormat("en-IN",{style:"currency",currency:currency||"INR"}).format(Number(paise||0)/100);
@@ -45,22 +46,23 @@ export default function CABillingPage(){
  const remaining=pageLimit==null?null:Math.max(0,Number(pageLimit)-Number(usage?.pages_used||0));
  const credit=Number(usage?.payg_balance||0);
 
- return <main className="page"><AppNav/>
+ return <main className="page ca-page"><AppNav/>
   <div className="section-head">
-   <div><div className="eyebrow">CA Workspace</div><h1>Billing & usage</h1><p className="muted">Plan, processing capacity, PAYG credits and payment history are scoped to this CA workspace.</p></div>
-   <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/pricing?family=ca">Compare CA plans</Link><Link className="btn" href="/ca">CA Workspace</Link></div>
+   <div><h1>Billing & usage</h1><p className="muted">Check this practice&apos;s plan, page allowance and payment history.</p></div>
+   <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing/upgrade">Compare plans</Link><Link className="btn" href="/ca">CA Workspace</Link></div>
   </div>
 
   {error&&<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {loading?<section className="card" role="status" aria-live="polite">Loading billing and usage…</section>:usage&&<>
    <section className="grid grid3" aria-label="CA workspace usage">
-    <div className="card"><div className="eyebrow">Plan</div><strong>{usage.plan_name||"Free"}</strong><p className="muted">{paid?usage.subscription_status||"Subscription":"Foundation access"}{usage.cancel_at_period_end?" · renewal cancelled":""}</p>{usage.current_period_end&&<p className="muted">Current period ends {formatDate(usage.current_period_end)}</p>}</div>
-    <div className="card"><div className="eyebrow">Processing pages</div><strong>{Number(usage.pages_used||0).toLocaleString()} / {number(pageLimit)}</strong><p className="muted">{remaining==null?"No fixed plan page ceiling":`${remaining.toLocaleString()} plan pages remaining`}{credit>0?` · ${credit.toLocaleString()} PAYG pages available`:""}</p></div>
+    <div className="card"><div className="eyebrow">Plan</div><strong>{usage.plan_name||"Free"}</strong><p className="muted">{paid?usage.subscription_status||"Subscription":"Free plan"}{usage.cancel_at_period_end?" · renewal cancelled":""}</p>{usage.current_period_end&&<p className="muted">Current period ends {formatDate(usage.current_period_end)}</p>}</div>
+    <div className="card"><div className="eyebrow">Processing pages</div><strong>{Number(usage.pages_used||0).toLocaleString()} / {number(pageLimit)}</strong><p className="muted">{remaining==null?"No page limit":`${remaining.toLocaleString()} plan pages remaining`}{credit>0?` · ${credit.toLocaleString()} PAYG pages available`:""}</p></div>
     <div className="card"><div className="eyebrow">Workspace capacity</div><strong>{usage.clients_used} clients · {usage.seats_used} seats</strong><p className="muted">Limits: {number(usage.client_limit)} clients · {number(usage.seat_limit)} seats</p></div>
    </section>
 
+   {data?.workspace?.is_owner===true&&data.subscription&&['active','authenticated','pending'].includes(data.subscription.status)&&<section className="card"><h2>Manage subscription</h2><SubscriptionActions id={data.subscription.id} cancelled={data.subscription.cancel_at_period_end} currentCode={planCode} plans={(data.plans||[]).map(p=>({code:p.code,name:p.name+' ('+p.billing_interval+')'}))}/></section>}
    <section className="card" style={{marginTop:20}}>
-    <div className="section-head"><div><h2>PAYG page balance</h2><p className="muted">Extra pages are consumed only after the plan page allowance is exceeded.</p></div><Link className="btn" href={"/pricing?family=ca"+(data?.workspace?.workspace_id?`&workspaceId=${encodeURIComponent(data.workspace.workspace_id)}`:"")}>Buy pages</Link></div>
+    <div className="section-head"><div><h2>Extra page balance</h2><p className="muted">Extra page credits are used after your plan&apos;s page allowance runs out.</p></div><Link className="btn" href={"/ca/billing/upgrade"+(data?.workspace?.workspace_id?`?workspaceId=${encodeURIComponent(data.workspace.workspace_id)}`:"")}>Buy pages</Link></div>
     <div className="metric">{credit.toLocaleString()}</div>
     {ledger.length>0&&<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th>Date</th><th>Change</th><th>Reason</th><th>Expiry</th></tr></thead><tbody>{ledger.slice(0,20).map(item=><tr key={item.id}><td data-label="Date">{formatDate(item.created_at)}</td><td data-label="Change">{Number(item.pages_delta)>0?"+":""}{Number(item.pages_delta).toLocaleString()}</td><td data-label="Reason">{item.reason.replaceAll("_"," ")}</td><td data-label="Expiry">{item.expires_at?formatDate(item.expires_at):"—"}</td></tr>)}</tbody></table></div>}
    </section>

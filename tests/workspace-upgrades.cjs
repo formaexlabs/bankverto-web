@@ -1,0 +1,40 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const Module=require('node:module');
+const ts=require('typescript');
+const React=require('react');
+const {renderToStaticMarkup}=require('react-dom/server');
+function compile(path,overrides={}){
+ const compiled=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+ const mod=new Module(path,module);mod.filename=path;mod.paths=module.paths;
+ const original=mod.require.bind(mod);mod.require=(name)=>overrides[name]||original(name);
+ mod._compile(compiled,path);return mod.exports;
+}
+const {billingDestination}=compile('lib/upgrade-routing.ts');
+assert.equal(billingDestination('personal','wrong-workspace'),'/billing');
+assert.equal(billingDestination('ca','practice-1'),'/ca/billing?workspaceId=practice-1');
+assert.equal(billingDestination('ca','a&b'),'/ca/billing?workspaceId=a%26b');
+const Checkout=compile('app/pricing/PricingCheckout.tsx',{
+ 'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)},
+ '@/lib/upgrade-routing':{billingDestination},
+}).default;
+const plan=(code,family,amount=9900,active=true)=>({code,name:code,family,amount_inr_paise:amount,billing_interval:'monthly',page_limit:2000,upload_limit:null,seat_limit:1,client_limit:5,active,razorpay_plan_id:active?'plan_test':null});
+const plans=[plan('personal_free','personal',0),plan('personal_plus','personal'),plan('ca_free','ca',0),plan('ca_solo','ca'),plan('ca_practice','ca',9900,false)];
+const packs=[{code:'pages',name:'Extra pages',pages:1000,amount_inr_paise:50000,active:true}];
+function render(props){return renderToStaticMarkup(React.createElement(Checkout,{plans,packs,...props}));}
+const personal=render({lockedFamily:'personal',currentPlanCode:'personal_free',paymentReady:false});
+assert.match(personal,/personal_plus/);assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
+assert.match(personal,/href="\/billing">Current plan/);
+assert.match(personal,/<button[^>]*disabled=""[^>]*>Checkout unavailable/);
+const practice=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_free',paymentReady:false});
+assert.match(practice,/ca_solo/);assert.match(practice,/ca_practice/,'deferred plans must remain visible for comparison');
+assert.doesNotMatch(practice,/personal_plus|Workspace for billing|aria-label="Product"/);
+assert.match(practice,/href="\/ca\/billing\?workspaceId=practice-1">Current plan/);
+assert.match(practice,/disabled=""[^>]*>Checkout unavailable/);
+const admin=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',canPurchase:false,paymentReady:true});
+assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Choose plan/,'admins cannot start a purchase');
+assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Buy pages/,'admins cannot buy page packs');
+const subscribed=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_solo',paymentReady:true});
+assert.match(subscribed,/href="\/ca\/billing\?workspaceId=practice-1">Manage subscription/);
+assert.doesNotMatch(subscribed,/>Choose plan</,'existing subscribers manage their subscription instead of creating a second one');
+console.log('PASS rendered product/workspace isolation, deferred catalog, purchase permissions and subscription management');

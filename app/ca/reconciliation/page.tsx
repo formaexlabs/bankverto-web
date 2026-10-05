@@ -86,9 +86,9 @@ export default function CAReconciliation(){
     <AppNav/>
     <div className="section-head">
       <div>
-        <div className="eyebrow">CA WORKSPACE / RECONCILIATION</div>
+
         <h1>Reconciliation</h1>
-        <p className="muted">Resolve transaction exceptions without altering preserved source evidence.</p>
+        <p className="muted">Review differences between entries. Original statement details stay unchanged.</p>
       </div>
       <div className="section-actions">
         <CAWorkspaceSwitcher/>
@@ -127,7 +127,7 @@ export default function CAReconciliation(){
           <section><span>BANK EVIDENCE</span><dl><div><dt>Date</dt><dd>{transaction.transaction_date}</dd></div><div><dt>Direction</dt><dd>{directionLabel(transaction.direction)}</dd></div><div><dt>Rail</dt><dd>{railLabel(transaction.payment_rail)}</dd></div><div><dt>Amount</dt><dd>{transaction.direction==="debit"?"−":"+"}{transaction.currency} {formatDecimal(transaction.amount)}</dd></div></dl></section>
           <section><span>RECONCILIATION STATE</span><dl><div><dt>Status</dt><dd>{selected.status}</dd></div><div><dt>Note</dt><dd>{selected.note||"No reviewer note"}</dd></div><div><dt>Evidence policy</dt><dd>Source row preserved</dd></div></dl></section>
         </div>
-        {selected.status==="open"?<div className="recon-actions"><button type="button" className="btn primary" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"matched")}>{updating===selected.id?"Saving…":"Mark matched"}</button><button type="button" className="btn" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"ignored")}>{updating===selected.id?"Saving…":"Ignore exception"}</button></div>:<p className="muted">This item is resolved. Its source evidence and status history remain preserved.</p>}
+        {selected.status==="open"?<div className="recon-actions"><button type="button" className="btn primary" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"matched")}>{updating===selected.id?"Saving…":"Mark matched"}</button><button type="button" className="btn" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"ignored")}>{updating===selected.id?"Saving…":"Ignore exception"}</button></div>:<p className="muted">This item is resolved. You can still view its original details and history.</p>}
         </>:<div className="empty-state"><h2>Select an item</h2><p className="muted">Choose a reconciliation exception to inspect its evidence.</p></div>}
       </article>
     </section>
