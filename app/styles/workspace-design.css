@@ -169,6 +169,7 @@
 .practice-attention-row>a{font-size:14px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
 .practice-recent{padding-top:32px}
 .practice-recent .section-head{align-items:center;margin:0 0 20px}
+.practice-recent .section-head>div{display:block;min-width:0}
 .practice-recent .section-head h2{margin:0 0 8px}
 .practice-recent .section-head p{font-size:14px;margin:0}
 .practice-recent-table td:first-child{max-width:480px;overflow-wrap:anywhere}
@@ -177,7 +178,7 @@
 .chart-values{margin-top:24px}
 .chart-values caption{text-align:left;font-size:14px;font-weight:600;padding:0 0 12px;color:var(--ink)}
 .chart-values :is(th,td){font-variant-numeric:tabular-nums}
-.chart-values tbody th{font-size:14px;font-weight:600}
+.chart-values tbody th{font-family:var(--sans);font-size:14px;font-weight:600;text-transform:none;letter-spacing:0}
 .global-footer-bottom{align-items:center}
 .global-footer-bottom>div{align-items:center}
 .global-footer-bottom :is(a,button){display:inline-flex;align-items:center;min-height:44px;line-height:1.4}
