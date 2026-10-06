@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const dashboard=fs.readFileSync('app/dashboard/page.tsx','utf8');
 const durable=fs.readFileSync('supabase/migrations/20260927160000_durable_usage_and_access.sql','utf8');
+const familyIsolation=fs.readFileSync('supabase/migrations/20261006060000_separate_personal_ca_upload_quotas.sql','utf8');
 
 assert.match(dashboard,/MONTHLY QUOTA/,'dashboard must label quota as monthly');
 assert.match(dashboard,/Resets \$\{resetLabel\} \(UTC\)/,'dashboard must show the next monthly reset');
@@ -12,5 +13,8 @@ assert.match(durable,/document_id uuid primary key/i,'usage ledger keeps documen
 assert.doesNotMatch(durable,/document_id uuid[^;]*references public\.documents/i,'usage ledger must not cascade away when a document is deleted');
 assert.match(durable,/select count\(\*\).*from public\.document_usage/is,'monthly upload usage must be counted from durable usage ledger');
 assert.match(durable,/insert into public\.document_usage\(document_id,workspace_id,user_id,period_start\)/i,'new uploads must be charged to durable usage ledger');
+assert.match(familyIsolation,/wu\.workspace_type='personal'/i,'Personal Free upload quota must be scoped to personal workspaces');
+assert.match(familyIsolation,/wu\.workspace_type='ca'/i,'CA Free upload quota must be scoped to CA workspaces');
+assert.doesNotMatch(familyIsolation,/bp\.code in \('personal_free','ca_free'\)/i,'free plan families must never share one upload counter');
 
 console.log('monthly quota retention contract OK');
