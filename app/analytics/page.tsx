@@ -2,12 +2,12 @@ import type {CSSProperties} from 'react';
 import AppNav from '../components/AppNav';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
-import {formatCurrencyDisplay} from '@/lib/decimal-format';
+import {formatCurrencyDisplay,sumDecimals} from '@/lib/decimal-format';
 
 type Ranking={name:string;amount:string;count:number};
 type Month={key:string;label:string;inflow:string;outflow:string;spending:string;count:number};
-const barStyle=(value:number|string,max:number|string)=>({'--bar-scale':max?Math.max(.02,Number(value)/Number(max)):0} as CSSProperties);
-const heightPct=(value:string,max:number)=>Number(value)>0&&max>0?`${Math.max(3,(Number(value)/max)*100)}%`:'0%';
+const barStyle=(value:number|string,max:number|string)=>({'--bar-scale':Number(max)>0?Math.max(0,Math.min(1,Number(value)/Number(max))):0} as CSSProperties);
+const heightPct=(value:string,max:number)=>Number(value)>0&&max>0?`${(Number(value)/max)*100}%`:'0%';
 
 export default async function Analytics({searchParams}:{searchParams:Promise<{from?:string;to?:string;currency?:string}>}){
  const supabase=await createClient();
@@ -35,6 +35,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const categoryList=(data.categories||[]) as Ranking[];
  const months=((data.months||[]) as Omit<Month,'label'>[]).map(m=>({...m,label:new Intl.DateTimeFormat('en',{month:'short',year:'2-digit',timeZone:'UTC'}).format(new Date(`${m.key}-01T00:00:00Z`))}));
  const movementMax=Math.max(0,...months.flatMap(m=>[Number(m.inflow),Number(m.outflow)]));
+ const chartCount=months.reduce((total,month)=>total+Number(month.count),0);
  const merchantMax=merchants[0]?.amount||0;
  const categoryMax=categoryList[0]?.amount||0;
  const dateLabel=from||to?`${from||'First record'} – ${to||'Today'}`:'All available records';
@@ -68,15 +69,15 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
 
    <section className='analytics-flow' aria-labelledby='cash-flow-title'>
     <div className='analytics-section-title'>
-     <div><h2 id='cash-flow-title'>{advanced?'Monthly movement':'Recent movement'}</h2><p>{advanced?'Eight-month account movement and historical comparison.':'Free includes the three most recent monthly periods. Plus expands the history to eight.'}</p></div>
+     <div><h2 id='cash-flow-title'>{advanced?'Monthly movement':'Recent movement'}</h2><p>{advanced?'Up to eight most recent months with recorded transactions.':'Up to three most recent months with recorded transactions on Free.'}</p></div>
      <div className='chart-legend' aria-label='Chart legend'><span><i className='inflow-key'/>Money in</span><span><i className='outflow-key'/>Money out</span></div>
     </div>
-    {months.length?<div className='cashflow-chart' style={{'--month-count':months.length} as CSSProperties}>{months.map(month=><div className='cashflow-month' key={month.key}>
+    {months.length?<><p className='chart-coverage' id='chart-coverage'>Showing {months.length} month{months.length===1?'':'s'} · {chartCount.toLocaleString('en-IN')} of {Number(count).toLocaleString('en-IN')} transactions in this range ({currency}). The totals above cover the full range; this chart covers the months shown. Use the date filters to inspect an earlier period.</p><div className='cashflow-chart' aria-describedby='chart-coverage' style={{'--month-count':months.length} as CSSProperties}>{months.map(month=><div className='cashflow-month' key={month.key}>
      <div className='cashflow-bars' style={{'--inflow':heightPct(month.inflow,movementMax),'--outflow':heightPct(month.outflow,movementMax)} as CSSProperties} title={`Money in ${money(month.inflow)} · Money out ${money(month.outflow)}`}>
       <i className='inflow-bar'/><i className='outflow-bar'/>
      </div>
      <strong>{month.label}</strong><small>{month.count} tx</small>
-    </div>)}</div>:<p className='muted'>Monthly data will appear after transactions are processed.</p>}
+    </div>)}</div><div className='table-wrap chart-values'><table className='mobile-card-table'><caption>Monthly chart values · {currency}</caption><thead><tr><th scope='col'>Month</th><th scope='col'>Money in</th><th scope='col'>Money out</th><th scope='col'>Net movement</th><th scope='col'>Transactions</th></tr></thead><tbody>{months.map(month=><tr key={month.key}><th scope='row'>{month.label}</th><td data-label='Money in'>{money(month.inflow)}</td><td data-label='Money out'>{money(month.outflow)}</td><td data-label='Net movement'>{money(sumDecimals([month.inflow,'-'+month.outflow]))}</td><td data-label='Transactions'>{Number(month.count).toLocaleString('en-IN')}</td></tr>)}</tbody></table></div></>:<p className='muted'>Monthly data will appear after transactions are processed.</p>}
    </section>
 
    <section className='analytics-rankings'>

@@ -72,7 +72,7 @@ assert.match(analyticsCss,/height:var\(--inflow,0%\)/,'monthly chart must apply 
 assert.match(analyticsCss,/width:calc\(var\(--bar-scale,0\)\*100%\)/,'ranking bars must use the computed proportional scale');
 assert.match(featureTierMigration,/basic_budget_limit_reached/,'Free budget count must be enforced in the database');
 assert.match(analytics,/annualizedSpending/,'Plus analytics must surface annualized spending');
-assert.match(analytics,/Free includes the three most recent monthly periods/,'Free analytics must clearly expose reduced history depth');
+assert.match(analytics,/Up to three most recent months with recorded transactions on Free/,'Free analytics must clearly expose reduced history depth');
 assert.match(assistantRoute,/historyDays=longRange===true\?3650:advanced===true\?730:90/,'assistant history must be tier scoped');
 assert.match(budgetRoute,/advancedBudgeting/,'budget API must expose plan capability state');
 assert.match(portalPage,/p_feature_key:"client_portal"/,'client portal must be plan-gated server-side');
@@ -122,4 +122,3 @@ const confirmFiles=[
 for(const path of confirmFiles)assert.doesNotMatch(read(path),/\bconfirm\(/,path+' must not use browser-native confirm()');
 
 console.log('mobile + database audit contract OK');
-

@@ -27,6 +27,21 @@ export async function run(db,assert){
  assert(analytics.adjusted_income==='1000.00'||analytics.adjusted_income==='1000','consolidated income excludes internal transfers, card settlements and linked refunds');
  assert(analytics.inflow==='2550.00'||analytics.inflow==='2550','canonical inflow remains the gross bank amount');
  assert(analytics.months.find(m=>m.key==='2026-10').spending==='650.00'||analytics.months.find(m=>m.key==='2026-10').spending==='650','monthly spending agrees with refund-adjusted total');
+ // A limited history chart must never silently limit the full-range totals.
+ await db.exec('reset role');
+ const history=[];
+ for(let month=1;month<=12;month++)history.push(await tx(a,'0.01','credit','2027-'+String(month).padStart(2,'0')+'-01'));
+ await db.exec('set role authenticated');
+ const year=(await db.query("select personal_analytics('2027-01-01','2027-12-31','INR') result")).rows[0].result;
+ assert(year.count===12,'full-range transaction count includes months outside the Free chart');
+ assert(/^0\.120*$/.test(year.inflow),'full-range totals retain exact small amounts across all twelve months');
+ assert(JSON.stringify(year.months.map(m=>m.key))===JSON.stringify(['2027-10','2027-11','2027-12']),'Free chart selects the latest three recorded months in chronological display order');
+ assert(year.months.reduce((sum,m)=>sum+Number(m.count),0)===3,'chart coverage is distinguishable from full-range transaction coverage');
+ const earlier=(await db.query("select personal_analytics('2027-01-01','2027-03-31','INR') result")).rows[0].result;
+ assert(earlier.count===3&&earlier.months[0].key==='2027-01','date filtering makes earlier recorded periods available without changing plan limits');
+ await db.exec('reset role');
+ await db.query('delete from transactions where id=any($1::uuid[])',[history]);
+ await db.exec('set role authenticated');
  await reject("select set_transaction_link($1,$2,'transfer')",[salary,cardPurchase],'invalid_transaction_link','reversed directions cannot be linked');
  await reject('insert into transaction_links(workspace_id,debit_id,credit_id,kind,created_by) values($1,$2,$3,$4,$5)',[ws,salary,cardPurchase,'transfer',user],'permission denied','direct link insertion cannot bypass validation');
  await db.query('select set_transaction_allocations($1,$2)',[purchase,[{label:'Meals',amount:'125.25',ledger_account:'Meals'},{label:'Travel',amount:'74.75',ledger_account:'Travel'}]]);

@@ -68,3 +68,43 @@ assert.match(paidGate,/Upgrade practice/);assert.match(paidGate,/\/ca\/billing\/
 const roleGate=renderToStaticMarkup(React.createElement(FeatureAccess,{...feature,planRequired:false}));
 assert.match(roleGate,/Practice manager access required/);assert.doesNotMatch(roleGate,/Upgrade practice|billing\/upgrade/);
 console.log('PASS plan gates show scoped upgrades and role gates never sell access');
+// Practice summaries must resolve manager access before any financial queries.
+(async()=>{
+ async function overview({requested='practice-b',role='admin',failDocuments=false}={}){
+  const queries=[];
+  const client={
+   auth:{getUser:async()=>({data:{user:{id:'user'}}})},
+   rpc:async()=>({data:[{workspace_id:'practice-a',workspace_name:'Other practice',role:'admin'},{workspace_id:'practice-b',workspace_name:'Selected practice',role}],error:null}),
+   from(table){
+    const filters=[];const query={table,filters};queries.push(query);
+    const builder={
+     select(){return builder},eq(key,value){filters.push([key,value]);return builder},in(){return builder},order(){return builder},limit(){return builder},
+     then(resolve,reject){return Promise.resolve(failDocuments&&table==='documents'?{data:null,count:null,error:{message:'unavailable'}}:{data:table==='documents'?[{id:'statement-1',original_filename:'Synthetic statement.pdf',status:'completed',page_count:1,created_at:'2026-10-06'}]:[],count:table==='documents'?8:2,error:null}).then(resolve,reject)}
+    };return builder;
+   }
+  };
+  const Page=compile('app/ca/page.tsx',{
+   'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)},
+   'next/headers':{cookies:async()=>({get:()=>({value:'practice-a'})})},
+   'next/navigation':{redirect:href=>{throw Error('redirect:'+href)}},
+   '../components/AppNav':{default:()=>null},
+   '../components/RefreshPage':{default:()=>React.createElement('button',null,'Refresh overview')},
+   '@/lib/supabase/server':{createClient:async()=>client},
+   '@/lib/display-date':{formatDate:value=>value},
+  }).default;
+  const element=await Page({searchParams:Promise.resolve({workspaceId:requested})});
+  return {markup:renderToStaticMarkup(element),queries};
+ }
+ const selected=await overview();
+ assert(selected.queries.length>0);
+ assert(selected.queries.every(query=>query.filters.some(([key,value])=>key==='workspace_id'&&value==='practice-b')),'every overview query uses the authorized explicit workspace');
+ assert.match(selected.markup,/\/ca\/documents\/statement-1\?workspaceId=practice-b/);
+ assert.doesNotMatch(selected.markup,/href="\/(?:dashboard|transactions|billing|settings)"/,'practice overview never links to Personal records');
+ const denied=await overview({requested:'revoked-practice'});
+ assert.equal(denied.queries.length,0,'invalid workspace selection cannot query financial records');
+ await assert.rejects(()=>overview({role:'client'}),/redirect:\/ca\/portal\?workspaceId=practice-b/,'client members are sent to their scoped portal before summary queries');
+ const failed=await overview({failDocuments:true});
+ assert.match(failed.markup,/Statements<\/dt><dd>—<\/dd>/,'a failed count is not reported as zero');
+ assert.match(failed.markup,/Statements could not load/);
+ console.log('PASS CA overview manager authorization, workspace isolation and unavailable counts');
+})().catch(error=>{console.error(error);process.exitCode=1});
