@@ -176,7 +176,7 @@
 .practice-attention-row>a,.practice-all-statements{font-size:13px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:color .16s ease}
 .practice-attention-row>a:is(:hover,:focus-visible),.practice-all-statements:is(:hover,:focus-visible){color:var(--orange-deep);text-decoration:underline;text-underline-offset:4px}
 .practice-recent{grid-area:statements;min-width:0;padding-top:0}
-.practice-recent .section-head{align-items:center;margin:0 0 18px;gap:16px}
+.practice-recent .section-head{align-items:center;margin:0 0 18px;padding:0;gap:16px}
 .practice-recent .section-head>div{display:block;min-width:0}
 .practice-recent .section-head h2{margin:0 0 6px}
 .practice-recent .section-head p{font-size:13px;line-height:1.6;margin:0}
