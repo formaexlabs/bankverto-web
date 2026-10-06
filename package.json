@@ -11,7 +11,7 @@
     "test:db": "node tests/db/security.mjs",
     "test:exports": "node --experimental-strip-types tests/exports.mjs && node --experimental-strip-types tests/export-polling.mjs",
     "test:billing": "node --experimental-strip-types tests/billing.mjs",
-    "test:delete": "node tests/delete-contract.mjs",
+    "test:delete": "node tests/delete-contract.mjs && node tests/client-delete.cjs && node tests/db/client-delete.mjs",
     "test:session-settings": "node tests/session-settings-contract.mjs",
     "test:quota-retention": "node tests/quota-retention-contract.mjs",
     "test:processing-status": "node tests/processing-status-contract.mjs",

@@ -202,6 +202,16 @@
 .practice-empty>svg{color:var(--muted)}
 .practice-empty h3{font-size:16px;margin:16px 0 8px}
 .practice-empty p{font-size:14px;line-height:1.7;max-width:48ch;margin:0}
+.ca-client-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.client-delete-confirm{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px;margin:0 0 20px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.client-delete-confirm>div:first-child{min-width:0;max-width:62ch}
+.client-delete-confirm h3{font-size:16px;line-height:1.5;overflow-wrap:anywhere;margin:0 0 8px}
+.client-delete-confirm p{font-size:13px;line-height:1.7;color:var(--steel);margin:0}
+.client-delete-confirm p.client-delete-error{color:var(--danger-ink);margin-top:12px}
+.client-delete-confirm-actions{display:flex;flex-shrink:0;align-items:center;gap:8px}
+.btn.client-delete-button{color:var(--danger-ink);gap:6px}
+.btn.client-delete-button:is(:hover,:focus-visible){background:var(--danger);border-color:var(--danger-ink);color:var(--danger-ink)}
+@media(max-width:760px){.client-delete-confirm{align-items:flex-start;flex-direction:column;gap:16px}.client-delete-confirm-actions{flex-wrap:wrap}.ca-client-actions .btn{min-height:44px}}
 @media(max-width:1199px){
  .practice-overview-content{grid-template-columns:1fr;grid-template-areas:"attention" "statements";gap:28px}
  .practice-attention-row{flex-direction:row;justify-content:space-between;align-items:center;gap:24px}
