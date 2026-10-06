@@ -8,6 +8,7 @@ const cookieOptions=fs.readFileSync('lib/supabase/cookie-options.ts','utf8');
 const shell=fs.readFileSync('app/components/PersistentShell.tsx','utf8');
 const consent=fs.readFileSync('app/components/CookieConsent.tsx','utf8');
 const settings=fs.readFileSync('app/settings/SettingsClient.tsx','utf8');
+const settingsStyles=fs.readFileSync('app/styles/workspace-clarity.css','utf8');
 
 assert.match(cookieOptions,/400\*24\*60\*60/,'auth cookies must be durable across browser restarts');
 assert.match(browser,/persistSession:true/,'browser auth session persistence must be explicit');
@@ -22,5 +23,6 @@ assert.match(consent,/Essential only/,'cookie prompt must preserve an essential-
 assert.match(settings,/Review cookie choices/,'settings must expose cookie preferences');
 assert.match(settings,/Stay signed in/,'settings must explain persistent session behavior');
 assert.match(settings,/id="security"/,'settings must provide a dedicated security section');
+assert.match(settingsStyles,/\.settings-link-grid a\{[^}]*min-height:44px[^}]*display:inline-flex[^}]*align-items:center/i,'settings legal links must keep mobile touch targets');
 
 console.log('session, settings and cookie consent contract OK');
