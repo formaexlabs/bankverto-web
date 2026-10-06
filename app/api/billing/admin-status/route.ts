@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
-import {adminClientConfigured} from "@/lib/supabase/admin";
+import {billingBridgeConfigured} from "@/lib/billing-bridge";
 import {razorpayReadinessStatus} from "@/lib/razorpay";
 
 export const dynamic="force-dynamic";
@@ -26,7 +26,7 @@ export async function GET(){
 
  const paidPlans=plans||[];
  const payg=packs||[];
- const serverDatabaseConfigured=adminClientConfigured();
+ const serverDatabaseConfigured=billingBridgeConfigured();
  return NextResponse.json({
   ...provider,
   serverDatabaseConfigured,
