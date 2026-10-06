@@ -92,6 +92,7 @@ const activationPanel=fs.readFileSync('app/admin/RazorpayActivation.tsx','utf8')
 assert.match(statusRoute,/profile\?\.role!==["']admin["']/,'Razorpay readiness must be admin-only');
 assert.match(statusRoute,/razorpayReadinessStatus/,'admin readiness must verify provider connectivity server-side');
 assert.match(statusRoute,/billingBridgeConfigured/,'admin readiness must verify the trusted processing billing bridge');
+assert.match(statusRoute,/action:["']catalog_status["']/,'admin readiness must load inactive PAYG catalog through the trusted bridge');
 assert.match(statusRoute,/readyForSync:provider\.apiConfigured&&provider\.webhookConfigured&&serverDatabaseConfigured/,'catalog sync must require API, webhook and trusted database readiness');
 assert.doesNotMatch(statusRoute,/RAZORPAY_KEY_SECRET[^\n]*json/i,'secret values must never be returned');
 assert.match(activationPanel,/\/api\/billing\/sync-plans/,'admin activation panel must use the hardened sync route');
