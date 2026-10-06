@@ -57,7 +57,7 @@ export default function RazorpayActivation(){
    </button>
   </div>
   {status&&<div style={{marginTop:14}}>
-   <div>{pill(status.apiConfigured,'API credentials')}{pill(status.webhookConfigured,'Webhook secret')}{pill(status.serverDatabaseConfigured,'Server billing database')}{pill(status.providerReachable,'Provider connection')}</div>
+   <div>{pill(status.apiConfigured,'API credentials')}{pill(status.webhookConfigured,'Webhook secret')}{pill(status.serverDatabaseConfigured,'Trusted billing bridge')}{pill(status.providerReachable,'Provider connection')}</div>
    <div className="grid grid3" style={{marginTop:10}}>
     <div><div className="eyebrow">Plan IDs</div><div className="metric">{status.plans.configured}/{status.plans.total}</div></div>
     <div><div className="eyebrow">Paid plans active</div><div className="metric">{status.plans.active}/{status.plans.total}</div></div>
