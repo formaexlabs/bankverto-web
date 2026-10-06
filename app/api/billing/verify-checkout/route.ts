@@ -1,4 +1,4 @@
-import {createAdminClient} from '@/lib/supabase/admin';
+import {billingBridge,billingBridgeConfigured} from '@/lib/billing-bridge';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {verifyRazorpayOrderSignature,verifyRazorpaySubscriptionSignature} from "@/lib/razorpay";
@@ -15,6 +15,7 @@ export async function POST(request:Request){
   const subscriptionId=typeof body?.subscriptionId==="string"?body.subscriptionId:"";
 
   if(!signature||!paymentId)return NextResponse.json({error:"Payment verification data is incomplete."},{status:400});
+  if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
 
   if(kind==="order"){
     if(!orderId||!verifyRazorpayOrderSignature(orderId,paymentId,signature))
@@ -25,11 +26,11 @@ export async function POST(request:Request){
     if(error||!payment)return NextResponse.json({error:"Payment record not found."},{status:404});
     if(payment.status==="captured")return NextResponse.json({ok:true,kind:"order"});
     if(payment.status==="failed")return NextResponse.json({error:"Payment is marked failed."},{status:409});
-    const {error:updateError}=await createAdminClient().from('payment_transactions').update({
-      razorpay_payment_id:paymentId,
-      status:"authorized",
-    }).eq("id",payment.id).eq("user_id",user.id).in("status",["created","authorized"]);
-    if(updateError)return NextResponse.json({error:"Could not record payment verification."},{status:500});
+    try{
+      await billingBridge({action:"authorize_payment",actor_id:user.id,payment_id:payment.id,provider_id:paymentId});
+    }catch{
+      return NextResponse.json({error:"Could not record payment verification."},{status:500});
+    }
     return NextResponse.json({ok:true,kind:"order"});
   }
 
