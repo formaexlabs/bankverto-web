@@ -10,6 +10,7 @@ type Status={
  activated:boolean;
  plans:{total:number;configured:number;active:number};
  payg:{total:number;active:number};
+ webhook:{endpoint:string;events:string[]};
 };
 
 export default function RazorpayActivation(){
@@ -62,6 +63,11 @@ export default function RazorpayActivation(){
     <div><div className="eyebrow">Plan IDs</div><div className="metric">{status.plans.configured}/{status.plans.total}</div></div>
     <div><div className="eyebrow">Paid plans active</div><div className="metric">{status.plans.active}/{status.plans.total}</div></div>
     <div><div className="eyebrow">PAYG packs active</div><div className="metric">{status.payg.active}/{status.payg.total}</div></div>
+   </div>
+   <div style={{marginTop:18}}>
+    <div className="eyebrow">Webhook endpoint</div>
+    <code style={{display:'block',overflowWrap:'anywhere'}}>{status.webhook.endpoint}</code>
+    <p className="muted" style={{marginTop:8}}>Subscribe this endpoint to: {status.webhook.events.join(', ')}.</p>
    </div>
   </div>}
   {message&&<p className="status ok" style={{marginTop:12}}>{message}</p>}
