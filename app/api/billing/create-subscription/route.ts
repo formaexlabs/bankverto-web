@@ -1,4 +1,4 @@
-import {adminClientConfigured,createAdminClient} from '@/lib/supabase/admin';
+import {billingBridge,billingBridgeConfigured} from '@/lib/billing-bridge';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {
@@ -31,8 +31,7 @@ export async function POST(request:Request){
   if(!w)return NextResponse.json({error:"Workspace not found or owner access required."},{status:404});
   workspaceId=w.id;
  }
- if(!adminClientConfigured())return NextResponse.json({error:"Server billing database configuration is incomplete."},{status:503});
- const admin=createAdminClient();
+ if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
 
  let existingQuery=supabase.from("subscriptions")
   .select("id,status,razorpay_subscription_id,plan_id,metadata,created_at")
@@ -52,11 +51,10 @@ export async function POST(request:Request){
   try{
    const recovered=await findRazorpaySubscriptionByCheckout({planId:plan.razorpay_plan_id,checkoutKey:idempotencyKey,userId:user.id,workspaceId});
    if(recovered?.id){
-    const {error:updateError}=await admin.from("subscriptions").update({
-     razorpay_subscription_id:String(recovered.id),
-     metadata:{...(existing.metadata||{}),source:"checkout",checkout_key:idempotencyKey,provider_setup:"recovered"},
-    }).eq("id",existing.id).eq("user_id",user.id);
-    if(updateError)return NextResponse.json({error:"Checkout was found with the payment provider, but local synchronization is still pending."},{status:503});
+    await billingBridge({
+     action:"set_subscription_provider",actor_id:user.id,subscription_id:existing.id,provider_id:String(recovered.id),
+     metadata:{source:"checkout",checkout_key:idempotencyKey,provider_setup:"recovered"},
+    });
     return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(recovered.id),localSubscriptionId:existing.id,plan:{code:plan.code,name:plan.name,family:plan.family},idempotent:true,recovered:true});
    }
   }catch{
@@ -70,12 +68,15 @@ export async function POST(request:Request){
  catch{return NextResponse.json({error:"Recurring billing duration is not configured for this billing interval."},{status:503});}
 
  const metadata={source:"checkout",checkout_key:idempotencyKey,provider_setup:"creating",total_count:totalCount};
- const {data:local,error:claimError}=await admin.from("subscriptions").insert({
-  user_id:user.id,workspace_id:workspaceId,plan_id:plan.id,billing_interval:plan.billing_interval,status:"created",metadata,
- }).select("id").single();
- if(claimError||!local){
-  if(claimError?.code==="23505")return NextResponse.json({error:"A subscription checkout was created concurrently. Retry the same checkout before starting another."},{status:409});
-  return NextResponse.json({error:"Could not reserve this subscription checkout."},{status:500});
+ let localId:string;
+ try{
+  const claim=await billingBridge<{subscription_id:string}>({
+   action:"reserve_subscription",actor_id:user.id,plan_id:plan.id,
+   ...(workspaceId?{workspace_id:workspaceId}:{}),metadata,
+  });
+  localId=claim.subscription_id;
+ }catch{
+  return NextResponse.json({error:"A subscription checkout was created concurrently. Retry the same checkout before starting another."},{status:409});
  }
 
  const notes={
@@ -93,31 +94,29 @@ export async function POST(request:Request){
    payload=await findRazorpaySubscriptionByCheckout({planId:plan.razorpay_plan_id,checkoutKey:idempotencyKey,userId:user.id,workspaceId});
   }catch{}
   if(!payload?.id){
-   await admin.from("subscriptions").update({metadata:{...metadata,provider_setup:"reconciliation_pending"}}).eq("id",local.id).eq("user_id",user.id);
+   try{await billingBridge({action:"set_subscription_provider",actor_id:user.id,subscription_id:localId,metadata:{provider_setup:"reconciliation_pending"}})}catch{}
    return NextResponse.json({error:"Payment setup did not finish. Your checkout is saved; try the same checkout again later.",code:"checkout_reconciliation_pending"},{status:502});
   }
  }
 
  if(!payload?.id){
-  await admin.from("subscriptions").update({metadata:{...metadata,provider_setup:"reconciliation_pending"}}).eq("id",local.id).eq("user_id",user.id);
+  try{await billingBridge({action:"set_subscription_provider",actor_id:user.id,subscription_id:localId,metadata:{provider_setup:"reconciliation_pending"}})}catch{}
   return NextResponse.json({error:"Payment-provider setup returned an incomplete response. Retry the same checkout later.",code:"checkout_reconciliation_pending"},{status:502});
  }
 
- const {error:updateError}=await admin.from("subscriptions").update({
-  razorpay_subscription_id:String(payload.id),
-  metadata:{...metadata,provider_setup:"created"},
- }).eq("id",local.id).eq("user_id",user.id);
- if(updateError){
-  // The provider subscription carries the checkout key in notes. A same-key retry can recover it
-  // without creating a second recurring mandate.
+ try{
+  await billingBridge({
+   action:"set_subscription_provider",actor_id:user.id,subscription_id:localId,provider_id:String(payload.id),
+   metadata:{provider_setup:"created"},
+  });
+ }catch{
   return NextResponse.json({error:"Subscription was created with the payment provider but local synchronization is pending. Retry the same checkout.",code:"checkout_reconciliation_pending"},{status:503});
  }
 
  try{
-  return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(payload.id),localSubscriptionId:local.id,plan:{code:plan.code,name:plan.name,family:plan.family}});
+  return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(payload.id),localSubscriptionId:localId,plan:{code:plan.code,name:plan.name,family:plan.family}});
  }catch{
   try{await razorpayCancelSubscription(String(payload.id));}catch{}
   return NextResponse.json({error:"Payment provider configuration is incomplete."},{status:503});
  }
 }
-
