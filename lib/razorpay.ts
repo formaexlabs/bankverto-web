@@ -2,8 +2,14 @@ import crypto from "node:crypto";
 
 const API_BASE = "https://api.razorpay.com/v1";
 
+function configuredKeyId() {
+  // Compatibility for the existing deployment: Razorpay key IDs are public
+  // identifiers. Secrets remain server-only and are never read from NEXT_PUBLIC_*.
+  return process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+}
+
 function credentials() {
-  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keyId = configuredKeyId();
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   if (!keyId || !keySecret) throw new Error("Razorpay server configuration is missing");
   return { keyId, keySecret };
@@ -155,7 +161,7 @@ export function verifyRazorpaySubscriptionSignature(subscriptionId:string,paymen
 
 
 export async function razorpayReadinessStatus() {
-  const apiConfigured=Boolean(process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET);
+  const apiConfigured=Boolean(configuredKeyId()&&process.env.RAZORPAY_KEY_SECRET);
   const webhookConfigured=Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
   let providerReachable=false;
   if(apiConfigured){
