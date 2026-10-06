@@ -1,5 +1,5 @@
 "use client";
-import {Suspense,useContext,useEffect,useRef,useState} from "react";import Link from "next/link";import {usePathname,useSearchParams} from "next/navigation";import {createClient} from "@/lib/supabase/browser";import Brand from "./Brand";
+import {Suspense,useContext,useEffect,useRef,useState} from "react";import Link from "./WorkspaceNavLink";import {usePathname,useSearchParams} from "next/navigation";import {createClient} from "@/lib/supabase/browser";import Brand from "./Brand";
 import {settingsHref} from '@/lib/workspace-routes';
 import {caNavigationMembership} from "@/lib/ca-navigation";
 import {LayoutDashboard,Files,ArrowLeftRight,ChartNoAxesCombined,MessageCircle,WalletCards,CalendarDays,Landmark,FileChartColumn,Tag,Users,ClipboardCheck,SlidersHorizontal,ListChecks,BookOpen,Settings,ArrowUpRight,Repeat2,ShieldCheck,History,UserRoundCog,Upload,Building2,UserRound} from "lucide-react";

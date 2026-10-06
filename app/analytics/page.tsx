@@ -71,7 +71,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
      <div><h2 id='cash-flow-title'>{advanced?'Monthly movement':'Recent movement'}</h2><p>{advanced?'Eight-month account movement and historical comparison.':'Free includes the three most recent monthly periods. Plus expands the history to eight.'}</p></div>
      <div className='chart-legend' aria-label='Chart legend'><span><i className='inflow-key'/>Money in</span><span><i className='outflow-key'/>Money out</span></div>
     </div>
-    {months.length?<div className='cashflow-chart'>{months.map(month=><div className='cashflow-month' key={month.key}>
+    {months.length?<div className='cashflow-chart' style={{'--month-count':months.length} as CSSProperties}>{months.map(month=><div className='cashflow-month' key={month.key}>
      <div className='cashflow-bars' style={{'--inflow':heightPct(month.inflow,movementMax),'--outflow':heightPct(month.outflow,movementMax)} as CSSProperties} title={`Money in ${money(month.inflow)} · Money out ${money(month.outflow)}`}>
       <i className='inflow-bar'/><i className='outflow-bar'/>
      </div>
@@ -96,4 +96,3 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
   </>}
  </main>;
 }
-

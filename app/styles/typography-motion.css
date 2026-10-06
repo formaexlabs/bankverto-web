@@ -31,7 +31,7 @@
 .section-head>div,.topline>div{min-width:0}
 .account-panel,.analytics-empty{max-width:100%}
 .global-footer nav a{width:fit-content;max-width:100%}
-.global-footer nav a:hover{color:var(--ink)}
+.global-footer nav a:hover,.global-footer nav a:focus-visible{color:#fff}
 .global-footer-bottom{row-gap:14px}
 .global-footer-bottom>div{flex-wrap:wrap}
 .btn:active:not(:disabled){transform:translateY(1px) scale(.985)}

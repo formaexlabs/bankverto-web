@@ -16,13 +16,15 @@ export default async function Dashboard(){
  const {data:personalId}=await supabase.rpc('ensure_personal_workspace');
  if(!personalId)return <main className='shell dashboard'><AppNav/><div className='card' style={{marginTop:48}}><h1>Personal workspace unavailable</h1><p className='muted'>We could not open your workspace. Please refresh and try again.</p><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
 
- const {data:docs,error:documentsError,count:documentCount}=await supabase.from('documents').select('id,original_filename,status,created_at',{count:'exact'}).eq('workspace_id',personalId).order('created_at',{ascending:false}).limit(10);
+ const [{data:docs,error:documentsError,count:documentCount},{data:profile},{data:entitlements},{data:usage}]=await Promise.all([
+  supabase.from('documents').select('id,original_filename,status,created_at',{count:'exact'}).eq('workspace_id',personalId).order('created_at',{ascending:false}).limit(10),
+  supabase.from('profiles').select('role').eq('id',user.id).single(),
+  supabase.rpc('get_effective_personal_entitlements',{p_user_id:user.id}),
+  supabase.rpc('get_monthly_personal_usage',{p_user_id:user.id})
+ ]);
  const recent=docs||[];
  const recentIds=recent.map(doc=>doc.id);
  const {data:jobs}=recentIds.length?await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,attempts,continuations,started_at,updated_at,error_code,error_message').in('document_id',recentIds):{data:[]};
- const {data:profile}=await supabase.from('profiles').select('role').eq('id',user.id).single();
- const {data:entitlements}=await supabase.rpc('get_effective_personal_entitlements',{p_user_id:user.id});
- const {data:usage}=await supabase.rpc('get_monthly_personal_usage',{p_user_id:user.id});
 
  const plan=entitlements?.[0];
  const uploadLimit=plan?.upload_limit;
@@ -57,4 +59,3 @@ export default async function Dashboard(){
   <DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/>
  </main>;
 }
-
