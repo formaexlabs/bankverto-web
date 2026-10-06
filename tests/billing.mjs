@@ -75,6 +75,7 @@ try{
 const syncRoute=fs.readFileSync('app/api/billing/sync-plans/route.ts','utf8');
 const activationMigration=fs.readFileSync('supabase/migrations/20261003073500_activate_billing_catalog_after_provider_sync.sql','utf8');
 assert.match(syncRoute,/findRazorpayPlanByCode\(spec\)[\s\S]*plan\.razorpay_plan_id[\s\S]*providerPlan\.id/,'configured Razorpay plan IDs must be revalidated before activation');
+assert.match(syncRoute,/razorpayReadinessStatus\(\)[\s\S]*apiConfigured[\s\S]*webhookConfigured[\s\S]*providerReachable/,'sync route must fail closed until Razorpay API, webhook, and connectivity are ready');
 assert.match(syncRoute,/action:["']activate_catalog["']/,'provider sync must activate the local catalog only after all plans are synchronized through the trusted bridge');
 assert.match(activationMigration,/count\(distinct p\.razorpay_plan_id\)/i,'activation must require distinct provider plan IDs');
 assert.match(activationMigration,/revoke all on function public\.activate_billing_catalog_after_provider_sync\(\) from public, anon, authenticated/i,'activation RPC must stay service-role-only');
