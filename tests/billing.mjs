@@ -159,3 +159,15 @@ assert.match(webhookRoute,/verifyRazorpayWebhook[\s\S]*action:['"]apply_webhook[
 assert.doesNotMatch(envExample,/SUPABASE_SERVICE_ROLE_KEY=/,'web deployment must not require a duplicated Supabase service-role secret');
 
 assert.equal(fs.existsSync('lib/supabase/admin.ts'),false,'obsolete frontend service-role helper must stay removed');
+
+
+const refundMigration=fs.readFileSync('supabase/migrations/20261006174500_reconcile_razorpay_refunds.sql','utf8');
+assert.match(refundMigration,/refund\.processed/,'refund webhook must reconcile payment state');
+assert.match(refundMigration,/partially_refunded[\s\S]*refunded/,'refund reconciliation must distinguish partial and full refunds');
+assert.match(refundMigration,/payg_refund_reversal/,'full PAYG refunds must reverse purchased page credits');
+assert.match(refundMigration,/payment_transaction_id, reason/,'PAYG ledger must permit one purchase and one refund reversal per payment without duplicates');
+
+const razorpaySource=fs.readFileSync('lib/razorpay.ts','utf8');
+assert.match(razorpaySource,/RAZORPAY_REQUIRED_WEBHOOK_EVENTS[\s\S]*refund\.processed/,'Razorpay webhook contract must include refund processing');
+assert.match(statusRoute,/razorpayWebhookRequirements/,'admin readiness must expose the exact webhook endpoint and required events');
+assert.match(activationPanel,/Webhook endpoint[\s\S]*status\.webhook\.events/,'admin activation panel must show the provider webhook contract');
