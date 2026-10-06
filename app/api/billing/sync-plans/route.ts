@@ -1,5 +1,5 @@
 import {NextResponse} from "next/server";
-import {createAdminClient} from "@/lib/supabase/admin";
+import {adminClientConfigured,createAdminClient} from "@/lib/supabase/admin";
 import {createClient} from "@/lib/supabase/server";
 import {createRazorpayPlan,findRazorpayPlanByCode} from "@/lib/razorpay";
 
@@ -14,6 +14,7 @@ export async function POST(){
  if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
  if(profile?.role!=="admin")return NextResponse.json({error:"Admin access required"},{status:403});
+ if(!adminClientConfigured())return NextResponse.json({error:"Server billing database configuration is incomplete."},{status:503});
 
  const {data:plans,error:readError}=await supabase.from("billing_plans")
   .select("id,code,name,description,billing_interval,amount_inr_paise,razorpay_plan_id,active")

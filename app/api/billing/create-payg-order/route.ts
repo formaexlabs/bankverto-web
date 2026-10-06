@@ -1,4 +1,4 @@
-import {createAdminClient} from '@/lib/supabase/admin';
+import {adminClientConfigured,createAdminClient} from '@/lib/supabase/admin';
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createRazorpayOrder, razorpayKeyId } from "@/lib/razorpay";
@@ -51,6 +51,10 @@ export async function POST(request: Request) {
   if (!caSubscription) {
     return NextResponse.json({ error: "An active CA subscription is required before purchasing PAYG pages." }, { status: 403 });
   }
+  if (!adminClientConfigured()) {
+    return NextResponse.json({ error: "Server billing database configuration is incomplete." }, { status: 503 });
+  }
+  const admin = createAdminClient();
 
   const metadata = { pack_code: pack.code, pages: pack.pages, idempotency_key: idempotencyKey };
 
@@ -86,7 +90,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This PAYG payment request is already being created. Please retry shortly with the same Idempotency-Key." }, { status: 409 });
   }
 
-  const { data: payment, error: claimError } = await createAdminClient().from('payment_transactions').insert({
+  const { data: payment, error: claimError } = await admin.from('payment_transactions').insert({
       user_id: user.id,
       workspace_id: workspaceId,
       kind: "payg",
@@ -136,7 +140,7 @@ export async function POST(request: Request) {
       },
     });
 
-    const { error: updateError } = await createAdminClient().from('payment_transactions').update({ razorpay_order_id: String(order.id) })
+    const { error: updateError } = await admin.from('payment_transactions').update({ razorpay_order_id: String(order.id) })
       .eq("id", payment.id)
       .eq("user_id", user.id);
 

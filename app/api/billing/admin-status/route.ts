@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
+import {adminClientConfigured} from "@/lib/supabase/admin";
 import {razorpayReadinessStatus} from "@/lib/razorpay";
 
 export const dynamic="force-dynamic";
@@ -25,8 +26,10 @@ export async function GET(){
 
  const paidPlans=plans||[];
  const payg=packs||[];
+ const serverDatabaseConfigured=adminClientConfigured();
  return NextResponse.json({
   ...provider,
+  serverDatabaseConfigured,
   plans:{
    total:SYNCABLE_CODES.length,
    configured:paidPlans.filter(p=>Boolean(p.razorpay_plan_id)).length,
@@ -36,7 +39,7 @@ export async function GET(){
    total:payg.length,
    active:payg.filter(p=>p.active).length,
   },
-  readyForSync:provider.apiConfigured&&provider.webhookConfigured,
+  readyForSync:provider.apiConfigured&&provider.webhookConfigured&&serverDatabaseConfigured,
   activated:paidPlans.length===SYNCABLE_CODES.length
     && paidPlans.every(p=>p.active&&Boolean(p.razorpay_plan_id))
     && payg.length>0&&payg.every(p=>p.active),

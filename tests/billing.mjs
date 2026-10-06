@@ -86,9 +86,17 @@ const statusRoute=fs.readFileSync('app/api/billing/admin-status/route.ts','utf8'
 const activationPanel=fs.readFileSync('app/admin/RazorpayActivation.tsx','utf8');
 assert.match(statusRoute,/profile\?\.role!==["']admin["']/,'Razorpay readiness must be admin-only');
 assert.match(statusRoute,/razorpayReadinessStatus/,'admin readiness must verify provider connectivity server-side');
+assert.match(statusRoute,/adminClientConfigured/,'admin readiness must verify trusted server database access');
+assert.match(statusRoute,/readyForSync:provider\.apiConfigured&&provider\.webhookConfigured&&serverDatabaseConfigured/,'catalog sync must require API, webhook and trusted database readiness');
 assert.doesNotMatch(statusRoute,/RAZORPAY_KEY_SECRET[^\n]*json/i,'secret values must never be returned');
 assert.match(activationPanel,/\/api\/billing\/sync-plans/,'admin activation panel must use the hardened sync route');
-assert.match(activationPanel,/disabled=\{busy\|\|!status\?\.readyForSync\|\|status\?\.activated\}/,'activation must remain unavailable until server-side provider config is ready');
+assert.match(activationPanel,/serverDatabaseConfigured/,'admin activation panel must surface server billing database readiness');
+assert.match(activationPanel,/disabled=\{busy\|\|!status\?\.readyForSync\|\|status\?\.activated\}/,'activation must remain unavailable until all server-side billing config is ready');
+
+const cancelRoute=fs.readFileSync('app/api/billing/cancel-subscription/route.ts','utf8');
+const changePlanRoute=fs.readFileSync('app/api/billing/change-plan/route.ts','utf8');
+assert.match(cancelRoute,/adminClientConfigured\(\)[\s\S]*const admin=createAdminClient\(\)[\s\S]*razorpayCancelSubscription/,'cancellation must establish local reconciliation capability before the provider mutation');
+assert.match(changePlanRoute,/adminClientConfigured\(\)[\s\S]*const admin=createAdminClient\(\)[\s\S]*razorpayUpdateSubscription/,'plan changes must establish local reconciliation capability before the provider mutation');
 
 const commercialMigration=fs.readFileSync('supabase/migrations/20261003102000_commercial_entitlement_hardening.sql','utf8');
 assert.match(commercialMigration,/code='ca_free'[\s\S]*page_limit=500|page_limit=500[\s\S]*code='ca_free'/i,'CA Free must be capped at 500 pages');

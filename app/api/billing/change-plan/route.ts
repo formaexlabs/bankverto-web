@@ -1,4 +1,4 @@
-import {createAdminClient} from '@/lib/supabase/admin';
+import {adminClientConfigured,createAdminClient} from '@/lib/supabase/admin';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {razorpayUpdateSubscription} from "@/lib/razorpay";
@@ -13,6 +13,8 @@ export async function POST(request:Request){
  const current=(sub.billing_plans as any)?.[0]??sub.billing_plans;
  if(current?.family!==target.family)return NextResponse.json({error:"Personal Finance and CA Workspace subscriptions cannot be switched across products."},{status:409});
  if(sub.plan_id===target.id)return NextResponse.json({error:"You are already on this plan."},{status:409});
+ if(!adminClientConfigured())return NextResponse.json({error:"Server billing database configuration is incomplete."},{status:503});
+ const admin=createAdminClient();
  const schedule=b?.scheduleChangeAt==="cycle_end"?"cycle_end":"now";
  let provider:any;
  try{provider=await razorpayUpdateSubscription(sub.razorpay_subscription_id,{planId:target.razorpay_plan_id,scheduleChangeAt:schedule});}
@@ -27,7 +29,7 @@ export async function POST(request:Request){
  }:{
   metadata:{plan_change:"awaiting_provider_confirmation",scheduled_plan_code:target.code,scheduled_plan_id:target.id,schedule_change_at:"cycle_end"},
  };
- const {error}=await createAdminClient().from('subscriptions').update(patch).eq("id",sub.id).eq("user_id",user.id);
+ const {error}=await admin.from('subscriptions').update(patch).eq("id",sub.id).eq("user_id",user.id);
  if(error)return NextResponse.json({error:"The payment provider accepted the change. Synchronization is pending."},{status:202});
  return NextResponse.json({ok:true,plan:{code:target.code,name:target.name},scheduleChangeAt:schedule,providerConfirmed:immediate});
 }
