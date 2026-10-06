@@ -203,6 +203,10 @@
 .practice-empty h3{font-size:16px;margin:16px 0 8px}
 .practice-empty p{font-size:14px;line-height:1.7;max-width:48ch;margin:0}
 .ca-client-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ca-client-name{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line);overflow-wrap:anywhere}
+.ca-client-name:is(:hover,:focus-visible){color:var(--orange-deep);text-decoration-color:currentColor}
+.confirm-dialog p.confirm-error{color:var(--danger-ink);padding:12px 14px;background:var(--danger);border-radius:8px}
+.client-delete-confirm p.client-delete-progress{margin-top:12px;font-weight:600}
 .client-delete-confirm{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px;margin:0 0 20px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
 .client-delete-confirm>div:first-child{min-width:0;max-width:62ch}
 .client-delete-confirm h3{font-size:16px;line-height:1.5;overflow-wrap:anywhere;margin:0 0 8px}

@@ -6,7 +6,7 @@ import {Trash2} from "lucide-react";
 import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
-type Client={id:string;name:string;email:string|null;status:string;created_at:string};
+type Client={id:string;name:string;email:string|null;status:string;created_at:string;deletion_started_at?:string|null};
 type Payload={clients?:Client[];workspaceId?:string;canManageClients?:boolean;error?:string};
 
 export default function CAClientsPage(){
@@ -16,6 +16,7 @@ export default function CAClientsPage(){
  const [workspaceId,setWorkspaceId]=useState("");
  const [canManageClients,setCanManageClients]=useState(false);
  const [deleteTarget,setDeleteTarget]=useState<Client|null>(null),[deleting,setDeleting]=useState(false),[deleteError,setDeleteError]=useState("");
+ const [deleteProgress,setDeleteProgress]=useState("");
  const cancelDeleteRef=useRef<HTMLButtonElement>(null),directoryRef=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{if(deleteTarget)cancelDeleteRef.current?.focus()},[deleteTarget]);
 
@@ -53,11 +54,23 @@ export default function CAClientsPage(){
 
  async function removeClient(){
   if(!deleteTarget||deleting||saving||!workspaceId||!canManageClients)return;
-  const client=deleteTarget;setDeleting(true);setDeleteError("");setMessage("");
+  const client=deleteTarget;setDeleting(true);setDeleteError("");setMessage("");setDeleteProgress("Removing statements and client records…");
   try{
-   const response=await fetch("/api/ca/clients?workspaceId="+encodeURIComponent(workspaceId),{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:client.id})});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw Error(data.error||"Could not delete the client. Please retry.");
+   let finished=false;let stalled=0;let previousRemaining:number|null=null;
+   while(!finished){
+    const response=await fetch("/api/ca/clients?workspaceId="+encodeURIComponent(workspaceId),{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:client.id}),signal:AbortSignal.timeout(45000)});
+    const data=await response.json().catch(()=>({}));
+    if(data.pending)setClients(items=>items.map(item=>item.id===client.id?{...item,deletion_started_at:item.deletion_started_at||new Date().toISOString()}:item));
+    if(!response.ok)throw Error(data.error||"Could not delete the client. Please retry.");
+    if(data.pending){
+     const remaining=Number(data.remaining);
+     if(!Number.isSafeInteger(remaining)||remaining<1)throw Error("Could not confirm deletion progress. Retry to continue.");
+     stalled=previousRemaining===remaining?stalled+1:0;previousRemaining=remaining;
+     if(stalled>1)throw Error("Deletion paused. Retry to continue from the remaining records.");
+     setDeleteProgress("Deleting client records… "+remaining.toLocaleString("en-IN")+" items remaining.");
+    }else if(data.deleted)finished=true;
+    else throw Error("Could not confirm deletion. Please retry.");
+   }
    setClients(items=>items.filter(item=>item.id!==client.id));setDeleteTarget(null);setMessage(client.name+" deleted.");directoryRef.current?.focus();
   }catch(e){setDeleteError(e instanceof Error?e.message:"Could not delete the client. Please retry.")}
   finally{setDeleting(false)}
@@ -71,8 +84,8 @@ export default function CAClientsPage(){
 <label>Client name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Client name" maxLength={200} required/></label><label>Client email <span className="muted">(optional)</span><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="client@example.com" type="email" maxLength={320}/></label><button className="btn primary" disabled={saving||loading||deleting}>{saving?"Creating…":"Create client"}</button>
   </form></details>}
   <section className="card" aria-busy={loading}><div className="section-head"><div><h2 ref={directoryRef} tabIndex={-1}>Client directory</h2><p className="muted">Archived clients stay in history but cannot receive new uploads.</p></div><span className="muted">{clients.length} {clients.length===1?"client":"clients"}</span></div>
-   {deleteTarget&&<section className="client-delete-confirm" aria-labelledby="delete-client-heading" aria-busy={deleting}><div><h3 id="delete-client-heading">Delete {deleteTarget.name}?</h3><p>This permanently deletes the client record. Linked statements, review history, exports and portal access must be removed first.</p>{deleteError&&<p className="client-delete-error" role="alert">{deleteError}</p>}</div><div className="client-delete-confirm-actions"><button ref={cancelDeleteRef} type="button" className="btn" disabled={deleting} onClick={cancelDelete}>Cancel</button><button type="button" className="btn client-delete-button" disabled={deleting||saving} onClick={()=>void removeClient()}>{deleting?"Deleting…":"Delete client"}</button></div></section>}
-   {loading?<p role="status" className="muted">Loading clients…</p>:clients.length===0?<div className="empty-state"><h3>No clients yet</h3><p className="muted">{canManageClients?"Add the first client above before uploading client statements.":"No client records are available."}</p></div>:<div className="table-wrap"><table className="mobile-card-table ca-clients-table"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Added</th><th scope="col">Actions</th></tr></thead><tbody>{clients.map(client=><tr key={client.id}><td data-label="Name"><strong>{client.name}</strong></td><td data-label="Email">{client.email||"—"}</td><td data-label="Status">{client.status.replaceAll("_"," ")}</td><td data-label="Added">{formatDate(client.created_at)}</td><td data-label="Actions"><div className="ca-client-actions">{client.status==="active"?<Link className="btn small" href={`/ca/upload?clientId=${encodeURIComponent(client.id)}${workspaceId?`&workspaceId=${encodeURIComponent(workspaceId)}`:""}`}>Upload statement</Link>:<span className="muted">Archived</span>}{canManageClients&&<button id={"delete-client-"+client.id} type="button" className="btn small client-delete-button" aria-label={"Delete "+client.name} disabled={saving||deleting} onClick={()=>{setDeleteTarget(client);setDeleteError("");setMessage("")}}><Trash2 size={14} aria-hidden="true"/> Delete</button>}</div></td></tr>)}</tbody></table></div>}
+   {deleteTarget&&<section className="client-delete-confirm" aria-labelledby="delete-client-heading" aria-busy={deleting}><div><h3 id="delete-client-heading">Delete {deleteTarget.name}?</h3><p>This permanently deletes the client, their statements and transactions, client exports and portal access. Statements shared with other clients stay in the practice. Used quota is not restored.</p>{deleting&&<p role="status" className="client-delete-progress">{deleteProgress}</p>}{deleteError&&<p className="client-delete-error" role="alert">{deleteError}</p>}</div><div className="client-delete-confirm-actions"><button ref={cancelDeleteRef} type="button" className="btn" disabled={deleting} onClick={cancelDelete}>Cancel</button><button type="button" className="btn client-delete-button" disabled={deleting||saving} onClick={()=>void removeClient()}>{deleting?"Deleting…":"Delete client"}</button></div></section>}
+   {loading?<p role="status" className="muted">Loading clients…</p>:clients.length===0?<div className="empty-state"><h3>No clients yet</h3><p className="muted">{canManageClients?"Add the first client above before uploading client statements.":"No client records are available."}</p></div>:<div className="table-wrap"><table className="mobile-card-table ca-clients-table"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Added</th><th scope="col">Actions</th></tr></thead><tbody>{clients.map(client=><tr key={client.id}><td data-label="Name"><Link className="ca-client-name" href={`/ca/documents?clientId=${encodeURIComponent(client.id)}&workspaceId=${encodeURIComponent(workspaceId)}`}>{client.name}</Link></td><td data-label="Email">{client.email||"—"}</td><td data-label="Status">{client.deletion_started_at?"Deletion pending":client.status.replaceAll("_"," ")}</td><td data-label="Added">{formatDate(client.created_at)}</td><td data-label="Actions"><div className="ca-client-actions">{client.status==="active"&&!client.deletion_started_at?<Link className="btn small" href={`/ca/upload?clientId=${encodeURIComponent(client.id)}${workspaceId?`&workspaceId=${encodeURIComponent(workspaceId)}`:""}`}>Upload statement</Link>:<span className="muted">{client.deletion_started_at?"Deletion pending":"Archived"}</span>}{canManageClients&&<button id={"delete-client-"+client.id} type="button" className="btn small client-delete-button" aria-label={"Delete "+client.name} disabled={saving||deleting} onClick={()=>{setDeleteTarget(client);setDeleteError("");setMessage("")}}><Trash2 size={14} aria-hidden="true"/> {client.deletion_started_at?"Resume deletion":"Delete"}</button>}</div></td></tr>)}</tbody></table></div>}
   </section>
  </main>;
 }

@@ -1,41 +1,22 @@
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const Module=require('node:module');
-const ts=require('typescript');
-const workspace='11111111-1111-4111-8111-111111111111';
-const clientId='22222222-2222-4222-8222-222222222222';
-function compile(path,overrides={}){
- const code=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
- const mod=new Module(path,module);mod.filename=path;mod.paths=module.paths;
- const original=mod.require.bind(mod);mod.require=name=>overrides[name]||original(name);
- mod._compile(code,path);return mod.exports;
-}
+const fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
+const workspace='11111111-1111-4111-8111-111111111111',clientId='22222222-2222-4222-8222-222222222222';
+function compile(path,overrides={}){const code=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;const mod=new Module(path,module);mod.filename=path;mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=name=>overrides[name]||original(name);mod._compile(code,path);return mod.exports;}
 const {requestedCAWorkspace}=compile('lib/ca-workspace-request.ts');
-async function scenario({signedIn=true,role='admin',requested=workspace,manager=true,rpcError=false,body={clientId},databaseError=null,recordWorkspace=workspace,exists=true}={}){
- const filters=[],events=[];let queries=0;
- const s={auth:{getUser:async()=>({data:{user:signedIn?{id:'manager'}:null}})},
-  rpc:async name=>name==='get_user_ca_workspaces'?{data:[{workspace_id:workspace,role}],error:null}:{data:manager,error:rpcError?{message:'private error'}:null},
-  from(table){assert.equal(table,'ca_clients');queries++;const q={delete(){return q},eq(key,value){filters.push([key,value]);return q},select(){return q},maybeSingle:async()=>({data:exists&&filters.some(([k,v])=>k==='workspace_id'&&v===recordWorkspace)?{id:clientId}:null,error:databaseError})};return q;}
- };
- const {DELETE}=compile('app/api/ca/clients/route.ts',{
-  '@/lib/ca-workspace-request':{requestedCAWorkspace},
-  '@/lib/supabase/server':{createClient:async()=>s},
-  '@/lib/audit':{recordAudit:async(_s,event)=>events.push(event)},
- });
- const request=new Request('https://bankverto.test/api/ca/clients'+(requested?'?workspaceId='+requested:''),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- const response=await DELETE(request);return {status:response.status,data:await response.json(),queries,filters,events};
+async function scenario({signedIn=true,role='admin',requested=workspace,manager=true,managerError=false,body={clientId},prepared={documents:[{id:'statement'}],exports:[{id:'export',storage_path:workspace+'/export/export.xlsx'}]},prepareError=null,deleteResult={ok:true},storageError=false,finishError=false,finished={deleted:true}}={}){
+ const events=[];const s={auth:{getUser:async()=>({data:{user:signedIn?{id:'manager'}:null}})},rpc:async(name,args)=>{events.push([name,args]);if(name==='get_user_ca_workspaces')return {data:[{workspace_id:workspace,role}]};if(name==='is_ca_workspace_manager')return {data:manager,error:managerError?{}:null};if(name==='prepare_ca_client_deletion')return {data:prepared,error:prepareError?{message:prepareError}:null};assert.equal(name,'finish_ca_client_deletion');return {data:finished,error:finishError?{message:'private detail'}:null};}};
+ const {DELETE}=compile('app/api/ca/clients/route.ts',{'@/lib/ca-workspace-request':{requestedCAWorkspace},'@/lib/supabase/server':{createClient:async()=>s},'@/lib/audit':{recordAudit:async()=>{}},'@/lib/delete-statement':{deleteStatement:async(...args)=>{events.push(['deleteStatement',args.slice(1)]);return deleteResult},removeStoredObject:async(storage,bucket,path)=>{assert.equal(storage,s);events.push(['storage',bucket,path]);if(storageError)throw Error('private storage detail')}}});
+ const response=await DELETE(new Request('https://bankverto.test/api/ca/clients'+(requested?'?workspaceId='+requested:''),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));return {status:response.status,data:await response.json(),events};
 }
 (async()=>{
- const success=await scenario();assert.equal(success.status,200);assert.equal(success.data.deleted,true);
- assert.deepEqual(success.filters,[['workspace_id',workspace],['id',clientId]]);
- assert.equal(success.events[0].action,'client_deleted');assert.equal(success.events[0].workspaceId,workspace);
- const repeat=await scenario({exists:false});assert.equal(repeat.status,200);assert.equal(repeat.data.alreadyDeleted,true);assert.equal(repeat.events.length,0);
- const foreign=await scenario({recordWorkspace:'foreign'});assert.equal(foreign.data.alreadyDeleted,true);assert.equal(foreign.events.length,0);
- for(const [options,status] of [[{signedIn:false},401],[{role:'client'},403],[{requested:'unknown'},404],[{requested:''},400],[{manager:false},403],[{rpcError:true},403],[{body:{clientId:'bad'}},400]]){
-  const denied=await scenario(options);assert.equal(denied.status,status);assert.equal(denied.queries,0);assert.equal(denied.events.length,0);
- }
- const linked=await scenario({databaseError:{code:'23503',message:'client_documents_client_id_fkey private details'}});assert.equal(linked.status,409);assert.match(linked.data.error,/still has statements/);assert.doesNotMatch(linked.data.error,/private details|fkey/);assert.equal(linked.events.length,0);
- const portal=await scenario({databaseError:{code:'23503',message:'workspace_members_client_fk'}});assert.equal(portal.status,409);assert.match(portal.data.error,/portal access/);
- const failure=await scenario({databaseError:{code:'other',message:'secret database detail'}});assert.equal(failure.status,500);assert.doesNotMatch(failure.data.error,/secret/);
- console.log('PASS client deletion authorization, explicit workspace scope, idempotency, dependency protection and safe errors');
-})().catch(error=>{console.error(error);process.exitCode=1});
+ const success=await scenario();assert.equal(success.status,200);assert.equal(success.data.deleted,true);assert.equal(success.data.statementsDeleted,1);assert.deepEqual(success.events.find(e=>e[0]==='prepare_ca_client_deletion')[1],{p_workspace:workspace,p_client:clientId});assert.deepEqual(success.events.find(e=>e[0]==='deleteStatement')[1],['manager','statement',workspace,workspace]);assert.deepEqual(success.events.find(e=>e[0]==='finish_ca_client_deletion')[1],{p_workspace:workspace,p_client:clientId,p_removed_exports:['export']});
+ for(const [options,status] of [[{signedIn:false},401],[{role:'client'},403],[{requested:'unknown'},404],[{requested:''},400],[{manager:false},403],[{managerError:true},403],[{body:{clientId:'bad'}},400]]){const denied=await scenario(options);assert.equal(denied.status,status);assert.ok(!denied.events.some(e=>['prepare_ca_client_deletion','deleteStatement','storage','finish_ca_client_deletion'].includes(e[0])));}
+ const repeat=await scenario({prepared:{missing:true}});assert.equal(repeat.data.alreadyDeleted,true);assert.ok(!repeat.events.some(e=>e[0]==='deleteStatement'||e[0]==='finish_ca_client_deletion'));
+ for(const [code,message] of [['review_period_locked','Reopen'],['client_export_processing','still running'],['client_manager_assignment','practice managers'],['private detail','retry']]){const result=await scenario({prepareError:code});assert.equal(result.status,409);assert.match(result.data.error,new RegExp(message,'i'));assert.doesNotMatch(result.data.error,/private detail/);assert.ok(!result.events.some(e=>e[0]==='deleteStatement'));}
+ const source=await scenario({deleteResult:{ok:false,status:503,error:'Retry removal'}});assert.equal(source.status,503);assert.equal(source.data.pending,true);assert.ok(!source.events.some(e=>e[0]==='storage'||e[0]==='finish_ca_client_deletion'));
+ const exports=await scenario({storageError:true});assert.equal(exports.status,503);assert.equal(exports.data.pending,true);assert.ok(!exports.events.some(e=>e[0]==='finish_ca_client_deletion'));assert.doesNotMatch(exports.data.error,/private storage/);
+ const badPath=await scenario({prepared:{documents:[],exports:[{id:'export',storage_path:'foreign/export/file.xlsx'}]}});assert.equal(badPath.status,503);assert.ok(!badPath.events.some(e=>e[0]==='storage'||e[0]==='finish_ca_client_deletion'));
+ const db=await scenario({finishError:true});assert.equal(db.status,503);assert.equal(db.data.pending,true);assert.doesNotMatch(db.data.error,/private detail/);
+ const batch=await scenario({finished:{deleted:false,pending:true,remaining:7}});assert.equal(batch.status,202);assert.equal(batch.data.remaining,7);
+ console.log('PASS client cascade API: authorization, scoped batches, retries, storage failure and idempotency');
+})().catch(e=>{console.error(e);process.exitCode=1});

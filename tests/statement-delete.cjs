@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
+function compile(path,overrides={}){const mod=new Module(path,module);mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=name=>overrides[name]||original(name);mod._compile(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,path);return mod.exports;}
+const {deleteStatement}=compile('lib/delete-statement.ts',{'server-only':{},'./audit':{recordAudit:async(s)=>s.events.push('audit')}});
+async function scenario({exists=true,role='admin',scoped='practice',review={},reviewError=false,reserveError=false,removeError=false,sourceExists=false,listError=false,deleteError=false,alreadyRemoved=false,personal=false}={}){
+ const events=[],filters=[];const s={events,rpc:async(name)=>{events.push(name);if(name==='get_user_ca_workspaces')return {data:personal?[]:[{workspace_id:'practice',role}]};if(name==='get_document_review_state')return {data:review,error:reviewError?{}:null};return {error:reserveError?{message:'private detail'}:null};},from(table){let deleting=false;const q={select(){return q},eq(key,value){filters.push([key,value]);return q},delete(){deleting=true;events.push('delete');return q},maybeSingle:async()=>table==='workspaces'?{data:{id:'practice'}}:deleting?{data:alreadyRemoved?null:{id:'doc'},error:deleteError?{}:null}:{data:exists&&scoped==='practice'?{id:'doc',workspace_id:'practice',storage_path:'practice/doc/source.pdf'}:null}};return q;},storage:{from(bucket){assert.equal(bucket,'bank-statements');return {remove:async(paths)=>{events.push('remove');assert.deepEqual(paths,['practice/doc/source.pdf']);return {data:[],error:removeError?{}:null}},list:async()=>{events.push('verify');return {data:sourceExists?[{name:'source.pdf'}]:[],error:listError?{}:null}}}}}};
+ const result=await deleteStatement(s,'owner','doc',scoped);return {result,events,filters};
+}
+(async()=>{
+ const success=await scenario();assert.deepEqual(success.result,{ok:true});assert.deepEqual(success.events,['get_user_ca_workspaces','get_document_review_state','set_document_deletion_intent','remove','verify','delete','audit']);assert.ok(success.filters.some(([k,v])=>k==='workspace_id'&&v==='practice'));
+ for(const options of [{exists:false},{scoped:'foreign'}]){const r=await scenario(options);assert.deepEqual(r.result,{ok:true,alreadyDeleted:true});assert.equal(r.events.length,0);}
+ const client=await scenario({role:'client'});assert.equal(client.result.status,403);assert.ok(!client.events.includes('remove'));
+ const personal=await scenario({personal:true});assert.equal(personal.result.ok,true);
+ for(const options of [{review:{signed_at:'today'}},{review:{period_locked:true}},{reviewError:true},{reserveError:true}]){const r=await scenario(options);assert.equal(r.result.ok,false);assert.ok(!r.events.includes('remove'));}
+ for(const options of [{removeError:true},{sourceExists:true},{listError:true}]){const r=await scenario(options);assert.equal(r.result.status,503);assert.ok(!r.events.includes('delete'));assert.equal(r.events.filter(e=>e==='set_document_deletion_intent').length,1,'uncertain removal remains reserved');}
+ const retry=await scenario({deleteError:true});assert.equal(retry.result.status,503);assert.match(retry.result.error,/Retry/);assert.ok(!retry.events.includes('audit'));
+ const race=await scenario({alreadyRemoved:true});assert.deepEqual(race.result,{ok:true,alreadyDeleted:true});assert.ok(!race.events.includes('audit'));
+ console.log('PASS statement deletion: manager/personal access, foreign scope, review locks, storage verification and resumable failures');
+})().catch(e=>{console.error(e);process.exitCode=1});
