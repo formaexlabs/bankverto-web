@@ -1,0 +1,5 @@
+-- Production hardening fixture cleanup marker.
+-- The isolated 2026-10-06 processing regression fixture was removed directly
+-- through the Supabase management API after verification.
+-- Fresh environments never contain that synthetic fixture, so this migration
+-- intentionally performs no data mutation.
