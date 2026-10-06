@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {billingBridge,billingBridgeConfigured} from "@/lib/billing-bridge";
-import {razorpayReadinessStatus} from "@/lib/razorpay";
+import {razorpayReadinessStatus,razorpayWebhookRequirements} from "@/lib/razorpay";
 
 export const dynamic="force-dynamic";
 
@@ -19,6 +19,7 @@ export async function GET(){
 
  const serverDatabaseConfigured=billingBridgeConfigured();
  const provider=await razorpayReadinessStatus();
+ const webhook=razorpayWebhookRequirements();
  let catalog:CatalogStatus={plans:{total:10,configured:0,active:0},payg:{total:5,active:0}};
  if(serverDatabaseConfigured){
   try{
@@ -29,6 +30,7 @@ export async function GET(){
  }
  return NextResponse.json({
   ...provider,
+  webhook,
   serverDatabaseConfigured,
   plans:catalog.plans,
   payg:catalog.payg,
