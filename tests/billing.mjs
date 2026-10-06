@@ -75,13 +75,13 @@ try{
 const syncRoute=fs.readFileSync('app/api/billing/sync-plans/route.ts','utf8');
 const activationMigration=fs.readFileSync('supabase/migrations/20261003073500_activate_billing_catalog_after_provider_sync.sql','utf8');
 assert.match(syncRoute,/findRazorpayPlanByCode\(spec\)[\s\S]*plan\.razorpay_plan_id[\s\S]*providerPlan\.id/,'configured Razorpay plan IDs must be revalidated before activation');
-assert.match(syncRoute,/activate_billing_catalog_after_provider_sync/,'provider sync must activate the local catalog only after all plans are synchronized');
+assert.match(syncRoute,/action:["']activate_catalog["']/,'provider sync must activate the local catalog only after all plans are synchronized through the trusted bridge');
 assert.match(activationMigration,/count\(distinct p\.razorpay_plan_id\)/i,'activation must require distinct provider plan IDs');
 assert.match(activationMigration,/revoke all on function public\.activate_billing_catalog_after_provider_sync\(\) from public, anon, authenticated/i,'activation RPC must stay service-role-only');
 
 const changeRoute=fs.readFileSync('app/api/billing/change-plan/route.ts','utf8');
 assert.match(changeRoute,/provider\?\.id[\s\S]*provider\.plan_id/,'subscription change must validate the provider response');
-assert.match(changeRoute,/plan_id:target\.id[\s\S]*billing_interval:target\.billing_interval[\s\S]*provider_confirmed/,'immediate provider-confirmed changes must update the local plan immediately');
+assert.match(changeRoute,/provider_confirmed[\s\S]*action:["']change_subscription["'][\s\S]*plan_id:target\.id[\s\S]*immediate/,'immediate provider-confirmed changes must be delegated to the trusted billing bridge');
 const envExample=fs.readFileSync('.env.example','utf8');
 assert.match(envExample,/RAZORPAY_MONTHLY_TOTAL_COUNT=/);
 assert.match(envExample,/RAZORPAY_YEARLY_TOTAL_COUNT=/);
@@ -91,7 +91,7 @@ const statusRoute=fs.readFileSync('app/api/billing/admin-status/route.ts','utf8'
 const activationPanel=fs.readFileSync('app/admin/RazorpayActivation.tsx','utf8');
 assert.match(statusRoute,/profile\?\.role!==["']admin["']/,'Razorpay readiness must be admin-only');
 assert.match(statusRoute,/razorpayReadinessStatus/,'admin readiness must verify provider connectivity server-side');
-assert.match(statusRoute,/adminClientConfigured/,'admin readiness must verify trusted server database access');
+assert.match(statusRoute,/billingBridgeConfigured/,'admin readiness must verify the trusted processing billing bridge');
 assert.match(statusRoute,/readyForSync:provider\.apiConfigured&&provider\.webhookConfigured&&serverDatabaseConfigured/,'catalog sync must require API, webhook and trusted database readiness');
 assert.doesNotMatch(statusRoute,/RAZORPAY_KEY_SECRET[^\n]*json/i,'secret values must never be returned');
 assert.match(activationPanel,/\/api\/billing\/sync-plans/,'admin activation panel must use the hardened sync route');
@@ -100,8 +100,8 @@ assert.match(activationPanel,/disabled=\{busy\|\|!status\?\.readyForSync\|\|stat
 
 const cancelRoute=fs.readFileSync('app/api/billing/cancel-subscription/route.ts','utf8');
 const changePlanRoute=fs.readFileSync('app/api/billing/change-plan/route.ts','utf8');
-assert.match(cancelRoute,/adminClientConfigured\(\)[\s\S]*const admin=createAdminClient\(\)[\s\S]*razorpayCancelSubscription/,'cancellation must establish local reconciliation capability before the provider mutation');
-assert.match(changePlanRoute,/adminClientConfigured\(\)[\s\S]*const admin=createAdminClient\(\)[\s\S]*razorpayUpdateSubscription/,'plan changes must establish local reconciliation capability before the provider mutation');
+assert.match(cancelRoute,/billingBridgeConfigured\(\)[\s\S]*razorpayCancelSubscription[\s\S]*action:["']cancel_subscription["']/,'cancellation must establish the trusted billing bridge before the provider mutation and reconcile through it');
+assert.match(changePlanRoute,/billingBridgeConfigured\(\)[\s\S]*razorpayUpdateSubscription[\s\S]*action:["']change_subscription["']/,'plan changes must establish the trusted billing bridge before the provider mutation and reconcile through it');
 
 const commercialMigration=fs.readFileSync('supabase/migrations/20261003102000_commercial_entitlement_hardening.sql','utf8');
 assert.match(commercialMigration,/code='ca_free'[\s\S]*page_limit=500|page_limit=500[\s\S]*code='ca_free'/i,'CA Free must be capped at 500 pages');
@@ -140,3 +140,18 @@ assert.match(moneyAssistant,/historyDays=longRange===true\?3650:advanced===true\
 assert.match(caTeamRoute,/team_roles/,'CA team routes must be Practice-gated');
 assert.match(caTeamRoute,/client_assignment/,'CA client assignment must be Practice-gated');
 
+
+
+const billingBridge=fs.readFileSync('lib/billing-bridge.ts','utf8');
+const createSubscriptionRoute=fs.readFileSync('app/api/billing/create-subscription/route.ts','utf8');
+const createPaygRoute=fs.readFileSync('app/api/billing/create-payg-order/route.ts','utf8');
+const verifyCheckoutRoute=fs.readFileSync('app/api/billing/verify-checkout/route.ts','utf8');
+const webhookRoute=fs.readFileSync('app/api/billing/webhook/route.ts','utf8');
+const billingRouteSources=[syncRoute,cancelRoute,changePlanRoute,createSubscriptionRoute,createPaygRoute,verifyCheckoutRoute,webhookRoute,statusRoute].join('\n');
+assert.match(billingBridge,/PROCESSING_API_URL[\s\S]*PROCESSING_SHARED_SECRET[\s\S]*Authorization/,'billing mutations must cross the authenticated processing bridge');
+assert.doesNotMatch(billingRouteSources,/createAdminClient|adminClientConfigured|SUPABASE_SERVICE_ROLE_KEY/,'web billing routes must not import a Supabase service-role client');
+assert.match(createSubscriptionRoute,/action:["']reserve_subscription["'][\s\S]*action:["']set_subscription_provider["']/,'subscription checkout must reserve and reconcile through the trusted bridge');
+assert.match(createPaygRoute,/action:["']reserve_payg["'][\s\S]*action:["']set_payg_order["']/,'PAYG checkout must reserve and reconcile through the trusted bridge');
+assert.match(verifyCheckoutRoute,/verifyRazorpayOrderSignature[\s\S]*action:["']authorize_payment["']/,'verified order signatures must reconcile through the trusted bridge');
+assert.match(webhookRoute,/verifyRazorpayWebhook[\s\S]*action:['"]apply_webhook['"]/,'verified webhooks must be applied by the service-role processing bridge');
+assert.doesNotMatch(envExample,/SUPABASE_SERVICE_ROLE_KEY=/,'web deployment must not require a duplicated Supabase service-role secret');
