@@ -2,6 +2,32 @@ import crypto from "node:crypto";
 
 const API_BASE = "https://api.razorpay.com/v1";
 
+export const RAZORPAY_REQUIRED_WEBHOOK_EVENTS = [
+  "payment.authorized",
+  "payment.captured",
+  "payment.failed",
+  "order.paid",
+  "refund.processed",
+  "subscription.authenticated",
+  "subscription.activated",
+  "subscription.charged",
+  "subscription.pending",
+  "subscription.halted",
+  "subscription.paused",
+  "subscription.resumed",
+  "subscription.cancelled",
+  "subscription.completed",
+  "subscription.expired",
+] as const;
+
+export function razorpayWebhookRequirements(){
+  const appUrl=(process.env.NEXT_PUBLIC_APP_URL||"https://bankverto.vercel.app").replace(/\/+$/,"");
+  return {
+    endpoint:`${appUrl}/api/billing/webhook`,
+    events:[...RAZORPAY_REQUIRED_WEBHOOK_EVENTS],
+  };
+}
+
 function configuredKeyId() {
   // Compatibility for the existing deployment: Razorpay key IDs are public
   // identifiers. Secrets remain server-only and are never read from NEXT_PUBLIC_*.
