@@ -157,3 +157,5 @@ assert.match(createPaygRoute,/action:["']reserve_payg["'][\s\S]*action:["']set_p
 assert.match(verifyCheckoutRoute,/verifyRazorpayOrderSignature[\s\S]*action:["']authorize_payment["']/,'verified order signatures must reconcile through the trusted bridge');
 assert.match(webhookRoute,/verifyRazorpayWebhook[\s\S]*action:['"]apply_webhook['"]/,'verified webhooks must be applied by the service-role processing bridge');
 assert.doesNotMatch(envExample,/SUPABASE_SERVICE_ROLE_KEY=/,'web deployment must not require a duplicated Supabase service-role secret');
+
+assert.equal(fs.existsSync('lib/supabase/admin.ts'),false,'obsolete frontend service-role helper must stay removed');
