@@ -4,12 +4,14 @@ CREATE OR REPLACE FUNCTION public.get_monthly_personal_usage(p_user_id uuid)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
- select count(distinct d.id),
-        coalesce(sum(d.page_count),0)
- from public.documents d
- join public.workspaces w on w.id=d.workspace_id
- where p_user_id = auth.uid()
-   and w.owner_id=auth.uid()
+ select count(*)::bigint,
+        coalesce(sum(u.pages),0)::bigint
+ from public.document_usage u
+ join public.workspaces w on w.id=u.workspace_id
+ where p_user_id=(select auth.uid())
+   and u.user_id=p_user_id
+   and w.owner_id=p_user_id
    and w.workspace_type='personal'
-   and d.created_at >= date_trunc('month',now());
+   and u.quota_reset_at is null
+   and u.period_start=date_trunc('month',now() at time zone 'UTC')::date;
 $function$
