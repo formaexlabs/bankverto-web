@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {billingBridge,BillingBridgeError,billingBridgeConfigured} from "@/lib/billing-bridge";
 import {createClient} from "@/lib/supabase/server";
-import {createRazorpayPlan,findRazorpayPlanByCode} from "@/lib/razorpay";
+import {createRazorpayPlan,findRazorpayPlanByCode,razorpayReadinessStatus} from "@/lib/razorpay";
 
 const SYNCABLE_CODES=[
  "personal_plus","personal_pro","personal_plus_annual","personal_pro_annual",
@@ -15,6 +15,10 @@ export async function POST(){
  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
  if(profile?.role!=="admin")return NextResponse.json({error:"Admin access required"},{status:403});
  if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
+ const providerReadiness=await razorpayReadinessStatus();
+ if(!providerReadiness.apiConfigured||!providerReadiness.webhookConfigured||!providerReadiness.providerReachable){
+  return NextResponse.json({error:"Razorpay production API credentials, webhook signing, and provider connectivity must all be ready before plan synchronization."},{status:503});
+ }
 
  const {data:plans,error:readError}=await supabase.from("billing_plans")
   .select("id,code,name,description,billing_interval,amount_inr_paise,razorpay_plan_id,active")
