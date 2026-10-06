@@ -1,9 +1,14 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {createRazorpayPlan,findRazorpayPlanByCode,razorpaySubscriptionTotalCount} from '../lib/razorpay.ts';
+import {createRazorpayPlan,findRazorpayPlanByCode,razorpayKeyId,razorpaySubscriptionTotalCount} from '../lib/razorpay.ts';
 
 process.env.RAZORPAY_KEY_ID='rzp_test_bankverto';
 process.env.RAZORPAY_KEY_SECRET='secret';
+process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID='rzp_test_legacy_key_id';
+assert.equal(razorpayKeyId(),'rzp_test_bankverto','server key ID takes precedence');
+delete process.env.RAZORPAY_KEY_ID;
+assert.equal(razorpayKeyId(),'rzp_test_legacy_key_id','public key ID fallback remains compatible');
+process.env.RAZORPAY_KEY_ID='rzp_test_bankverto';
 delete process.env.RAZORPAY_MONTHLY_TOTAL_COUNT;
 delete process.env.RAZORPAY_YEARLY_TOTAL_COUNT;
 
