@@ -1,7 +1,7 @@
 import 'server-only';
 
 export type BillingBridgeAction =
- | 'sync_plan' | 'activate_catalog'
+ | 'catalog_status' | 'sync_plan' | 'activate_catalog'
  | 'reserve_subscription' | 'set_subscription_provider'
  | 'change_subscription' | 'cancel_subscription'
  | 'reserve_payg' | 'set_payg_order' | 'authorize_payment'
