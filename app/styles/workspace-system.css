@@ -1,23 +1,36 @@
 /* The shared application contract. Route files own their content, not another type scale. */
+.workspace-context-bar{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px var(--workspace-gutter);background:var(--paper);border-bottom:1px solid var(--line-soft)}
+.workspace-breadcrumb,.workspace-context-actions,.workspace-context-actions a{display:flex;align-items:center;gap:12px;min-width:0}
+.workspace-breadcrumb{font-size:12px;color:var(--muted)}
+.workspace-breadcrumb>span{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-breadcrumb>svg{flex-shrink:0;color:var(--muted)}
+.workspace-breadcrumb>a{white-space:nowrap}
+.workspace-context-actions{gap:24px;font-size:12px;color:var(--steel)}
+.workspace-context-actions a{gap:7px;min-height:32px}
+.workspace-context-actions a:hover,.workspace-breadcrumb a:hover{color:var(--orange-deep)}
+.workspace-context-actions a:focus-visible,.workspace-breadcrumb a:focus-visible{outline:2px solid var(--orange-deep);outline-offset:5px;border-radius:4px}
+.form-intro{margin-bottom:24px}
+.form-intro h2{margin:8px 0 10px!important;font-size:22px!important}
+.form-kicker{font:600 11px/1.5 var(--sans);letter-spacing:.06em;color:var(--orange-deep);text-transform:uppercase}
 :is(.has-persistent-nav,.support-page){
  --workspace-rail:224px;
  --workspace-gutter:40px;
- --radius-card:14px;
- --radius-panel:14px;
- --radius-control:8px;
+ --radius-card:20px;
+ --radius-panel:20px;
+ --radius-control:10px;
  --section-gap:24px;
 }
 :is(.has-persistent-nav,.support-page) .shell,:is(.has-persistent-nav,.support-page) .page{
- width:calc(100% - 80px);max-width:1280px;padding:40px 0 64px;
+ width:calc(100% - 80px);max-width:1280px;padding:36px 0 72px;
 }
 :is(.has-persistent-nav,.support-page) :is(main,section,article,aside,form){min-width:0}
 :is(.has-persistent-nav,.support-page) .page-header{
  display:flex;align-items:flex-start;justify-content:space-between;gap:24px;
- padding:0 0 28px;margin:0 0 28px;border-bottom:1px solid var(--line);
+ padding:0 0 24px;margin:0 0 32px;border-bottom:0;
 }
 :is(.has-persistent-nav,.support-page) .page-header>div:first-child{display:block;flex:1;min-width:0}
 :is(.has-persistent-nav,.support-page) .page-header h1{
- font-family:var(--sans);font-size:clamp(28px,2.7vw,36px);font-weight:650;
+ font-family:var(--sans);font-size:clamp(30px,2.7vw,36px);font-weight:650;
  line-height:1.22;letter-spacing:-.035em;margin:0;text-wrap:pretty;overflow-wrap:anywhere;
 }
 :is(.has-persistent-nav,.support-page) .page-header h1.filename-heading{font-size:clamp(25px,2.4vw,32px);max-width:42ch}
@@ -39,7 +52,7 @@
 :is(.has-persistent-nav,.support-page) .section-head>label{display:grid;gap:6px;min-width:min(220px,100%);font-size:12px}
 :is(.has-persistent-nav,.support-page) .section-head>div:has(>.btn){display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 :is(.has-persistent-nav,.support-page) .card,:is(.has-persistent-nav,.support-page) :is(.analytics-flow,.ranking-panel,.ledger-shell,.practice-attention){
- padding:24px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-panel);box-shadow:none;
+ padding:28px;background:var(--paper);border:1px solid var(--line-soft);border-radius:var(--radius-panel);box-shadow:var(--shadow-surface);
 }
 :is(.has-persistent-nav,.support-page) .card>p,:is(.has-persistent-nav,.support-page) .card .muted{font-size:13px;line-height:1.7}
 :is(.has-persistent-nav,.support-page) .card>.eyebrow{display:block;font-size:12px;font-weight:500;margin:0 0 8px;color:var(--steel);line-height:1.6}
@@ -56,14 +69,14 @@
 .form-stack{display:grid;gap:18px;margin-top:20px;min-width:0}
 .form-stack>label{display:grid;gap:7px}
 .form-stack>.btn{justify-self:start}
-:is(.has-persistent-nav,.support-page) .btn{min-height:42px;padding:10px 16px;border-radius:8px;font-size:12px;font-weight:600;letter-spacing:0;line-height:1.5;box-shadow:none}
+:is(.has-persistent-nav,.support-page) .btn{min-height:42px;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;letter-spacing:0;line-height:1.5;box-shadow:none}
 :is(.has-persistent-nav,.support-page) .btn.small{min-height:34px;padding:7px 11px;font-size:12px}
 :is(.has-persistent-nav,.support-page) .btn.primary{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 :is(.has-persistent-nav,.support-page) .btn.primary:hover{background:var(--steel);border-color:var(--steel);color:var(--paper)}
 :is(.has-persistent-nav,.support-page) .btn.quiet{background:transparent;border-color:transparent}
 :is(.has-persistent-nav,.support-page) .table-wrap{border-radius:10px;border-color:var(--line);margin-top:0}
-:is(.has-persistent-nav,.support-page) table th{font:600 11px/1.6 var(--sans);color:var(--steel);letter-spacing:0;text-transform:none;padding:12px 16px;background:var(--surface-2)}
-:is(.has-persistent-nav,.support-page) table td{font-size:13px;line-height:1.6;padding:16px;vertical-align:middle}
+:is(.has-persistent-nav,.support-page) table th{font:600 12px/1.6 var(--sans);color:var(--steel);letter-spacing:0;text-transform:none;padding:14px 18px;background:var(--surface-2)}
+:is(.has-persistent-nav,.support-page) table td{font-size:13px;line-height:1.7;padding:18px;vertical-align:middle}
 :is(.has-persistent-nav,.support-page) table td .muted{font-size:12px}
 :is(.has-persistent-nav,.support-page) table .btn{min-height:34px}
 :is(.has-persistent-nav,.support-page) .identity-ledger td{vertical-align:top}
@@ -88,32 +101,32 @@
 :is(.has-persistent-nav,.support-page) .ca-workspace-switcher>span{font:500 11px/1.5 var(--sans);letter-spacing:0;text-transform:none}
 :is(.has-persistent-nav,.support-page) .ca-workspace-switcher select{min-height:36px}
 /* A quiet rail keeps the selected task clear without competing with financial data. */
-.workspace-navigation.app-nav{background:var(--surface-2);border-right-color:var(--line);padding:28px 16px 16px}
+.workspace-navigation.app-nav{background:var(--paper);border-right-color:var(--line-soft);padding:28px 16px 16px}
 .workspace-navigation .brand-lockup{margin-inline:10px;margin-bottom:28px}
 .workspace-navigation .workspace-identity{padding-inline:10px}
-.workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link{border-radius:6px;font-size:12px;min-height:38px;line-height:1.5;padding:9px 12px}
+.workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link{border-radius:9px;font-size:13px;min-height:40px;line-height:1.5;padding:10px 12px}
 .workspace-navigation .app-nav-section>a.active,.workspace-navigation .app-nav-link.active{
- background:var(--surface-3);color:var(--ink);box-shadow:inset 2px 0 var(--orange-deep);font-weight:650;
+ background:var(--orange-soft);color:var(--ink);box-shadow:inset 2px 0 var(--orange);font-weight:650;
 }
-.workspace-navigation .nav-section-label{font-size:10px;letter-spacing:.04em;padding-inline:12px;padding-bottom:8px}
+.workspace-navigation .nav-section-label{font-size:11px;letter-spacing:.025em;padding-inline:12px;padding-bottom:8px}
 .workspace-navigation .app-nav-actions{padding-top:12px}
-.workspace-navigation .app-upload{min-height:40px;font-size:12px}
+.workspace-navigation .app-upload{min-height:42px;font-size:13px}
 :is(.has-persistent-nav,.support-page)>.workspace-footer{width:calc(100% - var(--workspace-rail) - 2 * var(--workspace-gutter));max-width:1280px;margin-left:calc(var(--workspace-rail) + max(var(--workspace-gutter),(100% - var(--workspace-rail) - 1280px)/2));font-size:11px;padding:20px 0;margin-top:0;gap:20px}
 /* Dashboard and report summaries use the same tabular scale and bounded labels. */
-:is(.has-persistent-nav,.support-page) .overview-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:14px}
-:is(.has-persistent-nav,.support-page) .overview-ingest{margin:0;min-height:116px;padding:24px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface-2);gap:24px}
-:is(.has-persistent-nav,.support-page) .overview-ingest h2{font-family:var(--sans);font-size:20px;font-weight:600;line-height:1.4;letter-spacing:-.025em;max-width:60ch}
+:is(.has-persistent-nav,.support-page) .overview-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;overflow:visible;background:none;border:0;border-radius:0}
+:is(.has-persistent-nav,.support-page) .overview-ingest{margin:0;min-height:132px;padding:28px 32px;border:1px solid var(--line-soft);border-left:3px solid var(--orange);border-radius:20px;background:var(--paper);gap:24px}
+:is(.has-persistent-nav,.support-page) .overview-ingest h2{font-family:var(--sans);font-size:24px;font-weight:600;line-height:1.4;letter-spacing:-.025em;max-width:60ch}
 :is(.has-persistent-nav,.support-page) .overview-ingest p{margin:8px 0 0;font-size:13px;line-height:1.65}
-:is(.has-persistent-nav,.support-page) .overview-metric{padding:24px;border:0;border-right:1px solid var(--line-soft)}
-:is(.has-persistent-nav,.support-page) .overview-metric:last-child{border-right:0}
-:is(.has-persistent-nav,.support-page) .overview-metric .eyebrow{display:block;line-height:1.5;min-height:36px;font-size:12px;font-weight:500;white-space:normal;margin:0;color:var(--steel)}
-:is(.has-persistent-nav,.support-page) .overview-metric .metric{margin:4px 0 12px;font-size:36px;white-space:normal;overflow-wrap:anywhere}
+:is(.has-persistent-nav,.support-page) .overview-metric{padding:24px;background:var(--paper);border:1px solid var(--line-soft);border-radius:20px;box-shadow:var(--shadow-surface)}
+:is(.has-persistent-nav,.support-page) .overview-metric:last-child{border-right:1px solid var(--line-soft)}
+:is(.has-persistent-nav,.support-page) .overview-metric .eyebrow{display:block;line-height:1.5;min-height:22px;font-size:13px;font-weight:500;white-space:normal;margin:0;color:var(--steel)}
+:is(.has-persistent-nav,.support-page) .overview-metric .metric{margin:12px 0 14px;font-size:40px;white-space:normal;overflow-wrap:anywhere}
 :is(.has-persistent-nav,.support-page) .overview-metric p{font-size:12px;line-height:1.7}
 .usage-footnote{font-size:11px;line-height:1.8;color:var(--muted);margin:14px 0 28px;max-width:85ch}
 .usage-footnote a{text-decoration:underline;text-underline-offset:3px;margin-left:6px}
-:is(.has-persistent-nav,.support-page) .practice-workload{border:1px solid var(--line);border-radius:14px;padding:24px;margin-bottom:28px;background:var(--surface-2)}
+:is(.has-persistent-nav,.support-page) .practice-workload{border:1px solid var(--line-soft);border-radius:20px;padding:28px 32px;margin-bottom:28px;background:var(--paper)}
 :is(.has-persistent-nav,.support-page) .practice-overview-content{gap:24px;grid-template-columns:minmax(0,1fr) 18rem}
-:is(.has-persistent-nav,.support-page) .practice-totals dd{font-size:32px}
+:is(.has-persistent-nav,.support-page) .practice-totals dd{font-size:40px;font-weight:600;letter-spacing:-.035em}
 :is(.has-persistent-nav,.support-page) .practice-recent .empty-state{border-radius:10px}
 :is(.has-persistent-nav,.support-page) .analytics-bento{gap:16px;margin:24px 0}
 :is(.has-persistent-nav,.support-page) .analytics-stat{min-height:162px;padding:20px;gap:14px;justify-content:flex-start}
@@ -205,7 +218,7 @@
 /* Public pricing, account entry and policy pages use the same radii and type rhythm. */
 .pricing-content{max-width:1280px;margin:56px auto 0}
 .pricing-content>h1{font-size:clamp(36px,4.5vw,56px);line-height:1.14;max-width:22ch}
-.pricing-shell .plan-card,.workspace-upgrade .plan-card{border-radius:14px;border-color:var(--line);padding:24px;min-width:0}
+.pricing-shell .plan-card,.workspace-upgrade .plan-card{border-radius:20px;border-color:var(--line-soft);padding:28px;min-width:0}
 :is(.pricing-shell,.workspace-upgrade) .plan-heading{min-height:78px;display:block}
 :is(.pricing-shell,.workspace-upgrade) .plan-heading .plan-name{font:600 18px/1.5 var(--sans);letter-spacing:-.02em;margin:0 0 10px}
 :is(.pricing-shell,.workspace-upgrade) .plan-status{font-size:10px;white-space:normal;border:0;padding:0;color:var(--muted)}
@@ -243,13 +256,93 @@
 .global-footer .footer-brand{color:var(--ink)}
 .global-footer .footer-kicker,.global-footer .telemetry-pill,.global-footer-bottom{color:var(--muted)}
 .global-footer .global-footer-bottom{border-color:var(--line)}
+/* Surfaces express hierarchy consistently across populated, empty and gated pages. */
+:is(.has-persistent-nav,.support-page) .page-header{position:relative}
+:is(.has-persistent-nav,.support-page) .page-header::after{content:"";position:absolute;bottom:0;left:0;width:40px;height:2px;background:var(--orange)}
+:is(.has-persistent-nav,.support-page) .card h3{font:600 15px/1.5 var(--sans);letter-spacing:-.01em}
+:is(.has-persistent-nav,.support-page) .btn{transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
+:is(.has-persistent-nav,.support-page) .btn:active:not(:disabled){transform:translateY(1px)}
+:is(.has-persistent-nav,.support-page) :is(input,select,textarea){border-color:var(--line);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
+:is(.has-persistent-nav,.support-page) :is(input,select,textarea):focus-visible{outline:2px solid var(--orange-deep);outline-offset:2px;border-color:var(--orange-deep)}
+:is(.has-persistent-nav,.support-page) .table-wrap{border-color:var(--line-soft);border-radius:12px;background:var(--paper)}
+:is(.has-persistent-nav,.support-page) table tbody tr{transition:background-color .16s var(--ease)}
+:is(.has-persistent-nav,.support-page) table tbody tr:hover{background:var(--surface-2)}
+:is(.has-persistent-nav,.support-page) table td{border-color:var(--line-soft)}
+:is(.has-persistent-nav,.support-page) table :is(td[data-label="Amount"],td[data-label="Money in"],td[data-label="Money out"],td[data-label="Net movement"],td[data-label="Pages"],td[data-label="Change"]){text-align:right;font-variant-numeric:tabular-nums}
+:is(.has-persistent-nav,.support-page) .empty-state{padding:32px;border:0;background:var(--surface-2);border-radius:16px}
+:is(.has-persistent-nav,.support-page) .empty-state::before{content:"";display:block;width:28px;height:28px;margin-bottom:20px;background:var(--orange-deep);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h5'/%3E%3C/svg%3E") center/contain no-repeat}
+:is(.has-persistent-nav,.support-page) .access-panel{border-radius:20px;border:1px solid var(--line-soft);background:var(--paper);box-shadow:var(--shadow-surface);overflow:hidden}
+:is(.has-persistent-nav,.support-page) .access-intro{padding:40px;background:var(--paper);border-top:3px solid var(--orange)}
+:is(.has-persistent-nav,.support-page) .access-label{color:var(--orange-deep);font:500 12px/1.6 var(--sans);letter-spacing:0;text-transform:none}
+:is(.has-persistent-nav,.support-page) .access-contents{padding:40px;background:var(--surface-2);border:0}
+:is(.has-persistent-nav,.support-page) .access-contents dt{font-size:14px;font-weight:600}
+:is(.has-persistent-nav,.support-page) .access-contents dd{font-size:13px;line-height:1.7;margin:6px 0 0}
+:is(.has-persistent-nav,.support-page) .settings-section{border:0;padding:0;margin:24px 0;align-items:start;gap:32px}
+:is(.has-persistent-nav,.support-page) .settings-section-heading{padding-top:22px}
+:is(.has-persistent-nav,.support-page) .settings-section-body{padding:24px 28px;background:var(--paper);border:1px solid var(--line-soft);border-radius:18px}
+:is(.has-persistent-nav,.support-page) .assistant-suggestions,:is(.has-persistent-nav,.support-page) .account-add-help{background:transparent;border:0;border-left:1px solid var(--line);border-radius:0;padding:12px 0 24px 28px}
+:is(.has-persistent-nav,.support-page) .assistant-panel .analytics-filters{margin:0 0 24px;background:var(--surface-2);border:0;padding:16px}
+:is(.has-persistent-nav,.support-page) .assistant-question{min-height:140px;background:var(--surface-2);border-color:transparent}
+:is(.has-persistent-nav,.support-page) .assistant-question:focus{background:var(--paper)}
+:is(.has-persistent-nav,.support-page) .practice-recent{padding:28px;background:var(--paper);border:1px solid var(--line-soft);border-radius:20px;min-width:0}
+:is(.has-persistent-nav,.support-page) .practice-empty{padding:32px;background:var(--surface-2);border:0;border-radius:16px}
+:is(.has-persistent-nav,.support-page) .practice-empty>svg{color:var(--orange-deep);margin-bottom:20px}
+:is(.has-persistent-nav,.support-page) .practice-empty h3{font-size:20px;margin:0 0 10px}
+:is(.has-persistent-nav,.support-page) .practice-attention{background:var(--surface-2);border:0;padding:28px;border-radius:20px}
+:is(.has-persistent-nav,.support-page) .practice-workload-heading h2{font-size:16px;font-weight:600}
+:is(.has-persistent-nav,.support-page) .practice-totals{margin-top:24px}
+:is(.has-persistent-nav,.support-page) .analytics-stat{border-radius:18px;min-height:174px;padding:24px;gap:16px}
+:is(.has-persistent-nav,.support-page) .analytics-stat-net{background:var(--paper);border-top:3px solid var(--orange)}
+:is(.has-persistent-nav,.support-page) .analytics-stat>span{font-size:12px;min-height:20px}
+:is(.has-persistent-nav,.support-page) .analytics-stat>strong{font-size:clamp(23px,2.3vw,32px)}
+:is(.has-persistent-nav,.support-page) .upload-drop{border:1px dashed var(--line);border-radius:20px;padding:56px 32px;background:var(--paper)}
+:is(.has-persistent-nav,.support-page) .ca-create-panel{background:var(--paper);border:1px solid var(--line-soft);border-radius:20px}
+:is(.has-persistent-nav,.support-page) .ca-create-panel[open]>summary{border-bottom:1px solid var(--line-soft);margin-bottom:20px}
+:is(.has-persistent-nav,.support-page) .ca-create-panel>form{padding:4px 28px 28px;border:0;box-shadow:none;max-width:760px;margin:0}
+:is(.has-persistent-nav,.support-page) .billing-summary .card{min-height:170px}
+:is(.has-persistent-nav,.support-page) .billing-summary .card:first-child{border-top:3px solid var(--orange)}
+:is(.has-persistent-nav,.support-page) .route-skeleton-heading{height:150px}
+:is(.has-persistent-nav,.support-page) .route-skeleton-grid>div,:is(.has-persistent-nav,.support-page) .route-skeleton-panel{border-radius:20px}
+/* The same warm surfaces and reading rhythm continue through public pages. */
+.legal-page .legal-card{background:var(--paper);border:1px solid var(--line-soft);border-radius:var(--radius-large);padding:48px 56px;margin:40px auto}
+.policy-heading{padding-bottom:28px;border-bottom:1px solid var(--line-soft);margin-bottom:28px}
+.policy-heading h1{margin:12px 0 18px}
+.policy-heading>.muted{margin:0;font-size:12px!important}
+.legal-page .legal-summary{background:var(--surface-2);border:0;margin-bottom:32px}
+.legal-page .nav{background:transparent;border:0;border-bottom:1px solid var(--line-soft);border-radius:0;padding-inline:0}
+.workspace-picker>header{padding:18px 24px;border:1px solid var(--line-soft);border-radius:20px}
+.workspace-picker .workspace-choice{padding:32px;min-height:310px;border-color:var(--line-soft);background:var(--paper);box-shadow:var(--shadow-surface);transition:border-color .2s var(--ease),box-shadow .2s var(--ease),transform .2s var(--ease)}
+.workspace-picker .workspace-choice:hover{border-color:var(--line);box-shadow:var(--shadow-hover);transform:translateY(-3px)}
+.workspace-picker .choice-index{font:600 11px/1.6 var(--sans);letter-spacing:.03em;color:var(--orange-deep);text-transform:none}
+.workspace-picker .choice-action{display:flex;align-items:center;justify-content:space-between;width:100%;padding-top:24px;border-top:1px solid var(--line-soft);font-size:13px}
+.workspace-picker .choice-action>span{display:grid;place-items:center;width:32px;height:32px;background:var(--surface-2);border-radius:50%}
+.workspace-setup-panel{background:var(--paper);border:1px solid var(--line-soft);padding:40px;border-radius:var(--radius-large)!important}
+.workspace-setup-panel h1{font-size:36px;max-width:18ch}
+.workspace-setup-panel>p{font-size:14px;line-height:1.8}
+.auth-shell{border-color:var(--line-soft);border-radius:var(--radius-large)}
+.auth-aside{background:var(--surface-2)}
+.auth-card label{font-size:13px;font-weight:500}
+.auth-card input{border-radius:10px;border-color:var(--line);min-height:48px}
+.auth-card .btn.primary{border-radius:10px;min-height:48px}
+.auth-tabs{gap:28px}.auth-tabs a{font-size:13px;padding-bottom:16px}
+:is(.pricing-shell,.workspace-upgrade) .plan-card{box-shadow:var(--shadow-surface)}
+:is(.pricing-shell,.workspace-upgrade) .plan-card.highlight{border-top:3px solid var(--orange);background:var(--paper)}
+.global-footer{padding-top:48px;background:var(--paper);border-color:var(--line-soft)}
+.global-footer .footer-kicker{font:600 12px/1.6 var(--sans);letter-spacing:0;color:var(--ink)}
+.global-footer .telemetry-pill{border:0;padding:0;color:var(--muted);font:400 12px/1.7 var(--sans);letter-spacing:0}
+.global-footer .global-footer-bottom{font:400 11px/1.7 var(--sans);letter-spacing:0;color:var(--muted);align-items:center}
+.global-footer .global-footer-bottom :is(a,button){color:var(--steel);font:500 12px/1.6 var(--sans);letter-spacing:0;min-height:36px;display:inline-flex;align-items:center}
+.recovery-panel{max-width:760px;background:var(--paper);border:1px solid var(--line-soft);padding:48px;border-radius:var(--radius-large);margin:56px auto}
+.recovery-panel h1{font:600 clamp(32px,4vw,44px)/1.15 var(--sans);letter-spacing:-.035em}
+.recovery-code{font:500 12px/1.6 var(--sans);color:var(--orange-deep);letter-spacing:0}
+
 /* Responsive composition: every grid relinquishes intrinsic width before the phone layout. */
 @media(max-width:1180px){
  :is(.has-persistent-nav,.support-page){--workspace-gutter:24px}
  :is(.has-persistent-nav,.support-page) .shell,:is(.has-persistent-nav,.support-page) .page{width:calc(100% - 48px)}
  :is(.has-persistent-nav,.support-page) .overview-summary,:is(.has-persistent-nav,.support-page) .analytics-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
- :is(.has-persistent-nav,.support-page) .overview-metric:nth-child(3){border-right:0}
- :is(.has-persistent-nav,.support-page) .overview-metric:nth-child(n+4){border-top:1px solid var(--line-soft)}
+
+
  :is(.has-persistent-nav,.support-page) .rule-library-layout,:is(.has-persistent-nav,.support-page) .assistant-layout{grid-template-columns:minmax(0,1fr)}
  :is(.has-persistent-nav,.support-page) .rule-editor,:is(.has-persistent-nav,.support-page) .rule-list{max-width:none}
  :is(.has-persistent-nav,.support-page) .assistant-prompts{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
@@ -336,3 +429,26 @@
 .support-page>.nav{margin:0 0 36px;border-radius:14px;padding:16px 20px;background:var(--paper);border:1px solid var(--line)}
 @media(max-width:1180px){.support-page.shell{width:calc(100% - 48px)}}
 @media(max-width:660px){.support-page.shell{width:calc(100% - 32px)}.support-page>.nav{padding:12px 16px;margin-bottom:28px}}
+
+@media(max-width:1023px){
+ .workspace-context-bar{min-height:56px;padding:12px 24px}.workspace-context-actions{gap:16px}
+ :is(.has-persistent-nav,.support-page) .assistant-suggestions,:is(.has-persistent-nav,.support-page) .account-add-help{border-left:0;border-top:1px solid var(--line);padding:24px 0 0}
+}
+@media(max-width:760px){
+ :is(.has-persistent-nav,.support-page) .settings-section-heading{padding-top:0}
+ :is(.has-persistent-nav,.support-page) .settings-section-body{padding:24px}
+}
+@media(max-width:660px){
+ .workspace-context-bar{padding:12px 16px;gap:12px}.workspace-breadcrumb{font-size:11px;gap:8px}.workspace-context-actions{display:none}
+ :is(.has-persistent-nav,.support-page) .overview-summary{gap:12px}
+ :is(.has-persistent-nav,.support-page) .overview-metric{border-radius:16px}
+ :is(.has-persistent-nav,.support-page) .overview-ingest{padding:24px}
+ :is(.has-persistent-nav,.support-page) .practice-recent{padding:20px}
+ :is(.has-persistent-nav,.support-page) .practice-empty{padding:24px}
+ :is(.has-persistent-nav,.support-page) .ca-create-panel>form{padding:0 20px 24px}
+ :is(.has-persistent-nav,.support-page) .analytics-stat{padding:18px}
+ .legal-page .legal-card{padding:28px 24px;margin:24px 0;border-radius:20px}
+ .workspace-picker .workspace-choice{padding:24px;min-height:280px}
+ .workspace-setup-panel{padding:28px 24px}
+ .recovery-panel{padding:28px 24px;margin:32px 0}
+}
