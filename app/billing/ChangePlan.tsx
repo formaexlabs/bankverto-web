@@ -1,7 +1,20 @@
-"use client";
-import {useState} from "react";
+'use client';
+
+import {useState} from 'react';
+import {useRouter} from 'next/navigation';
+import ConfirmAction from '../components/ConfirmAction';
+
 export default function ChangePlan({subscriptionId,currentCode,plans}:{subscriptionId:string;currentCode:string;plans:{code:string;name:string}[]}){
- const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
- async function change(code:string){if(!confirm("Change this subscription to "+code+"? Razorpay may apply proration according to the selected schedule."))return;setBusy(true);setError("");const r=await fetch("/api/billing/change-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId,planCode:code,scheduleChangeAt:"now"})});const d=await r.json().catch(()=>({}));if(!r.ok&&r.status!==202)setError(d.error||"Could not change plan.");else location.reload();setBusy(false)}
- return <div style={{marginTop:12}}>{!open?<button className="btn" onClick={()=>setOpen(true)}>Change plan</button>:<div style={{display:"grid",gap:8}}>{plans.filter(p=>p.code!==currentCode).map(p=><button key={p.code} className="btn" disabled={busy} onClick={()=>change(p.code)}>Switch to {p.name}</button>)}<button className="btn" onClick={()=>setOpen(false)}>Keep current plan</button>{error&&<div className="status warn">{error}</div>}</div>}</div>
+ const router=useRouter();
+ const [open,setOpen]=useState(false);
+ async function change(code:string){
+  const response=await fetch('/api/billing/change-plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscriptionId,planCode:code,scheduleChangeAt:'now'})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.error||'Could not change plan. Please retry.');
+  setOpen(false);
+  router.refresh();
+ }
+ const alternatives=plans.filter(plan=>plan.code!==currentCode);
+ if(!alternatives.length)return null;
+ return <div className="subscription-actions">{!open?<button type="button" className="btn" onClick={()=>setOpen(true)}>Change plan</button>:<div className="subscription-plan-options">{alternatives.map(plan=><ConfirmAction key={plan.code} label={`Switch to ${plan.name}`} title={`Change to ${plan.name}?`} description="The payment provider applies the change on the requested schedule and may prorate charges. Check the updated subscription in Billing after confirmation." confirmLabel="Change plan" className="btn" onConfirm={()=>change(plan.code)}/>)}<button type="button" className="btn" onClick={()=>setOpen(false)}>Keep current plan</button></div>}</div>;
 }

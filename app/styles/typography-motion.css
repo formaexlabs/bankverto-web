@@ -2,11 +2,11 @@
 .brand-lockup{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 .hero-copy h1,.workflow-intro h2,.audience-panel h2,.security-section h2,
 .final-cta h2,.auth-story h2,.workspace-picker-heading h1,.legal-card h1{
- font-family:var(--editorial);font-weight:400;letter-spacing:-.025em;line-height:1.02;
+ font-family:var(--display);font-weight:750;letter-spacing:-.06em;line-height:1.02;
  text-wrap:balance;font-synthesis:none;
 }
-.hero-copy h1{font-size:clamp(64px,7.5vw,96px)}
-.hero-copy h1 em{font-family:var(--editorial);font-weight:400}
+.hero-copy h1{font-size:clamp(68px,8.4vw,112px);line-height:.95}
+.hero-copy h1 em{font-family:var(--editorial);font-weight:400;letter-spacing:-.035em;color:var(--orange-deep)}
 .hero-copy h1 em{font-style:italic}
 .marketing-more{display:none;position:relative}
 .marketing-more summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600}
