@@ -1,10 +1,10 @@
 /* Workspace composition: a stable task rail, readable content and explicit access states. */
-.has-persistent-nav{--radius-card:12px;--radius-panel:12px;--radius-control:8px;--workspace-rail:232px}
+.has-persistent-nav{--radius-card:20px;--radius-panel:20px;--radius-control:12px;--workspace-rail:232px}
 .has-persistent-nav .persistent-nav{position:fixed;inset:0 auto 0 0;width:var(--workspace-rail);margin:0;z-index:40}
 .has-persistent-nav .root-content,.has-persistent-nav>.workspace-footer{margin-left:var(--workspace-rail)}
 .has-persistent-nav .shell,.has-persistent-nav .page{width:calc(100% - 64px);max-width:1280px;padding:40px 0 64px}
 .has-persistent-nav .workspace-footer{width:calc(100% - var(--workspace-rail) - 64px);max-width:none;margin-top:24px;padding:20px 32px;font-size:12px}
-.workspace-navigation.app-nav{position:relative;top:0;display:flex;flex-direction:column;align-items:stretch;gap:0;height:100dvh;min-height:0;padding:28px 16px 16px;background:var(--surface-2);border:0;border-right:1px solid var(--line-soft);border-radius:0;backdrop-filter:none;box-shadow:none}
+.workspace-navigation.app-nav{position:relative;top:0;display:flex;flex-direction:column;align-items:stretch;gap:0;height:100dvh;min-height:0;padding:32px 18px 18px;background:var(--canvas);border:0;border-right:1px solid var(--line-soft);border-radius:0;backdrop-filter:none;box-shadow:none}
 .workspace-navigation .brand-lockup{align-self:flex-start;margin:0 8px 28px;flex-shrink:0}
 .workspace-navigation .brand-word{font-size:21px}.workspace-navigation .brand-symbol{width:29px;height:29px}
 .workspace-navigation .workspace-identity{display:flex;align-items:center;gap:10px;width:100%;max-width:none;padding:0 8px 24px;margin:0;border:0;white-space:normal;color:var(--ink);text-transform:none;letter-spacing:0}
@@ -21,19 +21,19 @@
 .workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link{display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:10px 12px;min-height:40px;border-radius:7px;font-size:13px;font-weight:500;line-height:1.4;color:var(--steel);white-space:normal;text-decoration:none;transition:background-color .15s ease,color .15s ease}
 .workspace-navigation .app-nav-section>a svg,.workspace-navigation .app-nav-link svg{flex-shrink:0}
 .workspace-navigation .app-nav-section>a:hover,.workspace-navigation .app-nav-link:hover{background:var(--surface-3);color:var(--ink)}
-.workspace-navigation .app-nav-section>a.active,.workspace-navigation .app-nav-link.active{background:var(--paper);color:var(--ink);font-weight:650;box-shadow:inset 3px 0 var(--orange)}
+.workspace-navigation .app-nav-section>a.active,.workspace-navigation .app-nav-link.active{background:var(--ink);color:var(--paper);font-weight:650;box-shadow:none}
 .workspace-navigation .app-nav-actions{display:grid;grid-template-columns:1fr;gap:2px;flex:none;padding:16px 0 0;border-top:1px solid var(--line);margin:0}
 .workspace-navigation .workspace-change{margin:0}
 .workspace-navigation :is(a,button):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .has-persistent-nav :is(.topline,.ca-overview-header,.ca-page>.section-head,.workspace-upgrade>.section-head){padding:0 0 28px;align-items:flex-start;gap:24px}
-.has-persistent-nav :is(.topline h1,.page h1,.settings-heading h1,.section-head h1){font-size:32px;line-height:1.22;font-weight:600;letter-spacing:-.035em;margin:0}
+.has-persistent-nav :is(.topline h1,.page h1,.settings-heading h1,.section-head h1){font-size:clamp(36px,4vw,48px);line-height:1.06;font-weight:750;letter-spacing:-.055em;margin:0}
 .has-persistent-nav :is(.topline p,.ca-overview-header p,.page>.section-head p){font-size:14px;line-height:1.65;margin-top:10px;max-width:66ch}
-.has-persistent-nav .card{border-radius:12px;padding:24px;border-color:var(--line-soft);box-shadow:none}
+.has-persistent-nav .card{border-radius:20px;padding:28px;border-color:var(--line-soft);box-shadow:none}
 .has-persistent-nav .card h2{font-size:20px;line-height:1.35;font-weight:600}
 .has-persistent-nav .grid{gap:20px}
 .has-persistent-nav :is(.card .eyebrow,.card .muted){letter-spacing:0;text-transform:none}
 .has-persistent-nav :is(.card .eyebrow){font-size:12px;font-weight:500}
-.has-persistent-nav .metric{font-size:clamp(28px,2.5vw,36px);letter-spacing:-.035em}
+.has-persistent-nav .metric{font-size:clamp(36px,3.5vw,48px);letter-spacing:-.055em}
 .has-persistent-nav .ca-workflow-columns{gap:40px;margin:8px 0 32px}
 .has-persistent-nav .ca-workflow-columns h2{font-size:18px;margin:0 0 12px}
 .has-persistent-nav .workspace-row{padding:18px 0;min-height:84px}
@@ -155,7 +155,7 @@
 
 /* Practice Overview reports work, while the rail remains the tool directory. */
 .ca-home .ca-overview-header{align-items:center;padding-bottom:28px}
-.practice-workload{padding:22px 24px 24px;background:var(--surface-2);border-radius:10px;margin-bottom:32px}
+.practice-workload{padding:22px 24px 24px;background:var(--surface-2);border-radius:20px;margin-bottom:36px}
 .practice-workload-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
 .practice-workload h2{font-size:13px;font-weight:600;line-height:1.5;margin:0}
 .practice-count-note{font-size:12px;line-height:1.5;margin:0;text-align:right}
@@ -165,7 +165,7 @@
 .practice-totals dt{font-size:13px;line-height:1.5;color:var(--steel)}
 .practice-totals dd{font-size:34px;line-height:1.2;letter-spacing:-.03em;font-weight:600;margin:8px 0 0;font-variant-numeric:tabular-nums}
 .practice-overview-content{display:grid;grid-template-columns:minmax(0,1fr) 18rem;grid-template-areas:"statements attention";gap:28px;align-items:start}
-.practice-attention{grid-area:attention;padding:22px 24px 18px;background:var(--paper);border:1px solid var(--line-soft);border-top:3px solid var(--orange);border-radius:10px;min-width:0}
+.practice-attention{grid-area:attention;padding:22px 24px 18px;background:var(--paper);border:1px solid var(--line-soft);border-radius:20px;min-width:0}
 .practice-attention h2,.practice-recent h2{font-size:20px;line-height:1.35;letter-spacing:-.02em;font-weight:600;margin:0 0 20px}
 .practice-attention>p{font-size:14px;line-height:1.7;margin:0}
 .practice-attention-row{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:0}

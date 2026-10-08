@@ -1,19 +1,19 @@
 :root{
   --canvas:#f7f6f2;
   --paper:#ffffff;
-  --surface:#efeee9;
-  --surface-2:#f3f1ec;
+  --surface:#eeede7;
+  --surface-2:#f3f2ed;
   --surface-3:#e7e4dc;
-  --ink:#202020;
+  --ink:#070607;
   --text:var(--ink);
-  --graphite:#202020;
+  --graphite:#070607;
   --steel:#4d4d4d;
   --muted:#6d6a63;
   --line:#d8d4ca;
   --line-soft:#e9e6df;
-  --orange:#b84929;
-  --orange-deep:#95381f;
-  --orange-soft:#f4dfd7;
+  --orange:#fc5000;
+  --orange-deep:#a73500;
+  --orange-soft:#fff0e6;
   --green:#e6f0e6;
   --green-ink:#285b35;
   --warning:#f4e8c8;
@@ -24,11 +24,11 @@
   --display:var(--sans);
   --editorial:var(--font-editorial),Georgia,"Times New Roman",serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
-  --max:1440px;
+  --max:1280px;
   --reading:72ch;
-  --radius-card:18px 4px 18px 18px;
-  --radius-panel:18px;
-  --radius-control:9px;
+  --radius-card:20px;
+  --radius-panel:20px;
+  --radius-control:12px;
   --ease:cubic-bezier(.2,.75,.25,1);
 }
 
@@ -56,7 +56,6 @@ strong,b,.metric,.ledger-amount,.statement-date{font-variant-numeric:tabular-num
 .persistent-nav{width:min(var(--max),calc(100% - 48px));margin:14px auto 0;position:relative;z-index:40}
 .has-persistent-nav .root-content>main>.app-nav{display:none}
 .has-persistent-nav .shell,.has-persistent-nav .page{padding-top:30px}
-.site-footer,.pricing-footer{display:none!important}
 
 /* Brand */
 .brand-lockup{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;color:var(--ink);white-space:nowrap;line-height:1}
@@ -95,7 +94,7 @@ strong,b,.metric,.ledger-amount,.statement-date{font-variant-numeric:tabular-num
 
 input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--paper);color:var(--ink);padding:10px 12px;outline:none;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
-input:focus,select:focus,textarea:focus{border-color:var(--orange);background:#fff;box-shadow:0 0 0 3px rgba(184,73,41,.12)}
+input:focus,select:focus,textarea:focus{border-color:var(--orange);background:#fff;box-shadow:0 0 0 3px rgba(252,80,0,.12)}
 textarea{line-height:1.55}
 label{font-size:14px;font-weight:650;color:var(--steel)}
 .filters label,.grid label,.auth-fields label{display:grid;gap:7px}

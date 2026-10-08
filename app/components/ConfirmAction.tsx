@@ -26,6 +26,7 @@ export default function ConfirmAction({
 }){
  const [open,setOpen]=useState(false);
  const [submitting,setSubmitting]=useState(false);
+ const [actionError,setActionError]=useState('');
  const titleId=useId();
  const descriptionId=useId();
  const triggerRef=useRef<HTMLButtonElement|null>(null);
@@ -62,9 +63,12 @@ export default function ConfirmAction({
  async function confirm(){
   if(locked)return;
   setSubmitting(true);
+  setActionError('');
   try{
    const result=await onConfirm();
    if(result!==false)setOpen(false);
+  }catch(e){
+   setActionError(e instanceof Error?e.message:'The action could not finish. Please retry.');
   }finally{
    setSubmitting(false);
   }
@@ -76,7 +80,7 @@ export default function ConfirmAction({
    <section ref={dialogRef} className="confirm-dialog" tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
     <h2 id={titleId}>{title}</h2>
     <p id={descriptionId}>{description}</p>
-    {error&&<p className="confirm-error" role="alert">{error}</p>}
+    {(error||actionError)&&<p className="confirm-error" role="alert">{error||actionError}</p>}
     <div className="confirm-actions">
      <button ref={cancelRef} type="button" className="btn" disabled={locked} onClick={()=>setOpen(false)}>Cancel</button>
      <button type="button" className="btn primary" disabled={locked} onClick={()=>void confirm()}>{submitting||busy?confirmLabel+'…':confirmLabel}</button>

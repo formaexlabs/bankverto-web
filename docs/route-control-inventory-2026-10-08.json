@@ -1,0 +1,4743 @@
+{
+  "date": "2026-10-08",
+  "scope": "Static source inventory; not a claim of authenticated live interaction coverage",
+  "pages": [
+    {
+      "route": "/",
+      "file": "app/page.tsx",
+      "controlsInPage": 0,
+      "redirects": []
+    },
+    {
+      "route": "/accounts",
+      "file": "app/accounts/page.tsx",
+      "controlsInPage": 11,
+      "redirects": []
+    },
+    {
+      "route": "/admin",
+      "file": "app/admin/page.tsx",
+      "controlsInPage": 3,
+      "redirects": []
+    },
+    {
+      "route": "/admin/coverage",
+      "file": "app/admin/coverage/page.tsx",
+      "controlsInPage": 2,
+      "redirects": []
+    },
+    {
+      "route": "/analytics",
+      "file": "app/analytics/page.tsx",
+      "controlsInPage": 11,
+      "redirects": []
+    },
+    {
+      "route": "/assistant",
+      "file": "app/assistant/page.tsx",
+      "controlsInPage": 5,
+      "redirects": []
+    },
+    {
+      "route": "/billing",
+      "file": "app/billing/page.tsx",
+      "controlsInPage": 3,
+      "redirects": []
+    },
+    {
+      "route": "/billing/upgrade",
+      "file": "app/billing/upgrade/page.tsx",
+      "controlsInPage": 0,
+      "redirects": []
+    },
+    {
+      "route": "/budgets",
+      "file": "app/budgets/page.tsx",
+      "controlsInPage": 11,
+      "redirects": []
+    },
+    {
+      "route": "/ca",
+      "file": "app/ca/page.tsx",
+      "controlsInPage": 6,
+      "redirects": [
+        "\"/login\"",
+        "hrefFor(\"/ca/portal\",membership.workspace_id)"
+      ]
+    },
+    {
+      "route": "/ca/audit",
+      "file": "app/ca/audit/page.tsx",
+      "controlsInPage": 3,
+      "redirects": []
+    },
+    {
+      "route": "/ca/billing",
+      "file": "app/ca/billing/page.tsx",
+      "controlsInPage": 4,
+      "redirects": []
+    },
+    {
+      "route": "/ca/billing/upgrade",
+      "file": "app/ca/billing/upgrade/page.tsx",
+      "controlsInPage": 0,
+      "redirects": []
+    },
+    {
+      "route": "/ca/clients",
+      "file": "app/ca/clients/page.tsx",
+      "controlsInPage": 12,
+      "redirects": []
+    },
+    {
+      "route": "/ca/documents",
+      "file": "app/ca/documents/page.tsx",
+      "controlsInPage": 8,
+      "redirects": []
+    },
+    {
+      "route": "/ca/documents/[id]",
+      "file": "app/ca/documents/[id]/page.tsx",
+      "controlsInPage": 0,
+      "redirects": []
+    },
+    {
+      "route": "/ca/invite/accept",
+      "file": "app/ca/invite/accept/page.tsx",
+      "controlsInPage": 0,
+      "redirects": [
+        "workspaceId?'/ca/documents?'+new URLSearchParams({workspaceId}):'/workspaces'"
+      ]
+    },
+    {
+      "route": "/ca/invites",
+      "file": "app/ca/invites/page.tsx",
+      "controlsInPage": 0,
+      "redirects": [
+        "workspaceId?'/ca/documents?'+new URLSearchParams({workspaceId}):'/workspaces'"
+      ]
+    },
+    {
+      "route": "/ca/ledger",
+      "file": "app/ca/ledger/page.tsx",
+      "controlsInPage": 8,
+      "redirects": []
+    },
+    {
+      "route": "/ca/portal",
+      "file": "app/ca/portal/page.tsx",
+      "controlsInPage": 6,
+      "redirects": []
+    },
+    {
+      "route": "/ca/reconciliation",
+      "file": "app/ca/reconciliation/page.tsx",
+      "controlsInPage": 7,
+      "redirects": []
+    },
+    {
+      "route": "/ca/reports",
+      "file": "app/ca/reports/page.tsx",
+      "controlsInPage": 4,
+      "redirects": []
+    },
+    {
+      "route": "/ca/requests",
+      "file": "app/ca/requests/page.tsx",
+      "controlsInPage": 0,
+      "redirects": [
+        "workspaceId?'/ca/documents?'+new URLSearchParams({workspaceId}):'/workspaces'"
+      ]
+    },
+    {
+      "route": "/ca/review",
+      "file": "app/ca/review/page.tsx",
+      "controlsInPage": 6,
+      "redirects": []
+    },
+    {
+      "route": "/ca/rules",
+      "file": "app/ca/rules/page.tsx",
+      "controlsInPage": 10,
+      "redirects": []
+    },
+    {
+      "route": "/ca/settings",
+      "file": "app/ca/settings/page.tsx",
+      "controlsInPage": 1,
+      "redirects": [
+        "'/login'"
+      ]
+    },
+    {
+      "route": "/ca/support",
+      "file": "app/ca/support/page.tsx",
+      "controlsInPage": 0,
+      "redirects": []
+    },
+    {
+      "route": "/ca/team",
+      "file": "app/ca/team/page.tsx",
+      "controlsInPage": 3,
+      "redirects": []
+    },
+    {
+      "route": "/ca/upload",
+      "file": "app/ca/upload/page.tsx",
+      "controlsInPage": 2,
+      "redirects": []
+    },
+    {
+      "route": "/cookies",
+      "file": "app/cookies/page.tsx",
+      "controlsInPage": 1,
+      "redirects": []
+    },
+    {
+      "route": "/dashboard",
+      "file": "app/dashboard/page.tsx",
+      "controlsInPage": 4,
+      "redirects": []
+    },
+    {
+      "route": "/forgot-password",
+      "file": "app/forgot-password/page.tsx",
+      "controlsInPage": 4,
+      "redirects": []
+    },
+    {
+      "route": "/login",
+      "file": "app/login/page.tsx",
+      "controlsInPage": 0,
+      "redirects": []
+    },
+    {
+      "route": "/merchant-memory",
+      "file": "app/merchant-memory/page.tsx",
+      "controlsInPage": 3,
+      "redirects": []
+    },
+    {
+      "route": "/pricing",
+      "file": "app/pricing/page.tsx",
+      "controlsInPage": 3,
+      "redirects": []
+    },
+    {
+      "route": "/privacy",
+      "file": "app/privacy/page.tsx",
+      "controlsInPage": 2,
+      "redirects": []
+    },
+    {
+      "route": "/reports",
+      "file": "app/reports/page.tsx",
+      "controlsInPage": 9,
+      "redirects": []
+    },
+    {
+      "route": "/reset-password",
+      "file": "app/reset-password/page.tsx",
+      "controlsInPage": 5,
+      "redirects": []
+    },
+    {
+      "route": "/settings",
+      "file": "app/settings/page.tsx",
+      "controlsInPage": 0,
+      "redirects": [
+        "'/login'"
+      ]
+    },
+    {
+      "route": "/signup",
+      "file": "app/signup/page.tsx",
+      "controlsInPage": 0,
+      "redirects": []
+    },
+    {
+      "route": "/statements",
+      "file": "app/statements/page.tsx",
+      "controlsInPage": 9,
+      "redirects": [
+        "pageHref(Math.max(1,Math.ceil(count/size)))"
+      ]
+    },
+    {
+      "route": "/statements/[id]",
+      "file": "app/statements/[id]/page.tsx",
+      "controlsInPage": 0,
+      "redirects": []
+    },
+    {
+      "route": "/subscriptions",
+      "file": "app/subscriptions/page.tsx",
+      "controlsInPage": 5,
+      "redirects": []
+    },
+    {
+      "route": "/support",
+      "file": "app/support/page.tsx",
+      "controlsInPage": 6,
+      "redirects": []
+    },
+    {
+      "route": "/terms",
+      "file": "app/terms/page.tsx",
+      "controlsInPage": 4,
+      "redirects": []
+    },
+    {
+      "route": "/transactions",
+      "file": "app/transactions/page.tsx",
+      "controlsInPage": 15,
+      "redirects": [
+        "href(lastPage)"
+      ]
+    },
+    {
+      "route": "/upload",
+      "file": "app/upload/page.tsx",
+      "controlsInPage": 7,
+      "redirects": []
+    },
+    {
+      "route": "/workspaces",
+      "file": "app/workspaces/page.tsx",
+      "controlsInPage": 4,
+      "redirects": [
+        "\"/login\""
+      ]
+    },
+    {
+      "route": "/workspaces/new",
+      "file": "app/workspaces/new/page.tsx",
+      "controlsInPage": 1,
+      "redirects": [
+        "\"/login\""
+      ]
+    }
+  ],
+  "apis": [
+    {
+      "route": "/api/accounts",
+      "file": "app/api/accounts/route.ts",
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
+      ]
+    },
+    {
+      "route": "/api/assistant",
+      "file": "app/api/assistant/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/auth/signup",
+      "file": "app/api/auth/signup/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/billing/admin-status",
+      "file": "app/api/billing/admin-status/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/billing/cancel-subscription",
+      "file": "app/api/billing/cancel-subscription/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/billing/change-plan",
+      "file": "app/api/billing/change-plan/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/billing/create-payg-order",
+      "file": "app/api/billing/create-payg-order/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/billing/create-subscription",
+      "file": "app/api/billing/create-subscription/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/billing/sync-plans",
+      "file": "app/api/billing/sync-plans/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/billing/verify-checkout",
+      "file": "app/api/billing/verify-checkout/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/billing/webhook",
+      "file": "app/api/billing/webhook/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/budgets",
+      "file": "app/api/budgets/route.ts",
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH",
+        "DELETE"
+      ]
+    },
+    {
+      "route": "/api/ca/audit",
+      "file": "app/api/ca/audit/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/ca/billing",
+      "file": "app/api/ca/billing/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/ca/categories",
+      "file": "app/api/ca/categories/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/ca/clients",
+      "file": "app/api/ca/clients/route.ts",
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ]
+    },
+    {
+      "route": "/api/ca/documents",
+      "file": "app/api/ca/documents/route.ts",
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/ca/invites",
+      "file": "app/api/ca/invites/route.ts",
+      "methods": []
+    },
+    {
+      "route": "/api/ca/invites/accept",
+      "file": "app/api/ca/invites/accept/route.ts",
+      "methods": []
+    },
+    {
+      "route": "/api/ca/ledger",
+      "file": "app/api/ca/ledger/route.ts",
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/ca/reconciliation",
+      "file": "app/api/ca/reconciliation/route.ts",
+      "methods": [
+        "GET",
+        "PATCH"
+      ]
+    },
+    {
+      "route": "/api/ca/requests",
+      "file": "app/api/ca/requests/route.ts",
+      "methods": []
+    },
+    {
+      "route": "/api/ca/review",
+      "file": "app/api/ca/review/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/ca/rules",
+      "file": "app/api/ca/rules/route.ts",
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
+      ]
+    },
+    {
+      "route": "/api/ca/team",
+      "file": "app/api/ca/team/route.ts",
+      "methods": [
+        "GET",
+        "PATCH",
+        "DELETE"
+      ]
+    },
+    {
+      "route": "/api/ca/workspaces",
+      "file": "app/api/ca/workspaces/route.ts",
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/categories",
+      "file": "app/api/categories/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/completeness",
+      "file": "app/api/completeness/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/documents/[id]",
+      "file": "app/api/documents/[id]/route.ts",
+      "methods": [
+        "DELETE",
+        "GET",
+        "PATCH"
+      ]
+    },
+    {
+      "route": "/api/documents/[id]/source",
+      "file": "app/api/documents/[id]/source/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/documents/[id]/source-crop",
+      "file": "app/api/documents/[id]/source-crop/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/export/ca",
+      "file": "app/api/export/ca/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/export/csv",
+      "file": "app/api/export/csv/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/export/jobs",
+      "file": "app/api/export/jobs/route.ts",
+      "methods": [
+        "POST",
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/export/jobs/[id]/download",
+      "file": "app/api/export/jobs/[id]/download/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/export/json",
+      "file": "app/api/export/json/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/export/tally",
+      "file": "app/api/export/tally/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/export/xlsx",
+      "file": "app/api/export/xlsx/route.ts",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "route": "/api/merchant-memory",
+      "file": "app/api/merchant-memory/route.ts",
+      "methods": [
+        "PATCH",
+        "DELETE"
+      ]
+    },
+    {
+      "route": "/api/planning",
+      "file": "app/api/planning/route.ts",
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ]
+    },
+    {
+      "route": "/api/process",
+      "file": "app/api/process/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/queues/export",
+      "file": "app/api/queues/export/route.ts",
+      "methods": []
+    },
+    {
+      "route": "/api/queues/process",
+      "file": "app/api/queues/process/route.ts",
+      "methods": []
+    },
+    {
+      "route": "/api/review",
+      "file": "app/api/review/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/support",
+      "file": "app/api/support/route.ts",
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
+      ]
+    },
+    {
+      "route": "/api/transactions/[id]",
+      "file": "app/api/transactions/[id]/route.ts",
+      "methods": [
+        "PATCH"
+      ]
+    },
+    {
+      "route": "/api/transactions/[id]/accounting",
+      "file": "app/api/transactions/[id]/accounting/route.ts",
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "route": "/api/upload",
+      "file": "app/api/upload/route.ts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "route": "/auth/callback",
+      "file": "app/auth/callback/route.ts",
+      "methods": [
+        "GET"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "file": "app/accounts/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 24,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/statements\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 25,
+          "attrs": {
+            "className": "\"btn small\"",
+            "type": "\"button\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 29,
+          "attrs": {
+            "className": "\"card\"",
+            "onSubmit": "{create}",
+            "aria-busy": "{saving}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 30,
+          "attrs": {
+            "value": "{name}",
+            "onChange": "{e=>setName(e.target.value)}",
+            "required": true,
+            "maxLength": "{120}",
+            "placeholder": "\"e.g. HDFC salary account\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 31,
+          "attrs": {
+            "value": "{institution}",
+            "onChange": "{e=>setInstitution(e.target.value)}",
+            "maxLength": "{160}",
+            "placeholder": "\"Bank or provider (optional)\""
+          }
+        },
+        {
+          "tag": "select",
+          "line": 32,
+          "attrs": {
+            "value": "{type}",
+            "onChange": "{e=>setType(e.target.value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 32,
+          "attrs": {
+            "value": "{currency}",
+            "onChange": "{e=>setCurrency(e.target.value.toUpperCase())}",
+            "required": true,
+            "maxLength": "{3}",
+            "pattern": "\"[A-Za-z]{3}\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 33,
+          "attrs": {
+            "value": "{last4}",
+            "onChange": "{e=>setLast4(e.target.value)}",
+            "maxLength": "{8}",
+            "pattern": "\"[A-Za-z0-9]{2,8}\"",
+            "placeholder": "\"Last 4 digits, optional\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 34,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{saving||loading}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 36,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/billing/upgrade\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 40,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn small\"",
+            "disabled": "{busy===a.id}",
+            "onClick": "{()=>void toggle(a)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/admin/RazorpayActivation.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 56,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "onClick": "{sync}",
+            "disabled": "{busy||!status?.readyForSync||status?.activated}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/admin/SupportInbox.tsx",
+      "controls": [
+        {
+          "tag": "form",
+          "line": 4,
+          "attrs": {
+            "key": "{x.id}",
+            "onSubmit": "{e=>respond(e,x.id)}",
+            "className": "\"auth-fields\"",
+            "style": "{{borderTop:'1px solid var(--line)',padding:'24px 0'}}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 4,
+          "attrs": {
+            "name": "\"status\"",
+            "defaultValue": "{x.status}"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 4,
+          "attrs": {
+            "name": "\"response\"",
+            "required": true,
+            "maxLength": "{4000}",
+            "rows": "{3}",
+            "defaultValue": "{x.response||''}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 4,
+          "attrs": {
+            "className": "\"btn\"",
+            "disabled": "{!!busy}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/admin/coverage/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 14,
+          "attrs": {
+            "href": "'/login'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 23,
+          "attrs": {
+            "className": "'btn'",
+            "href": "'/admin'"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/admin/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 11,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 13,
+          "attrs": {
+            "className": "\"access-secondary\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 27,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/admin/coverage\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/analytics/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 15,
+          "attrs": {
+            "href": "'/login'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 17,
+          "attrs": {
+            "className": "'btn'",
+            "href": "'/workspaces'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 22,
+          "attrs": {
+            "className": "'btn'",
+            "href": "'/analytics'"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 46,
+          "attrs": {
+            "className": "'analytics-filters'",
+            "method": "'get'"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 47,
+          "attrs": {
+            "type": "'date'",
+            "name": "'from'",
+            "defaultValue": "{from}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 48,
+          "attrs": {
+            "type": "'date'",
+            "name": "'to'",
+            "defaultValue": "{to}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 49,
+          "attrs": {
+            "name": "'currency'",
+            "defaultValue": "{currency}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 50,
+          "attrs": {
+            "className": "'btn primary'",
+            "type": "'submit'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 50,
+          "attrs": {
+            "className": "'btn'",
+            "href": "'/analytics'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 52,
+          "attrs": {
+            "className": "'btn primary'",
+            "href": "'/upload'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 62,
+          "attrs": {
+            "className": "'btn primary'",
+            "href": "'/billing/upgrade'"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/assistant/page.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 21,
+          "attrs": {
+            "key": "{p}",
+            "disabled": "{loading}",
+            "className": "\"btn\"",
+            "type": "\"button\"",
+            "onClick": "{()=>{setQuestion(p);ask(p)}}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 22,
+          "attrs": {
+            "type": "\"date\"",
+            "value": "{from}",
+            "onChange": "{e=>setFrom(e.target.value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 22,
+          "attrs": {
+            "type": "\"date\"",
+            "value": "{to}",
+            "onChange": "{e=>setTo(e.target.value)}"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 22,
+          "attrs": {
+            "className": "\"assistant-question\"",
+            "value": "{question}",
+            "onChange": "{e=>setQuestion(e.target.value)}",
+            "placeholder": "\"e.g. Where did I spend the most this month?\"",
+            "maxLength": "{1200}",
+            "rows": "{4}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 23,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{loading||!question.trim()}",
+            "onClick": "{()=>ask()}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/billing/ChangePlan.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 19,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn\"",
+            "onClick": "{()=>setOpen(true)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 19,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn\"",
+            "onClick": "{()=>setOpen(false)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/billing/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 6,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 9,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/billing/upgrade\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 9,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/support\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/budgets/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 78,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/analytics\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 81,
+          "attrs": {
+            "type": "\"month\"",
+            "value": "{month}",
+            "onChange": "{e=>setMonth(e.target.value)}",
+            "max": "{monthKey()}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 84,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn small\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 88,
+          "attrs": {
+            "className": "\"card\"",
+            "onSubmit": "{create}",
+            "aria-busy": "{saving}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 91,
+          "attrs": {
+            "required": true,
+            "maxLength": "{120}",
+            "value": "{name}",
+            "onChange": "{e=>setName(e.target.value)}",
+            "placeholder": "\"e.g. Food & dining\""
+          }
+        },
+        {
+          "tag": "select",
+          "line": 92,
+          "attrs": {
+            "value": "{categoryId}",
+            "onChange": "{e=>setCategoryId(e.target.value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 93,
+          "attrs": {
+            "required": true,
+            "inputMode": "\"decimal\"",
+            "pattern": "\"\\d+(\\.\\d{1,2})?\"",
+            "value": "{limit}",
+            "onChange": "{e=>setLimit(e.target.value)}",
+            "placeholder": "\"25000.00\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 93,
+          "attrs": {
+            "required": true,
+            "maxLength": "{3}",
+            "pattern": "\"[A-Za-z]{3}\"",
+            "value": "{code}",
+            "onChange": "{e=>setCode(e.target.value.toUpperCase())}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 94,
+          "attrs": {
+            "type": "\"checkbox\"",
+            "checked": "{rollover}",
+            "disabled": "{!advancedBudgeting}",
+            "onChange": "{e=>setRollover(e.target.checked)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 95,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{saving||(!advancedBudgeting&&activeBudgetLimit!==null&&budgets.length>=activeBudgetLimit)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 96,
+          "attrs": {
+            "href": "\"/billing/upgrade\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/CAWorkspaceGate.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 35,
+          "attrs": {
+            "className": "\"btn\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 35,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 37,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/workspaces/new\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 37,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 38,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/workspaces\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/CAWorkspaceSwitcher.tsx",
+      "controls": [
+        {
+          "tag": "select",
+          "line": 2,
+          "attrs": {
+            "value": "{value}",
+            "onChange": "{e=>{const v=e.target.value;document.cookie=`bankverto_ca_workspace=${encodeURIComponent(v)}; Path=/; SameSite=Lax; Secure`;const u=new URL(window.location.href);for(const key of [\"clientId\",\"requestId\",\"page\"])u.searchParams.delete(key);u.searchParams.set(\"workspaceId\",v);window.location.href=u.toString()}}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/audit/page.tsx",
+      "controls": [
+        {
+          "tag": "input",
+          "line": 40,
+          "attrs": {
+            "value": "{search}",
+            "onChange": "{e=>setSearch(e.target.value)}",
+            "placeholder": "\"Action, actor or record\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 41,
+          "attrs": {
+            "className": "\"btn small\"",
+            "type": "\"button\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 43,
+          "attrs": {
+            "className": "\"btn\"",
+            "disabled": "{more}",
+            "onClick": "{()=>void load(cursor,true)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/billing/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 52,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/billing/upgrade\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 52,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 55,
+          "attrs": {
+            "className": "\"btn small\"",
+            "type": "\"button\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 65,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{\"/ca/billing/upgrade\"+(data?.workspace?.workspace_id?`?workspaceId=${encodeURIComponent(data.workspace.workspace_id)}`:\"\")}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/clients/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 80,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/billing\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 80,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/documents\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 81,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn small\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 83,
+          "attrs": {
+            "onSubmit": "{create}",
+            "className": "\"card\"",
+            "aria-busy": "{saving}",
+            "style": "{{display:\"grid\",gap:12,maxWidth:700,marginBottom:24}}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 84,
+          "attrs": {
+            "value": "{name}",
+            "onChange": "{e=>setName(e.target.value)}",
+            "placeholder": "\"Client name\"",
+            "maxLength": "{200}",
+            "required": true
+          }
+        },
+        {
+          "tag": "input",
+          "line": 84,
+          "attrs": {
+            "value": "{email}",
+            "onChange": "{e=>setEmail(e.target.value)}",
+            "placeholder": "\"client@example.com\"",
+            "type": "\"email\"",
+            "maxLength": "{320}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 84,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{saving||loading||deleting}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 87,
+          "attrs": {
+            "ref": "{cancelDeleteRef}",
+            "type": "\"button\"",
+            "className": "\"btn\"",
+            "disabled": "{deleting}",
+            "onClick": "{cancelDelete}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 87,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn client-delete-button\"",
+            "disabled": "{deleting||saving}",
+            "onClick": "{()=>void removeClient()}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 88,
+          "attrs": {
+            "className": "\"ca-client-name\"",
+            "href": "{`/ca/documents?clientId=${encodeURIComponent(client.id)}&workspaceId=${encodeURIComponent(workspaceId)}`}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 88,
+          "attrs": {
+            "className": "\"btn small\"",
+            "href": "{`/ca/upload?clientId=${encodeURIComponent(client.id)}${workspaceId?`&workspaceId=${encodeURIComponent(workspaceId)}`:\"\"}`}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 88,
+          "attrs": {
+            "id": "{\"delete-client-\"+client.id}",
+            "type": "\"button\"",
+            "className": "\"btn small client-delete-button\"",
+            "aria-label": "{\"Delete \"+client.name}",
+            "disabled": "{saving||deleting}",
+            "onClick": "{()=>{setDeleteTarget(client);setDeleteError(\"\");setMessage(\"\")}}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/documents/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 43,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{href('/ca/clients')}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 43,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "{href('/ca/upload',true)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 44,
+          "attrs": {
+            "href": "{href('/ca/clients')}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 45,
+          "attrs": {
+            "value": "{filter||''}",
+            "onChange": "{e=>selectClient(e.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 48,
+          "attrs": {
+            "className": "\"btn\"",
+            "onClick": "{()=>load()}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 49,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{href('/ca/upload',true)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 49,
+          "attrs": {
+            "href": "{'/ca/documents/'+d.id+'?'+new URLSearchParams({workspaceId:workspace?.workspace_id||''})}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 49,
+          "attrs": {
+            "aria-label": "{'Share '+d.original_filename+' with a client'}",
+            "value": "\"\"",
+            "disabled": "{assigning===d.id}",
+            "onChange": "{e=>assign(d.id,e.target.value)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/ledger/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 37,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/reconciliation\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 37,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/documents\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 39,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn small\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 41,
+          "attrs": {
+            "className": "\"card\"",
+            "onSubmit": "{create}",
+            "aria-busy": "{saving}",
+            "style": "{{display:\"grid\",gap:20}}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 43,
+          "attrs": {
+            "required": true,
+            "value": "{category}",
+            "onChange": "{e=>setCategory(e.target.value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 44,
+          "attrs": {
+            "required": true,
+            "maxLength": "{200}",
+            "value": "{account}",
+            "onChange": "{e=>setAccount(e.target.value)}",
+            "placeholder": "\"Exact account name in your books\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 45,
+          "attrs": {
+            "maxLength": "{100}",
+            "value": "{tax}",
+            "onChange": "{e=>setTax(e.target.value)}",
+            "placeholder": "\"Code used in your accounting system\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 47,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{saving||loading}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 16,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 18,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/workspaces/new\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 37,
+          "attrs": {
+            "href": "{hrefFor(\"/ca/documents\",workspaceId)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 38,
+          "attrs": {
+            "href": "{hrefFor(\"/ca/review\",workspaceId)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 42,
+          "attrs": {
+            "className": "\"practice-all-statements\"",
+            "href": "{hrefFor(\"/ca/documents\",workspaceId)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 43,
+          "attrs": {
+            "href": "{hrefFor(\"/ca/documents/\"+doc.id,workspaceId)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/portal/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 12,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 18,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 20,
+          "attrs": {
+            "className": "\"access-secondary\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 28,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "{`/ca/upload?workspaceId=${membership.workspace_id}&clientId=${client.id}`}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 28,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{\"/ca/settings?workspaceId=\"+membership.workspace_id}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 33,
+          "attrs": {
+            "href": "{`/ca/documents/${x.document_id}?workspaceId=${membership.workspace_id}`}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/reconciliation/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 95,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/review\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 96,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/ledger\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 100,
+          "attrs": {
+            "className": "\"btn small\"",
+            "type": "\"button\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 104,
+          "attrs": {
+            "key": "{value}",
+            "type": "\"button\"",
+            "disabled": "{Boolean(updating)}",
+            "aria-pressed": "{filter===value}",
+            "className": "{filter===value?\"active\":\"\"}",
+            "onClick": "{()=>setFilter(value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 114,
+          "attrs": {
+            "type": "\"button\"",
+            "key": "{item.id}",
+            "className": "{selected?.id===item.id?\"active\":\"\"}",
+            "onClick": "{()=>setSelectedId(item.id)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 130,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn primary\"",
+            "disabled": "{updating===selected.id}",
+            "onClick": "{()=>void resolve(selected.id,\"matched\")}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 130,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn\"",
+            "disabled": "{updating===selected.id}",
+            "onClick": "{()=>void resolve(selected.id,\"ignored\")}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/reports/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 11,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 16,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 32,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{`/ca/review?workspaceId=${encodeURIComponent(workspaceId)}`}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 41,
+          "attrs": {
+            "href": "{`/ca/documents/${doc.id}?workspaceId=${workspaceId}`}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/review/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 39,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/documents\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 39,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/reconciliation\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 40,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn small\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 43,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/documents\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 50,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn small primary\"",
+            "onClick": "{()=>inspect(x)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 50,
+          "attrs": {
+            "className": "\"btn small\"",
+            "href": "{\"/ca/documents/\"+x.document_id}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/rules/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 42,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/review\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 42,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/clients\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 44,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn small\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 46,
+          "attrs": {
+            "className": "\"card\"",
+            "onSubmit": "{create}",
+            "aria-busy": "{saving}",
+            "style": "{{display:\"grid\",gap:20}}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 48,
+          "attrs": {
+            "required": true,
+            "maxLength": "{200}",
+            "value": "{name}",
+            "onChange": "{e=>setName(e.target.value)}",
+            "placeholder": "\"e.g. Monthly office rent\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 49,
+          "attrs": {
+            "required": true,
+            "minLength": "{3}",
+            "maxLength": "{500}",
+            "value": "{pattern}",
+            "onChange": "{e=>setPattern(e.target.value)}",
+            "placeholder": "\"Text from the bank description\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 50,
+          "attrs": {
+            "maxLength": "{200}",
+            "value": "{merchant}",
+            "onChange": "{e=>setMerchant(e.target.value)}",
+            "placeholder": "\"Confirmed name to use\""
+          }
+        },
+        {
+          "tag": "select",
+          "line": 51,
+          "attrs": {
+            "value": "{category}",
+            "onChange": "{e=>setCategory(e.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 53,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{saving||loading}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 55,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn small\"",
+            "disabled": "{toggling===x.id}",
+            "onClick": "{()=>void toggle(x)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/settings/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 13,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/team/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 18,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/ca/clients\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 20,
+          "attrs": {
+            "className": "\"btn small\"",
+            "type": "\"button\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 21,
+          "attrs": {
+            "aria-label": "{\"Assigned client for \"+(m.email||\"member\")}",
+            "value": "{m.client_id||\"\"}",
+            "disabled": "{saving===m.user_id}",
+            "onChange": "{e=>void assign(m.user_id,e.target.value||null)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/ca/upload/page.tsx",
+      "controls": [
+        {
+          "tag": "select",
+          "line": 11,
+          "attrs": {
+            "value": "{selected}",
+            "onChange": "{e=>setSelected(e.target.value)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 11,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/ca/clients\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/AccessPanel.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 22,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/billing/upgrade\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 23,
+          "attrs": {
+            "className": "\"access-secondary\"",
+            "href": "\"/analytics\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/AccountingExport.tsx",
+      "controls": [
+        {
+          "tag": "form",
+          "line": 23,
+          "attrs": {
+            "className": "'workflow-form'",
+            "onSubmit": "{e=>{e.preventDefault();void prepare(false)}}",
+            "onChange": "{()=>setPreview(null)}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 24,
+          "attrs": {
+            "required": true,
+            "value": "{documentId}",
+            "onChange": "{e=>setDocumentId(e.target.value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 25,
+          "attrs": {
+            "required": true,
+            "maxLength": "{160}",
+            "value": "{company}",
+            "onChange": "{e=>setCompany(e.target.value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 26,
+          "attrs": {
+            "required": true,
+            "maxLength": "{160}",
+            "value": "{bankLedger}",
+            "onChange": "{e=>setBankLedger(e.target.value)}",
+            "placeholder": "'Exact ledger name in Tally'"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 27,
+          "attrs": {
+            "className": "'btn'",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 29,
+          "attrs": {
+            "href": "{'/ca/billing/upgrade?'+new URLSearchParams({workspaceId})}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 31,
+          "attrs": {
+            "href": "{'/ca/documents/'+documentId+'?'+new URLSearchParams({workspaceId})}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 34,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn primary'",
+            "disabled": "{busy||preview.issueCount>0}",
+            "onClick": "{()=>void prepare(true)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/AppNav.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 39,
+          "attrs": {
+            "key": "{href}",
+            "className": "{active(href)?\"active\":\"\"}",
+            "aria-current": "{active(href)?\"page\":undefined}",
+            "href": "{caHref(href)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 43,
+          "attrs": {
+            "className": "\"mobile-menu-button\"",
+            "type": "\"button\"",
+            "aria-expanded": "{open}",
+            "aria-controls": "\"app-navigation\"",
+            "aria-label": "{open?\"Close navigation\":\"Open navigation\"}",
+            "onClick": "{()=>setOpen(v=>!v)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 46,
+          "attrs": {
+            "className": "\"btn primary app-upload\"",
+            "href": "{ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref(\"/ca/upload\")):\"/upload\"}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 53,
+          "attrs": {
+            "className": "{active(ca?\"/ca/billing/upgrade\":\"/billing/upgrade\")?\"app-nav-link active\":\"app-nav-link\"}",
+            "href": "{ca?caHref(\"/ca/billing/upgrade\"):\"/billing/upgrade\"}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 54,
+          "attrs": {
+            "className": "{active(ca?\"/ca/settings\":\"/settings\")?\"app-nav-link active\":\"app-nav-link\"}",
+            "href": "{settingsHref(ca?\"ca\":\"personal\",workspace)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 55,
+          "attrs": {
+            "className": "\"app-nav-link\"",
+            "href": "\"/admin\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 56,
+          "attrs": {
+            "className": "\"app-nav-link workspace-change\"",
+            "href": "\"/workspaces\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/AuthForm.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 29,
+          "attrs": {
+            "href": "{authHref(\"/login\")}",
+            "aria-current": "{!signup?'page':undefined}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 29,
+          "attrs": {
+            "href": "{authHref(\"/signup\")}",
+            "aria-current": "{signup?'page':undefined}"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 30,
+          "attrs": {
+            "onSubmit": "{submit}",
+            "className": "\"auth-fields\"",
+            "aria-busy": "{busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 30,
+          "attrs": {
+            "id": "\"email\"",
+            "name": "\"email\"",
+            "required": true,
+            "type": "\"email\"",
+            "autoComplete": "\"email\"",
+            "maxLength": "{254}",
+            "value": "{email}",
+            "onChange": "{e=>setEmail(e.target.value)}",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 30,
+          "attrs": {
+            "id": "\"password\"",
+            "name": "\"password\"",
+            "required": true,
+            "type": "{visible?'text':'password'}",
+            "autoComplete": "{signup?'new-password':'current-password'}",
+            "minLength": "{signup?8:undefined}",
+            "maxLength": "{128}",
+            "value": "{password}",
+            "onChange": "{e=>setPassword(e.target.value)}",
+            "disabled": "{busy}",
+            "aria-describedby": "{signup?'password-hint':undefined}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 30,
+          "attrs": {
+            "type": "\"button\"",
+            "onClick": "{()=>setVisible(v=>!v)}",
+            "aria-label": "{visible?'Hide password':'Show password'}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 30,
+          "attrs": {
+            "type": "\"checkbox\"",
+            "required": true,
+            "checked": "{accepted}",
+            "onChange": "{e=>setAccepted(e.target.checked)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 30,
+          "attrs": {
+            "href": "\"/terms\"",
+            "target": "\"_blank\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 30,
+          "attrs": {
+            "href": "\"/privacy\"",
+            "target": "\"_blank\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 30,
+          "attrs": {
+            "className": "\"auth-forgot\"",
+            "href": "\"/forgot-password\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 31,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "type": "\"submit\"",
+            "disabled": "{busy||signup&&!accepted}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 32,
+          "attrs": {
+            "href": "\"/privacy\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 32,
+          "attrs": {
+            "href": "\"/terms\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 32,
+          "attrs": {
+            "href": "\"/cookies\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/Brand.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 13,
+          "attrs": {
+            "className": "{`brand-lockup ${compact?\"brand-lockup-compact\":\"\"} ${className}`.trim()}",
+            "href": "{href}",
+            "aria-label": "\"Bankverto home\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/ConfirmAction.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 78,
+          "attrs": {
+            "ref": "{triggerRef}",
+            "type": "\"button\"",
+            "className": "{className}",
+            "disabled": "{locked}",
+            "onClick": "{()=>setOpen(true)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 85,
+          "attrs": {
+            "ref": "{cancelRef}",
+            "type": "\"button\"",
+            "className": "\"btn\"",
+            "disabled": "{locked}",
+            "onClick": "{()=>setOpen(false)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 86,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn primary\"",
+            "disabled": "{locked}",
+            "onClick": "{()=>void confirm()}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/CookieConsent.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 34,
+          "attrs": {
+            "href": "\"/cookies\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 37,
+          "attrs": {
+            "className": "\"btn\"",
+            "type": "\"button\"",
+            "onClick": "{()=>choose('essential')}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 38,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "type": "\"button\"",
+            "onClick": "{()=>choose('all')}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/ExportControls.tsx",
+      "controls": [
+        {
+          "tag": "form",
+          "line": 65,
+          "attrs": {
+            "onSubmit": "{submit}",
+            "aria-busy": "{busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 65,
+          "attrs": {
+            "type": "\"date\"",
+            "name": "\"from\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 65,
+          "attrs": {
+            "type": "\"date\"",
+            "name": "\"to\""
+          }
+        },
+        {
+          "tag": "select",
+          "line": 65,
+          "attrs": {
+            "name": "\"format\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 65,
+          "attrs": {
+            "type": "\"checkbox\"",
+            "name": "\"background\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 65,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 65,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn\"",
+            "disabled": "{busy}",
+            "onClick": "{()=>void recheck()}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/FeatureAccess.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 15,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/ca/billing/upgrade\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 16,
+          "attrs": {
+            "className": "\"access-secondary\"",
+            "href": "\"/ca/documents\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/Footer.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 30,
+          "attrs": {
+            "href": "{settings}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 30,
+          "attrs": {
+            "href": "\"/privacy\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 30,
+          "attrs": {
+            "href": "\"/terms\""
+          }
+        },
+        {
+          "tag": "a",
+          "line": 30,
+          "attrs": {
+            "href": "{SUPPORT_EMAIL_URL}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 30,
+          "attrs": {
+            "type": "\"button\"",
+            "onClick": "{()=>window.dispatchEvent(new Event(\"bankverto:cookie-preferences\"))}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 34,
+          "attrs": {
+            "key": "{href}",
+            "href": "{href}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 35,
+          "attrs": {
+            "key": "{href}",
+            "href": "{href}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 36,
+          "attrs": {
+            "key": "{href}",
+            "href": "{href}"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 36,
+          "attrs": {
+            "href": "{SUPPORT_EMAIL_URL}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 38,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"footer-cookie-choices\"",
+            "onClick": "{()=>window.dispatchEvent(new Event(\"bankverto:cookie-preferences\"))}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 38,
+          "attrs": {
+            "href": "\"/pricing\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 38,
+          "attrs": {
+            "href": "\"/support\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/HomeExperience.tsx",
+      "controls": [
+        {
+          "tag": "a",
+          "line": 38,
+          "attrs": {
+            "href": "\"#workflow\""
+          }
+        },
+        {
+          "tag": "a",
+          "line": 38,
+          "attrs": {
+            "href": "\"#built-for\""
+          }
+        },
+        {
+          "tag": "a",
+          "line": 38,
+          "attrs": {
+            "href": "\"#security\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 38,
+          "attrs": {
+            "href": "\"/pricing\""
+          }
+        },
+        {
+          "tag": "a",
+          "line": 39,
+          "attrs": {
+            "href": "\"#workflow\""
+          }
+        },
+        {
+          "tag": "a",
+          "line": 39,
+          "attrs": {
+            "href": "\"#built-for\""
+          }
+        },
+        {
+          "tag": "a",
+          "line": 39,
+          "attrs": {
+            "href": "\"#security\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 39,
+          "attrs": {
+            "href": "\"/pricing\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 39,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 40,
+          "attrs": {
+            "className": "\"text-link\"",
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 40,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/signup\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 48,
+          "attrs": {
+            "className": "\"btn primary large\"",
+            "href": "\"/signup\""
+          }
+        },
+        {
+          "tag": "a",
+          "line": 48,
+          "attrs": {
+            "className": "\"btn quiet large\"",
+            "href": "\"#workflow\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 75,
+          "attrs": {
+            "href": "\"/signup\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 76,
+          "attrs": {
+            "href": "\"/signup\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 79,
+          "attrs": {
+            "className": "\"text-link arrow\"",
+            "href": "\"/privacy\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 81,
+          "attrs": {
+            "className": "\"btn inverse large\"",
+            "href": "\"/signup\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/LegalLayout.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 4,
+          "attrs": {
+            "href": "\"/support\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 4,
+          "attrs": {
+            "href": "\"/terms\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 4,
+          "attrs": {
+            "href": "\"/privacy\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 4,
+          "attrs": {
+            "href": "\"/cookies\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/PersistentShell.tsx",
+      "controls": [
+        {
+          "tag": "a",
+          "line": 7,
+          "attrs": {
+            "className": "\"skip-link\"",
+            "href": "\"#main-content\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/PersonalPlanning.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 21,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{busy}",
+            "onClick": "{()=>setRefresh(n=>n+1)}"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 23,
+          "attrs": {
+            "className": "'workflow-form planning-form'",
+            "onSubmit": "{e=>{e.preventDefault();void save()}}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 24,
+          "attrs": {
+            "value": "{kind}",
+            "disabled": "{busy||!!id}",
+            "onChange": "{e=>setKind(e.target.value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 25,
+          "attrs": {
+            "required": true,
+            "maxLength": "{120}",
+            "value": "{name}",
+            "onChange": "{e=>setName(e.target.value)}",
+            "disabled": "{busy}",
+            "placeholder": "{mode==='goals'?'Emergency fund or insurance renewal':'Savings account, property or loan'}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 26,
+          "attrs": {
+            "required": true,
+            "maxLength": "{3}",
+            "pattern": "'[A-Za-z]{3}'",
+            "disabled": "{busy||!!id}",
+            "value": "{currency}",
+            "onChange": "{e=>setCurrency(e.target.value.toUpperCase())}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 27,
+          "attrs": {
+            "required": true,
+            "inputMode": "'decimal'",
+            "pattern": "'\\d+(\\.\\d{1,2})?'",
+            "value": "{current}",
+            "onChange": "{e=>setCurrent(e.target.value)}",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 28,
+          "attrs": {
+            "required": true,
+            "type": "'date'",
+            "max": "{today()}",
+            "value": "{asOf}",
+            "onChange": "{e=>setAsOf(e.target.value)}",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 29,
+          "attrs": {
+            "required": true,
+            "inputMode": "'decimal'",
+            "pattern": "'\\d+(\\.\\d{1,2})?'",
+            "value": "{target}",
+            "onChange": "{e=>setTarget(e.target.value)}",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 29,
+          "attrs": {
+            "type": "'date'",
+            "value": "{date}",
+            "onChange": "{e=>setDate(e.target.value)}",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 30,
+          "attrs": {
+            "inputMode": "'decimal'",
+            "value": "{rate}",
+            "onChange": "{e=>setRate(e.target.value)}",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 30,
+          "attrs": {
+            "inputMode": "'decimal'",
+            "value": "{payment}",
+            "onChange": "{e=>setPayment(e.target.value)}",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 31,
+          "attrs": {
+            "className": "'btn primary'",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 31,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn quiet'",
+            "disabled": "{busy}",
+            "onClick": "{reset}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 37,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{busy}",
+            "onClick": "{()=>edit(r)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/RefreshPage.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 9,
+          "attrs": {
+            "className": "\"btn\"",
+            "type": "\"button\"",
+            "disabled": "{pending}",
+            "aria-busy": "{pending}",
+            "onClick": "{()=>startTransition(()=>router.refresh())}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/SourceReview.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 57,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small quiet'",
+            "onClick": "{onClose}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 78,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "onClick": "{()=>setRetry(n=>n+1)}"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 80,
+          "attrs": {
+            "className": "'btn small'",
+            "href": "{source.url}",
+            "target": "'_blank'",
+            "rel": "'noopener noreferrer'",
+            "referrerPolicy": "'no-referrer'"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 80,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small quiet'",
+            "onClick": "{()=>setRetry(n=>n+1)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/StatementCompleteness.tsx",
+      "controls": [
+        {
+          "tag": "select",
+          "line": 32,
+          "attrs": {
+            "value": "{year}",
+            "onChange": "{e=>setYear(Number(e.target.value))}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 32,
+          "attrs": {
+            "value": "{accountId}",
+            "onChange": "{e=>setAccountId(e.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 32,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{busy}",
+            "onClick": "{()=>setRefresh(n=>n+1)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 38,
+          "attrs": {
+            "key": "{id}",
+            "className": "'coverage-link'",
+            "href": "{href(id)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 48,
+          "attrs": {
+            "value": "{reason}",
+            "onChange": "{e=>setReason(e.target.value)}",
+            "minLength": "{5}",
+            "maxLength": "{500}",
+            "placeholder": "'Explain the correction needed'"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 48,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{busy||reason.trim().length<5}",
+            "onClick": "{()=>void review(false,l.period_start,l.period_end,l.financial_account_id||'')}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/StatementReviewActions.tsx",
+      "controls": [
+        {
+          "tag": "form",
+          "line": 22,
+          "attrs": {
+            "className": "'workflow-form'",
+            "onSubmit": "{e=>{e.preventDefault();void scope()}}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 23,
+          "attrs": {
+            "maxLength": "{120}",
+            "value": "{label}",
+            "onChange": "{e=>setLabel(e.target.value)}",
+            "disabled": "{locked||busy}",
+            "placeholder": "'Bank name and account suffix'"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 24,
+          "attrs": {
+            "type": "'date'",
+            "value": "{from}",
+            "onChange": "{e=>setFrom(e.target.value)}",
+            "disabled": "{locked||busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 24,
+          "attrs": {
+            "type": "'date'",
+            "value": "{to}",
+            "min": "{from||undefined}",
+            "onChange": "{e=>setTo(e.target.value)}",
+            "disabled": "{locked||busy}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 24,
+          "attrs": {
+            "className": "'btn'",
+            "disabled": "{locked||busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 26,
+          "attrs": {
+            "minLength": "{5}",
+            "maxLength": "{500}",
+            "value": "{reason}",
+            "onChange": "{e=>setReason(e.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 26,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn'",
+            "disabled": "{busy||reason.trim().length<5}",
+            "onClick": "{()=>void action(false)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/SupportContact.tsx",
+      "controls": [
+        {
+          "tag": "a",
+          "line": 3,
+          "attrs": {
+            "href": "{SUPPORT_EMAIL_URL}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/TransactionAccounting.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 26,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{busy}",
+            "onClick": "{()=>setRefresh(n=>n+1)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 28,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{busy}",
+            "onClick": "{()=>void save({removeLinkId:l.id})}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 29,
+          "attrs": {
+            "value": "{kind}",
+            "disabled": "{busy}",
+            "onChange": "{e=>setKind(e.target.value)}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 30,
+          "attrs": {
+            "value": "{counterpart}",
+            "disabled": "{busy}",
+            "onChange": "{e=>setCounterpart(e.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 32,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{busy||!counterpart}",
+            "onClick": "{()=>void save({counterpartId:counterpart,kind})}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 35,
+          "attrs": {
+            "maxLength": "{160}",
+            "value": "{a.label}",
+            "onChange": "{e=>change(i,'label',e.target.value)}",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 35,
+          "attrs": {
+            "inputMode": "'decimal'",
+            "value": "{a.amount}",
+            "onChange": "{e=>change(i,'amount',e.target.value)}",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 35,
+          "attrs": {
+            "maxLength": "{160}",
+            "value": "{a.ledger_account||''}",
+            "onChange": "{e=>change(i,'ledger_account',e.target.value)}",
+            "disabled": "{busy}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 35,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{busy}",
+            "onClick": "{()=>setAllocations(current=>current.filter((_,n)=>n!==i))}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 36,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{busy||allocations.length>=30}",
+            "onClick": "{()=>setAllocations(current=>current.length? [...current,{label:'',amount:'',ledger_account:null}]:[{label:'',amount:'',ledger_account:null},{label:'',amount:'',ledger_account:null}])}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 36,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small primary'",
+            "disabled": "{busy||allocations.length<2||splitTotal===null||sumDecimals([splitTotal])!==sumDecimals([amount])||allocations.some(a=>!a.label.trim())}",
+            "onClick": "{()=>void save({allocations:allocations.map(a=>({...a,ledger_account:a.ledger_account?.trim()||null}))})}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 36,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small quiet'",
+            "disabled": "{busy}",
+            "onClick": "{()=>void save({allocations:[]})}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/WorkspaceNavLink.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 10,
+          "attrs": {
+            "prefetch": "{intent?true:null}",
+            "onMouseEnter": "{event=>{setIntent(true);props.onMouseEnter?.(event)}}",
+            "onFocus": "{event=>{setIntent(true);props.onFocus?.(event)}}",
+            "onTouchStart": "{event=>{setIntent(true);props.onTouchStart?.(event)}}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/components/WorkspaceUpgrade.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 18,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 31,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{billingDestination(family,workspaceId)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/cookies/page.tsx",
+      "controls": [
+        {
+          "tag": "a",
+          "line": 7,
+          "attrs": {
+            "href": "\"/settings#privacy\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/dashboard/DashboardLive.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 83,
+          "attrs": {
+            "className": "'btn'",
+            "href": "'/statements'"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 83,
+          "attrs": {
+            "className": "'btn'",
+            "onClick": "{()=>void refresh().catch(()=>setActionError('Could not load statements.'))}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 87,
+          "attrs": {
+            "href": "{'/statements/'+d.id}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 90,
+          "attrs": {
+            "className": "'btn small'",
+            "href": "{'/statements/'+d.id}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 90,
+          "attrs": {
+            "className": "'btn small'",
+            "disabled": "{busy}",
+            "onClick": "{()=>j&&retryJob(j.id)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/dashboard/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 14,
+          "attrs": {
+            "href": "'/login'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 17,
+          "attrs": {
+            "className": "'btn'",
+            "href": "'/workspaces'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 45,
+          "attrs": {
+            "className": "'btn primary'",
+            "href": "'/upload'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 53,
+          "attrs": {
+            "className": "'btn small'",
+            "href": "'/billing/upgrade'"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/error.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 15,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "onClick": "{reset}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 15,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/forgot-password/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 17,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "form",
+          "line": 19,
+          "attrs": {
+            "onSubmit": "{submit}",
+            "className": "\"grid\"",
+            "style": "{{marginTop:24}}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 19,
+          "attrs": {
+            "required": true,
+            "type": "\"email\"",
+            "autoComplete": "\"email\"",
+            "value": "{email}",
+            "onChange": "{e=>setEmail(e.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 19,
+          "attrs": {
+            "disabled": "{loading}",
+            "className": "\"btn primary\"",
+            "type": "\"submit\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/merchant-memory/MerchantMemoryTable.tsx",
+      "controls": [
+        {
+          "tag": "input",
+          "line": 16,
+          "attrs": {
+            "aria-label": "\"Canonical merchant name\"",
+            "value": "{name}",
+            "maxLength": "{300}",
+            "onChange": "{e=>setName(e.target.value)}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 16,
+          "attrs": {
+            "aria-label": "\"Merchant category\"",
+            "value": "{category}",
+            "onChange": "{e=>setCategory(e.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 16,
+          "attrs": {
+            "className": "\"btn small primary\"",
+            "type": "\"button\"",
+            "disabled": "{busy===rule.id||!name.trim()}",
+            "onClick": "{()=>void save(rule)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 16,
+          "attrs": {
+            "className": "\"btn small\"",
+            "type": "\"button\"",
+            "disabled": "{busy===rule.id}",
+            "onClick": "{()=>setEditing(\"\")}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 16,
+          "attrs": {
+            "className": "\"btn small\"",
+            "type": "\"button\"",
+            "disabled": "{!!busy}",
+            "onClick": "{()=>start(rule)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/merchant-memory/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 9,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 11,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 15,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/transactions\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/not-found.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 4,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 4,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/dashboard\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/pricing/PricingCheckout.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 31,
+          "attrs": {
+            "key": "{f}",
+            "className": "{`btn ${family===f?'primary':''}`}",
+            "aria-pressed": "{family===f}",
+            "onClick": "{()=>setFamily(f)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 31,
+          "attrs": {
+            "className": "{`btn ${!annual?'primary':''}`}",
+            "aria-pressed": "{!annual}",
+            "onClick": "{()=>setAnnual(false)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 31,
+          "attrs": {
+            "className": "{`btn ${annual?'primary':''}`}",
+            "aria-pressed": "{annual}",
+            "onClick": "{()=>setAnnual(true)}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 31,
+          "attrs": {
+            "value": "{workspace}",
+            "onChange": "{e=>setWorkspace(e.target.value)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 31,
+          "attrs": {
+            "href": "\"/workspaces/new\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 31,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "{lockedFamily==='ca'?'/ca/support?'+new URLSearchParams({workspaceId:workspace}):'/support'}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 31,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "{lockedFamily?billingDestination(family==='ca'?'ca':'personal',workspace):'/workspaces'}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 31,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "{billingDestination(family==='ca'?'ca':'personal',workspace)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 31,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{!!busy||!canPurchase||!paymentReady||!p.active||!p.razorpay_plan_id}",
+            "onClick": "{()=>checkout(p.code)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 31,
+          "attrs": {
+            "className": "\"btn\"",
+            "disabled": "{!!busy||!canPurchase||!paymentReady||!p.active}",
+            "onClick": "{()=>checkout(p.code,true)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/pricing/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 6,
+          "attrs": {
+            "href": "\"/\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 6,
+          "attrs": {
+            "href": "\"/pricing\"",
+            "aria-current": "\"page\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 6,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/workspaces\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/privacy/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 3,
+          "attrs": {
+            "href": "\"/support\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 3,
+          "attrs": {
+            "href": "\"/support\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/reports/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 13,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 15,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 28,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/reports\""
+          }
+        },
+        {
+          "tag": "form",
+          "line": 32,
+          "attrs": {
+            "className": "\"analytics-filters\"",
+            "method": "\"get\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 32,
+          "attrs": {
+            "type": "\"date\"",
+            "name": "\"from\"",
+            "defaultValue": "{from}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 32,
+          "attrs": {
+            "type": "\"date\"",
+            "name": "\"to\"",
+            "defaultValue": "{to}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 32,
+          "attrs": {
+            "name": "\"currency\"",
+            "defaultValue": "{code}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 32,
+          "attrs": {
+            "className": "\"btn primary\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 32,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/reports\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/reset-password/page.tsx",
+      "controls": [
+        {
+          "tag": "form",
+          "line": 13,
+          "attrs": {
+            "onSubmit": "{submit}",
+            "className": "\"grid\"",
+            "style": "{{marginTop:24}}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 13,
+          "attrs": {
+            "required": true,
+            "minLength": "{8}",
+            "maxLength": "{128}",
+            "type": "\"password\"",
+            "autoComplete": "\"new-password\"",
+            "value": "{password}",
+            "onChange": "{e=>setPassword(e.target.value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 13,
+          "attrs": {
+            "required": true,
+            "minLength": "{8}",
+            "maxLength": "{128}",
+            "type": "\"password\"",
+            "autoComplete": "\"new-password\"",
+            "value": "{confirm}",
+            "onChange": "{e=>setConfirm(e.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 13,
+          "attrs": {
+            "disabled": "{loading}",
+            "className": "\"btn primary\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 13,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/settings/SettingsClient.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 54,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{href(ca?'/ca/billing':'/billing')}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 54,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "{href(ca?'/ca/billing/upgrade':'/billing/upgrade')}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 55,
+          "attrs": {
+            "href": "{href('/ca/team')}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 55,
+          "attrs": {
+            "href": "{href('/ca/reports')}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 55,
+          "attrs": {
+            "href": "{href('/ca/audit')}"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 56,
+          "attrs": {
+            "onSubmit": "{updatePassword}",
+            "className": "\"settings-password-form\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 56,
+          "attrs": {
+            "minLength": "{8}",
+            "maxLength": "{128}",
+            "required": true,
+            "type": "\"password\"",
+            "autoComplete": "\"new-password\"",
+            "value": "{password}",
+            "onChange": "{e=>setPassword(e.target.value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 56,
+          "attrs": {
+            "minLength": "{8}",
+            "maxLength": "{128}",
+            "required": true,
+            "type": "\"password\"",
+            "autoComplete": "\"new-password\"",
+            "value": "{confirm}",
+            "onChange": "{e=>setConfirm(e.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 56,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{updating}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 57,
+          "attrs": {
+            "className": "\"btn\"",
+            "type": "\"button\"",
+            "onClick": "{reopenCookieChoices}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 57,
+          "attrs": {
+            "href": "\"/privacy\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 57,
+          "attrs": {
+            "href": "\"/cookies\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 57,
+          "attrs": {
+            "href": "\"/terms\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 58,
+          "attrs": {
+            "className": "\"btn\"",
+            "type": "\"button\"",
+            "disabled": "{signingOut}",
+            "onClick": "{signOut}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/statements/[id]/AccountAssignment.tsx",
+      "controls": [
+        {
+          "tag": "select",
+          "line": 23,
+          "attrs": {
+            "disabled": "{saving}",
+            "value": "{selected}",
+            "onChange": "{e=>void change(e.target.value)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/statements/[id]/StatementDetail.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 53,
+          "attrs": {
+            "className": "\"btn small quiet\"",
+            "href": "{ca?'/ca/documents?workspaceId='+doc.workspace_id:'/statements'}"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 53,
+          "attrs": {
+            "className": "\"btn small primary\"",
+            "href": "{'/api/documents/'+id}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 59,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{pageHref(page-1)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 59,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{pageHref(page+1)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/statements/[id]/StatementProcessing.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 21,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{resumeUploadHref}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 21,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{uploadHref}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 21,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{supportHref}"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 21,
+          "attrs": {
+            "onSubmit": "{resume}",
+            "className": "\"statement-resume\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 21,
+          "attrs": {
+            "type": "\"password\"",
+            "autoComplete": "\"off\"",
+            "autoFocus": true,
+            "required": true,
+            "maxLength": "{512}",
+            "value": "{password}",
+            "onChange": "{e=>setPassword(e.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 21,
+          "attrs": {
+            "className": "\"btn\"",
+            "disabled": "{busy}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/statements/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 16,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 34,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/upload\""
+          }
+        },
+        {
+          "tag": "form",
+          "line": 34,
+          "attrs": {
+            "action": "\"/statements\"",
+            "className": "\"filters\""
+          }
+        },
+        {
+          "tag": "input",
+          "line": 34,
+          "attrs": {
+            "name": "\"q\"",
+            "defaultValue": "{query}",
+            "maxLength": "{200}",
+            "placeholder": "\"Search filenames\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 34,
+          "attrs": {
+            "className": "\"btn\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 34,
+          "attrs": {
+            "href": "\"/statements\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 36,
+          "attrs": {
+            "href": "{'/statements/'+doc.id}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 36,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{pageHref(page-1)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 36,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "{pageHref(page+1)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/subscriptions/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 18,
+          "attrs": {
+            "href": "\"/login\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 20,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 31,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/transactions\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 33,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/upload\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 37,
+          "attrs": {
+            "className": "\"btn small\"",
+            "href": "\"/billing/upgrade\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/support/page.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 14,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn small\"",
+            "onClick": "{()=>void load()}"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 15,
+          "attrs": {
+            "className": "\"card auth-fields\"",
+            "onSubmit": "{submit}",
+            "aria-busy": "{busy}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 15,
+          "attrs": {
+            "name": "\"kind\""
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 15,
+          "attrs": {
+            "name": "\"message\"",
+            "required": true,
+            "minLength": "{10}",
+            "maxLength": "{4000}",
+            "rows": "{5}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 15,
+          "attrs": {
+            "href": "\"/privacy\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 15,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{busy}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/terms/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 3,
+          "attrs": {
+            "href": "\"/support\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 3,
+          "attrs": {
+            "href": "\"/privacy\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 3,
+          "attrs": {
+            "href": "\"/cookies\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 3,
+          "attrs": {
+            "href": "\"/support\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/transactions/TransactionTable.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 213,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "onClick": "{()=>setCategoryRetry(value=>value+1)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 216,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{saving!==null||bulkBusy}",
+            "onClick": "{async()=>{const previous=undo;if(await update(previous.id,previous.patch))setUndo(null)}}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 223,
+          "attrs": {
+            "ref": "{searchRef}",
+            "aria-label": "'Search transactions'",
+            "value": "{query}",
+            "onChange": "{event=>setQuery(event.target.value)}",
+            "placeholder": "'Merchant, narration, evidence'"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 230,
+          "attrs": {
+            "type": "'date'",
+            "value": "{from}",
+            "onChange": "{event=>setFrom(event.target.value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 235,
+          "attrs": {
+            "type": "'date'",
+            "value": "{to}",
+            "onChange": "{event=>setTo(event.target.value)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 241,
+          "attrs": {
+            "type": "'button'",
+            "key": "{value}",
+            "aria-pressed": "{flow===value}",
+            "className": "{flow===value?'active':''}",
+            "onClick": "{()=>setFlow(value)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 250,
+          "attrs": {
+            "aria-label": "'Minimum amount'",
+            "inputMode": "'decimal'",
+            "value": "{minAmount}",
+            "onChange": "{event=>setMinAmount(event.target.value)}",
+            "placeholder": "'Min'"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 252,
+          "attrs": {
+            "aria-label": "'Maximum amount'",
+            "inputMode": "'decimal'",
+            "value": "{maxAmount}",
+            "onChange": "{event=>setMaxAmount(event.target.value)}",
+            "placeholder": "'Max'"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 258,
+          "attrs": {
+            "type": "'checkbox'",
+            "checked": "{review}",
+            "onChange": "{event=>setReview(event.target.checked)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 264,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small'",
+            "disabled": "{bulkBusy||saving!==null}",
+            "onClick": "{()=>setSelected(visible.slice(0,50).map(r=>r.id))}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 264,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small quiet'",
+            "disabled": "{bulkBusy}",
+            "onClick": "{()=>setSelected([])}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 265,
+          "attrs": {
+            "type": "'button'",
+            "onClick": "{clearFilters}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 274,
+          "attrs": {
+            "type": "'checkbox'",
+            "aria-label": "{'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)}",
+            "checked": "{selected.includes(row.id)}",
+            "disabled": "{bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)}",
+            "onChange": "{e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 284,
+          "attrs": {
+            "aria-label": "'Cleaned counterparty or statement evidence'",
+            "className": "'cell-input merchant-clean-name'",
+            "disabled": "{readOnly||saving!==null||bulkBusy}",
+            "value": "{draftNames[row.id]??row.merchant_name??row.merchant_raw??''}",
+            "onChange": "{event=>setDraftNames(current=>({...current,[row.id]:event.target.value}))}",
+            "onBlur": "{event=>{\n                    if(readOnly)return;\n                    const name=event.target.value.trim();\n                    if(!name){setError('Counterparty name cannot be empty.');return}\n                    if(name!==(row.merchant_name??row.merchant_raw??''))void update(row.id,{merchant_name:name});\n                  }}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 298,
+          "attrs": {
+            "type": "'button'",
+            "className": "'source-row-button'",
+            "onClick": "{()=>setSourceSelection({\n                  transactionId:row.id,\n                  page:row.source_page,\n                  row:row.source_row,\n                  narration:row.merchant_raw||'',\n                  name:row.merchant_name||'Transaction',\n                  sourceSerial:row.source_serial,\n                  hasCrop:!!row.source_bbox,\n                  financialConfidence:row.financial_confidence,\n                  narrationConfidence:row.narration_confidence,\n                  reviewFields:row.review_fields,\n                  extractionEvidence:row.extraction_evidence,\n                })}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 332,
+          "attrs": {
+            "aria-label": "'Transaction category'",
+            "className": "'cell-input'",
+            "disabled": "{readOnly||saving!==null||bulkBusy||!categoriesLoaded}",
+            "value": "{row.category_id||''}",
+            "onChange": "{event=>void update(row.id,{category_id:event.target.value||null})}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 350,
+          "attrs": {
+            "className": "'btn small primary'",
+            "disabled": "{saving!==null||bulkBusy}",
+            "onMouseDown": "{event=>event.preventDefault()}",
+            "onClick": "{()=>void saveAndMarkReviewed(row)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 350,
+          "attrs": {
+            "className": "'btn small'",
+            "disabled": "{saving!==null||bulkBusy}",
+            "onClick": "{()=>void update(row.id,{review_required:true})}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/transactions/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 33,
+          "attrs": {
+            "href": "'/login'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 36,
+          "attrs": {
+            "className": "'btn'",
+            "href": "'/workspaces'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 79,
+          "attrs": {
+            "className": "'btn'",
+            "href": "'/merchant-memory'"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 88,
+          "attrs": {
+            "className": "'ledger-filters ledger-server-filters'",
+            "method": "'get'"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 89,
+          "attrs": {
+            "name": "'q'",
+            "defaultValue": "{q}",
+            "maxLength": "{200}",
+            "placeholder": "'Counterparty or bank reference'"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 90,
+          "attrs": {
+            "type": "'date'",
+            "name": "'from'",
+            "defaultValue": "{from}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 91,
+          "attrs": {
+            "type": "'date'",
+            "name": "'to'",
+            "defaultValue": "{to}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 92,
+          "attrs": {
+            "name": "'flow'",
+            "defaultValue": "{flow}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 93,
+          "attrs": {
+            "aria-label": "'Minimum amount'",
+            "name": "'min'",
+            "inputMode": "'decimal'",
+            "defaultValue": "{min}",
+            "placeholder": "'Min'"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 93,
+          "attrs": {
+            "aria-label": "'Maximum amount'",
+            "name": "'max'",
+            "inputMode": "'decimal'",
+            "defaultValue": "{max}",
+            "placeholder": "'Max'"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 94,
+          "attrs": {
+            "type": "'checkbox'",
+            "name": "'review'",
+            "value": "'1'",
+            "defaultChecked": "{review}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 95,
+          "attrs": {
+            "className": "'btn primary'",
+            "type": "'submit'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 95,
+          "attrs": {
+            "className": "'btn'",
+            "href": "'/transactions'"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 102,
+          "attrs": {
+            "className": "'btn'",
+            "href": "{href(page-1)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 102,
+          "attrs": {
+            "className": "'btn'",
+            "href": "{href(page+1)}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/upload/page.tsx",
+      "controls": [
+        {
+          "tag": "input",
+          "line": 96,
+          "attrs": {
+            "type": "'file'",
+            "multiple": true,
+            "disabled": "{busy}",
+            "accept": "'.pdf,.csv,.jpg,.jpeg,.png'",
+            "onChange": "{e=>{choose(e.target.files);e.target.value=''}}"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 103,
+          "attrs": {
+            "disabled": "{busy}",
+            "value": "{entry.accountId}",
+            "onChange": "{e=>patch(entry.key,{accountId:e.target.value})}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 104,
+          "attrs": {
+            "type": "'password'",
+            "autoComplete": "'off'",
+            "maxLength": "{512}",
+            "disabled": "{busy}",
+            "value": "{entry.password}",
+            "onChange": "{e=>patch(entry.key,{password:e.target.value})}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 105,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn small quiet'",
+            "disabled": "{busy}",
+            "onClick": "{()=>setEntries(current=>current.filter(e=>e.key!==entry.key))}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 108,
+          "attrs": {
+            "className": "'btn small'",
+            "href": "{href(entry.id)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 111,
+          "attrs": {
+            "type": "'button'",
+            "className": "'btn primary'",
+            "disabled": "{busy||!entries.some(e=>e.stage!=='queued')}",
+            "onClick": "{()=>void submit()}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 111,
+          "attrs": {
+            "className": "'btn'",
+            "href": "{isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/workspaces/CreateWorkspace.tsx",
+      "controls": [
+        {
+          "tag": "form",
+          "line": 6,
+          "attrs": {
+            "className": "\"workspace-create\"",
+            "onSubmit": "{create}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 6,
+          "attrs": {
+            "id": "\"ca-name\"",
+            "value": "{name}",
+            "onChange": "{e=>setName(e.target.value)}",
+            "placeholder": "\"e.g. Sharma & Associates\"",
+            "required": true,
+            "minLength": "{2}",
+            "maxLength": "{100}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 6,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{loading}",
+            "type": "\"submit\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/workspaces/WorkspaceChoice.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 5,
+          "attrs": {
+            "className": "\"workspace-choice ca-choice\"",
+            "href": "{href}",
+            "onClick": "{()=>{document.cookie=`bankverto_ca_workspace=${encodeURIComponent(workspace.workspace_id)}; Path=/; SameSite=Lax; Secure`;}}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/workspaces/loading.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 7,
+          "attrs": {
+            "href": "\"/settings\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/workspaces/new/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 9,
+          "attrs": {
+            "href": "\"/workspaces\""
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/workspaces/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 18,
+          "attrs": {
+            "href": "\"/settings\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 21,
+          "attrs": {
+            "className": "\"workspace-choice personal-choice\"",
+            "href": "\"/dashboard\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 23,
+          "attrs": {
+            "className": "\"workspace-choice practice-setup\"",
+            "href": "\"/workspaces/new\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 25,
+          "attrs": {
+            "className": "\"workspace-new-link\"",
+            "href": "\"/workspaces/new\""
+          }
+        }
+      ]
+    }
+  ]
+}

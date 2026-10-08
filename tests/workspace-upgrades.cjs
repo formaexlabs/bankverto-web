@@ -23,7 +23,7 @@ const plans=[plan('personal_free','personal',0),plan('personal_plus','personal')
 const packs=[{code:'pages',name:'Extra pages',pages:1000,amount_inr_paise:50000,active:true}];
 function render(props){return renderToStaticMarkup(React.createElement(Checkout,{plans,packs,...props}));}
 const personal=render({lockedFamily:'personal',currentPlanCode:'personal_free',paymentReady:false});
-assert.match(personal,/personal_plus/);assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
+assert.match(personal,/Free is available today/);assert.match(personal,/Paid plans are listed for comparison/);assert.match(personal,/Not available yet/);assert.match(personal,/personal_plus/);assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
 assert.match(personal,/href="\/billing">Current plan/);
 assert.match(personal,/<button[^>]*disabled=""[^>]*>Checkout unavailable/);
 const practice=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_free',paymentReady:false});
