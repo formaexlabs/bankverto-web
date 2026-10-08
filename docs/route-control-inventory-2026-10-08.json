@@ -1212,7 +1212,7 @@
       "controls": [
         {
           "tag": "button",
-          "line": 35,
+          "line": 36,
           "attrs": {
             "className": "\"btn\"",
             "onClick": "{()=>void load()}"
@@ -1220,23 +1220,7 @@
         },
         {
           "tag": "Link",
-          "line": 35,
-          "attrs": {
-            "className": "\"btn\"",
-            "href": "\"/workspaces\""
-          }
-        },
-        {
-          "tag": "Link",
-          "line": 37,
-          "attrs": {
-            "className": "\"btn primary\"",
-            "href": "\"/workspaces/new\""
-          }
-        },
-        {
-          "tag": "Link",
-          "line": 37,
+          "line": 36,
           "attrs": {
             "className": "\"btn\"",
             "href": "\"/workspaces\""
@@ -1245,6 +1229,22 @@
         {
           "tag": "Link",
           "line": 38,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/workspaces/new\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 38,
+          "attrs": {
+            "className": "\"btn\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 39,
           "attrs": {
             "className": "\"btn primary\"",
             "href": "\"/workspaces\""
