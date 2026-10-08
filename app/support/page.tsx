@@ -9,7 +9,7 @@ export const metadata={title:'Help & privacy requests | Bankverto'};
 export default async function Support(){
  const client=await createClient();
  const {data:{user}}=await client.auth.getUser();
- if(user)return <SupportClient/>;
+ if(user)return <SupportClient standalone/>;
  return <LegalLayout title="Help & privacy requests" showContact={false} version="October 8, 2026" summary="You can contact Bankverto without creating an account or signing in. For account-specific requests, we may need to verify your identity before sharing or removing records.">
   <h2>Get help with Bankverto</h2><SupportContact/>
   <h2>Privacy, deletion and billing</h2><p>Use the same email for access, correction, portability, deletion, processing objections or billing questions. Tell us what you need and whether the information belongs to a personal account or an organization’s workspace. Share only the details needed to identify the request.</p>
