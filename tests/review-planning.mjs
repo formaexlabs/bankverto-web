@@ -40,5 +40,19 @@ try{
  assert.equal(debtProjection('1000','12','10').months,null);
  assert.equal(debtProjection('1000','12','100').months,11);
  assert.throws(()=>debtProjection('1000','101','100'));
- console.log('Accounting, completeness and debt planning: 24 checks passed');
+
+ const sourceReview=await fs.readFile('app/components/SourceReview.tsx','utf8');
+ const sourceCropRoute=await fs.readFile('app/api/documents/[id]/source-crop/route.ts','utf8');
+ const caReviewRoute=await fs.readFile('app/api/ca/review/route.ts','utf8');
+ const statementDetail=await fs.readFile('app/statements/[id]/StatementDetail.tsx','utf8');
+ assert.match(sourceReview,/Exact extracted row/,'source review must surface precise row crops when coordinates exist');
+ assert.match(sourceReview,/Financial evidence[\s\S]*Narration evidence/,'source review must separate financial and narration confidence');
+ assert.match(sourceReview,/Fields to verify/,'source review must expose field-level review reasons');
+ assert.match(sourceReview,/Open full source page/,'precise crops must retain a full-page fallback');
+ assert.match(sourceCropRoute,/auth\.getUser\(\)[\s\S]*transactions[\s\S]*document_id/,'source crop bridge must authorize both document and transaction through user RLS');
+ assert.match(sourceCropRoute,/PROCESSING_SHARED_SECRET[\s\S]*\/v1\/internal\/source-crop/,'source crop rendering must stay behind the server-only processing secret');
+ assert.doesNotMatch(sourceCropRoute,/source_bbox[\s\S]*JSON\.stringify\(\{[^}]*source_bbox/,'browser route must not forward client-controlled crop coordinates');
+ assert.match(caReviewRoute,/source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields/,'CA review API must load extraction evidence fields');
+ assert.match(statementDetail,/source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields/,'statement detail must load extraction evidence fields');
+ console.log('Accounting, completeness, debt planning and source review: 33 checks passed');
 }finally{await fs.rm(temp,{recursive:true,force:true});}

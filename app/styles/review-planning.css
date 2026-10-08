@@ -25,6 +25,21 @@
 .source-review img{width:100%;height:auto;object-fit:contain}
 .source-narration{margin:16px 0;padding:12px;background:var(--paper);border:1px solid var(--line);overflow-wrap:anywhere;font-size:13px}
 .source-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.source-crop{margin:16px 0;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.source-crop figcaption{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--steel);margin-bottom:10px}
+.source-crop img{display:block;max-height:260px;border:1px solid var(--line);background:var(--paper)}
+.source-evidence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.source-evidence-grid>div{display:grid;gap:4px;padding:10px 12px;background:var(--paper);border:1px solid var(--line);border-radius:10px;min-width:0}
+.source-evidence-grid span{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--steel)}
+.source-evidence-grid strong{font-size:13px;overflow-wrap:anywhere}
+.source-review-fields{display:grid;gap:8px;margin:14px 0}
+.source-review-fields>div,.review-evidence-flags{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.source-review-fields span,.review-evidence-flags>span{font-size:12px;padding:5px 8px;border:1px solid var(--line);border-radius:999px;background:var(--paper)}
+.review-evidence-flags small{display:block;width:100%;color:var(--steel);margin-top:3px}
+.full-source-review{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.full-source-review>summary{font-size:13px;color:var(--orange-deep)}
+.review-action-stack{display:grid;gap:8px;min-width:130px}
+.review-action-stack .btn{width:100%;justify-content:center}
 .transaction-accounting{font-size:13px;white-space:normal;color:var(--ink);font-variant-numeric:normal;text-align:left;margin-top:12px}
 .transaction-accounting>summary{cursor:pointer;min-height:44px;align-content:center;color:var(--orange-deep)}
 .transaction-accounting-body{width:clamp(250px,25vw,460px);max-width:100%;display:grid;gap:10px;padding:12px 0}
@@ -43,7 +58,7 @@
 .voucher-preview caption{text-align:left;padding:12px 0;font-weight:600}
 .planning-form{margin-bottom:24px}
 @media(max-width:1100px){.source-review-layout{grid-template-columns:minmax(0,1fr)}.source-review{position:static}.source-review iframe{height:70vh}}
-@media(max-width:660px){.batch-file-controls,.workflow-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.workflow-form>label,.batch-file-controls>label{max-width:none}.workflow-form>.btn{width:100%}.source-review{padding:14px}.source-review iframe{min-height:340px;height:60vh}.completeness-panel,.personal-planning,.statement-review-actions,.accounting-export{padding:16px 0}.transaction-accounting-body{width:100%;max-width:100%}}
+@media(max-width:660px){.source-evidence-grid{grid-template-columns:minmax(0,1fr)}.batch-file-controls,.workflow-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.workflow-form>label,.batch-file-controls>label{max-width:none}.workflow-form>.btn{width:100%}.source-review{padding:14px}.source-review iframe{min-height:340px;height:60vh}.completeness-panel,.personal-planning,.statement-review-actions,.accounting-export{padding:16px 0}.transaction-accounting-body{width:100%;max-width:100%}}
 .review-batch-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .analytics-adjustments{max-width:var(--reading);margin:20px 0;color:var(--steel)}
 /* Paragraph feedback needs reading space; status badges keep their compact style. */

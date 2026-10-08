@@ -25,6 +25,12 @@ type Row={
   statement_sequence:number|null;
   source_page:number|null;
   source_row:number|null;
+  source_serial:string|null;
+  source_bbox:Record<string,unknown>|null;
+  extraction_evidence:Record<string,unknown>|null;
+  financial_confidence:number|null;
+  narration_confidence:number|null;
+  review_fields:string[]|null;
   merchant_name:string|null;
   merchant_name_source:string|null;
   merchant_name_confidence:number|null;
@@ -289,12 +295,24 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   }}
                 />
                 <span className='evidence-label'>{identityRole(row.identity_type)}</span>
-                {documentId&&<button type='button' className='source-row-button' onClick={()=>setSourceSelection({page:row.source_page,row:row.source_row,narration:row.merchant_raw||'',name:row.merchant_name||'Transaction'})}>Inspect source{row.source_page?' · p. '+row.source_page:''}</button>}
+                {documentId&&<button type='button' className='source-row-button' onClick={()=>setSourceSelection({
+                  transactionId:row.id,
+                  page:row.source_page,
+                  row:row.source_row,
+                  narration:row.merchant_raw||'',
+                  name:row.merchant_name||'Transaction',
+                  sourceSerial:row.source_serial,
+                  hasCrop:!!row.source_bbox,
+                  financialConfidence:row.financial_confidence,
+                  narrationConfidence:row.narration_confidence,
+                  reviewFields:row.review_fields,
+                  extractionEvidence:row.extraction_evidence,
+                })}>Inspect evidence{row.source_page?' · p. '+row.source_page:''}</button>}
                 {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check counterparty name</span>}
                 <details className='bank-narration'>
                   <summary>Source and checks</summary>
                   {row.merchant_raw&&<span>{row.merchant_raw}</span>}
-                  <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span></div>
+                  <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
                   <div className='transaction-audit-meta'>
                     {row.bank_reference&&<p><b>Bank reference</b>{row.bank_reference}</p>}
                     {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,row.currency)}</p>}
