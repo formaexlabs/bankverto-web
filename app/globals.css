@@ -25,6 +25,9 @@
   --editorial:var(--font-editorial),Georgia,"Times New Roman",serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
   --max:1280px;
+  --page-gutter:40px;
+  --layout-gap:24px;
+  --panel-padding:28px;
   --reading:72ch;
   --radius-card:20px;
   --radius-panel:20px;
@@ -36,7 +39,7 @@
 }
 
 *{box-sizing:border-box}
-html{background:var(--canvas);color-scheme:light;scroll-behavior:smooth;scroll-padding-top:94px}
+html{scrollbar-gutter:stable;background:var(--canvas);color-scheme:light;scroll-behavior:smooth;scroll-padding-top:94px}
 html:has(dialog[open]){overflow:hidden}
 body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 ::selection{background:var(--orange);color:#fff}
@@ -55,7 +58,7 @@ strong,b,.metric,.ledger-amount,.statement-date{font-variant-numeric:tabular-num
 
 .app-root{min-height:100dvh;display:flex;flex-direction:column;background:var(--canvas)}
 .root-content{flex:1;min-width:0}
-.shell,.page{width:min(var(--max),calc(100% - 48px));margin:0 auto;padding:22px 0 84px}
+.shell,.page{width:min(var(--max),calc(100% - 2 * var(--page-gutter)));margin:0 auto;padding:22px 0 84px}
 .dashboard{min-height:70dvh}
 .persistent-nav{width:min(var(--max),calc(100% - 48px));margin:14px auto 0;position:relative;z-index:40}
 .has-persistent-nav .root-content>main>.app-nav{display:none}

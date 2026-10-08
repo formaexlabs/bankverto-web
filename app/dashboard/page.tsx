@@ -39,7 +39,7 @@ export default async function Dashboard(){
  return <main className='shell dashboard dashboard-brutalist'>
   <AppNav admin={profile?.role==='admin'}/>
   <PageHeader>
-   <div><p className='eyebrow'>Personal finance</p><h1>Overview</h1><p className='muted'>Your statements, processing progress and monthly allowance.</p></div>
+   <div><h1>Overview</h1><p className='muted'>Your statements, processing progress and monthly allowance.</p></div>
    <span className='status ok'>Workspace ready</span>
   </PageHeader>
   <section className='overview-summary'>

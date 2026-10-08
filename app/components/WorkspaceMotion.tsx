@@ -20,8 +20,8 @@ export default function WorkspaceMotion(){
     observer.unobserve(entry.target);
     if(preference.matches)continue;
     const animation=entry.target.animate([
-     {opacity:.75,transform:"translateY(10px)"},
-     {opacity:1,transform:"translateY(0)"},
+     {opacity:.8},
+     {opacity:1},
     ],{duration:320,delay:Math.min(sequence++%4,3)*35,easing:"cubic-bezier(.2,.75,.25,1)"});
     animations.add(animation);void animation.finished.then(()=>animations.delete(animation)).catch(()=>{});
    }
