@@ -24,7 +24,7 @@ export default async function Admin(){
  return <main className="shell dashboard"><AppNav admin/>
  <div className="topline"><div><h1>Admin</h1><p className="muted">Service activity across Bankverto. Financial records stay in their own workspaces.</p></div></div>
  <section className="grid grid3">{stats.map(([label,value])=><div className="card" key={String(label)}><div className="eyebrow">{label}</div><div className="metric">{value??0}</div></div>)}</section>
- <section className="card" style={{marginTop:18}}><h2>Operational notes</h2><p className="muted">This dashboard shows processing activity. It does not display statement contents.</p></section>
+ <section className="card" style={{marginTop:18}}><div className="section-head"><div><h2>Operational notes</h2><p className="muted">This dashboard shows processing activity. It does not display statement contents.</p></div><Link className="btn" href="/admin/coverage">Format coverage</Link></div></section>
  <RazorpayActivation/>
  <SupportInbox items={requests||[]}/></main>;
 }
