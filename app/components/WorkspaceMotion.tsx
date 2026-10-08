@@ -26,7 +26,7 @@ export default function WorkspaceMotion(){
     animations.add(animation);void animation.finished.then(()=>animations.delete(animation)).catch(()=>{});
    }
   },{threshold:.08});
-  const scan=()=>root.querySelectorAll(".topline,.section-head,.card,.practice-workload,.practice-attention,.access-panel,.overview-ingest,.settings-section").forEach(element=>{
+  const scan=()=>root.querySelectorAll(".page-header,.topline,.section-head,.card,.practice-workload,.practice-attention,.access-panel,.overview-ingest,.settings-section").forEach(element=>{
    if(seen.has(element)||element.closest(".marketing-shell,.route-skeleton"))return;
    seen.add(element);observer.observe(element);
   });

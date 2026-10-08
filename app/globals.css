@@ -9,8 +9,8 @@
   --graphite:#070607;
   --steel:#4d4d4d;
   --muted:#6d6a63;
-  --line:#d8d4ca;
-  --line-soft:#e9e6df;
+  --line:#dfdcd3;
+  --line-soft:#ece9e2;
   --orange:#fc5000;
   --orange-deep:#a73500;
   --orange-soft:#fff0e6;
@@ -26,10 +26,13 @@
   --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
   --max:1280px;
   --reading:72ch;
-  --radius-card:14px;
-  --radius-panel:14px;
-  --radius-control:8px;
+  --radius-card:20px;
+  --radius-panel:20px;
+  --radius-control:10px;
   --ease:cubic-bezier(.2,.75,.25,1);
+  --shadow-surface:0 2px 8px rgb(53 43 26 / .025);
+  --shadow-hover:0 8px 28px rgb(53 43 26 / .065);
+  --radius-large:28px;
 }
 
 *{box-sizing:border-box}
