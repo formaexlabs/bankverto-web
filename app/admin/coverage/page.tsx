@@ -1,3 +1,4 @@
+import PageHeader from '@/app/components/PageHeader';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import {getFormatCoverage} from '@/lib/format-coverage-bridge';
@@ -13,14 +14,14 @@ export default async function FormatCoveragePage(){
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
  const {data:profile}=await supabase.from('profiles').select('role').eq('id',user.id).single();
- if(profile?.role!=='admin')return <main className='shell dashboard'><AppNav/><div className='topline'><h1>Format coverage</h1></div><AccessPanel title='Admin access required' description='Statement-format coverage is restricted to administrators.'/></main>;
+ if(profile?.role!=='admin')return <main className='shell dashboard'><AppNav/><PageHeader><h1>Format coverage</h1></PageHeader><AccessPanel title='Admin access required' description='Statement-format coverage is restricted to administrators.'/></main>;
 
  let coverage:Awaited<ReturnType<typeof getFormatCoverage>>|null=null;
  let unavailable=false;
  try{coverage=await getFormatCoverage()}catch{unavailable=true}
 
  return <main className='shell dashboard coverage-dashboard'><AppNav admin/>
-  <div className='topline'><div><span className='eyebrow'>Extraction operations</span><h1>Format coverage</h1><p className='muted'>Anonymous structural coverage across observed statement layouts. No statement contents are shown here.</p></div><Link className='btn' href='/admin'>Back to admin</Link></div>
+  <PageHeader><div><span className='eyebrow'>Extraction operations</span><h1>Format coverage</h1><p className='muted'>Anonymous structural coverage across observed statement layouts. No statement contents are shown here.</p></div><Link className='btn' href='/admin'>Back to admin</Link></PageHeader>
   {unavailable||!coverage?<section className='card unavailable-card'><h2>Coverage data unavailable</h2><p className='muted'>The processing coverage bridge is not available in this deployment. Existing statement processing is unaffected.</p></section>:<>
    <section className='grid grid3'>
     <div className='card'><div className='eyebrow'>Observed formats</div><div className='metric'>{coverage.summary.formats}</div><p className='muted'>{coverage.summary.banks} identified bank codes · {coverage.summary.table_families} layout families</p></div>

@@ -26,9 +26,9 @@
   --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
   --max:1280px;
   --reading:72ch;
-  --radius-card:20px;
-  --radius-panel:20px;
-  --radius-control:12px;
+  --radius-card:14px;
+  --radius-panel:14px;
+  --radius-control:8px;
   --ease:cubic-bezier(.2,.75,.25,1);
 }
 

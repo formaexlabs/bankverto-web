@@ -1,3 +1,4 @@
+import PageHeader from '@/app/components/PageHeader';
 import ExportControls from '../components/ExportControls';
 import AppNav from '../components/AppNav';
 import Link from 'next/link';
@@ -74,10 +75,10 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
 
  return <main className='shell dashboard transactions-page'>
   <AppNav/>
-  <div className='topline'>
+  <PageHeader>
    <div><h1>Transactions</h1><p className='muted'>Search your transactions and correct names or categories. Original bank descriptions stay available.</p></div>
    <Link className='btn' href='/merchant-memory'>Merchant memory ↗</Link>
-  </div>
+  </PageHeader>
 
   {validationError&&<p role='alert' className='status warn'>{validationError} Correct the filters below and apply them again.</p>}
   {result.error&&<p role='alert' className='status warn'>Transactions could not load. Refresh to try again.</p>}

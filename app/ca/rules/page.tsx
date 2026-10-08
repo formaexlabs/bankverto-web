@@ -1,4 +1,5 @@
 "use client";
+import PageHeader from '@/app/components/PageHeader';
 import FeatureAccess from "../../components/FeatureAccess";
 import AppNav from '../../components/AppNav';
 import ConfirmAction from '../../components/ConfirmAction';
@@ -68,11 +69,11 @@ function RuleLibrary({query}:{query:string}){
    setItems(current=>current.filter(item=>item.id!==rule.id));if(editing===rule.id)reset();invalidate();setMessage('Rule deleted. Existing transactions keep their saved values.');return true;
   }catch(e){setError(e instanceof Error?e.message:'Could not delete rule.');return false}finally{setBusy('')}
  }
- return <main className="page ca-page"><AppNav/><div className="section-head"><div><h1>Rule library</h1><p className="muted">A confirmed correction, ready for the next statement. Rules match literal text without changing dates, amounts or balances.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Open review</Link></div></div>
+ return <main className="page ca-page"><AppNav/><PageHeader><div><h1>Rule library</h1><p className="muted">A confirmed correction, ready for the next statement. Rules match literal text without changing dates, amounts or balances.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Open review</Link></div></PageHeader>
  {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your rule library…</p></div>:restricted?<FeatureAccess feature="Custom rules" plan="CA Solo" description="Preview and save category and merchant corrections for future client statements." planRequired={planRequired}/>:<>
  {error&&<div role="alert" className="status warn">{error}{!items.length&&<button type="button" className="btn small" onClick={()=>void load()}>Retry</button>}</div>}{message&&<div role="status" className="status ok">{message}</div>}
  <div className="rule-library-layout">
-  <section className="card rule-editor"><div className="rule-editor-heading"><span className="eyebrow">{editing?'Edit rule':'New rule'}</span><h2>{editing?'Refine the match.':'Teach it once.'}</h2><p className="muted">Use text you can verify from the source. New and edited rules apply to future processing.</p></div>
+  <section className="card rule-editor"><div className="rule-editor-heading"><span className="eyebrow">{editing?'Edit rule':'New rule'}</span><h2>{editing?'Edit rule':'Create a rule'}</h2><p className="muted">Use text you can verify from the source. New and edited rules apply to future processing.</p></div>
    <form onSubmit={save} aria-busy={busy==='save'} onChange={invalidate}>
     <fieldset disabled={Boolean(busy)} className="rule-fields">
      <label>Rule name<input ref={nameInput} required maxLength={200} value={name} onChange={e=>setName(e.target.value)} placeholder="Monthly office rent"/></label>

@@ -1,3 +1,4 @@
+import PageHeader from '@/app/components/PageHeader';
 import Link from "next/link";
 import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
@@ -29,7 +30,7 @@ export default async function CAWorkspaceHome({searchParams}:{searchParams:Promi
  const number=(result:{count:number|null;error:unknown})=>result.error?"—":(result.count??0).toLocaleString("en-IN");
  const statusLabel=(status:string)=>({completed:"Ready to review",awaiting_input:"Input needed",failed:"Processing failed",partial:"Partial results",uploaded:"Awaiting processing",queued:"Queued",processing:"Processing"}[status]||status.replaceAll("_"," "));
  return <main className="page ca-page ca-home"><AppNav caWorkspaceId={workspaceId}/>
-  <header className="ca-overview-header"><div><h1>Practice overview</h1><p className="muted">{membership.workspace_name||"Your practice"}</p></div><RefreshPage/></header>
+  <PageHeader><div><h1>Practice overview</h1><p className="muted">{membership.workspace_name||"Your practice"}</p></div><RefreshPage/></PageHeader>
   {summaryError&&<p className="status warn" role="alert">Some practice counts could not load. Refresh to retry; unavailable counts appear as a dash.</p>}
   <section className="practice-workload" aria-labelledby="workload-heading"><div className="practice-workload-heading"><h2 id="workload-heading">Current workload</h2><p className="muted practice-count-note">This practice only · Refresh to update</p></div><dl className="practice-totals"><div><dt>Active clients</dt><dd>{number(clients)}</dd></div><div><dt>Statements</dt><dd>{number(documents)}</dd></div><div><dt>In progress</dt><dd>{number(processing)}</dd></div><div><dt>Rows to review</dt><dd>{number(reviews)}</dd></div></dl></section>
   <div className="practice-overview-content">
