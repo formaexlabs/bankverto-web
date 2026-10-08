@@ -5,6 +5,11 @@ export function isRecord(value:unknown):value is Record<string,unknown>{
 export function isUUID(value:unknown):value is string{
  return typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
+export function ledgerMapping(value:unknown):{categoryId:string;ledgerAccount:string;taxCode:string|null}|null{
+ if(!isRecord(value)||!isUUID(value.categoryId)||typeof value.ledgerAccount!=='string'||!value.ledgerAccount.trim()||value.ledgerAccount.length>200)return null;
+ if(value.taxCode!=null&&(typeof value.taxCode!=='string'||value.taxCode.length>100))return null;
+ return {categoryId:value.categoryId,ledgerAccount:value.ledgerAccount.trim(),taxCode:typeof value.taxCode==='string'?value.taxCode.trim()||null:null};
+}
 export function reconciliationUpdate(value:unknown):{id:string;status:'open'|'matched'|'ignored'}|null{
  if(!isRecord(value)||!isUUID(value.id)||!['open','matched','ignored'].includes(String(value.status)))return null;
  if(typeof value.status!=='string')return null;
