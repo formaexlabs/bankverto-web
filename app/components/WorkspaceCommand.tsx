@@ -29,7 +29,8 @@ export default function WorkspaceCommand({destinations,onOpen}:{destinations:Com
   if(!['ArrowDown','ArrowUp'].includes(event.key)||!dialog.current)return;
   const links=[...dialog.current.querySelectorAll<HTMLAnchorElement>('[data-command-link]')];if(!links.length)return;
   event.preventDefault();const current=links.indexOf(document.activeElement as HTMLAnchorElement);
-  links[(current+(event.key==='ArrowDown'?1:-1)+links.length)%links.length]?.focus();
+  const next=current<0?(event.key==='ArrowDown'?0:links.length-1):(current+(event.key==='ArrowDown'?1:-1)+links.length)%links.length;
+  links[next]?.focus();
  }
  return <><button type="button" className={styles.trigger} ref={trigger} onClick={()=>{setQuery('');onOpen();setOpen(true)}}><Search size={15} aria-hidden="true"/><span>Find a page</span><kbd>⌘ / Ctrl K</kbd></button>
  {open&&createPortal(<dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onCancel={()=>setOpen(false)} onClick={event=>{if(event.target===event.currentTarget){const box=event.currentTarget.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)setOpen(false)}}} onKeyDown={move}>
