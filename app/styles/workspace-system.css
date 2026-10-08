@@ -1,6 +1,7 @@
 /* The shared application contract. Route files own their content, not another type scale. */
 .has-persistent-nav{
  --workspace-rail:224px;
+ --workspace-gutter:40px;
  --radius-card:14px;
  --radius-panel:14px;
  --radius-control:8px;
@@ -47,6 +48,7 @@
 .has-persistent-nav main>:is(.card,.grid,.ledger-shell,.access-panel,.ca-create-panel)+:is(.card,.grid,.ledger-shell,.access-panel){margin-top:var(--section-gap)}
 .has-persistent-nav .metric{font-family:var(--sans);font-size:clamp(28px,3vw,38px);font-weight:600;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin:12px 0}
 .has-persistent-nav label{font-size:12px;font-weight:600;line-height:1.6;color:var(--steel)}
+.has-persistent-nav .documents-toolbar .filters label{font-family:var(--sans);letter-spacing:0;text-transform:none}
 .has-persistent-nav :is(input,select,textarea){border-radius:var(--radius-control);background:var(--paper)}
 .has-persistent-nav :is(input,select){min-height:42px;font-size:13px;line-height:1.5}
 .has-persistent-nav textarea{font-size:14px}
@@ -96,7 +98,7 @@
 .workspace-navigation .nav-section-label{font-size:10px;letter-spacing:.04em;padding-inline:12px;padding-bottom:8px}
 .workspace-navigation .app-nav-actions{padding-top:12px}
 .workspace-navigation .app-upload{min-height:40px;font-size:12px}
-.has-persistent-nav>.workspace-footer{width:calc(100% - var(--workspace-rail) - 80px);margin-left:max(40px,(100% - var(--workspace-rail) - 1280px)/2);font-size:11px;padding:20px 0;margin-top:0;gap:20px}
+.has-persistent-nav>.workspace-footer{width:calc(100% - var(--workspace-rail) - 2 * var(--workspace-gutter));max-width:1280px;margin-left:calc(var(--workspace-rail) + max(var(--workspace-gutter),(100% - var(--workspace-rail) - 1280px)/2));font-size:11px;padding:20px 0;margin-top:0;gap:20px}
 /* Dashboard and report summaries use the same tabular scale and bounded labels. */
 .has-persistent-nav .overview-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:14px}
 .has-persistent-nav .overview-ingest{margin:0;min-height:116px;padding:24px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface-2);gap:24px}
@@ -240,6 +242,7 @@
 .global-footer .global-footer-bottom{border-color:var(--line)}
 /* Responsive composition: every grid relinquishes intrinsic width before the phone layout. */
 @media(max-width:1180px){
+ .has-persistent-nav{--workspace-gutter:24px}
  .has-persistent-nav .shell,.has-persistent-nav .page{width:calc(100% - 48px)}
  .has-persistent-nav .overview-summary,.has-persistent-nav .analytics-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
  .has-persistent-nav .overview-metric:nth-child(3){border-right:0}

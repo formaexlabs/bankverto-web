@@ -49,7 +49,7 @@ export default function SettingsClient({email,emailConfirmed,createdAt,workspace
  const ca=Boolean(workspaceId),scope=workspaceName||'Personal workspace';
  const href=(path:string)=>ca?path+'?'+new URLSearchParams({workspaceId:workspaceId!}):path;
  return <div className="settings-layout"><div className="settings-content">
-  <PageHeader><h1>{ca?'Practice settings':'Settings'}</h1><p className="muted">{scope} · Manage this workspace and your account.</p></PageHeader>
+  <PageHeader><div><h1>{ca?'Practice settings':'Settings'}</h1><p className="muted">{scope} · Manage this workspace and your account.</p></div></PageHeader>
   {error&&<div className="status warn settings-feedback" role="alert">{error}</div>}
   {message&&<div className="status ok settings-feedback" role="status">{message}</div>}
   <section id="billing" className="settings-section"><div className="settings-section-heading"><h2>{ca?'This practice':'Your workspace'}</h2></div><div className="settings-section-body"><div className="settings-row"><div><strong>{scope}</strong><p className="muted">{ca?'This practice has its own plan, billing and client records.':'Your Personal plan covers your own statements and finances.'}</p></div></div>{canManageBilling&&<div className="account-links"><Link className="btn" href={href(ca?'/ca/billing':'/billing')}>Billing and usage</Link><Link className="btn primary" href={href(ca?'/ca/billing/upgrade':'/billing/upgrade')}>{ca?'Upgrade practice':'Upgrade Personal'}</Link></div>}</div></section>
