@@ -1,5 +1,3 @@
 import Link from "next/link";
 import Brand from "./components/Brand";
-
-export default function NotFound(){return <main className="shell" style={{maxWidth:760}}><nav className="nav"><Brand/></nav><div className="card" style={{marginTop:80,textAlign:"center"}}><h1 style={{fontSize:56}}>Page not found.</h1><p className="muted">The page may have moved, or the address may be incorrect.</p><div style={{display:"flex",justifyContent:"center",gap:10,marginTop:24}}><Link className="btn primary" href="/">Home</Link><Link className="btn" href="/dashboard">Dashboard</Link></div></div></main>}
-
+export default function NotFound(){return <main className="shell recovery-page"><nav className="nav" aria-label="Page not found navigation"><Brand/></nav><section className="recovery-panel"><div className="recovery-code">404 / A wrong turn</div><h1>This page isn’t here.</h1><p>The address may be incorrect or the page may have moved. Your workspaces are a good place to start.</p><div className="recovery-actions"><Link className="btn primary" href="/workspaces">Your workspaces ↗</Link><Link className="btn" href="/">Home</Link><Link className="btn quiet" href="/support">Get help</Link></div></section></main>}

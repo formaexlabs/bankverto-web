@@ -1,59 +1,91 @@
 "use client";
 import FeatureAccess from "../../components/FeatureAccess";
 import AppNav from '../../components/AppNav';
-import {FormEvent,useCallback,useEffect,useState} from "react";
+import ConfirmAction from '../../components/ConfirmAction';
+import {FormEvent,useCallback,useEffect,useRef,useState} from "react";
+import {useSearchParams} from 'next/navigation';
 import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Rule={id:string;name:string;pattern:string;merchant_name:string|null;category_id:string|null;enabled:boolean};
 type Category={id:string;name:string};
-
-export default function CARules(){
- const [restricted,setRestricted]=useState(false);
- const [planRequired,setPlanRequired]=useState(false);
+type Preview={checked:number;matched:number;conflicts:number;sample:{id:string;date:string;source:string;merchant:string|null;conflict:boolean}[]};
+export default function CARules(){const query=useSearchParams().toString();return <RuleLibrary key={query} query={query}/>;}
+function RuleLibrary({query}:{query:string}){
+ const suffix=query?'?'+query:'';
+ const [restricted,setRestricted]=useState(false),[planRequired,setPlanRequired]=useState(false);
  const [items,setItems]=useState<Rule[]>([]),[cats,setCats]=useState<Category[]>([]);
- const [name,setName]=useState(""),[pattern,setPattern]=useState(""),[merchant,setMerchant]=useState(""),[category,setCategory]=useState("");
- const [error,setError]=useState(""),[message,setMessage]=useState(""),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[toggling,setToggling]=useState("");
-
- const load=useCallback(async()=>{
-  setLoading(true);setError("");setRestricted(false);
+ const [editing,setEditing]=useState(''),[name,setName]=useState(''),[pattern,setPattern]=useState(''),[merchant,setMerchant]=useState(''),[category,setCategory]=useState('');
+ const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[preview,setPreview]=useState<Preview|null>(null),[previewBusy,setPreviewBusy]=useState(false);
+ const nameInput=useRef<HTMLInputElement>(null),previewRequest=useRef<AbortController|null>(null);
+ const load=useCallback(async(signal?:AbortSignal)=>{
+  setLoading(true);setError('');setRestricted(false);
   try{
-   const suffix=window.location.search;
-   const [rulesResponse,categoriesResponse]=await Promise.all([fetch("/api/ca/rules"+suffix,{cache:"no-store"}),fetch("/api/ca/categories"+suffix,{cache:"no-store"})]);
-   const [ruleData,categoryData]=await Promise.all([rulesResponse.json().catch(()=>({})),categoriesResponse.json().catch(()=>({}))]);
-   if(rulesResponse.status===403){setRestricted(true);setPlanRequired(ruleData.code==="plan_required")}if(!rulesResponse.ok)throw Error(ruleData.error||"Could not load rules.");
-   if(!categoriesResponse.ok)throw Error(categoryData.error||"Could not load categories.");
-   setItems(ruleData.rules||[]);setCats(categoryData.categories||[]);
-  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
-  finally{setLoading(false)}
- },[]);
- useEffect(()=>{void load()},[load]);
-
- async function create(e:FormEvent){e.preventDefault();if(saving)return;setSaving(true);setError("");setMessage("");
-  try{const r=await fetch("/api/ca/rules"+window.location.search,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,pattern,merchantName:merchant||null,categoryId:category||null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not create rule.");setName("");setPattern("");setMerchant("");setCategory("");setMessage("Rule created.");await load()}
-  catch(e){setError(e instanceof Error?e.message:"Could not create rule.")}
-  finally{setSaving(false)}
+   const [r,c]=await Promise.all([fetch('/api/ca/rules'+suffix,{cache:'no-store',signal}),fetch('/api/ca/categories'+suffix,{cache:'no-store',signal})]);
+   const [data,categories]=await Promise.all([r.json().catch(()=>({})),c.json().catch(()=>({}))]);
+   if(signal?.aborted)return;
+   if(r.status===403){setRestricted(true);setPlanRequired(data.code==='plan_required');return}
+   if(!r.ok)throw Error(data.error||'Could not load rules.');if(!c.ok)throw Error(categories.error||'Could not load categories.');
+   setItems(data.rules||[]);setCats(categories.categories||[]);
+  }catch(e){if(!signal?.aborted)setError(e instanceof Error?e.message:'Could not connect. Please retry.')}
+  finally{if(!signal?.aborted)setLoading(false)}
+ },[suffix]);
+ useEffect(()=>{const controller=new AbortController();void load(controller.signal);return()=>{controller.abort();previewRequest.current?.abort()}},[load]);
+ function invalidate(){previewRequest.current?.abort();setPreview(null);setPreviewBusy(false)}
+ function reset(){invalidate();setEditing('');setName('');setPattern('');setMerchant('');setCategory('')}
+ function edit(rule:Rule){invalidate();setEditing(rule.id);setName(rule.name);setPattern(rule.pattern);setMerchant(rule.merchant_name||'');setCategory(rule.category_id||'');setError('');setMessage('');requestAnimationFrame(()=>{nameInput.current?.focus();nameInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
+ const draft=()=>({...(editing?{id:editing}:{}),name,pattern,merchantName:merchant||null,categoryId:category||null});
+ async function save(e:FormEvent){
+  e.preventDefault();if(busy)return;setBusy('save');setError('');setMessage('');
+  try{
+   const response=await fetch('/api/ca/rules'+suffix,{method:editing?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft()),signal:AbortSignal.timeout(30000)});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not save rule.');
+   setItems(current=>editing?current.map(rule=>rule.id===editing?data.rule:rule):[data.rule,...current]);
+   setMessage(editing?data.rule.enabled?'Rule updated. Future processing will use the new match.':'Rule updated. Enable it to use it for future processing.':'Rule created. Future matching statements will use it.');reset();
+  }catch(e){setError(e instanceof Error?e.message:'Could not save rule.')}finally{setBusy('')}
  }
- async function toggle(x:Rule){setToggling(x.id);setError("");setMessage("");
-  try{const r=await fetch("/api/ca/rules"+window.location.search,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:x.id,enabled:!x.enabled})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not update rule.");setMessage(x.enabled?"Rule disabled.":"Rule enabled.");await load()}
-  catch(e){setError(e instanceof Error?e.message:"Could not update rule.")}
-  finally{setToggling("")}
+ async function previewDraft(){
+  if(previewBusy||busy)return;const controller=new AbortController();previewRequest.current?.abort();previewRequest.current=controller;setPreviewBusy(true);setPreview(null);setError('');
+  try{
+   const response=await fetch('/api/ca/rules'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...draft(),action:'preview'}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not preview rule.');if(!controller.signal.aborted)setPreview(data.preview);
+  }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Could not preview rule.')}finally{if(!controller.signal.aborted)setPreviewBusy(false)}
  }
- return <main className="page ca-page"><AppNav/><div className="section-head"><div><h1>Rule library</h1><p className="muted">Match words in bank descriptions, regardless of capitalisation. Rules apply when new statements are processed. Conflicting rules need review.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Review</Link><Link className="btn" href="/ca/clients">Clients</Link></div></div>
-  {loading?<p role="status" className="muted">Checking practice access…</p>:restricted?<FeatureAccess feature="Custom rules" plan="CA Solo" description="Save your category and merchant corrections for future client statements." planRequired={planRequired}/>:<>
- {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
-  <details className="ca-create-panel" open={items.length===0}><summary>Create a rule</summary>
-  <form className="card" onSubmit={create} aria-busy={saving} style={{display:"grid",gap:20}}>
-   <div className="form-fields">
-    <label>Rule name<input required maxLength={200} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Monthly office rent"/></label>
-    <label>Match text<input required minLength={3} maxLength={500} value={pattern} onChange={e=>setPattern(e.target.value)} placeholder="Text from the bank description"/></label>
-    <label>Transaction name <span className="muted">Optional</span><input maxLength={200} value={merchant} onChange={e=>setMerchant(e.target.value)} placeholder="Confirmed name to use"/></label>
-    <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">Keep the extracted category</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-   </div>
-   <button className="btn primary" disabled={saving||loading}>{saving?"Saving…":"Create rule"}</button>
-  </form></details>
-  <section className="card" aria-busy={loading}><h2>Rules</h2>{loading?<p role="status" className="muted">Loading rules…</p>:items.length===0?<div className="empty-state"><h3>No rules yet</h3><p className="muted">Use a rule for a correction you can confirm from the statement.</p></div>:<div className="table-wrap"><table className="mobile-card-table ca-rules-table"><thead><tr><th scope="col">Name</th><th scope="col">Pattern</th><th scope="col">Merchant</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{items.map(x=><tr key={x.id}><td data-label="Name">{x.name}</td><td data-label="Pattern">{x.pattern}</td><td data-label="Merchant">{x.merchant_name||"—"}</td><td data-label="Category">{cats.find(c=>c.id===x.category_id)?.name||"—"}</td><td data-label="Status">{x.enabled?"Enabled":"Disabled"}</td><td data-label="Action"><button type="button" className="btn small" disabled={toggling===x.id} onClick={()=>void toggle(x)}>{toggling===x.id?"Saving…":x.enabled?"Disable":"Enable"}</button></td></tr>)}</tbody></table></div>}</section>
- </>}
+ async function toggle(rule:Rule){
+  if(busy)return;setBusy(rule.id);setError('');setMessage('');invalidate();
+  try{
+   const response=await fetch('/api/ca/rules'+suffix,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:rule.id,enabled:!rule.enabled}),signal:AbortSignal.timeout(30000)});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not update rule.');
+   setItems(current=>current.map(item=>item.id===rule.id?data.rule:item));setMessage(rule.enabled?'Rule disabled.':'Rule enabled.');
+  }catch(e){setError(e instanceof Error?e.message:'Could not update rule.')}finally{setBusy('')}
+ }
+ async function remove(rule:Rule){
+  if(busy)return false;setBusy(rule.id);setError('');setMessage('');
+  try{
+   const params=new URLSearchParams(query);params.set('id',rule.id);
+   const response=await fetch('/api/ca/rules?'+params,{method:'DELETE',signal:AbortSignal.timeout(30000)});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not delete rule.');
+   setItems(current=>current.filter(item=>item.id!==rule.id));if(editing===rule.id)reset();invalidate();setMessage('Rule deleted. Existing transactions keep their saved values.');return true;
+  }catch(e){setError(e instanceof Error?e.message:'Could not delete rule.');return false}finally{setBusy('')}
+ }
+ return <main className="page ca-page"><AppNav/><div className="section-head"><div><h1>Rule library</h1><p className="muted">A confirmed correction, ready for the next statement. Rules match literal text without changing dates, amounts or balances.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Open review</Link></div></div>
+ {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your rule library…</p></div>:restricted?<FeatureAccess feature="Custom rules" plan="CA Solo" description="Preview and save category and merchant corrections for future client statements." planRequired={planRequired}/>:<>
+ {error&&<div role="alert" className="status warn">{error}{!items.length&&<button type="button" className="btn small" onClick={()=>void load()}>Retry</button>}</div>}{message&&<div role="status" className="status ok">{message}</div>}
+ <div className="rule-library-layout">
+  <section className="card rule-editor"><div className="rule-editor-heading"><span className="eyebrow">{editing?'Edit rule':'New rule'}</span><h2>{editing?'Refine the match.':'Teach it once.'}</h2><p className="muted">Use text you can verify from the source. New and edited rules apply to future processing.</p></div>
+   <form onSubmit={save} aria-busy={busy==='save'} onChange={invalidate}>
+    <fieldset disabled={Boolean(busy)} className="rule-fields">
+     <label>Rule name<input ref={nameInput} required maxLength={200} value={name} onChange={e=>setName(e.target.value)} placeholder="Monthly office rent"/></label>
+     <label>Match text<input required minLength={3} maxLength={500} value={pattern} onChange={e=>setPattern(e.target.value)} placeholder="Text from the bank description"/><span className="field-hint">Literal text; capitalisation does not matter. No regular expressions.</span></label>
+     <label>Transaction name <span className="muted">Optional</span><input maxLength={200} value={merchant} onChange={e=>setMerchant(e.target.value)} placeholder="Confirmed name to use"/></label>
+     <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">Keep the extracted category</option>{cats.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+    </fieldset>
+    <p className="field-hint">Set a transaction name, a category, or both. Conflicting rules remain flagged for review.</p>
+    <div className="rule-editor-actions"><button type="button" className="btn" disabled={Boolean(busy)||previewBusy||!name.trim()||pattern.trim().length<3||!merchant.trim()&&!category} onClick={()=>void previewDraft()}>{previewBusy?'Checking matches…':'Preview matches'}</button><button className="btn primary" disabled={Boolean(busy)||previewBusy||!merchant.trim()&&!category}>{busy==='save'?'Saving…':editing?'Save changes':'Create rule'}</button>{editing&&<button type="button" className="btn quiet" disabled={Boolean(busy)} onClick={reset}>Cancel edit</button>}</div>
+   </form>
+   {preview&&<div className="rule-preview" role="status"><h3>{preview.matched} matches in {preview.checked} recent transactions</h3><p>This sample checks up to 200 recent transactions in this practice. It does not change records. {preview.conflicts>0?`${preview.conflicts} matches conflict with enabled rules and will need review.`:'No conflicting rules in the matched sample.'}</p>{preview.sample.length>0&&<ol>{preview.sample.map(row=><li key={row.id}><code>{row.source}</code><span>{row.merchant||'Keep extracted name'}{row.conflict?' · Conflicting rule':''}</span></li>)}</ol>}</div>}
+  </section>
+  <section className="card rule-list"><div className="section-head"><div><h2>Saved rules</h2><p className="muted">{items.filter(item=>item.enabled).length} enabled · {items.length} total</p></div></div>{items.length===0?<div className="empty-state"><span className="empty-state-index" aria-hidden="true">01</span><h3>Your first reusable correction.</h3><p className="muted">Create a rule for a recurring description you recognise. Preview its matches before saving.</p></div>:<ul className="saved-rule-list">{items.map(rule=><li key={rule.id}><div className="saved-rule-title"><strong>{rule.name}</strong><span className={`status ${rule.enabled?'ok':''}`}>{rule.enabled?'Enabled':'Disabled'}</span></div><code>{rule.pattern}</code><p>{rule.merchant_name||'Keep extracted name'} · {cats.find(item=>item.id===rule.category_id)?.name||'Keep extracted category'}</p><div className="row-actions"><button type="button" className="btn small" disabled={Boolean(busy)} onClick={()=>edit(rule)}>Edit</button><button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={()=>void toggle(rule)}>{busy===rule.id?'Saving…':rule.enabled?'Disable':'Enable'}</button><ConfirmAction label="Delete" title="Delete this rule?" description="Future processing will stop using this rule. Existing transactions and their source evidence keep their saved values." confirmLabel="Delete rule" busy={busy===rule.id} disabled={Boolean(busy&&busy!==rule.id)} error={error} onConfirm={()=>remove(rule)}/></div></li>)}</ul>}</section>
+ </div></>}
  </main>;
 }
-

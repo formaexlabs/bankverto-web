@@ -1,11 +1,9 @@
 @media(max-width:920px){
-  .shell,.page,.persistent-nav,.marketing-nav,.home-hero,.trust-strip,.security-section{width:calc(100% - 28px)}
+  .shell,.page,.persistent-nav,.marketing-nav{width:calc(100% - 28px)}
   .persistent-nav{margin-top:10px}
   .app-nav{top:7px;display:grid;grid-template-columns:auto 1fr auto;padding:9px 10px}.workspace-identity{border-left:0;justify-self:start}.mobile-menu-button{display:flex}
   .app-nav-panel{position:absolute;top:calc(100% + 8px);left:0;right:0;padding:10px;display:none;align-items:stretch;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 70px rgba(36,32,25,.14)}.menu-open .app-nav-panel{display:grid;animation:menu-in .16s var(--ease) both}.app-nav-main{display:grid;grid-template-columns:1fr 1fr;gap:3px}.app-nav-main>a:nth-child(4){display:flex}.app-nav-main>a,.app-nav-group>summary{justify-content:flex-start;padding:11px 12px}.app-nav-group{position:static;grid-column:1/-1}.app-nav-menu{position:static;transform:none;width:100%;margin-top:4px;box-shadow:none;background:var(--canvas);grid-template-columns:1fr 1fr}.app-nav-actions{padding-top:8px;border-top:1px solid var(--line-soft);flex-wrap:wrap}.workspace-change{margin-right:auto}
-  .marketing-nav{grid-template-columns:1fr auto}.marketing-links{display:none}.marketing-actions .text-link{display:none}.home-hero{grid-template-columns:1fr;gap:34px;padding:62px 30px 72px}.hero-artifacts{width:min(650px,100%);margin:auto}.trust-strip{margin-bottom:80px}
-  .workflow-section{padding:96px 24px}.workflow-intro{grid-template-columns:1fr;gap:20px}.workflow-frame{grid-template-columns:1fr}.workflow-sidebar{border-right:0;border-bottom:1px solid #44413b}.workflow-sidebar dl{margin-top:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-  .audience-panel{padding:58px 30px!important;min-height:560px}.security-section{grid-template-columns:1fr;gap:42px;padding:92px 0}
+  .marketing-nav{grid-template-columns:1fr auto}.marketing-links{display:none}.marketing-actions .text-link{display:none}
   .auth-shell{grid-template-columns:1fr}.auth-aside{min-height:420px;padding:34px}.auth-form{padding:48px 32px}
   .ca-hero{grid-template-columns:1fr;gap:26px;padding:62px 4px 48px}.ca-workbench{grid-template-columns:1fr;gap:40px}.ca-workbench>aside{position:static}.workspace-columns{grid-template-columns:1fr 1fr}
   .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.topline,.section-head{align-items:flex-start;flex-direction:column}.section-head>div:last-child{justify-content:flex-start}

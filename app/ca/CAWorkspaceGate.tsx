@@ -1,5 +1,6 @@
 'use client';
-import {useCallback,useEffect,useState} from 'react';
+import {Fragment,useCallback,useEffect,useState} from 'react';
+import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import {usePathname,useSearchParams,useRouter} from 'next/navigation';
 import Link from 'next/link';
 import {caNavigationMembership} from '@/lib/ca-navigation';
@@ -13,7 +14,7 @@ export default function CAWorkspaceGate({children}:{children:React.ReactNode}){
  const load=useCallback(async(signal?:AbortSignal)=>{
   setLoading(true);setError('');
   try{
-   try{setSaved(decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||''))}catch{setSaved('')}
+   setSaved(workspaceCookieValue(document.cookie));
    const timeout=AbortSignal.timeout(15000);
    const r=await fetch('/api/ca/workspaces',{cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout});
    const d=await r.json().catch(()=>({}));
@@ -37,5 +38,5 @@ export default function CAWorkspaceGate({children}:{children:React.ReactNode}){
  if(access==='missing')return <main className="page ca-page"><section className="card"><h1>No CA workspace yet</h1><p className="muted">Create a practice to add clients and upload their statements.</p><Link className="btn primary" href="/workspaces/new">Create CA workspace</Link><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
  if(access==='selection_required')return <main className="page ca-page"><section className="card"><h1>Choose an available workspace</h1><p className="muted">You no longer have access to this workspace. Choose another practice.</p><Link className="btn primary" href="/workspaces">Choose workspace</Link></section></main>;
  if(!query.get('workspaceId'))return <RouteSkeleton variant="ca"/>;
- return <>{children}</>;
+ return <Fragment key={query.get('workspaceId')}>{children}</Fragment>;
 }
