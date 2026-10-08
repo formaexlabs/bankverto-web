@@ -52,10 +52,10 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
   </form>
   {!count?<section className='analytics-empty'><h2>No transactions in this range.</h2><p>Try a wider date range or upload a statement.</p><Link className='btn primary' href='/upload'>Upload statement</Link></section>:<>
    <section className='analytics-bento' aria-label='Cash flow summary'>
-    <article className='card analytics-stat analytics-stat-net'><span>NET ACCOUNT MOVEMENT</span><strong className={Number(netMovement)<0?'negative':''}>{money(netMovement)}</strong><small>Money in minus all money out</small></article>
-    <article className='card analytics-stat'><span>MONEY IN</span><strong>{money(inflow)}</strong><small>{credits} credits</small></article>
-    <article className='card analytics-stat'><span>MONEY OUT</span><strong>{money(outflow)}</strong><small>{debits} debits · includes transfers and cash movement</small></article>
-    <article className='card analytics-stat'><span>SPENDING</span><strong>{money(spending)}</strong><small>{spendingCount} spending transactions · confirmed repayments excluded; linked refunds deducted</small></article>
+    <article className='card analytics-stat analytics-stat-net'><span>Net account movement</span><strong className={Number(netMovement)<0?'negative':''}>{money(netMovement)}</strong><small>Money in minus all money out</small></article>
+    <article className='card analytics-stat'><span>Money in</span><strong>{money(inflow)}</strong><small>{credits} credits</small></article>
+    <article className='card analytics-stat'><span>Money out</span><strong>{money(outflow)}</strong><small>{debits} debits · includes transfers and cash movement</small></article>
+    <article className='card analytics-stat'><span>Spending</span><strong>{money(spending)}</strong><small>{spendingCount} spending transactions · confirmed repayments excluded; linked refunds deducted</small></article>
    </section>
 
    {data.adjusted_income!=null&&<p className='analytics-adjustments'>Income after excluding confirmed transfers, repayments and linked refunds: <strong>{money(String(data.adjusted_income))}</strong>. Bank inflow and outflow above retain every source movement.</p>}
@@ -64,8 +64,8 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
    </section>}
 
    {advanced&&annualizedSpending!==null&&<section className='grid grid2 section-space'>
-    <article className='card'><div className='eyebrow'>ANNUALIZED SPENDING</div><div className='metric'>{money(annualizedSpending)}</div><p className='muted'>This estimate uses spending in the selected period. It does not predict future spending.</p></article>
-    <article className='card'><div className='eyebrow'>HISTORY DEPTH</div><div className='metric'>{historyMonths}</div><p className='muted'>Months included in this comparison.</p></article>
+    <article className='card'><div className='eyebrow'>Annualized spending</div><div className='metric'>{money(annualizedSpending)}</div><p className='muted'>This estimate uses spending in the selected period. It does not predict future spending.</p></article>
+    <article className='card'><div className='eyebrow'>History depth</div><div className='metric'>{historyMonths}</div><p className='muted'>Months included in this comparison.</p></article>
    </section>}
 
    <section className='analytics-flow' aria-labelledby='cash-flow-title'>

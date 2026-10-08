@@ -67,7 +67,7 @@ assert.doesNotMatch(reviewValidationMigration,/jsonb_object_length/i,'review pat
 assert.match(reviewValidationMigration,/not exists\(select 1 from jsonb_object_keys\(p_patch\)\)/i,'empty review patches must be rejected without unsupported jsonb helpers');
 assert.match(reviewAnalyticsMigration,/s\.category_name not in \('Transfers','Investments','Cash & ATM','Refunds & Reversals'\)/i,'analytics spending must exclude non-spending movements');
 assert.match(analytics,/Top spending counterparties/,'analytics must distinguish spending counterparties from all debit destinations');
-assert.match(analytics,/MONEY OUT/,'analytics must distinguish total outflow from spending');
+assert.match(analytics,/Money out/i,'analytics must distinguish total outflow from spending');
 assert.match(analyticsCss,/height:var\(--inflow,0%\)/,'monthly chart must apply computed inflow heights');
 assert.match(analyticsCss,/width:calc\(var\(--bar-scale,0\)\*100%\)/,'ranking bars must use the computed proportional scale');
 assert.match(featureTierMigration,/basic_budget_limit_reached/,'Free budget count must be enforced in the database');

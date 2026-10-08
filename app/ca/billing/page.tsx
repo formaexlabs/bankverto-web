@@ -55,7 +55,7 @@ export default function CABillingPage(){
 
   {error&&<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {loading?<section className="card" role="status" aria-live="polite">Loading billing and usage…</section>:usage&&<>
-   <section className="grid grid3" aria-label="CA workspace usage">
+   <section className="grid grid3 billing-summary ca-billing-summary" aria-label="CA workspace usage">
     <div className="card"><div className="eyebrow">Plan</div><strong>{usage.plan_name||"Free"}</strong><p className="muted">{paid?usage.subscription_status||"Subscription":"Free plan"}{usage.cancel_at_period_end?" · renewal cancelled":""}</p>{usage.current_period_end&&<p className="muted">Current period ends {formatDate(usage.current_period_end)}</p>}</div>
     <div className="card"><div className="eyebrow">Processing pages</div><strong>{Number(usage.pages_used||0).toLocaleString()} / {number(pageLimit)}</strong><p className="muted">{remaining==null?"No page limit":`${remaining.toLocaleString()} plan pages remaining`}{credit>0?` · ${credit.toLocaleString()} PAYG pages available`:""}</p></div>
     <div className="card"><div className="eyebrow">Workspace capacity</div><strong>{usage.clients_used} clients · {usage.seats_used} seats</strong><p className="muted">Limits: {number(usage.client_limit)} clients · {number(usage.seat_limit)} seats</p></div>
