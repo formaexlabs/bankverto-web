@@ -1,4 +1,5 @@
 'use client';
+import PageHeader from '@/app/components/PageHeader';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import AppNav from '../components/AppNav';
 import Link from 'next/link';
@@ -92,8 +93,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   finally{running.current=false;setBusy(false);}
  }
  const form=<section className='upload-surface'>
-  {!caContext&&<h1>{isCA?'Upload client statements':'Upload statements'}</h1>}
-  <p className='muted'>Choose up to 30 files. Each file uses your normal upload and page allowance. Processing continues in the background after transfer to read transactions, identify names and flag uncertain rows for review.</p>
+  {!caContext?<PageHeader><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Choose up to 30 files. Each file uses your normal upload and page allowance. Processing continues in the background after transfer to read transactions, identify names and flag uncertain rows for review.</p></div></PageHeader>:<p className='muted'>Choose up to 30 files. Each file uses your normal upload and page allowance. Processing continues in the background after transfer to read transactions, identify names and flag uncertain rows for review.</p>}
   <label className='drop upload-drop' onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(e.dataTransfer.files)}}>
    <input type='file' multiple disabled={busy} accept='.pdf,.csv,.jpg,.jpeg,.png' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
    <strong>Choose statements or drop files here</strong><span className='muted'>PDF, CSV, JPG or PNG · 25 MB per file</span>

@@ -1,3 +1,4 @@
+import PageHeader from '@/app/components/PageHeader';
 import FeatureAccess from "../../components/FeatureAccess";
 import {formatDate} from "@/lib/display-date";
 import Link from "next/link";
@@ -16,7 +17,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
  if(!membership||!["owner","admin"].includes(membership.role))return <main className="page ca-page"><AppNav/><section className="card"><h1>Manager access required</h1><p className="muted">Practice-wide reports are limited to CA workspace owners and administrators.</p><Link className="btn" href="/workspaces">Choose workspace</Link></section></main>;
  const workspaceId=membership.workspace_id;
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
- if(allowed!==true)return <main className="page ca-page"><AppNav caWorkspaceId={workspaceId}/><div className="topline"><div><h1>Practice reports</h1><p className="muted">Statement activity and review work across your practice.</p></div></div><FeatureAccess feature="Practice reports" plan="CA Practice" description="Review statement volumes, reconciliation work and transactions that still need checking."/></main>;
+ if(allowed!==true)return <main className="page ca-page"><AppNav caWorkspaceId={workspaceId}/><PageHeader><div><h1>Practice reports</h1><p className="muted">Statement activity and review work across your practice.</p></div></PageHeader><FeatureAccess feature="Practice reports" plan="CA Practice" description="Review statement volumes, reconciliation work and transactions that still need checking."/></main>;
 
  const [{count:clients},{count:documents},{count:transactions},{count:review},{count:openReconciliation},{data:recentDocs}]=await Promise.all([
   s.from("ca_clients").select("id",{count:"exact",head:true}).eq("workspace_id",workspaceId).eq("status","active"),
@@ -29,7 +30,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
  const completed=(recentDocs||[]).filter(d=>d.status==="completed").length;
  const attention=(recentDocs||[]).filter(d=>["failed","awaiting_input"].includes(d.status)).length;
  return <main className="page ca-page"><AppNav caWorkspaceId={workspaceId}/>
-  <div className="section-head"><div><h1>Practice reports</h1><p className="muted">Review activity for this practice and the clients you can access.</p></div><div className="section-actions"><ExportControls workspaceId={workspaceId}/><Link className="btn" href={`/ca/review?workspaceId=${encodeURIComponent(workspaceId)}`}>Review queue</Link></div></div>
+  <PageHeader><div><h1>Practice reports</h1><p className="muted">Review activity for this practice and the clients you can access.</p></div><div className="section-actions"><ExportControls workspaceId={workspaceId}/><Link className="btn" href={`/ca/review?workspaceId=${encodeURIComponent(workspaceId)}`}>Review queue</Link></div></PageHeader>
   <section className="grid grid3">
    <div className="card"><div className="eyebrow">Active clients</div><div className="metric">{clients??0}</div><p className="muted">Client records in this workspace.</p></div>
    <div className="card"><div className="eyebrow">Statements</div><div className="metric">{documents??0}</div><p className="muted">Source documents retained for auditability.</p></div>
@@ -38,7 +39,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
    <div className="card"><div className="eyebrow">Open reconciliation</div><div className="metric">{openReconciliation??0}</div><p className="muted">Reconciliation exceptions not yet resolved.</p></div>
    <div className="card"><div className="eyebrow">Recent document quality</div><strong>{completed} completed · {attention} attention</strong><p className="muted">Across the 20 most recent statements.</p></div>
   </section>
-  <section className="card" style={{marginTop:18}}><div className="section-head"><div><h2>Recent statement activity</h2><p className="muted">Check each statement’s status and client before reviewing.</p></div></div>{!recentDocs?.length?<p className="muted">No statements yet.</p>:<div className="table-wrap"><table className="mobile-card-table ca-reports-table"><thead><tr><th scope="col">Statement</th><th scope="col">Client</th><th scope="col">Status</th><th scope="col">Pages</th><th scope="col">Added</th></tr></thead><tbody>{recentDocs.map((doc:any)=><tr key={doc.id}><td data-label="Statement"><Link href={`/ca/documents/${doc.id}?workspaceId=${workspaceId}`}>{doc.original_filename}</Link></td><td data-label="Client">{doc.client_documents?.map((x:any)=>x.ca_clients?.name).filter(Boolean).join(", ")||"Unassigned"}</td><td data-label="Status">{doc.status.replaceAll("_"," ")}</td><td data-label="Pages">{doc.page_count??"—"}</td><td data-label="Added">{formatDate(doc.created_at)}</td></tr>)}</tbody></table></div>}</section>
+  <section className="card section-space"><div className="section-head"><div><h2>Recent statement activity</h2><p className="muted">Check each statement’s status and client before reviewing.</p></div></div>{!recentDocs?.length?<p className="muted">No statements yet.</p>:<div className="table-wrap"><table className="mobile-card-table ca-reports-table"><thead><tr><th scope="col">Statement</th><th scope="col">Client</th><th scope="col">Status</th><th scope="col">Pages</th><th scope="col">Added</th></tr></thead><tbody>{recentDocs.map((doc:any)=><tr key={doc.id}><td data-label="Statement"><Link href={`/ca/documents/${doc.id}?workspaceId=${workspaceId}`}>{doc.original_filename}</Link></td><td data-label="Client">{doc.client_documents?.map((x:any)=>x.ca_clients?.name).filter(Boolean).join(", ")||"Unassigned"}</td><td data-label="Status">{doc.status.replaceAll("_"," ")}</td><td data-label="Pages">{doc.page_count??"—"}</td><td data-label="Added">{formatDate(doc.created_at)}</td></tr>)}</tbody></table></div>}</section>
  </main>;
 }
 

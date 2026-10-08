@@ -1,3 +1,4 @@
+import PageHeader from '@/app/components/PageHeader';
 import Link from "next/link";
 import AppNav from "../components/AppNav";
 import {createClient} from "@/lib/supabase/server";
@@ -28,7 +29,7 @@ export default async function SubscriptionsPage(){
  const recurring=insights.filter(x=>!x.is_subscription&&x.is_recurring);
  const upcoming=calendarAccess===true?subscriptions.map(x=>({x,date:nextDate(x.latest_date,x.interval_days)})).filter((x):x is {x:Insight;date:Date}=>!!x.date).sort((a,b)=>a.date.getTime()-b.date.getTime()).slice(0,12):[];
  return <main className="shell dashboard"><AppNav/>
-  <div className="topline"><div><h1>Subscriptions & recurring payments</h1><p className="muted">These patterns come from past transactions. A recurring payment does not confirm a subscription or future charge.</p></div><Link className="btn" href="/transactions">Open transactions</Link></div>
+  <PageHeader><div><h1>Subscriptions</h1><p className="muted">These patterns come from past transactions. A recurring payment does not confirm a subscription or future charge.</p></div><Link className="btn" href="/transactions">Open transactions</Link></PageHeader>
   {error&&<div role="alert" className="status warn">Recurring-payment insights could not load. Refresh this page to try again.</div>}
   {!error&&insights.length===0?<section className="analytics-empty"><h2>No recurring payments detected yet.</h2><p>Process more statements to establish recurring patterns and subscription evidence.</p><Link className="btn primary" href="/upload">Upload statement</Link></section>:<>
    <section className="grid grid3">

@@ -1,4 +1,5 @@
 "use client";
+import PageHeader from '@/app/components/PageHeader';
 import {workspaceCookieValue} from "@/lib/ca-workspace-request";
 import {formatDate} from "@/lib/display-date";
 import AppNav from '../../components/AppNav';
@@ -78,10 +79,10 @@ export default function CAClientsPage(){
  }
 
  return <main className="page ca-page"><AppNav/>
-  <div className="section-head"><div><h1>Clients</h1><p className="muted">{canManageClients?"Add clients and open their statements.":"Client records in this practice."}</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing">Billing & usage</Link><Link className="btn" href="/ca/documents">Documents</Link></div></div>
+  <PageHeader><div><h1>Clients</h1><p className="muted">{canManageClients?"Add clients and open their statements.":"Client records in this practice."}</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing">Billing & usage</Link><Link className="btn" href="/ca/documents">Documents</Link></div></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
-  {canManageClients&&<details className="ca-create-panel" open={clients.length===0}><summary>Add client</summary><form onSubmit={create} className="card" aria-busy={saving} style={{display:"grid",gap:12,maxWidth:700,marginBottom:24}}>
+  {canManageClients&&<details className="ca-create-panel" open={clients.length===0}><summary>Add client</summary><form onSubmit={create} className="card form-stack" aria-busy={saving}>
 <label>Client name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Client name" maxLength={200} required/></label><label>Client email <span className="muted">(optional)</span><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="client@example.com" type="email" maxLength={320}/></label><button className="btn primary" disabled={saving||loading||deleting}>{saving?"Creating…":"Create client"}</button>
   </form></details>}
   <section className="card" aria-busy={loading}><div className="section-head"><div><h2 ref={directoryRef} tabIndex={-1}>Client directory</h2><p className="muted">Archived clients stay in history but cannot receive new uploads.</p></div><span className="muted">{clients.length} {clients.length===1?"client":"clients"}</span></div>

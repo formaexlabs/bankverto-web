@@ -1,4 +1,5 @@
 "use client";
+import PageHeader from '@/app/components/PageHeader';
 import {formatDate} from "@/lib/display-date";
 import AppNav from '../../components/AppNav';
 import {useCallback,useEffect,useState} from "react";
@@ -47,10 +48,10 @@ export default function CABillingPage(){
  const credit=Number(usage?.payg_balance||0);
 
  return <main className="page ca-page"><AppNav/>
-  <div className="section-head">
-   <div><h1>Billing & usage</h1><p className="muted">Check this practice&apos;s plan, page allowance and payment history.</p></div>
+  <PageHeader>
+   <div><h1>Billing and usage</h1><p className="muted">Check this practice&apos;s plan, page allowance and payment history.</p></div>
    <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing/upgrade">Upgrade</Link><Link className="btn" href="/ca">CA Workspace</Link></div>
-  </div>
+  </PageHeader>
 
   {error&&<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {loading?<section className="card" role="status" aria-live="polite">Loading billing and usage…</section>:usage&&<>
@@ -61,13 +62,13 @@ export default function CABillingPage(){
    </section>
 
    {data?.workspace?.is_owner===true&&data.subscription&&['active','authenticated','pending'].includes(data.subscription.status)&&<section className="card"><h2>Manage subscription</h2><SubscriptionActions id={data.subscription.id} cancelled={data.subscription.cancel_at_period_end} currentCode={planCode} plans={(data.plans||[]).map(p=>({code:p.code,name:p.name+' ('+p.billing_interval+')'}))}/></section>}
-   <section className="card" style={{marginTop:20}}>
+   <section className="card section-space">
     <div className="section-head"><div><h2>Extra page balance</h2><p className="muted">Extra page credits are used after your plan&apos;s page allowance runs out.</p></div><Link className="btn" href={"/ca/billing/upgrade"+(data?.workspace?.workspace_id?`?workspaceId=${encodeURIComponent(data.workspace.workspace_id)}`:"")}>Buy pages</Link></div>
     <div className="metric">{credit.toLocaleString()}</div>
     {ledger.length>0&&<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Date</th><th scope="col">Change</th><th scope="col">Reason</th><th scope="col">Expiry</th></tr></thead><tbody>{ledger.slice(0,20).map(item=><tr key={item.id}><td data-label="Date">{formatDate(item.created_at)}</td><td data-label="Change">{Number(item.pages_delta)>0?"+":""}{Number(item.pages_delta).toLocaleString()}</td><td data-label="Reason">{item.reason.replaceAll("_"," ")}</td><td data-label="Expiry">{item.expires_at?formatDate(item.expires_at):"—"}</td></tr>)}</tbody></table></div>}
    </section>
 
-   <section className="card" style={{marginTop:20}}>
+   <section className="card section-space">
     <h2>Payment history</h2>
     {payments.length===0?<p className="muted">No CA payments have been recorded for this workspace.</p>:<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td data-label="Date">{formatDate(payment.created_at)}</td><td data-label="Type">{payment.kind.replaceAll("_"," ")}</td><td data-label="Amount">{money(payment.amount_inr_paise,payment.currency)}</td><td data-label="Status">{payment.status.replaceAll("_"," ")}</td></tr>)}</tbody></table></div>}
    </section>

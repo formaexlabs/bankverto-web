@@ -1,3 +1,4 @@
+import PageHeader from '@/app/components/PageHeader';
 import type {CSSProperties} from 'react';
 import AppNav from '../components/AppNav';
 import Link from 'next/link';
@@ -42,7 +43,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
 
  return <main className='shell dashboard analytics-page'>
   <AppNav/>
-  <div className='topline analytics-heading'><div><h1>Cash flow</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en')} transactions</p></div></div>
+  <PageHeader><div><h1>Cash flow</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en')} transactions</p></div></PageHeader>
   <form className='analytics-filters' method='get'>
    <label>From<input type='date' name='from' defaultValue={from}/></label>
    <label>To<input type='date' name='to' defaultValue={to}/></label>
@@ -58,11 +59,11 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
    </section>
 
    {data.adjusted_income!=null&&<p className='analytics-adjustments'>Income after excluding confirmed transfers, repayments and linked refunds: <strong>{money(String(data.adjusted_income))}</strong>. Bank inflow and outflow above retain every source movement.</p>}
-   {!advanced&&<section className='card' style={{marginTop:14}}>
+   {!advanced&&<section className='card section-space'>
     <div className='section-head'><div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/billing/upgrade'>Upgrade</Link></div>
    </section>}
 
-   {advanced&&annualizedSpending!==null&&<section className='grid grid2' style={{marginTop:14}}>
+   {advanced&&annualizedSpending!==null&&<section className='grid grid2 section-space'>
     <article className='card'><div className='eyebrow'>ANNUALIZED SPENDING</div><div className='metric'>{money(annualizedSpending)}</div><p className='muted'>This estimate uses spending in the selected period. It does not predict future spending.</p></article>
     <article className='card'><div className='eyebrow'>HISTORY DEPTH</div><div className='metric'>{historyMonths}</div><p className='muted'>Months included in this comparison.</p></article>
    </section>}

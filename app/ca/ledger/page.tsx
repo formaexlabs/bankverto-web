@@ -1,4 +1,5 @@
 "use client";
+import PageHeader from '@/app/components/PageHeader';
 import {FormEvent,useCallback,useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import FeatureAccess from '../../components/FeatureAccess';
@@ -56,11 +57,11 @@ function LedgerLibrary({query}:{query:string}){
  const categoryName=(id:string)=>cats.find(item=>item.id===id)?.name||'Unavailable category';
  const visible=items.filter(item=>[categoryName(item.category_id),item.ledger_account,item.tax_code||''].some(value=>value.toLowerCase().includes(search.trim().toLowerCase())));
  const available=cats.filter(item=>editing?item.id===category:!items.some(mapping=>mapping.category_id===item.id));
- return <main className="page ca-page"><AppNav/><div className="section-head"><div><h1>Ledger mapping</h1><p className="muted">Connect each transaction category to the exact account in your books. Review mappings before your next export.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></div>
+ return <main className="page ca-page"><AppNav/><PageHeader><div><h1>Ledger mapping</h1><p className="muted">Connect each transaction category to the exact account in your books. Review mappings before your next export.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></PageHeader>
  {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your ledger mappings…</p></div>:restricted?<FeatureAccess feature="Ledger mapping" plan="CA Solo" description="Assign accounting ledgers and tax codes to transaction categories before export." planRequired={planRequired}/>:<>
  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" disabled={Boolean(busy)} onClick={retry}>Reload mappings</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
  <div className="rule-library-layout">
-  <section className="card rule-editor"><div className="rule-editor-heading"><span className="eyebrow">{editing?'Edit mapping':'New mapping'}</span><h2>{editing?'Refine the destination.':'Give it a place in your books.'}</h2><p className="muted">One mapping per category. Changes apply to new exports; saved export snapshots keep their original values.</p></div>
+  <section className="card rule-editor"><div className="rule-editor-heading"><span className="eyebrow">{editing?'Edit mapping':'New mapping'}</span><h2>{editing?'Edit mapping':'Add a mapping'}</h2><p className="muted">One mapping per category. Changes apply to new exports; saved export snapshots keep their original values.</p></div>
    <form className="workflow-form" onSubmit={save} aria-busy={busy==='save'}><fieldset disabled={Boolean(busy)} className="rule-fields">
     <label>Category<select required disabled={Boolean(editing)} value={category} onChange={e=>setCategory(e.target.value)}><option value="">Choose an unmapped category</option>{available.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>{editing&&<span className="field-hint">To map a different category, create a separate mapping.</span>}</label>
     <label>Ledger account<input ref={accountInput} required maxLength={200} value={account} onChange={e=>setAccount(e.target.value)} placeholder="Exact account name in your books"/></label>

@@ -5,7 +5,7 @@ const dashboard=fs.readFileSync('app/dashboard/page.tsx','utf8');
 const durable=fs.readFileSync('supabase/migrations/20260927160000_durable_usage_and_access.sql','utf8');
 const familyIsolation=fs.readFileSync('supabase/migrations/20261006060000_separate_personal_ca_upload_quotas.sql','utf8');
 
-assert.match(dashboard,/MONTHLY QUOTA/,'dashboard must label quota as monthly');
+assert.match(dashboard,/Monthly uploads/,'dashboard must label quota as monthly');
 assert.match(dashboard,/Resets \$\{resetLabel\} \(UTC\)/,'dashboard must show the next monthly reset');
 assert.match(dashboard,/Deleting a statement does not restore this month/,'dashboard must explain deletion does not refund quota');
 assert.match(durable,/create table public\.document_usage/i,'durable usage ledger must exist');
@@ -18,3 +18,4 @@ assert.match(familyIsolation,/wu\.workspace_type='ca'/i,'CA Free upload quota mu
 assert.doesNotMatch(familyIsolation,/bp\.code in \('personal_free','ca_free'\)/i,'free plan families must never share one upload counter');
 
 console.log('monthly quota retention contract OK');
+

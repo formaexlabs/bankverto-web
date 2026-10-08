@@ -1,3 +1,4 @@
+import PageHeader from '@/app/components/PageHeader';
 import Link from "next/link";
 import {PersonalReportAccess} from "../components/AccessPanel";
 import AppNav from "../components/AppNav";
@@ -14,7 +15,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
  const {data:workspaceId}=await s.rpc("ensure_personal_workspace");
  if(!workspaceId)return <main className="shell dashboard reports-page"><AppNav/><section className="card"><h1>Workspace unavailable</h1><Link className="btn" href="/workspaces">View workspaces</Link></section></main>;
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
- if(allowed!==true)return <main className="shell dashboard reports-page"><AppNav/><header className="topline"><div><h1>Reports</h1><p className="muted">Cash flow, spending and source quality for a period you choose.</p></div></header><PersonalReportAccess/></main>;
+ if(allowed!==true)return <main className="shell dashboard reports-page"><AppNav/><PageHeader><div><h1>Reports</h1><p className="muted">Cash flow, spending and source quality for a period you choose.</p></div></PageHeader><PersonalReportAccess/></main>;
 
  const params=await searchParams;const from=validDate(params.from),to=validDate(params.to);const currency=params.currency&&/^[A-Z]{3}$/.test(params.currency)?params.currency:undefined;
  const [{data:analytics,error:analyticsError},{count:documents},{count:completed},{count:failed},{count:reviews},{count:duplicates}]=await Promise.all([
@@ -28,7 +29,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
  if(analyticsError||!analytics)return <main className="shell dashboard"><AppNav/><section className="analytics-empty"><h1>Report could not load.</h1><p>Try a shorter date range or reset the filters.</p><Link className="btn" href="/reports">Reset report</Link></section></main>;
  const code=analytics.currency||"XXX";const money=(value:string|number)=>formatCurrencyDecimal(value,code);
  return <main className="shell dashboard"><AppNav/>
-  <div className="topline"><div><h1>Financial review report</h1><p className="muted">A summary of your processed transactions for review. It is not an audited financial statement.</p></div><ExportControls/></div>
+  <PageHeader><div><h1>Financial review report</h1><p className="muted">A summary of your processed transactions for review. It is not an audited financial statement.</p></div><ExportControls/></PageHeader>
   <form className="analytics-filters" method="get"><label>From<input type="date" name="from" defaultValue={from}/></label><label>To<input type="date" name="to" defaultValue={to}/></label><label>Currency<select name="currency" defaultValue={code}>{(analytics.currencies||[]).map((c:string)=><option key={c} value={c}>{c==="XXX"?"Unidentified currency":c}</option>)}</select></label><div><button className="btn primary">Run report</button><Link className="btn" href="/reports">Reset</Link></div></form>
 
   <section className="grid grid3" style={{marginTop:18}}>
@@ -42,7 +43,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
    <div className="card"><h2>Top spending categories</h2>{(analytics.categories||[]).length?<ol className="report-ranking">{analytics.categories.slice(0,8).map((item:{name:string;amount:string;count:number},index:number)=><li key={item.name}><span>{String(index+1).padStart(2,"0")}</span><strong>{item.name}</strong><b>{money(item.amount)}</b></li>)}</ol>:<p className="muted">No categorized spending in this period.</p>}</div>
   </section>
 
-  <section className="card" style={{marginTop:18}}><h2>Top spending counterparties</h2>{(analytics.merchants||[]).length?<div className="table-wrap"><table className="mobile-card-table reports-counterparty-table"><thead><tr><th scope="col">Counterparty / evidence label</th><th scope="col">Transactions</th><th scope="col">Spending</th></tr></thead><tbody>{analytics.merchants.slice(0,20).map((item:{name:string;amount:string;count:number})=><tr key={item.name}><td data-label="Counterparty">{item.name}</td><td data-label="Transactions">{item.count}</td><td data-label="Spending">{money(item.amount)}</td></tr>)}</tbody></table></div>:<p className="muted">No spending counterparties in this period.</p>}</section>
+  <section className="card section-space"><h2>Top spending counterparties</h2>{(analytics.merchants||[]).length?<div className="table-wrap"><table className="mobile-card-table reports-counterparty-table"><thead><tr><th scope="col">Counterparty / evidence label</th><th scope="col">Transactions</th><th scope="col">Spending</th></tr></thead><tbody>{analytics.merchants.slice(0,20).map((item:{name:string;amount:string;count:number})=><tr key={item.name}><td data-label="Counterparty">{item.name}</td><td data-label="Transactions">{item.count}</td><td data-label="Spending">{money(item.amount)}</td></tr>)}</tbody></table></div>:<p className="muted">No spending counterparties in this period.</p>}</section>
  </main>;
 }
 

@@ -1,3 +1,4 @@
+import PageHeader from '@/app/components/PageHeader';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import DashboardLive from './DashboardLive';
@@ -37,24 +38,23 @@ export default async function Dashboard(){
 
  return <main className='shell dashboard dashboard-brutalist'>
   <AppNav admin={profile?.role==='admin'}/>
-  <div className='topline'>
-   <div><p className='eyebrow'>Personal finance</p><h1>A clearer view.</h1><p className='muted'>Your statements, processing progress and monthly allowance.</p></div>
+  <PageHeader>
+   <div><p className='eyebrow'>Personal finance</p><h1>Overview</h1><p className='muted'>Your statements, processing progress and monthly allowance.</p></div>
    <span className='status ok'>Workspace ready</span>
-  </div>
+  </PageHeader>
   <section className='overview-summary'>
-   <article className='overview-ingest'><div><h2>Your next statement starts here.</h2><p>Upload a statement and check its progress here.</p></div><Link className='btn primary' href='/upload'>Upload statement ↗</Link></article>
-   <article className='overview-metric'><span className='eyebrow'>STATEMENTS</span><div className='metric'>{documentsError?'—':documentCount??0}</div><p className='muted'>Documents retained in your private workspace.</p></article>
+   <article className='overview-ingest'><div><h2>Add your next statement</h2><p>Upload a statement and check its progress here.</p></div><Link className='btn primary' href='/upload'>Upload statement ↗</Link></article>
+   <article className='overview-metric'><span className='eyebrow'>Statements</span><div className='metric'>{documentsError?'—':documentCount??0}</div><p className='muted'>Documents retained in your private workspace.</p></article>
    <article className='overview-metric quota-metric'>
-    <span className='eyebrow'>{plan?.plan_code?.replace('personal_','').replaceAll('_',' ')||'PLAN'} / MONTHLY QUOTA</span>
+    <span className='eyebrow'>Monthly uploads</span>
     <div className='metric'>{profile?.role==='admin'?'∞':`${monthlyUploads}/${uploadLimit??'∞'}`}</div>
     <p className='muted'>{profile?.role==='admin'?'Unlimited uploads · admin':plan?`${monthlyPages}/${pageLimit??'∞'} pages used this month · Resets ${resetLabel} (UTC)`:'Usage information unavailable'}</p>
-    {plan?.plan_code==='personal_free'&&<small className='muted quota-retention-note'>Personal and CA have separate monthly upload allowances.</small>}
-    {profile?.role!=='admin'&&plan&&<small className='muted quota-retention-note'>Deleting a statement does not restore this month&apos;s upload or page allowance.</small>}
     {profile?.role!=='admin'&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='btn small' href='/billing/upgrade'>Upgrade</Link>}
    </article>
-   <article className='overview-metric'><span className='eyebrow'>PROCESSING</span><div className='metric'>{activeJobs}</div><p className='muted'>Statements currently queued or processing.</p></article>
-   <article className='overview-metric'><span className='eyebrow'>ATTENTION</span><div className='metric'>{attention}</div><p className='muted'>Recent statements that need input or retry.</p></article>
+   <article className='overview-metric'><span className='eyebrow'>Processing</span><div className='metric'>{activeJobs}</div><p className='muted'>Statements currently queued or processing.</p></article>
+   <article className='overview-metric'><span className='eyebrow'>Needs attention</span><div className='metric'>{attention}</div><p className='muted'>Recent statements that need input or retry.</p></article>
   </section>
+  <p className='usage-footnote quota-retention-note'>Personal and CA have separate monthly allowances. Deleting a statement does not restore this month&apos;s upload or page allowance. <Link href='/billing'>View usage</Link></p>
   {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}
   <DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/>
  </main>;

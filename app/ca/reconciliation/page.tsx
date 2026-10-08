@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader from '@/app/components/PageHeader';
 import {useCallback,useEffect,useState} from "react";
 import Link from "../CAWorkspaceLink";
 import AppNav from "../../components/AppNav";
@@ -84,7 +85,7 @@ export default function CAReconciliation(){
 
   return <main className="page ca-reconciliation-page">
     <AppNav/>
-    <div className="section-head">
+    <PageHeader>
       <div>
 
         <h1>Reconciliation</h1>
@@ -95,7 +96,7 @@ export default function CAReconciliation(){
         <Link className="btn" href="/ca/review">Review queue</Link>
         <Link className="btn" href="/ca/ledger">Ledger mapping</Link>
       </div>
-    </div>
+    </PageHeader>
 
     {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
     {message&&<div role="status" className="status ok">{message}</div>}

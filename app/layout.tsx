@@ -19,6 +19,7 @@ import "./styles/review-planning.css";
 import PersistentShell from "./components/PersistentShell";
 import "./styles/workspace-clarity.css";
 import "./styles/workspace-design.css";
+import "./styles/workspace-system.css";
 
 const jakarta=localFont({src:"./fonts/plus-jakarta-sans.woff2",weight:"200 800",display:"swap",variable:"--font-jakarta",adjustFontFallback:"Arial"});
 const editorial=localFont({src:[{path:"./fonts/instrument-serif.woff2",weight:"400",style:"normal"},{path:"./fonts/instrument-serif-italic.woff2",weight:"400",style:"italic"}],display:"swap",variable:"--font-editorial",adjustFontFallback:"Times New Roman",preload:false});

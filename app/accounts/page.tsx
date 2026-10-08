@@ -1,4 +1,5 @@
 "use client";
+import PageHeader from '@/app/components/PageHeader';
 import {FormEvent,useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import PersonalPlanning from "../components/PersonalPlanning";
@@ -21,12 +22,12 @@ export default function AccountsPage(){
  async function toggle(account:Account){setBusy(account.id);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:account.name,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:!account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not update account.");setAccounts(items=>items.map(x=>x.id===account.id?{...x,active:!x.active}:x));setMessage(account.active?"Account archived. Existing statement links are preserved.":"Account restored.")}catch(e){setError(e instanceof Error?e.message:"Could not update account.")}finally{setBusy("")}}
 
  return <main className="shell dashboard accounts-page"><AppNav/>
-  <div className="topline"><div><h1>Financial accounts</h1><p className="muted">Group statements by bank account. Free includes one account; Plus includes multiple accounts.</p></div><Link className="btn" href="/statements">Statements</Link></div>
+  <PageHeader><div><h1>Financial accounts</h1><p className="muted">Group statements by bank account. Free includes one account; Plus includes multiple accounts.</p></div><Link className="btn" href="/statements">Statements</Link></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
 
   <section className="account-add-layout">
-   <form className="card" onSubmit={create} aria-busy={saving}><h2>Add an account</h2><div className="grid" style={{gap:12,marginTop:16}}>
+   <form className="card" onSubmit={create} aria-busy={saving}><h2>Add an account</h2><div className="form-stack">
     <label>Display name<input value={name} onChange={e=>setName(e.target.value)} required maxLength={120} placeholder="e.g. HDFC salary account"/></label>
     <label>Institution<input value={institution} onChange={e=>setInstitution(e.target.value)} maxLength={160} placeholder="Bank or provider (optional)"/></label>
     <div className="grid grid2"><label>Type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>Currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase())} required maxLength={3} pattern="[A-Za-z]{3}"/></label></div>
@@ -36,7 +37,7 @@ export default function AccountsPage(){
    <aside className="account-add-help"><h2>Group your statements</h2><p className="muted">Assign an account to organise and filter statements in this workspace. The extracted transactions stay unchanged.</p><Link className="btn" href="/billing/upgrade">Upgrade Personal</Link></aside>
   </section>
 
-  <section className="card" style={{marginTop:18}} aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Archived accounts remain attached to historical statements.</p></div></div>
+  <section className="card section-space" aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Archived accounts remain attached to historical statements.</p></div></div>
    {loading?<p role="status" className="muted">Loading accounts…</p>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Currency</th><th scope="col">Statements</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td data-label="Account"><strong>{a.name}</strong><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td data-label="Type">{labels[a.account_type]||a.account_type}</td><td data-label="Currency">{a.currency}</td><td data-label="Statements">{a.statementCount}</td><td data-label="Status">{a.active?"Active":"Archived"}</td><td data-label="Action"><button type="button" className="btn small" disabled={busy===a.id} onClick={()=>void toggle(a)}>{busy===a.id?"Saving…":a.active?"Archive":"Restore"}</button></td></tr>)}</tbody></table></div>}
   </section>
  <PersonalPlanning mode="networth"/>
