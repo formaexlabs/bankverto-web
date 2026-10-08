@@ -21,7 +21,8 @@
     "test:workspace-upgrades": "node tests/workspace-upgrades.cjs",
     "test:review-planning": "node tests/review-planning.mjs",
     "test:request-boundaries": "node tests/request-boundaries.cjs",
-    "test:rules": "node tests/rule-lifecycle.cjs"
+    "test:rules": "node tests/rule-lifecycle.cjs",
+    "test:ledger": "node tests/ledger-lifecycle.cjs && node tests/confirmation-failures.cjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

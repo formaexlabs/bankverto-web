@@ -21,9 +21,9 @@ export default function StatementCompleteness({workspaceId,clientId}:{workspaceI
   async function review(lock:boolean,from:string,to:string,selectedAccount=accountId){
     setBusy(true);setError('');
     try{
-      const r=await fetch('/api/review?'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lock,from,to,accountId:selectedAccount||null,reason})});
+      const r=await fetch('/api/review?'+suffix,{method:'POST',signal:AbortSignal.timeout(30000),headers:{'Content-Type':'application/json'},body:JSON.stringify({lock,from,to,accountId:selectedAccount||null,reason})});
       const b=await r.json();if(!r.ok)throw Error(b.error||'Could not save review.');setReason('');setRefresh(n=>n+1);
-    }catch(e){setError(e instanceof Error?e.message:'Could not save review.');}finally{setBusy(false);}
+    }catch(e){setError(e instanceof Error?e.message:'Could not save review.');return false;}finally{setBusy(false);}
   }
   const href=(id:string)=>workspaceId?'/ca/documents/'+id+'?'+new URLSearchParams({workspaceId}):'/statements/'+id;
   const name=(id:string)=>report?.statements.find(d=>d.id===id)?.filename||'Statement';
@@ -41,7 +41,7 @@ export default function StatementCompleteness({workspaceId,clientId}:{workspaceI
           {report.bridges.length>0&&<ul className='coverage-bridges'>{report.bridges.map(b=><li key={b.first+b.second}>{name(b.first)} → {name(b.second)}: {b.matches===true?'closing and opening balances match':b.matches===false?'balance mismatch':'balance continuity could not be verified'}</li>)}</ul>}
           {canManage&&(workspaceId?!!clientId:!!accountId)&&<div className='period-review-actions'>
             <p>Locking a period prevents corrections, deletion and reprocessing for this {workspaceId?'client':'account'}. Reopening requires a recorded reason.</p>
-            <ConfirmAction label='Sign off and lock financial year' title='Lock this financial year?' description='Confirm you have checked the coverage results and reviewed the transactions. A lock records your sign-off; it does not certify that missing statements are complete.' confirmLabel='Lock period' busy={busy} disabled={locks.some(l=>l.period_start<=report.end&&l.period_end>=report.start)} onConfirm={()=>review(true,report.start,report.end)}/>
+            <ConfirmAction label='Sign off and lock financial year' title='Lock this financial year?' description='Confirm you have checked the coverage results and reviewed the transactions. A lock records your sign-off; it does not certify that missing statements are complete.' confirmLabel='Lock period' error={error} busy={busy} disabled={locks.some(l=>l.period_start<=report.end&&l.period_end>=report.start)} onConfirm={()=>review(true,report.start,report.end)}/>
           </div>}
         </>}
       </>}

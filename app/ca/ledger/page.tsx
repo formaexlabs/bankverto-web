@@ -1,53 +1,75 @@
 "use client";
-import FeatureAccess from "../../components/FeatureAccess";
+import {FormEvent,useCallback,useEffect,useRef,useState} from 'react';
+import {useSearchParams} from 'next/navigation';
+import FeatureAccess from '../../components/FeatureAccess';
 import AppNav from '../../components/AppNav';
-import {FormEvent,useCallback,useEffect,useState} from "react";
-import Link from "../CAWorkspaceLink";
-import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
+import ConfirmAction from '../../components/ConfirmAction';
+import Link from '../CAWorkspaceLink';
+import CAWorkspaceSwitcher from '../CAWorkspaceSwitcher';
 
 type Mapping={id:string;category_id:string;ledger_account:string;tax_code:string|null};
 type Category={id:string;name:string};
-
-export default function CALedger(){
- const [restricted,setRestricted]=useState(false);
- const [planRequired,setPlanRequired]=useState(false);
+export default function CALedger(){const query=useSearchParams().toString();return <LedgerLibrary key={query} query={query}/>;}
+function LedgerLibrary({query}:{query:string}){
+ const suffix=query?'?'+query:'';
+ const [restricted,setRestricted]=useState(false),[planRequired,setPlanRequired]=useState(false);
  const [items,setItems]=useState<Mapping[]>([]),[cats,setCats]=useState<Category[]>([]);
- const [category,setCategory]=useState(""),[account,setAccount]=useState(""),[tax,setTax]=useState("");
- const [error,setError]=useState(""),[message,setMessage]=useState(""),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false);
-
+ const [editing,setEditing]=useState(''),[category,setCategory]=useState(''),[account,setAccount]=useState(''),[tax,setTax]=useState(''),[search,setSearch]=useState('');
+ const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState('');
+ const accountInput=useRef<HTMLInputElement>(null),request=useRef<AbortController|null>(null);
  const load=useCallback(async()=>{
-  setLoading(true);setError("");setRestricted(false);
+  const controller=new AbortController();request.current?.abort();request.current=controller;
+  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]);
   try{
-   const suffix=window.location.search;
-   const [mappingResponse,categoryResponse]=await Promise.all([fetch("/api/ca/ledger"+suffix,{cache:"no-store"}),fetch("/api/ca/categories"+suffix,{cache:"no-store"})]);
+   const [mappingResponse,categoryResponse]=await Promise.all([fetch('/api/ca/ledger'+suffix,{cache:'no-store',signal}),fetch('/api/ca/categories'+suffix,{cache:'no-store',signal})]);
    const [mappingData,categoryData]=await Promise.all([mappingResponse.json().catch(()=>({})),categoryResponse.json().catch(()=>({}))]);
-   if(mappingResponse.status===403){setRestricted(true);setPlanRequired(mappingData.code==="plan_required")}if(!mappingResponse.ok)throw Error(mappingData.error||"Could not load mappings.");
-   if(!categoryResponse.ok)throw Error(categoryData.error||"Could not load categories.");
-   setItems(mappingData.mappings||[]);setCats(categoryData.categories||[]);
-  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
-  finally{setLoading(false)}
- },[]);
- useEffect(()=>{void load()},[load]);
-
- async function create(e:FormEvent){e.preventDefault();if(saving)return;setSaving(true);setError("");setMessage("");
-  try{const r=await fetch("/api/ca/ledger"+window.location.search,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({categoryId:category,ledgerAccount:account,taxCode:tax||null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not save mapping.");setCategory("");setAccount("");setTax("");setMessage("Ledger mapping saved.");await load()}
-  catch(e){setError(e instanceof Error?e.message:"Could not save mapping.")}
-  finally{setSaving(false)}
+   if(controller.signal.aborted)return;
+   if(mappingResponse.status===403){setRestricted(true);setPlanRequired(mappingData.code==='plan_required');return}
+   if(!mappingResponse.ok)throw Error(mappingData.error||'Could not load mappings.');
+   if(!categoryResponse.ok)throw Error(categoryData.error||'Could not load categories.');
+   setRestricted(false);setItems(mappingData.mappings||[]);setCats(categoryData.categories||[]);
+  }catch(e){if(!controller.signal.aborted)setError(e instanceof Error&&e.name==='TimeoutError'?'The request took too long. Please retry.':e instanceof Error?e.message:'Could not connect. Please retry.')}
+  finally{if(!controller.signal.aborted)setLoading(false)}
+ },[suffix]);
+ useEffect(()=>{void load();return()=>request.current?.abort()},[load]);
+ function retry(){setLoading(true);setError('');void load()}
+ function reset(){setEditing('');setCategory('');setAccount('');setTax('')}
+ function edit(mapping:Mapping){setEditing(mapping.id);setCategory(mapping.category_id);setAccount(mapping.ledger_account);setTax(mapping.tax_code||'');setError('');setMessage('');requestAnimationFrame(()=>{accountInput.current?.focus();accountInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
+ async function save(event:FormEvent){
+  event.preventDefault();if(busy||loading)return;setBusy('save');setError('');setMessage('');
+  try{
+   const response=await fetch('/api/ca/ledger'+suffix,{method:editing?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...(editing?{id:editing}:{}),categoryId:category,ledgerAccount:account,taxCode:tax||null}),signal:AbortSignal.timeout(30000)});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not save mapping.');
+   setItems(current=>editing?current.map(item=>item.id===editing?data.mapping:item):[data.mapping,...current]);
+   setMessage(editing?'Mapping updated for future exports.':'Ledger mapping created.');reset();
+  }catch(e){setError(e instanceof Error?e.message:'Could not save mapping.')}finally{setBusy('')}
  }
- return <main className="page ca-page"><AppNav/><div className="section-head"><div><h1>Ledger mapping</h1><p className="muted">Map Bankverto categories to accounting ledger accounts and tax codes.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></div>
-  {loading?<p role="status" className="muted">Checking practice access…</p>:restricted?<FeatureAccess feature="Ledger mapping" plan="CA Solo" description="Assign accounting ledgers and tax codes to transaction categories before export." planRequired={planRequired}/>:<>
- {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
-  <details className="ca-create-panel" open={items.length===0}><summary>Add a ledger mapping</summary>
-  <form className="card" onSubmit={create} aria-busy={saving} style={{display:"grid",gap:20}}>
-   <div className="form-fields">
-    <label>Category<select required value={category} onChange={e=>setCategory(e.target.value)}><option value="">Choose a category</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-    <label>Ledger account<input required maxLength={200} value={account} onChange={e=>setAccount(e.target.value)} placeholder="Exact account name in your books"/></label>
+ async function remove(mapping:Mapping){
+  if(busy)return false;setBusy(mapping.id);setError('');setMessage('');
+  try{
+   const params=new URLSearchParams(query);params.set('id',mapping.id);
+   const response=await fetch('/api/ca/ledger?'+params,{method:'DELETE',signal:AbortSignal.timeout(30000)});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not delete mapping.');
+   setItems(current=>current.filter(item=>item.id!==mapping.id));if(editing===mapping.id)reset();setMessage('Mapping deleted. Check the category before your next accounting export.');return true;
+  }catch(e){setError(e instanceof Error?e.message:'Could not delete mapping.');return false}finally{setBusy('')}
+ }
+ const categoryName=(id:string)=>cats.find(item=>item.id===id)?.name||'Unavailable category';
+ const visible=items.filter(item=>[categoryName(item.category_id),item.ledger_account,item.tax_code||''].some(value=>value.toLowerCase().includes(search.trim().toLowerCase())));
+ const available=cats.filter(item=>editing?item.id===category:!items.some(mapping=>mapping.category_id===item.id));
+ return <main className="page ca-page"><AppNav/><div className="section-head"><div><h1>Ledger mapping</h1><p className="muted">Connect each transaction category to the exact account in your books. Review mappings before your next export.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></div>
+ {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your ledger mappings…</p></div>:restricted?<FeatureAccess feature="Ledger mapping" plan="CA Solo" description="Assign accounting ledgers and tax codes to transaction categories before export." planRequired={planRequired}/>:<>
+ {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" disabled={Boolean(busy)} onClick={retry}>Reload mappings</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
+ <div className="rule-library-layout">
+  <section className="card rule-editor"><div className="rule-editor-heading"><span className="eyebrow">{editing?'Edit mapping':'New mapping'}</span><h2>{editing?'Refine the destination.':'Give it a place in your books.'}</h2><p className="muted">One mapping per category. Changes apply to new exports; saved export snapshots keep their original values.</p></div>
+   <form className="workflow-form" onSubmit={save} aria-busy={busy==='save'}><fieldset disabled={Boolean(busy)} className="rule-fields">
+    <label>Category<select required disabled={Boolean(editing)} value={category} onChange={e=>setCategory(e.target.value)}><option value="">Choose an unmapped category</option>{available.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>{editing&&<span className="field-hint">To map a different category, create a separate mapping.</span>}</label>
+    <label>Ledger account<input ref={accountInput} required maxLength={200} value={account} onChange={e=>setAccount(e.target.value)} placeholder="Exact account name in your books"/></label>
     <label>Tax code <span className="muted">Optional</span><input maxLength={100} value={tax} onChange={e=>setTax(e.target.value)} placeholder="Code used in your accounting system"/></label>
-   </div>
-   <button className="btn primary" disabled={saving||loading}>{saving?"Saving…":"Save mapping"}</button>
-  </form></details>
-  <section className="card" aria-busy={loading}><h2>Mappings</h2>{loading?<p role="status" className="muted">Loading ledger mappings…</p>:items.length===0?<div className="empty-state"><h3>No ledger mappings yet</h3><p className="muted">Choose a ledger account for each category you want to export.</p></div>:<div className="table-wrap"><table className="mobile-card-table ca-ledger-table"><thead><tr><th scope="col">Category</th><th scope="col">Ledger account</th><th scope="col">Tax code</th></tr></thead><tbody>{items.map(x=><tr key={x.id}><td data-label="Category">{cats.find(c=>c.id===x.category_id)?.name||"—"}</td><td data-label="Ledger account">{x.ledger_account}</td><td data-label="Tax code">{x.tax_code||"—"}</td></tr>)}</tbody></table></div>}</section>
- </>}
+   </fieldset><div className="rule-editor-actions"><button className="btn primary" disabled={Boolean(busy)||!account.trim()||!category}>{busy==='save'?'Saving…':editing?'Save changes':'Create mapping'}</button>{editing&&<button type="button" className="btn quiet" disabled={Boolean(busy)} onClick={reset}>Cancel edit</button>}</div></form>
+  </section>
+  <section className="card rule-list"><div className="section-head"><div><h2>Saved mappings</h2><p className="muted">{items.length} categories mapped</p></div></div>{items.length>0&&<label>Find a mapping<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Category, ledger account or tax code"/></label>}
+   {items.length===0?<div className="empty-state"><span className="empty-state-index" aria-hidden="true">01</span><h3>Start with a category you recognise.</h3><p className="muted">Choose its accounting ledger and optional tax code. Unmapped categories remain visible for review during export.</p></div>:visible.length===0?<p role="status" className="muted">No mappings match “{search}”. Try another name.</p>:<div className="table-wrap"><table className="mobile-card-table ca-ledger-table"><thead><tr><th scope="col">Category</th><th scope="col">Ledger account</th><th scope="col">Tax code</th><th scope="col">Actions</th></tr></thead><tbody>{visible.map(item=><tr key={item.id}><td data-label="Category">{categoryName(item.category_id)}</td><td data-label="Ledger account">{item.ledger_account}</td><td data-label="Tax code">{item.tax_code||'—'}</td><td data-label="Actions"><div className="row-actions"><button type="button" className="btn small" disabled={Boolean(busy)} onClick={()=>edit(item)}>Edit</button><ConfirmAction label="Delete" title="Delete this ledger mapping?" description="Future exports will use their fallback or show this category as unmapped. Review the accounting export check before downloading. Previously saved export snapshots keep their original values." confirmLabel="Delete mapping" busy={busy===item.id} disabled={Boolean(busy&&busy!==item.id)} error={error} onConfirm={()=>remove(item)}/></div></td></tr>)}</tbody></table></div>}
+  </section>
+ </div></>}
  </main>;
 }
-

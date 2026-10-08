@@ -62,7 +62,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
   async function deleteDocument(documentId:string){
     setDeletingId(documentId);setActionError('');
     try{
-      const r=await fetch('/api/documents/'+documentId,{method:'DELETE'});
+      const r=await fetch('/api/documents/'+documentId,{method:'DELETE',signal:AbortSignal.timeout(30000)});
       const data=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(data.error||'Statement could not be deleted. Please try again.');
       setDocs(current=>current.filter(doc=>doc.id!==documentId));
@@ -74,6 +74,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
       router.refresh();
     }catch(e){
       setActionError(e instanceof Error?e.message:'Statement could not be deleted. Please try again.');
+      return false;
     }finally{
       setDeletingId('');
     }
@@ -87,7 +88,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
         <td data-label='Statement'><Link href={'/statements/'+d.id}>{d.original_filename}</Link>{d.status==='completed'&&<div className='muted' style={{fontSize:12,marginTop:4}}>Ready to review & export</div>}</td>
         <td data-label="Processing">{j?<ProcessingStatus compact stage={j.stage} status={j.status} progress={j.progress} attempts={j.attempts} continuations={j.continuations} startedAt={j.started_at} updatedAt={j.updated_at} errorCode={j.error_code}/>:<span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status.replaceAll('_',' ')}</span>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:7}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
         <td data-label="Created">{formatDateTime(d.created_at)}</td>
-        <td data-label='Actions'><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&j&&<button className='btn small' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<ConfirmAction label='Delete' title='Delete this statement?' description='The source file and processed transactions will be removed. Monthly quota already consumed by the upload is not restored.' confirmLabel='Delete statement' busy={deletingId===d.id} disabled={busy||Boolean(deletingId&&deletingId!==d.id)} onConfirm={()=>deleteDocument(d.id)}/></div></td>
+        <td data-label='Actions'><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&j&&<button className='btn small' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>}<ConfirmAction label='Delete' title='Delete this statement?' description='The source file and processed transactions will be removed. Monthly quota already consumed by the upload is not restored.' confirmLabel='Delete statement' error={actionError} busy={deletingId===d.id} disabled={busy||Boolean(deletingId&&deletingId!==d.id)} onConfirm={()=>deleteDocument(d.id)}/></div></td>
       </tr>})}
     </tbody></table></div>:<p className='muted'>No statements yet. Upload your first one.</p>}
 

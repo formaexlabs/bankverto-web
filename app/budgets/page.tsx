@@ -57,11 +57,11 @@ export default function BudgetsPage(){
  async function remove(id:string){
   setBusy(id);setError("");setMessage("");
   try{
-   const response=await fetch("/api/budgets?id="+encodeURIComponent(id),{method:"DELETE"});
+   const response=await fetch("/api/budgets?id="+encodeURIComponent(id),{method:"DELETE",signal:AbortSignal.timeout(30000)});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||"Could not delete budget.");
-   setBudgets(items=>items.filter(item=>item.budget_id!==id));setMessage("Budget deleted.");
-  }catch(e){setError(e instanceof Error?e.message:"Could not delete budget.")}
+   setBudgets(items=>items.filter(item=>item.budget_id!==id));setMessage("Budget deleted.");return true;
+  }catch(e){setError(e instanceof Error?e.message:"Could not delete budget.");return false;}
   finally{setBusy("")}
  }
 
@@ -101,7 +101,7 @@ export default function BudgetsPage(){
 
   <section className="card" style={{marginTop:18}} aria-busy={loading}>
    <div className="section-head"><div><h2>Budget progress</h2><p className="muted">Confirmed transfers and card repayments are excluded from spending. Linked purchase refunds reduce spending when received.</p></div></div>
-   {loading?<p role="status" className="muted">Loading budgets…</p>:budgets.length===0?<div className="empty-state"><h3>No budgets yet</h3><p className="muted">Add a monthly budget above. Your existing transactions will stay unchanged.</p></div>:<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Budget</th><th scope="col">Available</th><th scope="col">Spent</th><th scope="col">Remaining</th><th scope="col">Usage</th><th scope="col">Actions</th></tr></thead><tbody>{budgets.map(b=>{const utilization=Math.max(0,Number(b.utilization||0));return <tr key={b.budget_id}><td data-label="Budget"><strong>{b.name}</strong><div className="muted">{b.category_name}{b.rollover?" · Rollover":""}</div>{b.rollover&&<div className="field-hint">Carry: {currency(b.carry||"0",b.currency)}</div>}</td><td data-label="Limit">{currency(b.allowance||b.monthly_limit,b.currency)}</td><td data-label="Spent">{currency(b.spent,b.currency)}</td><td data-label="Remaining" className={Number(b.remaining)<0?"negative":""}>{currency(b.remaining,b.currency)}</td><td data-label="Usage"><strong>{Math.round(utilization)}%</strong><div className="processing-track" aria-label={`${Math.round(utilization)} percent used`}><span style={{width:Math.min(100,utilization)+"%"}}/></div></td><td data-label="Action"><ConfirmAction label="Delete" title="Delete this budget?" description="The budget limit will be removed. Your transaction data and categories are not changed." confirmLabel="Delete budget" busy={busy===b.budget_id} disabled={Boolean(busy&&busy!==b.budget_id)} onConfirm={()=>remove(b.budget_id)}/></td></tr>})}</tbody></table></div>}
+   {loading?<p role="status" className="muted">Loading budgets…</p>:budgets.length===0?<div className="empty-state"><h3>No budgets yet</h3><p className="muted">Add a monthly budget above. Your existing transactions will stay unchanged.</p></div>:<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Budget</th><th scope="col">Available</th><th scope="col">Spent</th><th scope="col">Remaining</th><th scope="col">Usage</th><th scope="col">Actions</th></tr></thead><tbody>{budgets.map(b=>{const utilization=Math.max(0,Number(b.utilization||0));return <tr key={b.budget_id}><td data-label="Budget"><strong>{b.name}</strong><div className="muted">{b.category_name}{b.rollover?" · Rollover":""}</div>{b.rollover&&<div className="field-hint">Carry: {currency(b.carry||"0",b.currency)}</div>}</td><td data-label="Limit">{currency(b.allowance||b.monthly_limit,b.currency)}</td><td data-label="Spent">{currency(b.spent,b.currency)}</td><td data-label="Remaining" className={Number(b.remaining)<0?"negative":""}>{currency(b.remaining,b.currency)}</td><td data-label="Usage"><strong>{Math.round(utilization)}%</strong><div className="processing-track" aria-label={`${Math.round(utilization)} percent used`}><span style={{width:Math.min(100,utilization)+"%"}}/></div></td><td data-label="Action"><ConfirmAction label="Delete" title="Delete this budget?" description="The budget limit will be removed. Your transaction data and categories are not changed." confirmLabel="Delete budget" error={error} busy={busy===b.budget_id} disabled={Boolean(busy&&busy!==b.budget_id)} onConfirm={()=>remove(b.budget_id)}/></td></tr>})}</tbody></table></div>}
   </section>
  <PersonalPlanning mode="goals"/>
  </main>;
