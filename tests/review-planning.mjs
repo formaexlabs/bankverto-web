@@ -54,5 +54,14 @@ try{
  assert.doesNotMatch(sourceCropRoute,/source_bbox[\s\S]*JSON\.stringify\(\{[^}]*source_bbox/,'browser route must not forward client-controlled crop coordinates');
  assert.match(caReviewRoute,/source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields/,'CA review API must load extraction evidence fields');
  assert.match(statementDetail,/source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields/,'statement detail must load extraction evidence fields');
- console.log('Accounting, completeness, debt planning and source review: 33 checks passed');
+
+ const formatBridge=await fs.readFile('lib/format-coverage-bridge.ts','utf8');
+ const coveragePage=await fs.readFile('app/admin/coverage/page.tsx','utf8');
+ assert.match(formatBridge,/import 'server-only'/,'format coverage bridge must be server-only');
+ assert.match(formatBridge,/PROCESSING_SHARED_SECRET[\s\S]*\/v1\/internal\/format-coverage/,'coverage bridge must use the processing shared secret');
+ assert.doesNotMatch(formatBridge,/NEXT_PUBLIC_/,'coverage bridge must not expose its credential through a public env variable');
+ assert.match(coveragePage,/profile\?\.role!=='admin'/,'coverage dashboard must require admin role');
+ assert.match(coveragePage,/does not contain document IDs, workspace IDs, account IDs, narration, bank references, or financial values/,'coverage dashboard must surface its privacy boundary');
+ assert.match(coveragePage,/Format matrix[\s\S]*Financial evidence/,'coverage dashboard must expose format-level financial quality');
+ console.log('Accounting, completeness, debt planning, source review and coverage: 39 checks passed');
 }finally{await fs.rm(temp,{recursive:true,force:true});}
