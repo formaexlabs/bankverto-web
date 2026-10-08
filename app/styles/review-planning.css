@@ -65,3 +65,14 @@
 :is(.upload-surface,.completeness-panel,.personal-planning,.statement-review-actions,.accounting-export,.transaction-accounting-body) p.status{display:block;width:auto;max-width:var(--reading);padding:12px 16px;font:500 14px/1.6 var(--sans);letter-spacing:0;text-transform:none;white-space:normal;overflow-wrap:anywhere}
 :is(.upload-surface,.completeness-panel,.personal-planning,.statement-review-actions,.accounting-export,.transaction-accounting-body) p.status::before{content:none}
 .completeness-panel .coverage-link{display:block;margin:8px 0 0;line-height:1.5;overflow-wrap:anywhere}
+
+.coverage-ops-card{margin-top:18px}
+.coverage-signal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.coverage-signal-grid h3{margin:0 0 10px}
+.coverage-signal-grid ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.coverage-signal-grid li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line)}
+.coverage-signal-grid code,.coverage-table code{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+.coverage-failure-count{display:block;font-size:11px;color:var(--danger-ink);min-height:1em}
+.coverage-privacy{margin-top:18px}
+.coverage-privacy p{max-width:var(--reading)}
+@media(max-width:760px){.coverage-signal-grid{grid-template-columns:minmax(0,1fr)}}
