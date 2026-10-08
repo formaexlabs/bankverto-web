@@ -12,6 +12,9 @@ for(const value of ['https://evil.example/ca','//evil.example/ca','/\\evil.examp
 assert.equal(safeReturnTo('/ca/invite/accept?token=abcd'),'/ca/invite/accept?token=abcd');
 assert.equal(safeReturnTo('/transactions?page=3#review'),'/transactions?page=3#review');
 assert.equal(isProtectedPage('/privacy'),false);
+assert.equal(isProtectedPage('/support'),false);
+assert.equal(isProtectedPage('/ca/support'),true);
+assert.equal(safeReturnTo('/support'),'/support');
 assert.equal(isProtectedPage('/ca-not-a-route'),false);
 assert.equal(caWorkspaceHref('/ca/documents','workspace-a'),'/ca/documents?workspaceId=workspace-a');
 assert.equal(caWorkspaceHref('/pricing?family=ca#plans','workspace-a'),'/pricing?family=ca&workspaceId=workspace-a#plans');

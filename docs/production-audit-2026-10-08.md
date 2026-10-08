@@ -28,6 +28,10 @@ Names such as `global_banks`, `all_features`, `priority_support` and integration
 - Processing release 0.12.13 and extraction checkpoint version v24 prevent old checkpoints from masquerading as newly processed output.
 - Privacy notice now explains retention criteria and separates user content from usage/billing/security records. Terms identify the quota clarification without falsely recording a new terms acceptance version.
 
+## Live verification follow-up
+
+Live route inspection found that `/support` redirected visitors to login. It now provides public contact and privacy-request information, while the authenticated request tracker remains behind account authorization. CA support stays scoped to signed-in practice users. The public Start free CTA now opens signup. No anonymous access to saved support requests is granted. OCR comparison evidence is now displayed directly in source review. Malformed workspace cookies are decoded safely, three retired routes share one redirect implementation, and an empty CA practice points to adding a client before upload. The restricted format-coverage page also retains its primary heading.
+
 ## Verification
 
 - All 12 pre-existing web test suites passed, including 284 database security/entitlement checks.
@@ -39,7 +43,7 @@ Names such as `global_banks`, `all_features`, `priority_support` and integration
 
 ## Remaining release conditions
 
-Production readiness is not complete. An authenticated, disposable test workspace is required to run a full visual and interaction matrix for owner, manager, staff and client roles; payment tests require configured Razorpay sandbox credentials. No real user documents were uploaded, deleted or charged during this audit. The cloud browser cannot reach the local development server.
+Production readiness is not complete. An existing signed-in Personal/CA QA session was used to inspect live page loads, desktop overflow across Personal and CA routes, pricing toggles, required-field validation, transaction filters, source evidence and keyboard cancellation/focus return in a destructive confirmation dialog. No destructive action was confirmed. A disposable test environment and additional staff/client sessions are still required for a full write-operation and role matrix; payment tests require configured Razorpay sandbox credentials. No real user documents were uploaded, deleted or charged during this audit. The cloud browser cannot reach the local development server. Unauthenticated API probes through the Vercel connector were inconclusive where the connector classified HTTP 401 as deployment authentication failure; this is not evidence that every API path was exercised.
 
 Before paid launch: configure provider plan IDs, verify webhook idempotency with sandbox events, test cancellation/refund and invoice paths, and restrict the advertised catalog to workflows actually delivered. Implement or remove unfinished advanced features.
 

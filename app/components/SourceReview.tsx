@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
+import {narrationReadings} from '@/lib/extraction-evidence';
 
 export type SourceSelection={
   transactionId:string;
@@ -48,6 +49,7 @@ export default function SourceReview({documentId,workspaceId,selection,onClose}:
   },[documentId,workspaceId,selection.transactionId]);
 
   const evidence=selection.extractionEvidence||{};
+  const readings=narrationReadings(evidence);
   const engine=typeof evidence.engine==='string'?evidence.engine:null;
   const family=typeof evidence.table_family==='string'?evidence.table_family:null;
   const block=typeof evidence.table_block==='number'||typeof evidence.table_block==='string'?String(evidence.table_block):null;
@@ -64,6 +66,8 @@ export default function SourceReview({documentId,workspaceId,selection,onClose}:
     </figure>:selection.hasCrop&&cropFailed?<p className='status warn'>A precise crop is unavailable for this older or transformed source. Use the full source page below.</p>:<p className='muted'>This extraction did not retain row coordinates. Review the full source page below.</p>}
 
     <blockquote className='source-narration'>{selection.narration||'Original narration unavailable.'}</blockquote>
+
+    {readings.length>0&&<details className='source-reading-comparison' open><summary>Compare OCR readings</summary><p className='muted'>The scan produced different spellings. Check the letters against the source before marking this row reviewed.</p>{readings.map((reading,index)=><dl key={index}><div><dt>First read</dt><dd>{reading.first}</dd></div><div><dt>Second read</dt><dd>{reading.second}</dd></div></dl>)}</details>}
 
     <div className='source-evidence-grid' aria-label='Extraction evidence'>
       <div><span>Financial evidence</span><strong>{confidence(selection.financialConfidence)}</strong></div>
@@ -83,3 +87,4 @@ export default function SourceReview({documentId,workspaceId,selection,onClose}:
     </details>
   </aside>;
 }
+
