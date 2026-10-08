@@ -352,7 +352,7 @@
 :is(.has-persistent-nav,.support-page) .analytics-stat>small{align-self:start}
 :is(.has-persistent-nav,.support-page) .ledger-filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 :is(.has-persistent-nav,.support-page) .ledger-server-filters .ledger-filter-actions{grid-column:3/5}
-:is(.has-persistent-nav,.support-page) .ledger-filters :is(input,select){width:100%}
+:is(.has-persistent-nav,.support-page) .ledger-filters :is(input:not([type=checkbox]):not([type=radio]),select){width:100%}
 :is(.has-persistent-nav,.support-page) table :is(td,th):last-child{text-align:right}
 :is(.has-persistent-nav,.support-page) .route-skeleton-grid{gap:var(--layout-gap)}
 
