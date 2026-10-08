@@ -59,7 +59,7 @@
     {
       "route": "/ca",
       "file": "app/ca/page.tsx",
-      "controlsInPage": 6,
+      "controlsInPage": 7,
       "redirects": [
         "\"/login\"",
         "hrefFor(\"/ca/portal\",membership.workspace_id)"
@@ -105,17 +105,13 @@
       "route": "/ca/invite/accept",
       "file": "app/ca/invite/accept/page.tsx",
       "controlsInPage": 0,
-      "redirects": [
-        "workspaceId?'/ca/documents?'+new URLSearchParams({workspaceId}):'/workspaces'"
-      ]
+      "redirects": []
     },
     {
       "route": "/ca/invites",
       "file": "app/ca/invites/page.tsx",
       "controlsInPage": 0,
-      "redirects": [
-        "workspaceId?'/ca/documents?'+new URLSearchParams({workspaceId}):'/workspaces'"
-      ]
+      "redirects": []
     },
     {
       "route": "/ca/ledger",
@@ -145,9 +141,7 @@
       "route": "/ca/requests",
       "file": "app/ca/requests/page.tsx",
       "controlsInPage": 0,
-      "redirects": [
-        "workspaceId?'/ca/documents?'+new URLSearchParams({workspaceId}):'/workspaces'"
-      ]
+      "redirects": []
     },
     {
       "route": "/ca/review",
@@ -278,7 +272,7 @@
     {
       "route": "/support",
       "file": "app/support/page.tsx",
-      "controlsInPage": 6,
+      "controlsInPage": 1,
       "redirects": []
     },
     {
@@ -449,12 +443,18 @@
     {
       "route": "/api/ca/invites",
       "file": "app/api/ca/invites/route.ts",
-      "methods": []
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ]
     },
     {
       "route": "/api/ca/invites/accept",
       "file": "app/api/ca/invites/accept/route.ts",
-      "methods": []
+      "methods": [
+        "POST"
+      ]
     },
     {
       "route": "/api/ca/ledger",
@@ -475,7 +475,11 @@
     {
       "route": "/api/ca/requests",
       "file": "app/api/ca/requests/route.ts",
-      "methods": []
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
+      ]
     },
     {
       "route": "/api/ca/review",
@@ -624,12 +628,16 @@
     {
       "route": "/api/queues/export",
       "file": "app/api/queues/export/route.ts",
-      "methods": []
+      "methods": [
+        "POST"
+      ]
     },
     {
       "route": "/api/queues/process",
       "file": "app/api/queues/process/route.ts",
-      "methods": []
+      "methods": [
+        "POST"
+      ]
     },
     {
       "route": "/api/review",
@@ -1248,7 +1256,7 @@
       "controls": [
         {
           "tag": "select",
-          "line": 2,
+          "line": 3,
           "attrs": {
             "value": "{value}",
             "onChange": "{e=>{const v=e.target.value;document.cookie=`bankverto_ca_workspace=${encodeURIComponent(v)}; Path=/; SameSite=Lax; Secure`;const u=new URL(window.location.href);for(const key of [\"clientId\",\"requestId\",\"page\"])u.searchParams.delete(key);u.searchParams.set(\"workspaceId\",v);window.location.href=u.toString()}}"
@@ -1331,7 +1339,7 @@
       "controls": [
         {
           "tag": "Link",
-          "line": 80,
+          "line": 81,
           "attrs": {
             "className": "\"btn\"",
             "href": "\"/ca/billing\""
@@ -1339,7 +1347,7 @@
         },
         {
           "tag": "Link",
-          "line": 80,
+          "line": 81,
           "attrs": {
             "className": "\"btn\"",
             "href": "\"/ca/documents\""
@@ -1347,7 +1355,7 @@
         },
         {
           "tag": "button",
-          "line": 81,
+          "line": 82,
           "attrs": {
             "type": "\"button\"",
             "className": "\"btn small\"",
@@ -1356,7 +1364,7 @@
         },
         {
           "tag": "form",
-          "line": 83,
+          "line": 84,
           "attrs": {
             "onSubmit": "{create}",
             "className": "\"card\"",
@@ -1366,7 +1374,7 @@
         },
         {
           "tag": "input",
-          "line": 84,
+          "line": 85,
           "attrs": {
             "value": "{name}",
             "onChange": "{e=>setName(e.target.value)}",
@@ -1377,7 +1385,7 @@
         },
         {
           "tag": "input",
-          "line": 84,
+          "line": 85,
           "attrs": {
             "value": "{email}",
             "onChange": "{e=>setEmail(e.target.value)}",
@@ -1388,7 +1396,7 @@
         },
         {
           "tag": "button",
-          "line": 84,
+          "line": 85,
           "attrs": {
             "className": "\"btn primary\"",
             "disabled": "{saving||loading||deleting}"
@@ -1396,7 +1404,7 @@
         },
         {
           "tag": "button",
-          "line": 87,
+          "line": 88,
           "attrs": {
             "ref": "{cancelDeleteRef}",
             "type": "\"button\"",
@@ -1407,7 +1415,7 @@
         },
         {
           "tag": "button",
-          "line": 87,
+          "line": 88,
           "attrs": {
             "type": "\"button\"",
             "className": "\"btn client-delete-button\"",
@@ -1417,7 +1425,7 @@
         },
         {
           "tag": "Link",
-          "line": 88,
+          "line": 89,
           "attrs": {
             "className": "\"ca-client-name\"",
             "href": "{`/ca/documents?clientId=${encodeURIComponent(client.id)}&workspaceId=${encodeURIComponent(workspaceId)}`}"
@@ -1425,7 +1433,7 @@
         },
         {
           "tag": "Link",
-          "line": 88,
+          "line": 89,
           "attrs": {
             "className": "\"btn small\"",
             "href": "{`/ca/upload?clientId=${encodeURIComponent(client.id)}${workspaceId?`&workspaceId=${encodeURIComponent(workspaceId)}`:\"\"}`}"
@@ -1433,7 +1441,7 @@
         },
         {
           "tag": "button",
-          "line": 88,
+          "line": 89,
           "attrs": {
             "id": "{\"delete-client-\"+client.id}",
             "type": "\"button\"",
@@ -1638,6 +1646,14 @@
           "line": 43,
           "attrs": {
             "href": "{hrefFor(\"/ca/documents/\"+doc.id,workspaceId)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 43,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "{hrefFor(!clients.error&&!clients.count?\"/ca/clients\":\"/ca/upload\",workspaceId)}"
           }
         }
       ]
@@ -2004,7 +2020,7 @@
       "controls": [
         {
           "tag": "select",
-          "line": 11,
+          "line": 12,
           "attrs": {
             "value": "{selected}",
             "onChange": "{e=>setSelected(e.target.value)}"
@@ -2012,7 +2028,7 @@
         },
         {
           "tag": "Link",
-          "line": 11,
+          "line": 12,
           "attrs": {
             "className": "\"btn primary\"",
             "href": "\"/ca/clients\""
@@ -2925,7 +2941,7 @@
       "controls": [
         {
           "tag": "button",
-          "line": 57,
+          "line": 59,
           "attrs": {
             "type": "'button'",
             "className": "'btn small quiet'",
@@ -2934,7 +2950,7 @@
         },
         {
           "tag": "button",
-          "line": 78,
+          "line": 82,
           "attrs": {
             "type": "'button'",
             "className": "'btn small'",
@@ -2943,7 +2959,7 @@
         },
         {
           "tag": "a",
-          "line": 80,
+          "line": 84,
           "attrs": {
             "className": "'btn small'",
             "href": "{source.url}",
@@ -2954,7 +2970,7 @@
         },
         {
           "tag": "button",
-          "line": 80,
+          "line": 84,
           "attrs": {
             "type": "'button'",
             "className": "'btn small quiet'",
@@ -3585,7 +3601,7 @@
           "line": 31,
           "attrs": {
             "className": "\"btn primary\"",
-            "href": "{lockedFamily?billingDestination(family==='ca'?'ca':'personal',workspace):'/workspaces'}"
+            "href": "{lockedFamily?billingDestination(family==='ca'?'ca':'personal',workspace):'/signup'}"
           }
         },
         {
@@ -4148,7 +4164,7 @@
       ]
     },
     {
-      "file": "app/support/page.tsx",
+      "file": "app/support/SupportClient.tsx",
       "controls": [
         {
           "tag": "button",
@@ -4199,6 +4215,19 @@
           "attrs": {
             "className": "\"btn primary\"",
             "disabled": "{busy}"
+          }
+        }
+      ]
+    },
+    {
+      "file": "app/support/page.tsx",
+      "controls": [
+        {
+          "tag": "Link",
+          "line": 17,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "href": "\"/login?next=/support\""
           }
         }
       ]
@@ -4562,7 +4591,7 @@
       "controls": [
         {
           "tag": "input",
-          "line": 96,
+          "line": 97,
           "attrs": {
             "type": "'file'",
             "multiple": true,
@@ -4573,7 +4602,7 @@
         },
         {
           "tag": "select",
-          "line": 103,
+          "line": 104,
           "attrs": {
             "disabled": "{busy}",
             "value": "{entry.accountId}",
@@ -4582,7 +4611,7 @@
         },
         {
           "tag": "input",
-          "line": 104,
+          "line": 105,
           "attrs": {
             "type": "'password'",
             "autoComplete": "'off'",
@@ -4594,7 +4623,7 @@
         },
         {
           "tag": "button",
-          "line": 105,
+          "line": 106,
           "attrs": {
             "type": "'button'",
             "className": "'btn small quiet'",
@@ -4604,7 +4633,7 @@
         },
         {
           "tag": "Link",
-          "line": 108,
+          "line": 109,
           "attrs": {
             "className": "'btn small'",
             "href": "{href(entry.id)}"
@@ -4612,7 +4641,7 @@
         },
         {
           "tag": "button",
-          "line": 111,
+          "line": 112,
           "attrs": {
             "type": "'button'",
             "className": "'btn primary'",
@@ -4622,7 +4651,7 @@
         },
         {
           "tag": "Link",
-          "line": 111,
+          "line": 112,
           "attrs": {
             "className": "'btn'",
             "href": "{isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}"

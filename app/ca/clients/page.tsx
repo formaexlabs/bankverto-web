@@ -1,4 +1,5 @@
 "use client";
+import {workspaceCookieValue} from "@/lib/ca-workspace-request";
 import {formatDate} from "@/lib/display-date";
 import AppNav from '../../components/AppNav';
 import {FormEvent,useCallback,useEffect,useRef,useState} from "react";
@@ -24,7 +25,7 @@ export default function CAClientsPage(){
   setLoading(true);setError("");
   try{
    const params=new URLSearchParams(window.location.search);
-   const selected=params.get("workspaceId")||decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||"");
+   const selected=params.get("workspaceId")||workspaceCookieValue(document.cookie);
    setWorkspaceId(selected);
    const response=await fetch("/api/ca/clients"+window.location.search,{cache:"no-store"});
    const data=await response.json().catch(()=>({})) as Payload;

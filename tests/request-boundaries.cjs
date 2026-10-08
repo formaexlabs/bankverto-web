@@ -8,9 +8,16 @@ function compile(file,overrides={}){
  mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
  return mod.exports;
 }
+const cookies=compile('lib/ca-workspace-request.ts');
+assert.equal(cookies.workspaceCookieValue('bankverto_ca_workspace=%E0%A4%A'),'');
+assert.equal(cookies.workspaceCookieValue('other=1; bankverto_ca_workspace=practice%20a'),'practice a');
 const validation=compile('lib/request-validation.ts');
 const id='00000000-0000-0000-0000-000000000001';
 const workspace='00000000-0000-0000-0000-000000000002';
+const {narrationReadings}=compile('lib/extraction-evidence.ts',{'./request-validation':validation});
+for(const value of [null,[],{}, {ocr_consensus:{narration_candidates:[1,{}]}},{narration_glyph_recovery:[false]}])assert.deepEqual(narrationReadings(value),[]);
+assert.deepEqual(narrationReadings({narration_glyph_recovery:[{original:'SACHI',recovered:'SACHIN'}]}),[{first:'SACHI',second:'SACHIN'}]);
+assert.equal(narrationReadings({ocr_consensus:{narration_candidates:['x'.repeat(1000),'y']}})[0].first.length,500);
 const response={NextResponse:{json:(body,init={})=>({body,status:init.status||200})}};
 (async()=>{
  for(const value of [null,[],{},'matched',{id:'bad',status:'matched'},{id,status:[]},{id,status:'deleted'}])assert.equal(validation.reconciliationUpdate(value),null);

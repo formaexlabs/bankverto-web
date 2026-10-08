@@ -1,4 +1,5 @@
 'use client';
+import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import AppNav from '../components/AppNav';
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
@@ -39,7 +40,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
    const params=new URLSearchParams(window.location.search),clientId=caContext?.clientId||params.get('clientId');
    let workspace:Workspace|null=null;
    if(isCA){
-    const selectedWorkspaceId=caContext?.workspaceId||params.get('workspaceId')||decodeURIComponent(document.cookie.match(/(?:^|; )bankverto_ca_workspace=([^;]*)/)?.[1]||'');
+    const selectedWorkspaceId=caContext?.workspaceId||params.get('workspaceId')||workspaceCookieValue(document.cookie);
     const {data,error:workspaceError}=await supabase.rpc('get_user_ca_workspaces');
     const selected=(data as CAWorkspace[]|null)?.find(w=>w.workspace_id===selectedWorkspaceId);
     if(workspaceError||!selected||!clientId)throw Error('Select a CA workspace and client before uploading.');

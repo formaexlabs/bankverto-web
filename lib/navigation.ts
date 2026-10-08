@@ -1,4 +1,4 @@
-const privatePage = /^\/(dashboard|transactions|analytics|assistant|merchant-memory|upload|ca|settings|billing|admin|support|statements|workspaces|accounts|budgets|reports|subscriptions)(\/|$)/;
+const privatePage = /^\/(dashboard|transactions|analytics|assistant|merchant-memory|upload|ca|settings|billing|admin|statements|workspaces|accounts|budgets|reports|subscriptions)(\/|$)/;
 
 export function isProtectedPage(pathname: string): boolean {
  return privatePage.test(pathname);
@@ -10,7 +10,7 @@ export function safeReturnTo(value: unknown, fallback = '/workspaces'): string {
  if(typeof value !== 'string' || value.length > 4096 || !value.startsWith('/') || value.startsWith('//') || /[\u0000-\u0020\\]/.test(value)) return fallback;
  try {
   const url = new URL(value, 'https://bankverto.invalid');
-  if(url.origin !== 'https://bankverto.invalid' || !isProtectedPage(url.pathname)) return fallback;
+  if(url.origin !== 'https://bankverto.invalid' || !(isProtectedPage(url.pathname)||url.pathname==='/support')) return fallback;
   return url.pathname + url.search + url.hash;
  } catch { return fallback; }
 }

@@ -76,3 +76,8 @@
 .coverage-privacy{margin-top:18px}
 .coverage-privacy p{max-width:var(--reading)}
 @media(max-width:760px){.coverage-signal-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+.source-reading-comparison{margin:20px 0;padding:18px;background:var(--orange-soft);border:1px solid var(--line);border-radius:var(--radius-control)}
+.source-reading-comparison summary{font-weight:650;cursor:pointer;min-height:32px}.source-reading-comparison p{font-size:13px;line-height:1.65}.source-reading-comparison dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.source-reading-comparison dt{font-size:11px;color:var(--steel)}.source-reading-comparison dd{margin:4px 0 0;overflow-wrap:anywhere;font-size:14px}
+@media(max-width:660px){.source-reading-comparison dl{grid-template-columns:1fr}}
