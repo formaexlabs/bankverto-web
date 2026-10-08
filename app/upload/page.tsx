@@ -15,6 +15,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]);
  const [workspaceId,setWorkspaceId]=useState(caContext?.workspaceId||'');
  const running=useRef(false);
+ useEffect(()=>{if(!busy)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[busy]);
  const isCA=!!caContext||typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
  useEffect(()=>{if(isCA)return;const controller=new AbortController();fetch('/api/accounts',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setAccounts(b.accounts||[])}}).catch(()=>{});return()=>controller.abort()},[isCA]);
  const patch=(key:string,value:Partial<Entry>)=>setEntries(current=>current.map(e=>e.key===key?{...e,...value}:e));
@@ -98,6 +99,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
    <strong>Choose statements or drop files here</strong><span className='muted'>PDF, CSV, JPG or PNG · 25 MB per file</span>
   </label>
   {error&&<p role='alert' className='status warn'>{error}</p>}
+  {entries.length>0&&<p className='batch-summary' role='status'><span>{entries.length} selected</span><span>{entries.filter(entry=>entry.stage==='queued').length} saved</span><span>{entries.filter(entry=>entry.stage==='error').length} need attention</span></p>}
   {entries.length>0&&<ol className='batch-files'>{entries.map(entry=><li key={entry.key}>
    <div className='batch-file-heading'><strong>{entry.file.name}</strong><span role='status'>{entry.stage==='queued'?'Saved; processing in background':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing':entry.stage==='preparing'?'Preparing':'Ready'}</span></div>
    {entry.stage!=='queued'&&<div className='batch-file-controls'>
@@ -105,6 +107,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
     {uploadMime(entry.file.name)==='application/pdf'&&<label>PDF password (if needed)<input type='password' autoComplete='off' maxLength={512} disabled={busy} value={entry.password} onChange={e=>patch(entry.key,{password:e.target.value})}/></label>}
     <button type='button' className='btn small quiet' disabled={busy} onClick={()=>setEntries(current=>current.filter(e=>e.key!==entry.key))}>Remove from batch</button>
    </div>}
+   {entry.stage==='uploading'&&<progress className='batch-progress' aria-label={'Upload progress for '+entry.file.name} max={100} value={entry.percent}/>}
    {entry.error&&<p role='alert' className='status warn'>{entry.error}</p>}
    {entry.id&&<Link className='btn small' href={href(entry.id)}>Open saved statement</Link>}
   </li>)}</ol>}

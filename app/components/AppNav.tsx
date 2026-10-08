@@ -5,6 +5,7 @@ import {caNavigationMembership} from "@/lib/ca-navigation";
 import {LayoutDashboard,Files,ArrowLeftRight,ChartNoAxesCombined,MessageCircle,WalletCards,CalendarDays,Landmark,FileChartColumn,Tag,Users,ClipboardCheck,SlidersHorizontal,ListChecks,BookOpen,Settings,ArrowUpRight,Repeat2,ShieldCheck,History,UserRoundCog,Upload,Building2,UserRound} from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import {NavigationContext} from "./NavigationContext";
+import WorkspaceCommand from "./WorkspaceCommand";
 const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Money Assistant","/assistant"]];const personalMore=[["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Accounts","/accounts"],["Reports","/reports"],["Merchant memory","/merchant-memory"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Documents","/ca/documents"],["Review","/ca/review"]];const practiceMore=[["Rules","/ca/rules"],["Reconciliation","/ca/reconciliation"],["Ledger mapping","/ca/ledger"]];
 const practiceManage=[["Reports","/ca/reports"],["Audit trail","/ca/audit"],["Team","/ca/team"]];
 const navigationIcons:Record<string,LucideIcon>={"/dashboard":LayoutDashboard,"/statements":Files,"/transactions":ArrowLeftRight,"/analytics":ChartNoAxesCombined,"/assistant":MessageCircle,"/budgets":WalletCards,"/subscriptions":CalendarDays,"/accounts":Landmark,"/reports":FileChartColumn,"/merchant-memory":Tag,"/ca":LayoutDashboard,"/ca/clients":Users,"/ca/documents":Files,"/ca/review":ClipboardCheck,"/ca/rules":SlidersHorizontal,"/ca/reconciliation":ListChecks,"/ca/ledger":BookOpen,"/ca/reports":FileChartColumn,"/ca/audit":History,"/ca/team":UserRoundCog,"/ca/portal":UserRound};
@@ -37,11 +38,21 @@ useEffect(()=>{setAccessResolved(!ca);setClientAccess(false);setClientId("");if(
 const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/");const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
 const primary=ca?(!accessResolved?[["Overview","/ca"]]:clientAccess?[["Client portal","/ca/portal"],["Documents","/ca/documents"]]:practicePrimary):personalPrimary;
 const navLinks=(items:string[][])=>items.map(([label,href])=>{const Icon=navigationIcons[href]||Files;return <Link key={href} className={active(href)?"active":""} aria-current={active(href)?"page":undefined} href={caHref(href)}><Icon size={18} strokeWidth={1.7} aria-hidden="true"/><span>{label}</span></Link>});
+const commandDestinations=[
+ ...primary.map(([label,href])=>({label,href:caHref(href)})),
+ ...(ca?accessResolved&&!clientAccess?[...practiceMore,...practiceManage].map(([label,href])=>({label,href:caHref(href)})):[]:personalMore.map(([label,href])=>({label,href}))),
+ ...(!ca||accessResolved&&(!clientAccess||clientId)?[{label:"Upload statements",href:ca?clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload"):"/upload"}]:[]),
+ ...(!ca||accessResolved&&!clientAccess?[{label:"Billing",href:ca?caHref("/ca/billing"):"/billing"}]:[]),
+ {label:"Settings",href:settingsHref(ca?"ca":"personal",workspace)},
+ {label:"Help & support",href:ca?caHref("/ca/support"):"/support"},
+ {label:"Switch workspace",href:"/workspaces"},
+];
 return <header ref={navRef} className={`app-nav workspace-navigation ${open?"menu-open":""}`}>
  <Brand href={ca?caHref("/ca"):"/dashboard"}/>
  <div className="workspace-identity" title={ca?workspaceName:"Personal finance"}>{ca?<Building2 size={18} aria-hidden="true"/>:<UserRound size={18} aria-hidden="true"/>}<span><small>{ca?"CA workspace":"Your workspace"}</small><strong>{ca?workspaceName||"CA practice":"Personal finance"}</strong></span></div>
  <button className="mobile-menu-button" type="button" aria-expanded={open} aria-controls="app-navigation" aria-label={open?"Close navigation":"Open navigation"} onClick={()=>setOpen(v=>!v)}><span className="menu-lines" aria-hidden="true"><i/><i/></span></button>
  <div id="app-navigation" className="app-nav-panel">
+  <WorkspaceCommand key={pathname+search} onOpen={()=>setOpen(false)} destinations={commandDestinations}/>
   <p className="mobile-workspace-name">{ca?workspaceName||"CA practice":"Personal finance"}</p>
   {pathname!=="/dashboard"&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><Upload size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
   <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>

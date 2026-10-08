@@ -1,10 +1,90 @@
-import {isUUID,ruleCreate} from '@/lib/request-validation';
+import {NextResponse} from "next/server";
+import {isRecord,isUUID,ruleCreate} from '@/lib/request-validation';
 import {requestedCAWorkspace} from '@/lib/ca-workspace-request';
-import {NextResponse} from "next/server";import {recordAudit} from "@/lib/audit";import {createClient} from "@/lib/supabase/server";
-async function ctx(){const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return null;const q=new URLSearchParams();return {s,user,q}}
-async function allowed(s:any,userId:string,workspaceId:string){const r=await s.rpc("has_plan_feature",{p_user_id:userId,p_workspace_id:workspaceId,p_feature_key:"custom_rules"});return r.error?null:r.data===true}
-async function workspace(s:any,request:Request){const u=requestedCAWorkspace(request);const {data}=await s.rpc("get_user_ca_workspaces");const xs=data||[];const w=u?xs.find((x:any)=>x.workspace_id===u)||null:xs.find((x:any)=>x.role==="admin"||x.role==="owner")||null;return w&&["admin","owner"].includes(w.role)?w:null}
-export async function GET(request:Request){const c=await ctx();if(!c)return NextResponse.json({error:"Unauthorized"},{status:401});const w=await workspace(c.s,request);if(!w)return NextResponse.json({error:"CA Workspace manager access required",code:"access_denied"},{status:403});const enabled=await allowed(c.s,c.user.id,w.workspace_id);if(enabled===null)return NextResponse.json({error:"Plan access could not load. Retry shortly."},{status:503});if(!enabled)return NextResponse.json({error:"Custom rules require CA Solo or higher.",code:"plan_required"},{status:403});const {data,error}=await c.s.from("ca_rules").select("id,name,pattern,merchant_name,category_id,enabled").eq("workspace_id",w.workspace_id).order("created_at",{ascending:false});if(error)return NextResponse.json({error:"Could not load CA rules"},{status:500});return NextResponse.json({rules:data||[]})}
-export async function POST(request:Request){const c=await ctx();if(!c)return NextResponse.json({error:"Unauthorized"},{status:401});const w=await workspace(c.s,request);if(!w)return NextResponse.json({error:"CA workspace not found"},{status:404});const enabled=await allowed(c.s,c.user.id,w.workspace_id);if(enabled===null)return NextResponse.json({error:"Plan access could not load. Retry shortly."},{status:503});if(!enabled)return NextResponse.json({error:"Custom rules require CA Solo or higher.",code:"plan_required"},{status:403});const b=ruleCreate(await request.json().catch(()=>null));if(!b)return NextResponse.json({error:'Provide a name, at least 3 match characters, and a valid merchant or category override.'},{status:400});const {data,error}=await c.s.from("ca_rules").insert({workspace_id:w.workspace_id,name:b.name,pattern:b.pattern,merchant_name:b.merchantName,category_id:b.categoryId,created_by:c.user.id}).select().single();if(error)return NextResponse.json({error:"Could not create CA rule"},{status:400});void recordAudit(c.s,{workspaceId:w.workspace_id,action:"ca_rule_created",entityType:"ca_rule",entityId:data.id,metadata:{category_id:data.category_id,enabled:data.enabled}});return NextResponse.json({rule:data})}
-export async function PATCH(request:Request){const c=await ctx();if(!c)return NextResponse.json({error:"Unauthorized"},{status:401});const w=await workspace(c.s,request);if(!w)return NextResponse.json({error:"CA workspace not found"},{status:404});const enabled=await allowed(c.s,c.user.id,w.workspace_id);if(enabled===null)return NextResponse.json({error:"Plan access could not load. Retry shortly."},{status:503});if(!enabled)return NextResponse.json({error:"Custom rules require CA Solo or higher.",code:"plan_required"},{status:403});const b=await request.json().catch(()=>null);if(typeof b?.enabled!=="boolean"||!isUUID(b?.id))return NextResponse.json({error:"Invalid rule update"},{status:400});const {data,error}=await c.s.from("ca_rules").update({enabled:b.enabled}).eq("id",b.id).eq("workspace_id",w.workspace_id).select().single();if(error)return NextResponse.json({error:"Could not update CA rule"},{status:400});void recordAudit(c.s,{workspaceId:w.workspace_id,action:"ca_rule_toggled",entityType:"ca_rule",entityId:data.id,metadata:{enabled:data.enabled}});return NextResponse.json({rule:data})}
+import {literalRuleMatch,conflictingRule} from '@/lib/rule-preview';
+import {recordAudit} from "@/lib/audit";
+import {createClient} from "@/lib/supabase/server";
 
+async function context(request:Request){
+ const s=await createClient();const {data:{user}}=await s.auth.getUser();
+ if(!user)return {error:NextResponse.json({error:"Unauthorized"},{status:401})};
+ const requested=requestedCAWorkspace(request);
+ const {data:memberships,error:membershipError}=await s.rpc("get_user_ca_workspaces");
+ if(membershipError)return {error:NextResponse.json({error:"Practice access could not load. Retry shortly."},{status:503})};
+ const items=(memberships||[]) as {workspace_id:string;role:string}[];
+ const workspace=requested?items.find(item=>item.workspace_id===requested):items.find(item=>["owner","admin"].includes(item.role));
+ if(!workspace||!["owner","admin"].includes(workspace.role))return {error:NextResponse.json({error:"Practice manager access required",code:"access_denied"},{status:403})};
+ const feature=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspace.workspace_id,p_feature_key:"custom_rules"});
+ if(feature.error)return {error:NextResponse.json({error:"Plan access could not load. Retry shortly."},{status:503})};
+ if(feature.data!==true)return {error:NextResponse.json({error:"Custom rules require CA Solo or higher.",code:"plan_required"},{status:403})};
+ return {s,user,workspaceId:workspace.workspace_id};
+}
+const columns="id,name,pattern,merchant_name,category_id,enabled";
+const invalid=()=>NextResponse.json({error:"Provide a name, at least 3 match characters, and a valid merchant or category override."},{status:400});
+
+export async function GET(request:Request){
+ const c=await context(request);if("error" in c)return c.error;
+ const {data,error}=await c.s.from("ca_rules").select(columns).eq("workspace_id",c.workspaceId).order("created_at",{ascending:false});
+ if(error)return NextResponse.json({error:"Could not load rules."},{status:500});
+ return NextResponse.json({rules:data||[]});
+}
+
+export async function POST(request:Request){
+ const c=await context(request);if("error" in c)return c.error;
+ const payload:unknown=await request.json().catch(()=>null),b=ruleCreate(payload);if(!b)return invalid();
+ if(!isRecord(payload)||payload.action!==undefined&&payload.action!=="preview")return invalid();
+ if(payload.id!==undefined&&(!isUUID(payload.id)||payload.action!=="preview"))return invalid();
+ if(payload.id!==undefined){const {data,error}=await c.s.from("ca_rules").select("id").eq("id",payload.id).eq("workspace_id",c.workspaceId).maybeSingle();if(error)return NextResponse.json({error:"Rule access could not load."},{status:503});if(!data)return NextResponse.json({error:"Rule not found."},{status:404});}
+ if(b.categoryId){
+  const {data,error}=await c.s.from("categories").select("id").eq("id",b.categoryId).or(`workspace_id.is.null,workspace_id.eq.${c.workspaceId}`).maybeSingle();
+  if(error)return NextResponse.json({error:"Category access could not load."},{status:503});
+  if(!data)return NextResponse.json({error:"Category is unavailable in this practice."},{status:400});
+ }
+ if(payload.action==="preview"){
+  const [transactions,rules]=await Promise.all([
+   c.s.from("transactions").select("id,transaction_date,merchant_raw,merchant_name,category_id").eq("workspace_id",c.workspaceId).order("transaction_date",{ascending:false}).order("id").limit(200),
+   c.s.from("ca_rules").select(columns).eq("workspace_id",c.workspaceId).eq("enabled",true).limit(500),
+  ]);
+  if(transactions.error||rules.error)return NextResponse.json({error:"Could not preview this rule. Retry shortly."},{status:503});
+  const draft={id:typeof payload.id==='string'?payload.id:undefined,pattern:b.pattern,merchant_name:b.merchantName,category_id:b.categoryId,enabled:true};
+  const matches=(transactions.data||[]).filter(row=>literalRuleMatch(String(row.merchant_raw||''),b.pattern));
+  return NextResponse.json({preview:{checked:transactions.data?.length||0,matched:matches.length,conflicts:matches.filter(row=>conflictingRule(String(row.merchant_raw||''),draft,rules.data||[])).length,sample:matches.slice(0,10).map(row=>({id:row.id,date:row.transaction_date,source:String(row.merchant_raw||'').slice(0,1000),merchant:b.merchantName||row.merchant_name,conflict:conflictingRule(String(row.merchant_raw||''),draft,rules.data||[])}))}});
+ }
+ const {data,error}=await c.s.from("ca_rules").insert({workspace_id:c.workspaceId,name:b.name,pattern:b.pattern,merchant_name:b.merchantName,category_id:b.categoryId,created_by:c.user.id}).select(columns).single();
+ if(error)return NextResponse.json({error:"Could not create rule."},{status:400});
+ await recordAudit(c.s,{workspaceId:c.workspaceId,action:"ca_rule_created",entityType:"ca_rule",entityId:data.id,metadata:{category_id:data.category_id,enabled:data.enabled}});
+ return NextResponse.json({rule:data});
+}
+
+export async function PATCH(request:Request){
+ const c=await context(request);if("error" in c)return c.error;
+ const payload:unknown=await request.json().catch(()=>null);
+ if(!isRecord(payload)||!isUUID(payload.id))return NextResponse.json({error:"Invalid rule update."},{status:400});
+ let patch:{enabled:boolean}|{name:string;pattern:string;merchant_name:string|null;category_id:string|null};
+ if(Object.keys(payload).every(key=>['id','enabled'].includes(key))&&typeof payload.enabled==='boolean')patch={enabled:payload.enabled};
+ else{
+  const b=ruleCreate(payload);if(!b||Object.keys(payload).some(key=>!['id','name','pattern','merchantName','categoryId'].includes(key)))return invalid();
+  if(b.categoryId){
+   const {data,error}=await c.s.from("categories").select("id").eq("id",b.categoryId).or(`workspace_id.is.null,workspace_id.eq.${c.workspaceId}`).maybeSingle();
+   if(error)return NextResponse.json({error:"Category access could not load."},{status:503});
+   if(!data)return NextResponse.json({error:"Category is unavailable in this practice."},{status:400});
+  }
+  patch={name:b.name,pattern:b.pattern,merchant_name:b.merchantName,category_id:b.categoryId};
+ }
+ const {data,error}=await c.s.from("ca_rules").update(patch).eq("id",payload.id).eq("workspace_id",c.workspaceId).select(columns).maybeSingle();
+ if(error)return NextResponse.json({error:"Could not update rule."},{status:400});
+ if(!data)return NextResponse.json({error:"Rule not found."},{status:404});
+ await recordAudit(c.s,{workspaceId:c.workspaceId,action:'enabled' in patch?"ca_rule_toggled":"ca_rule_updated",entityType:"ca_rule",entityId:data.id,metadata:{fields:Object.keys(patch)}});
+ return NextResponse.json({rule:data});
+}
+
+export async function DELETE(request:Request){
+ const c=await context(request);if("error" in c)return c.error;
+ const id=new URL(request.url).searchParams.get('id');
+ if(!isUUID(id))return NextResponse.json({error:"Invalid rule reference."},{status:400});
+ const {data,error}=await c.s.from("ca_rules").delete().eq("id",id).eq("workspace_id",c.workspaceId).select("id").maybeSingle();
+ if(error)return NextResponse.json({error:"Could not delete rule."},{status:503});
+ if(!data)return NextResponse.json({error:"Rule not found."},{status:404});
+ await recordAudit(c.s,{workspaceId:c.workspaceId,action:"ca_rule_deleted",entityType:"ca_rule",entityId:id});
+ return NextResponse.json({ok:true});
+}

@@ -120,22 +120,6 @@
   .row-actions{justify-content:stretch;width:100%}
   .row-actions>.btn{flex:1}
 
-  .home-hero{min-height:auto;padding:38px 16px 46px;gap:22px}
-  .hero-copy h1{font-size:clamp(44px,13vw,58px);line-height:.91}
-  .hero-lede{font-size:14px;line-height:1.55}
-  .hero-artifacts{min-height:330px}
-  .statement-sheet{padding:15px 12px}
-  .transaction-artifact{padding:13px}
-  .workflow-section{padding:64px 10px}
-  .workflow-intro h2{font-size:clamp(34px,10vw,42px)}
-  .audience-panel{min-height:auto!important;padding:42px 18px!important}
-  .audience-panel h2{font-size:clamp(36px,10vw,44px)}
-  .audience-panel ul{margin:34px 0}
-  .security-section{padding:62px 0}
-  .security-section h2{font-size:clamp(36px,10vw,44px)}
-  .final-cta{padding:64px 16px}
-  .final-cta h2{font-size:clamp(40px,11vw,48px)}
-
   .auth-aside{min-height:auto;padding:22px}
   .auth-story{margin:28px 0 0}
   .auth-story h2{font-size:clamp(38px,11vw,46px);margin:14px 0}

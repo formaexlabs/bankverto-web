@@ -98,7 +98,6 @@ const mobileTables=[
  'app/ca/portal/page.tsx',
  'app/ca/reports/page.tsx',
  'app/ca/review/page.tsx',
- 'app/ca/rules/page.tsx',
  'app/ca/team/page.tsx',
  'app/cookies/page.tsx',
  'app/reports/page.tsx',
@@ -113,6 +112,9 @@ for(const path of mobileTables){
  const unlabeled=[...source.matchAll(/<td(?![^>]*data-label)[^>]*>/g)];
  assert.equal(unlabeled.length,0,path+' has mobile table cells without data-label');
 }
+
+assert.match(read('app/ca/rules/page.tsx'),/saved-rule-list/,'rules use responsive record lists instead of a wide table');
+assert.match(read('app/styles/workspace-design.css'),/rule-library-layout\{grid-template-columns:1fr\}/,'rule panels must stack below desktop widths');
 
 const confirmFiles=[
  'app/budgets/page.tsx',

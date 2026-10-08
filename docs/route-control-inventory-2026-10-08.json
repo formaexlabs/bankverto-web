@@ -152,7 +152,7 @@
     {
       "route": "/ca/rules",
       "file": "app/ca/rules/page.tsx",
-      "controlsInPage": 10,
+      "controlsInPage": 12,
       "redirects": []
     },
     {
@@ -494,7 +494,8 @@
       "methods": [
         "GET",
         "POST",
-        "PATCH"
+        "PATCH",
+        "DELETE"
       ]
     },
     {
@@ -1876,23 +1877,15 @@
       "controls": [
         {
           "tag": "Link",
-          "line": 42,
+          "line": 71,
           "attrs": {
             "className": "\"btn\"",
             "href": "\"/ca/review\""
           }
         },
         {
-          "tag": "Link",
-          "line": 42,
-          "attrs": {
-            "className": "\"btn\"",
-            "href": "\"/ca/clients\""
-          }
-        },
-        {
           "tag": "button",
-          "line": 44,
+          "line": 73,
           "attrs": {
             "type": "\"button\"",
             "className": "\"btn small\"",
@@ -1901,28 +1894,28 @@
         },
         {
           "tag": "form",
-          "line": 46,
+          "line": 76,
           "attrs": {
-            "className": "\"card\"",
-            "onSubmit": "{create}",
-            "aria-busy": "{saving}",
-            "style": "{{display:\"grid\",gap:20}}"
+            "onSubmit": "{save}",
+            "aria-busy": "{busy==='save'}",
+            "onChange": "{invalidate}"
           }
         },
         {
           "tag": "input",
-          "line": 48,
+          "line": 78,
           "attrs": {
+            "ref": "{nameInput}",
             "required": true,
             "maxLength": "{200}",
             "value": "{name}",
             "onChange": "{e=>setName(e.target.value)}",
-            "placeholder": "\"e.g. Monthly office rent\""
+            "placeholder": "\"Monthly office rent\""
           }
         },
         {
           "tag": "input",
-          "line": 49,
+          "line": 79,
           "attrs": {
             "required": true,
             "minLength": "{3}",
@@ -1934,7 +1927,7 @@
         },
         {
           "tag": "input",
-          "line": 50,
+          "line": 80,
           "attrs": {
             "maxLength": "{200}",
             "value": "{merchant}",
@@ -1944,7 +1937,7 @@
         },
         {
           "tag": "select",
-          "line": 51,
+          "line": 81,
           "attrs": {
             "value": "{category}",
             "onChange": "{e=>setCategory(e.target.value)}"
@@ -1952,20 +1945,50 @@
         },
         {
           "tag": "button",
-          "line": 53,
+          "line": 84,
           "attrs": {
-            "className": "\"btn primary\"",
-            "disabled": "{saving||loading}"
+            "type": "\"button\"",
+            "className": "\"btn\"",
+            "disabled": "{Boolean(busy)||previewBusy||!name.trim()||pattern.trim().length<3||!merchant.trim()&&!category}",
+            "onClick": "{()=>void previewDraft()}"
           }
         },
         {
           "tag": "button",
-          "line": 55,
+          "line": 84,
+          "attrs": {
+            "className": "\"btn primary\"",
+            "disabled": "{Boolean(busy)||previewBusy||!merchant.trim()&&!category}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 84,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn quiet\"",
+            "disabled": "{Boolean(busy)}",
+            "onClick": "{reset}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 88,
           "attrs": {
             "type": "\"button\"",
             "className": "\"btn small\"",
-            "disabled": "{toggling===x.id}",
-            "onClick": "{()=>void toggle(x)}"
+            "disabled": "{Boolean(busy)}",
+            "onClick": "{()=>edit(rule)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 88,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "\"btn small quiet\"",
+            "disabled": "{Boolean(busy)}",
+            "onClick": "{()=>void toggle(rule)}"
           }
         }
       ]
@@ -2138,7 +2161,7 @@
       "controls": [
         {
           "tag": "Link",
-          "line": 39,
+          "line": 40,
           "attrs": {
             "key": "{href}",
             "className": "{active(href)?\"active\":\"\"}",
@@ -2148,7 +2171,7 @@
         },
         {
           "tag": "button",
-          "line": 43,
+          "line": 53,
           "attrs": {
             "className": "\"mobile-menu-button\"",
             "type": "\"button\"",
@@ -2160,7 +2183,7 @@
         },
         {
           "tag": "Link",
-          "line": 46,
+          "line": 57,
           "attrs": {
             "className": "\"btn primary app-upload\"",
             "href": "{ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref(\"/ca/upload\")):\"/upload\"}"
@@ -2168,7 +2191,7 @@
         },
         {
           "tag": "Link",
-          "line": 53,
+          "line": 64,
           "attrs": {
             "className": "{active(ca?\"/ca/billing/upgrade\":\"/billing/upgrade\")?\"app-nav-link active\":\"app-nav-link\"}",
             "href": "{ca?caHref(\"/ca/billing/upgrade\"):\"/billing/upgrade\"}"
@@ -2176,7 +2199,7 @@
         },
         {
           "tag": "Link",
-          "line": 54,
+          "line": 65,
           "attrs": {
             "className": "{active(ca?\"/ca/settings\":\"/settings\")?\"app-nav-link active\":\"app-nav-link\"}",
             "href": "{settingsHref(ca?\"ca\":\"personal\",workspace)}"
@@ -2184,7 +2207,7 @@
         },
         {
           "tag": "Link",
-          "line": 55,
+          "line": 66,
           "attrs": {
             "className": "\"app-nav-link\"",
             "href": "\"/admin\""
@@ -2192,7 +2215,7 @@
         },
         {
           "tag": "Link",
-          "line": 56,
+          "line": 67,
           "attrs": {
             "className": "\"app-nav-link workspace-change\"",
             "href": "\"/workspaces\""
@@ -2599,78 +2622,64 @@
       "controls": [
         {
           "tag": "a",
-          "line": 38,
+          "line": 42,
           "attrs": {
             "href": "\"#workflow\""
           }
         },
         {
           "tag": "a",
-          "line": 38,
+          "line": 42,
           "attrs": {
             "href": "\"#built-for\""
           }
         },
         {
-          "tag": "a",
-          "line": 38,
-          "attrs": {
-            "href": "\"#security\""
-          }
-        },
-        {
           "tag": "Link",
-          "line": 38,
+          "line": 42,
           "attrs": {
             "href": "\"/pricing\""
           }
         },
         {
           "tag": "a",
-          "line": 39,
+          "line": 43,
           "attrs": {
             "href": "\"#workflow\""
           }
         },
         {
           "tag": "a",
-          "line": 39,
+          "line": 43,
           "attrs": {
             "href": "\"#built-for\""
           }
         },
         {
-          "tag": "a",
-          "line": 39,
-          "attrs": {
-            "href": "\"#security\""
-          }
-        },
-        {
           "tag": "Link",
-          "line": 39,
+          "line": 43,
           "attrs": {
             "href": "\"/pricing\""
           }
         },
         {
           "tag": "Link",
-          "line": 39,
+          "line": 43,
           "attrs": {
             "href": "\"/login\""
           }
         },
         {
           "tag": "Link",
-          "line": 40,
+          "line": 44,
           "attrs": {
-            "className": "\"text-link\"",
+            "className": "{styles.signin}",
             "href": "\"/login\""
           }
         },
         {
           "tag": "Link",
-          "line": 40,
+          "line": 44,
           "attrs": {
             "className": "\"btn primary\"",
             "href": "\"/signup\""
@@ -2678,7 +2687,7 @@
         },
         {
           "tag": "Link",
-          "line": 48,
+          "line": 51,
           "attrs": {
             "className": "\"btn primary large\"",
             "href": "\"/signup\""
@@ -2686,10 +2695,38 @@
         },
         {
           "tag": "a",
-          "line": 48,
+          "line": 51,
           "attrs": {
-            "className": "\"btn quiet large\"",
+            "className": "{styles.inlineLink}",
             "href": "\"#workflow\""
+          }
+        },
+        {
+          "tag": "button",
+          "line": 56,
+          "attrs": {
+            "type": "\"button\"",
+            "key": "{row.raw}",
+            "aria-pressed": "{index===selected}",
+            "className": "{`${styles.previewRow} ${index===selected?styles.selected:''}`}",
+            "onClick": "{()=>setSelected(index)}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 66,
+          "attrs": {
+            "type": "\"button\"",
+            "key": "{item.name}",
+            "aria-pressed": "{index===step}",
+            "onClick": "{()=>setStep(index)}"
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 74,
+          "attrs": {
+            "href": "\"/signup\""
           }
         },
         {
@@ -2701,24 +2738,23 @@
         },
         {
           "tag": "Link",
-          "line": 76,
+          "line": 77,
           "attrs": {
-            "href": "\"/signup\""
+            "href": "\"/privacy\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 78,
+          "attrs": {
+            "href": "\"/pricing\""
           }
         },
         {
           "tag": "Link",
           "line": 79,
           "attrs": {
-            "className": "\"text-link arrow\"",
-            "href": "\"/privacy\""
-          }
-        },
-        {
-          "tag": "Link",
-          "line": 81,
-          "attrs": {
-            "className": "\"btn inverse large\"",
+            "className": "\"btn primary large\"",
             "href": "\"/signup\""
           }
         }
@@ -3249,6 +3285,51 @@
       ]
     },
     {
+      "file": "app/components/WorkspaceCommand.tsx",
+      "controls": [
+        {
+          "tag": "button",
+          "line": 34,
+          "attrs": {
+            "type": "\"button\"",
+            "className": "{styles.trigger}",
+            "ref": "{trigger}",
+            "onClick": "{()=>{setQuery('');onOpen();setOpen(true)}}"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 36,
+          "attrs": {
+            "type": "\"button\"",
+            "aria-label": "\"Close page search\"",
+            "onClick": "{()=>setOpen(false)}"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 37,
+          "attrs": {
+            "id": "{searchId}",
+            "ref": "{input}",
+            "value": "{query}",
+            "onChange": "{event=>setQuery(event.target.value)}",
+            "placeholder": "\"Search pages…\"",
+            "autoComplete": "\"off\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 38,
+          "attrs": {
+            "data-command-link": true,
+            "href": "{item.href}",
+            "onClick": "{()=>setOpen(false)}"
+          }
+        }
+      ]
+    },
+    {
       "file": "app/components/WorkspaceNavLink.tsx",
       "controls": [
         {
@@ -3382,18 +3463,27 @@
       "controls": [
         {
           "tag": "button",
-          "line": 15,
+          "line": 9,
           "attrs": {
+            "type": "\"button\"",
             "className": "\"btn primary\"",
             "onClick": "{reset}"
           }
         },
         {
           "tag": "Link",
-          "line": 15,
+          "line": 9,
           "attrs": {
             "className": "\"btn\"",
-            "href": "\"/\""
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 9,
+          "attrs": {
+            "className": "\"btn quiet\"",
+            "href": "\"/support\""
           }
         }
       ]
@@ -3526,18 +3616,26 @@
       "controls": [
         {
           "tag": "Link",
-          "line": 4,
+          "line": 3,
           "attrs": {
             "className": "\"btn primary\"",
+            "href": "\"/workspaces\""
+          }
+        },
+        {
+          "tag": "Link",
+          "line": 3,
+          "attrs": {
+            "className": "\"btn\"",
             "href": "\"/\""
           }
         },
         {
           "tag": "Link",
-          "line": 4,
+          "line": 3,
           "attrs": {
-            "className": "\"btn\"",
-            "href": "\"/dashboard\""
+            "className": "\"btn quiet\"",
+            "href": "\"/support\""
           }
         }
       ]
@@ -4591,7 +4689,7 @@
       "controls": [
         {
           "tag": "input",
-          "line": 97,
+          "line": 98,
           "attrs": {
             "type": "'file'",
             "multiple": true,
@@ -4602,7 +4700,7 @@
         },
         {
           "tag": "select",
-          "line": 104,
+          "line": 106,
           "attrs": {
             "disabled": "{busy}",
             "value": "{entry.accountId}",
@@ -4611,7 +4709,7 @@
         },
         {
           "tag": "input",
-          "line": 105,
+          "line": 107,
           "attrs": {
             "type": "'password'",
             "autoComplete": "'off'",
@@ -4623,7 +4721,7 @@
         },
         {
           "tag": "button",
-          "line": 106,
+          "line": 108,
           "attrs": {
             "type": "'button'",
             "className": "'btn small quiet'",
@@ -4633,7 +4731,7 @@
         },
         {
           "tag": "Link",
-          "line": 109,
+          "line": 112,
           "attrs": {
             "className": "'btn small'",
             "href": "{href(entry.id)}"
@@ -4641,7 +4739,7 @@
         },
         {
           "tag": "button",
-          "line": 112,
+          "line": 115,
           "attrs": {
             "type": "'button'",
             "className": "'btn primary'",
@@ -4651,7 +4749,7 @@
         },
         {
           "tag": "Link",
-          "line": 112,
+          "line": 115,
           "attrs": {
             "className": "'btn'",
             "href": "{isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}"

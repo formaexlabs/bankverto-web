@@ -87,13 +87,6 @@ html,body{max-width:100%;overflow-x:hidden}
   .auth-form{padding:28px 18px}
   .auth-card h1{font-size:30px}
 
-  .home-hero{min-height:auto}
-  .hero-copy h1{font-size:clamp(44px,14vw,62px)}
-  .hero-artifacts{min-height:360px}
-  .workflow-section{overflow:hidden}
-  .security-proof{padding:20px}
-  .audience-panel{min-height:auto!important}
-
   .cashflow-chart{margin-inline:-8px;padding-inline:8px}
   .analytics-stat{min-height:140px}
   .pricing-switches>div{grid-template-columns:1fr}
@@ -115,9 +108,6 @@ html,body{max-width:100%;overflow-x:hidden}
   .workspace-identity{display:none}
   .marketing-nav .brand-word{font-size:17px}
   .marketing-actions .btn{padding-inline:9px}
-  .trust-strip{grid-template-columns:1fr}
-  .trust-strip span{border-right:0!important;border-bottom:1px solid var(--line)!important}
-  .trust-strip span:last-child{border-bottom:0!important}
   .upload-pipeline{grid-template-columns:1fr}
   .route-skeleton-grid{grid-template-columns:1fr}
   .settings-nav{margin-inline:-10px;padding-inline:10px}
