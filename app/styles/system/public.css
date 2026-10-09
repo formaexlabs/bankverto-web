@@ -138,3 +138,6 @@
 
 .global-footer .brand-symbol-frame{fill:var(--ink)}
 .global-footer .brand-symbol-flow{fill:var(--orange)}
+.landing-footer .global-footer-grid,.landing-footer .global-footer-bottom{max-width:1200px}
+.landing-footer .global-footer-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1023px){.landing-footer .global-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
