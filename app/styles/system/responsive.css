@@ -168,3 +168,9 @@
  .auth-form{width:100%;max-width:560px;margin-inline:auto;padding:32px}
 }
 @media(max-width:660px){.auth-aside{padding:20px}.auth-form{padding:28px 20px}}
+
+@media(min-width:661px) and (max-width:1180px){
+ :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(odd):last-child):has(>.plan-card:nth-child(3)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(odd):last-child):has(>.plan-card:nth-child(3))>.plan-card{grid-column:span 2}
+ :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(odd):last-child):has(>.plan-card:nth-child(3))>.plan-card:last-child{grid-column:2/span 2}
+}

@@ -272,7 +272,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         <thead><tr>{!readOnly&&<th scope='col'>Select</th>}<th scope="col">Date</th><th scope="col">Counterparty</th><th scope="col">Description</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Actions</th></tr></thead>
         <tbody>
           {visible.map(row=><tr key={row.id}>
-            {!readOnly&&<td data-label='Select'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></td>}
+            {!readOnly&&<td data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
             <td data-label='Date'>
               <div className='statement-date'>
                 <strong><time dateTime={row.transaction_date}>{formatDate(row.transaction_date)}</time></strong>

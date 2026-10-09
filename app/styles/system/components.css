@@ -178,3 +178,7 @@
 }
 .data-table-frame[data-overflow=true]>.table-scroll-cue {visibility:visible
 }
+
+.record-selection{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border-radius:6px;cursor:pointer}
+.record-selection:has(input:focus-visible){outline:2px solid var(--orange-deep);outline-offset:2px}
+.record-selection input[type=checkbox]{width:18px;height:18px;min-height:18px;margin:0}
