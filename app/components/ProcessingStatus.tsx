@@ -1,5 +1,6 @@
 'use client';
 
+import {enrichmentCoverageLabel} from '@/lib/enrichment-progress';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {isRecoverableAIProviderError} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
@@ -84,7 +85,7 @@ function formatEta(seconds:number){
 type Sample={progress:number;at:number};
 
 export default function ProcessingStatus({
- stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,
+ stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,
 }:{
  stage?:string|null;
  status?:string|null;
@@ -95,9 +96,12 @@ export default function ProcessingStatus({
  startedAt?:string|null;
  updatedAt?:string|null;
  continuations?:number|null;
+ completedRows?:number|null;
+ totalRows?:number|null;
 }){
  const safeProgress=Math.max(0,Math.min(100,Number(progress||0)));
  const current=processingStage(stage,status,safeProgress);
+ const coverageLabel=enrichmentCoverageLabel(completedRows,totalRows);
  const index=PIPELINE.findIndex(item=>item.key===current);
  const terminal=['completed','failed','awaiting_input'].includes(current);
  const active=!terminal&&current!=='awaiting_upload';
@@ -155,17 +159,18 @@ export default function ProcessingStatus({
   if(!updatedAt||clock===null)return continuationCount?`${continuationCount} checkpoint continuations`:'Progress saved as you go';
   const age=Math.max(0,clock-Date.parse(updatedAt));
   if(!Number.isFinite(age))return 'Progress saved as you go';
-  if(age<65000)return 'Checkpoint updated just now';
+  if(age<65000)return 'Status updated just now';
   const mins=Math.max(1,Math.round(age/60000));
-  return `Checkpoint updated ${mins}m ago`;
+  return `Status updated ${mins}m ago`;
  },[updatedAt,continuationCount,clock]);
 
- return <div className={`processing-status ${compact?'processing-compact':''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete`:''}`}>
+ return <div className={`processing-status ${compact?'processing-compact':''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}`}>
    <div className='processing-head'>
     <div className='processing-copy'>
      {!compact&&<span className='processing-kicker'>Statement processing</span>}
      <strong>{label}</strong>
      {!compact&&<small>{supportingCopy(current,attemptCount,errorCode)}</small>}
+     {coverageLabel&&<small>{coverageLabel}</small>}
     </div>
     <div className='processing-meta'>
      {determinate&&<b>{Math.round(percent)}%</b>}

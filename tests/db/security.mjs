@@ -69,6 +69,7 @@ for(let i=0;i<5;i++)assert((await db.query("select consume_api_quota('export') o
 assert(!(await db.query("select consume_api_quota('export') ok")).rows[0].ok,'export request beyond allowance is denied');
 await import('./extended.mjs').then(m=>m.run(db,assert,{user,ws,plan}));
 await db.exec(fs.readFileSync('supabase/migrations/20261009190000_bounded_processing_leases.sql','utf8'));
+await db.exec(fs.readFileSync('supabase/migrations/20261009193000_validated_enrichment_coverage.sql','utf8'));
 await import('./continuations.mjs').then(m=>m.run(db,assert));
 await import('./uploads.mjs').then(m=>m.run(db,assert,{user,ws}));
 await db.exec(`select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','authenticated',false);`);

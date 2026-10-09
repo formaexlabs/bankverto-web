@@ -25,7 +25,7 @@ export default async function Dashboard(){
  ]);
  const recent=docs||[];
  const recentIds=recent.map(doc=>doc.id);
- const {data:jobs}=recentIds.length?await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,attempts,continuations,started_at,updated_at,error_code,error_message').in('document_id',recentIds):{data:[]};
+ const {data:jobs}=recentIds.length?await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,attempts,continuations,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows').in('document_id',recentIds):{data:[]};
 
  const plan=entitlements?.[0];
  const uploadLimit=plan?.upload_limit;
