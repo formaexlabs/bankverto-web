@@ -1,3 +1,4 @@
+import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import Link from "next/link";
 import {PersonalReportAccess} from "../components/AccessPanel";
@@ -43,7 +44,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
    <div className="card"><h2>Top spending categories</h2>{(analytics.categories||[]).length?<ol className="report-ranking">{analytics.categories.slice(0,8).map((item:{name:string;amount:string;count:number},index:number)=><li key={item.name}><span>{String(index+1).padStart(2,"0")}</span><strong>{item.name}</strong><b>{money(item.amount)}</b></li>)}</ol>:<p className="muted">No categorized spending in this period.</p>}</div>
   </section>
 
-  <section className="card section-space"><h2>Top spending counterparties</h2>{(analytics.merchants||[]).length?<div className="table-wrap"><table className="mobile-card-table reports-counterparty-table"><thead><tr><th scope="col">Counterparty / evidence label</th><th scope="col">Transactions</th><th scope="col">Spending</th></tr></thead><tbody>{analytics.merchants.slice(0,20).map((item:{name:string;amount:string;count:number})=><tr key={item.name}><td data-label="Counterparty">{item.name}</td><td data-label="Transactions">{item.count}</td><td data-label="Spending">{money(item.amount)}</td></tr>)}</tbody></table></div>:<p className="muted">No spending counterparties in this period.</p>}</section>
+  <section className="card section-space"><h2>Top spending counterparties</h2>{(analytics.merchants||[]).length?<TableFrame label="Reports" className="table-wrap"><table className="mobile-card-table reports-counterparty-table"><thead><tr><th scope="col">Counterparty / evidence label</th><th scope="col">Transactions</th><th scope="col">Spending</th></tr></thead><tbody>{analytics.merchants.slice(0,20).map((item:{name:string;amount:string;count:number})=><tr key={item.name}><td data-label="Counterparty">{item.name}</td><td data-label="Transactions">{item.count}</td><td data-label="Spending">{money(item.amount)}</td></tr>)}</tbody></table></TableFrame>:<p className="muted">No spending counterparties in this period.</p>}</section>
  </main>;
 }
 

@@ -1,3 +1,4 @@
+import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
@@ -35,9 +36,9 @@ export default async function FormatCoveragePage(){
    </section>
 
    <section className='card'><div className='section-head'><div><h2>Format matrix</h2><p className='muted'>Prioritize high-volume formats with failures or weaker financial evidence.</p></div></div>
-    {coverage.formats.length===0?<div className='empty-state'><h3>No structural observations yet</h3><p className='muted'>Coverage will populate after supported statement processing records anonymous format observations.</p></div>:<div className='table-wrap'><table className='mobile-card-table coverage-table'><thead><tr><th scope='col'>Format</th><th scope='col'>Bank</th><th scope='col'>Layout</th><th scope='col'>Engine</th><th scope='col'>Observed</th><th scope='col'>Success</th><th scope='col'>Financial evidence</th><th scope='col'>Last seen</th></tr></thead><tbody>{coverage.formats.map(item=><tr key={item.format_id+'|'+(item.engine||'')}>
+    {coverage.formats.length===0?<div className='empty-state'><h3>No structural observations yet</h3><p className='muted'>Coverage will populate after supported statement processing records anonymous format observations.</p></div>:<TableFrame label="Statement coverage" className='table-wrap'><table className='mobile-card-table coverage-table'><thead><tr><th scope='col'>Format</th><th scope='col'>Bank</th><th scope='col'>Layout</th><th scope='col'>Engine</th><th scope='col'>Observed</th><th scope='col'>Success</th><th scope='col'>Financial evidence</th><th scope='col'>Last seen</th></tr></thead><tbody>{coverage.formats.map(item=><tr key={item.format_id+'|'+(item.engine||'')}>
       <td data-label='Format'><code>{item.format_id}</code></td><td data-label='Bank'>{item.bank_code||'Unknown'}</td><td data-label='Layout'>{label(item.table_family)}</td><td data-label='Engine'>{item.engine||'Unknown'}</td><td data-label='Observed'>{item.observed_statements}<span className='coverage-failure-count'>{item.failed_statements?item.failed_statements+' failed':''}</span></td><td data-label='Success'>{percent(item.success_rate)}</td><td data-label='Financial evidence'>{percent(item.avg_financial_confidence)}</td><td data-label='Last seen'>{dateTime(item.last_seen_at)}</td>
-     </tr>)}</tbody></table></div>}
+     </tr>)}</tbody></table></TableFrame>}
    </section>
 
    <section className='card coverage-privacy'><h2>Telemetry boundary</h2><p>Coverage is limited to structural format metadata and quality outcomes. It does not contain document IDs, workspace IDs, account IDs, narration, bank references, or financial values.</p><p className='muted'>Direct access to the underlying telemetry table and view remains revoked from anonymous and authenticated users; this page reads aggregates through the server-only processing bridge.</p></section>

@@ -20,9 +20,9 @@ export default function WorkspaceMotion(){
     observer.unobserve(entry.target);
     if(preference.matches)continue;
     const animation=entry.target.animate([
-     {opacity:.8},
+     {opacity:.94},
      {opacity:1},
-    ],{duration:320,delay:Math.min(sequence++%4,3)*35,easing:"cubic-bezier(.2,.75,.25,1)"});
+    ],{duration:180,delay:Math.min(sequence++%3,2)*20,easing:"cubic-bezier(.2,.75,.25,1)"});
     animations.add(animation);void animation.finished.then(()=>animations.delete(animation)).catch(()=>{});
    }
   },{threshold:.08});

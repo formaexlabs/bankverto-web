@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest{return {
  description:"Turn bank statements into structured, reviewable financial data.",
  start_url:"/",
  display:"standalone",
- background_color:"#f7f6f2",
- theme_color:"#f7f6f2",
- icons:[{src:"/icon.svg",sizes:"any",type:"image/svg+xml"}],
+ background_color:"#f8f8f5",
+ theme_color:"#f8f8f5",
+ icons:[{src:"/icon.svg?v=20261009",sizes:"any",type:"image/svg+xml"},{src:"/icon-192.png",sizes:"192x192",type:"image/png"},{src:"/icon-512.png",sizes:"512x512",type:"image/png"}],
 };}

@@ -1,3 +1,4 @@
+import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import type {CSSProperties} from 'react';
 import AppNav from '../components/AppNav';
@@ -78,7 +79,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
       <i className='inflow-bar'/><i className='outflow-bar'/>
      </div>
      <strong>{month.label}</strong><small>{month.count} tx</small>
-    </div>)}</div><div className='table-wrap chart-values'><table className='mobile-card-table'><caption>Monthly chart values · {currency}</caption><thead><tr><th scope='col'>Month</th><th scope='col'>Money in</th><th scope='col'>Money out</th><th scope='col'>Net movement</th><th scope='col'>Transactions</th></tr></thead><tbody>{months.map(month=><tr key={month.key}><th scope='row'>{month.label}</th><td data-label='Money in'>{money(month.inflow)}</td><td data-label='Money out'>{money(month.outflow)}</td><td data-label='Net movement'>{money(sumDecimals([month.inflow,'-'+month.outflow]))}</td><td data-label='Transactions'>{Number(month.count).toLocaleString('en-IN')}</td></tr>)}</tbody></table></div></>:<p className='muted'>Monthly data will appear after transactions are processed.</p>}
+    </div>)}</div><TableFrame label="Chart data" className='table-wrap chart-values'><table className='mobile-card-table'><caption>Monthly chart values · {currency}</caption><thead><tr><th scope='col'>Month</th><th scope='col'>Money in</th><th scope='col'>Money out</th><th scope='col'>Net movement</th><th scope='col'>Transactions</th></tr></thead><tbody>{months.map(month=><tr key={month.key}><th scope='row'>{month.label}</th><td data-label='Money in'>{money(month.inflow)}</td><td data-label='Money out'>{money(month.outflow)}</td><td data-label='Net movement'>{money(sumDecimals([month.inflow,'-'+month.outflow]))}</td><td data-label='Transactions'>{Number(month.count).toLocaleString('en-IN')}</td></tr>)}</tbody></table></TableFrame></>:<p className='muted'>Monthly data will appear after transactions are processed.</p>}
    </section>
 
    <section className='analytics-rankings'>
