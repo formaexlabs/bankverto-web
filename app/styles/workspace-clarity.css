@@ -4,3 +4,15 @@
 .settings-heading{border-bottom:0;padding-bottom:0}.settings-section{border-bottom:0}.settings-row strong,.settings-danger-row strong{font-size:16px}.settings-password-form label{font-size:15px}.settings-password-form{padding-left:0;padding-right:0}.settings-danger-row{background:transparent;border:0}.settings-link-grid a:nth-child(odd),.settings-link-grid a:nth-child(n+2){border:0}.settings-label{font-family:var(--font-jakarta),sans-serif}.settings-heading h1{font-size:clamp(32px,4vw,46px);line-height:1.12;letter-spacing:-.035em}
 
 .settings-section .account-links{display:flex;gap:12px;flex-wrap:wrap}.settings-admin-links a:focus-visible,.workspace-footer a:focus-visible{outline:2px solid var(--text);outline-offset:5px}
+
+.practice-settings-scope{display:block;margin-bottom:10px;color:var(--orange-deep);font-size:12px;font-weight:600;letter-spacing:.04em}
+.practice-name-form label,.practice-delete-confirm{display:grid;gap:10px;font-size:14px;font-weight:500}
+.practice-name-form input,.practice-delete-confirm input{width:100%;min-height:46px}
+.practice-settings .settings-section-heading .muted{margin:8px 0 0;font-size:13px}
+.practice-delete-confirm{margin:22px 0 16px}
+.practice-delete-confirm strong{font-weight:600;overflow-wrap:anywhere}
+.practice-delete-section .settings-section-heading h2{color:var(--danger-ink)}
+.btn.practice-delete-button{border-color:#d8bab5;color:var(--danger-ink);background:var(--paper)}
+.btn.practice-delete-button:hover:not(:disabled){background:var(--danger)}
+@media(max-width:640px){.practice-name-form .settings-action-row{align-items:stretch;flex-direction:column}.practice-name-form .settings-action-row .btn{width:100%}.practice-settings-scope{margin-bottom:8px}}
+

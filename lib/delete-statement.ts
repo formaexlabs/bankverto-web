@@ -16,7 +16,7 @@ export async function removeStoredObject(s:any,bucket:string,path:string){
 }
 
 /** A supplied authorizedWorkspace is an internal manager authorization result. */
-export async function deleteStatement(s:any,userId:string,id:string,expectedWorkspace?:string,authorizedWorkspace?:string):Promise<DeleteResult>{
+export async function deleteStatement(s:any,userId:string,id:string,expectedWorkspace?:string,authorizedWorkspace?:string,deletionReserved=false):Promise<DeleteResult>{
  try{
   let query=s.from('documents').select('id,workspace_id,storage_path').eq('id',id);
   if(expectedWorkspace)query=query.eq('workspace_id',expectedWorkspace);
@@ -39,8 +39,10 @@ export async function deleteStatement(s:any,userId:string,id:string,expectedWork
   const review=await s.rpc('get_document_review_state',{p_document:id});
   if(review.error)return failure('Could not check the review status. Please retry.');
   if(review.data?.signed_at||review.data?.period_locked)return failure('Reopen the statement or its review period before deleting it.',409);
-  const reserved=await s.rpc('set_document_deletion_intent',{p_document:id,p_deleting:true});
-  if(reserved.error)return failure(reserved.error.message?.includes('locked')?'Reopen the review before deleting this statement.':'Could not start deletion. Please retry.',409);
+  if(!deletionReserved){
+   const reserved=await s.rpc('set_document_deletion_intent',{p_document:id,p_deleting:true});
+   if(reserved.error)return failure(reserved.error.message?.includes('locked')?'Reopen the review before deleting this statement.':'Could not start deletion. Please retry.',409);
+  }
   try{await removeStoredObject(s,'bank-statements',doc.storage_path||'')}catch{
    // Keep the reservation while storage state is uncertain. A retry resumes;
    // new sign-offs must not attach to a source that may already be removed.
