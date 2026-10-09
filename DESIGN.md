@@ -19,7 +19,7 @@ Engineering references: React Thinking in React and state preservation; installe
 - PageHeader owns task hierarchy. TableFrame owns accessible horizontal overflow. Existing mobile-card tables retain their semantics; the identity ledger has a purpose-built phone composition.
 - Buttons have visible focus, pressed feedback, disabled and pending states. Mobile controls are at least 44px tall. Confirmation dialogs retain focus trapping, Escape and trigger restoration.
 - Motion: short opacity reveals and control feedback; no financial-number animation, looping decoration or hero parallax. Reduced-motion preference disables nonessential animation.
-- Brand: one geometric B mark, derived from two ledger lines, a readable wordmark and coordinated full-color, monochrome, reversed and favicon assets.
+- Brand: one rotationally balanced mark of two interlocking directional ribbons, a readable wordmark and coordinated full-color, monochrome, reversed and favicon assets.
 
 ## Route inventory and acceptance
 
@@ -28,3 +28,7 @@ All 49 page routes were inspected in source before changes. The shared contract 
 Acceptance targets: 320, 768, 1024, 1363 and 1920px; no page overflow, readable exact amounts, reachable actions, deliberate stacking and stable loading states. Check empty, populated, error, disabled, gated and modal states. Preserve Personal/CA scopes, protected routes, request boundaries, AI/financial separation, billing and all existing operations.
 
 Verification records must distinguish live rendered checks from source checks. Restricted admin, paid entitlements and unavailable browser viewport controls are not represented as fully tested. No private financial data is sent to external screenshot services.
+
+## Landing-page composition
+
+The landing page uses a centered introduction, a full-width interactive statement example and a shared 1200px container. Section headings are centered; workspaces share matched content baselines and action positions. Workflow selectors use three equal columns, and evidence and questions use evenly divided columns on desktop with deliberate phone stacking. The directional identity replaces the previous block B throughout inline marks, downloadable wordmarks, app icons and favicons.

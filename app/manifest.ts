@@ -8,5 +8,5 @@ export default function manifest(): MetadataRoute.Manifest{return {
  display:"standalone",
  background_color:"#f8f8f5",
  theme_color:"#f8f8f5",
- icons:[{src:"/icon.svg?v=20261009",sizes:"any",type:"image/svg+xml"},{src:"/icon-192.png",sizes:"192x192",type:"image/png"},{src:"/icon-512.png",sizes:"512x512",type:"image/png"}],
+ icons:[{src:"/icon.svg?v=20261009b",sizes:"any",type:"image/svg+xml"},{src:"/icon-192.png?v=20261009b",sizes:"192x192",type:"image/png"},{src:"/icon-512.png?v=20261009b",sizes:"512x512",type:"image/png"}],
 };}

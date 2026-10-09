@@ -31,7 +31,7 @@ const editorial=localFont({src:[{path:"./fonts/instrument-serif.woff2",weight:"4
 export const metadata:Metadata={
  title:"Bankverto — Financial data, made reviewable",
  description:"Securely turn bank statements into structured, reviewable financial data.",
- icons:{icon:[{url:"/icon.svg?v=20261009",type:"image/svg+xml"},{url:"/icon-192.png",type:"image/png",sizes:"192x192"}],shortcut:"/icon.svg?v=20261009",apple:"/apple-touch-icon.png"},
+ icons:{icon:[{url:"/icon.svg?v=20261009b",type:"image/svg+xml"},{url:"/icon-192.png?v=20261009b",type:"image/png",sizes:"192x192"}],shortcut:"/icon.svg?v=20261009b",apple:"/apple-touch-icon.png?v=20261009b"},
 };
 
 export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:"cover",themeColor:"#f8f8f5"};
