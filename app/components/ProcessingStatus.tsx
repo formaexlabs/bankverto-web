@@ -1,6 +1,6 @@
 'use client';
 
-import {enrichmentCoverageLabel} from '@/lib/enrichment-progress';
+import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '@/lib/enrichment-progress';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {isRecoverableAIProviderError} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
@@ -40,8 +40,8 @@ const STATUS_COPY:Record<string,string>={
 };
 
 function stageFromProgress(progress:number){
- if(progress>=90)return 'finalizing';
- if(progress>=80)return 'validating';
+ if(progress>=94)return 'finalizing';
+ if(progress>=82)return 'validating';
  if(progress>=60)return 'enriching';
  if(progress>=50)return 'cleaning';
  if(progress>=20)return 'extracting';
@@ -112,14 +112,19 @@ export default function ProcessingStatus({
  const step=index>=0?index+1:current==='completed'?PIPELINE.length:0;
  const percent=current==='completed'?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
  const samples=useRef<Sample[]>([]);
+ const samplePhase=useRef('');
  const [etaSeconds,setEtaSeconds]=useState<number|null>(null);
  const clock=useBrowserClock();
 
  useEffect(()=>{
   if(!active||percent<=0||percent>=100){samples.current=[];setEtaSeconds(null);return}
   const now=Date.now();
-  const rounded=Math.round(percent*10)/10;
+  const phase=`${current}:${current==='enriching'?totalRows:''}`;
+  if(samplePhase.current!==phase){samples.current=[];samplePhase.current=phase;setEtaSeconds(null)}
+  const rounded=current==='enriching'?Number(completedRows||0):Math.round(percent*10)/10;
+  samples.current=samples.current.filter(sample=>now-sample.at<=180000);
   const last=samples.current.at(-1);
+  if(last&&rounded<last.progress){samples.current=[];setEtaSeconds(null)}
   if(!last||rounded!==last.progress){
    samples.current=[...samples.current,{progress:rounded,at:now}]
     .filter(sample=>now-sample.at<=180000)
@@ -131,9 +136,10 @@ export default function ProcessingStatus({
    const first=usable[0],latest=usable.at(-1)!;
    const delta=latest.progress-first.progress;
    const elapsed=(latest.at-first.at)/1000;
-   if(delta>=1&&elapsed>=4)estimate=(100-percent)/(delta/elapsed);
+   if(current==='enriching')estimate=enrichmentSecondsRemaining(rounded,Number(totalRows),delta,elapsed);
+   else if(delta>=1&&elapsed>=4)estimate=(100-percent)/(delta/elapsed);
   }
-  if(estimate===null&&attemptCount===1&&continuationCount===0&&startedAt&&percent>=15){
+  if(current!=='enriching'&&estimate===null&&attemptCount===1&&continuationCount===0&&startedAt&&percent>=15){
    const started=Date.parse(startedAt);
    const elapsed=(now-started)/1000;
    if(Number.isFinite(elapsed)&&elapsed>=20&&elapsed<3600){
@@ -142,18 +148,20 @@ export default function ProcessingStatus({
   }
   if(estimate!==null&&Number.isFinite(estimate)){
    setEtaSeconds(Math.max(15,Math.min(21600,estimate)));
-  }
- },[active,percent,startedAt,attemptCount,continuationCount]);
+  }else setEtaSeconds(null);
+ },[active,percent,startedAt,attemptCount,continuationCount,current,completedRows,totalRows]);
 
  const etaLabel=useMemo(()=>{
   if(!active)return '';
+  if(current==='enriching'&&totalRows&&completedRows===totalRows)return 'Final checks next';
   if(etaSeconds===null)return 'Estimating time remaining';
+  const prefix=current==='enriching'?'Organising':'ETA';
   const spread=(attemptCount>1||continuationCount>0)?0.38:0.22;
   const low=Math.max(10,etaSeconds*(1-spread));
   const high=Math.max(low,etaSeconds*(1+spread));
-  if(high-low<40)return `ETA ${formatEta(etaSeconds)}`;
-  return `ETA ${formatEta(low).replace('about ','')}–${formatEta(high).replace('about ','')}`;
- },[active,etaSeconds,attemptCount,continuationCount]);
+  if(high-low<40)return `${prefix} ${formatEta(etaSeconds)}`;
+  return `${prefix} ${formatEta(low).replace('about ','')}–${formatEta(high).replace('about ','')}`;
+ },[active,etaSeconds,attemptCount,continuationCount,current,completedRows,totalRows]);
 
  const checkpointLabel=useMemo(()=>{
   if(!updatedAt||clock===null)return continuationCount?`${continuationCount} checkpoint continuations`:'Progress saved as you go';

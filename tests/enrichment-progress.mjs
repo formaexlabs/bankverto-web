@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {enrichmentCoverageLabel} from '../lib/enrichment-progress.ts';
+import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '../lib/enrichment-progress.ts';
 assert.equal(enrichmentCoverageLabel(0,129),'0 of 129 transactions organised');
 assert.equal(enrichmentCoverageLabel(1,129),'1 of 129 transactions organised');
 assert.equal(enrichmentCoverageLabel(129,129),'129 of 129 transactions organised');
@@ -9,3 +9,11 @@ assert.equal(enrichmentCoverageLabel(1,0),'');
 assert.equal(enrichmentCoverageLabel(1,NaN),'');
 assert.equal(enrichmentCoverageLabel(NaN,129),'0 of 129 transactions organised');
 console.log('Validated enrichment counts: start, partial, complete and invalid values passed.');
+assert.equal(enrichmentSecondsRemaining(110,129,5,60),228,'remaining rows use the observed row rate, independent of weighted stage percentage');
+assert.equal(enrichmentSecondsRemaining(129,129,5,60),0);
+assert.equal(enrichmentSecondsRemaining(110,129,0,60),null,'unchanged checkpoints cannot establish a rate');
+assert.equal(enrichmentSecondsRemaining(110,129,-5,60),null,'replayed counters cannot create negative ETA');
+assert.equal(enrichmentSecondsRemaining(110,129,5,1),null,'instant restored work cannot inflate processing speed');
+assert.equal(enrichmentSecondsRemaining(140,129,5,60),null);
+assert.equal(enrichmentSecondsRemaining(110,NaN,5,60),null);
+console.log('Row-based enrichment estimates: remaining work, cache replay and invalid telemetry passed.');
