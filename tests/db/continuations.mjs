@@ -33,6 +33,11 @@ export async function run(db, assert) {
   assert(!(await db.query("select refresh_processing_job_lease($1,'current') ok", [job])).rows[0].ok, 'previous worker cannot renew a new delivery');
   const renewed = (await db.query('select extract(epoch from lease_until-now())::float ttl from processing_jobs where id=$1', [job])).rows[0].ttl;
   assert(renewed > 355 && renewed <= 360, 'refresh uses the same six-minute lease');
+  assert((await db.query("select update_processing_job($1,'next',$2) ok", [job,{enrichment_completed_rows:4,enrichment_total_rows:129}])).rows[0].ok, 'current worker publishes validated row counts');
+  assert(!(await db.query("select update_processing_job($1,'current',$2) ok", [job,{enrichment_completed_rows:100,enrichment_total_rows:129}])).rows[0].ok, 'previous delivery cannot forge row progress');
+  await reject("select update_processing_job($1,'next',$2)", [job,{enrichment_completed_rows:130,enrichment_total_rows:129}], 'processing_enrichment_coverage_bounds', 'row coverage cannot exceed transaction count');
+  await db.query("select prepare_processing_enrichment($1,'next',$2)",[job,signature]);
+  assert((await db.query('select enrichment_completed_rows from processing_jobs where id=$1',[job])).rows[0].enrichment_completed_rows===4,'unchanged context preserves validated row counts');
   const claimed = (await db.query('select error_code,error_message from processing_jobs where id=$1', [job])).rows[0];
   const claimedDoc = (await db.query('select error_code,error_message from documents where id=(select document_id from processing_jobs where id=$1)', [job])).rows[0];
   assert(!claimed.error_code && !claimed.error_message && !claimedDoc.error_code && !claimedDoc.error_message, 'claiming a healthy retry clears stale job and document errors');
@@ -43,6 +48,7 @@ export async function run(db, assert) {
   assert((await db.query('select continuation_units from processing_jobs where id=$1', [job])).rows[0].continuation_units === 2, 'encrypted AI batch advances durable progress');
   await db.query("select claim_processing_job($1,'third')", [job]);
   await db.query("select prepare_processing_enrichment($1,'third',$2)", [job, 'b'.repeat(64)]);
+  assert((await db.query('select enrichment_completed_rows + enrichment_total_rows n from processing_jobs where id=$1',[job])).rows[0].n===0,'changed context clears obsolete row counts');
   assert((await db.query('select count(*)::int n from processing_enrichment_batches where job_id=$1', [job])).rows[0].n === 0, 'changed enrichment context discards obsolete predictions');
   await reject("select save_processing_enrichment($1,'third',$2,0,'cipher','nonce')", [job, signature], 'enrichment_context_changed', 'mismatched context cannot write a batch');
   await db.query("select prepare_processing_chunks($1,'third',3)", [job]);
@@ -54,6 +60,7 @@ export async function run(db, assert) {
   assert(!(await db.query("select update_processing_job($1,'third','{\"progress\":100}') ok", [job])).rows[0].ok, 'crashed worker cannot overwrite replacement progress');
   assert((await db.query('select count(*)::int n from processing_chunks where job_id=$1', [job])).rows[0].n === 3, 'crash recovery preserves the saved extraction plan');
   await db.exec('set role authenticated');
+  await reject('update processing_jobs set enrichment_completed_rows=100 where id=$1',[job],'permission denied','client cannot alter validated row progress');
   await reject('select * from processing_enrichment_batches', [], 'permission denied', 'client cannot read private AI checkpoints');
   await reject("select yield_processing_job($1,'third')", [job], 'permission denied', 'client cannot manipulate worker failure budget');
   await reject("select prepare_processing_chunks($1,'third',3)", [job], 'permission denied', 'client cannot rebuild extraction checkpoints');

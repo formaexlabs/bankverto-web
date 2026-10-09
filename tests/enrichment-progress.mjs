@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {enrichmentCoverageLabel} from '../lib/enrichment-progress.ts';
+assert.equal(enrichmentCoverageLabel(0,129),'0 of 129 transactions organised');
+assert.equal(enrichmentCoverageLabel(1,129),'1 of 129 transactions organised');
+assert.equal(enrichmentCoverageLabel(129,129),'129 of 129 transactions organised');
+assert.equal(enrichmentCoverageLabel(999,129),'129 of 129 transactions organised');
+assert.equal(enrichmentCoverageLabel(-1,129),'0 of 129 transactions organised');
+assert.equal(enrichmentCoverageLabel(1,0),'');
+assert.equal(enrichmentCoverageLabel(1,NaN),'');
+assert.equal(enrichmentCoverageLabel(NaN,129),'0 of 129 transactions organised');
+console.log('Validated enrichment counts: start, partial, complete and invalid values passed.');
