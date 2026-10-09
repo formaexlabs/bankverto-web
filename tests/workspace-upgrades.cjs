@@ -51,12 +51,18 @@ console.log('PASS generic CA navigation resolves the right membership and unavai
 
 const Settings=compile('app/settings/SettingsClient.tsx',{'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}}}).default;
 const account={email:'test@example.com',emailConfirmed:true,createdAt:'2026-10-05T00:00:00Z'};
-const caSettings=renderToStaticMarkup(React.createElement(Settings,{...account,workspaceId:'practice-1',workspaceName:'Test practice'}));
+const PracticeSettings=compile('app/ca/settings/CASettingsClient.tsx',{
+ '@/app/components/ConfirmAction':compile('app/components/ConfirmAction.tsx'),
+ '@/lib/ca-workspace-request':compile('lib/ca-workspace-request.ts'),
+}).default;
+const caSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:true,canManageBilling:true}));
 assert.match(caSettings,/href="\/ca\/billing\/upgrade\?workspaceId=practice-1"/);
 assert.match(caSettings,/href="\/ca\/team\?workspaceId=practice-1"/);
 assert.doesNotMatch(caSettings,/href="\/(?:billing|dashboard|settings)"|Invitations|Requests/);
-const clientSettings=renderToStaticMarkup(React.createElement(Settings,{...account,workspaceId:'practice-1',canManageBilling:false}));
+const clientSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:false,canManageBilling:false}));
 assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration/);
+assert.doesNotMatch(clientSettings,/Save name|Delete CA workspace/,'non-owner cannot manage workspace lifecycle');
+assert.doesNotMatch(caSettings,/Change password|Review cookie choices|Sign out/,'CA preferences are distinct from global account settings');
 const personalSettings=renderToStaticMarkup(React.createElement(Settings,account));
 assert.match(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
 console.log('PASS settings billing isolation and client permission handling');

@@ -4,7 +4,7 @@ export async function GET(){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const [{data,error},{data:owned,error:ownershipError}]=await Promise.all([
   s.rpc("get_user_ca_workspaces"),
-  s.from("workspaces").select("id").eq("owner_id",user.id).eq("workspace_type","ca"),
+  s.from("workspaces").select("id").eq("owner_id",user.id).eq("workspace_type","ca").is("deleted_at",null),
  ]);
  if(error||ownershipError)return NextResponse.json({error:"Could not load CA workspaces"},{status:500});
  const ownerIds=new Set((owned||[]).map(w=>w.id));

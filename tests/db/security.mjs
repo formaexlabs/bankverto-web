@@ -82,4 +82,7 @@ await import('./positive-roles.mjs').then(m=>m.run(db,assert,{user}));
 await import('./quota-reset.mjs').then(m=>m.run(db,assert));
 await import('./retired-collaboration.mjs').then(m=>m.run(db,assert));
 await import('./review-planning.mjs').then(m=>m.run(db,assert));
+// Apply the lifecycle migration against the complete application schema too,
+// including the existing review, billing and workspace access functions.
+await db.exec(fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/migrations').find(x=>x.endsWith('_isolated_ca_workspace_lifecycle.sql')),'utf8'));
 console.log(passed+' database checks passed');await db.close();
