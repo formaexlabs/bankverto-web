@@ -83,7 +83,7 @@
 }
 :is(.has-persistent-nav,.support-page) p.status,:is(.has-persistent-nav,.support-page) div.status {font-size:13px;padding:14px 16px;border-radius:8px;max-width:100%
 }
-:is(.has-persistent-nav,.support-page) .workflow-loading {max-width:none;border-radius:14px
+:is(.has-persistent-nav,.support-page) .workflow-loading {max-width:none;border-radius:var(--radius-panel)
 }
 :is(.has-persistent-nav,.support-page) main>h1,:is(.has-persistent-nav,.support-page) .card>h1 {font:600 clamp(28px,2.7vw,36px)/1.25 var(--sans);letter-spacing:-.035em;margin:0 0 16px
 }
@@ -164,7 +164,7 @@
 }
 :is(.has-persistent-nav,.support-page) .route-skeleton-grid {gap:var(--layout-gap)
 }
-.support-page>.nav {margin:0 0 36px;border-radius:14px;padding:16px 20px;background:var(--paper);border:1px solid var(--line)
+.support-page>.nav {margin:0 0 36px;border-radius:var(--radius-panel);padding:16px 20px;background:var(--paper);border:1px solid var(--line)
 }
 :is(.has-persistent-nav,.support-page) .identity-ledger {min-width:980px
 }
