@@ -27,7 +27,7 @@ export const POST = handleCallback(async (message: { jobId?: string; dispatchTok
     throw new Error("invalid_worker_response");
   }
 }, {
-  visibilityTimeoutSeconds: 1200,
+  visibilityTimeoutSeconds: 360,
   retry: (error) => ({ afterSeconds: error instanceof Error && error.message === "processing_continue" ? 1 : 30 }),
 });
 

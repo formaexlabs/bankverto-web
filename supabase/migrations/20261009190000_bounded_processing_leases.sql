@@ -1,0 +1,146 @@
+-- A worker runs for at most 300 seconds; allow 60 seconds for recovery handoff.
+-- Keep existing ownership fences, checkpoint contracts and service-only access.
+-- Clear obsolete failure state as soon as durable processing resumes.
+-- This keeps job/document status coherent during retries and continuations.
+
+create or replace function public.claim_processing_job(p_job_id uuid, p_worker_id text)
+returns public.processing_jobs
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+declare
+  j public.processing_jobs;
+  d public.documents;
+begin
+  select *
+    into j
+  from public.processing_jobs
+  where id = p_job_id
+  for update skip locked;
+
+  if not found then
+    return null;
+  end if;
+
+  if j.status::text in ('completed','failed','awaiting_input','cancelled') then
+    return j;
+  end if;
+
+  if not (
+    j.status = 'queued'
+    or (j.status = 'processing' and j.lease_until < now())
+  ) then
+    return null;
+  end if;
+
+  select *
+    into d
+  from public.documents
+  where id = j.document_id;
+
+  if d.id is null then
+    return null;
+  end if;
+
+  if d.source_sha256 is not null
+     and not exists (
+       select 1
+       from storage.objects
+       where bucket_id = 'bank-statements'
+         and name = d.storage_path
+     )
+  then
+    if d.upload_expires_at <= now() then
+      update public.processing_jobs
+      set status = 'failed',
+          stage = 'failed',
+          error_code = 'upload_incomplete',
+          error_message = 'The file transfer did not complete within 24 hours',
+          worker_id = null,
+          lease_until = null
+      where id = j.id
+      returning * into j;
+
+      update public.documents
+      set status = 'failed',
+          error_code = 'upload_incomplete',
+          error_message = 'Choose the source file again to start a new upload'
+      where id = d.id;
+
+      return j;
+    end if;
+
+    return null;
+  end if;
+
+  if coalesce(j.attempts, 0) >= 5 then
+    update public.processing_jobs
+    set status = 'failed',
+        stage = 'failed',
+        progress = 100,
+        error_code = 'max_processing_attempts',
+        error_message = 'Processing retry limit reached',
+        lease_until = null,
+        worker_id = null,
+        input_secret_ciphertext = null,
+        input_secret_nonce = null,
+        input_secret_expires_at = null
+    where id = j.id
+    returning * into j;
+
+    update public.documents
+    set status = 'failed',
+        error_code = 'max_processing_attempts',
+        error_message = 'Processing retry limit reached'
+    where id = j.document_id;
+
+    return j;
+  end if;
+
+  update public.documents
+  set status = 'processing',
+      error_code = null,
+      error_message = null
+  where id = d.id;
+
+  if d.upload_request_id is not null then
+    update public.ca_document_requests
+    set status = 'submitted'
+    where id = d.upload_request_id
+      and workspace_id = d.workspace_id
+      and status = 'open';
+  end if;
+
+  update public.processing_jobs
+  set status = 'processing',
+      stage = 'worker_claimed',
+      progress = greatest(coalesce(progress, 0), 5),
+      attempts = coalesce(attempts, 0) + 1,
+      error_code = null,
+      error_message = null,
+      worker_id = p_worker_id,
+      lease_until = now() + interval '6 minutes',
+      started_at = coalesce(started_at, now()),
+      updated_at = now()
+  where id = j.id
+  returning * into j;
+
+  return j;
+end;
+$function$;
+
+
+revoke all on function public.claim_processing_job(uuid,text) from public,anon,authenticated;
+grant execute on function public.claim_processing_job(uuid,text) to service_role;
+
+create or replace function public.refresh_processing_job_lease(p_job_id uuid,p_worker_id text)
+returns boolean language plpgsql security definer set search_path=public as $$
+begin
+ update public.processing_jobs set lease_until=now()+interval '6 minutes',updated_at=now()
+ where id=p_job_id and status='processing' and worker_id=p_worker_id and lease_until>now();
+ return found;
+end; $$;
+revoke all on function public.refresh_processing_job_lease(uuid,text) from public,anon,authenticated;
+grant execute on function public.refresh_processing_job_lease(uuid,text) to service_role;
+
