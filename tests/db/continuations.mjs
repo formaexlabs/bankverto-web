@@ -27,6 +27,12 @@ export async function run(db, assert) {
   await db.query("update processing_jobs set error_code='old_retry',error_message='Old retry warning' where id=$1", [job]);
   await db.query("update documents set error_code='old_retry',error_message='Old retry warning' where id=(select document_id from processing_jobs where id=$1)", [job]);
   await db.query("select claim_processing_job($1,'next')", [job]);
+  const ttl = (await db.query('select extract(epoch from lease_until-now())::float ttl from processing_jobs where id=$1', [job])).rows[0].ttl;
+  assert(ttl > 355 && ttl <= 360, 'claim expires within six minutes rather than eighteen');
+  assert((await db.query("select refresh_processing_job_lease($1,'next') ok", [job])).rows[0].ok, 'current worker can renew its bounded lease');
+  assert(!(await db.query("select refresh_processing_job_lease($1,'current') ok", [job])).rows[0].ok, 'previous worker cannot renew a new delivery');
+  const renewed = (await db.query('select extract(epoch from lease_until-now())::float ttl from processing_jobs where id=$1', [job])).rows[0].ttl;
+  assert(renewed > 355 && renewed <= 360, 'refresh uses the same six-minute lease');
   const claimed = (await db.query('select error_code,error_message from processing_jobs where id=$1', [job])).rows[0];
   const claimedDoc = (await db.query('select error_code,error_message from documents where id=(select document_id from processing_jobs where id=$1)', [job])).rows[0];
   assert(!claimed.error_code && !claimed.error_message && !claimedDoc.error_code && !claimedDoc.error_message, 'claiming a healthy retry clears stale job and document errors');
@@ -41,6 +47,12 @@ export async function run(db, assert) {
   await reject("select save_processing_enrichment($1,'third',$2,0,'cipher','nonce')", [job, signature], 'enrichment_context_changed', 'mismatched context cannot write a batch');
   await db.query("select prepare_processing_chunks($1,'third',3)", [job]);
   assert((await db.query('select continuation_units from processing_jobs where id=$1', [job])).rows[0].continuation_units === 0, 'changed chunk plan resets obsolete progress under its lease');
+  await db.query("update processing_jobs set attempts=1,lease_until=now()-interval '1 second' where id=$1", [job]);
+  assert(!(await db.query("select refresh_processing_job_lease($1,'third') ok", [job])).rows[0].ok, 'terminated worker cannot revive an expired lease');
+  await db.query("select claim_processing_job($1,'replacement')", [job]);
+  assert((await db.query('select worker_id from processing_jobs where id=$1', [job])).rows[0].worker_id === 'replacement', 'queue redelivery reclaims a crashed worker after lease expiry');
+  assert(!(await db.query("select update_processing_job($1,'third','{\"progress\":100}') ok", [job])).rows[0].ok, 'crashed worker cannot overwrite replacement progress');
+  assert((await db.query('select count(*)::int n from processing_chunks where job_id=$1', [job])).rows[0].n === 3, 'crash recovery preserves the saved extraction plan');
   await db.exec('set role authenticated');
   await reject('select * from processing_enrichment_batches', [], 'permission denied', 'client cannot read private AI checkpoints');
   await reject("select yield_processing_job($1,'third')", [job], 'permission denied', 'client cannot manipulate worker failure budget');

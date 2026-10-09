@@ -1,4 +1,5 @@
 'use client';
+import {startVisiblePolling} from '@/lib/visible-polling';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import Link from 'next/link';
@@ -13,7 +14,7 @@ export default function StatementProcessing({job,documentStatus,canProcess,resum
   isRecoverableAIProviderError(job?.error_code)||
   ['platform_schema_recovered','enrichment_upgrade_available'].includes(job?.error_code||'')
  );
- useEffect(()=>{if(!active&&!recoveryWatch)return;const timer=setInterval(()=>{if(document.visibilityState==='visible')router.refresh()},active?5000:10000);return()=>clearInterval(timer)},[active,recoveryWatch,router]);
+ useEffect(()=>{if(!active&&!recoveryWatch)return;return startVisiblePolling(()=>router.refresh(),active?5000:10000)},[active,recoveryWatch,router]);
  const jobId=job?.id;
  const startProcessing=useCallback(async()=>{if(!jobId||busy)return;setBusy(true);setError('');try{const r=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId,...(needsPassword?{password}:{})})});const d=await r.json();if(!r.ok)throw Error(d.error||'Processing could not start.');setPassword('');router.refresh()}catch(e){setError(e instanceof Error?e.message:'Could not connect. Try again.')}finally{setBusy(false)}},[jobId,busy,needsPassword,password,router]);
  function resume(e:React.FormEvent){e.preventDefault();void startProcessing()}

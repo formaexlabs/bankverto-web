@@ -1,4 +1,5 @@
 'use client';
+import {startVisiblePolling} from "@/lib/visible-polling";
 import TableFrame from "@/app/components/TableFrame";
 import {formatDateTime} from "@/lib/display-date";
 
@@ -36,8 +37,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
   const hasActiveJob=docs.some(doc=>['queued','processing'].includes(doc.status));
   useEffect(()=>{
     if(!hasActiveJob)return;
-    const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void refresh().catch(()=>setActionError('Could not refresh processing status.'))},5000);
-    return()=>window.clearInterval(timer);
+    return startVisiblePolling(refresh,5000,()=>setActionError('Could not refresh processing status.'));
   },[hasActiveJob,refresh]);
 
   const retryJob=useCallback(async(jobId:string)=>{
