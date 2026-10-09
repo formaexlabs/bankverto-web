@@ -174,3 +174,20 @@
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(odd):last-child):has(>.plan-card:nth-child(3))>.plan-card{grid-column:span 2}
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(odd):last-child):has(>.plan-card:nth-child(3))>.plan-card:last-child{grid-column:2/span 2}
 }
+
+/* Keep tablet touch targets intact after the canonical desktop rules. */
+@media(pointer:coarse){
+ :is(.has-persistent-nav,.support-page) .btn,
+ :is(.has-persistent-nav,.support-page) .btn.small,
+ :is(.has-persistent-nav,.support-page) table .btn,
+ .workspace-context-actions a{min-height:44px}
+ :is(.has-persistent-nav,.support-page) :is(input,select,textarea):not([type=checkbox]):not([type=radio]){min-height:44px;font-size:16px}
+}
+
+/* At narrow phone widths a label column leaves too little room for controls. */
+@media(max-width:420px){
+ :is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) td{grid-template-columns:minmax(0,1fr);gap:6px}
+ :is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) .row-actions{grid-template-columns:minmax(0,1fr)}
+ :is(.has-persistent-nav,.support-page) .settings-section .account-links{display:flex;flex-wrap:wrap;gap:12px 20px}
+ :is(.has-persistent-nav,.support-page) .settings-section .account-links>a{min-height:44px;display:inline-flex;align-items:center}
+}
