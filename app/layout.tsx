@@ -19,7 +19,11 @@ import "./styles/review-planning.css";
 import PersistentShell from "./components/PersistentShell";
 import "./styles/workspace-clarity.css";
 import "./styles/workspace-design.css";
-import "./styles/workspace-system.css";
+import "./styles/system/shell.css";
+import "./styles/system/components.css";
+import "./styles/system/workflows.css";
+import "./styles/system/public.css";
+import "./styles/system/responsive.css";
 
 const jakarta=localFont({src:"./fonts/plus-jakarta-sans.woff2",weight:"200 800",display:"swap",variable:"--font-jakarta",adjustFontFallback:"Arial"});
 const editorial=localFont({src:[{path:"./fonts/instrument-serif.woff2",weight:"400",style:"normal"},{path:"./fonts/instrument-serif-italic.woff2",weight:"400",style:"italic"}],display:"swap",variable:"--font-editorial",adjustFontFallback:"Times New Roman",preload:false});
@@ -27,10 +31,10 @@ const editorial=localFont({src:[{path:"./fonts/instrument-serif.woff2",weight:"4
 export const metadata:Metadata={
  title:"Bankverto — Financial data, made reviewable",
  description:"Securely turn bank statements into structured, reviewable financial data.",
- icons:{icon:[{url:"/icon.svg",type:"image/svg+xml"}],shortcut:"/icon.svg"},
+ icons:{icon:[{url:"/icon.svg?v=20261009",type:"image/svg+xml"},{url:"/icon-192.png",type:"image/png",sizes:"192x192"}],shortcut:"/icon.svg?v=20261009",apple:"/apple-touch-icon.png"},
 };
 
-export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:"cover",themeColor:"#f7f6f2"};
+export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:"cover",themeColor:"#f8f8f5"};
 
 export default function RootLayout({children}:{children:React.ReactNode}){
  return <html lang="en" className={`${jakarta.variable} ${editorial.variable}`}><body><PersistentShell>{children}</PersistentShell></body></html>;

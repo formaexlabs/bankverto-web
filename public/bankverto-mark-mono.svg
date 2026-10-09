@@ -1,4 +1,1 @@
-<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bankverto">
-  <path d="M4 3.5H16.5V8.5H9V27.5H16.5V32.5H4V3.5ZM19.5 3.5H32V32.5H19.5V27.5H27V8.5H19.5V3.5Z" fill="#202020"/>
-  <path d="M12 11.5H24V15.5H12V11.5ZM12 20H20.2L24.2 24H12V20Z" fill="#202020"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" role="img" aria-label="Bankverto"><path fill="#191b1a" fill-rule="evenodd" d="M5 4h14c7 0 11 3.5 11 8.5 0 3-1.5 5-4 6.5 3 1.2 5 3.5 5 6.5 0 5-4 8.5-11 8.5H5V4Zm6 6v6h8c3 0 5-1 5-3s-2-3-5-3h-8Zm0 12v6h9c3 0 5-1 5-3s-2-3-5-3h-9Z"/><path fill="#191b1a" d="M5 16h6v6H5z"/></svg>

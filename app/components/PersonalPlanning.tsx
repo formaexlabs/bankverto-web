@@ -1,4 +1,5 @@
 'use client';
+import TableFrame from "@/app/components/TableFrame";
 import {useEffect,useState} from 'react';
 import {formatCurrencyDecimal} from '@/lib/decimal-format';
 import {debtProjection} from '@/lib/debt-planning';
@@ -31,11 +32,11 @@ export default function PersonalPlanning({mode}:{mode:'goals'|'networth'}){
         <button className='btn primary' disabled={busy}>{busy?'Saving or loading…':id?'Save changes':mode==='goals'?'Add goal':'Add balance'}</button>{id&&<button type='button' className='btn quiet' disabled={busy} onClick={reset}>Cancel edit</button>}
       </form>
       {!busy&&!relevant.length&&<p>No {mode==='goals'?'goals':'balances'} entered yet.</p>}
-      {relevant.length>0&&<div className='table-wrap'><table className='mobile-card-table'><thead><tr><th scope="col">{mode==='goals'?'Goal':'Asset or liability'}</th><th scope="col">Balance</th><th scope="col">{mode==='goals'?'Target':'Details'}</th><th scope="col">As of</th><th scope="col">Actions</th></tr></thead><tbody>{relevant.map(r=>{
+      {relevant.length>0&&<TableFrame label="Planning records" className='table-wrap'><table className='mobile-card-table'><thead><tr><th scope="col">{mode==='goals'?'Goal':'Asset or liability'}</th><th scope="col">Balance</th><th scope="col">{mode==='goals'?'Target':'Details'}</th><th scope="col">As of</th><th scope="col">Actions</th></tr></thead><tbody>{relevant.map(r=>{
         let estimate:ReturnType<typeof debtProjection>|null=null;
         if(r.kind==='liability'&&r.annual_rate&&r.monthly_payment){try{estimate=debtProjection(r.current_amount,r.annual_rate,r.monthly_payment)}catch{}}
         return <tr key={r.id}><td data-label='Name'>{r.name}<div className='muted'>{r.kind}</div></td><td data-label='Balance'>{formatCurrencyDecimal(r.current_amount,r.currency)}</td><td data-label='Details'>{r.kind==='goal'?<>{formatCurrencyDecimal(r.target_amount||'0',r.currency)}{r.target_date&&<div>By {r.target_date}</div>}</>:estimate?<>{estimate.reason||`${estimate.months} monthly payments remaining`} {estimate.interest&&<div>Estimated interest: {formatCurrencyDecimal(estimate.interest,r.currency)}</div>}</>:'Manual balance'}</td><td data-label='As of'>{r.as_of}</td><td data-label='Actions'><button type='button' className='btn small' disabled={busy} onClick={()=>edit(r)}>Edit</button> <ConfirmAction label='Delete' title={'Delete '+r.name+'?'} description='Remove this planning record. Bank transactions remain available.' confirmLabel='Delete record' busy={busy} error={error} onConfirm={()=>remove(r.id)}/></td></tr>;
-      })}</tbody></table></div>}
+      })}</tbody></table></TableFrame>}
       {mode==='networth'&&<p className='field-hint'>Debt estimates assume the entered annual rate, monthly interest and fixed payments. Fees, changing rates and lender-specific schedules are excluded.</p>}
     </>}
   </details>;

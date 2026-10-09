@@ -1,4 +1,5 @@
 "use client";
+import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {FormEvent,useCallback,useEffect,useState} from "react";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export default function AccountsPage(){
   </section>
 
   <section className="card section-space" aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Archived accounts remain attached to historical statements.</p></div></div>
-   {loading?<p role="status" className="muted">Loading accounts…</p>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Currency</th><th scope="col">Statements</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td data-label="Account"><strong>{a.name}</strong><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td data-label="Type">{labels[a.account_type]||a.account_type}</td><td data-label="Currency">{a.currency}</td><td data-label="Statements">{a.statementCount}</td><td data-label="Status">{a.active?"Active":"Archived"}</td><td data-label="Action"><button type="button" className="btn small" disabled={busy===a.id} onClick={()=>void toggle(a)}>{busy===a.id?"Saving…":a.active?"Archive":"Restore"}</button></td></tr>)}</tbody></table></div>}
+   {loading?<p role="status" className="muted">Loading accounts…</p>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:<TableFrame label="Financial accounts" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Currency</th><th scope="col">Statements</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td data-label="Account"><strong>{a.name}</strong><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td data-label="Type">{labels[a.account_type]||a.account_type}</td><td data-label="Currency">{a.currency}</td><td data-label="Statements">{a.statementCount}</td><td data-label="Status">{a.active?"Active":"Archived"}</td><td data-label="Action"><button type="button" className="btn small" disabled={busy===a.id} onClick={()=>void toggle(a)}>{busy===a.id?"Saving…":a.active?"Archive":"Restore"}</button></td></tr>)}</tbody></table></TableFrame>}
   </section>
  <PersonalPlanning mode="networth"/>
  </main>;

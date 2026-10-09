@@ -1,4 +1,5 @@
 'use client';
+import TableFrame from "@/app/components/TableFrame";
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {financialYearStart,type coverageReport} from '@/lib/statement-completeness';
@@ -34,7 +35,7 @@ export default function StatementCompleteness({workspaceId,clientId}:{workspaceI
       {report&&<>
         <p className='muted'>Coverage uses periods printed on the statement or dates you confirmed while reviewing it. Transaction activity alone does not establish coverage.</p>
         {!report.statements.length?<p>No completed statements in this scope.</p>:<>
-          {report.accounts.length>0&&<div className='table-wrap'><table className="mobile-card-table"><caption>Statement coverage by account</caption><thead><tr><th scope="col">Account</th><th scope="col">Months without full coverage</th></tr></thead><tbody>{report.accounts.map(a=><tr key={a.key}><td data-label="Account">{accounts.find(x=>a.key.startsWith(x.id+'|'))?.name||a.key}</td><td data-label="Coverage gaps">{a.missingMonths.length?a.missingMonths.join(', '):'Every month covered by confirmed statement periods'}</td></tr>)}</tbody></table></div>}
+          {report.accounts.length>0&&<TableFrame label="Completeness checks" className='table-wrap'><table className="mobile-card-table"><caption>Statement coverage by account</caption><thead><tr><th scope="col">Account</th><th scope="col">Months without full coverage</th></tr></thead><tbody>{report.accounts.map(a=><tr key={a.key}><td data-label="Account">{accounts.find(x=>a.key.startsWith(x.id+'|'))?.name||a.key}</td><td data-label="Coverage gaps">{a.missingMonths.length?a.missingMonths.join(', '):'Every month covered by confirmed statement periods'}</td></tr>)}</tbody></table></TableFrame>}
           {report.unverified.length>0&&<p className='status warn'>{report.unverified.length} statements need an account or confirmed period. {report.unverified.slice(0,5).map(id=><Link key={id} className='coverage-link' href={href(id)}>{name(id)}</Link>)}</p>}
           {report.duplicates.length>0&&<p className='status warn'>{report.duplicates.length} identical-file pairs found. Keep one copy per account to avoid counting activity twice.</p>}
           {report.overlaps.length>0&&<p className='status warn'>{report.overlaps.length} overlapping statement periods need review.</p>}

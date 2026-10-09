@@ -1,4 +1,5 @@
 'use client';
+import TableFrame from "@/app/components/TableFrame";
 import {useEffect,useState} from 'react';
 import type {Voucher} from '@/lib/accounting';
 import Link from 'next/link';
@@ -29,7 +30,7 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
     {error&&<p role='alert' className='status warn'>{error}{planRequired&&<> <Link href={'/ca/billing/upgrade?'+new URLSearchParams({workspaceId})}>Upgrade CA workspace</Link></>}</p>}
     {preview&&<div className='voucher-preview'><p role='status'>{preview.ready} of {preview.count} transactions ready.{preview.issueCount?` ${preview.issueCount} need attention.`:' All voucher totals balance.'}</p>
       {preview.issues.length>0&&<ul>{preview.issues.map(i=><li key={i.id}>{i.message} <Link href={'/ca/documents/'+documentId+'?'+new URLSearchParams({workspaceId})}>Review statement</Link></li>)}</ul>}
-      {preview.vouchers.length>0&&<div className='table-wrap'><table className="mobile-card-table"><caption>First {preview.vouchers.length} vouchers</caption><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Ledger entries</th></tr></thead><tbody>{preview.vouchers.map(v=><tr key={v.id}><td data-label="Date">{v.date.slice(0,4)+'-'+v.date.slice(4,6)+'-'+v.date.slice(6)}</td><td data-label="Type">{v.type}</td><td data-label="Ledger entries">{v.entries.map((e,i)=><div key={i}>{e.ledger} · {e.debit?'Dr':'Cr'} INR {e.amount.replace(/^-/,'')}</div>)}</td></tr>)}</tbody></table></div>}
+      {preview.vouchers.length>0&&<TableFrame label="Accounting export checks" className='table-wrap'><table className="mobile-card-table"><caption>First {preview.vouchers.length} vouchers</caption><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Ledger entries</th></tr></thead><tbody>{preview.vouchers.map(v=><tr key={v.id}><td data-label="Date">{v.date.slice(0,4)+'-'+v.date.slice(4,6)+'-'+v.date.slice(6)}</td><td data-label="Type">{v.type}</td><td data-label="Ledger entries">{v.entries.map((e,i)=><div key={i}>{e.ledger} · {e.debit?'Dr':'Cr'} INR {e.amount.replace(/^-/,'')}</div>)}</td></tr>)}</tbody></table></TableFrame>}
       <p className='field-hint'>Import into a backup copy of your Tally company first and check its import log. Existing voucher handling depends on your Tally import settings.</p>
       <button type='button' className='btn primary' disabled={busy||preview.issueCount>0} onClick={()=>void prepare(true)}>Download Tally XML</button>
     </div>}

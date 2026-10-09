@@ -1,0 +1,184 @@
+/* Canonical components rules. See DESIGN.md for the shared contract. */
+.form-intro {margin-bottom:24px
+}
+.form-intro h2 {margin:8px 0 10px!important;font-size:22px!important
+}
+.form-kicker {font:600 11px/1.5 var(--sans);letter-spacing:.06em;color:var(--orange-deep);text-transform:uppercase
+}
+:is(.has-persistent-nav,.support-page) :is(main,section,article,aside,form) {min-width:0
+}
+:is(.has-persistent-nav,.support-page) .page-header>div:first-child {display:block;flex:1;min-width:0
+}
+:is(.has-persistent-nav,.support-page) .page-header h1 {
+ font-family:var(--sans);margin:0;text-wrap:pretty;overflow-wrap:anywhere;font-size:30px;font-weight:650;line-height:1.25;letter-spacing:-.035em
+}
+:is(.has-persistent-nav,.support-page) .page-header h1.filename-heading {font-size:clamp(25px,2.4vw,32px);max-width:42ch
+}
+:is(.has-persistent-nav,.support-page) .page-header p {font-size:14px;line-height:1.7;margin:10px 0 0;max-width:65ch;color:var(--steel)
+}
+:is(.has-persistent-nav,.support-page) .page-header .eyebrow {font-size:11px;font-weight:600;letter-spacing:.06em;line-height:1.5;margin:0 0 10px;color:var(--muted)
+}
+:is(.has-persistent-nav,.support-page) .page-header>:not(:first-child) {flex:0 1 auto;margin-top:0
+}
+:is(.has-persistent-nav,.support-page) .page-header .export-controls {margin:0;border:0;background:none;padding:0
+}
+:is(.has-persistent-nav,.support-page) .section-head {
+ display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:0 0 20px;margin:0
+}
+:is(.has-persistent-nav,.support-page) .section-head>div:first-child {display:block;min-width:0
+}
+:is(.has-persistent-nav,.support-page) .section-head p {margin:6px 0 0;max-width:65ch;font-size:13px;line-height:1.65
+}
+:is(.has-persistent-nav,.support-page) .section-head>label {display:grid;gap:6px;min-width:min(220px,100%);font-size:12px
+}
+:is(.has-persistent-nav,.support-page) .section-head>div:has(>.btn) {display:flex;gap:8px;flex-wrap:wrap;align-items:center
+}
+:is(.has-persistent-nav,.support-page) .card>p,:is(.has-persistent-nav,.support-page) .card .muted {font-size:13px;line-height:1.7
+}
+:is(.has-persistent-nav,.support-page) .card>.eyebrow {display:block;font-size:12px;font-weight:500;margin:0 0 8px;color:var(--steel);line-height:1.6
+}
+:is(.has-persistent-nav,.support-page) .grid {gap:var(--layout-gap)
+}
+:is(.has-persistent-nav,.support-page) .section-space {margin-top:var(--section-gap)
+}
+:is(.has-persistent-nav,.support-page) .metric {font-family:var(--sans);font-size:clamp(28px,3vw,38px);font-weight:600;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin:12px 0
+}
+:is(.has-persistent-nav,.support-page) label {font-size:12px;font-weight:600;line-height:1.6;color:var(--steel)
+}
+:is(.has-persistent-nav,.support-page) .documents-toolbar .filters label {font-family:var(--sans);letter-spacing:0;text-transform:none
+}
+:is(.has-persistent-nav,.support-page) :is(input,select) {min-height:42px;font-size:13px;line-height:1.5
+}
+:is(.has-persistent-nav,.support-page) textarea {font-size:14px
+}
+:is(.has-persistent-nav,.support-page) input:is([type=checkbox],[type=radio]) {min-height:18px
+}
+.form-stack {display:grid;gap:18px;margin-top:20px;min-width:0
+}
+.form-stack>label {display:grid;gap:7px
+}
+.form-stack>.btn {justify-self:start
+}
+:is(.has-persistent-nav,.support-page) .btn.small {min-height:34px;padding:7px 11px;font-size:12px
+}
+:is(.has-persistent-nav,.support-page) .btn.primary {background:var(--ink);border-color:var(--ink);color:var(--paper)
+}
+:is(.has-persistent-nav,.support-page) .btn.primary:hover {background:var(--steel);border-color:var(--steel);color:var(--paper)
+}
+:is(.has-persistent-nav,.support-page) .btn.quiet {background:transparent;border-color:transparent
+}
+:is(.has-persistent-nav,.support-page) table th {font:600 12px/1.6 var(--sans);color:var(--steel);letter-spacing:0;text-transform:none;padding:12px;background:var(--surface-2)
+}
+:is(.has-persistent-nav,.support-page) table td .muted {font-size:12px
+}
+:is(.has-persistent-nav,.support-page) table .btn {min-height:34px
+}
+:is(.has-persistent-nav,.support-page) .identity-ledger td {vertical-align:top
+}
+:is(.has-persistent-nav,.support-page) :is(.evidence-label,.name-quality,.category-cell>span,.transaction-meaning i) {font:500 11px/1.5 var(--sans);letter-spacing:0;border-radius:4px
+}
+:is(.has-persistent-nav,.support-page) .cell-input {min-height:36px;font-size:13px;padding:6px 8px
+}
+:is(.has-persistent-nav,.support-page) .empty-state>.btn {margin-top:20px
+}
+:is(.has-persistent-nav,.support-page) p.status,:is(.has-persistent-nav,.support-page) div.status {font-size:13px;padding:14px 16px;border-radius:8px;max-width:100%
+}
+:is(.has-persistent-nav,.support-page) .workflow-loading {max-width:none;border-radius:14px
+}
+:is(.has-persistent-nav,.support-page) main>h1,:is(.has-persistent-nav,.support-page) .card>h1 {font:600 clamp(28px,2.7vw,36px)/1.25 var(--sans);letter-spacing:-.035em;margin:0 0 16px
+}
+.usage-footnote {font-size:11px;line-height:1.8;color:var(--muted);margin:14px 0 28px;max-width:85ch
+}
+.usage-footnote a {text-decoration:underline;text-underline-offset:3px;margin-left:6px
+}
+:is(.has-persistent-nav,.support-page) .chart-coverage {max-width:85ch;margin-top:16px
+}
+:is(.has-persistent-nav,.support-page) .access-panel h2 {font:600 25px/1.35 var(--sans);letter-spacing:-.025em;max-width:24ch
+}
+:is(.has-persistent-nav,.support-page) .access-intro,:is(.has-persistent-nav,.support-page) .access-contents {padding:32px
+}
+:is(.has-persistent-nav,.support-page) .access-panel-simple {max-width:760px
+}
+:is(.has-persistent-nav,.support-page) .batch-files>li {border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:12px;background:var(--paper)
+}
+:is(.has-persistent-nav,.support-page) .batch-files {border:0
+}
+.plan-availability {background:var(--surface-2);border-color:var(--line);border-radius:10px;padding:20px 24px
+}
+.plan-availability strong {font-size:15px
+}
+.plan-availability p {font-size:13px;line-height:1.7
+}
+.confirm-dialog {border-radius:12px
+}
+.confirm-dialog h2 {font-size:24px
+}
+:is(.has-persistent-nav,.support-page) .page-header {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--layout-gap);position:relative;min-height:96px;padding:0 0 24px;margin:0 0 28px;border-bottom:1px solid var(--line-soft)
+}
+:is(.has-persistent-nav,.support-page) .page-header::after {position:absolute;bottom:0;left:0;width:40px;height:2px;background:var(--orange);content:none
+}
+:is(.has-persistent-nav,.support-page) .card h3 {font:600 15px/1.5 var(--sans);letter-spacing:-.01em
+}
+:is(.has-persistent-nav,.support-page) .btn {min-height:42px;padding:10px 16px;font-size:13px;font-weight:600;letter-spacing:0;line-height:1.5;box-shadow:none;transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease);border-radius:8px
+}
+:is(.has-persistent-nav,.support-page) .btn:active:not(:disabled) {transform:translateY(1px)
+}
+:is(.has-persistent-nav,.support-page) :is(input,select,textarea) {border-radius:var(--radius-control);background:var(--paper);border-color:var(--line);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)
+}
+:is(.has-persistent-nav,.support-page) :is(input,select,textarea):focus-visible {outline:2px solid var(--orange-deep);outline-offset:2px;border-color:var(--orange-deep)
+}
+:is(.has-persistent-nav,.support-page) .table-wrap {border-radius:8px;border-color:var(--line-soft);background:var(--paper);margin-top:0
+}
+:is(.has-persistent-nav,.support-page) table tbody tr {transition:background-color .16s var(--ease)
+}
+:is(.has-persistent-nav,.support-page) table tbody tr:hover {background:var(--surface-2)
+}
+:is(.has-persistent-nav,.support-page) table td {font-size:13px;line-height:1.7;vertical-align:middle;border-color:var(--line-soft);padding:16px 12px
+}
+:is(.has-persistent-nav,.support-page) table :is(td[data-label="Amount"],td[data-label="Money in"],td[data-label="Money out"],td[data-label="Net movement"],td[data-label="Pages"],td[data-label="Change"]) {text-align:right;font-variant-numeric:tabular-nums
+}
+:is(.has-persistent-nav,.support-page) .empty-state {border:0;padding:32px;background:var(--surface-2);border-radius:10px
+}
+:is(.has-persistent-nav,.support-page) .empty-state::before {display:block;width:28px;height:28px;margin-bottom:20px;background:var(--orange-deep);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h5'/%3E%3C/svg%3E") center/contain no-repeat;content:none
+}
+:is(.has-persistent-nav,.support-page) .access-panel {max-width:none;border-color:var(--line);border:1px solid var(--line-soft);background:var(--paper);overflow:hidden;border-radius:12px;box-shadow:none
+}
+:is(.has-persistent-nav,.support-page) .access-intro {background:var(--paper);border-top:0;padding:32px
+}
+:is(.has-persistent-nav,.support-page) .access-label {color:var(--orange-deep);font:500 12px/1.6 var(--sans);letter-spacing:0;text-transform:none
+}
+:is(.has-persistent-nav,.support-page) .access-contents {background:var(--surface-2);border:0;padding:32px
+}
+:is(.has-persistent-nav,.support-page) .access-contents dt {font-size:14px;font-weight:600
+}
+:is(.has-persistent-nav,.support-page) .access-contents dd {font-size:13px;line-height:1.7;margin:6px 0 0
+}
+:is(.has-persistent-nav,.support-page) .route-skeleton-heading {height:120px
+}
+:is(.has-persistent-nav,.support-page) .route-skeleton-grid>div,:is(.has-persistent-nav,.support-page) .route-skeleton-panel {border-radius:12px
+}
+:is(.has-persistent-nav,.support-page) .access-panel-simple,:is(.has-persistent-nav,.support-page) .account-panel {width:100%;max-width:none
+}
+:is(.has-persistent-nav,.support-page) table :is(td,th):last-child {text-align:right
+}
+:is(.has-persistent-nav,.support-page) .route-skeleton-grid {gap:var(--layout-gap)
+}
+.support-page>.nav {margin:0 0 36px;border-radius:14px;padding:16px 20px;background:var(--paper);border:1px solid var(--line)
+}
+:is(.has-persistent-nav,.support-page) .identity-ledger {min-width:980px
+}
+.data-table-frame {min-width:0;position:relative
+}
+.data-table-frame>.table-wrap:focus-visible {outline:2px solid var(--orange-deep);outline-offset:3px
+}
+.table-scroll-cue {margin:6px 0 0;font-size:11px;color:var(--muted);text-align:right;visibility:hidden;min-height:18px
+}
+.table-scroll-cue>span {margin-left:6px
+}
+.data-table-frame[data-overflow=true]>.table-scroll-cue {visibility:visible
+}
+
+.record-selection{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border-radius:6px;cursor:pointer}
+.record-selection:has(input:focus-visible){outline:2px solid var(--orange-deep);outline-offset:2px}
+.record-selection input[type=checkbox]{width:18px;height:18px;min-height:18px;margin:0}

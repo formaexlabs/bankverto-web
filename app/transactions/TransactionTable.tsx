@@ -1,5 +1,6 @@
 'use client';
 
+import TableFrame from "@/app/components/TableFrame";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {
   directionLabel,
@@ -266,12 +267,12 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     </div>}
 
     <div className={sourceSelection?'source-review-layout':''}>
-    {!noFinalizedRows&&<div className='table-wrap ledger-table-wrap'>
+    {!noFinalizedRows&&<TableFrame label="Transactions" className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger mobile-card-table'>
         <thead><tr>{!readOnly&&<th scope='col'>Select</th>}<th scope="col">Date</th><th scope="col">Counterparty</th><th scope="col">Description</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Actions</th></tr></thead>
         <tbody>
           {visible.map(row=><tr key={row.id}>
-            {!readOnly&&<td data-label='Select'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></td>}
+            {!readOnly&&<td data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
             <td data-label='Date'>
               <div className='statement-date'>
                 <strong><time dateTime={row.transaction_date}>{formatDate(row.transaction_date)}</time></strong>
@@ -351,10 +352,11 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
           </tr>)}
         </tbody>
       </table>
-    </div>}
+    </TableFrame>}
 
     {sourceSelection&&documentId&&<SourceReview documentId={documentId} workspaceId={caWorkspaceId} selection={sourceSelection} onClose={()=>setSourceSelection(null)}/>}
     </div>
     {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'This statement is still being processed. Check its progress above. A retry will use the work already saved.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
   </div>;
 }
+

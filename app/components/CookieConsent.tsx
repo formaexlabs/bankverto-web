@@ -29,9 +29,8 @@ export default function CookieConsent(){
  const choose=(value:'all'|'essential')=>{saveChoice(value);setOpen(false)};
  return <aside className="cookie-consent" role="dialog" aria-live="polite" aria-labelledby="cookie-choice-title">
   <div>
-   <span className="eyebrow">COOKIE CHOICES</span>
-   <h2 id="cookie-choice-title">Keep Bankverto working securely.</h2>
-   <p>Bankverto uses necessary cookies for secure sign-in and workspace selection. We do not currently run optional advertising or audience-analytics cookies. <Link href="/cookies">Read the Cookie Policy</Link>.</p>
+   <h2 id="cookie-choice-title">Your cookie choices</h2>
+   <p>We use essential cookies for sign-in and workspace selection. No advertising or audience-analytics cookies are in use. <Link href="/cookies">Cookie Policy</Link>.</p>
   </div>
   <div className="cookie-consent-actions">
    <button className="btn" type="button" onClick={()=>choose('essential')}>Essential only</button>

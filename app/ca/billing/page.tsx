@@ -1,4 +1,5 @@
 "use client";
+import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {formatDate} from "@/lib/display-date";
 import AppNav from '../../components/AppNav';
@@ -65,12 +66,12 @@ export default function CABillingPage(){
    <section className="card section-space">
     <div className="section-head"><div><h2>Extra page balance</h2><p className="muted">Extra page credits are used after your plan&apos;s page allowance runs out.</p></div><Link className="btn" href={"/ca/billing/upgrade"+(data?.workspace?.workspace_id?`?workspaceId=${encodeURIComponent(data.workspace.workspace_id)}`:"")}>Buy pages</Link></div>
     <div className="metric">{credit.toLocaleString()}</div>
-    {ledger.length>0&&<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Date</th><th scope="col">Change</th><th scope="col">Reason</th><th scope="col">Expiry</th></tr></thead><tbody>{ledger.slice(0,20).map(item=><tr key={item.id}><td data-label="Date">{formatDate(item.created_at)}</td><td data-label="Change">{Number(item.pages_delta)>0?"+":""}{Number(item.pages_delta).toLocaleString()}</td><td data-label="Reason">{item.reason.replaceAll("_"," ")}</td><td data-label="Expiry">{item.expires_at?formatDate(item.expires_at):"—"}</td></tr>)}</tbody></table></div>}
+    {ledger.length>0&&<TableFrame label="Billing history" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Date</th><th scope="col">Change</th><th scope="col">Reason</th><th scope="col">Expiry</th></tr></thead><tbody>{ledger.slice(0,20).map(item=><tr key={item.id}><td data-label="Date">{formatDate(item.created_at)}</td><td data-label="Change">{Number(item.pages_delta)>0?"+":""}{Number(item.pages_delta).toLocaleString()}</td><td data-label="Reason">{item.reason.replaceAll("_"," ")}</td><td data-label="Expiry">{item.expires_at?formatDate(item.expires_at):"—"}</td></tr>)}</tbody></table></TableFrame>}
    </section>
 
    <section className="card section-space">
     <h2>Payment history</h2>
-    {payments.length===0?<p className="muted">No CA payments have been recorded for this workspace.</p>:<div className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td data-label="Date">{formatDate(payment.created_at)}</td><td data-label="Type">{payment.kind.replaceAll("_"," ")}</td><td data-label="Amount">{money(payment.amount_inr_paise,payment.currency)}</td><td data-label="Status">{payment.status.replaceAll("_"," ")}</td></tr>)}</tbody></table></div>}
+    {payments.length===0?<p className="muted">No CA payments have been recorded for this workspace.</p>:<TableFrame label="Billing history" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td data-label="Date">{formatDate(payment.created_at)}</td><td data-label="Type">{payment.kind.replaceAll("_"," ")}</td><td data-label="Amount">{money(payment.amount_inr_paise,payment.currency)}</td><td data-label="Status">{payment.status.replaceAll("_"," ")}</td></tr>)}</tbody></table></TableFrame>}
    </section>
   </>}
  </main>;
