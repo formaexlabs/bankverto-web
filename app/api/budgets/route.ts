@@ -1,3 +1,4 @@
+import {indiaCalendarDate} from '@/lib/india';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 
@@ -19,7 +20,7 @@ export async function GET(request:Request){
  const month=new URL(request.url).searchParams.get("month");
  if(month&&(!/^\d{4}-\d{2}$/.test(month)||Number(month.slice(5))<1||Number(month.slice(5))>12))return NextResponse.json({error:"Invalid month"},{status:400});
  const [{data,error},{data:advancedBudgeting},{data:categories}]=await Promise.all([
-  ctx.s.rpc("personal_budget_planning",{p_month:month?`${month}-01`:null}),
+  ctx.s.rpc("personal_budget_planning",{p_month:`${month||indiaCalendarDate().slice(0,7)}-01`}),
   ctx.s.rpc("has_plan_feature",{p_user_id:ctx.user.id,p_workspace_id:ctx.workspaceId,p_feature_key:"advanced_budgeting"}),
   ctx.s.from("categories").select("id,name,kind").or(`workspace_id.is.null,workspace_id.eq.${ctx.workspaceId}`).order("name"),
  ]);

@@ -1,4 +1,5 @@
 "use client";
+import {indiaCalendarDate} from '@/lib/india';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {FormEvent,useCallback,useEffect,useMemo,useState} from "react";
@@ -12,7 +13,7 @@ type Budget={budget_id:string;name:string;category_id:string|null;category_name:
 type Category={id:string;name:string;kind:string};
 type Payload={budgets?:Budget[];categories?:Category[];advancedBudgeting?:boolean;activeBudgetLimit?:number|null;error?:string};
 
-const monthKey=()=>new Date().toISOString().slice(0,7);
+const monthKey=()=>indiaCalendarDate().slice(0,7);
 const currency=(value:string,code:string)=>formatCurrencyDecimal(value,code);
 
 export default function BudgetsPage(){

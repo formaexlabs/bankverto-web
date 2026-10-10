@@ -9,6 +9,7 @@ function compile(file,overrides={}){
 }
 const policy=compile('lib/legal-policy.ts');
 const legal=compile('lib/legal-business.ts');
+const india=compile('lib/india.ts');
 const response={NextResponse:{json:(body,init={})=>({body,status:init.status||200})}};
 const id='00000000-0000-4000-8000-000000000001';
 const workspace='00000000-0000-4000-8000-000000000002';
@@ -33,6 +34,25 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
  }
  assert.equal((await signup.POST(request('/api/auth/signup',accepted))).status,200);
  assert.deepEqual(signupCalls[0].options.data,{terms_accepted:true,terms_version:policy.TERMS_VERSION,privacy_version:policy.PRIVACY_VERSION,adult_confirmed:true});
+ const midnightDate=india.indiaCalendarDate(new Date('2026-03-31T18:30:00Z'));
+ let planningWrites=0;
+ const planningDb={from:()=>({insert:()=>{planningWrites++;return {select:()=>({single:async()=>({data:{id},error:null})})}}})};
+ const planning=compile('app/api/planning/route.ts',{
+  'next/server':response,'@/lib/india':{indiaCalendarDate:()=>midnightDate},
+  '@/lib/workflow-context':{workflowContext:async()=>({ca:false,s:planningDb,user:{id},workspaceId:workspace}),UUID:/^[0-9a-f-]{36}$/},
+  '@/lib/transaction-filters':compile('lib/transaction-filters.ts'),'@/lib/decimal-format':compile('lib/decimal-format.ts'),
+ });
+ const snapshot={kind:'asset',name:'Test asset',currency:'INR',currentAmount:'100.01',asOf:'2026-04-01'};
+ assert.equal((await planning.POST(request('/api/planning',snapshot))).status,201,'IST today is allowed before UTC midnight');
+ assert.equal((await planning.POST(request('/api/planning',{...snapshot,asOf:'2026-04-02'}))).status,400,'IST tomorrow remains disallowed');assert.equal(planningWrites,1);
+ const budgetRPC=[];
+ const budgetDb={auth:db.auth,rpc:async(name,args)=>{budgetRPC.push({name,args});return {data:name==='ensure_personal_workspace'?workspace:[],error:null}},from:()=>{const q={select:()=>q,or:()=>q,order:async()=>({data:[],error:null})};return q}};
+ const budget=compile('app/api/budgets/route.ts',{'next/server':response,'@/lib/india':{indiaCalendarDate:()=>midnightDate},'@/lib/supabase/server':{createClient:async()=>budgetDb}});
+ assert.equal((await budget.GET(new Request('https://example.test/api/budgets'))).status,200);
+ assert.equal(budgetRPC.find(x=>x.name==='personal_budget_planning').args.p_month,'2026-04-01','default budget month switches at IST midnight');
+ budgetRPC.length=0;
+ await budget.GET(new Request('https://example.test/api/budgets?month=2025-12'));
+ assert.equal(budgetRPC.find(x=>x.name==='personal_budget_planning').args.p_month,'2025-12-01','explicit historical months are preserved');
  let externalCalls=0;
  const external=async()=>{externalCalls++;throw Error('must not reach payment provider or billing mutation while legal readiness is pending')};
  db.from=table=>{

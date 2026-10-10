@@ -1,3 +1,4 @@
+import {indiaCalendarDate} from '@/lib/india';
 import {NextResponse} from 'next/server';
 import {workflowContext,UUID} from '@/lib/workflow-context';
 import {validCalendarDate} from '@/lib/transaction-filters';
@@ -20,7 +21,7 @@ export async function POST(request:Request){
   const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
   const text=(key:string)=>typeof body?.[key]==='string'?(body[key] as string).trim():'';
   const id=text('id'),kind=text('kind'),name=text('name'),currency=text('currency').toUpperCase(),current=text('currentAmount'),target=text('targetAmount'),date=text('targetDate'),asOf=text('asOf'),rate=text('annualRate'),payment=text('monthlyPayment');
-  if(!['goal','asset','liability'].includes(kind)||!name||name.length>120||!/^[A-Z]{3}$/.test(currency)||!MONEY.test(current)||kind==='goal'&&(!MONEY.test(target)||!/[1-9]/.test(target))||target&&(!MONEY.test(target)||!/[1-9]/.test(target))||date&&!validCalendarDate(date)||!validCalendarDate(asOf)||asOf>new Date().toISOString().slice(0,10)||id&&!UUID.test(id)||rate&&(!/^\d{1,3}(?:\.\d{1,4})?$/.test(rate)||Number(rate)>100)||payment&&(!MONEY.test(payment)||!/[1-9]/.test(payment)))return NextResponse.json({error:'Check the name, currency, amounts and dates. Snapshot dates cannot be in the future.'},{status:400});
+  if(!['goal','asset','liability'].includes(kind)||!name||name.length>120||!/^[A-Z]{3}$/.test(currency)||!MONEY.test(current)||kind==='goal'&&(!MONEY.test(target)||!/[1-9]/.test(target))||target&&(!MONEY.test(target)||!/[1-9]/.test(target))||date&&!validCalendarDate(date)||!validCalendarDate(asOf)||asOf>indiaCalendarDate()||id&&!UUID.test(id)||rate&&(!/^\d{1,3}(?:\.\d{1,4})?$/.test(rate)||Number(rate)>100)||payment&&(!MONEY.test(payment)||!/[1-9]/.test(payment)))return NextResponse.json({error:'Check the name, currency, amounts and dates. Snapshot dates cannot be in the future.'},{status:400});
   const values={name,current_amount:current,target_amount:target||null,target_date:date||null,as_of:asOf,annual_rate:kind==='liability'&&rate?rate:null,monthly_payment:kind==='liability'&&payment?payment:null};
   const result=id?await ctx.s.from('personal_planning_records').update(values).eq('id',id).eq('workspace_id',ctx.workspaceId).eq('kind',kind).eq('currency',currency).select('id').maybeSingle():await ctx.s.from('personal_planning_records').insert({...values,workspace_id:ctx.workspaceId,kind,currency,created_by:ctx.user.id}).select('id').single();
   if(result.error)return NextResponse.json({error:'The planning record could not be saved.'},{status:503});
