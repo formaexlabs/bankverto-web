@@ -26,6 +26,7 @@ jobs:
       - run: npm run test:session-settings
       - run: npm run test:quota-retention
       - run: npm run test:processing-status
+      - run: node --experimental-strip-types tests/upload-preparation.mjs
       - run: npm run test:mobile-db-audit
       - run: npm run lint
       - run: npm run typecheck
