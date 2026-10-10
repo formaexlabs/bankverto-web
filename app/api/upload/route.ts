@@ -26,6 +26,7 @@ export async function POST(req: Request) {
   });
   if (error || !data) {
     const code = error?.message || '';
+    if(code.includes('financial_processing_permission_required'))return NextResponse.json({error:'New statement uploads are paused pending provider permission for production financial-data processing. No file was transferred or allowance used.',code:'processing_permission_pending'},{status:503});
     if (code.includes('monthly_upload_limit_reached')) return NextResponse.json({error: 'Your monthly upload allowance has been reached.'}, {status: 429});
     if (code.includes('upload_session_expired')) return NextResponse.json({error: 'This upload session expired. Choose the file again to start a new upload.', code: 'upload_session_expired'}, {status: 409});
     if (code.includes('upload_identity_mismatch')) return NextResponse.json({error: 'Choose the same original file to resume this upload.'}, {status: 409});

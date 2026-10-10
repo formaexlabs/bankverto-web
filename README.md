@@ -45,3 +45,11 @@ npm run build
 5. As a Bankverto admin, POST `/api/billing/sync-plans`. The route creates or recovers the 10 tagged Razorpay plans, revalidates any existing provider IDs, and atomically activates the paid catalog + PAYG packs only when all ten plans are valid.
 
 Do not activate paid plans manually in the database before plan synchronization succeeds.
+
+## Financial-data processing permission
+
+The legal audit in [docs/legal-audit-2026-10-10.md](docs/legal-audit-2026-10-10.md) introduces a fail-closed permission record. Migration `20261010111500_legal_evidence_boundaries.sql` defaults it to unconfirmed. New uploads, retries and dispatch-token validation are paused; calculated assistant summaries, review, export, deletion and subscription cancellation remain available.
+
+A provider key, trial credit, user's checkbox or open-source model licence is not permission to process personal financial information in production. Confirm the actual NVIDIA production/data terms and transfer safeguards first. Keep the evidence private. An authorised operator can then update the singleton `financial_processing_permissions` row through the trusted service/administrative database path, recording `approved`, `confirmed_at` and a non-secret internal `evidence_reference`. Ordinary accounts cannot read the evidence or change this record. Do not approve it merely to restore functionality. Revocation immediately prevents new dispatch and validation of previously issued tokens.
+
+`GET /api/processing-readiness` publishes only the resulting availability boolean, and treats database errors as unavailable. Money Assistant requires a fresh explicit AI choice with the current notice version; summaries are calculated within Bankverto by default. Paid checkout retains its separate supplier, hosting, AI and security readiness requirements.

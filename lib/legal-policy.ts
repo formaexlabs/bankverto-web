@@ -7,3 +7,5 @@ export function validPolicyAcceptance(value:unknown):boolean {
  const b=value as Record<string,unknown>;
  return b.acceptTerms===true&&b.confirmAdult===true&&b.termsVersion===TERMS_VERSION&&b.privacyVersion===PRIVACY_VERSION;
 }
+
+export const ASSISTANT_NOTICE_VERSION='2026-10-10';

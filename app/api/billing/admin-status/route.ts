@@ -18,6 +18,7 @@ export async function GET(){
  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
  if(profile?.role!=="admin")return NextResponse.json({error:"Admin access required"},{status:403});
 
+ const financialPermission=await supabase.rpc('financial_ai_processing_ready');
  const serverDatabaseConfigured=billingBridgeConfigured();
  const provider=await razorpayReadinessStatus();
  const webhook=razorpayWebhookRequirements();
@@ -31,6 +32,7 @@ export async function GET(){
  }
  return NextResponse.json({
   ...provider,
+  financialProcessingPermissionConfirmed:!financialPermission.error&&financialPermission.data===true,
   legalDisclosures:legalBusinessReadiness(),
   productionArrangements:paidLaunchReadiness(),
   webhook,
