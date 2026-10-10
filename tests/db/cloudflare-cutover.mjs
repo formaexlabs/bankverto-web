@@ -1,0 +1,40 @@
+import fs from 'node:fs';
+import {randomUUID} from 'node:crypto';
+export async function run(db,assert,{user,ws}){
+ await db.exec('reset role');
+ await db.exec(fs.readFileSync('supabase/migrations/20261010130000_cloudflare_ai_cutover.sql','utf8'));
+ async function reject(sql,args,fragment,label){try{await db.query(sql,args);throw Error('unexpected success')}catch(e){assert(e.message.includes(fragment),label)}}
+ assert(!(await db.query("select to_regprocedure('public.acquire_nvidia_nim_slot(integer)') old,to_regprocedure('public.financial_ai_processing_ready()') hold")).rows[0].old,'retired-provider limiter removed');
+ assert(!(await db.query("select to_regprocedure('public.financial_ai_processing_ready()') hold")).rows[0].hold,'precautionary provider-permission hold removed without fabricated approval');
+ await db.exec(`select set_config('request.jwt.claim.sub','${user}',false);set role authenticated`);
+ await reject('select acquire_cloudflare_ai_slot(300)',[],'permission denied','ordinary clients cannot allocate global AI capacity');
+ await reject('select pause_cloudflare_ai(10)',[],'permission denied','ordinary clients cannot pause everyone\'s processing');
+ await reject('select * from cloudflare_ai_capacity',[],'permission denied','shared capacity state remains private');
+ const doc=randomUUID(),args=[doc,ws,'cloudflare.csv','text/csv',100,'f'.repeat(64),'2026-10-10-cloudflare-1',null,null];
+ const prepare='select prepare_consented_statement_upload($1,$2,$3,$4,$5,$6,$7,$8,$9) result';
+ await reject(prepare,[...args.slice(0,6),'2026-10-10',null,null],'processing_notice_required','old-provider upload acknowledgement cannot authorize Cloudflare');
+ const prepared=(await db.query(prepare,args)).rows[0].result;
+ assert(!!prepared.jobId,'current acknowledged Cloudflare upload preserves atomic job preparation');
+ assert((await db.query('select notice_version from document_processing_consents where document_id=$1',[doc])).rows[0].notice_version===args[6],'provider-specific notice evidence is recorded');
+ const token=(await db.query('select prepare_processing_dispatch($1) token',[prepared.jobId])).rows[0].token;
+ await db.exec('reset role');
+ assert((await db.query('select validate_processing_dispatch($1,$2) valid',[prepared.jobId,token])).rows[0].valid,'authorized dispatch preserved after cutover');
+ await db.exec('delete from cloudflare_ai_rate_events;set role service_role');
+ for(let i=0;i<300;i++)if(!(await db.query('select * from acquire_cloudflare_ai_slot(1000)')).rows[0].allowed)throw Error('capacity ended early');
+ assert(!(await db.query('select * from acquire_cloudflare_ai_slot(1000)')).rows[0].allowed,'global limiter caps operator requests at Cloudflare\'s 300 RPM ceiling');
+ await db.query('select pause_cloudflare_ai($1)',[3600]);
+ const pause=(await db.query('select * from acquire_cloudflare_ai_slot(1)')).rows[0];
+ assert(!pause.allowed&&pause.reason==='daily_quota'&&pause.retry_after_seconds>3500,'provider-confirmed daily pause is shared across worker calls');
+ await db.exec("reset role;update cloudflare_ai_capacity set blocked_until=now()-interval '1 second';delete from cloudflare_ai_rate_events;set role service_role");
+ assert((await db.query('select * from acquire_cloudflare_ai_slot(1)')).rows[0].allowed,'capacity automatically returns after daily pause expires');
+ await db.exec("reset role;select set_config('request.jwt.claim.role','service_role',false)");
+ await db.query("update processing_jobs set status='processing',worker_id='cloudflare-test',lease_until=now()+interval '5 minutes' where id=$1",[prepared.jobId]);
+ const row={transaction_date:'2026-10-10',merchant_raw:'SACHIN',merchant_name:'Sachin',merchant_name_source:'raw',amount:'10.01',currency:'INR',direction:'debit',confidence:1,ai_confidence:1,ai_provider:'cloudflare_workers_ai',ai_model:'@cf/openai/gpt-oss-20b'};
+ const finish='select finalize_processing_job($1,$2,1,$3,$4) count';
+ await reject(finish,[prepared.jobId,'cloudflare-test',[{...row,ai_provider:'nvidia_nim',ai_model:'openai/gpt-oss-20b'}],{}],'required_ai_enrichment_missing','retired-provider annotations cannot finalize a new Cloudflare job');
+ await reject(finish,[prepared.jobId,'cloudflare-test',[{...row,ai_provider:null}],{}],'required_ai_enrichment_missing','mandatory enrichment cannot be skipped');
+ await db.query(finish,[prepared.jobId,'cloudflare-test',[row],{}]);
+ const saved=(await db.query('select ai_provider,merchant_name,amount::text amount from transactions where document_id=$1',[doc])).rows[0];
+ assert(saved.ai_provider==='cloudflare_workers_ai'&&saved.merchant_name==='Sachin'&&saved.amount==='10.01','Cloudflare finalization preserves identity, exact amounts and provider provenance');
+ await db.query('delete from documents where id=$1',[doc]);
+}

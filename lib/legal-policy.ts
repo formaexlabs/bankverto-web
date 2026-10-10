@@ -1,6 +1,6 @@
 export const TERMS_VERSION='2026-10-10';
 export const PRIVACY_VERSION='2026-10-10';
-export const PROCESSING_NOTICE_VERSION='2026-10-10';
+export const PROCESSING_NOTICE_VERSION='2026-10-10-cloudflare-1';
 
 export function validPolicyAcceptance(value:unknown):boolean {
  if(!value||typeof value!=='object')return false;
@@ -8,4 +8,4 @@ export function validPolicyAcceptance(value:unknown):boolean {
  return b.acceptTerms===true&&b.confirmAdult===true&&b.termsVersion===TERMS_VERSION&&b.privacyVersion===PRIVACY_VERSION;
 }
 
-export const ASSISTANT_NOTICE_VERSION='2026-10-10';
+export const ASSISTANT_NOTICE_VERSION='2026-10-10-cloudflare-1';

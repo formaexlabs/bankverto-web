@@ -1,4 +1,5 @@
 import {PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
+import {processingReadiness} from '@/lib/processing-readiness';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
   }
   if(body.requestId!=null)return NextResponse.json({error: 'Document requests are no longer available.',code:'feature_removed'}, {status:410});
   if(body.processingAcknowledged!==true||body.processingNoticeVersion!==PROCESSING_NOTICE_VERSION)return NextResponse.json({error:'Acknowledge the current document processing notice before uploading.'},{status:400});
+  if(!(await processingReadiness()).ready)return NextResponse.json({error:'Statement processing is not available yet. No file was transferred or upload allowance used.',code:'processing_setup_pending'},{status:503});
   // Quota, ownership, the document and its job are committed atomically.
   const {data, error} = await s.rpc('prepare_consented_statement_upload', {
     p_document_id: body.documentId, p_workspace_id: body.workspaceId,
@@ -26,7 +28,6 @@ export async function POST(req: Request) {
   });
   if (error || !data) {
     const code = error?.message || '';
-    if(code.includes('financial_processing_permission_required'))return NextResponse.json({error:'New statement uploads are paused pending provider permission for production financial-data processing. No file was transferred or allowance used.',code:'processing_permission_pending'},{status:503});
     if (code.includes('monthly_upload_limit_reached')) return NextResponse.json({error: 'Your monthly upload allowance has been reached.'}, {status: 429});
     if (code.includes('upload_session_expired')) return NextResponse.json({error: 'This upload session expired. Choose the file again to start a new upload.', code: 'upload_session_expired'}, {status: 409});
     if (code.includes('upload_identity_mismatch')) return NextResponse.json({error: 'Choose the same original file to resume this upload.'}, {status: 409});
