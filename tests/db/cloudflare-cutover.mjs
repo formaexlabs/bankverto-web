@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import {randomUUID} from 'node:crypto';
 export async function run(db,assert,{user,ws}){
  await db.exec('reset role');
- await db.exec(fs.readFileSync('supabase/migrations/20261010130000_cloudflare_ai_cutover.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261010120630_cloudflare_ai_cutover.sql','utf8'));
  async function reject(sql,args,fragment,label){try{await db.query(sql,args);throw Error('unexpected success')}catch(e){assert(e.message.includes(fragment),label)}}
  assert(!(await db.query("select to_regprocedure('public.acquire_nvidia_nim_slot(integer)') old,to_regprocedure('public.financial_ai_processing_ready()') hold")).rows[0].old,'retired-provider limiter removed');
  assert(!(await db.query("select to_regprocedure('public.financial_ai_processing_ready()') hold")).rows[0].hold,'precautionary provider-permission hold removed without fabricated approval');
