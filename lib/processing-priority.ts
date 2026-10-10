@@ -1,10 +1,11 @@
+import type {SupabaseClient} from '@supabase/supabase-js';
 /**
  * Two Vercel Queue topics provide separate backlog lanes.
  * Workspace and caller identity are authenticated by the route before this check.
  * Fail closed to the standard queue on RPC / entitlement failure.
  */
 export async function processingTopic(
- supabase:{rpc:(name:string,params:Record<string,string>)=>Promise<{data:unknown;error:unknown}>},
+ supabase:SupabaseClient,
  userId:string,
  workspaceId:string,
 ):Promise<'bankverto-processing'|'bankverto-processing-priority'>{
