@@ -1,5 +1,6 @@
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
+import IndiaPeriodLinks from '@/app/components/IndiaPeriodLinks';
 import type {CSSProperties} from 'react';
 import AppNav from '../components/AppNav';
 import Link from 'next/link';
@@ -44,7 +45,8 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
 
  return <main className='shell dashboard analytics-page'>
   <AppNav/>
-  <PageHeader><div><h1>Cash flow</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en')} transactions</p></div></PageHeader>
+  <PageHeader><div><h1>Cash flow</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div></PageHeader>
+  <IndiaPeriodLinks path="/analytics" currency={currency}/>
   <form className='analytics-filters' method='get'>
    <label>From<input type='date' name='from' defaultValue={from}/></label>
    <label>To<input type='date' name='to' defaultValue={to}/></label>

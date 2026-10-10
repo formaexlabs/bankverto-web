@@ -1,12 +1,13 @@
 'use client';
 import TableFrame from "@/app/components/TableFrame";
+import {indiaCalendarDate} from '@/lib/india';
 import {useEffect,useState} from 'react';
 import {formatCurrencyDecimal} from '@/lib/decimal-format';
 import {debtProjection} from '@/lib/debt-planning';
 import ConfirmAction from './ConfirmAction';
 
 type RecordItem={id:string;kind:string;name:string;currency:string;current_amount:string;target_amount:string|null;target_date:string|null;as_of:string;annual_rate:string|null;monthly_payment:string|null};
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>indiaCalendarDate();
 export default function PersonalPlanning({mode}:{mode:'goals'|'networth'}){
   const [open,setOpen]=useState(false),[records,setRecords]=useState<RecordItem[]>([]),[totals,setTotals]=useState<{currency:string;total:string}[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[refresh,setRefresh]=useState(0);
   const [id,setId]=useState(''),[kind,setKind]=useState(mode==='goals'?'goal':'asset'),[name,setName]=useState(''),[currency,setCurrency]=useState('INR'),[current,setCurrent]=useState(''),[target,setTarget]=useState(''),[date,setDate]=useState(''),[asOf,setAsOf]=useState(today()),[rate,setRate]=useState(''),[payment,setPayment]=useState('');

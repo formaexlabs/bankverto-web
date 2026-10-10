@@ -1,7 +1,8 @@
 import {sumDecimals} from './decimal-format';
+import {indiaFinancialYearStart} from './india';
 
 export type StatementCoverage={id:string;filename:string;accountKey:string|null;currency:string;sha256:string|null;start:string|null;end:string|null;labelled:boolean;opening:string|null;closing:string|null;balanceVerified:boolean};
-export function financialYearStart(now=new Date()):number {return now.getUTCMonth()<3?now.getUTCFullYear()-1:now.getUTCFullYear();}
+export function financialYearStart(now=new Date()):number {return indiaFinancialYearStart(now);}
 export function coverageReport(statements:StatementCoverage[],year:number){
   const start=`${year}-04-01`,end=`${year+1}-03-31`;
   const relevant=statements.filter(s=>!s.start||!s.end||s.start<=end&&s.end>=start);

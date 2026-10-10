@@ -2,7 +2,7 @@ export function enrichmentCoverageLabel(completed?: number | null, total?: numbe
   if (!Number.isFinite(total) || !total || total <= 0) return "";
   const count = Math.min(100000, Math.floor(total));
   const done = Number.isFinite(completed) ? Math.max(0, Math.min(count, Math.floor(completed!))) : 0;
-  return `${done.toLocaleString("en-US")} of ${count.toLocaleString("en-US")} transactions organised`;
+  return `${done.toLocaleString("en-IN")} of ${count.toLocaleString("en-IN")} transactions organised`;
 }
 
 export function enrichmentSecondsRemaining(completed:number,total:number,delta:number,elapsed:number):number|null {

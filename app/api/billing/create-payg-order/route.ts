@@ -1,3 +1,4 @@
+import {paidLaunchReadiness} from '@/lib/legal-business';
 import {billingBridge,billingBridgeConfigured} from '@/lib/billing-bridge';
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
 
   const {data:caSubscription}=await supabase.from("subscriptions").select("id").eq("workspace_id",workspaceId).eq("status","active").gt("current_period_end",new Date().toISOString()).limit(1).maybeSingle();
   if(!caSubscription)return NextResponse.json({error:"An active CA subscription is required before purchasing PAYG pages."},{status:403});
+ if(!paidLaunchReadiness().ready)return NextResponse.json({error:'Paid checkout is unavailable until business disclosures and production arrangements are confirmed.',code:'paid_launch_pending'},{status:503});
   if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
 
   let claim:{payment_id:string;provider_id?:string|null;idempotent?:boolean};

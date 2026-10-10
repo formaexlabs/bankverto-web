@@ -1,3 +1,4 @@
+import {paidLaunchReadiness} from '@/lib/legal-business';
 import {NextResponse} from "next/server";
 import {billingBridge,BillingBridgeError,billingBridgeConfigured} from "@/lib/billing-bridge";
 import {createClient} from "@/lib/supabase/server";
@@ -14,6 +15,7 @@ export async function POST(){
  if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
  if(profile?.role!=="admin")return NextResponse.json({error:"Admin access required"},{status:403});
+ if(!paidLaunchReadiness().ready)return NextResponse.json({error:'Paid checkout is unavailable until business disclosures and production arrangements are confirmed.',code:'paid_launch_pending'},{status:503});
  if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
  const providerReadiness=await razorpayReadinessStatus();
  if(!providerReadiness.apiConfigured||!providerReadiness.webhookConfigured||!providerReadiness.providerReachable){

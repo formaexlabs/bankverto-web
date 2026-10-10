@@ -1,3 +1,4 @@
+import {indiaCalendarDate} from '@/lib/india';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {assistantReply} from '@/lib/assistant-reply';
@@ -25,7 +26,7 @@ export async function POST(request:Request){
  if(accessError||basic!==true)return NextResponse.json({error:'Money Assistant is unavailable for this workspace.'},{status:403});
  const historyDays=longRange===true?3650:advanced===true?730:90;
  const tier=longRange===true?'pro':advanced===true?'advanced':'basic';
- const anchor=to||latest?.transaction_date||new Date().toISOString().slice(0,10);
+ const anchor=to||latest?.transaction_date||indiaCalendarDate();
  const anchorDate=new Date(anchor+'T00:00:00Z');
  const floorDate=new Date(anchorDate);floorDate.setUTCDate(floorDate.getUTCDate()-(historyDays-1));
  const effectiveFrom=from||floorDate.toISOString().slice(0,10);

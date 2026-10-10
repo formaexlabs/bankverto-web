@@ -1,0 +1,46 @@
+import fs from 'node:fs';
+import {randomUUID} from 'node:crypto';
+export async function run(db,assert,{user,ws}){
+ await db.exec('reset role');
+ await db.query('insert into legal_acceptances(user_id,terms_version) values($1,$2) on conflict do nothing',[user,'2026-09-27']);
+ await db.exec(fs.readFileSync('supabase/migrations/20261010065537_india_policy_and_processing_consent.sql','utf8'));
+ const legacy=(await db.query('select privacy_version,adult_confirmed from legal_acceptances where user_id=$1',[user])).rows[0];
+ assert(legacy.privacy_version===null&&legacy.adult_confirmed===null,'historical policy evidence is not rewritten');
+ const insert='insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)';
+ async function reject(query,params,fragment,label){try{await db.query(query,params);throw Error('unexpected success')}catch(e){assert(e.message.includes(fragment),label)}}
+ const meta={terms_accepted:true,terms_version:'2026-10-10',privacy_version:'2026-10-10',adult_confirmed:true};
+ for(const [key,value] of [['adult_confirmed',false],['privacy_version','old'],['terms_accepted',false]])await reject(insert,[randomUUID(),'test@example.test',{...meta,[key]:value}],'required','direct Auth signup cannot bypass '+key);
+ const newUser=randomUUID();await db.query(insert,[newUser,'adult@example.test',meta]);
+ const evidence=(await db.query('select * from legal_acceptances where user_id=$1',[newUser])).rows[0];
+ assert(evidence.terms_version==='2026-10-10'&&evidence.privacy_version==='2026-10-10'&&evidence.adult_confirmed===true,'signup trigger records both current policies and explicit adult attestation');
+ await db.exec(`select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','authenticated',false);set role authenticated;`);
+ await reject('select accept_current_legal_terms($1,$2,$3)',['old','2026-10-10',true],'required','stale policy version rejected at DB boundary');
+ await reject('select accept_current_legal_terms($1,$2,$3)',['2026-10-10','2026-10-10',false],'required','missing adult confirmation rejected at DB boundary');
+ await db.query('select accept_current_legal_terms($1,$2,$3)',['2026-10-10','2026-10-10',true]);
+ const first=(await db.query('select accepted_at from legal_acceptances where user_id=$1 and terms_version=$2',[user,'2026-10-10'])).rows[0].accepted_at;
+ await db.query('select accept_current_legal_terms($1,$2,$3)',['2026-10-10','2026-10-10',true]);
+ assert(String((await db.query('select accepted_at from legal_acceptances where user_id=$1 and terms_version=$2',[user,'2026-10-10'])).rows[0].accepted_at)===String(first),'duplicate acceptance does not rewrite the original timestamp');
+ assert((await db.query('select * from legal_acceptances where user_id=$1',[newUser])).rows.length===0,'acceptance records are isolated to their account');
+ await reject('delete from legal_acceptances where user_id=$1',[user],'permission denied','clients cannot erase acceptance evidence');
+ await db.exec('reset role');
+ await db.query("update billing_plans set upload_limit=1000 where code='personal_free'");
+ await db.exec('set role authenticated');
+ const doc=randomUUID(),args=[doc,ws,'consent.csv','text/csv',100,'d'.repeat(64),'2026-10-10',null,null];
+ const prepare='select prepare_consented_statement_upload($1,$2,$3,$4,$5,$6,$7,$8,$9) result';
+ const result=(await db.query(prepare,args)).rows[0].result;
+ assert(!!result.jobId,'consented upload preserves ordinary durable preparation');
+ await db.query(prepare,args);
+ assert((await db.query('select * from document_processing_consents where document_id=$1',[doc])).rows.length===1,'resumed upload records one document acknowledgement');
+ await reject('insert into document_processing_consents(document_id,user_id,notice_version) values($1,$2,$3)',[doc,newUser,'2026-10-10'],'permission denied','clients cannot fabricate acknowledgement rows');
+ const invalid=randomUUID();await reject(prepare,[invalid,ws,'invalid.csv','text/csv',100,'d'.repeat(64),'old',null,null],'processing_notice_required','unacknowledged upload denied before preparation');
+ assert((await db.query('select id from documents where id=$1',[invalid])).rows.length===0,'rejected acknowledgement leaves no document or quota preparation');
+ await db.exec(`reset role;select set_config('request.jwt.claim.sub','${newUser}',false);set role authenticated`);
+ assert((await db.query('select * from document_processing_consents')).rows.length===0,'another account cannot read processing acknowledgements');
+ await reject(prepare,args,'workspace_access_denied','crafted foreign workspace cannot prepare a consented upload');
+ await db.exec("reset role;select set_config('request.jwt.claim.sub','',false);set role anon");
+ await reject('select accept_current_legal_terms($1,$2,$3)',['2026-10-10','2026-10-10',true],'permission denied','anonymous callers cannot record policy acceptance');
+ await reject(prepare,args,'permission denied','anonymous callers cannot prepare acknowledged documents');
+ await db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',false)`);
+ await db.query('delete from documents where id=$1',[doc]);
+ assert((await db.query('select * from document_processing_consents where document_id=$1',[doc])).rows.length===0,'statement deletion removes its acknowledgement without blocking deletion');
+}

@@ -1,4 +1,5 @@
 'use client';
+import {PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
 import PageHeader from '@/app/components/PageHeader';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import AppNav from '../components/AppNav';
@@ -13,7 +14,7 @@ type Workspace={id:string;workspace_type:string};
 type CAWorkspace={workspace_id:string;role:string};
 const MAX_FILES=30;
 export default function Upload({caContext}:{caContext?:{workspaceId:string;clientId:string}}){
- const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]);
+ const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]),[acknowledged,setAcknowledged]=useState(false);
  const [workspaceId,setWorkspaceId]=useState(caContext?.workspaceId||'');
  const running=useRef(false);
  useEffect(()=>{if(!busy)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[busy]);
@@ -34,7 +35,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  }
  const href=(id:string)=>isCA?'/ca/documents/'+id+'?'+new URLSearchParams({workspaceId}):'/statements/'+id;
  async function submit(){
-  if(running.current||!entries.some(e=>e.stage!=='queued'))return;
+  if(running.current||!acknowledged||!entries.some(e=>e.stage!=='queued'))return;
   running.current=true;setBusy(true);setError('');
   try{
    const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
@@ -67,7 +68,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
      try{localStorage.setItem(key,id)}catch{}
      savedId=id;
-     const response=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256}),signal:AbortSignal.timeout(30000)});
+     const response=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:acknowledged,processingNoticeVersion:PROCESSING_NOTICE_VERSION}),signal:AbortSignal.timeout(30000)});
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='upload_session_expired'){try{localStorage.removeItem(key)}catch{};savedId=undefined;patch(entry.key,{id:undefined});}
@@ -112,7 +113,8 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
    {entry.id&&<Link className='btn small' href={href(entry.id)}>Open saved statement</Link>}
   </li>)}</ol>}
   {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
-  <div className='upload-actions'><button type='button' className='btn primary' disabled={busy||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry remaining files':entries.length===1?'Upload statement':'Upload batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
+  <div className='processing-notice'><p>Bankverto reads your file and sends transaction descriptions to NVIDIA NIM for name and category enrichment. Long references are redacted, but names and other personal information may remain. Some providers process information outside India. Results need review against the source.</p><label className='consent-field'><input type='checkbox' checked={acknowledged} disabled={busy} onChange={e=>setAcknowledged(e.target.checked)}/><span>I am authorised to upload these documents and request this processing under the <Link href='/privacy' target='_blank'>Privacy Policy</Link>. For client documents, I have the necessary client authority.</span></label></div>
+  <div className='upload-actions'><button type='button' className='btn primary' disabled={busy||!acknowledged||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry remaining files':entries.length===1?'Upload statement':'Upload batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
  </section>;
  return caContext?form:<main className='shell dashboard'><AppNav/>{form}</main>;
 }
