@@ -41,6 +41,7 @@ const draft={name:'Rent',pattern:'RENT',merchantName:'Office'};
  queries=[];categoryFound=false;assert.equal((await route.PATCH(request('PATCH',{id,...draft,categoryId:other}))).status,400);assert.equal(queries.length,1);assert.equal(queries[0].categoryScope,'workspace_id.is.null,workspace_id.eq.'+workspace);categoryFound=true;
  queries=[];assert.equal((await route.DELETE(request('DELETE',undefined,'&id='+id))).status,200);assert.deepEqual(queries[0].filters,[['id',id],['workspace_id',workspace]]);assert.equal(audit.at(-1).action,'ca_rule_deleted');
  rowFound=false;assert.equal((await route.DELETE(request('DELETE',undefined,'&id='+id))).status,404);assert.equal((await route.PATCH(request('PATCH',{id,...draft}))).status,404);
+ rowFound=true;
  // Personal route shares financial-rule validation, but never resolves a CA practice.
  const personalRequest=(method,body,path='')=>new Request(
   'https://example.test/api/personal/rules?workspaceId='+other+path,
