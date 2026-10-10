@@ -11,8 +11,9 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null);
   const jobId = body?.jobId;
+  const validJobId = typeof jobId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(jobId);
   const password = body?.password;
-  if (typeof jobId !== "string" || !jobId.trim()) return NextResponse.json({ error: "jobId is required" }, { status: 400 });
+  if (!validJobId) return NextResponse.json({ error: "Valid jobId is required" }, { status: 400 });
   if (password !== undefined && typeof password !== "string") return NextResponse.json({ error: "password must be a string" }, { status: 400 });
   if (typeof password === "string" && password.length > 512) return NextResponse.json({ error: "password is too long" }, { status: 400 });
 
