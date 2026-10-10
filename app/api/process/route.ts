@@ -2,6 +2,7 @@ import {processingReadiness} from '@/lib/processing-readiness';
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isRecoverableAIProviderError } from "@/lib/processing-errors";
+import { processingTopic } from "@/lib/processing-priority";
 
 export async function POST(req: Request) {
   const supabase = await createClient();
@@ -10,8 +11,9 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null);
   const jobId = body?.jobId;
+  const validJobId = typeof jobId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(jobId);
   const password = body?.password;
-  if (typeof jobId !== "string" || !jobId.trim()) return NextResponse.json({ error: "jobId is required" }, { status: 400 });
+  if (!validJobId) return NextResponse.json({ error: "Valid jobId is required" }, { status: 400 });
   if (password !== undefined && typeof password !== "string") return NextResponse.json({ error: "password must be a string" }, { status: 400 });
   if (typeof password === "string" && password.length > 512) return NextResponse.json({ error: "password is too long" }, { status: 400 });
 
@@ -77,9 +79,12 @@ export async function POST(req: Request) {
     }
   }
 
+  // Server-computed priority only. The client cannot choose a queue or tier.
+  // The same lease / Cloudflare limits still apply to both queues.
+  const topic=await processingTopic(supabase,user.id,job.workspace_id);
   try {
     const { send } = await import("@vercel/queue");
-    await send("bankverto-processing", { jobId: job.id, dispatchToken }, {
+    await send(topic, { jobId: job.id, dispatchToken }, {
       idempotencyKey: `${job.id}:${job.attempts||0}:${job.updated_at}:${dispatchToken.slice(0, 16)}`,
     });
 
