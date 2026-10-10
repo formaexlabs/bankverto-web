@@ -6,6 +6,7 @@ import AppNav from '../components/AppNav';
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 import {sourceChecksum,transferSource,uploadMime} from '@/lib/upload-source';
+import {prepareStatementUpload,uploadFailureMessage} from '@/lib/upload-preparation';
 import {createClient} from '@/lib/supabase/browser';
 
 type Entry={key:string;file:File;password:string;accountId:string;stage:string;percent:number;id?:string;error?:string};
@@ -59,7 +60,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
    }
    setWorkspaceId(workspace.id);
    for(const entry of entries.filter(e=>e.stage!=='queued')){
-    const file=entry.file,mime=uploadMime(file.name)!;let key='';let savedId=entry.id;
+    const file=entry.file,mime=uploadMime(file.name)!;let key='';let savedId=entry.id;let sourceUploaded=false;
     try{
      patch(entry.key,{stage:'preparing',error:undefined});
      const sha256=await sourceChecksum(file);
@@ -70,7 +71,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
      try{localStorage.setItem(key,id)}catch{}
      savedId=id;
-     const response=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:acknowledged,processingNoticeVersion:PROCESSING_NOTICE_VERSION}),signal:AbortSignal.timeout(30000)});
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:acknowledged,processingNoticeVersion:PROCESSING_NOTICE_VERSION}),()=>patch(entry.key,{stage:'preparing_retry'}));
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='upload_session_expired'){try{localStorage.removeItem(key)}catch{};savedId=undefined;patch(entry.key,{id:undefined});}
@@ -79,6 +80,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
      }
      patch(entry.key,{id});
      if(!prepared.uploaded){patch(entry.key,{stage:'uploading',percent:0});await transferSource(supabase,file,prepared.storagePath,mime,percent=>patch(entry.key,{percent}));}
+     sourceUploaded=true;
      if(!isCA&&entry.accountId){
       const assigned=await fetch('/api/documents/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({financialAccountId:entry.accountId})});
       if(!assigned.ok)throw Error('The file was saved, but account assignment failed. Retry this file.');
@@ -90,7 +92,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
      if(!dispatch.ok)throw Error(body.error||'The file was saved. Open it to retry processing.');
      try{localStorage.removeItem(key)}catch{}
      patch(entry.key,{stage:'queued',password:'',percent:100});
-    }catch(reason){patch(entry.key,{id:savedId,stage:'error',password:'',error:reason instanceof Error?reason.message:'Connection interrupted. Retry with the same file to resume.'});}
+    }catch(reason){patch(entry.key,{id:savedId,stage:'error',password:'',error:uploadFailureMessage(reason,sourceUploaded)});}
    }
   }catch(reason){setError(reason instanceof Error?reason.message:'Could not start the batch.');}
   finally{running.current=false;setBusy(false);}
@@ -104,7 +106,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   {error&&<p role='alert' className='status warn'>{error}</p>}
   {entries.length>0&&<p className='batch-summary' role='status'><span>{entries.length} selected</span><span>{entries.filter(entry=>entry.stage==='queued').length} saved</span><span>{entries.filter(entry=>entry.stage==='error').length} need attention</span></p>}
   {entries.length>0&&<ol className='batch-files'>{entries.map(entry=><li key={entry.key}>
-   <div className='batch-file-heading'><strong>{entry.file.name}</strong><span role='status'>{entry.stage==='queued'?'Saved; processing in background':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing':entry.stage==='preparing'?'Preparing':'Ready'}</span></div>
+   <div className='batch-file-heading'><strong>{entry.file.name}</strong><span role='status'>{entry.stage==='queued'?'Saved; processing in background':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing':entry.stage==='preparing_retry'?'Reconnecting to resume preparation':entry.stage==='preparing'?'Preparing':'Ready'}</span></div>
    {entry.stage!=='queued'&&<div className='batch-file-controls'>
     {!isCA&&accounts.length>0&&<label>Account<select disabled={busy} value={entry.accountId} onChange={e=>patch(entry.key,{accountId:e.target.value})}><option value=''>Assign later</option>{accounts.filter(a=>a.active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
     {uploadMime(entry.file.name)==='application/pdf'&&<label>PDF password (if needed)<input type='password' autoComplete='off' maxLength={512} disabled={busy} value={entry.password} onChange={e=>patch(entry.key,{password:e.target.value})}/></label>}
@@ -116,7 +118,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   </li>)}</ol>}
   {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
   {!processingReady&&<p role='status' className='status warn'>{readinessChecked?'Statement processing is awaiting service configuration or is temporarily unavailable. Existing records remain available for review, export and deletion. No file will be transferred or allowance used.':'Checking processing availability…'}</p>}
-  <div className='processing-notice'><p>Bankverto reads your file and sends transaction descriptions to Cloudflare Workers AI for name and category enrichment. Long references are redacted, but names and other personal information may remain. Some providers process information outside India. Results need review against the source.</p><label className='consent-field'><input type='checkbox' checked={acknowledged} disabled={busy} onChange={e=>setAcknowledged(e.target.checked)}/><span>I am authorised to upload these documents and request this processing under the <Link href='/privacy' target='_blank'>Privacy Policy</Link>. For client documents, I have the necessary client authority.</span></label></div>
+  <div className='processing-notice'><p>Bankverto reads your file and sends transaction descriptions to Cloudflare Workers AI for name and category enrichment. Long references are redacted, but names and other personal information may remain. Some providers process information outside India. Results need review against the source.</p><label className='consent-field'><input type='checkbox' checked={acknowledged} disabled={busy} onChange={e=>setAcknowledged(e.target.checked)}/><span>{isCA?'I have the necessary client authority to upload these documents and request this processing under the ':'I am authorised to upload these documents and request this processing under the '}<Link href='/privacy' target='_blank'>Privacy Policy</Link>.</span></label></div>
   <div className='upload-actions'><button type='button' className='btn primary' disabled={busy||!processingReady||!acknowledged||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry remaining files':entries.length===1?'Upload statement':'Upload batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
  </section>;
  return caContext?form:<main className='shell dashboard'><AppNav/>{form}</main>;
