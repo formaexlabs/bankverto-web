@@ -5,6 +5,7 @@ export function isRecoverableAIProviderError(code:string|null|undefined){
     'ai_provider_timeout',
     'ai_rate_limit_backend_error',
     'ai_rate_limit_unavailable',
+    'ai_daily_quota_exhausted',
     'ai_retry_exhausted',
     'ai_invalid_output',
     'ai_enrichment_deadline',
@@ -12,5 +13,5 @@ export function isRecoverableAIProviderError(code:string|null|undefined){
   const match=/^ai_provider_http_(\d{3})$/.exec(value);
   if(!match)return false;
   const status=Number(match[1]);
-  return status===429||status>=500;
+  return status===408||status===429||status>=500;
 }

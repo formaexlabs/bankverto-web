@@ -90,4 +90,5 @@ await import('./counterparty-labels.mjs').then(m=>m.run(db,assert,{user,ws}));
 await db.exec(fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/migrations').find(x=>x.endsWith('_isolated_ca_workspace_lifecycle.sql')),'utf8'));
 await import('./india-consent.mjs').then(m=>m.run(db,assert,{user,ws}));
 await import('./legal-evidence.mjs').then(m=>m.run(db,assert,{user,ws}));
+await import('./cloudflare-cutover.mjs').then(m=>m.run(db,assert,{user,ws}));
 console.log(passed+' database checks passed');await db.close();

@@ -15,15 +15,16 @@ const id='00000000-0000-4000-8000-000000000001';
 const workspace='00000000-0000-4000-8000-000000000002';
 const request=(path,body)=>new Request('https://example.test'+path,{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':'india-checkout-0001'},body:JSON.stringify(body)});
 (async()=>{
- let rpcCalls=[],signupCalls=[],signedIn=true;
+ let rpcCalls=[],signupCalls=[],signedIn=true,processingReady=true;
  const db={auth:{getUser:async()=>({data:{user:signedIn?{id}:null}}),signUp:async(args)=>{signupCalls.push(args);return {data:{session:null},error:null}}},rpc:async(name,args)=>{rpcCalls.push({name,args});return {data:{documentId:id,jobId:id,storagePath:'private/test',uploaded:false},error:null}}};
- const common={'next/server':response,'@/lib/supabase/server':{createClient:async()=>db},'@/lib/legal-policy':policy};
+ const common={'next/server':response,'@/lib/supabase/server':{createClient:async()=>db},'@/lib/legal-policy':policy,'@/lib/processing-readiness':{processingReadiness:async()=>({ready:processingReady})}};
  const upload=compile('app/api/upload/route.ts',common);
  const uploadBody={documentId:id,workspaceId:workspace,filename:'test.pdf',mimeType:'application/pdf',byteSize:100,sha256:'a'.repeat(64),processingNoticeVersion:policy.PROCESSING_NOTICE_VERSION};
  for(const patch of [{},{processingAcknowledged:false},{processingAcknowledged:'true'},{processingAcknowledged:true,processingNoticeVersion:'old'}]){
   assert.equal((await upload.POST(request('/api/upload',{...uploadBody,...patch}))).status,400);
   assert.equal(rpcCalls.length,0,'invalid acknowledgement cannot claim quota or prepare a document');
  }
+ processingReady=false;assert.equal((await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true}))).status,503);assert.equal(rpcCalls.length,0,'missing provider configuration cannot create a document or consume quota');processingReady=true;
  const prepared=await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true}));assert.equal(prepared.status,200);
  assert.equal(rpcCalls[0].name,'prepare_consented_statement_upload');assert.equal(rpcCalls[0].args.p_notice_version,policy.PROCESSING_NOTICE_VERSION);
  signedIn=false;assert.equal((await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true}))).status,401);assert.equal(rpcCalls.length,1);signedIn=true;

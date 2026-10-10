@@ -46,10 +46,10 @@ npm run build
 
 Do not activate paid plans manually in the database before plan synchronization succeeds.
 
-## Financial-data processing permission
+## Cloudflare Workers AI
 
-The legal audit in [docs/legal-audit-2026-10-10.md](docs/legal-audit-2026-10-10.md) introduces a fail-closed permission record. Migration `20261010110013_legal_evidence_boundaries.sql` defaults it to unconfirmed. New uploads, retries and dispatch-token validation are paused; calculated assistant summaries, review, export, deletion and subscription cancellation remain available.
+Statement enrichment and opt-in AI Assistant answers use Cloudflare Workers AI, with no retired-provider fallback. Configure the account ID and restricted API token only on the processing project; the web project keeps its existing processing URL/shared secret. See [Cloudflare setup](docs/cloudflare-setup.md).
 
-A provider key, trial credit, user's checkbox or open-source model licence is not permission to process personal financial information in production. Confirm the actual NVIDIA production/data terms and transfer safeguards first. Keep the evidence private. An authorised operator can then update the singleton `financial_processing_permissions` row through the trusted service/administrative database path, recording `approved`, `confirmed_at` and a non-secret internal `evidence_reference`. Ordinary accounts cannot read the evidence or change this record. Do not approve it merely to restore functionality. Revocation immediately prevents new dispatch and validation of previously issued tokens.
+The cutover migration retires the prior precautionary provider-permission hold without marking that record approved. Its private history is retained. Upload preparation still requires the current explicit document-processing notice, workspace access and available quota. Availability is checked against the processing service health/configuration, not an invented provider approval. This technical check does not certify legal compliance.
 
-`GET /api/processing-readiness` publishes only the resulting availability boolean, and treats database errors as unavailable. Money Assistant requires a fresh explicit AI choice with the current notice version; summaries are calculated within Bankverto by default. Paid checkout retains its separate supplier, hosting, AI and security readiness requirements.
+The paid-launch supplier, hosting and security arrangements remain separate and unconfirmed.

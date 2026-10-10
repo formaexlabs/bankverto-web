@@ -1,3 +1,5 @@
+> Historical audit snapshot: the later Cloudflare cutover supersedes the NVIDIA-specific provider choice and precautionary upload/retry hold described below. See [current setup and behavior](cloudflare-setup.md). Other legal findings remain unresolved unless independently verified.
+
 # India readiness — 10 October 2026
 
 This release improves product behaviour and legal disclosures. It is not a legal opinion, certification or confirmation that commercial launch is permitted.

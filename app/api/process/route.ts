@@ -1,3 +1,4 @@
+import {processingReadiness} from '@/lib/processing-readiness';
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isRecoverableAIProviderError } from "@/lib/processing-errors";
@@ -42,8 +43,7 @@ export async function POST(req: Request) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 
-  const permission=await supabase.rpc('financial_ai_processing_ready');
-  if(permission.error||permission.data!==true)return NextResponse.json({error:'Processing and retries are paused pending provider permission for financial information. Your existing records remain available.',code:'processing_permission_pending'},{status:503});
+  if(!(await processingReadiness()).ready)return NextResponse.json({error:'Statement processing is not available yet. Saved records remain available.',code:'processing_setup_pending'},{status:503});
 
   const rate=await supabase.rpc("consume_api_quota",{p_bucket:"processing"});
   if(rate.error)return NextResponse.json({error:"Could not verify processing capacity. Please retry."},{status:503});

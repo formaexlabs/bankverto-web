@@ -81,7 +81,7 @@ assert.match(statementPage,/readOnly=\{!canEditTransactions\|\|locked\}/,'CA cli
 assert.match(upload,/identify names/i,'upload flow must describe transaction naming without provider branding');
 const processingNotice=upload.match(/<div className='processing-notice'>[\s\S]*?<\/div>/)?.[0];
 assert.ok(processingNotice,'upload must provide a separate processing disclosure');
-assert.match(processingNotice,/NVIDIA NIM[\s\S]*personal information[\s\S]*outside India/,'processing acknowledgement must explain actual providers and data implications');
+assert.match(processingNotice,/Cloudflare Workers AI[\s\S]*personal information[\s\S]*outside India/,'processing acknowledgement must explain actual providers and data implications');
 assert.doesNotMatch(upload.replace(processingNotice,''),/NVIDIA|NIM|gpt-oss/i,'routine upload controls must not expose provider/model branding');
 assert.match(nav,/document\.body\.style\.overflow="hidden"/,'open mobile navigation must not scroll the page behind it');
 assert.match(confirmAction,/role="alertdialog"/);

@@ -1,3 +1,5 @@
+> Historical audit snapshot: the later Cloudflare cutover supersedes the NVIDIA-specific provider choice and precautionary upload/retry hold described below. See [current setup and behavior](cloudflare-setup.md). Other legal findings remain unresolved unless independently verified.
+
 # Bankverto legal and operational audit — 10 October 2026
 
 **Outcome: technical safeguards improved; production financial-data processing and paid launch are not cleared.** This is an evidence-based product audit, not a legal opinion or certification. It does not verify facts the operator has not supplied, bind providers, establish a legal entity, register tax accounts or conduct a regulator-approved security audit. No paid service, provider upgrade or live financial-data AI test was purchased or performed.

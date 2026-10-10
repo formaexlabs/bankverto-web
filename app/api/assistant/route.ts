@@ -1,3 +1,4 @@
+import {processingReadiness} from '@/lib/processing-readiness';
 import {ASSISTANT_NOTICE_VERSION} from '@/lib/legal-policy';
 import {indiaCalendarDate} from '@/lib/india';
 import {NextResponse} from 'next/server';
@@ -47,9 +48,7 @@ export async function POST(request:Request){
  const reply=(result?:unknown,aiStatus='provider_unavailable')=>NextResponse.json({...assistantReply(result,deterministic,{from:effectiveFrom,to:effectiveTo,historyDays,tier}),aiStatus});
  // A summary stays local to Bankverto unless this request explicitly opts into AI.
  if(body?.useAI!==true)return reply(undefined,'not_requested');
- // A working API key is not evidence of permission to send financial information.
- const permission=await s.rpc('financial_ai_processing_ready');
- if(permission.error||permission.data!==true)return reply(undefined,'permission_pending');
+ if(!(await processingReadiness()).ready)return reply(undefined,'setup_pending');
  if(!url||!secret)return reply();
- try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(45000)});const d:unknown=await r.json();return reply(r.ok?d:undefined,r.ok&&d&&typeof d==='object'&&'provider' in d&&d.provider==='nvidia_nim'?'used':'provider_unavailable')}catch{return reply()}
+ try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(45000)});const d:unknown=await r.json();return reply(r.ok?d:undefined,r.ok&&d&&typeof d==='object'&&'provider' in d&&d.provider==='cloudflare_workers_ai'?'used':'provider_unavailable')}catch{return reply()}
 }
