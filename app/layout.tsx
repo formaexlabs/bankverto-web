@@ -29,7 +29,7 @@ const jakarta=localFont({src:"./fonts/plus-jakarta-sans.woff2",weight:"200 800",
 const editorial=localFont({src:[{path:"./fonts/instrument-serif.woff2",weight:"400",style:"normal"},{path:"./fonts/instrument-serif-italic.woff2",weight:"400",style:"italic"}],display:"swap",variable:"--font-editorial",adjustFontFallback:"Times New Roman",preload:false});
 
 export const metadata:Metadata={
- title:"Bankverto — Financial data, made reviewable",
+ title:"Bankverto | Financial data, made reviewable",
  description:"Securely turn bank statements into structured, reviewable financial data.",
  icons:{icon:[{url:"/icon.svg?v=20261009b",type:"image/svg+xml"},{url:"/icon-192.png?v=20261009b",type:"image/png",sizes:"192x192"}],shortcut:"/icon.svg?v=20261009b",apple:"/apple-touch-icon.png?v=20261009b"},
 };
