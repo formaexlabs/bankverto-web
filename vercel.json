@@ -1,6 +1,8 @@
 {
   "framework": "nextjs",
-  "regions": ["bom1"],
+  "regions": [
+    "bom1"
+  ],
   "trailingSlash": false,
   "headers": [
     {
@@ -57,6 +59,15 @@
         {
           "type": "queue/v2beta",
           "topic": "bankverto-exports"
+        }
+      ]
+    },
+    "app/api/queues/process-priority/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "bankverto-processing-priority"
         }
       ]
     }
