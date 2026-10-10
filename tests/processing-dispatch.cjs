@@ -1,0 +1,69 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
+function compile(file,overrides={}){
+ const m=new Module(file,module);m.filename=file;m.paths=module.paths;
+ const orig=m.require.bind(m);m.require=k=>overrides[k]||orig(k);
+ m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
+ }).outputText,file);
+ return m.exports;
+}
+const gate=compile('lib/processing-priority.ts');
+const response={NextResponse:{json:(body,init={})=>({body,status:init.status||200})}};
+const workspace='22222222-2222-4222-8222-222222222222';
+const jobId='11111111-1111-4111-8111-111111111111';
+let user={id:'owner'},priority=false,queries=[],sent=[],personalOwner=true;
+const db={
+ auth:{getUser:async()=>({data:{user}})},
+ rpc:async(name,args)=>{
+  queries.push(['rpc',name,args]);
+  if(name==='get_user_ca_workspaces')return {data:[]};
+  if(name==='consume_api_quota')return {data:true};
+  if(name==='prepare_processing_dispatch')return {data:'abcdefgh12345678QWERTY'};
+  if(name==='has_plan_feature')return {data:priority,error:null};
+  throw Error('unexpected RPC '+name);
+ },
+ from(table){
+  const predicates=[];queries.push(['from',table,predicates]);
+  const q={
+   select:()=>q,eq:(k,v)=>{predicates.push([k,v]);return q},
+   single:async()=>({data:table==='processing_jobs'?{
+    id:jobId,document_id:jobId,status:'queued',workspace_id:workspace,
+    attempts:0,error_code:null,updated_at:'2026-10-10T18:00:00Z'
+   }:null,error:null}),
+   maybeSingle:async()=>({data:table==='workspaces'&&personalOwner&&
+    predicates.some(([k,v])=>k==='id'&&v===workspace)&&
+    predicates.some(([k,v])=>k==='owner_id'&&v==='owner')?{id:workspace}:null,error:null}),
+  };return q;
+ }
+};
+const route=compile('app/api/process/route.ts',{
+ 'next/server':response,
+ '@/lib/supabase/server':{createClient:async()=>db},
+ '@/lib/processing-errors':{isRecoverableAIProviderError:()=>false},
+ '@/lib/processing-readiness':{processingReadiness:async()=>({ready:true})},
+ '@/lib/processing-priority':gate,
+ '@vercel/queue':{send:async(topic,message,options)=>{sent.push({topic,message,options})}},
+});
+const req=body=>new Request('https://example.test/api/process',{
+ method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+});
+(async()=>{
+ user=null;queries=[];assert.equal((await route.POST(req({jobId}))).status,401);assert.equal(queries.length,0);
+ user={id:'owner'};queries=[];
+ assert.equal((await route.POST(req({jobId:'not-a-job'}))).status,400);
+ assert.equal(queries.length,0,'invalid references never perform database writes or reads');
+ personalOwner=false;queries=[];
+ assert.equal((await route.POST(req({jobId}))).status,404);
+ assert(!queries.some(([kind,name])=>kind==='rpc'&&name==='prepare_processing_dispatch'));
+ personalOwner=true;priority=false;queries=[];sent=[];
+ assert.equal((await route.POST(req({jobId,priority:'priority',topic:'bankverto-processing-priority'}))).status,200);
+ assert.equal(sent[0].topic,'bankverto-processing','client supplied priority is ignored');
+ assert.equal(sent[0].message.jobId,jobId);
+ assert(sent[0].options.idempotencyKey.includes(jobId));
+ priority=true;queries=[];sent=[];
+ assert.equal((await route.POST(req({jobId}))).status,200);
+ assert.equal(sent[0].topic,'bankverto-processing-priority');
+ assert(queries.some(([kind,name,args])=>kind==='rpc'&&name==='has_plan_feature'&&args.p_workspace_id===workspace));
+ console.log('PASS processing auth, job-id validation, ownership, priority spoof denial and queue dispatch');
+})().catch(e=>{console.error(e);process.exitCode=1});
