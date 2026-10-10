@@ -17,7 +17,7 @@ assert(!preview.conflictingRule('NEFT/RENT',original,[{...original,merchant_name
 let role='admin',user={id:'owner'},feature=true,featureError=null,membershipError=null,categoryFound=true,rowFound=true,queries=[],audit=[];
 const db={auth:{getUser:async()=>({data:{user}})},rpc:async(name)=>name==='get_user_ca_workspaces'?{data:[{workspace_id:workspace,role}],error:membershipError}:{data:feature,error:featureError},from(table){
  const q={table,filters:[],operation:'read',limit:null};queries.push(q);
- const result=()=>({error:null,data:table==='categories'?(categoryFound?{id}:null):q.operation==='delete'?(rowFound?{id}:null):q.operation==='update'?rowFound?{...original,...q.patch}:null:q.operation==='insert'?{...original,...q.patch}:table==='ca_rules'?conflicts:[{id,transaction_date:'2026-10-08',merchant_raw:'NEFT/RENT',merchant_name:'Rent'}]});
+ const result=()=>({error:null,data:table==='workspaces'?{id:workspace}:table==='categories'?(categoryFound?{id}:null):q.operation==='delete'?(rowFound?{id}:null):q.operation==='update'?rowFound?{...original,...q.patch}:null:q.operation==='insert'?{...original,...q.patch}:table==='ca_rules'?conflicts:[{id,transaction_date:'2026-10-08',merchant_raw:'NEFT/RENT',merchant_name:'Rent'}]});
  const b={select(columns){q.columns=columns;return b},eq(k,v){q.filters.push([k,v]);return b},or(value){q.categoryScope=value;return b},order(){return b},limit(value){q.limit=value;return b},insert(patch){q.operation='insert';q.patch=patch;return b},update(patch){q.operation='update';q.patch=patch;return b},delete(){q.operation='delete';return b},single:async()=>result(),maybeSingle:async()=>result(),then(resolve,reject){return Promise.resolve(result()).then(resolve,reject)}};return b;
 }};
 const route=compile('app/api/ca/rules/route.ts',{'next/server':{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}},'@/lib/request-validation':validation,'@/lib/rule-preview':preview,'@/lib/ca-workspace-request':{requestedCAWorkspace:()=>workspace},'@/lib/audit':{recordAudit:async(_,event)=>audit.push(event)},'@/lib/supabase/server':{createClient:async()=>db}});
@@ -41,5 +41,30 @@ const draft={name:'Rent',pattern:'RENT',merchantName:'Office'};
  queries=[];categoryFound=false;assert.equal((await route.PATCH(request('PATCH',{id,...draft,categoryId:other}))).status,400);assert.equal(queries.length,1);assert.equal(queries[0].categoryScope,'workspace_id.is.null,workspace_id.eq.'+workspace);categoryFound=true;
  queries=[];assert.equal((await route.DELETE(request('DELETE',undefined,'&id='+id))).status,200);assert.deepEqual(queries[0].filters,[['id',id],['workspace_id',workspace]]);assert.equal(audit.at(-1).action,'ca_rule_deleted');
  rowFound=false;assert.equal((await route.DELETE(request('DELETE',undefined,'&id='+id))).status,404);assert.equal((await route.PATCH(request('PATCH',{id,...draft}))).status,404);
- console.log('PASS rule create, preview, edit, toggle, delete, Unicode matching, conflict checks, plan/role rejection and workspace isolation');
+ rowFound=true;
+ // Personal route shares financial-rule validation, but never resolves a CA practice.
+ const personalRequest=(method,body,path='')=>new Request(
+  'https://example.test/api/personal/rules?workspaceId='+other+path,
+  {method,...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+ );
+ queries=[];role='client';feature=false;
+ assert.equal((await route.GET(personalRequest('GET'))).body.code,'plan_required');
+ assert(queries.some(q=>q.table==='workspaces'&&q.filters.some(([k,v])=>k==='owner_id'&&v==='owner')));
+ assert(queries.some(q=>q.table==='workspaces'&&q.filters.some(([k,v])=>k==='workspace_type'&&v==='personal')));
+ assert(!queries.some(q=>q.table==='ca_rules'),'denied personal entitlement cannot read rules');
+ feature=true;queries=[];
+ assert.equal((await route.GET(personalRequest('GET'))).status,200);
+ assert(queries.some(q=>q.table==='ca_rules'&&q.filters.some(([k,v])=>k==='workspace_id'&&v===workspace)));
+ assert(!queries.some(q=>q.filters.some(([k,v])=>k==='workspace_id'&&v===other)),'CA-selected workspace is ignored');
+ queries=[];assert.equal((await route.POST(personalRequest('POST',draft))).status,200);
+ assert.equal(queries.find(q=>q.table==='ca_rules').patch.workspace_id,workspace);
+ assert.equal(audit.at(-1).action,'personal_rule_created');
+ queries=[];assert.equal((await route.PATCH(personalRequest('PATCH',{id,enabled:false}))).status,200);
+ assert.equal(audit.at(-1).action,'personal_rule_toggled');
+ queries=[];assert.equal((await route.DELETE(personalRequest('DELETE',undefined,'&id='+id))).status,200);
+ assert.equal(audit.at(-1).action,'personal_rule_deleted');
+ user=null;queries=[];assert.equal((await route.GET(personalRequest('GET'))).status,401);
+ assert.equal(queries.length,0);
+ user={id:'owner'};
+ console.log('PASS CA and Personal rule create, preview, edit, toggle, delete, Unicode matching, conflict checks, plan/role rejection and workspace isolation');
 })().catch(error=>{console.error(error);process.exitCode=1});
