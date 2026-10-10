@@ -1,3 +1,4 @@
+import {ASSISTANT_NOTICE_VERSION} from '@/lib/legal-policy';
 import {indiaCalendarDate} from '@/lib/india';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
@@ -13,6 +14,8 @@ function fallback(question:string,context:any){
 export async function POST(request:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)return NextResponse.json({error:'Authentication required'},{status:401});
  const body=await request.json().catch(()=>null);const question=typeof body?.question==='string'?body.question.trim():'';
+ if(body?.useAI!==undefined&&typeof body.useAI!=='boolean')return NextResponse.json({error:'Choose whether to use AI.'},{status:400});
+ if(body?.useAI===true&&body?.aiNoticeVersion!==ASSISTANT_NOTICE_VERSION)return NextResponse.json({error:'Review the current AI processing notice before sending an AI request.'},{status:400});
  if(!question||question.length>1200)return NextResponse.json({error:'Enter a question of up to 1,200 characters.'},{status:400});
  const from=body?.from||null,to=body?.to||null;
  if([from,to].some(v=>v&&(!validDate(v)))||from&&to&&from>to)return NextResponse.json({error:'Invalid date range.'},{status:400});
@@ -41,7 +44,12 @@ export async function POST(request:Request){
  const summaries=[first.data];for(const currency of currencies.filter(c=>c!==first.data.currency)){const r=await s.rpc('personal_analytics',{p_from:effectiveFrom,p_to:effectiveTo,p_currency:currency});if(r.error)return NextResponse.json({error:'Financial data could not load.'},{status:503});summaries.push(r.data)}
  const context={summaries,date_range:{from:effectiveFrom,to:effectiveTo},assistant_tier:tier,history_days:historyDays,scope:'This answer uses processed personal transactions within your plan\'s history limit. Currencies are shown separately. Spending excludes transfers, cash withdrawals, investments and reversals. Money in and money out include account movements.'};
  const deterministic=fallback(question,context);const url=process.env.PROCESSING_API_URL?.replace(/\/$/,''),secret=process.env.PROCESSING_SHARED_SECRET;
- const reply=(result?:unknown)=>NextResponse.json(assistantReply(result,deterministic,{from:effectiveFrom,to:effectiveTo,historyDays,tier}));
+ const reply=(result?:unknown,aiStatus='provider_unavailable')=>NextResponse.json({...assistantReply(result,deterministic,{from:effectiveFrom,to:effectiveTo,historyDays,tier}),aiStatus});
+ // A summary stays local to Bankverto unless this request explicitly opts into AI.
+ if(body?.useAI!==true)return reply(undefined,'not_requested');
+ // A working API key is not evidence of permission to send financial information.
+ const permission=await s.rpc('financial_ai_processing_ready');
+ if(permission.error||permission.data!==true)return reply(undefined,'permission_pending');
  if(!url||!secret)return reply();
- try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(45000)});const d:unknown=await r.json();return reply(r.ok?d:undefined)}catch{return reply()}
+ try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(45000)});const d:unknown=await r.json();return reply(r.ok?d:undefined,r.ok&&d&&typeof d==='object'&&'provider' in d&&d.provider==='nvidia_nim'?'used':'provider_unavailable')}catch{return reply()}
 }

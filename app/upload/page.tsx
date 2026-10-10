@@ -15,6 +15,8 @@ type CAWorkspace={workspace_id:string;role:string};
 const MAX_FILES=30;
 export default function Upload({caContext}:{caContext?:{workspaceId:string;clientId:string}}){
  const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]),[acknowledged,setAcknowledged]=useState(false);
+ const [processingReady,setProcessingReady]=useState(false),[readinessChecked,setReadinessChecked]=useState(false);
+ useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setProcessingReady(b.ready===true)}}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setReadinessChecked(true)});return()=>controller.abort()},[]);
  const [workspaceId,setWorkspaceId]=useState(caContext?.workspaceId||'');
  const running=useRef(false);
  useEffect(()=>{if(!busy)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[busy]);
@@ -35,7 +37,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  }
  const href=(id:string)=>isCA?'/ca/documents/'+id+'?'+new URLSearchParams({workspaceId}):'/statements/'+id;
  async function submit(){
-  if(running.current||!acknowledged||!entries.some(e=>e.stage!=='queued'))return;
+  if(running.current||!processingReady||!acknowledged||!entries.some(e=>e.stage!=='queued'))return;
   running.current=true;setBusy(true);setError('');
   try{
    const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
@@ -113,8 +115,9 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
    {entry.id&&<Link className='btn small' href={href(entry.id)}>Open saved statement</Link>}
   </li>)}</ol>}
   {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
+  {!processingReady&&<p role='status' className='status warn'>{readinessChecked?'New statement uploads are paused pending provider permission for production financial-data processing. Existing records remain available for review, export and deletion. No file will be transferred or allowance used.':'Checking processing availability…'}</p>}
   <div className='processing-notice'><p>Bankverto reads your file and sends transaction descriptions to NVIDIA NIM for name and category enrichment. Long references are redacted, but names and other personal information may remain. Some providers process information outside India. Results need review against the source.</p><label className='consent-field'><input type='checkbox' checked={acknowledged} disabled={busy} onChange={e=>setAcknowledged(e.target.checked)}/><span>I am authorised to upload these documents and request this processing under the <Link href='/privacy' target='_blank'>Privacy Policy</Link>. For client documents, I have the necessary client authority.</span></label></div>
-  <div className='upload-actions'><button type='button' className='btn primary' disabled={busy||!acknowledged||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry remaining files':entries.length===1?'Upload statement':'Upload batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
+  <div className='upload-actions'><button type='button' className='btn primary' disabled={busy||!processingReady||!acknowledged||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry remaining files':entries.length===1?'Upload statement':'Upload batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
  </section>;
  return caContext?form:<main className='shell dashboard'><AppNav/>{form}</main>;
 }
