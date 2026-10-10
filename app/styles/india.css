@@ -1,0 +1,8 @@
+.india-period-links{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.india-period-links>span{font-size:13px;color:var(--muted)}
+.processing-notice,.policy-acceptance{padding:20px 0;border-top:1px solid var(--line);margin-top:20px;max-width:760px}
+.processing-notice p,.policy-acceptance p,.pricing-purchase-notice{color:var(--muted);line-height:1.65;font-size:14px}
+.processing-notice .consent-field,.policy-acceptance .consent-field{display:flex;align-items:flex-start;gap:12px;line-height:1.6}
+.processing-notice input[type=checkbox],.policy-acceptance input[type=checkbox]{width:20px;min-width:20px;height:20px;margin-top:3px}
+.policy-acceptance button{margin-top:12px}
+.request-deadline{font-size:13px;color:var(--muted);line-height:1.6}

@@ -44,9 +44,9 @@ export default function HomeExperience(){
   </header>
   <section className={styles.hero} data-home-hero>
    <div className={styles.heroCopy}>
-    <p className={styles.kicker} data-hero-line><span aria-hidden="true"/> Bank statements, ready for review</p>
+    <p className={styles.kicker} data-hero-line><span aria-hidden="true"/> Built for Indian finances and CA practices</p>
     <h1 data-hero-line>Your bank statements.<br/>Clearly organised.</h1>
-    <p className={styles.lede} data-hero-line>Understand your finances. Prepare your client’s books. Turn a bank statement into clear transactions, with the original evidence always in reach.</p>
+    <p className={styles.lede} data-hero-line>Review bank statements, UPI payments and your April–March records. Prepare your own finances or your client’s books, with the original evidence always in reach.</p>
     <div className={styles.heroActions} data-hero-line><Link className="btn primary large" href="/signup">Upload your first statement <span aria-hidden="true">↗</span></Link><a className={styles.inlineLink} href="#workflow">Take a closer look <span aria-hidden="true">↓</span></a></div>
     <p className={styles.allowance}>5 free uploads · 500 pages each month · No card needed</p>
    </div>

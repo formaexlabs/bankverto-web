@@ -88,4 +88,5 @@ await import('./counterparty-labels.mjs').then(m=>m.run(db,assert,{user,ws}));
 // Apply the lifecycle migration against the complete application schema too,
 // including the existing review, billing and workspace access functions.
 await db.exec(fs.readFileSync('supabase/migrations/'+fs.readdirSync('supabase/migrations').find(x=>x.endsWith('_isolated_ca_workspace_lifecycle.sql')),'utf8'));
+await import('./india-consent.mjs').then(m=>m.run(db,assert,{user,ws}));
 console.log(passed+' database checks passed');await db.close();

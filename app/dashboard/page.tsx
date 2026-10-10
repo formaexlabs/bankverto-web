@@ -6,7 +6,7 @@ import AppNav from '../components/AppNav';
 
 function nextMonthlyResetLabel(now=new Date()){
  const reset=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1));
- return reset.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+ return reset.toLocaleDateString('en-IN',{month:'short',day:'numeric',timeZone:'Asia/Kolkata'})+' at 05:30 IST';
 }
 
 export default async function Dashboard(){

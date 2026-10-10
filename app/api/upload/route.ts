@@ -1,3 +1,4 @@
+import {PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 
@@ -16,11 +17,12 @@ export async function POST(req: Request) {
     return NextResponse.json({error: 'Invalid upload details'}, {status: 400});
   }
   if(body.requestId!=null)return NextResponse.json({error: 'Document requests are no longer available.',code:'feature_removed'}, {status:410});
+  if(body.processingAcknowledged!==true||body.processingNoticeVersion!==PROCESSING_NOTICE_VERSION)return NextResponse.json({error:'Acknowledge the current document processing notice before uploading.'},{status:400});
   // Quota, ownership, the document and its job are committed atomically.
-  const {data, error} = await s.rpc('prepare_statement_upload', {
+  const {data, error} = await s.rpc('prepare_consented_statement_upload', {
     p_document_id: body.documentId, p_workspace_id: body.workspaceId,
     p_filename: body.filename, p_mime_type: body.mimeType, p_byte_size: body.byteSize,
-    p_sha256: body.sha256, p_client_id: body.clientId || null, p_request_id: null,
+    p_sha256: body.sha256, p_notice_version:PROCESSING_NOTICE_VERSION, p_client_id: body.clientId || null, p_request_id: null,
   });
   if (error || !data) {
     const code = error?.message || '';

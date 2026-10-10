@@ -49,7 +49,7 @@ assert.equal(caNavigationMembership(memberships,'revoked-practice'),undefined);
 assert.equal(caNavigationMembership([],''),undefined);
 console.log('PASS generic CA navigation resolves the right membership and unavailable explicit selections fail closed');
 
-const Settings=compile('app/settings/SettingsClient.tsx',{'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}}}).default;
+const Settings=compile('app/settings/SettingsClient.tsx',{'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}},'@/app/components/PolicyAcceptance':compile('app/components/PolicyAcceptance.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/display-date':compile('lib/display-date.ts')})}).default;
 const account={email:'test@example.com',emailConfirmed:true,createdAt:'2026-10-05T00:00:00Z'};
 const PracticeSettings=compile('app/ca/settings/CASettingsClient.tsx',{
  '@/app/components/ConfirmAction':compile('app/components/ConfirmAction.tsx'),

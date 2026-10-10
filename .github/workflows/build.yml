@@ -12,6 +12,7 @@ jobs:
           node-version: "22"
       - run: npm ci --no-audit --no-fund
       - run: npm run test:ledger
+      - run: npm run test:india
       - run: npm run test:rules
       - run: npm run test:request-boundaries
       - run: npm run test:workflow-audit

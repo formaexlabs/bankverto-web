@@ -21,6 +21,7 @@ const practice=[
 const trust=[
  ["Privacy","/privacy"],
  ["Terms","/terms"],
+ ["Refunds & cancellation","/refunds"],
  ["Cookies","/cookies"],
  ["Help","/support"],
 ];

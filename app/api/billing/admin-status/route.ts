@@ -1,3 +1,4 @@
+import {legalBusinessReadiness,paidLaunchReadiness} from '@/lib/legal-business';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {billingBridge,billingBridgeConfigured} from "@/lib/billing-bridge";
@@ -30,11 +31,13 @@ export async function GET(){
  }
  return NextResponse.json({
   ...provider,
+  legalDisclosures:legalBusinessReadiness(),
+  productionArrangements:paidLaunchReadiness(),
   webhook,
   serverDatabaseConfigured,
   plans:catalog.plans,
   payg:catalog.payg,
-  readyForSync:provider.apiConfigured&&provider.webhookConfigured&&serverDatabaseConfigured,
+  readyForSync:provider.apiConfigured&&provider.webhookConfigured&&serverDatabaseConfigured&&paidLaunchReadiness().ready,
   activated:catalog.plans.configured===catalog.plans.total
     && catalog.plans.active===catalog.plans.total
     && catalog.payg.total>0

@@ -1,3 +1,4 @@
+import {paidLaunchReadiness} from '@/lib/legal-business';
 import PageHeader from '@/app/components/PageHeader';
 import Link from 'next/link';
 import {cookies} from 'next/headers';
@@ -28,7 +29,7 @@ export default async function WorkspaceUpgrade({family,requestedWorkspace}:{fami
   s.from('billing_plans').select('code,name,family,billing_interval,amount_inr_paise,page_limit,upload_limit,seat_limit,client_limit,active,razorpay_plan_id').eq('family',family).order('sort_order'),
   family==='ca'?s.from('payg_packs').select('code,name,pages,amount_inr_paise,active').eq('active',true).order('sort_order'):Promise.resolve({data:[],error:null}),
  ]);
- const paymentReady=Boolean(process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET);
+ const paymentReady=Boolean(process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET&&process.env.RAZORPAY_WEBHOOK_SECRET)&&paidLaunchReadiness().ready;
  return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page':'')}><AppNav caWorkspaceId={workspaceId||undefined}/><PageHeader><div><h1>{family==='ca'?'Upgrade practice':'Upgrade Personal'}</h1><p className="muted">{family==='ca'?`Plans and extra pages for ${workspaceName}.`:'Choose the upload allowance and tools you need for your personal finances.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></PageHeader>
  {!canPurchase&&<p className="status">The practice owner manages purchases. You can compare plans here.</p>}
  {!paymentReady&&<p className="status">Paid checkout is not available yet. You can still compare plans and use your current allowance.</p>}

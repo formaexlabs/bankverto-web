@@ -1,3 +1,4 @@
+import {formatDateTime} from '@/lib/display-date';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import Link from 'next/link';
@@ -7,7 +8,7 @@ import AccessPanel from '../../components/AccessPanel';
 import AppNav from '../../components/AppNav';
 
 function percent(value:number|null){return value==null?'—':Math.round(value*1000)/10+'%'}
-function dateTime(value:string|null){if(!value)return '—';const d=new Date(value);return Number.isNaN(d.valueOf())?'—':d.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}
+function dateTime(value:string|null){return value?formatDateTime(value):'—'}
 function label(value:string|null){return value?value.replace(/_/g,' '):'Unknown'}
 
 export default async function FormatCoveragePage(){
