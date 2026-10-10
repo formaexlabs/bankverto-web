@@ -48,7 +48,7 @@ Do not activate paid plans manually in the database before plan synchronization 
 
 ## Financial-data processing permission
 
-The legal audit in [docs/legal-audit-2026-10-10.md](docs/legal-audit-2026-10-10.md) introduces a fail-closed permission record. Migration `20261010111500_legal_evidence_boundaries.sql` defaults it to unconfirmed. New uploads, retries and dispatch-token validation are paused; calculated assistant summaries, review, export, deletion and subscription cancellation remain available.
+The legal audit in [docs/legal-audit-2026-10-10.md](docs/legal-audit-2026-10-10.md) introduces a fail-closed permission record. Migration `20261010110013_legal_evidence_boundaries.sql` defaults it to unconfirmed. New uploads, retries and dispatch-token validation are paused; calculated assistant summaries, review, export, deletion and subscription cancellation remain available.
 
 A provider key, trial credit, user's checkbox or open-source model licence is not permission to process personal financial information in production. Confirm the actual NVIDIA production/data terms and transfer safeguards first. Keep the evidence private. An authorised operator can then update the singleton `financial_processing_permissions` row through the trusted service/administrative database path, recording `approved`, `confirmed_at` and a non-secret internal `evidence_reference`. Ordinary accounts cannot read the evidence or change this record. Do not approve it merely to restore functionality. Revocation immediately prevents new dispatch and validation of previously issued tokens.
 

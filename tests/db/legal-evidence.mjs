@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 export async function run(db,assert,{user,ws}){
  await db.exec('reset role');
  if(!(await db.query("select to_regclass('public.support_requests') as name")).rows[0].name)await db.exec(fs.readFileSync('supabase/migrations/20260927169000_support_requests.sql','utf8'));
- await db.exec(fs.readFileSync('supabase/migrations/20261010111500_legal_evidence_boundaries.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261010110013_legal_evidence_boundaries.sql','utf8'));
  async function reject(sql,args,fragment,label){try{await db.query(sql,args);throw Error('unexpected success')}catch(e){assert(e.message.includes(fragment),label)}}
  await db.exec(`select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','authenticated',false);set role authenticated`);
  const doc=randomUUID(),args=[doc,ws,'ack.csv','text/csv',100,'e'.repeat(64),null,null];
