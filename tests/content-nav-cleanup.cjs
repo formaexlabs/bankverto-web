@@ -32,7 +32,7 @@ assert(footer.includes('href={helpHref}'),'CA footer Help is scoped to its pract
 const readinessNotice=read('app/components/ProcessingAvailability.tsx');
 assert(readinessNotice.includes('useState<boolean|null>(null)')&&readinessNotice.includes('if(ready!==false)return null')&&!readinessNotice.includes('Checking statement-processing availability'),'public pages never show a yellow banner during readiness loading');
 const analytics=read('app/analytics/page.tsx');
-assert(analytics.includes('href={reportHref}')&&analytics.includes('Financial report'),'analytics exposes reports without redundant primary navigation');
+assert(analytics.includes('canAccessReports===true')&&analytics.includes('href={reportHref}')&&analytics.includes('Financial report'),'analytics offers reports only to workspaces with the actual report entitlement');
 const home=read('app/components/HomeExperience.tsx');
 const pricingPage=read('app/pricing/page.tsx');
 assert(!home.includes('Processing availability applies')&&!home.includes('Paid checkout is not available yet.'),'home does not hardcode service downtime or payments');
