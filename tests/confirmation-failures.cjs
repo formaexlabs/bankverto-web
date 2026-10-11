@@ -2,7 +2,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typ
 const cases=[
  ['app/components/PersonalPlanning.tsx','remove',['record']],
  ['app/merchant-memory/MerchantMemoryTable.tsx','remove',[{id:'rule'}]],
- ['app/ca/team/page.tsx','remove',['member']],
  ['app/budgets/page.tsx','remove',['budget']],
  ['app/dashboard/DashboardLive.tsx','deleteDocument',['document']],
  ['app/components/StatementReviewActions.tsx','action',[true]],
@@ -26,5 +25,5 @@ function handler(file,name,context){
    context.fetch=async()=>({ok:true,json:async()=>({ok:true})});error='';assert.notEqual(await handler(file,name,context)(...args),false,file+' successful action must be able to close');
   }
  }
- console.log('PASS 8 confirmation handlers preserve failures and skip local mutations on server, network and timeout errors; successful actions close');
+ console.log('PASS 7 confirmation handlers preserve failures and skip local mutations on server, network and timeout errors; successful actions close');
 })().catch(error=>{console.error(error);process.exitCode=1});

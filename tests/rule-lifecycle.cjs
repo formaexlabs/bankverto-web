@@ -42,29 +42,10 @@ const draft={name:'Rent',pattern:'RENT',merchantName:'Office'};
  queries=[];assert.equal((await route.DELETE(request('DELETE',undefined,'&id='+id))).status,200);assert.deepEqual(queries[0].filters,[['id',id],['workspace_id',workspace]]);assert.equal(audit.at(-1).action,'ca_rule_deleted');
  rowFound=false;assert.equal((await route.DELETE(request('DELETE',undefined,'&id='+id))).status,404);assert.equal((await route.PATCH(request('PATCH',{id,...draft}))).status,404);
  rowFound=true;
- // Personal route shares financial-rule validation, but never resolves a CA practice.
- const personalRequest=(method,body,path='')=>new Request(
-  'https://example.test/api/personal/rules?workspaceId='+other+path,
-  {method,...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
- );
- queries=[];role='client';feature=false;
- assert.equal((await route.GET(personalRequest('GET'))).body.code,'plan_required');
- assert(queries.some(q=>q.table==='workspaces'&&q.filters.some(([k,v])=>k==='owner_id'&&v==='owner')));
- assert(queries.some(q=>q.table==='workspaces'&&q.filters.some(([k,v])=>k==='workspace_type'&&v==='personal')));
- assert(!queries.some(q=>q.table==='ca_rules'),'denied personal entitlement cannot read rules');
- feature=true;queries=[];
- assert.equal((await route.GET(personalRequest('GET'))).status,200);
- assert(queries.some(q=>q.table==='ca_rules'&&q.filters.some(([k,v])=>k==='workspace_id'&&v===workspace)));
- assert(!queries.some(q=>q.filters.some(([k,v])=>k==='workspace_id'&&v===other)),'CA-selected workspace is ignored');
- queries=[];assert.equal((await route.POST(personalRequest('POST',draft))).status,200);
- assert.equal(queries.find(q=>q.table==='ca_rules').patch.workspace_id,workspace);
- assert.equal(audit.at(-1).action,'personal_rule_created');
- queries=[];assert.equal((await route.PATCH(personalRequest('PATCH',{id,enabled:false}))).status,200);
- assert.equal(audit.at(-1).action,'personal_rule_toggled');
- queries=[];assert.equal((await route.DELETE(personalRequest('DELETE',undefined,'&id='+id))).status,200);
- assert.equal(audit.at(-1).action,'personal_rule_deleted');
- user=null;queries=[];assert.equal((await route.GET(personalRequest('GET'))).status,401);
+ // Retired Personal rule endpoints are not mounted; this contract now tests CA only.
+ user=null;queries=[];
+ assert.equal((await route.GET(request('GET'))).status,401);
  assert.equal(queries.length,0);
  user={id:'owner'};
- console.log('PASS CA and Personal rule create, preview, edit, toggle, delete, Unicode matching, conflict checks, plan/role rejection and workspace isolation');
+ console.log('PASS CA rule create, preview, edit, toggle, delete, Unicode matching, conflict checks, plan/role rejection and workspace isolation');
 })().catch(error=>{console.error(error);process.exitCode=1});

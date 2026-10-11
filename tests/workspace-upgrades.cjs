@@ -57,7 +57,7 @@ const PracticeSettings=compile('app/ca/settings/CASettingsClient.tsx',{
 }).default;
 const caSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:true,canManageBilling:true}));
 assert.match(caSettings,/href="\/ca\/billing\/upgrade\?workspaceId=practice-1"/);
-assert.match(caSettings,/href="\/ca\/team\?workspaceId=practice-1"/);
+assert.doesNotMatch(caSettings,/href="\/ca\/team\?workspaceId=practice-1"/);
 assert.doesNotMatch(caSettings,/href="\/(?:billing|dashboard|settings)"|Invitations|Requests/);
 const clientSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:false,canManageBilling:false}));
 assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration/);

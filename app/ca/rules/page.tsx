@@ -6,18 +6,16 @@ import ConfirmAction from '../../components/ConfirmAction';
 import {FormEvent,useCallback,useEffect,useRef,useState} from "react";
 import {useSearchParams} from 'next/navigation';
 import Link from "../CAWorkspaceLink";
-import NextLink from 'next/link';
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Rule={id:string;name:string;pattern:string;merchant_name:string|null;category_id:string|null;enabled:boolean};
 type Category={id:string;name:string};
 type Preview={checked:number;matched:number;conflicts:number;sample:{id:string;date:string;source:string;merchant:string|null;conflict:boolean}[]};
-export default function CARules(){const query=useSearchParams().toString();return <RuleLibrary key={query} query={query} personal={false}/>;}
-export function PersonalRules(){return <RuleLibrary key="personal" query="" personal={true}/>;}
-function RuleLibrary({query,personal}:{query:string;personal:boolean}){
- const suffix=query&&!personal?'?'+query:'';
- const ruleApi=personal?'/api/personal/rules':'/api/ca/rules';
- const categoryApi=personal?'/api/categories':'/api/ca/categories';
+export default function CARules(){const query=useSearchParams().toString();return <RuleLibrary key={query} query={query}/>;}
+function RuleLibrary({query}:{query:string}){
+ const suffix=query?'?'+query:'';
+ const ruleApi='/api/ca/rules';
+ const categoryApi='/api/ca/categories';
  const [restricted,setRestricted]=useState(false),[planRequired,setPlanRequired]=useState(false);
  const [items,setItems]=useState<Rule[]>([]),[cats,setCats]=useState<Category[]>([]);
  const [editing,setEditing]=useState(''),[name,setName]=useState(''),[pattern,setPattern]=useState(''),[merchant,setMerchant]=useState(''),[category,setCategory]=useState('');
@@ -73,8 +71,8 @@ function RuleLibrary({query,personal}:{query:string;personal:boolean}){
    setItems(current=>current.filter(item=>item.id!==rule.id));if(editing===rule.id)reset();invalidate();setMessage('Rule deleted. Existing transactions keep their saved values.');return true;
   }catch(e){setError(e instanceof Error?e.message:'Could not delete rule.');return false}finally{setBusy('')}
  }
- return <main className={personal?'page personal-page':'page ca-page'}><AppNav/><PageHeader><div><h1>{personal?'Personal rules':'Rule library'}</h1><p className="muted">A confirmed correction, ready for the next statement. Rules match literal text without changing dates, amounts or balances.</p></div><div className="section-actions">{personal?<NextLink className="btn" href="/transactions">Open transactions</NextLink>:<><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Open review</Link></>}</div></PageHeader>
- {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your rule library…</p></div>:restricted?(personal?<section className="card"><h2>Personal Pro rules</h2><p className="muted">{planRequired?'Advanced rules will be available when Personal Pro subscriptions are activated. Your existing transactions remain unchanged.':'This workspace does not have access to Personal rules.'}</p><NextLink className="btn" href="/billing/upgrade">View Personal plans</NextLink></section>:<FeatureAccess feature="Custom rules" plan="CA Solo" description="Preview and save category and merchant corrections for future client statements." planRequired={planRequired}/>):<>
+ return <main className="page ca-page"><AppNav/><PageHeader><div><h1>Rule library</h1><p className="muted">A confirmed correction, ready for the next statement. Rules match literal text without changing dates, amounts or balances.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Open review</Link></div></PageHeader>
+ {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your rule library…</p></div>:restricted?<FeatureAccess feature="Custom rules" plan="CA Solo" description="Preview and save category and merchant corrections for future client statements." planRequired={planRequired}/>:<>
  {error&&<div role="alert" className="status warn">{error}{!items.length&&<button type="button" className="btn small" onClick={()=>void load()}>Retry</button>}</div>}{message&&<div role="status" className="status ok">{message}</div>}
  <div className="rule-library-layout">
   <section className="card rule-editor"><div className="rule-editor-heading"><span className="eyebrow">{editing?'Edit rule':'New rule'}</span><h2>{editing?'Edit rule':'Create a rule'}</h2><p className="muted">Use text you can verify from the source. New and edited rules apply to future processing.</p></div>
