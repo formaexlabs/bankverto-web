@@ -71,7 +71,7 @@ export default function CAReconciliation(){
       const body:unknown=await response.json().catch(()=>({}));
       const data=(body&&typeof body==="object"?body:{}) as {error?:string};
       if(!response.ok)throw new Error(data.error||"Could not update item.");
-      setMessage(status==="matched"?"Reconciliation item matched.":"Reconciliation item ignored with its audit trail preserved.");
+      setMessage(status==="matched"?"Manual reconciliation status saved. No invoice or external payment evidence was verified.":"Reconciliation item ignored with its audit trail preserved.");
       await load();
     }catch(e){
       setError(e instanceof Error?e.message:"Could not update item.");
@@ -89,7 +89,7 @@ export default function CAReconciliation(){
       <div>
 
         <h1>Reconciliation</h1>
-        <p className="muted">Review differences between entries. Original statement details stay unchanged.</p>
+        <p className="muted">Review statement exceptions. A matched status records a manual decision, not a verified invoice match.</p>
       </div>
       <div className="section-actions">
         <CAWorkspaceSwitcher/>
@@ -126,9 +126,9 @@ export default function CAReconciliation(){
         </div>
         <div className="recon-compare">
           <section><span>BANK EVIDENCE</span><dl><div><dt>Date</dt><dd>{transaction.transaction_date}</dd></div><div><dt>Direction</dt><dd>{directionLabel(transaction.direction)}</dd></div><div><dt>Rail</dt><dd>{railLabel(transaction.payment_rail)}</dd></div><div><dt>Amount</dt><dd>{transaction.direction==="debit"?"−":"+"}{transaction.currency} {formatDecimal(transaction.amount)}</dd></div></dl></section>
-          <section><span>RECONCILIATION STATE</span><dl><div><dt>Status</dt><dd>{selected.status}</dd></div><div><dt>Note</dt><dd>{selected.note||"No reviewer note"}</dd></div><div><dt>Evidence policy</dt><dd>Source row preserved</dd></div></dl></section>
+          <section><span>RECONCILIATION STATE</span><dl><div><dt>Status</dt><dd>{selected.status}</dd></div><div><dt>Note</dt><dd>{selected.note||"No reviewer note"}</dd></div><div><dt>Evidence policy</dt><dd>Source row preserved; no invoice is checked</dd></div></dl></section>
         </div>
-        {selected.status==="open"?<div className="recon-actions"><button type="button" className="btn primary" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"matched")}>{updating===selected.id?"Saving…":"Mark matched"}</button><button type="button" className="btn" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"ignored")}>{updating===selected.id?"Saving…":"Ignore exception"}</button></div>:<p className="muted">This item is resolved. You can still view its original details and history.</p>}
+        {selected.status==="open"?<div className="recon-actions"><button type="button" className="btn primary" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"matched")}>{updating===selected.id?"Saving…":"Mark matched manually"}</button><button type="button" className="btn" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"ignored")}>{updating===selected.id?"Saving…":"Ignore exception"}</button></div>:<p className="muted">This item is resolved. You can still view its original details and history.</p>}
         </>:<div className="empty-state"><h2>Select an item</h2><p className="muted">Choose a reconciliation exception to inspect its evidence.</p></div>}
       </article>
     </section>
