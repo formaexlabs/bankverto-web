@@ -6,11 +6,12 @@ import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {useParams,useRouter} from 'next/navigation';
 import {formatDate} from '@/lib/display-date';
+import {formatTransactionDecimal} from '@/lib/decimal-format';
 type Account={id:string;name:string;institution:string|null;currency:string;last4:string|null;active:boolean;account_type:string};
 type Month={month:string;moneyIn:string;moneyOut:string;count:number};
 type Tx={id:string;date:string;name:string;direction:'credit'|'debit';amount:string;currency:string};
 type Analytics={statementCount:number;transactionCount:number;moneyIn:string;moneyOut:string;firstDate:string|null;lastDate:string|null;monthly:Month[];recent:Tx[]};
-const money=(n:string,currency:string)=>currency+' '+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=(n:string,currency:string)=>currency+' '+formatTransactionDecimal(n||'0',currency);
 export default function AccountOverview(){
  const {id}=useParams<{id:string}>(),router=useRouter();
  const [account,setAccount]=useState<Account|null>(null),[analytics,setAnalytics]=useState<Analytics|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
