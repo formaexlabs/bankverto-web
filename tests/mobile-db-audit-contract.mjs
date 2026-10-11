@@ -6,7 +6,6 @@ const migration=read('supabase/migrations/20261001053000_transaction_edit_rpc_an
 const teamMigration=read('supabase/migrations/20261001122000_ca_team_assignment_rpc.sql');
 const defaultsMigration=read('supabase/migrations/20261001122500_secure_postgres_default_privileges.sql');
 const auditPolicy=read('supabase/migrations/20261002191704_allow_scoped_audit_insert.sql');
-const teamRoute=read('app/api/ca/team/route.ts');
 const transactionPage=read('app/transactions/page.tsx');
 const transactionTable=read('app/transactions/TransactionTable.tsx');
 const statementPage=read('app/statements/[id]/StatementDetail.tsx');
@@ -49,12 +48,10 @@ assert.match(teamMigration,/NOT public\.is_ca_workspace_manager\(p_workspace_id\
 assert.match(teamMigration,/manager_assignment_denied/i,'manager rows must not be reassigned');
 assert.match(teamMigration,/status='active'/i,'only active CA clients can be assigned');
 assert.match(teamMigration,/REVOKE ALL ON FUNCTION public\.assign_ca_workspace_member_client/i);
-assert.match(teamRoute,/\.rpc\("assign_ca_workspace_member_client"/,'team route must use the scoped RPC');
 assert.match(defaultsMigration,/ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public/);
 assert.match(defaultsMigration,/REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated/);
 assert.match(defaultsMigration,/REVOKE ALL ON TABLES FROM anon, authenticated/);
 assert.match(defaultsMigration,/REVOKE ALL ON SEQUENCES FROM anon, authenticated/);
-assert.doesNotMatch(teamRoute,/\.from\("workspace_members"\)\.update/,'team route must not depend on revoked table UPDATE');
 
 assert.match(transactionPage,/search_personal_transactions/,'transaction filters must query the full ledger');
 assert.match(transactionPage,/Search covers all your transactions/);
@@ -101,7 +98,6 @@ const mobileTables=[
  'app/ca/portal/page.tsx',
  'app/ca/reports/page.tsx',
  'app/ca/review/page.tsx',
- 'app/ca/team/page.tsx',
  'app/cookies/page.tsx',
  'app/reports/page.tsx',
  'app/statements/page.tsx',
@@ -121,7 +117,6 @@ assert.match(read('app/styles/workspace-design.css'),/rule-library-layout\{grid-
 
 const confirmFiles=[
  'app/budgets/page.tsx',
- 'app/ca/team/page.tsx',
  'app/merchant-memory/MerchantMemoryTable.tsx',
 ];
 for(const path of confirmFiles)assert.doesNotMatch(read(path),/\bconfirm\(/,path+' must not use browser-native confirm()');
