@@ -11,7 +11,7 @@ const contents:Record<string,AccessItem[]>={
 
 export default function FeatureAccess({feature,plan,description,planRequired=true}:{feature:string;plan:string;description:string;planRequired?:boolean}){
  return <AccessPanel title={planRequired?titles[feature]||feature:'Practice manager access required'} description={planRequired?description:'Ask your practice owner or administrator for access to this tool.'} plan={planRequired?plan:undefined} items={planRequired?contents[feature]:undefined}
-  action={planRequired?<Link className="btn primary" href="/ca/billing/upgrade">Upgrade practice</Link>:undefined}
+  action={planRequired?<Link className="btn" href="/ca/billing">Plan &amp; usage</Link>:undefined}
   secondary={<Link className="access-secondary" href="/ca/documents">Back to documents</Link>}
-  note={planRequired?'This upgrade applies to the selected practice. Your Personal plan is separate.':undefined}/>;
+  note={planRequired?'This tool is not enabled for this workspace. Paid checkout is not available yet.':undefined}/>;
 }
