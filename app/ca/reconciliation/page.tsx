@@ -95,6 +95,7 @@ export default function CAReconciliation(){
         <CAWorkspaceSwitcher/>
         <Link className="btn" href="/ca/review">Review queue</Link>
         <Link className="btn" href="/ca/ledger">Ledger mapping</Link>
+        <Link className="btn" href="/ca/invoices">Invoice matching</Link>
       </div>
     </PageHeader>
 
