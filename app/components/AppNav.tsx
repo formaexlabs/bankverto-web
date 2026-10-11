@@ -3,11 +3,11 @@ import {Suspense,useContext,useEffect,useRef,useState} from "react";import Link 
 import {settingsHref} from '@/lib/workspace-routes';
 import {caNavigationMembership} from "@/lib/ca-navigation";
 import {workspaceCookieValue} from "@/lib/ca-workspace-request";
-import {LayoutDashboard,Files,ArrowLeftRight,ChartNoAxesCombined,MessageCircle,WalletCards,CalendarDays,Landmark,FileChartColumn,Tag,Users,ClipboardCheck,SlidersHorizontal,ListChecks,BookOpen,Settings,Repeat2,ShieldCheck,History,Upload,Building2,UserRound} from "lucide-react";
+import {LayoutDashboard,Files,ArrowLeftRight,ChartNoAxesCombined,MessageCircle,CalendarDays,Landmark,FileChartColumn,Tag,Users,ClipboardCheck,SlidersHorizontal,ListChecks,BookOpen,Settings,Repeat2,ShieldCheck,History,Upload,Building2,UserRound} from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import {NavigationContext} from "./NavigationContext";
 import WorkspaceCommand from "./WorkspaceCommand";
-const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"],["Reports","/reports"]];const personalMore=[["Money Assistant","/assistant"],["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Merchant memory","/merchant-memory"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Documents","/ca/documents"],["Review","/ca/review"]];const practiceMore=[["Reconciliation","/ca/reconciliation"],["Invoices","/ca/invoices"],["Rules","/ca/rules"],["Ledger mapping","/ca/ledger"],["Reports","/ca/reports"],["Audit trail","/ca/audit"]];
+const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"]];const personalMore=[["Money Assistant","/assistant"],["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Merchant memory","/merchant-memory"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Documents","/ca/documents"],["Review","/ca/review"]];const practiceMore=[["Reconciliation","/ca/reconciliation"],["Invoices","/ca/invoices"],["Rules","/ca/rules"],["Ledger mapping","/ca/ledger"],["Reports","/ca/reports"],["Audit trail","/ca/audit"]];
 const navigationIcons:Record<string,LucideIcon>={"/dashboard":LayoutDashboard,"/statements":Files,"/transactions":ArrowLeftRight,"/analytics":ChartNoAxesCombined,"/assistant":MessageCircle,"/budgets":WalletCards,"/subscriptions":CalendarDays,"/accounts":Landmark,"/reports":FileChartColumn,"/merchant-memory":Tag,"/ca":LayoutDashboard,"/ca/clients":Users,"/ca/documents":Files,"/ca/review":ClipboardCheck,"/ca/rules":SlidersHorizontal,"/ca/reconciliation":ListChecks,"/ca/invoices":Files,"/ca/ledger":BookOpen,"/ca/reports":FileChartColumn,"/ca/audit":History,"/ca/portal":UserRound};
 function NavigationContent({admin,caWorkspaceId}:{admin?:boolean;caWorkspaceId?:string}){const pathname=usePathname();const search=useSearchParams().toString();const navRef=useRef<HTMLElement|null>(null);const [caUpload,setCaUpload]=useState(false);const ca=!!caWorkspaceId||pathname.startsWith("/ca")||pathname==="/upload"&&(caUpload||new URLSearchParams(search).get("ca")==="1");const portal=pathname==="/ca/portal";const [open,setOpen]=useState(false);const [workspace,setWorkspace]=useState(caWorkspaceId||new URLSearchParams(search).get("workspaceId")||"");const [workspaceName,setWorkspaceName]=useState("");const [clientAccess,setClientAccess]=useState(false);const [clientId,setClientId]=useState("");const [accessResolved,setAccessResolved]=useState(false);const [adminAccess,setAdminAccess]=useState(false);
 useEffect(()=>{const s=createClient();let alive=true;s.auth.getUser().then(async({data})=>{if(!data.user||!alive)return;const {data:isOwner,error}=await s.rpc("is_admin");if(alive)setAdminAccess(!error&&isOwner===true)}).catch(()=>{if(alive)setAdminAccess(false)});return()=>{alive=false}},[]);
@@ -40,8 +40,9 @@ const navLinks=(items:string[][])=>items.map(([label,href])=>{const Icon=navigat
 const commandDestinations=[
  ...primary.map(([label,href])=>({label,href:caHref(href)})),
  ...(ca?accessResolved&&!clientAccess?practiceMore.map(([label,href])=>({label,href:caHref(href)})):[]:personalMore.map(([label,href])=>({label,href}))),
+ ...(!ca?[{label:"Financial reports",href:"/reports"}]:[]),
  ...(!ca||accessResolved&&(!clientAccess||clientId)?[{label:"Upload statements",href:ca?clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload"):"/upload"}]:[]),
- ...(!ca||accessResolved&&!clientAccess?[{label:"Plan & usage",href:ca?caHref("/ca/billing"):"/billing"}]:[]),
+ ...(!ca||accessResolved&&!clientAccess?[{label:"Billing & usage",href:ca?caHref("/ca/billing"):"/billing"}]:[]),
  {label:"Settings",href:settingsHref(ca?"ca":"personal",workspace)},
  {label:"Help & support",href:ca?caHref("/ca/support"):"/support"},
  {label:"Switch workspace",href:"/workspaces"},
@@ -60,7 +61,6 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
    {!ca&&<details className="app-nav-section nav-fold" key={"personal-"+pathname} open={personalMore.some(([,href])=>active(href))}><summary>More tools</summary>{navLinks(personalMore)}</details>}
   </nav>
   <div className="app-nav-actions">
-   {(!ca||accessResolved&&!clientAccess)&&<Link className={active(ca?"/ca/billing":"/billing")?"app-nav-link active":"app-nav-link"} href={ca?caHref("/ca/billing"):"/billing"}><WalletCards size={18} aria-hidden="true"/><span>Plan &amp; usage</span></Link>}
    <Link className={active(ca?"/ca/settings":"/settings")?"app-nav-link active":"app-nav-link"} href={settingsHref(ca?"ca":"personal",workspace)}><Settings size={18} aria-hidden="true"/><span>Settings</span></Link>
    <Link className={active(ca?"/ca/support":"/support")?"app-nav-link active":"app-nav-link"} href={ca?caHref("/ca/support"):"/support"}><MessageCircle size={18} aria-hidden="true"/><span>Help</span></Link>
    {adminAccess&&<Link className="app-nav-link" href="/admin"><ShieldCheck size={18} aria-hidden="true"/><span>Admin</span></Link>}
