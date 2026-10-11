@@ -21,7 +21,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const params=await searchParams;
  const from=params.from&&/^\d{4}-\d{2}-\d{2}$/.test(params.from)?params.from:'';
  const to=params.to&&/^\d{4}-\d{2}-\d{2}$/.test(params.to)?params.to:'';
- const {data,error}=await supabase.rpc('personal_analytics',{p_from:from||null,p_to:to||null,p_currency:params.currency||null});
+ const [{data,error},{data:canAccessReports}]=await Promise.all([supabase.rpc('personal_analytics',{p_from:from||null,p_to:to||null,p_currency:params.currency||null}),supabase.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:'advanced_reports'})]);
  if(error||!data)return <main className='shell dashboard'><AppNav/><section className='analytics-empty'><h1>Analytics could not load.</h1><p>Check your date range, then try again.</p><Link className='btn' href='/analytics'>Reset filters</Link></section></main>;
 
  const {currency,currencies,count,credits,debits}=data;
@@ -47,7 +47,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
 
  return <main className='shell dashboard analytics-page'>
   <AppNav/>
-  <PageHeader><div><h1>Analytics</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div><Link className='btn' href={reportHref}>Financial report</Link></PageHeader>
+  <PageHeader><div><h1>Analytics</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>Financial report</Link>}</PageHeader>
   <IndiaPeriodLinks path="/analytics" currency={currency}/>
   <form className='analytics-filters' method='get'>
    <label>From<input type='date' name='from' defaultValue={from}/></label>
