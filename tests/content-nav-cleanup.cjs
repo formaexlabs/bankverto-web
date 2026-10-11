@@ -15,7 +15,7 @@ assert(pricing.includes('setComparePlans')&&pricing.includes('displayed.map'),'i
 assert(pricing.includes('Compare ${paidVisible.length} upcoming paid plans'),'user can still compare planned tiers');
 assert(!pricing.includes('include applicable taxes'),'prices cannot claim final tax treatment before launch');
 const status=read('app/components/FeatureAccess.tsx');
-assert(status.includes('Paid checkout is not available yet.')&&!status.includes('Upgrade practice'),'gated tools cannot promise unavailable upgrades');
+assert(status.includes('Availability depends on the plan')&&!status.includes('Upgrade practice'),'gated tools show account status without promising purchases');
 const settings=read('app/settings/SettingsClient.tsx');
 const practice=read('app/ca/settings/CASettingsClient.tsx');
 assert(!settings.includes('Upgrade Personal')&&!practice.includes('Upgrade practice'),'settings should not repeatedly upsell deferred purchases');
