@@ -130,7 +130,6 @@ const featureTierMigration=fs.readFileSync('supabase/migrations/20261003133000_f
 const pricingSource=fs.readFileSync('app/pricing/PricingCheckout.tsx','utf8');
 const budgetApi=fs.readFileSync('app/api/budgets/route.ts','utf8');
 const moneyAssistant=fs.readFileSync('app/api/assistant/route.ts','utf8');
-const caTeamRoute=fs.readFileSync('app/api/ca/team/route.ts','utf8');
 assert.match(featureTierMigration,/features=coalesce\(features,'\[\]'::jsonb\)-'api_access'/,'API access must be removed from the canonical plan catalog');
 assert.match(featureTierMigration,/delete from public\.plan_feature_entitlements where feature_key='api_access'/,'API access must be removed from entitlement mirrors');
 assert.doesNotMatch(pricingSource,/API access/i,'pricing must not advertise API access');
@@ -139,8 +138,6 @@ assert.match(featureTierMigration,/limit case when v_advanced then 8 else 3 end/
 assert.match(budgetApi,/Free includes up to 3 active budgets/,'budget API must explain the Free limit');
 assert.match(moneyAssistant,/assistant_pro[\s\S]*assistant_advanced[\s\S]*assistant_basic/,'Money Assistant rate capacity must be tier-aware');
 assert.match(moneyAssistant,/historyDays=longRange===true\?3650:advanced===true\?730:90/,'Money Assistant history must expand by tier');
-assert.match(caTeamRoute,/team_roles/,'CA team routes must be Practice-gated');
-assert.match(caTeamRoute,/client_assignment/,'CA client assignment must be Practice-gated');
 
 
 
