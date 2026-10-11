@@ -64,6 +64,11 @@ END; $$;
 REVOKE ALL ON FUNCTION public.personal_financial_account_analytics(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.personal_financial_account_analytics(uuid) TO authenticated;
 
+-- Extend legacy ticket states so a requester can explicitly close a ticket.
+ALTER TABLE public.support_requests DROP CONSTRAINT IF EXISTS support_requests_status_check;
+ALTER TABLE public.support_requests ADD CONSTRAINT support_requests_status_check
+ CHECK(status IN ('open','in_progress','resolved','closed'));
+
 CREATE TABLE public.support_ticket_messages (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  ticket_id uuid NOT NULL REFERENCES public.support_requests(id) ON DELETE CASCADE,
