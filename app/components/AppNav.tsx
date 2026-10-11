@@ -3,7 +3,7 @@ import {Suspense,useContext,useEffect,useRef,useState} from "react";import Link 
 import {settingsHref} from '@/lib/workspace-routes';
 import {caNavigationMembership} from "@/lib/ca-navigation";
 import {workspaceCookieValue} from "@/lib/ca-workspace-request";
-import {LayoutDashboard,Files,ArrowLeftRight,ChartNoAxesCombined,MessageCircle,CalendarDays,Landmark,FileChartColumn,Tag,Users,ClipboardCheck,SlidersHorizontal,ListChecks,BookOpen,Settings,Repeat2,ShieldCheck,History,Upload,Building2,UserRound} from "lucide-react";
+import {LayoutDashboard,Files,ArrowLeftRight,ChartNoAxesCombined,MessageCircle,WalletCards,CalendarDays,Landmark,FileChartColumn,Tag,Users,ClipboardCheck,SlidersHorizontal,ListChecks,BookOpen,Settings,Repeat2,ShieldCheck,History,Upload,Building2,UserRound} from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import {NavigationContext} from "./NavigationContext";
 import WorkspaceCommand from "./WorkspaceCommand";
