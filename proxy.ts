@@ -1,6 +1,7 @@
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
 import {AUTH_COOKIE_OPTIONS} from "@/lib/supabase/cookie-options";
+import {isMachineRoute} from "@/lib/machine-routes";
 import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 
 function privateResponse(response:NextResponse){
@@ -13,7 +14,7 @@ function privateResponse(response:NextResponse){
 
 export async function proxy(request:NextRequest){
  const path=request.nextUrl.pathname;
- const machineRoute=path==='/api/billing/webhook'||path==='/api/queues/process'||path==='/api/queues/export';
+ const machineRoute=isMachineRoute(path);
  if(path.startsWith('/api/')&&!['GET','HEAD','OPTIONS'].includes(request.method)&&!machineRoute){
   const origin=request.headers.get('origin');
   if(origin&&origin!==request.nextUrl.origin)return NextResponse.json({error:'Request origin is not allowed.'},{status:403});
