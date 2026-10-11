@@ -42,10 +42,12 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const merchantMax=merchants[0]?.amount||0;
  const categoryMax=categoryList[0]?.amount||0;
  const dateLabel=from||to?`${from||'First record'} – ${to||'Today'}`:'All available records';
+ const reportParams=new URLSearchParams();if(from)reportParams.set('from',from);if(to)reportParams.set('to',to);if(/^[A-Z]{3}$/.test(currency))reportParams.set('currency',currency);
+ const reportHref='/reports'+(reportParams.size?'?'+reportParams.toString():'');
 
  return <main className='shell dashboard analytics-page'>
   <AppNav/>
-  <PageHeader><div><h1>Cash flow</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div></PageHeader>
+  <PageHeader><div><h1>Analytics</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div><Link className='btn' href={reportHref}>Financial report</Link></PageHeader>
   <IndiaPeriodLinks path="/analytics" currency={currency}/>
   <form className='analytics-filters' method='get'>
    <label>From<input type='date' name='from' defaultValue={from}/></label>
