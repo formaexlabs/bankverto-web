@@ -80,7 +80,7 @@ export default function CAClientsPage(){
  }
 
  return <main className="page ca-page"><AppNav/>
-  <PageHeader><div><h1>Clients</h1><p className="muted">{canManageClients?"Add clients and open their statements.":"Client records in this practice."}</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing">Billing & usage</Link><Link className="btn" href="/ca/documents">Documents</Link></div></PageHeader>
+  <PageHeader><div><h1>Clients</h1><p className="muted">{canManageClients?"Add clients and open their statements.":"Client records in this practice."}</p></div><div className="section-actions"><CAWorkspaceSwitcher/></div></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
   {canManageClients&&<details className="ca-create-panel" open={clients.length===0}><summary>Add client</summary><form onSubmit={create} className="card form-stack" aria-busy={saving}>
