@@ -27,7 +27,7 @@ const trust=[
 
 function FooterContent(){
  const pathname=usePathname(),query=useSearchParams();
- if(isProtectedPage(pathname)){const ca=pathname.startsWith("/ca")||pathname==="/upload"&&query.get("ca")==="1";return <footer className="workspace-footer"><span>Bankverto · {pathname.startsWith("/workspaces")?"Workspaces":ca?"CA practice":"Personal workspace"}</span><nav aria-label="Workspace footer"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/support">Help</Link><button type="button" onClick={()=>window.dispatchEvent(new Event("bankverto:cookie-preferences"))}>Cookie choices</button></nav></footer>}
+ if(isProtectedPage(pathname)){const ca=pathname.startsWith("/ca")||pathname==="/upload"&&query.get("ca")==="1";const workspaceId=query.get("workspaceId");const helpHref=ca?"/ca/support"+(workspaceId?"?"+new URLSearchParams({workspaceId}):""):"/support";return <footer className="workspace-footer"><span>Bankverto · {pathname.startsWith("/workspaces")?"Workspaces":ca?"CA practice":"Personal workspace"}</span><nav aria-label="Workspace footer"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href={helpHref}>Help</Link><button type="button" onClick={()=>window.dispatchEvent(new Event("bankverto:cookie-preferences"))}>Cookie choices</button></nav></footer>}
  return <footer className={`global-footer${pathname==="/"?" landing-footer":""}`}>
  <div className="global-footer-grid">
   <section className="footer-brand-column"><Brand href="/" className="footer-brand"/><p>Statement processing and financial review for personal and CA workspaces.</p></section>
