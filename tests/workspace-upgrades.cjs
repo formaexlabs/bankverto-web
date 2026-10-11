@@ -24,19 +24,19 @@ const packs=[{code:'pages',name:'Extra pages',pages:1000,amount_inr_paise:50000,
 function render(props){return renderToStaticMarkup(React.createElement(Checkout,{plans,packs,...props}));}
 assert.match(render({paymentReady:false}),/href="\/signup">Start free/,'public free CTA opens account creation');
 const personal=render({lockedFamily:'personal',currentPlanCode:'personal_free',paymentReady:false});
-assert.match(personal,/Free is available today/);assert.match(personal,/Paid plans are listed for comparison/);assert.match(personal,/Not available yet/);assert.match(personal,/personal_plus/);assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
+assert.match(personal,/Free is available today/);assert.match(personal,/Paid plans are listed for comparison/);assert.match(personal,/Compare 1 upcoming paid plans/);assert.doesNotMatch(personal,/personal_plus/,'inactive paid plans are collapsed by default');assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
 assert.match(personal,/href="\/billing">Current plan/);
-assert.match(personal,/<button[^>]*disabled=""[^>]*>Checkout unavailable/);
+assert.doesNotMatch(personal,/Checkout unavailable/,'inactive checkout controls are hidden by default');
 const practice=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_free',paymentReady:false});
-assert.match(practice,/ca_solo/);assert.match(practice,/ca_practice/,'deferred plans must remain visible for comparison');
+assert.match(practice,/Compare 2 upcoming paid plans/);assert.doesNotMatch(practice,/ca_solo|ca_practice/,'deferred plans are opt-in for comparison');
 assert.doesNotMatch(practice,/personal_plus|Workspace for billing|aria-label="Product"/);
 assert.match(practice,/href="\/ca\/billing\?workspaceId=practice-1">Current plan/);
-assert.match(practice,/disabled=""[^>]*>Checkout unavailable/);
+assert.doesNotMatch(practice,/Checkout unavailable/,'no repeated disabled purchase controls');
 const admin=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',canPurchase:false,paymentReady:true});
 assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Choose plan/,'admins cannot start a purchase');
 assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Buy pages/,'admins cannot buy page packs');
 const subscribed=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_solo',paymentReady:true});
-assert.match(subscribed,/href="\/ca\/billing\?workspaceId=practice-1">Manage subscription/);
+assert.match(subscribed,/Compare 2 upcoming paid plans/);
 assert.doesNotMatch(subscribed,/>Choose plan</,'existing subscribers manage their subscription instead of creating a second one');
 console.log('PASS rendered product/workspace isolation, deferred catalog, purchase permissions and subscription management');
 
@@ -56,7 +56,7 @@ const PracticeSettings=compile('app/ca/settings/CASettingsClient.tsx',{
  '@/lib/ca-workspace-request':compile('lib/ca-workspace-request.ts'),
 }).default;
 const caSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:true,canManageBilling:true}));
-assert.match(caSettings,/href="\/ca\/billing\/upgrade\?workspaceId=practice-1"/);
+assert.match(caSettings,/href="\/ca\/billing\?workspaceId=practice-1"/);
 assert.doesNotMatch(caSettings,/href="\/ca\/team\?workspaceId=practice-1"/);
 assert.doesNotMatch(caSettings,/href="\/(?:billing|dashboard|settings)"|Invitations|Requests/);
 const clientSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:false,canManageBilling:false}));
@@ -64,17 +64,17 @@ assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration/);
 assert.doesNotMatch(clientSettings,/Save name|Delete CA workspace/,'non-owner cannot manage workspace lifecycle');
 assert.doesNotMatch(caSettings,/Change password|Review cookie choices|Sign out/,'CA preferences are distinct from global account settings');
 const personalSettings=renderToStaticMarkup(React.createElement(Settings,account));
-assert.match(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
+assert.match(personalSettings,/href="\/billing"/);assert.doesNotMatch(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
 console.log('PASS settings billing isolation and client permission handling');
 const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+'?workspaceId=practice-1'},children);
 const AccessPanel=compile('app/components/AccessPanel.tsx',{'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)}}).default;
 const FeatureAccess=compile('app/components/FeatureAccess.tsx',{'../ca/CAWorkspaceLink':{default:ScopedLink},'./AccessPanel':{default:AccessPanel}}).default;
 const feature={feature:'Ledger mapping',plan:'CA Solo',description:'Map categories to ledger accounts.'};
 const paidGate=renderToStaticMarkup(React.createElement(FeatureAccess,feature));
-assert.match(paidGate,/Upgrade practice/);assert.match(paidGate,/\/ca\/billing\/upgrade\?workspaceId=practice-1/);assert.doesNotMatch(paidGate,/Switch workspace|Access required/);
+assert.match(paidGate,/Plan &amp; usage/);assert.match(paidGate,/\/ca\/billing\?workspaceId=practice-1/);assert.doesNotMatch(paidGate,/Switch workspace|Access required/);
 const roleGate=renderToStaticMarkup(React.createElement(FeatureAccess,{...feature,planRequired:false}));
-assert.match(roleGate,/Practice manager access required/);assert.doesNotMatch(roleGate,/Upgrade practice|billing\/upgrade/);
-console.log('PASS plan gates show scoped upgrades and role gates never sell access');
+assert.match(roleGate,/Practice manager access required/);assert.doesNotMatch(roleGate,/Plan &amp; usage|billing\/upgrade/);
+console.log('PASS inactive plan gates show plan status without misleading checkout controls');
 // Practice summaries must resolve manager access before any financial queries.
 (async()=>{
  async function overview({requested='practice-b',role='admin',failDocuments=false}={}){

@@ -132,12 +132,12 @@ export default function CAInvoices(){
    <div><span>MATCHED</span><strong>{matched}</strong><small>Confirmed one-to-one</small></div>
    <div><span>OVERDUE</span><strong>{overdue}</strong><small>Unmatched past due date</small></div>
   </section>
-  <div className="ca-invoices-toolbar"><div><h2>Invoice register</h2><p className="muted">Up to 250 manual invoices per practice in this preview.</p></div><button className="btn primary" type="button" onClick={()=>setShowCreate(v=>!v)} aria-expanded={showCreate} aria-controls="invoice-create-form">{showCreate?'Close form':'Add invoice'}</button></div>
+  <div className="ca-invoices-toolbar"><div><h2>Invoice register</h2><p className="muted">Up to 250 invoices per practice.</p></div><button className="btn primary" type="button" onClick={()=>setShowCreate(v=>!v)} aria-expanded={showCreate} aria-controls="invoice-create-form">{showCreate?'Close form':'Add invoice'}</button></div>
   <div className="ca-invoices-aging-filters" role="group" aria-label="Invoice follow-up queues">
    {([['all','All invoices',total],['overdue','Overdue',overdue],['due_soon','Due in 7 days',dueSoon],['unmatched','Other unmatched',Math.max(0,total-matched-overdue-dueSoon)],['matched','Matched',matched]] as const).map(([key,label,count])=>
     <button key={key} type="button" aria-pressed={agingFilter===key} className={agingFilter===key?'active':''} onClick={()=>{setAgingFilter(key);setSelectedId((key==='all'?invoices:invoices.filter(i=>statusOf(i)===key))[0]?.id||'')}}>{label}<span>{count}</span></button>)}
   </div>
-  <p className="muted ca-invoices-aging-note">Due and overdue queues update automatically from entered due dates and manager-confirmed matches. They are in-app follow-up indicators, not automated client messages or proof of an unpaid debt.</p>
+  <p className="muted ca-invoices-aging-note">Follow-up status is based on due dates and confirmed matches. No client messages are sent.</p>
   {showCreate&&<form id="invoice-create-form" className="card ca-invoices-create" onSubmit={createInvoice} aria-busy={busy}>
    <div><h3>Register an invoice</h3><p className="muted">Transcribe fields from an invoice you are authorized to process. Keep the source invoice in your existing records.</p></div>
    <div className="ca-invoices-fields">

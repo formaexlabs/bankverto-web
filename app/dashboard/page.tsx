@@ -17,9 +17,9 @@ export default async function Dashboard(){
  const {data:personalId}=await supabase.rpc('ensure_personal_workspace');
  if(!personalId)return <main className='shell dashboard'><AppNav/><div className='card' style={{marginTop:48}}><h1>Personal workspace unavailable</h1><p className='muted'>We could not open your workspace. Please refresh and try again.</p><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
 
- const [{data:docs,error:documentsError,count:documentCount},{data:profile},{data:entitlements},{data:usage}]=await Promise.all([
+ const [{data:docs,error:documentsError,count:documentCount},{data:adminAllowed},{data:entitlements},{data:usage}]=await Promise.all([
   supabase.from('documents').select('id,original_filename,status,created_at',{count:'exact'}).eq('workspace_id',personalId).order('created_at',{ascending:false}).limit(10),
-  supabase.from('profiles').select('role').eq('id',user.id).single(),
+  supabase.rpc('is_admin'),
   supabase.rpc('get_effective_personal_entitlements',{p_user_id:user.id}),
   supabase.rpc('get_monthly_personal_usage',{p_user_id:user.id})
  ]);
@@ -37,24 +37,24 @@ export default async function Dashboard(){
  const resetLabel=nextMonthlyResetLabel();
 
  return <main className='shell dashboard dashboard-brutalist'>
-  <AppNav admin={profile?.role==='admin'}/>
+  <AppNav/>
   <PageHeader>
    <div><h1>Overview</h1><p className='muted'>Your statements, processing progress and monthly allowance.</p></div>
-   <span className='status ok'>Workspace ready</span>
+   
   </PageHeader>
   <section className='overview-summary'>
    <article className='overview-ingest'><div><h2>Add your next statement</h2><p>Upload a statement and check its progress here.</p></div><Link className='btn primary' href='/upload'>Upload statement ↗</Link></article>
-   <article className='overview-metric'><span className='eyebrow'>Statements</span><div className='metric'>{documentsError?'—':documentCount??0}</div><p className='muted'>Documents retained in your private workspace.</p></article>
+   <article className='overview-metric'><span className='eyebrow'>Statements</span><div className='metric'>{documentsError?'—':documentCount??0}</div></article>
    <article className='overview-metric quota-metric'>
     <span className='eyebrow'>Monthly uploads</span>
-    <div className='metric'>{profile?.role==='admin'?'∞':`${monthlyUploads}/${uploadLimit??'∞'}`}</div>
-    <p className='muted'>{profile?.role==='admin'?'Unlimited uploads · admin':plan?`${monthlyPages}/${pageLimit??'∞'} pages used this month · Resets ${resetLabel} (UTC)`:'Usage information unavailable'}</p>
-    {profile?.role!=='admin'&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='btn small' href='/billing/upgrade'>Upgrade</Link>}
+    <div className='metric'>{adminAllowed===true?'∞':`${monthlyUploads}/${uploadLimit??'∞'}`}</div>
+    <p className='muted'>{adminAllowed===true?'Unlimited uploads':plan?`${monthlyPages}/${pageLimit??'∞'} pages used · Resets ${resetLabel}`:'Usage information unavailable'}</p>
+    {adminAllowed!==true&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='btn small' href='/billing'>View usage</Link>}
    </article>
-   <article className='overview-metric'><span className='eyebrow'>Processing</span><div className='metric'>{activeJobs}</div><p className='muted'>Statements currently queued or processing.</p></article>
-   <article className='overview-metric'><span className='eyebrow'>Needs attention</span><div className='metric'>{attention}</div><p className='muted'>Recent statements that need input or retry.</p></article>
+   <article className='overview-metric'><span className='eyebrow'>Processing</span><div className='metric'>{activeJobs}</div></article>
+   <article className='overview-metric'><span className='eyebrow'>Needs attention</span><div className='metric'>{attention}</div></article>
   </section>
-  <p className='usage-footnote quota-retention-note'>Personal and CA have separate monthly allowances. Deleting a statement does not restore this month&apos;s upload or page allowance. <Link href='/billing'>View usage</Link></p>
+  <p className='usage-footnote quota-retention-note'>Deleting a statement does not restore the monthly upload or page allowance. <Link href='/billing'>Usage details</Link></p>
   {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}
   <DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/>
  </main>;
