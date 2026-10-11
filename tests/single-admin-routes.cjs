@@ -1,0 +1,41 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
+const sources=[
+ 'app/admin/page.tsx','app/admin/coverage/page.tsx',
+ 'app/api/billing/admin-status/route.ts','app/api/billing/sync-plans/route.ts'
+];
+for(const path of sources){
+ const s=fs.readFileSync(path,'utf8');
+ assert(s.includes(".rpc('is_admin')"),path+' relies on server-verified owner identity');
+ assert(!s.includes("profile?.role"),path+' cannot trust a plain role label');
+}
+const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
+assert(nav.includes('s.rpc("is_admin")'),'admin link only shows for verified owner');
+const layoutCode=fs.readFileSync('app/admin/layout.tsx','utf8');
+assert(layoutCode.includes('notFound()')&&layoutCode.includes(".rpc('is_admin')"),'all /admin pages gated on server');
+const migration=fs.readFileSync('supabase/migrations/20261011190000_single_platform_admin.sql','utf8');
+for(const clause of ['CREATE UNIQUE INDEX one_platform_admin_role','CREATE TRIGGER enforce_platform_admin_identity',
+ 'CREATE TABLE bankverto_internal.platform_admin_owner','CREATE OR REPLACE FUNCTION public.is_admin()','REVOKE ALL ON SCHEMA bankverto_internal'])
+ assert(migration.includes(clause),'database defense required: '+clause);
+assert(!migration.includes("INSERT INTO bankverto_internal.platform_admin_owner"),'migration cannot guess account ownership');
+let activeUser=null,allowed=false,error=null,readCalls=0;
+const file='app/admin/layout.tsx';
+const m=new Module(file,module);m.filename=file;m.paths=module.paths;
+const original=m.require.bind(m);
+m.require=name=>{
+ if(name==='next/navigation')return{notFound:()=>{throw Error('NOT_FOUND')}};
+ if(name==='@/lib/supabase/server')return{createClient:async()=>({
+  auth:{getUser:async()=>({data:{user:activeUser}})},
+  rpc:async method=>{assert.equal(method,'is_admin');readCalls++;return{data:allowed,error}}
+ })};
+ return original(name);
+};
+m._compile(ts.transpileModule(layoutCode,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);
+const render=()=>m.exports.default({children:'PRIVATE_ADMIN_CONTENT'});
+(async()=>{
+ await assert.rejects(render,/NOT_FOUND/);assert.equal(readCalls,0,'anonymous never invokes owner lookup');
+ activeUser={id:'test-foreign'};await assert.rejects(render,/NOT_FOUND/);
+ allowed=true;error={message:'database unavailable'};await assert.rejects(render,/NOT_FOUND/);
+ error=null;const allowedResult=await render();
+ assert.equal(allowedResult.props.children,'PRIVATE_ADMIN_CONTENT','only approved role proceeds');
+ console.log('PASS server-only /admin not-found boundary and all billing/coverage owner gates');
+})().catch(e=>{console.error(e);process.exitCode=1});
