@@ -6,7 +6,7 @@ import PageHeader from '@/app/components/PageHeader';
 import ConfirmAction from '@/app/components/ConfirmAction';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 
-export default function CASettingsClient({workspaceId,workspaceName,isOwner,canManageBilling,deleting=false,saved=false}:{workspaceId:string;workspaceName:string;isOwner:boolean;canManageBilling:boolean;deleting?:boolean;saved?:boolean}){
+export default function CASettingsClient({workspaceId,workspaceName,isOwner,deleting=false,saved=false}:{workspaceId:string;workspaceName:string;isOwner:boolean;deleting?:boolean;saved?:boolean}){
  const [name,setName]=useState(workspaceName);
  const [savedName,setSavedName]=useState(workspaceName);
  const [confirmation,setConfirmation]=useState('');
@@ -53,16 +53,14 @@ export default function CASettingsClient({workspaceId,workspaceName,isOwner,canM
  }
 
  return <div className="settings-layout practice-settings"><div className="settings-content">
-  <PageHeader><div><span className="practice-settings-scope">CA workspace · {isOwner?'Owner':'Member'}</span><h1>Practice settings</h1><p className="muted">{savedName}</p></div><Link className="btn" href="/workspaces">All workspaces</Link></PageHeader>
+  <PageHeader><div><span className="practice-settings-scope">CA workspace · {isOwner?'Owner':'Member'}</span><h1>Practice settings</h1><p className="muted">{savedName}</p></div></PageHeader>
   {error&&<p className="status warn settings-feedback" role="alert">{error}</p>}
   {message&&<p className="status ok settings-feedback" role="status">{message}</p>}
   {pendingDeletion&&<p className="status warn" role="status">Deletion has started. This practice is reserved for cleanup; resume deletion below.</p>}
   <section className="settings-section"><div className="settings-section-heading"><h2>Practice identity</h2></div><div className="settings-section-body">
    {isOwner?<form className="practice-name-form" onSubmit={rename}><label htmlFor="practice-name">Workspace name<input id="practice-name" name="name" minLength={2} maxLength={100} required value={name} onChange={e=>setName(e.target.value)} disabled={saving||removing||pendingDeletion}/></label><div className="settings-action-row"><p className="muted">Clients and statements remain unchanged.</p><button className="btn primary" disabled={saving||removing||pendingDeletion||name.trim()===savedName||name.trim().length<2}>{saving?'Saving…':'Save name'}</button></div></form>:<><strong>{savedName}</strong><p className="muted">Only the workspace owner can rename or delete this practice.</p></>}
   </div></section>
-  {canManageBilling&&<><section className="settings-section"><div className="settings-section-heading"><h2>Plan &amp; usage</h2></div><div className="settings-section-body"><div className="account-links"><Link className="btn" href={href('/ca/billing')}>View usage</Link></div></div></section>
-  <section className="settings-section"><div className="settings-section-heading"><h2>Activity</h2></div><div className="settings-section-body"><nav className="settings-admin-links" aria-label="Practice administration"><Link href={href('/ca/reports')}>Practice reports →</Link><Link href={href('/ca/audit')}>Activity log →</Link></nav></div></section></>}
-  <section className="settings-section"><div className="settings-section-heading"><h2>Account preferences</h2></div><div className="settings-section-body"><p className="muted">Your sign-in settings are shared across workspaces.</p><Link className="btn" href="/settings#account">Open account settings</Link></div></section>
+  <section className="settings-section"><div className="settings-section-heading"><h2>Sign-in settings</h2></div><div className="settings-section-body"><p className="muted">Password and account security are managed separately from this practice.</p><Link className="btn" href="/settings#account">Account settings</Link></div></section>
   {isOwner&&<section className="settings-section practice-delete-section"><div className="settings-section-heading"><h2>Delete workspace</h2><p className="muted">A permanent action for this practice.</p></div><div className="settings-section-body"><p className="muted">Permanently remove this practice’s clients, statements, source files, exports and team access. Your Personal workspace and other practices stay separate. Billing and audit history are retained.</p><label className="practice-delete-confirm" htmlFor="delete-practice-name"><span>Type <strong>{savedName}</strong> to confirm</span><input id="delete-practice-name" autoComplete="off" value={confirmation} onChange={e=>setConfirmation(e.target.value)} disabled={removing||saving}/></label><ConfirmAction label={pendingDeletion?'Resume deletion':'Delete CA workspace'} title={'Delete '+savedName+'?'} description="This permanently removes the data and files in this practice. You cannot undo this action." confirmLabel="Delete workspace" className="btn practice-delete-button" disabled={confirmation!==savedName||saving} busy={removing} error={error} onConfirm={remove}/></div></section>}
  </div></div>;
 }
