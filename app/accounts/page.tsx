@@ -5,6 +5,7 @@ import {FormEvent,useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import PersonalPlanning from "../components/PersonalPlanning";
 import AppNav from "../components/AppNav";
+import ConfirmAction from "../components/ConfirmAction";
 
 type Account={id:string;name:string;institution:string|null;account_type:string;currency:string;last4:string|null;active:boolean;statementCount:number};
 type Payload={accounts?:Account[];error?:string};
@@ -14,6 +15,7 @@ export default function AccountsPage(){
  const [accounts,setAccounts]=useState<Account[]>([]);
  const [name,setName]=useState(""),[institution,setInstitution]=useState(""),[type,setType]=useState("bank"),[currency,setCurrency]=useState("INR"),[last4,setLast4]=useState("");
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[busy,setBusy]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState("");
+ const [editing,setEditing]=useState(""),[rename,setRename]=useState("");
 
  const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/accounts",{cache:"no-store"});const d=await r.json().catch(()=>({})) as Payload;if(!r.ok)throw Error(d.error||"Could not load accounts.");setAccounts(d.accounts||[])}catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}finally{setLoading(false)}},[]);
  useEffect(()=>{void load()},[load]);
@@ -22,6 +24,8 @@ export default function AccountsPage(){
 
  async function toggle(account:Account){setBusy(account.id);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:account.name,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:!account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not update account.");setAccounts(items=>items.map(x=>x.id===account.id?{...x,active:!x.active}:x));setMessage(account.active?"Account archived. Existing statement links are preserved.":"Account restored.")}catch(e){setError(e instanceof Error?e.message:"Could not update account.")}finally{setBusy("")}}
 
+ async function saveName(account:Account){const newName=rename.trim();if(!newName||newName.length>120)return;setBusy(account.id);setError("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:newName,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Rename failed");setEditing("");setAccounts(items=>items.map(x=>x.id===account.id?{...x,name:newName}:x));setMessage("Account renamed.")}catch(e){setError(e instanceof Error?e.message:"Could not rename account.")}finally{setBusy("")}}
+ async function removeAccount(account:Account){setBusy(account.id);setError("");try{const r=await fetch("/api/accounts/"+encodeURIComponent(account.id),{method:"DELETE"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Delete failed");setAccounts(items=>items.filter(x=>x.id!==account.id));setMessage("Account removed. Statements and transactions were preserved and are now unassigned.");return true}catch(e){setError(e instanceof Error?e.message:"Could not delete account.");return false}finally{setBusy("")}}
  return <main className="shell dashboard accounts-page"><AppNav/>
   <PageHeader><div><h1>Financial accounts</h1><p className="muted">Group statements by bank account. Free includes one account; Plus includes multiple accounts.</p></div><Link className="btn" href="/statements">Statements</Link></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
@@ -39,7 +43,12 @@ export default function AccountsPage(){
   </section>
 
   <section className="card section-space" aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Archived accounts remain attached to historical statements.</p></div></div>
-   {loading?<p role="status" className="muted">Loading accounts…</p>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:<TableFrame label="Financial accounts" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Currency</th><th scope="col">Statements</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td data-label="Account"><strong>{a.name}</strong><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td data-label="Type">{labels[a.account_type]||a.account_type}</td><td data-label="Currency">{a.currency}</td><td data-label="Statements">{a.statementCount}</td><td data-label="Status">{a.active?"Active":"Archived"}</td><td data-label="Action"><button type="button" className="btn small" disabled={busy===a.id} onClick={()=>void toggle(a)}>{busy===a.id?"Saving…":a.active?"Archive":"Restore"}</button></td></tr>)}</tbody></table></TableFrame>}
+   {loading?<p role="status" className="muted">Loading accounts…</p>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:<TableFrame label="Financial accounts" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Currency</th><th scope="col">Statements</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td data-label="Account"><Link href={"/accounts/"+a.id}><strong>{a.name}</strong></Link><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td data-label="Type">{labels[a.account_type]||a.account_type}</td><td data-label="Currency">{a.currency}</td><td data-label="Statements">{a.statementCount}</td><td data-label="Status">{a.active?"Active":"Archived"}</td><td data-label="Action"><div className="row-actions">
+ {editing===a.id?<form onSubmit={e=>{e.preventDefault();void saveName(a)}} className="account-rename-form"><label>Account name<input autoFocus required minLength={1} maxLength={120} value={rename} onChange={e=>setRename(e.target.value)}/></label><button className="btn small" disabled={busy===a.id||!rename.trim()}>Save</button><button className="btn small" type="button" onClick={()=>setEditing("")}>Cancel</button></form>:<button type="button" className="btn small" disabled={busy===a.id} onClick={()=>{setEditing(a.id);setRename(a.name)}}>Rename</button>}
+ <Link className="btn small" href={"/accounts/"+a.id}>Overview</Link>
+ <button type="button" className="btn small" disabled={busy===a.id} onClick={()=>void toggle(a)}>{busy===a.id?"Saving…":a.active?"Archive":"Restore"}</button>
+ <ConfirmAction label="Delete" title={"Delete "+a.name+"?"} description="Only the financial account grouping is removed. Existing uploaded statements, transaction history, and financial evidence remain stored and become unassigned. This action cannot be undone." confirmLabel="Delete account" disabled={busy===a.id} onConfirm={()=>removeAccount(a)}/>
+ </div></td></tr>)}</tbody></table></TableFrame>}
   </section>
  <PersonalPlanning mode="networth"/>
  </main>;
