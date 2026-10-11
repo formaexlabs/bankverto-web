@@ -40,6 +40,6 @@ for(const item of [
 assert.throws(()=>accountingImportCsv([{...sample[0],currency:'INR'},{...sample[1],currency:'USD'}],'xero'),/mixed_currency/);
 assert.throws(()=>accountingImportCsv([],'xero'),/no_statement_transactions/);
 assert.throws(()=>accountingImportCsv(Array.from({length:1001},()=>sample[0]),'xero'),/row_limit/);
-const long=Array.from({length:1000},()=>({...sample[0],merchant_name:'a'.repeat(250)}));
+const long=Array.from({length:1000},()=>({...sample[0],merchant_name:'界'.repeat(250)}));
 assert.throws(()=>accountingImportCsv(long,'quickbooks'),/350kb_limit/);
 console.log('PASS QuickBooks/Xero CSV layouts, exact signed decimals, formula injection, dates, single-currency and file caps');
