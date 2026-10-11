@@ -90,7 +90,7 @@ assert.doesNotMatch(envExample,/NEXT_PUBLIC_RAZORPAY_KEY_ID/,'checkout key ID is
 
 const statusRoute=fs.readFileSync('app/api/billing/admin-status/route.ts','utf8');
 const activationPanel=fs.readFileSync('app/admin/RazorpayActivation.tsx','utf8');
-assert.match(statusRoute,/profile\?\.role!==["']admin["']/,'Razorpay readiness must be admin-only');
+assert.match(statusRoute,/\.rpc\('is_admin'\)/,'Razorpay readiness must be limited to the sole approved administrator');
 assert.match(statusRoute,/razorpayReadinessStatus/,'admin readiness must verify provider connectivity server-side');
 assert.match(statusRoute,/billingBridgeConfigured/,'admin readiness must verify the trusted processing billing bridge');
 assert.match(statusRoute,/action:["']catalog_status["']/,'admin readiness must load inactive PAYG catalog through the trusted bridge');
