@@ -2,8 +2,8 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 export default function ProcessingAvailability(){
- const [ready,setReady]=useState(false),[checked,setChecked]=useState(false);
- useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok)setReady((await r.json()).ready===true)}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setChecked(true)});return()=>controller.abort()},[]);
- if(ready)return null;
- return <p className="status warn" role="status">{checked?'Statement processing is awaiting service configuration or is temporarily unavailable. Existing records remain available for review, export and deletion.':'Checking statement-processing availability…'}{' '}<Link href="/privacy">Processing & privacy details</Link>.</p>;
+ const [ready,setReady]=useState<boolean|null>(null);
+ useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async response=>{if(!response.ok)return;const result=await response.json();if(!controller.signal.aborted)setReady(result.ready===true)}).catch(()=>{});return()=>controller.abort()},[]);
+ if(ready!==false)return null;
+ return <p className="muted processing-availability-note" role="status">Statement processing is temporarily unavailable. Existing records remain accessible. <Link href="/privacy">Processing & privacy details</Link>.</p>;
 }
