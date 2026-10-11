@@ -51,3 +51,13 @@
 @media(max-width:1100px){.ca-invoices-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.ca-invoices-workspace{grid-template-columns:minmax(240px,.9fr) minmax(0,1.3fr);gap:16px}.ca-invoices-detail{padding:20px}}
 @media(max-width:760px){.ca-invoices-page{padding-bottom:55px}.ca-invoices-stats>div{padding:18px 14px}.ca-invoices-stats strong{font-size:25px}.ca-invoices-workspace{grid-template-columns:1fr}.ca-invoices-list{max-height:300px}.ca-invoices-toolbar h2{font-size:21px}.ca-invoices-detail-header h2{font-size:28px}}
 @media(max-width:520px){.ca-invoices-toolbar,.ca-invoices-delete{align-items:stretch;flex-direction:column}.ca-invoices-toolbar .btn{width:100%;justify-content:center}.ca-invoices-create{padding:17px}.ca-invoices-fields{grid-template-columns:1fr}.ca-invoices-stats{grid-template-columns:1fr}.ca-invoices-stats>div{grid-template-columns:1fr auto;gap:4px 10px;align-items:center}.ca-invoices-stats>div+div{border-left:0;border-top:1px solid var(--line)}.ca-invoices-stats small{grid-column:1/-1}.ca-invoices-candidates li{align-items:stretch;flex-direction:column}.ca-invoices-candidates li .btn{width:100%;justify-content:center}.ca-invoices-detail{padding:16px}}
+
+/* Invoice aging follow-up queues, same control density at every breakpoint. */
+.ca-invoices-aging-filters{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 8px}
+.ca-invoices-aging-filters>button{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:10px 13px;border-radius:7px;font:600 12px var(--sans);cursor:pointer}
+.ca-invoices-aging-filters>button>span{font:600 12px var(--mono);font-variant-numeric:tabular-nums}
+.ca-invoices-aging-filters>button.active{background:var(--text);border-color:var(--text);color:var(--paper)}
+.ca-invoices-aging-filters>button:hover:not(.active){background:var(--surface-2);color:var(--text)}
+.ca-invoices-aging-filters>button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.ca-invoices-aging-note{font-size:12px;margin:0 0 20px;line-height:1.6}
+@media(max-width:560px){.ca-invoices-aging-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ca-invoices-aging-filters>button{min-width:0}.ca-invoices-aging-filters>button:first-child{grid-column:1/-1}}
