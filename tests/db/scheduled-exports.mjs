@@ -6,7 +6,9 @@ export async function run(db,assert,{plan}){
  const w='ae000000-0000-4000-8000-000000000002';
  const d='ae000000-0000-4000-8000-000000000003';
  const outsider='ae000000-0000-4000-8000-000000000004';
- await db.query('insert into auth.users(id) values($1),($2)',[u,outsider]);
+ const policy={terms_accepted:true,terms_version:'2026-10-10',privacy_version:'2026-10-10',adult_confirmed:true};
+ await db.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3),($4,$5,$3)',
+  [u,'schedule-owner@example.test',policy,outsider,'schedule-outsider@example.test']);
  await db.query("insert into profiles(id,role) values($1,'user'),($2,'user')",[u,outsider]);
  await db.query("insert into workspaces(id,owner_id,workspace_type) values($1,$2,'personal')",[w,u]);
  await db.query("insert into workspace_members(workspace_id,user_id,role) values($1,$2,'user')",[w,u]);
