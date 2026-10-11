@@ -24,11 +24,11 @@ const packs=[{code:'pages',name:'Extra pages',pages:1000,amount_inr_paise:50000,
 function render(props){return renderToStaticMarkup(React.createElement(Checkout,{plans,packs,...props}));}
 assert.match(render({paymentReady:false}),/href="\/signup">Start free/,'public free CTA opens account creation');
 const personal=render({lockedFamily:'personal',currentPlanCode:'personal_free',paymentReady:false});
-assert.match(personal,/Free is available today/);assert.match(personal,/Paid plans are listed for comparison/);assert.match(personal,/Compare 1 upcoming paid plans/);assert.doesNotMatch(personal,/personal_plus/,'inactive paid plans are collapsed by default');assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
+assert.match(personal,/Free is available today/);assert.match(personal,/Paid plans are listed for comparison/);assert.match(personal,/Compare 1 paid plan/);assert.doesNotMatch(personal,/personal_plus/,'inactive paid plans are collapsed by default');assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
 assert.match(personal,/href="\/billing">Current plan/);
 assert.doesNotMatch(personal,/Checkout unavailable/,'inactive checkout controls are hidden by default');
 const practice=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_free',paymentReady:false});
-assert.match(practice,/Compare 2 upcoming paid plans/);assert.doesNotMatch(practice,/ca_solo|ca_practice/,'deferred plans are opt-in for comparison');
+assert.match(practice,/Compare 2 paid plans/);assert.doesNotMatch(practice,/ca_solo|ca_practice/,'deferred plans are opt-in for comparison');
 assert.doesNotMatch(practice,/personal_plus|Workspace for billing|aria-label="Product"/);
 assert.match(practice,/href="\/ca\/billing\?workspaceId=practice-1">Current plan/);
 assert.doesNotMatch(practice,/Checkout unavailable/,'no repeated disabled purchase controls');
@@ -36,7 +36,7 @@ const admin=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',canPurchase
 assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Choose plan/,'admins cannot start a purchase');
 assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Buy pages/,'admins cannot buy page packs');
 const subscribed=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_solo',paymentReady:true});
-assert.match(subscribed,/Compare 2 upcoming paid plans/);
+assert.match(subscribed,/Hide paid plans/);
 assert.doesNotMatch(subscribed,/>Choose plan</,'existing subscribers manage their subscription instead of creating a second one');
 console.log('PASS rendered product/workspace isolation, deferred catalog, purchase permissions and subscription management');
 
@@ -56,7 +56,7 @@ const PracticeSettings=compile('app/ca/settings/CASettingsClient.tsx',{
  '@/lib/ca-workspace-request':compile('lib/ca-workspace-request.ts'),
 }).default;
 const caSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:true,canManageBilling:true}));
-assert.match(caSettings,/href="\/ca\/billing\?workspaceId=practice-1"/);
+assert.doesNotMatch(caSettings,/href="\/ca\/billing\?workspaceId=practice-1"/,'billing navigation belongs in the workspace sidebar');
 assert.doesNotMatch(caSettings,/href="\/ca\/team\?workspaceId=practice-1"/);
 assert.doesNotMatch(caSettings,/href="\/(?:billing|dashboard|settings)"|Invitations|Requests/);
 const clientSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:false,canManageBilling:false}));
@@ -64,7 +64,7 @@ assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration/);
 assert.doesNotMatch(clientSettings,/Save name|Delete CA workspace/,'non-owner cannot manage workspace lifecycle');
 assert.doesNotMatch(caSettings,/Change password|Review cookie choices|Sign out/,'CA preferences are distinct from global account settings');
 const personalSettings=renderToStaticMarkup(React.createElement(Settings,account));
-assert.match(personalSettings,/href="\/billing"/);assert.doesNotMatch(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
+assert.doesNotMatch(personalSettings,/href="\/billing"/,'personal account settings should not duplicate billing');assert.doesNotMatch(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
 console.log('PASS settings billing isolation and client permission handling');
 const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+'?workspaceId=practice-1'},children);
 const AccessPanel=compile('app/components/AccessPanel.tsx',{'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)}}).default;
