@@ -15,8 +15,8 @@ export default async function FormatCoveragePage(){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
- const {data:profile}=await supabase.from('profiles').select('role').eq('id',user.id).single();
- if(profile?.role!=='admin')return <main className='shell dashboard'><AppNav/><PageHeader><h1>Format coverage</h1></PageHeader><AccessPanel title='Admin access required' description='Statement-format coverage is restricted to administrators.'/></main>;
+ const {data:adminAllowed,error:adminError}=await supabase.rpc('is_admin');
+ if(adminError||adminAllowed!==true)return <main className='shell dashboard'><AppNav/><PageHeader><h1>Format coverage</h1></PageHeader><AccessPanel title='Admin access required' description='Statement-format coverage is restricted to administrators.'/></main>;
 
  let coverage:Awaited<ReturnType<typeof getFormatCoverage>>|null=null;
  let unavailable=false;
