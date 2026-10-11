@@ -5,7 +5,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/browser';
 
-export default function SettingsClient({email,emailConfirmed,createdAt,policyAcceptedAt}:{email:string;emailConfirmed:boolean;createdAt:string;policyAcceptedAt?:string}){
+export default function SettingsClient({email,emailConfirmed,createdAt}:{email:string;emailConfirmed:boolean;createdAt:string;}){
  const [password,setPassword]=useState('');
  const [confirm,setConfirm]=useState('');
  const [message,setMessage]=useState('');
@@ -40,14 +40,9 @@ export default function SettingsClient({email,emailConfirmed,createdAt,policyAcc
   }
  }
 
- function reopenCookieChoices(){
-  document.cookie='bankverto_cookie_consent=; Path=/; Max-Age=0; SameSite=Lax';
-  window.dispatchEvent(new Event('bankverto:cookie-preferences'));
- }
-
  const joined=new Date(createdAt).toLocaleDateString('en-IN',{year:'numeric',month:'long',day:'numeric',timeZone:'Asia/Kolkata'});
  return <div className="settings-layout"><div className="settings-content">
-  <PageHeader><div><h1>Personal settings</h1><p className="muted">Your personal workspace, account security and privacy preferences.</p></div><Link className="btn" href="/workspaces">All workspaces</Link></PageHeader>
+  <PageHeader><div><h1>Personal settings</h1><p className="muted">Your personal workspace, sign-in and account security.</p></div><Link className="btn" href="/workspaces">All workspaces</Link></PageHeader>
   {error&&<div className="status warn settings-feedback" role="alert">{error}</div>}
   {message&&<div className="status ok settings-feedback" role="status">{message}</div>}
   <section id="billing" className="settings-section"><div className="settings-section-heading"><h2>Your workspace</h2></div><div className="settings-section-body"><div className="settings-row"><div><strong>Personal workspace</strong><p className="muted">Your Personal plan covers your own statements and finances. CA practices have separate settings and allowances.</p></div></div><div className="account-links"><Link className="btn" href="/billing">Billing and usage</Link><Link className="btn primary" href="/billing/upgrade">Upgrade Personal</Link></div></div></section>
