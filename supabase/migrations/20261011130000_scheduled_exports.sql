@@ -115,7 +115,7 @@ DECLARE v_item public.export_schedules%ROWTYPE;
  v_today date:=(now() AT TIME ZONE 'UTC')::date;
  v_start date;v_end date;v_export uuid;v_old_sub text;v_old_role text;
 BEGIN
- IF current_user <> 'service_role' THEN RAISE EXCEPTION 'scheduled_export_service_only'; END IF;
+ IF (SELECT auth.role()) IS DISTINCT FROM 'service_role' THEN RAISE EXCEPTION 'scheduled_export_service_only'; END IF;
  SELECT * INTO v_item FROM public.export_schedules
  WHERE enabled AND (pending_export_id IS NOT NULL
      OR (next_run_at<=now() AND last_attempt_on IS DISTINCT FROM v_today))
@@ -169,7 +169,7 @@ RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE v_changed int;
 BEGIN
- IF current_user <> 'service_role' THEN RAISE EXCEPTION 'scheduled_export_service_only'; END IF;
+ IF (SELECT auth.role()) IS DISTINCT FROM 'service_role' THEN RAISE EXCEPTION 'scheduled_export_service_only'; END IF;
  UPDATE public.export_schedules SET pending_export_id=null,updated_at=now()
  WHERE pending_export_id=p_export;
  GET DIAGNOSTICS v_changed=ROW_COUNT;
