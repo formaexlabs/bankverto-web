@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {usePathname,useSearchParams} from 'next/navigation';
-import {ChevronRight,LifeBuoy,Repeat2} from 'lucide-react';
+import {ChevronRight} from 'lucide-react';
 
 const pages:Record<string,string>={
  '/dashboard':'Overview','/statements':'Statements','/transactions':'Transactions',
@@ -21,18 +21,12 @@ const pages:Record<string,string>={
 export default function WorkspaceContextBar(){
  const pathname=usePathname(),query=useSearchParams();
  const ca=pathname.startsWith('/ca')||pathname==='/upload'&&query.get('ca')==='1';
- const workspaceId=query.get('workspaceId');
- const href=(path:string)=>ca&&workspaceId?path+'?'+new URLSearchParams({workspaceId}):path;
  const title=pages[pathname]||(pathname.startsWith('/statements/')?'Statement review':pathname.startsWith('/ca/documents/')?'Document review':'Workspace');
  return <div className="workspace-context-bar">
   <nav aria-label="Breadcrumb" className="workspace-breadcrumb">
    <Link href={ca?href('/ca'):'/dashboard'}>{ca?'CA practice':'Personal finance'}</Link>
    <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true"/>
    <span aria-current="page">{title}</span>
-  </nav>
-  <nav className="workspace-context-actions" aria-label="Workspace shortcuts">
-   <Link href={ca?href('/ca/support'):'/support'}><LifeBuoy size={16} strokeWidth={1.5} aria-hidden="true"/><span>Help</span></Link>
-   <Link href="/workspaces"><Repeat2 size={16} strokeWidth={1.5} aria-hidden="true"/><span>Workspaces</span></Link>
   </nav>
  </div>;
 }
