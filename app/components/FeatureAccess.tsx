@@ -1,16 +1,10 @@
 import Link from '../ca/CAWorkspaceLink';
 import AccessPanel from './AccessPanel';
-import type {AccessItem} from './AccessPanel';
 
 const titles:Record<string,string>={'Custom rules':'Reuse corrections across statements','Ledger mapping':'Prepare your accounting export','Practice reports':'Track work across your practice'};
-const contents:Record<string,AccessItem[]>={
- 'Custom rules':[{title:'Reuse corrections',description:'Save category and merchant rules for future statements.'},{title:'Keep the source',description:'Review corrections alongside the original transaction description.'}],
- 'Ledger mapping':[{title:'Accounting ledgers',description:'Assign your ledger names to transaction categories.'},{title:'Export preparation',description:'Set tax codes and review mappings before export.'}],
- 'Practice reports':[{title:'Statement activity',description:'Check document volumes and processing status.'},{title:'Review workload',description:'See reconciliation work and transactions awaiting a check.'}],
-};
 
 export default function FeatureAccess({feature,plan,description,planRequired=true}:{feature:string;plan:string;description:string;planRequired?:boolean}){
- return <AccessPanel title={planRequired?titles[feature]||feature:'Practice manager access required'} description={planRequired?description:'Ask your practice owner or administrator for access to this tool.'} plan={planRequired?plan:undefined} items={planRequired?contents[feature]:undefined}
+ return <AccessPanel title={planRequired?titles[feature]||feature:'Practice manager access required'} description={planRequired?description:'Ask your practice owner or administrator for access to this tool.'} plan={planRequired?plan:undefined}
   action={planRequired?<Link className="btn" href="/ca/billing">Plan &amp; usage</Link>:undefined}
   secondary={<Link className="access-secondary" href="/ca/documents">Back to documents</Link>}
   note={planRequired?'Availability depends on the plan and permissions for this practice.':undefined}/>;

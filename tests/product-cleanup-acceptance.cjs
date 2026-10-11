@@ -5,7 +5,7 @@ const doc=fs.readFileSync('app/ca/documents/page.tsx','utf8');
 assert(!doc.includes('AccountingImportControls'),'CA documents must not show provider-specific exports');
 const footer=fs.readFileSync('app/components/Footer.tsx','utf8');
 assert(!footer.includes('Business enquiries')&&!footer.includes('SUPPORT_EMAIL'),'screenshot requests two footer contacts removed');
-assert(footer.includes('href="/support"'),'in-app Help remains discoverable');
+assert(footer.includes('href={helpHref}')&&footer.includes('"/ca/support"')&&footer.includes('["Help","/support"]'),'support links remain available and respect the workspace');
 const settings=fs.readFileSync('app/settings/SettingsClient.tsx','utf8');
 assert(!settings.includes('<PolicyAcceptance')&&!settings.includes('Privacy and cookies'),'privacy duplication removed from Settings');
 const signup=fs.readFileSync('app/components/AuthForm.tsx','utf8');

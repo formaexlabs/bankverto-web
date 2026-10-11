@@ -23,7 +23,7 @@ assert.match(consent,/Essential only/,'cookie prompt must preserve an essential-
 assert.doesNotMatch(settings,/Review cookie choices|<PolicyAcceptance/,'settings no longer duplicates cookie consent or current-policy signup controls');
 assert.match(fs.readFileSync('app/components/Footer.tsx','utf8'),/Cookie choices/,'footer retains accessible cookie preferences');
 assert.match(fs.readFileSync('app/components/AuthForm.tsx','utf8'),/acceptTerms:accepted/,'signup records current policy acceptance');
-assert.match(settings,/Stay signed in/,'settings must explain persistent session behavior');
+assert.match(settings,/Change password/,'account settings keep the password change action discoverable');
 assert.match(settings,/id="security"/,'settings must provide a dedicated security section');
 assert.match(settingsStyles,/\.settings-link-grid a\{[^}]*min-height:44px[^}]*display:inline-flex[^}]*align-items:center/i,'settings legal links must keep mobile touch targets');
 
