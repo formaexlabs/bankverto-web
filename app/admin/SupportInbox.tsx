@@ -1,6 +1,52 @@
 'use client';
+import {useState} from 'react';
 import {supportDeadlines} from '@/lib/support-deadlines';
 import {formatDateTime} from '@/lib/display-date';
-import {useState} from 'react';
 type Request={id:string;kind:string;message:string;status:string;response:string|null;created_at:string};
-export default function SupportInbox({items}:{items:Request[]}){const [busy,setBusy]=useState(''),[message,setMessage]=useState('');async function respond(e:React.FormEvent<HTMLFormElement>,id:string){e.preventDefault();setBusy(id);setMessage('');const data=new FormData(e.currentTarget);try{const r=await fetch('/api/support',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status:data.get('status'),response:data.get('response')})});const d=await r.json();if(!r.ok)throw Error(d.error);setMessage('Response saved. The requester can view it in Help & privacy requests.')}catch(e){setMessage(e instanceof Error?e.message:'Save failed.')}finally{setBusy('')}}return <section className="card" style={{marginTop:20}}><h2>Support & privacy requests</h2>{message&&<p role="status">{message}</p>}{!items.length?<p className="muted">No requests.</p>:items.map(x=><form key={x.id} onSubmit={e=>respond(e,x.id)} className="auth-fields" style={{borderTop:'1px solid var(--line)',padding:'24px 0'}}><strong>{x.kind} · {x.id}</strong><p className="request-deadline">Received: {formatDateTime(x.created_at)} · acknowledgement by {formatDateTime(supportDeadlines(x.created_at).acknowledgementBy)} · resolution by {formatDateTime(supportDeadlines(x.created_at).resolutionBy)}</p><p style={{whiteSpace:'pre-wrap'}}>{x.message}</p><label>Status<select name="status" defaultValue={x.status}><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><label>Response visible to requester<textarea name="response" required maxLength={4000} rows={3} defaultValue={x.response||''}/></label><button className="btn" disabled={!!busy}>{busy===x.id?'Saving…':'Save response'}</button></form>)}</section>}
+type Reply={id:string;author_role:'admin'|'customer';body:string;created_at:string};
+export default function SupportInbox({items}:{items:Request[]}){
+ const [tickets,setTickets]=useState(items),[open,setOpen]=useState(''),[threads,setThreads]=useState<Record<string,Reply[]>>({});
+ const [draft,setDraft]=useState<Record<string,string>>({}),[busy,setBusy]=useState(''),[feedback,setFeedback]=useState('');
+ async function refresh(id:string){
+  const r=await fetch('/api/support/messages?ticketId='+encodeURIComponent(id),{cache:'no-store'});
+  const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Could not read ticket conversation');
+  setThreads(p=>({...p,[id]:v.messages||[]}));
+ }
+ async function select(id:string){if(open===id){setOpen('');return}setOpen(id);setFeedback('');try{await refresh(id)}catch(e){setFeedback(e instanceof Error?e.message:'Could not load conversation')}}
+ async function send(id:string){
+  const message=draft[id]?.trim()||'';if(message.length<2||busy)return;
+  setBusy(id);setFeedback('');
+  try{const r=await fetch('/api/support/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticketId:id,message})});
+   const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Reply failed');
+   await refresh(id);setDraft(p=>({...p,[id]:''}));setTickets(p=>p.map(t=>t.id===id?{...t,status:'in_progress'}:t));
+   setFeedback('Reply recorded. The requester can read it in Help and send a follow-up or close the ticket.');
+  }catch(e){setFeedback(e instanceof Error?e.message:'Could not send reply')}finally{setBusy('')}
+ }
+ async function changeStatus(id:string,status:string){
+  if(busy)return;setBusy(id);setFeedback('');
+  try{const r=await fetch('/api/support/messages',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticketId:id,status})});
+   const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Status change failed');
+   setTickets(p=>p.map(t=>t.id===id?{...t,status}:t));setFeedback('Ticket marked '+status.replaceAll('_',' ')+'.');
+  }catch(e){setFeedback(e instanceof Error?e.message:'Status change failed')}finally{setBusy('')}
+ }
+ const active=tickets.filter(t=>t.status!=='closed').length;
+ return <section className="card support-inbox" style={{marginTop:20}}>
+  <div className="section-head"><div><h2>Support inbox</h2><p className="muted">{active} active · {tickets.length} total. Admin replies are visible under Help for the submitting user.</p></div></div>
+  {feedback&&<p role="status" className="status">{feedback}</p>}
+  {!tickets.length?<p className="muted">No support or privacy requests yet.</p>:tickets.map(t=><article key={t.id} className="record-row">
+   <button type="button" className="btn" aria-expanded={open===t.id} onClick={()=>void select(t.id)}>{t.kind} · {t.status.replaceAll('_',' ')} · {t.id.slice(0,8)}</button>
+   <p className="request-deadline">Received {formatDateTime(t.created_at)} · acknowledge by {formatDateTime(supportDeadlines(t.created_at).acknowledgementBy)} · resolution target {formatDateTime(supportDeadlines(t.created_at).resolutionBy)}</p>
+   {open===t.id&&<div className="support-thread">
+    <div className="support-thread-history"><p className="request-message"><strong>Customer · Original request</strong></p><p className="request-message">{t.message}</p>
+     {t.response&&<p className="request-message"><strong>Previous admin reply</strong> {t.response}</p>}
+     {(threads[t.id]||[]).map(m=><div key={m.id} className="support-thread-message"><strong>{m.author_role==='admin'?'Bankverto support':'Customer'} · {formatDateTime(m.created_at)}</strong><p className="request-message">{m.body}</p></div>)}
+    </div>
+    <label>Reply to requester<textarea rows={4} maxLength={4000} value={draft[t.id]||''} onChange={e=>setDraft(p=>({...p,[t.id]:e.target.value}))} placeholder="Your response will appear in their Help ticket."/></label>
+    <div className="row-actions">
+     <button type="button" className="btn primary" disabled={busy===t.id||(draft[t.id]||'').trim().length<2} onClick={()=>void send(t.id)}>{busy===t.id?'Sending…':'Send reply'}</button>
+     {(['open','in_progress','resolved','closed'] as const).filter(v=>v!==t.status).map(v=><button key={v} type="button" className="btn small" disabled={busy===t.id} onClick={()=>void changeStatus(t.id,v)}>{v==='resolved'?'Mark resolved':v==='closed'?'Close':v==='in_progress'?'In progress':'Reopen'}</button>)}
+    </div>
+   </div>}
+  </article>)}
+ </section>;
+}

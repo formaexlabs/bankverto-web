@@ -281,3 +281,28 @@
 @media(max-width:1100px){.rule-library-layout{grid-template-columns:1fr}.rule-editor{max-width:760px}.rule-fields{grid-template-columns:1fr 1fr}.rule-fields>label{min-width:0}.rule-list{max-width:760px}}
 @media(max-width:660px){.batch-files>li{padding:20px}.rule-fields{grid-template-columns:1fr}.rule-editor-actions>.btn{flex:1 1 auto}.recovery-panel{padding:28px;margin:32px 0}.recovery-actions .btn{width:100%}.legal-card{padding:32px 0}.legal-card h2{font-size:22px}.rule-editor-heading h2{font-size:25px}.saved-rule-title{align-items:flex-start}.batch-summary{gap:8px 16px}}
 @media(prefers-reduced-motion:reduce){.workflow-loading>span{animation:none}.batch-progress::-webkit-progress-value{transition:none}}
+
+/* Collapsible information architecture: primary actions stay visible; secondary
+   tools expand only on their current route or at the user's request. */
+.workspace-navigation .nav-fold{display:block}
+.workspace-navigation .nav-fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:10px 12px;border:1px solid transparent;border-radius:7px;color:var(--steel);font-size:12px;font-weight:650;cursor:pointer}
+.workspace-navigation .nav-fold>summary::-webkit-details-marker{display:none}
+.workspace-navigation .nav-fold>summary::after{content:'+';font:500 17px var(--mono);opacity:.75}
+.workspace-navigation .nav-fold[open]>summary::after{content:'−'}
+.workspace-navigation .nav-fold>summary:hover,.workspace-navigation .nav-fold>summary:focus-visible{background:var(--surface-3);color:var(--ink)}
+.workspace-navigation .nav-fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.workspace-navigation .nav-fold>a{margin-top:2px}
+.account-rename-form{display:flex;flex-wrap:wrap;gap:7px;align-items:flex-end}
+.account-rename-form label{display:grid;gap:4px;font-size:12px;min-width:140px}
+.account-rename-form input{width:100%;min-height:38px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.accounts-page .row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.support-thread{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:20px;margin:16px 0}
+.support-thread-history{display:grid;gap:10px;padding:0 0 18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.support-thread-message{padding:12px 16px;border-left:2px solid var(--ink);background:var(--paper);border-radius:3px}
+.support-thread-message strong{font-size:12px}
+.support-thread .request-message{white-space:pre-wrap;overflow-wrap:anywhere}
+.support-thread>label{display:grid;gap:7px;font-size:13px;font-weight:600}
+.support-thread textarea{width:100%;min-height:105px;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:12px;color:var(--ink)}
+.support-thread .row-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+.account-detail-page .card h2{overflow-wrap:anywhere}
+@media(max-width:650px){.support-thread{padding:14px}.support-thread .row-actions>.btn{min-height:44px}.accounts-page .row-actions>.btn{min-height:44px}}

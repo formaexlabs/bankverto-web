@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:db": "node tests/db/security.mjs",
-    "test:exports": "node --experimental-strip-types tests/exports.mjs && node --experimental-strip-types tests/export-polling.mjs && node tests/accounting-import-csv.cjs",
+    "test:exports": "node --experimental-strip-types tests/exports.mjs && node --experimental-strip-types tests/export-polling.mjs",
     "test:billing": "node --experimental-strip-types tests/billing.mjs",
     "test:delete": "node tests/delete-contract.mjs && node tests/statement-delete.cjs && node tests/client-delete.cjs && node tests/ca-document-scope.cjs && node tests/db/client-delete.mjs && node tests/workspace-lifecycle.cjs && node tests/db/workspace-lifecycle.mjs",
     "test:session-settings": "node tests/session-settings-contract.mjs",
@@ -20,7 +20,7 @@
     "test:workflow-audit": "node --experimental-strip-types tests/workflow-audit.mjs",
     "test:workspace-upgrades": "node tests/workspace-upgrades.cjs",
     "test:review-planning": "node tests/review-planning.mjs",
-    "test:request-boundaries": "node tests/request-boundaries.cjs && node tests/machine-route-allowlist.cjs && node tests/reconciliation-audit-acceptance.cjs && node tests/ca-role-route-acceptance.cjs && node tests/retired-personal-rules-ca-team.cjs && node tests/scheduled-cron-contract.cjs && node --experimental-strip-types tests/invoice-aging.mjs",
+    "test:request-boundaries": "node tests/request-boundaries.cjs && node tests/machine-route-allowlist.cjs && node tests/reconciliation-audit-acceptance.cjs && node tests/ca-role-route-acceptance.cjs && node tests/retired-personal-rules-ca-team.cjs && node tests/product-cleanup-acceptance.cjs && node tests/scheduled-cron-contract.cjs && node --experimental-strip-types tests/invoice-aging.mjs",
     "test:rules": "node tests/rule-lifecycle.cjs",
     "test:ledger": "node tests/ledger-lifecycle.cjs && node tests/confirmation-failures.cjs",
     "test:india": "node --experimental-strip-types tests/india.mjs && node tests/india-routes.cjs && node tests/assistant-privacy.cjs && node tests/processing-readiness.cjs"

@@ -8,7 +8,6 @@ import {useSearchParams} from 'next/navigation';
 import AppNav from '../../components/AppNav';
 import StatementCompleteness from '../../components/StatementCompleteness';
 import ExportControls from '../../components/ExportControls';
-import AccountingImportControls from '../../components/AccountingImportControls';
 import DeleteStatementButton from '../../components/DeleteStatementButton';
 import CAWorkspaceSwitcher from '../CAWorkspaceSwitcher';
 
@@ -45,7 +44,7 @@ function CADocuments(){
  const href=(path:string,clientScope=false)=>{const params=new URLSearchParams();if(workspace)params.set('workspaceId',workspace.workspace_id);if(clientScope&&filter)params.set('clientId',filter);return path+(params.size?'?'+params:'')};
  return <main className="page ca-page"><AppNav/><PageHeader><div><h1>Client documents</h1><p className="muted">{selectedClient?"Statements for "+selectedClient.name:"Open a statement to review its transactions and source evidence."}</p></div><div className="section-actions"><CAWorkspaceSwitcher/>{manager&&<Link className="btn" href={href('/ca/clients')}>Clients</Link>}{!selectedClient?.deletion_started_at&&<Link className="btn primary" href={href('/ca/upload',true)}>Upload statement</Link>}</div></PageHeader>
  {selectedClient?.deletion_started_at&&<p className="status warn">Client deletion is pending. <Link href={href('/ca/clients')}>Return to Clients to resume deletion.</Link></p>}
- <section className="card document-tools">{manager&&<label>Client<select value={filter||''} onChange={e=>selectClient(e.target.value)}><option value="">All clients</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}{c.status==='archived'?' (archived)':''}</option>)}</select></label>}{workspace&&<ExportControls workspaceId={workspace.workspace_id} clientId={filter||undefined}/>}{manager&&workspace&&filter&&<AccountingImportControls workspaceId={workspace.workspace_id} clientId={filter} statements={docs.filter(d=>d.client_documents?.some(link=>link.client_id===filter))}/>}</section>
+ <section className="card document-tools">{manager&&<label>Client<select value={filter||''} onChange={e=>selectClient(e.target.value)}><option value="">All clients</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}{c.status==='archived'?' (archived)':''}</option>)}</select></label>}{workspace&&<ExportControls workspaceId={workspace.workspace_id} clientId={filter||undefined}/>}</section>
  {workspace&&<StatementCompleteness key={workspace.workspace_id+filter+refreshKey} workspaceId={workspace.workspace_id} clientId={filter||undefined}/>}
  {message&&<p role="status" className="status ok">{message}</p>}
  {error&&<div role="alert" className="status warn">{error}<button className="btn" onClick={()=>load()}>Try again</button></div>}
