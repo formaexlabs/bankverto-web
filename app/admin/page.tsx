@@ -1,6 +1,7 @@
 import PageHeader from '@/app/components/PageHeader';
 import SupportInbox from './SupportInbox';
 import RazorpayActivation from './RazorpayActivation';
+import AiBenchmark from './AiBenchmark';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import AccessPanel from '../components/AccessPanel';
@@ -26,6 +27,7 @@ export default async function Admin(){
  <PageHeader><div><h1>Admin</h1><p className="muted">Service activity across Bankverto. Financial records stay in their own workspaces.</p></div></PageHeader>
  <section className="grid grid3">{stats.map(([label,value])=><div className="card" key={String(label)}><div className="eyebrow">{label}</div><div className="metric">{value??0}</div></div>)}</section>
  <section className="card" style={{marginTop:18}}><div className="section-head"><div><h2>Operational notes</h2><p className="muted">This dashboard shows processing activity. It does not display statement contents.</p></div><Link className="btn" href="/admin/coverage">Format coverage</Link></div></section>
+ <AiBenchmark/>
  <RazorpayActivation/>
  <SupportInbox items={requests||[]}/></main>;
 }
