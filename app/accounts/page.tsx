@@ -27,7 +27,7 @@ export default function AccountsPage(){
  async function saveName(account:Account){const newName=rename.trim();if(!newName||newName.length>120)return;setBusy(account.id);setError("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:newName,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Rename failed");setEditing("");setAccounts(items=>items.map(x=>x.id===account.id?{...x,name:newName}:x));setMessage("Account renamed.")}catch(e){setError(e instanceof Error?e.message:"Could not rename account.")}finally{setBusy("")}}
  async function removeAccount(account:Account){setBusy(account.id);setError("");try{const r=await fetch("/api/accounts/"+encodeURIComponent(account.id),{method:"DELETE"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Delete failed");setAccounts(items=>items.filter(x=>x.id!==account.id));setMessage("Account removed. Statements and transactions were preserved and are now unassigned.");return true}catch(e){setError(e instanceof Error?e.message:"Could not delete account.");return false}finally{setBusy("")}}
  return <main className="shell dashboard accounts-page"><AppNav/>
-  <PageHeader><div><h1>Financial accounts</h1><p className="muted">Group statements by bank account. Free includes one account; Plus includes multiple accounts.</p></div><Link className="btn" href="/statements">Statements</Link></PageHeader>
+  <PageHeader><div><h1>Financial accounts</h1><p className="muted">Organise statements by financial account.</p></div><Link className="btn" href="/statements">Statements</Link></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
 
@@ -39,7 +39,7 @@ export default function AccountsPage(){
     <label>Account suffix<input value={last4} onChange={e=>setLast4(e.target.value)} maxLength={8} pattern="[A-Za-z0-9]{2,8}" placeholder="Last 4 digits, optional"/></label>
     <button className="btn primary" disabled={saving||loading}>{saving?"Creating…":"Create account"}</button>
    </div></form>
-   <aside className="account-add-help"><h2>Group your statements</h2><p className="muted">Assign an account to organise and filter statements in this workspace. The extracted transactions stay unchanged.</p><Link className="btn" href="/billing/upgrade">Upgrade Personal</Link></aside>
+   <aside className="account-add-help"><h2>About accounts</h2><p className="muted">You can rename, archive or delete a grouping without deleting its original statements or transactions.</p></aside>
   </section>
 
   <section className="card section-space" aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Archived accounts remain attached to historical statements.</p></div></div>
