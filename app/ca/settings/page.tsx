@@ -14,5 +14,5 @@ export default async function PracticeSettings({searchParams}:{searchParams:Prom
  if(!member)return <main className="page ca-page"><h1>Choose a practice</h1><Link className="btn" href="/workspaces">All workspaces</Link></main>;
  const {data:workspace,error:workspaceError}=await s.from('workspaces').select('owner_id,deletion_started_at').eq('id',member.workspace_id).eq('workspace_type','ca').is('deleted_at',null).maybeSingle();
  if(workspaceError||!workspace)return <main className="page ca-page"><h1>Settings could not load</h1><p role="alert">Refresh to try again.</p></main>;
- return <main className="shell dashboard settings-page ca-page"><CASettingsClient key={member.workspace_id} workspaceId={member.workspace_id} workspaceName={member.workspace_name} isOwner={workspace.owner_id===user.id} deleting={Boolean(workspace.deletion_started_at)} saved={params.saved==='1'}/></main>;
+ return <main className="shell dashboard settings-page ca-page"><CASettingsClient key={member.workspace_id} workspaceId={member.workspace_id} workspaceName={member.workspace_name} isOwner={workspace.owner_id===user.id} canManageBilling={['owner','admin'].includes(member.role)} deleting={Boolean(workspace.deletion_started_at)} saved={params.saved==='1'}/></main>;
 }

@@ -6,7 +6,7 @@ import {ChevronRight} from 'lucide-react';
 
 const pages:Record<string,string>={
  '/dashboard':'Overview','/statements':'Statements','/transactions':'Transactions',
- '/analytics':'Cash flow','/assistant':'Money Assistant','/budgets':'Budgets',
+ '/analytics':'Analytics','/assistant':'Money Assistant','/budgets':'Budgets',
  '/subscriptions':'Subscriptions','/accounts':'Accounts','/reports':'Reports',
  '/merchant-memory':'Merchant memory','/upload':'Upload statements','/settings':'Settings',
  '/billing':'Billing and usage','/billing/upgrade':'Compare plans','/admin':'Administration',
