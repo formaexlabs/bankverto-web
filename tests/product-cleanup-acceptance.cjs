@@ -13,7 +13,7 @@ const signupApi=fs.readFileSync('app/api/auth/signup/route.ts','utf8');
 assert(signup.includes('acceptTerms')&&signup.includes('confirmAdult'),'signup still requires consent');
 assert(signupApi.includes('validPolicyAcceptance'),'signup enforces consent on the server');
 const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
-assert(nav.includes('nav-fold')&&nav.includes('defaultOpen'),'secondary navigation collapses but keeps deep links accessible');
+assert(nav.includes('nav-fold')&&nav.includes('open='),'secondary navigation collapses but keeps deep links accessible');
 const accounts=fs.readFileSync('app/accounts/page.tsx','utf8');
 assert(accounts.includes('Rename')&&accounts.includes('Delete')&&accounts.includes('Overview'),'account management controls');
 const accountApi=fs.readFileSync('app/api/accounts/[id]/route.ts','utf8');
