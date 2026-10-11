@@ -29,14 +29,14 @@ export async function GET(request:Request){
   if(!result.ok)throw new Error('schedule_bridge_unavailable');
   return await result.json() as {status:string;exportId?:string};
  };
- let dispatched=0,skipped=0;
+ let dispatched=0,skipped=0,idle=false;
  try{
   // Bounded to three immutable snapshots per free-tier daily invocation.
   // DB row locking prevents duplicate snapshots. Queue deduplicates the same
   // export ID if the cron route is delivered more than once.
   for(let i=0;i<3;i++){
    const next=await op('claim');
-   if(next.status==='idle')break;
+   if(next.status==='idle'){idle=true;break;}
    if(next.status==='skipped'){skipped++;continue;}
    const exportId=next.exportId;
    if(next.status!=='ready'||typeof exportId!=='string'||
@@ -45,10 +45,13 @@ export async function GET(request:Request){
    await op('ack',exportId);
    dispatched++;
   }
+  // Low-cardinality production evidence for the first cron execution. No IDs, tokens, or row data.
+  console.info('bankverto_export_cron_sweep',JSON.stringify({outcome:idle?'idle':'bounded',dispatched,skipped}));
   return Response.json({ok:true,dispatched,skipped},{headers:NO_CACHE});
  }catch{
   // Database retains pending_export_id. The next daily cron retries the SAME
   // export ID, never creates a second financial snapshot for the due period.
+  console.warn('bankverto_export_cron_sweep',JSON.stringify({outcome:'retry_required',dispatched,skipped}));
   return Response.json({error:'Scheduled export delivery needs retry.',dispatched,skipped},
    {status:503,headers:NO_CACHE});
  }
