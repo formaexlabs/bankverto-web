@@ -48,7 +48,7 @@ export default async function Dashboard(){
    <article className='overview-metric quota-metric'>
     <span className='eyebrow'>Monthly uploads</span>
     <div className='metric'>{adminAllowed===true?'∞':`${monthlyUploads}/${uploadLimit??'∞'}`}</div>
-    <p className='muted'>{adminAllowed===true?'Unlimited uploads':plan?`${monthlyPages}/${pageLimit??'∞'} pages used this month · Resets ${resetLabel} (UTC)`:'Usage information unavailable'}</p>
+    <p className='muted'>{adminAllowed===true?'Unlimited uploads':plan?`${monthlyPages}/${pageLimit??'∞'} pages used · Resets ${resetLabel}`:'Usage information unavailable'}</p>
     {adminAllowed!==true&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='btn small' href='/billing'>View usage</Link>}
    </article>
    <article className='overview-metric'><span className='eyebrow'>Processing</span><div className='metric'>{activeJobs}</div></article>
