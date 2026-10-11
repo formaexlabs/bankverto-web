@@ -5,6 +5,7 @@ import CAWorkspaceSwitcher from '../CAWorkspaceSwitcher';
 import Link from '../CAWorkspaceLink';
 import {formatDecimal} from '@/lib/decimal-format';
 import {formatDate} from '@/lib/display-date';
+import {invoiceAgingStatus,localCalendarDay,type InvoiceAgingStatus} from '@/lib/ca-invoice-aging';
 import {FormEvent,useCallback,useEffect,useState} from 'react';
 import './invoices.css';
 
@@ -32,7 +33,13 @@ export default function CAInvoices(){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [form,setForm]=useState(initial);
  const [showCreate,setShowCreate]=useState(false),[deleteId,setDeleteId]=useState('');
- const current=invoices.find(x=>x.id===selectedId)||null;
+ const [agingFilter,setAgingFilter]=useState<'all'|InvoiceAgingStatus>('all');
+ const today=localCalendarDay(new Date());
+ const matchedIds=new Set(matches.map(x=>x.invoice_id));
+ const statusOf=(invoice:Invoice)=>invoiceAgingStatus(invoice,matchedIds,today);
+ const visibleInvoices=agingFilter==='all'?invoices:invoices.filter(i=>statusOf(i)===agingFilter);
+ const selectedInvoice=invoices.find(x=>x.id===selectedId)||null;
+ const current=selectedInvoice&&(agingFilter==='all'||statusOf(selectedInvoice)===agingFilter)?selectedInvoice:null;
  const match=matches.find(x=>x.invoice_id===selectedId);
  const matchedTransaction=match?(Array.isArray(match.transactions)?match.transactions[0]:match.transactions):null;
  const clientName=(id:string)=>clients.find(x=>x.id===id)?.name||'Client';
@@ -109,6 +116,8 @@ export default function CAInvoices(){
   finally{setBusy(false)}
  }
  const total=invoices.length, matched=matches.length;
+ const overdue=invoices.filter(i=>statusOf(i)==='overdue').length;
+ const dueSoon=invoices.filter(i=>statusOf(i)==='due_soon').length;
  return <main className="page ca-page ca-invoices-page">
   <AppNav/>
   <PageHeader>
@@ -121,9 +130,14 @@ export default function CAInvoices(){
   <section className="ca-invoices-stats" aria-label="Invoice register summary">
    <div><span>REGISTERED</span><strong>{total}</strong><small>Entered invoices</small></div>
    <div><span>MATCHED</span><strong>{matched}</strong><small>Confirmed one-to-one</small></div>
-   <div><span>REVIEW QUEUE</span><strong>{Math.max(0,total-matched)}</strong><small>Awaiting selection</small></div>
+   <div><span>OVERDUE</span><strong>{overdue}</strong><small>Unmatched past due date</small></div>
   </section>
   <div className="ca-invoices-toolbar"><div><h2>Invoice register</h2><p className="muted">Up to 250 manual invoices per practice in this preview.</p></div><button className="btn primary" type="button" onClick={()=>setShowCreate(v=>!v)} aria-expanded={showCreate} aria-controls="invoice-create-form">{showCreate?'Close form':'Add invoice'}</button></div>
+  <div className="ca-invoices-aging-filters" role="group" aria-label="Invoice follow-up queues">
+   {([['all','All invoices',total],['overdue','Overdue',overdue],['due_soon','Due in 7 days',dueSoon],['unmatched','Other unmatched',Math.max(0,total-matched-overdue-dueSoon)],['matched','Matched',matched]] as const).map(([key,label,count])=>
+    <button key={key} type="button" aria-pressed={agingFilter===key} className={agingFilter===key?'active':''} onClick={()=>{setAgingFilter(key);setSelectedId((key==='all'?invoices:invoices.filter(i=>statusOf(i)===key))[0]?.id||'')}}>{label}<span>{count}</span></button>)}
+  </div>
+  <p className="muted ca-invoices-aging-note">Due and overdue queues update automatically from entered due dates and manager-confirmed matches. They are in-app follow-up indicators, not automated client messages or proof of an unpaid debt.</p>
   {showCreate&&<form id="invoice-create-form" className="card ca-invoices-create" onSubmit={createInvoice} aria-busy={busy}>
    <div><h3>Register an invoice</h3><p className="muted">Transcribe fields from an invoice you are authorized to process. Keep the source invoice in your existing records.</p></div>
    <div className="ca-invoices-fields">
@@ -141,7 +155,8 @@ export default function CAInvoices(){
    <aside className="ca-invoices-list" aria-label="Registered invoices">
     {loading?<p className="muted" role="status">Loading invoices…</p>:invoices.length===0?
      <div className="empty-state"><h3>No invoices registered</h3><p>Register an invoice to begin manual matching.</p></div>:
-     invoices.map(item=><button type="button" key={item.id} className={selectedId===item.id?'active':''} aria-pressed={selectedId===item.id} onClick={()=>{setSelectedId(item.id);setDeleteId('');setError('')}}><span><strong>{item.invoice_number}</strong><small>{clientName(item.client_id)} · {item.counterparty}</small><small>{formatDate(item.invoice_date)}</small></span><span className="ca-invoices-list-money"><strong>{amount(item.amount,item.currency)}</strong><small>{matches.some(m=>m.invoice_id===item.id)?'Matched':'To review'}</small></span></button>)
+     visibleInvoices.length===0?<div className="empty-state"><h3>Queue is clear</h3><p>No invoices match this follow-up filter.</p></div>:
+     visibleInvoices.map(item=><button type="button" key={item.id} className={selectedId===item.id?'active':''} aria-pressed={selectedId===item.id} onClick={()=>{setSelectedId(item.id);setDeleteId('');setError('')}}><span><strong>{item.invoice_number}</strong><small>{clientName(item.client_id)} · {item.counterparty}</small><small>{formatDate(item.invoice_date)} · {statusOf(item)==='overdue'?'Overdue':statusOf(item)==='due_soon'?'Due soon':statusOf(item)==='matched'?'Matched':'Unmatched'}</small></span><span className="ca-invoices-list-money"><strong>{amount(item.amount,item.currency)}</strong><small>{matches.some(m=>m.invoice_id===item.id)?'Matched':'To review'}</small></span></button>)
     }
    </aside>
    <article className="card ca-invoices-detail">
