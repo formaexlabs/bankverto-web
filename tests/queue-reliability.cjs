@@ -68,6 +68,7 @@ function serverReply(status,code=200) {
   await assert.rejects(POST(message),/processing_worker_failed/);
   serverReply('garbage');
   await assert.rejects(POST(message),/invalid_worker_response/);
+  calls=0; payloads=[];
   serverReply('completed');
   const concurrent = 128;
   const completions=await Promise.all(Array.from({length:concurrent},()=>POST(message)));
