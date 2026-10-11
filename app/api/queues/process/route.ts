@@ -23,7 +23,7 @@ export const POST = handleCallback(async (message: { jobId?: string; dispatchTok
   }
   const result = await response.json();
   if (result.status === "continuing" || result.status === "idle") throw new Error("processing_continue");
-  if (!["completed", "already_completed", "terminal", "awaiting_input"].includes(result.status)) {
+  if (!["completed", "already_completed", "terminal", "awaiting_input", "paused"].includes(result.status)) {
     throw new Error("invalid_worker_response");
   }
 }, {
