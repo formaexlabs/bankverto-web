@@ -38,7 +38,9 @@ export async function run(db,assert,{plan}){
  assert(first.status==='ready'&&typeof first.exportId==='string','service claims an authorized due snapshot');
  const second=(await db.query('select claim_due_export_schedule() data')).rows[0].data;
  assert(second.exportId===first.exportId,'duplicate cron returns exactly the same pending export');
+ await db.exec('reset role');
  assert((await db.query('select row_count n from exports where id=$1',[first.exportId])).rows[0].n===1,'scheduled snapshot includes yesterday only');
+ await db.exec('set role service_role');
  assert((await db.query('select ack_scheduled_export_dispatch($1) ok',[first.exportId])).rows[0].ok,'queue acknowledgement releases pending marker');
  assert(!(await db.query('select ack_scheduled_export_dispatch($1) ok',[first.exportId])).rows[0].ok,'repeat acknowledgement is safe');
  assert((await db.query('select claim_due_export_schedule() data')).rows[0].data.status==='idle','schedule is not prepared twice in one period');
