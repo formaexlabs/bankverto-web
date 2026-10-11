@@ -12,6 +12,7 @@ const MACHINE_ROUTES = new Set([
   "/api/queues/process",
   "/api/queues/process-priority",
   "/api/queues/export",
+  "/api/cron/exports",
 ]);
 
 export function isMachineRoute(pathname: string): boolean {

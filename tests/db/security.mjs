@@ -92,4 +92,5 @@ await import('./india-consent.mjs').then(m=>m.run(db,assert,{user,ws}));
 await import('./legal-evidence.mjs').then(m=>m.run(db,assert,{user,ws}));
 await import('./cloudflare-cutover.mjs').then(m=>m.run(db,assert,{user,ws}));
 await import('./invoice-matching.mjs').then(m=>m.run(db,assert,{user}));
+await import('./scheduled-exports.mjs').then(m=>m.run(db,assert,{plan}));
 console.log(passed+' database checks passed');await db.close();

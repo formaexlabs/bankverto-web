@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import AccountingExport from './AccountingExport';
+import ScheduledExportControls from './ScheduledExportControls';
 import {waitForExportPoll} from '@/lib/export-polling';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -62,5 +63,5 @@ export default function ExportControls({workspaceId,clientId}:{workspaceId?:stri
 
  async function recheck(){if(!pendingId||busy)return;setBusy(true);setError('');polling.current?.abort();const controller=new AbortController();polling.current=controller;try{await checkJob(pendingId,true,controller.signal)}catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setError(e instanceof Error?e.message:'Export status could not be checked.')}finally{setBusy(false)}}
 
- return <div className="export-tools-group"><details className="export-controls"><summary>Export transactions</summary><form onSubmit={submit} aria-busy={busy}><label>From<input type="date" name="from"/></label><label>To<input type="date" name="to"/></label><label>Format<select name="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label><label className="export-background"><input type="checkbox" name="background"/>Prepare in background</label><button className="btn primary" disabled={busy}>{busy?'Preparing export…':'Download export'}</button>{pendingId&&<button type="button" className="btn" disabled={busy} onClick={()=>void recheck()}>Check export</button>}{error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}</form></details>{workspaceId&&clientId&&<AccountingExport workspaceId={workspaceId} clientId={clientId}/>}</div>
+ return <div className="export-tools-group"><details className="export-controls"><summary>Export transactions</summary><form onSubmit={submit} aria-busy={busy}><label>From<input type="date" name="from"/></label><label>To<input type="date" name="to"/></label><label>Format<select name="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label><label className="export-background"><input type="checkbox" name="background"/>Prepare in background</label><button className="btn primary" disabled={busy}>{busy?'Preparing export…':'Download export'}</button>{pendingId&&<button type="button" className="btn" disabled={busy} onClick={()=>void recheck()}>Check export</button>}{error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}</form></details><ScheduledExportControls workspaceId={workspaceId} clientId={clientId}/>{workspaceId&&clientId&&<AccountingExport workspaceId={workspaceId} clientId={clientId}/>}</div>
 }

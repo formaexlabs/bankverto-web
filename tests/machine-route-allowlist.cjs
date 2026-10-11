@@ -25,6 +25,9 @@ for(const [file, config] of queueFunctions) {
   assert(config.experimentalTriggers.some(x=>x.topic&&x.type==='queue/v2beta'));
 }
 assert(isMachineRoute('/api/billing/webhook'),'server-to-server payment hook');
+assert(isMachineRoute('/api/cron/exports'),'daily cron must bypass interactive user session');
+assert.equal(vercel.crons?.[0]?.path,'/api/cron/exports');
+assert.equal(vercel.crons?.[0]?.schedule,'0 4 * * *','free plan schedules only one daily cron');
 for(const path of ['/api/process','/api/ca/clients','/api/billing/create-subscription',
                    '/api/queues/process/extra','/api/queues/process-priority/extra',
                    '/api/queues/process-priority/']) {
