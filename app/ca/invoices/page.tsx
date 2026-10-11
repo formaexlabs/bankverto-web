@@ -121,7 +121,7 @@ export default function CAInvoices(){
  return <main className="page ca-page ca-invoices-page">
   <AppNav/>
   <PageHeader>
-   <div><div className="eyebrow">CLIENT ACCOUNTING / 04</div><h1>Invoice matching</h1><p className="muted">Associate registered invoices with precise bank statement transactions, with explicit review.</p></div>
+   <div><h1>Invoice matching</h1><p className="muted">Associate registered invoices with precise bank statement transactions, with explicit review.</p></div>
    <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/clients">Clients</Link></div>
   </PageHeader>
   <p className="ca-invoices-disclosure">{note}</p>
