@@ -22,15 +22,19 @@ export async function run(db,assert,{user}){
  await db.exec('set role authenticated');
  const created=(await make()).rows[0]?.id;
  assert(Boolean(created),'CA manager creates a manual invoice with atomic audit');
+ await db.exec('reset role');
  const firstAudit=(await db.query(
   "select count(*)::int n from audit_logs where entity_id=$1 and action='ca_invoice_created'",[created])).rows[0].n;
  assert(firstAudit===1,'creating invoice inserts audit in same DB transaction');
+ await db.exec('set role authenticated');
 
  const suggestions=(await db.query('select * from suggest_ca_invoice_matches($1)',[created])).rows;
  assert(suggestions.some(x=>x.transaction_id===ownTx),'exact amount, client, direction candidate is returned');
  await db.query('select confirm_ca_invoice_match($1,$2)',[created,ownTx]);
  assert((await db.query('select count(*)::int n from ca_invoice_matches where invoice_id=$1',[created])).rows[0].n===1,'one-to-one confirmed linkage persists');
+ await db.exec('reset role');
  assert((await db.query("select count(*)::int n from audit_logs where entity_id=$1 and action='ca_invoice_match_confirmed'",[created])).rows[0].n===1,'match insertion has atomic audit');
+ await db.exec('set role authenticated');
  assert((await db.query('select count(*)::int n from suggest_ca_invoice_matches($1)',[created])).rows[0].n===0,'matched transaction no longer suggested');
  try{await db.query('select confirm_ca_invoice_match($1,$2)',[created,ownTx]);throw Error('accepted repeat')}
  catch(e){assert(e.message.includes('invoice_already_matched'),'double confirmation is rejected')}
@@ -47,10 +51,14 @@ export async function run(db,assert,{user}){
 
  await db.query('select remove_ca_invoice_match($1)',[created]);
  assert((await db.query('select count(*)::int n from ca_invoice_matches where invoice_id=$1',[created])).rows[0].n===0,'manager can explicitly unmatch');
+ await db.exec('reset role');
  assert((await db.query("select count(*)::int n from audit_logs where entity_id=$1 and action='ca_invoice_match_removed'",[created])).rows[0].n===1,'unmatch is audited atomically');
+ await db.exec('set role authenticated');
  await db.query('select delete_ca_invoice($1)',[created]);
  assert((await db.query('select count(*)::int n from ca_invoices where id=$1',[created])).rows[0].n===0,'manager can delete unlinked invoice');
+ await db.exec('reset role');
  assert((await db.query("select count(*)::int n from audit_logs where entity_id=$1 and action='ca_invoice_deleted'",[created])).rows[0].n===1,'invoice deletion is audited');
+ await db.exec('set role authenticated');
 
  // Direct table writes are never granted to authenticated sessions.
  try{await db.query("insert into ca_invoices(workspace_id,client_id,invoice_number,counterparty,invoice_date,amount,currency,direction,created_by) values($1,$2,'BYPASS','name','2026-10-01',1,'INR','payable',$3)",[practice,client,user]);throw Error('accepted browser DML')}
