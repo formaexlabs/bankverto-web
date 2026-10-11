@@ -1,4 +1,4 @@
-export const TERMS_VERSION='2026-10-11';
+export const TERMS_VERSION='2026-10-10';
 export const PRIVACY_VERSION='2026-10-10';
 export const PROCESSING_NOTICE_VERSION='2026-10-10-cloudflare-1';
 
