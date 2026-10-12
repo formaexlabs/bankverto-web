@@ -53,7 +53,7 @@ export default function HomeExperience(){
     <p className={styles.allowance}>Personal Free: 5 uploads · 500 pages/month</p>
    </div>
    <div className={styles.preview} data-home-preview>
-    <div className={styles.previewHead}><span className={styles.previewMark} aria-hidden="true"><BrandMark/></span><div><strong>Statement workspace</strong><span>September 2026 · Interactive example</span></div><span className={styles.pageNumber}>Sample data</span></div>
+    <div className={styles.previewHead}><span className={styles.previewMark} aria-hidden="true"><BrandMark/></span><div><strong>Statement workspace</strong><span>Illustrative data · Interactive example</span></div><span className={styles.pageNumber}>Sample data</span></div>
     <div className={styles.previewBody}><div className={styles.transactionPane}><div className={styles.paneHeading}><strong>Transactions</strong><span>4 records</span></div>
     <div className={styles.previewRows} aria-label="Example transactions">{example.map((row,index)=><button type="button" key={row.raw} aria-pressed={index===selected} className={`${styles.previewRow} ${index===selected?styles.selected:''}`} onClick={()=>setSelected(index)}><span className={styles.rowIndex}>0{index+1}</span><span><strong>{row.name}</strong><small>{row.category}</small></span><b className={index===1?styles.income:''}>{row.amount}</b><span className={styles.rowArrow} aria-hidden="true">↗</span></button>)}</div>
     </div><div className={styles.sourcePane}><div className={styles.paneHeading}><strong>Source & details</strong><span>Linked to the statement</span></div>
