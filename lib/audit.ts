@@ -29,7 +29,7 @@ export async function recordAudit(
  }catch(error){
   console.error('workspace_audit_unavailable',{
    action:event.action,
-   error:error instanceof Error?error.message:'unknown',
+   failure:'write_unavailable',
   });
  }
 }
