@@ -7,7 +7,13 @@ import {LayoutDashboard,Files,ArrowLeftRight,ChartNoAxesCombined,MessageCircle,W
 import type {LucideIcon} from "lucide-react";
 import {NavigationContext} from "./NavigationContext";
 import WorkspaceCommand from "./WorkspaceCommand";
-const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"]];const personalMore=[["Money Assistant","/assistant"],["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Merchant memory","/merchant-memory"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Documents","/ca/documents"],["Review","/ca/review"]];const practiceMore=[["Reconciliation","/ca/reconciliation"],["Invoices","/ca/invoices"],["Rules","/ca/rules"],["Ledger mapping","/ca/ledger"],["Reports","/ca/reports"],["Audit trail","/ca/audit"]];
+const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"]];const personalMore=[["Money Assistant","/assistant"],["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Merchant memory","/merchant-memory"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Statements","/ca/documents"],["Review","/ca/review"]];
+const practiceToolGroups=[
+ {title:"Accounting",items:[["Reconciliation","/ca/reconciliation"],["Invoice matching","/ca/invoices"]]},
+ {title:"Rules & mapping",items:[["Rule library","/ca/rules"],["Ledger mapping","/ca/ledger"]]},
+ {title:"Reports & audit",items:[["Practice reports","/ca/reports"],["Audit trail","/ca/audit"]]},
+];
+const practiceMore=practiceToolGroups.flatMap(group=>group.items);
 const navigationIcons:Record<string,LucideIcon>={"/dashboard":LayoutDashboard,"/statements":Files,"/transactions":ArrowLeftRight,"/analytics":ChartNoAxesCombined,"/assistant":MessageCircle,"/budgets":WalletCards,"/subscriptions":CalendarDays,"/accounts":Landmark,"/reports":FileChartColumn,"/merchant-memory":Tag,"/ca":LayoutDashboard,"/ca/clients":Users,"/ca/documents":Files,"/ca/review":ClipboardCheck,"/ca/rules":SlidersHorizontal,"/ca/reconciliation":ListChecks,"/ca/invoices":Files,"/ca/ledger":BookOpen,"/ca/reports":FileChartColumn,"/ca/audit":History,"/ca/portal":UserRound};
 function NavigationContent({admin,caWorkspaceId}:{admin?:boolean;caWorkspaceId?:string}){const pathname=usePathname();const search=useSearchParams().toString();const navRef=useRef<HTMLElement|null>(null);const ca=!!caWorkspaceId||pathname.startsWith("/ca")||pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1";const portal=pathname==="/ca/portal";const [open,setOpen]=useState(false);const [workspace,setWorkspace]=useState(caWorkspaceId||new URLSearchParams(search).get("workspaceId")||"");const [workspaceName,setWorkspaceName]=useState("");const [clientAccess,setClientAccess]=useState(false);const [clientId,setClientId]=useState("");const [accessResolved,setAccessResolved]=useState(false);const [adminAccess,setAdminAccess]=useState(false);
 useEffect(()=>{const s=createClient();let alive=true;s.auth.getUser().then(async({data})=>{if(!data.user||!alive)return;const {data:isOwner,error}=await s.rpc("is_admin");if(alive)setAdminAccess(!error&&isOwner===true)}).catch(()=>{if(alive)setAdminAccess(false)});return()=>{alive=false}},[]);
@@ -62,7 +68,10 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
   {pathname!=="/dashboard"&&pathname!=="/upload"&&pathname!=="/ca/upload"&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><Upload size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
   <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
    <div className="app-nav-section"><span className="nav-section-label">{ca?"Practice":"Finances"}</span>{navLinks(primary)}</div>
-   {ca&&accessResolved&&!clientAccess&&<details className="app-nav-section nav-fold" key={"practice-tools-"+pathname} open={practiceMore.some(([,href])=>active(href))}><summary>More tools</summary>{navLinks(practiceMore)}</details>}
+   {ca&&accessResolved&&!clientAccess&&practiceToolGroups.map(group=>{
+    const groupActive=group.items.some(([,href])=>active(href));
+    return <details className={"app-nav-section nav-fold practice-tool-fold"+(groupActive?" nav-fold-current":"")} key={group.title+"-"+pathname} open={groupActive}><summary>{group.title}</summary>{navLinks(group.items)}</details>;
+   })}
    {!ca&&<details className="app-nav-section nav-fold" key={"personal-"+pathname} open={personalMore.some(([,href])=>active(href))}><summary>More tools</summary>{navLinks(personalMore)}</details>}
   </nav>
   <div className="app-nav-actions">
