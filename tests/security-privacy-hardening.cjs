@@ -8,7 +8,7 @@ const headers=read('next.config.ts');
 for(const header of [
  'Referrer-Policy", value: "no-referrer"',
  'Strict-Transport-Security", value: "max-age=31536000"',
- 'Content-Security-Policy", value: "base-uri \\'self\\'; object-src \\'none\\'; frame-ancestors \\'none\\'"',
+ `Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"`,
  'X-Content-Type-Options", value: "nosniff"',
  'X-Frame-Options", value: "DENY"',
  'Cross-Origin-Opener-Policy", value: "same-origin"',
