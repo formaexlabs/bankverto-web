@@ -65,10 +65,12 @@ begin
   end if;
   if v_event is not null then
     insert into public.platform_security_events(event_type,workspace_id,subject_id)
-    values(v_event,coalesce(new.workspace_id,old.workspace_id),
-           coalesce(new.user_id,old.user_id));
+    values(v_event,
+           case when tg_op='DELETE' then old.workspace_id else new.workspace_id end,
+           case when tg_op='DELETE' then old.user_id else new.user_id end);
   end if;
-  return coalesce(new,old);
+  if tg_op='DELETE' then return old; end if;
+  return new;
 end;
 $$;
 revoke all on function public.capture_workspace_membership_security_transition()
