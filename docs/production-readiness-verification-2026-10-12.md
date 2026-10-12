@@ -3,9 +3,9 @@
 This is a verified technical checkpoint, **not** a certification of accuracy for all banks, a security audit opinion, compliance clearance, or approval to accept payments. No customer document, merchant identity, personal email, model prompt, account number, or source bank reference is stored in this report.
 
 ## AI decision
-- Keep **Cloudflare GPT-OSS 20B** in production. The sole-admin synthetic comparison now supports Qwen3 original, Qwen3 tuned (/no_think soft switch) and GPT-OSS baseline, and is restricted to eight fully fictitious transactions per inference.
+- **Superseded decision:** on 12 October, production financial enrichment was switched to tuned Cloudflare **Qwen3 30B A3B FP8** at user direction. The synthetic eight-row benchmark remains limited and weaker in one category/subscription field. The sole-admin synthetic comparison now supports Qwen3 original, Qwen3 tuned (/no_think soft switch) and GPT-OSS baseline, and is restricted to eight fully fictitious transactions per inference.
 - Operator-provided screenshot, one run each: tuned Qwen3 28.73 estimated neurons / 5.7 s / 7 of 8 types / 7 of 8 categories / 7 of 8 subscription flags; GPT-OSS 67.36 neurons / 11.5 s / 7 of 8 types / 8 of 8 categories / 8 of 8 subscription flags. This is an *eight-row smoke test* with imperfect results, not a basis to promote Qwen automatically.
-- No model, cloud quota, production prompt, persistence/provenance contract, or customer financial row was changed by benchmarking.
+- Benchmarking itself never altered customer records. Subsequent PR #73 deliberately switched the production model and prompt/checkpoint identity, and the database Qwen provenance migration now enforces the new worker model. Prior stored GPT-OSS statements were not reprocessed.
 
 ## Exact uploaded-statement financial verification
 - A PDF originally uploaded to the user's personal files was recovered locally and matched the original production document's exact file SHA-256. The comparison did not send the PDF to another external AI provider.
@@ -44,3 +44,10 @@ This is a verified technical checkpoint, **not** a certification of accuracy for
 5. Confirm incident contact, log retention/Indian jurisdiction, Cloudflare provider contract and practical privacy-response workflow.
 6. Obtain the exact GitHub Actions job-preparation/billing error from the Actions run-summary UI and resolve without unapproved paid services.
 7. Keep Razorpay catalog sync, real-money subscriptions, PAYG payments, refunds and webhooks deferred until the above prelaunch controls and genuine supplier information are accepted.
+
+## Follow-up deployment — 12 October 2026
+
+- **Processing** PR #73: Qwen3 tuned non-thinking, output budget 3072 tokens, strict output validation, updated prompt/checkpoint signatures and neuron costs; 345 backend tests passed after correcting one obsolete GPT-only test expectation. Supabase finalization now requires Qwen3 AI provenance and does not allow unrelated model finalization. Model value verified in Vercel production metadata. A new customer statement has **not** yet been reprocessed end-to-end under Qwen, so accuracy remains a monitored risk.
+- **Web** PR #87 plus follow-up main commits: Upload highlights Statements/CA Documents; single-file transfers open live processing details; batches show Track processing; queued jobs say Waiting for processing instead of incorrectly implying extraction is underway. Analytics report and Billing routes highlight their logical parent navigation items. Support contact and legal policies were not hidden.
+- Reviewed all 51 app page routes' source and associated landing/pricing/settings components for obsolete provider promises, dated examples, redundant links and unchecked legal certainty. Removed a duplicate report footer destination, internal prelaunch-readiness copy in the public supplier section, obsolete sample date, unqualified unlimited-budget copy and uncommitted integration promises. The statutory and contractual notices remain.
+- The site is still behind Vercel Deployment Protection. No independent authenticated phone/tablet browser acceptance is claimed. Cross-user tests need a second legitimate test identity, log retention and incident operations require operator verification, and Github Actions runners still abort with zero steps.
