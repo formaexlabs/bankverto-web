@@ -4,7 +4,7 @@ import {useState} from 'react';
 type Accuracy={rows:number;type_matches:number;category_matches:number;name_matches:number;subscription_matches:number;review_flags:number};
 type Result={model:string;mode:Choice;fixture:'synthetic';fixture_version:string;benchmark_rows:number;schema_valid:boolean;accuracy:Accuracy|null;latency_ms:number|null;input_tokens:number|null;output_tokens:number|null;reasoning_tokens:number|null;estimated_neurons:number|null};
 type Choice='qwen'|'qwen_tuned'|'baseline';
-const options:{id:Choice;label:string}[]=[{id:'qwen',label:'Qwen3 — original'},{id:'qwen_tuned',label:'Qwen3 — lower-reasoning test'},{id:'baseline',label:'GPT-OSS 20B (production)'}];
+const options:{id:Choice;label:string}[]=[{id:'qwen',label:'Qwen3 — original'},{id:'qwen_tuned',label:'Qwen3 — tuned (production)'},{id:'baseline',label:'GPT-OSS 20B — previous model'}];
 const pct=(n:number,total:number)=>total?Math.round(n/total*100)+'%':'—';
 
 export default function AiBenchmark(){
@@ -42,6 +42,6 @@ export default function AiBenchmark(){
   </div>
   {q&&b&&<p role="status" className="muted">{q.schema_valid&&b.schema_valid&&q.estimated_neurons!=null&&b.estimated_neurons!=null?('Lower-reasoning Qwen '+(q.estimated_neurons<=b.estimated_neurons?'estimated fewer':'estimated more')+' neurons than GPT-OSS on this fixture.'): 'At least one result lacked valid schema or provider token usage.'} This eight-row fixture is a smoke test, not certification for yearly statements or international banking formats.</p>}
   {error&&<p role="alert" className="status warn">{error}</p>}
-  <p className="muted">The lower-reasoning Qwen test requests /no_think and caps output at 2,560 tokens; the hosted provider may ignore that instruction, so check actual usage and schema validity. The original Qwen result remains comparable to your previous run. Production remains on GPT-OSS 20B. Benchmarking does not alter the model, stored transactions, user quotas or Razorpay billing. Run only when free AI capacity is available.</p>
+  <p className="muted">The lower-reasoning Qwen test requests /no_think and caps output at 2,560 tokens; the hosted provider may ignore that instruction, so check actual usage and schema validity. The original Qwen result remains comparable to your previous run. Production statement enrichment now uses tuned Qwen3. These synthetic results cannot establish accuracy for arbitrary bank statements. Benchmarking does not alter the model, stored transactions, user quotas or Razorpay billing. Run only when free AI capacity is available.</p>
  </section>;
 }
