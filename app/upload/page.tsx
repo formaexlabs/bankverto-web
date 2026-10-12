@@ -17,7 +17,7 @@ type CAWorkspace={workspace_id:string;role:string};
 const MAX_FILES=30;
 export default function Upload({caContext}:{caContext?:{workspaceId:string;clientId:string}}){
  const router=useRouter();
- const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]),[acknowledged,setAcknowledged]=useState(false);
+ const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]);
  const [processingReady,setProcessingReady]=useState(false),[readinessChecked,setReadinessChecked]=useState(false);
  useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setProcessingReady(b.ready===true)}}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setReadinessChecked(true)});return()=>controller.abort()},[]);
  const [workspaceId,setWorkspaceId]=useState(caContext?.workspaceId||'');
@@ -40,7 +40,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  }
  const href=(id:string)=>isCA?'/ca/documents/'+id+'?'+new URLSearchParams({workspaceId}):'/statements/'+id;
  async function submit(){
-  if(running.current||!processingReady||!acknowledged||!entries.some(e=>e.stage!=='queued'))return;
+  if(running.current||!processingReady||!entries.some(e=>e.stage!=='queued'))return;
   running.current=true;setBusy(true);setError('');
   try{
    const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
@@ -73,7 +73,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
      try{localStorage.setItem(key,id)}catch{}
      savedId=id;
-     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:acknowledged,processingNoticeVersion:PROCESSING_NOTICE_VERSION}),()=>patch(entry.key,{stage:'preparing_retry'}));
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:PROCESSING_NOTICE_VERSION}),()=>patch(entry.key,{stage:'preparing_retry'}));
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='upload_session_expired'){try{localStorage.removeItem(key)}catch{};savedId=undefined;patch(entry.key,{id:undefined});}
@@ -124,8 +124,8 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   {entries.some(e=>e.stage==='queued')&&<p role='status' className='status'>File transfer complete. Processing continues on each statement page. Select <strong>Track processing</strong> to follow extraction and review the results when ready.</p>}
   {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
   {!processingReady&&<p role='status' className='status warn'>{readinessChecked?'Statement processing is awaiting service configuration or is temporarily unavailable. Existing records remain available for review, export and deletion. No file will be transferred or allowance used.':'Checking processing availability…'}</p>}
-  <div className='processing-notice' aria-label='Statement processing notice'><p>Bankverto processes the statement file, transaction details and names to extract and organise your records. Selected details are sent to an external AI provider and may be processed outside India.</p><label className='consent-field'><input type='checkbox' checked={acknowledged} disabled={busy} onChange={e=>setAcknowledged(e.target.checked)}/><span>{isCA?'I confirm I have client authority to upload these files and request this processing under the ':'I confirm I have authority to upload these files and request this processing under the '}<Link href='/privacy#statement-processing' target='_blank' rel='noopener noreferrer'>Privacy Policy</Link>.</span></label></div>
-  <div className='upload-actions'><button type='button' className='btn primary' disabled={busy||!processingReady||!acknowledged||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry remaining files':entries.length===1?'Upload statement':'Upload batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
+  <p className='field-hint' id='upload-processing-info'>{isCA?'Only upload client files you are authorised to process. ':''}Uploading requests statement extraction and external AI enrichment; some processing may occur outside India. <Link href='/privacy#statement-processing' target='_blank' rel='noopener noreferrer'>Privacy details</Link>.</p>
+  <div className='upload-actions'><button type='button' className='btn primary' aria-describedby='upload-processing-info' disabled={busy||!processingReady||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry & process remaining':entries.length===1?'Upload & process':'Upload & process batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
  </section>;
  return caContext?form:<main className='shell dashboard'><AppNav/>{form}</main>;
 }
