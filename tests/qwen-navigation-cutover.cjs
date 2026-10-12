@@ -13,7 +13,9 @@ assert(nav.includes('active("/admin")'),'admin page should highlight owner-only 
 assert(nav.includes('pathname!=="/upload"&&pathname!=="/ca/upload"'),'upload routes must not show duplicate upload CTA');
 assert(upload.includes("if(entries.length===1){router.push(href(id));return;}"),'single upload should navigate to processing status');
 assert(upload.includes("entry.stage==='queued'?'Track processing"),'batch rows must guide users to status');
-assert(upload.includes('Cloudflare Workers AI'),'mandatory AI data disclosure stays visible at consent');
+assert(upload.includes('statement file, transaction details and names')&&upload.includes('external AI provider')&&upload.includes('may be processed outside India'),'brief first-layer notice keeps the data, purpose and external handling clear');
+assert(upload.includes("href='/privacy#statement-processing'")&&upload.includes('I confirm I have'),'consent is affirmative and links directly to the detailed statement privacy section');
+assert(!upload.includes('Long references are redacted, but'),'provider technical specifics belong in the full Privacy Policy');
 assert(upload.includes('processingNoticeVersion:PROCESSING_NOTICE_VERSION'),'upload keeps notice-version acceptance');
 assert(!processing.includes('Saving the reviewed ledger'),'completed machine processing is not reviewed by a human');
 assert(!footer.includes('["Reports","/reports"]'),'footer should not reintroduce duplicate report navigation');

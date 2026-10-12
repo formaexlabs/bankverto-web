@@ -76,9 +76,10 @@ assert.match(portalPage,/p_feature_key:"client_portal"/,'client portal must be p
 assert.doesNotMatch(pricingCheckout,/API access/i,'product UI must not advertise API access');
 assert.match(statementPage,/readOnly=\{!canEditTransactions\|\|locked\}/,'CA client statement rows must render view-only');
 assert.match(upload,/identify names/i,'upload flow must describe transaction naming without provider branding');
-const processingNotice=upload.match(/<div className='processing-notice'>[\s\S]*?<\/div>/)?.[0];
+const processingNotice=upload.match(/<div className='processing-notice'[^>]*>[\s\S]*?<\/div>/)?.[0];
 assert.ok(processingNotice,'upload must provide a separate processing disclosure');
-assert.match(processingNotice,/Cloudflare Workers AI[\s\S]*personal information[\s\S]*outside India/,'processing acknowledgement must explain actual providers and data implications');
+assert.match(processingNotice,/statement file, transaction details and names[\s\S]*external AI provider[\s\S]*outside India/,'layered notice must identify data, purpose, external processing and potential cross-border handling');
+assert.match(processingNotice,/privacy#statement-processing/,'linked policy must retain named-provider and data-transfer detail');
 assert.doesNotMatch(upload.replace(processingNotice,''),/NVIDIA|NIM|gpt-oss/i,'routine upload controls must not expose provider/model branding');
 assert.match(nav,/document\.body\.style\.overflow="hidden"/,'open mobile navigation must not scroll the page behind it');
 assert.match(confirmAction,/role="alertdialog"/);
