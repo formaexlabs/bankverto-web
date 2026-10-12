@@ -17,11 +17,12 @@ export default async function Dashboard(){
  const {data:personalId}=await supabase.rpc('ensure_personal_workspace');
  if(!personalId)return <main className='shell dashboard'><AppNav/><div className='card' style={{marginTop:48}}><h1>Personal workspace unavailable</h1><p className='muted'>We could not open your workspace. Please refresh and try again.</p><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
 
- const [{data:docs,error:documentsError,count:documentCount},{data:adminAllowed},{data:entitlements},{data:usage}]=await Promise.all([
+ const [{data:docs,error:documentsError,count:documentCount},{data:adminAllowed},{data:entitlements},{data:usage},{count:reviewCount,error:reviewError}]=await Promise.all([
   supabase.from('documents').select('id,original_filename,status,created_at',{count:'exact'}).eq('workspace_id',personalId).order('created_at',{ascending:false}).limit(10),
   supabase.rpc('is_admin'),
   supabase.rpc('get_effective_personal_entitlements',{p_user_id:user.id}),
-  supabase.rpc('get_monthly_personal_usage',{p_user_id:user.id})
+  supabase.rpc('get_monthly_personal_usage',{p_user_id:user.id}),
+  supabase.from('transactions').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).eq('review_required',true)
  ]);
  const recent=docs||[];
  const recentIds=recent.map(doc=>doc.id);
@@ -32,7 +33,8 @@ export default async function Dashboard(){
  const pageLimit=plan?.page_limit;
  const monthlyUploads=Number(usage?.[0]?.upload_count||0);
  const monthlyPages=Number(usage?.[0]?.page_count||0);
- const attention=recent.filter(doc=>['failed','awaiting_input'].includes(doc.status)).length;
+ const processingIssues=recent.filter(doc=>['failed','awaiting_input'].includes(doc.status)).length;
+ const attention=reviewError?null:processingIssues+(reviewCount??0);
  const activeJobs=(jobs||[]).filter(job=>['queued','processing'].includes(job.status)).length;
  const resetLabel=nextMonthlyResetLabel();
 
@@ -52,7 +54,7 @@ export default async function Dashboard(){
     {adminAllowed!==true&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='btn small' href='/billing'>View usage</Link>}
    </article>
    <article className='overview-metric'><span className='eyebrow'>Processing</span><div className='metric'>{activeJobs}</div></article>
-   <article className='overview-metric'><span className='eyebrow'>Needs attention</span><div className='metric'>{attention}</div></article>
+   <article className='overview-metric'><span className='eyebrow'>Needs attention</span><div className='metric'>{attention??'—'}</div><p className='muted'>{processingIssues} statement issues · {reviewError?'Review status unavailable':`${reviewCount??0} transactions to review`}</p>{!reviewError&&(reviewCount??0)>0&&<Link className='btn small' href='/transactions?review=1'>Review transactions</Link>}</article>
   </section>
   <p className='usage-footnote quota-retention-note'>Deleting a statement does not restore the monthly upload or page allowance. <Link href='/billing'>Usage details</Link></p>
   {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}
