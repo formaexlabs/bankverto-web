@@ -1,4 +1,6 @@
-export const AUTH_COOKIE_MAX_AGE=400*24*60*60;
+// Persistent login cookies should not remain valid on abandoned shared devices for over a year.
+// Supabase access and refresh token lifetimes remain controlled by Auth configuration.
+export const AUTH_COOKIE_MAX_AGE=30*24*60*60;
 
 export const AUTH_COOKIE_OPTIONS={
  path:"/",

@@ -53,7 +53,8 @@ export async function POST(req: Request) {
 
   const { data: dispatchToken, error: dispatchTokenError } = await supabase.rpc("prepare_processing_dispatch", { p_job_id: job.id });
   if (dispatchTokenError || typeof dispatchToken !== "string" || !dispatchToken) {
-    console.error("[processing-dispatch] token creation failed", dispatchTokenError ? { code: dispatchTokenError.code, message: dispatchTokenError.message } : { message: "empty token" });
+    // Do not write raw database error strings into infrastructure logs: they may carry source metadata.
+    console.error("[processing-dispatch] token creation failed", { code: dispatchTokenError?.code||"empty_token" });
     return NextResponse.json({ error: "Processing could not be started yet. Please try again.", code: "dispatch_token_unavailable", jobId: job.id }, { status: 503 });
   }
 
@@ -88,8 +89,9 @@ export async function POST(req: Request) {
       idempotencyKey: `${job.id}:${job.attempts||0}:${job.updated_at}:${dispatchToken.slice(0, 16)}`,
     });
 
-  } catch (queueError) {
-    console.error("[processing-dispatch] queue publish failed", queueError instanceof Error ? {name:queueError.name,message:queueError.message} : {message:"unknown queue error"});
+  } catch {
+    // Report failure class only; queue/provider exception messages may contain identifiers or payloads.
+    console.error("[processing-dispatch] queue publish failed", { failure: "queue_publish_unavailable" });
     return NextResponse.json({ error: "Your statement is saved, but processing could not be started yet.", code: "processing_dispatch_unavailable", jobId: job.id }, { status: 503 });
   }
 

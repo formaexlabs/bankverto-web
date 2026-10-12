@@ -12,6 +12,7 @@ export default function SettingsClient({email,emailConfirmed,createdAt}:{email:s
  const [error,setError]=useState('');
  const [updating,setUpdating]=useState(false);
  const [signingOut,setSigningOut]=useState(false);
+ const [globalSignOutPending,setGlobalSignOutPending]=useState(false);
 
  async function updatePassword(event:React.FormEvent){
   event.preventDefault();
@@ -28,10 +29,10 @@ export default function SettingsClient({email,emailConfirmed,createdAt}:{email:s
   }finally{setUpdating(false)}
  }
 
- async function signOut(){
+ async function signOut(scope:'local'|'global'){
   setSigningOut(true);setError('');
   try{
-   const {error}=await createClient().auth.signOut({scope:'local'});
+   const {error}=await createClient().auth.signOut({scope});
    if(error)throw error;
    window.location.assign('/');
   }catch{
@@ -47,6 +48,11 @@ export default function SettingsClient({email,emailConfirmed,createdAt}:{email:s
   {message&&<div className="status ok settings-feedback" role="status">{message}</div>}
   <section id="account" className="settings-section"><div className="settings-section-heading"><h2>Your account</h2></div><div className="settings-section-body"><div className="settings-row"><div><span className="settings-label">Email address</span><strong>{email}</strong></div><span className={'status '+(emailConfirmed?'ok':'warn')}>{emailConfirmed?'Verified':'Verification pending'}</span></div><p className="muted">Member since {joined}.</p><details id="security"><summary>Change password</summary><form onSubmit={updatePassword} className="settings-password-form"><div className="settings-form-grid"><label>New password<input minLength={8} maxLength={128} required type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Confirm password<input minLength={8} maxLength={128} required type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label></div><div className="settings-action-row"><p className="muted">Use at least 8 characters.</p><button className="btn primary" disabled={updating}>{updating?'Updating…':'Update password'}</button></div></form></details></div></section>
   <section id="billing" className="settings-section"><div className="settings-section-heading"><h2>Plan and payments</h2></div><div className="settings-section-body"><div className="settings-danger-row"><div><strong>Billing &amp; usage</strong><p className="muted">View your allowance, subscription and payment history.</p></div><Link className="btn" href="/billing">Open billing</Link></div></div></section>
-  <section id="session" className="settings-section"><div className="settings-section-heading"><h2>This device</h2></div><div className="settings-section-body"><div className="settings-danger-row"><div><strong>Signed-in session</strong><p className="muted">Sign out of this device.</p></div><button className="btn" type="button" disabled={signingOut} onClick={signOut}>{signingOut?'Signing out…':'Sign out'}</button></div></div></section>
+  <section id="session" className="settings-section"><div className="settings-section-heading"><h2>This device</h2></div><div className="settings-section-body"><div className="settings-danger-row"><div><strong>Signed-in session</strong><p className="muted">Sign out of this device.</p></div><button className="btn" type="button" disabled={signingOut} onClick={()=>void signOut('local')}>{signingOut?'Signing out…':'Sign out'}</button></div>
+  <div className="settings-danger-row"><div><strong>Other devices</strong><p className="muted">Revoke your other sign-in sessions if a device is lost or shared. Existing access tokens may remain valid until they expire.</p></div>
+   {globalSignOutPending?
+    <div className="settings-action-row"><button className="btn" type="button" disabled={signingOut} onClick={()=>setGlobalSignOutPending(false)}>Cancel</button><button className="btn primary" type="button" disabled={signingOut} onClick={()=>void signOut('global')}>{signingOut?'Signing out…':'Confirm sign out everywhere'}</button></div>:
+    <button className="btn" type="button" disabled={signingOut} onClick={()=>setGlobalSignOutPending(true)}>Sign out on all devices</button>}
+  </div></div></section>
  </div></div>;
 }
