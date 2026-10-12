@@ -27,8 +27,8 @@ language plpgsql security definer set search_path=public
 as $$
 declare v_event text;
 begin
-  if tg_op='UPDATE' and new.status is not distinct from old.status then
-    return new;
+  if tg_op='UPDATE' then
+    if new.status is not distinct from old.status then return new; end if;
   end if;
   if new.status::text='failed' then
     v_event:='processing.failed';
