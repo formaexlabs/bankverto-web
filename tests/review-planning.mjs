@@ -60,7 +60,8 @@ try{
  assert.match(formatBridge,/import 'server-only'/,'format coverage bridge must be server-only');
  assert.match(formatBridge,/PROCESSING_SHARED_SECRET[\s\S]*\/v1\/internal\/format-coverage/,'coverage bridge must use the processing shared secret');
  assert.doesNotMatch(formatBridge,/NEXT_PUBLIC_/,'coverage bridge must not expose its credential through a public env variable');
- assert.match(coveragePage,/profile\?\.role!=='admin'/,'coverage dashboard must require admin role');
+ assert.match(coveragePage,/supabase\.rpc\('is_admin'\)/,'coverage dashboard must consult the sole-owner RPC');
+ assert.match(coveragePage,/adminError\|\|adminAllowed!==true/,'coverage dashboard must deny access unless the sole-owner RPC is true');
  assert.match(coveragePage,/does not contain document IDs, workspace IDs, account IDs, narration, bank references, or financial values/,'coverage dashboard must surface its privacy boundary');
  assert.match(coveragePage,/Format matrix[\s\S]*Financial evidence/,'coverage dashboard must expose format-level financial quality');
  console.log('Accounting, completeness, debt planning, source review and coverage: 39 checks passed');
