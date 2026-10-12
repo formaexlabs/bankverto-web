@@ -306,3 +306,12 @@
 .support-thread .row-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
 .account-detail-page .card h2{overflow-wrap:anywhere}
 @media(max-width:650px){.support-thread{padding:14px}.support-thread .row-actions>.btn{min-height:44px}.accounts-page .row-actions>.btn{min-height:44px}}
+
+/* CA sidebar: a clear first-level workflow and three smaller secondary groups. */
+.workspace-navigation .practice-tool-fold{border-top:1px solid var(--line-soft);padding-top:6px}
+.workspace-navigation .practice-tool-fold>summary{min-height:44px;font-size:12px;color:var(--steel)}
+.workspace-navigation .practice-tool-fold[open]>summary,
+.workspace-navigation .practice-tool-fold.nav-fold-current>summary{color:var(--ink);font-weight:650}
+.workspace-navigation .practice-tool-fold.nav-fold-current>summary{background:var(--paper)}
+.workspace-navigation .practice-tool-fold>a.active{background:var(--paper);color:var(--ink);box-shadow:inset 2px 0 var(--orange);font-weight:650}
+.workspace-navigation .workspace-identity strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
