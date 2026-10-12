@@ -57,7 +57,7 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
   }
  }
 
- void recordAudit(supabase,{workspaceId:before.workspace_id,action:'transaction_updated',entityType:'transaction',entityId:id,metadata:{fields:Object.keys(patch)}});
+ await recordAudit(supabase,{workspaceId:before.workspace_id,action:'transaction_updated',entityType:'transaction',entityId:id,metadata:{fields:Object.keys(patch)}});
  return NextResponse.json({transaction:tx});
 }
 
