@@ -2,16 +2,19 @@
 
 Production Next.js frontend for Bankverto.
 
-## Required environment variables
+## Environment variables
+
+Supabase and processing settings are required for normal operation. Razorpay
+settings are required only when enabling paid checkout and webhooks.
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `PROCESSING_API_URL`
 - `PROCESSING_SHARED_SECRET`
 - `NEXT_PUBLIC_APP_URL`
-- `RAZORPAY_KEY_ID` (Live mode key ID)
-- `RAZORPAY_KEY_SECRET` (Live mode secret; server-only)
-- `RAZORPAY_WEBHOOK_SECRET` (Live webhook signing secret; server-only)
+- `RAZORPAY_KEY_ID` (required only to activate live payments)
+- `RAZORPAY_KEY_SECRET` (required only for live payments; server-only)
+- `RAZORPAY_WEBHOOK_SECRET` (required only for live webhooks; server-only)
 - `RAZORPAY_MONTHLY_TOTAL_COUNT` (optional override; default 120 monthly cycles / 10 years)
 - `RAZORPAY_YEARLY_TOTAL_COUNT` (optional override; default 10 yearly cycles / 10 years)
 
