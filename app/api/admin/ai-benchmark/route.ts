@@ -13,7 +13,7 @@ export async function POST(request:Request){
  const {data:isAdmin,error:adminError}=await s.rpc('is_admin');
  if(adminError||isAdmin!==true)return NextResponse.json({error:'Not found'},{status:404,headers:NO_STORE});
  const body=await request.json().catch(()=>null);
- if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==1||!['qwen','baseline'].includes(body.model))
+ if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==1||!['qwen','qwen_tuned','baseline'].includes(body.model))
   return NextResponse.json({error:'Choose the benchmark model.'},{status:400,headers:NO_STORE});
  const base=(process.env.PROCESSING_API_URL||'').replace(/\/$/,'');
  const secret=process.env.PROCESSING_SHARED_SECRET;
@@ -31,11 +31,12 @@ export async function POST(request:Request){
   const accuracy:Record<string,number>={};
   for(const name of fields)if(Number.isSafeInteger(payload.accuracy?.[name]))accuracy[name]=payload.accuracy[name];
   return NextResponse.json({
-   fixture:'synthetic',model:payload.model,benchmark_rows:8,schema_valid:payload.schema_valid,
+   fixture:'synthetic',mode:payload.mode,fixture_version:payload.fixture_version,model:payload.model,benchmark_rows:8,schema_valid:payload.schema_valid,
    accuracy:payload.schema_valid?accuracy:null,
    latency_ms:Number.isFinite(payload.latency_ms)?payload.latency_ms:null,
    input_tokens:Number.isSafeInteger(payload.input_tokens)?payload.input_tokens:null,
    output_tokens:Number.isSafeInteger(payload.output_tokens)?payload.output_tokens:null,
+   reasoning_tokens:Number.isSafeInteger(payload.reasoning_tokens)?payload.reasoning_tokens:null,
    estimated_neurons:Number.isFinite(payload.estimated_neurons)?payload.estimated_neurons:null,
   },{headers:NO_STORE});
  }catch{return NextResponse.json({error:'Benchmark service is unavailable.'},{status:503,headers:NO_STORE});}
