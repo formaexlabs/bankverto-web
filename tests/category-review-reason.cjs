@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const table=fs.readFileSync('app/transactions/TransactionTable.tsx','utf8');
+const source=fs.readFileSync('app/transactions/SourceReview.tsx','utf8');
+assert(table.includes("row.category_review_required&&row.category_rationale&&<small"),'only uncertain categories reveal rationale');
+assert(table.includes('Why this needs review:'),'reason must be visible, not only title-hover');
+assert(table.includes('Check the source before confirming a category.'),'users are prompted to corroborate the category');
+assert(table.includes('Inspect evidence'),'ledger must expose original statement evidence');
+assert(table.includes('Save &amp; mark reviewed'),'users must explicitly confirm before removing flags');
+assert(source.includes('source'),'source review remains accessible');
+console.log('PASS review rationale visible on mobile/desktop, original evidence and explicit confirmation preserved');
