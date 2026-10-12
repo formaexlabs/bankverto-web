@@ -14,6 +14,18 @@ for(const header of [
  'Cross-Origin-Opener-Policy", value: "same-origin"',
 ]) assert(headers.includes(header),'missing defensive browser header: '+header);
 
+const deployed=JSON.parse(read('vercel.json'));
+const deployedHeaders=deployed.headers.find(rule=>rule.source==='/(.*)')?.headers||[];
+const headerValue=name=>deployedHeaders.find(header=>header.key===name)?.value;
+assert.equal(headerValue('Referrer-Policy'),'no-referrer',
+ 'production Vercel headers must not override the privacy-preserving referrer policy');
+assert.equal(headerValue('Content-Security-Policy'),
+ "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
+ 'deployed CSP must match the source security policy');
+assert.equal(headerValue('X-Frame-Options'),'DENY');
+assert(headerValue('Strict-Transport-Security')?.startsWith('max-age=31536000'),
+ 'production HSTS must remain enabled');
+
 const cookie=read('lib/supabase/cookie-options.ts');
 assert(cookie.includes('30*24*60*60')&&!cookie.includes('400*24*60*60'),
  'browser session cookies must not persist for over a year');
