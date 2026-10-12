@@ -15,7 +15,7 @@ export default async function WorkspacesPage(){
   supabase.rpc("get_user_ca_workspaces")
  ]);
  return <main className="workspace-picker">
-  <header><Brand/><Link href="/settings">Account settings ↗</Link></header>
+  <header><Brand/><Link className="workspace-header-action" href="/settings">Account settings <span aria-hidden="true">↗</span></Link></header>
   <div className="workspace-picker-heading"><h1>Choose a workspace</h1><p>Personal finance or CA practice.</p></div>
   <div className="workspace-picker-grid">
    {personalId?<Link className="workspace-choice personal-choice" href="/dashboard"><h2>Personal finance</h2><p>Statements, transactions and reports.</p><span className="choice-action">Open personal workspace <span aria-hidden="true">↗</span></span></Link>:<div className="workspace-choice workspace-unavailable"><span className="choice-index">Personal finance</span><h2>We couldn’t open this space.</h2><p>Refresh this page to retry. Your data is still private.</p><span className="status warn">{personalError?"Workspace setup could not finish.":"Workspace unavailable."}</span></div>}
