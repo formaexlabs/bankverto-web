@@ -11,7 +11,7 @@ const pages:Record<string,string>={
  '/merchant-memory':'Merchant memory','/upload':'Upload personal statements','/settings':'Settings',
  '/billing':'Billing and usage','/billing/upgrade':'Compare plans','/admin':'Administration',
  '/admin/coverage':'Format coverage','/ca':'Overview','/ca/clients':'Clients',
- '/ca/documents':'Documents','/ca/review':'Review queue','/ca/reconciliation':'Reconciliation',
+ '/ca/documents':'Statements','/ca/review':'Review queue','/ca/reconciliation':'Reconciliation',
  '/ca/ledger':'Ledger mapping','/ca/rules':'Rules','/ca/team':'Team',
  '/ca/reports':'Reports','/ca/audit':'Audit trail','/ca/billing':'Billing and usage',
  '/ca/billing/upgrade':'Compare plans','/ca/settings':'Settings','/ca/support':'Support',
