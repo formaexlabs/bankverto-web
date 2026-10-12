@@ -11,7 +11,7 @@ function planBullets(plan:Plan){
  const code=plan.code.replace('_annual','');
  const bullets:Record<string,string[]>={
   personal_free:['Statement extraction and transaction review','Basic analytics and budgets','CSV and Excel exports','Basic Money Assistant'],
-  personal_plus:['Everything in Free','Multiple accounts and 8-month analytics','Unlimited budgets, subscription dates and price-change checks','Money Assistant with up to 2 years of history'],
+  personal_plus:['Everything in Free','Multiple accounts and 8-month analytics','Advanced budgets, subscription dates and price-change checks','Money Assistant with up to 2 years of history'],
   personal_pro:['Everything in Plus','Cash-flow summaries and financial review reports','JSON export','Money Assistant with up to 10 years of history'],
   ca_free:['Statement extraction with original descriptions','Review uncertain transactions','Basic reconciliation','CSV and Excel exports'],
   ca_solo:['Everything in CA Free','Custom category and merchant rules','Ledger mapping and audit trail','JSON exports'],
