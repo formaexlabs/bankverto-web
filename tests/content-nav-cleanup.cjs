@@ -2,7 +2,11 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
 const nav=read('app/components/AppNav.tsx');
-assert.equal((nav.match(/<summary>More tools<\/summary>/g)||[]).length,2,'one secondary tools group in each workspace');
+assert.equal((nav.match(/<summary>More tools<\/summary>/g)||[]).length,1,'Personal retains one secondary tools group');
+assert(nav.includes('practiceToolGroups.map(group=>')&&nav.includes('open={groupActive}'),'CA tools use route-aware collapsible groups');
+for(const heading of ['Accounting','Rules & mapping','Reports & audit'])assert(nav.includes('title:"'+heading+'"'),'missing CA tool group '+heading);
+for(const href of ['/ca/reconciliation','/ca/invoices','/ca/rules','/ca/ledger','/ca/reports','/ca/audit'])assert(nav.includes('"'+href+'"'),'all CA tools stay discoverable');
+assert(nav.includes('["Statements","/ca/documents"]'),'CA statement navigation uses a task-specific label');
 assert(!nav.includes('practiceManage')&&!nav.includes('<summary>Management</summary>'),'do not stack redundant CA management subtabs');
 assert(!nav.includes('>Upgrade</span>'),'unavailable purchases must not dominate workspace navigation');
 assert(!nav.includes('>Plan &amp; usage</span>')&&nav.includes('>Help</span>'),'sidebar keeps Help without duplicating billing and usage');
@@ -42,3 +46,7 @@ assert(!breadcrumbs.includes('workspace-context-actions'),'breadcrumb no longer 
 const invoice=read('app/ca/invoices/page.tsx');
 assert(!invoice.includes('per practice in this preview'),'working invoice register is not labelled a prototype');
 console.log('PASS reduced navigation hierarchy, sole-admin routing, truthful billing/copy, and no retired-feature claims');
+
+const pickerHeader=read('app/styles/system/public.css');
+assert(pickerHeader.includes('min-height:84px')&&pickerHeader.includes('padding:clamp(16px,2vw,24px) clamp(22px,3vw,38px)'),'workspace header has a visible inset and balanced spacing');
+assert(read('app/workspaces/page.tsx').includes('className="workspace-header-action"')&&read('app/workspaces/new/page.tsx').includes('className="workspace-header-action"'),'both picker headers share accessible action styling');
