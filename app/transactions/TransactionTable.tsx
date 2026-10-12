@@ -339,6 +339,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   {!row.category_id?'No category assigned':row.category_source==='manual'?'Confirmed manually':row.category_review_required?'Category needs review':'Evidence categorized'}
                   {row.category_confidence!=null?' · '+Math.round(Number(row.category_confidence)*100)+'%':''}
                 </span>
+                {row.category_review_required&&row.category_rationale&&<small className='muted' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
               </div>
             </td>
             <td data-label='Amount'>
