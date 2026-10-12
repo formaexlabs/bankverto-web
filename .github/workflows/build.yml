@@ -1,7 +1,15 @@
 name: Web CI
 on:
   push:
+    branches: [main]
   pull_request:
+
+# Don't burn private-repository free minutes on superseded revisions.
+concurrency:
+  group: web-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
