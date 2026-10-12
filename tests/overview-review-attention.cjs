@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const overview=fs.readFileSync('app/dashboard/page.tsx','utf8');
+const transactionPage=fs.readFileSync('app/transactions/page.tsx','utf8');
+assert(overview.includes(".from('transactions').select('id',{count:'exact',head:true})"),'review count must be requested without loading financial narratives');
+assert(overview.includes(".eq('workspace_id',personalId).eq('review_required',true)"),'review count must be scoped to the selected personal workspace');
+assert(overview.includes("processingIssues+(reviewCount??0)"),'attention count includes flagged financial transactions');
+assert(overview.includes("reviewError?null"),'failed review count must not masquerade as zero');
+assert(overview.includes("href='/transactions?review=1'"),'pending rows have a clear review destination');
+assert(transactionPage.includes("p_review_only:review"),'destination actually filters the server-side transaction search');
+console.log('PASS Overview shows pending transaction reviews and preserves ownership scope');
