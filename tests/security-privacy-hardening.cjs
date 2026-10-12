@@ -29,6 +29,11 @@ assert(!processing.includes('dispatchTokenError.message')&&!processing.includes(
  'never put raw infrastructure exception messages in processing logs');
 assert(processing.includes('prepare_processing_dispatch')&&processing.includes('processingTopic'),
  'idempotent processing dispatch and authorization remain enforced');
+const audit=read('lib/audit.ts');
+assert(!audit.includes('error.message'),'audit-write errors must not put untrusted provider/database details in logs');
+assert(read('app/api/transactions/[id]/route.ts').includes('await recordAudit(supabase,'),
+ 'transaction mutation must await its audit attempt before Vercel completes the response');
+
 
 function compile(path,overrides={}){
  const mod=new Module(path,module); mod.filename=path; mod.paths=module.paths;
