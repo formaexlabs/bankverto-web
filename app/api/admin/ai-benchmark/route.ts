@@ -13,7 +13,7 @@ export async function POST(request:Request){
  const {data:isAdmin,error:adminError}=await s.rpc('is_admin');
  if(adminError||isAdmin!==true)return NextResponse.json({error:'Not found'},{status:404,headers:NO_STORE});
  const body=await request.json().catch(()=>null);
- if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==1||!['qwen','qwen_tuned','baseline'].includes(body.model))
+ if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==1||!['qwen','qwen_tuned'].includes(body.model))
   return NextResponse.json({error:'Choose the benchmark model.'},{status:400,headers:NO_STORE});
  const base=(process.env.PROCESSING_API_URL||'').replace(/\/$/,'');
  const secret=process.env.PROCESSING_SHARED_SECRET;

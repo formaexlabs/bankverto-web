@@ -8,7 +8,7 @@ const admin=read('app/admin/page.tsx');
 assert(api.includes("s.rpc('is_admin')")&&api.includes('isAdmin!==true'),'only the sole authenticated admin can start benchmarks');
 assert(api.includes("origin!==new URL(request.url).origin"),'benchmark endpoint checks caller origin');
 assert(api.includes("Object.keys(body).length!==1"),'no caller-supplied financial input can be passed through to Cloudflare');
-assert(api.includes("!['qwen','qwen_tuned','baseline'].includes(body.model)"),'only fixed model choices');
+assert(api.includes("!['qwen','qwen_tuned'].includes(body.model)"),'only fixed model choices');
 assert(api.includes("PROCESSING_SHARED_SECRET")&&!api.includes("CLOUDFLARE_API_TOKEN"),'the browser never receives Cloudflare credentials');
 assert(api.includes("payload?.fixture!=='synthetic'")&&api.includes("payload?.provider_calls!==1"),'proxy returns only one validated synthetic model result');
 assert(api.includes("Cache-Control':'private, no-store"),'benchmark result is not cached publicly');

@@ -4,15 +4,15 @@ import RazorpayActivation from './RazorpayActivation';
 import AiBenchmark from './AiBenchmark';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
-import AccessPanel from '../components/AccessPanel';
+import {notFound} from 'next/navigation';
 import AppNav from '../components/AppNav';
 
 export default async function Admin(){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
- if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
+ if(!user)notFound();
  const {data:adminAllowed,error:adminError}=await supabase.rpc('is_admin');
- if(adminError||adminAllowed!==true)return <main className="shell dashboard"><AppNav/><PageHeader><div><h1>Administration</h1><p className="muted">Service activity and account support.</p></div></PageHeader><AccessPanel title="Admin access required" description="This area is restricted to administrators." secondary={<Link className="access-secondary" href="/workspaces">Choose a workspace</Link>}/></main>;
+ if(adminError||adminAllowed!==true)notFound();
  const [{count:users},{count:documents},{count:completed},{count:failed},{count:queued},{count:transactions}]=await Promise.all([
   supabase.from('profiles').select('id',{count:'exact',head:true}),
   supabase.from('documents').select('id',{count:'exact',head:true}),
