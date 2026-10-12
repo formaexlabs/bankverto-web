@@ -1,6 +1,6 @@
 export const TERMS_VERSION='2026-10-11';
 export const PRIVACY_VERSION='2026-10-11';
-export const PROCESSING_NOTICE_VERSION='2026-10-10-cloudflare-1';
+export const PROCESSING_NOTICE_VERSION='2026-10-12-layered-2';
 
 export function validPolicyAcceptance(value:unknown):boolean {
  if(!value||typeof value!=='object')return false;
