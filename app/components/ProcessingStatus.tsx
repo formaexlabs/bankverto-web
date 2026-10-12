@@ -33,7 +33,7 @@ const STATUS_COPY:Record<string,string>={
  cleaning:'Cleaning statement narration',
  enriching:'Organising transactions',
  validating:'Checking financial integrity',
- finalizing:'Saving the reviewed ledger',
+ finalizing:'Saving your transactions',
  completed:'Statement ready',
  failed:'Processing needs attention',
  awaiting_input:'Password required',
@@ -58,7 +58,7 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
 }
 
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
- if(current==='completed')return 'Transactions, balances and audit fields are ready to review.';
+ if(current==='completed')return 'Transactions and balance checks are available. Confirm flagged names and categories against the source.';
  if(current==='failed'){
   if(errorCode==='processing_contract_error')return 'The results could not be saved. Try again after the service is updated.';
   if(errorCode==='platform_schema_recovered')return 'The service issue is fixed. Retry to continue from saved progress.';

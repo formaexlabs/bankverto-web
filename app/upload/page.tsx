@@ -4,6 +4,7 @@ import PageHeader from '@/app/components/PageHeader';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import AppNav from '../components/AppNav';
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
 import {sourceChecksum,transferSource,uploadMime} from '@/lib/upload-source';
 import {prepareStatementUpload,uploadFailureMessage} from '@/lib/upload-preparation';
@@ -15,6 +16,7 @@ type Workspace={id:string;workspace_type:string};
 type CAWorkspace={workspace_id:string;role:string};
 const MAX_FILES=30;
 export default function Upload({caContext}:{caContext?:{workspaceId:string;clientId:string}}){
+ const router=useRouter();
  const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]),[acknowledged,setAcknowledged]=useState(false);
  const [processingReady,setProcessingReady]=useState(false),[readinessChecked,setReadinessChecked]=useState(false);
  useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setProcessingReady(b.ready===true)}}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setReadinessChecked(true)});return()=>controller.abort()},[]);
@@ -92,6 +94,9 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
      if(!dispatch.ok)throw Error(body.error||'The file was saved. Open it to retry processing.');
      try{localStorage.removeItem(key)}catch{}
      patch(entry.key,{stage:'queued',password:'',percent:100});
+     // One document has one obvious next step: its live processing page.
+     // A batch stays visible so the user can review each file's result.
+     if(entries.length===1){router.push(href(id));return;}
     }catch(reason){patch(entry.key,{id:savedId,stage:'error',password:'',error:uploadFailureMessage(reason,sourceUploaded)});}
    }
   }catch(reason){setError(reason instanceof Error?reason.message:'Could not start the batch.');}
@@ -114,8 +119,9 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
    </div>}
    {entry.stage==='uploading'&&<progress className='batch-progress' aria-label={'Upload progress for '+entry.file.name} max={100} value={entry.percent}/>}
    {entry.error&&<p role='alert' className='status warn'>{entry.error}</p>}
-   {entry.id&&<Link className='btn small' href={href(entry.id)}>Open saved statement</Link>}
+   {entry.id&&<Link className='btn small' href={href(entry.id)}>{entry.stage==='queued'?'Track processing →':'Open saved statement →'}</Link>}
   </li>)}</ol>}
+  {entries.some(e=>e.stage==='queued')&&<p role='status' className='status'>File transfer complete. Processing continues on each statement page. Select <strong>Track processing</strong> to follow extraction and review the results when ready.</p>}
   {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
   {!processingReady&&<p role='status' className='status warn'>{readinessChecked?'Statement processing is awaiting service configuration or is temporarily unavailable. Existing records remain available for review, export and deletion. No file will be transferred or allowance used.':'Checking processing availability…'}</p>}
   <div className='processing-notice'><p>Bankverto reads your file and sends transaction descriptions to Cloudflare Workers AI for name and category enrichment. Long references are redacted, but names and other personal information may remain. Some providers process information outside India. Results need review against the source.</p><label className='consent-field'><input type='checkbox' checked={acknowledged} disabled={busy} onChange={e=>setAcknowledged(e.target.checked)}/><span>{isCA?'I have the necessary client authority to upload these documents and request this processing under the ':'I am authorised to upload these documents and request this processing under the '}<Link href='/privacy' target='_blank'>Privacy Policy</Link>.</span></label></div>

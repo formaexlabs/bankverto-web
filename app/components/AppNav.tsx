@@ -34,7 +34,9 @@ useEffect(()=>{
  return()=>{document.body.style.overflow=previous;window.removeEventListener("keydown",onKey);document.removeEventListener("pointerdown",outside);media.removeEventListener("change",resize)};
 },[open]);
 useEffect(()=>{setAccessResolved(!ca);setClientAccess(false);setClientId("");if(!ca)return;const controller=new AbortController();fetch("/api/ca/workspaces",{signal:controller.signal,cache:"no-store"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Error();const match=caNavigationMembership<{workspace_id:string;workspace_name:string;role:string;client_id?:string|null}>(d.workspaces||[],workspace,portal);if(!workspace&&match)setWorkspace(match.workspace_id);setWorkspaceName(match?.workspace_name||"CA practice");setClientAccess(!!match&&!["owner","admin"].includes(match.role));setClientId(match?.client_id||"");setAccessResolved(Boolean(match))}).catch(()=>{setWorkspaceName("CA practice");setAccessResolved(false)});return()=>controller.abort()},[ca,workspace,portal]);
-const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/");const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
+const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/")
+  ||href==="/statements"&&pathname==="/upload"&&!ca
+  ||href==="/ca/documents"&&pathname==="/ca/upload";const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
 const primary=ca?(!accessResolved?[["Overview","/ca"]]:clientAccess?[["Client portal","/ca/portal"],["Documents","/ca/documents"]]:practicePrimary):personalPrimary;
 const navLinks=(items:string[][])=>items.map(([label,href])=>{const Icon=navigationIcons[href]||Files;return <Link key={href} className={active(href)?"active":""} aria-current={active(href)?"page":undefined} href={caHref(href)}><Icon size={18} strokeWidth={1.5} aria-hidden="true"/><span>{label}</span></Link>});
 const commandDestinations=[
@@ -54,7 +56,7 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
  <div id="app-navigation" className="app-nav-panel">
   <WorkspaceCommand key={pathname+search} onOpen={()=>setOpen(false)} destinations={commandDestinations}/>
   <p className="mobile-workspace-name">{ca?workspaceName||"CA practice":"Personal finance"}</p>
-  {pathname!=="/dashboard"&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><Upload size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
+  {pathname!=="/dashboard"&&pathname!=="/upload"&&pathname!=="/ca/upload"&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><Upload size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
   <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
    <div className="app-nav-section"><span className="nav-section-label">{ca?"Practice":"Finances"}</span>{navLinks(primary)}</div>
    {ca&&accessResolved&&!clientAccess&&<details className="app-nav-section nav-fold" key={"practice-tools-"+pathname} open={practiceMore.some(([,href])=>active(href))}><summary>More tools</summary>{navLinks(practiceMore)}</details>}
@@ -63,7 +65,7 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
   <div className="app-nav-actions">
    <Link className={active(ca?"/ca/settings":"/settings")?"app-nav-link active":"app-nav-link"} href={settingsHref(ca?"ca":"personal",workspace)}><Settings size={18} aria-hidden="true"/><span>Settings</span></Link>
    <Link className={active(ca?"/ca/support":"/support")?"app-nav-link active":"app-nav-link"} href={ca?caHref("/ca/support"):"/support"}><MessageCircle size={18} aria-hidden="true"/><span>Help</span></Link>
-   {adminAccess&&<Link className="app-nav-link" href="/admin"><ShieldCheck size={18} aria-hidden="true"/><span>Admin</span></Link>}
+   {adminAccess&&<Link className={active("/admin")?"app-nav-link active":"app-nav-link"} aria-current={active("/admin")?"page":undefined} href="/admin"><ShieldCheck size={18} aria-hidden="true"/><span>Admin</span></Link>}
    <Link className="app-nav-link workspace-change" href="/workspaces"><Repeat2 size={18} aria-hidden="true"/><span>Switch workspace</span></Link>
   </div>
  </div>

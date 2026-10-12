@@ -8,7 +8,7 @@ const pages:Record<string,string>={
  '/dashboard':'Overview','/statements':'Statements','/transactions':'Transactions',
  '/analytics':'Analytics','/assistant':'Money Assistant','/budgets':'Budgets',
  '/subscriptions':'Subscriptions','/accounts':'Accounts','/reports':'Reports',
- '/merchant-memory':'Merchant memory','/upload':'Upload statements','/settings':'Settings',
+ '/merchant-memory':'Merchant memory','/upload':'Upload personal statements','/settings':'Settings',
  '/billing':'Billing and usage','/billing/upgrade':'Compare plans','/admin':'Administration',
  '/admin/coverage':'Format coverage','/ca':'Overview','/ca/clients':'Clients',
  '/ca/documents':'Documents','/ca/review':'Review queue','/ca/reconciliation':'Reconciliation',
