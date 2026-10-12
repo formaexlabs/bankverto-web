@@ -22,7 +22,9 @@ assert(assistant.includes('Calculated answers stay within Bankverto')&&assistant
 assert(assistant.includes('I authorise sending my question')&&assistant.includes('href="/privacy#money-assistant-processing"'),'AI requires its own opt-in and a full privacy link');
 const noticeMigration=read('supabase/migrations/20261012182000_layered_statement_processing_notice.sql');
 assert(noticeMigration.includes('2026-10-12-layered-2')&&noticeMigration.includes('2026-10-10-cloudflare-1'),'new notice version and compatibility are handled at the database boundary');
-assert(read('lib/legal-policy.ts').includes("PROCESSING_NOTICE_VERSION='2026-10-12-layered-2'"),'server and client agree on the active notice');
+assert(read('lib/legal-policy.ts').includes("PROCESSING_NOTICE_VERSION='2026-10-12-upload-action-3'"),'server and client agree on the upload-action notice');
+const actionMigration=read('supabase/migrations/20261012195000_upload_action_processing_request.sql');
+assert(actionMigration.includes('2026-10-12-upload-action-3')&&actionMigration.includes('2026-10-12-layered-2'),'upload-action evidence is versioned and existing records remain valid');
 const business=read('app/components/BusinessDisclosure.tsx');
 assert(business.includes('Trading name:')&&business.includes('Legally responsible supplier:'));
 const settings=read('app/settings/page.tsx');
