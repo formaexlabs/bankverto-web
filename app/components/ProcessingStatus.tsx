@@ -104,12 +104,13 @@ export default function ProcessingStatus({
  const coverageLabel=enrichmentCoverageLabel(completedRows,totalRows);
  const index=PIPELINE.findIndex(item=>item.key===current);
  const terminal=['completed','failed','awaiting_input'].includes(current);
- const active=!terminal&&current!=='awaiting_upload';
- const determinate=Number.isFinite(safeProgress)&&safeProgress>0&&current!=='awaiting_upload';
- const label=STATUS_COPY[current]||'Processing statement';
+ const queued=(stage==="queued"||!stage&&status==="queued")&&safeProgress<=10;
+ const active=!terminal&&current!=='awaiting_upload'&&!queued;
+ const determinate=Number.isFinite(safeProgress)&&safeProgress>0&&current!=='awaiting_upload'&&!queued;
+ const label=queued?'Waiting for processing':STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
- const step=index>=0?index+1:current==='completed'?PIPELINE.length:0;
+ const step=queued?0:index>=0?index+1:current==='completed'?PIPELINE.length:0;
  const percent=current==='completed'?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
  const samples=useRef<Sample[]>([]);
  const samplePhase=useRef('');
@@ -177,7 +178,7 @@ export default function ProcessingStatus({
     <div className='processing-copy'>
      {!compact&&<span className='processing-kicker'>Statement processing</span>}
      <strong>{label}</strong>
-     {!compact&&<small>{supportingCopy(current,attemptCount,errorCode)}</small>}
+     {!compact&&<small>{queued?'Your file is saved. Processing will start when capacity is available. You can leave this page.':supportingCopy(current,attemptCount,errorCode)}</small>}
      {coverageLabel&&<small>{coverageLabel}</small>}
     </div>
     <div className='processing-meta'>
@@ -189,10 +190,10 @@ export default function ProcessingStatus({
     <span style={determinate?{transform:`scaleX(${percent/100})`}:undefined}/>
    </div>
    {!compact&&<div className='processing-facts'>
-    <span>{step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:current==='completed'?'7 of 7 stages complete':checkpointLabel}</span>
+    <span>{queued?'Queued':step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:current==='completed'?'7 of 7 stages complete':checkpointLabel}</span>
     <span>{step>0&&!terminal?checkpointLabel:''}{attemptCount>1?` · Attempt ${attemptCount}`:''}</span>
    </div>}
-   {!compact&&!terminal&&current!=='awaiting_upload'&&<ol className='processing-stages' aria-label='Processing stages'>
+   {!compact&&!terminal&&current!=='awaiting_upload'&&!queued&&<ol className='processing-stages' aria-label='Processing stages'>
     {PIPELINE.map((item,itemIndex)=><li key={item.key} className={item.key===current?'active':itemIndex<index?'done':''}>
      <span className='processing-step-number'>{itemIndex+1}</span>
      <span className='processing-step-label'>{item.label}</span>
