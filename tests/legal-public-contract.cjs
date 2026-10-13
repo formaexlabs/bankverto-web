@@ -1,0 +1,59 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const read=path=>fs.readFileSync(path,'utf8');
+const terms=read('app/terms/page.tsx');
+const privacy=read('app/privacy/page.tsx');
+const refunds=read('app/refunds/page.tsx');
+const cookies=read('app/cookies/page.tsx');
+const help=read('app/support/page.tsx');
+const layout=read('app/components/LegalLayout.tsx');
+const disclosure=read('app/components/BusinessDisclosure.tsx');
+const footer=read('app/components/Footer.tsx');
+const signup=read('app/components/AuthForm.tsx');
+const api=read('app/api/legal/accept/route.ts');
+const migration=read('supabase/migrations/20261013184500_legal_policy_consent_20261013.sql');
+
+for(const [name,document] of Object.entries({terms,privacy,refunds,cookies,help})){
+  assert(document.length>1000,'public legal/support route must not be placeholder: '+name);
+}
+for(const doc of [terms,privacy,refunds]){
+  assert(doc.includes('version="October 13, 2026"'),'material policy revisions must display their date');
+}
+assert(!layout.includes("version='October 10, 2026'"),
+ 'future legal routes cannot inherit obsolete version dates');
+for(const href of ['/terms','/privacy','/refunds','/cookies','/support']){
+  assert(footer.includes('"' + href + '"'),'the public footer must retain '+href);
+}
+assert(terms.includes('fixed number of billing cycles'));
+assert(refunds.includes('configured billing cycles'));
+assert(terms.includes("Tax treatment depends on the supplier's verified registration"));
+assert(refunds.includes('statutory remedies'));
+assert(help.includes('48 hours')&&help.includes('one month'),
+ 'consumer complaint deadlines must remain prominently stated');
+assert(privacy.includes('Paid checkout remains restricted'),
+ 'legal supplier and operational facts cannot be presented as verified');
+assert(privacy.includes('Cloudflare Workers AI as an external processor'));
+assert(privacy.includes('not on-device AI'));
+assert(privacy.includes('may remain despite reference redaction'));
+assert(privacy.includes('Calculated Money Assistant summaries do not send'));
+assert(privacy.includes('Necessary browser storage'));
+assert(!privacy.includes('Cookie choices and agreement'));
+assert(privacy.includes('Storage failures, unreferenced objects or provider backups'),
+ 'storage deletion copy must not promise immediate global erasure');
+assert(privacy.includes('id="money-assistant-processing"'));
+assert(privacy.includes('id="statement-processing"'));
+assert(!privacy.includes(String.fromCharCode(92)+'u2019'),
+ 'legal pages cannot render escaped Unicode literals');
+assert(cookies.includes('Only necessary cookies'));
+assert(cookies.includes('Up to 30 days per refreshed cookie'));
+assert(disclosure.includes("b.name&&")&&disclosure.includes("b.officer&&"),
+ 'never fabricate unverified supplier identity or an officer');
+assert(signup.includes('confirmAdult:adult'));
+assert(api.includes('validPolicyAcceptance(body)'));
+assert(api.includes('accept_current_legal_terms'));
+assert(migration.includes("v_terms='2026-10-13'"));
+assert(migration.includes("p_terms_version='2026-10-13'"));
+assert(migration.includes("now()<'2026-10-20T00:00:00Z'"));
+assert(migration.includes('grant execute on function public.accept_current_legal_terms(text,text,boolean) to authenticated'));
+assert(migration.includes('revoke all on function public.record_signup_consent() from public,anon,authenticated'));
+console.log('PASS current policy versions, public legal links, provider disclosures, bounded billing, deletion honesty, and signup migration');
