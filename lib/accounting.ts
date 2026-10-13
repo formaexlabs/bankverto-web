@@ -10,7 +10,17 @@ export type AccountingRow = {
 export type Voucher = {id:string;date:string;type:'Payment'|'Receipt';narration:string;entries:{ledger:string;amount:string;debit:boolean}[]};
 
 export function xmlText(value:string):string {
-  if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(value))throw Error('A ledger name or narration contains unsupported characters.');
+  // XML 1.0 forbids C0 controls, lone surrogate code points and Unicode
+  // noncharacters, even though JavaScript strings can contain them.
+  // Reject invalid input rather than silently changing accounting evidence.
+  for(const character of value){
+    const cp=character.codePointAt(0)!;
+    if((cp<0x20&&cp!==0x09&&cp!==0x0a&&cp!==0x0d)||
+      (cp>=0xd800&&cp<=0xdfff)||
+      (cp>=0xfdd0&&cp<=0xfdef)||
+      (cp&0xffff)===0xfffe||(cp&0xffff)===0xffff)
+      throw Error('A ledger name or narration contains unsupported XML characters.');
+  }
   return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 }
 
