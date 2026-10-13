@@ -61,6 +61,7 @@ const req=body=>new Request('https://example.test/api/process',{
  assert.equal(sent[0].topic,'bankverto-processing','client supplied priority is ignored');
  assert.equal(sent[0].message.jobId,jobId);
  assert(sent[0].options.idempotencyKey.includes(jobId));
+ assert(!sent[0].options.idempotencyKey.includes('abcdefgh12345678'),'queue metadata must not expose dispatch tokens');
  priority=true;queries=[];sent=[];
  assert.equal((await route.POST(req({jobId}))).status,200);
  assert.equal(sent[0].topic,'bankverto-processing-priority');

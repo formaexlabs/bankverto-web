@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {processingReadiness} from '@/lib/processing-readiness';
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -86,7 +87,7 @@ export async function POST(req: Request) {
   try {
     const { send } = await import("@vercel/queue");
     await send(topic, { jobId: job.id, dispatchToken }, {
-      idempotencyKey: `${job.id}:${job.attempts||0}:${job.updated_at}:${dispatchToken.slice(0, 16)}`,
+      idempotencyKey: `${job.id}:${job.attempts||0}:${job.updated_at}:${createHash('sha256').update(dispatchToken).digest('hex').slice(0, 16)}`,
     });
 
   } catch {
