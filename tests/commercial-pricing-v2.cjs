@@ -36,7 +36,7 @@ assert(sql.includes("IF coalesce(p_active,true) AND NOT coalesce(v_was_active,fa
 const ledgerGate=read('supabase/migrations/20261013090000_gate_ca_ledger_allocations.sql');
 assert(ledgerGate.includes('ledger_mapping_plan_required')&&ledgerGate.includes('public.has_plan_feature('),
  'Personal and CA Free cannot submit CA ledger account mappings');
-assert(/UPDATE public\\.plan_feature_entitlements\\s+SET enabled=false/.test(sql),'retired accounting connector features must be disabled without destroying audit history');
+assert(/UPDATE public\.plan_feature_entitlements\s+SET enabled=false/.test(sql),'retired accounting connector features must be disabled without destroying audit history');
 assert(!pricing.includes('GPT-OSS'), 'retired AI provider must not appear in plans');
 assert(!pricing.includes('QuickBooks')&&!pricing.includes('Xero'),'do not advertise removed connectors');
 assert(pricing.includes('Tally XML Payment/Receipt vouchers in INR'),'Tally XML scope must be accurate');
