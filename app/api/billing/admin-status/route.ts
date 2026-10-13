@@ -40,7 +40,8 @@ export async function GET(){
   serverDatabaseConfigured,
   plans:catalog.plans,
   payg:catalog.payg,
-  readyForSync:provider.apiConfigured&&provider.webhookConfigured&&serverDatabaseConfigured&&paidLaunchReadiness().ready,
+  readyForSync:provider.apiConfigured&&provider.webhookConfigured&&provider.providerReachable
+    &&serverDatabaseConfigured&&processing.ready&&paidLaunchReadiness().ready,
   activated:catalog.plans.configured===catalog.plans.total
     && catalog.plans.active===catalog.plans.total
     && catalog.payg.total>0
