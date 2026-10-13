@@ -6,6 +6,7 @@ import {usePathname,useSearchParams} from "next/navigation";
 import {isProtectedPage} from "@/lib/navigation";
 
 const product=[
+ ["Pricing","/pricing"],
  ["Upload & process","/upload"],
  ["Transactions","/transactions"],
  ["Analytics","/analytics"],
@@ -30,11 +31,11 @@ function FooterContent(){
  return <footer className={`global-footer${pathname==="/"?" landing-footer":""}`}>
  <div className="global-footer-grid">
   <section className="footer-brand-column"><Brand href="/" className="footer-brand"/><p>Statement processing and financial review for personal and CA workspaces.</p></section>
-  <nav aria-label="Personal finance"><span className="footer-kicker">Personal finance</span>{product.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
+  <nav aria-label="Product and pricing"><span className="footer-kicker">Product</span>{product.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
   <nav aria-label="CA practice"><span className="footer-kicker">CA practice</span>{practice.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
   <nav aria-label="Trust and support"><span className="footer-kicker">Help and policies</span>{trust.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
  </div>
- <div className="global-footer-bottom"><span>© {new Date().getFullYear()} Formaexlabs · Bankverto</span><div><Link href="/pricing">Pricing</Link></div></div>
+ <div className="global-footer-bottom"><span>© {new Date().getFullYear()} Formaexlabs · Bankverto</span></div>
  </footer>}
 
 export default function Footer(){return <Suspense fallback={null}><FooterContent/></Suspense>}
