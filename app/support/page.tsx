@@ -5,7 +5,6 @@ import SupportContact from '../components/SupportContact';
 import BusinessDisclosure from '../components/BusinessDisclosure';
 import SupportClient from './SupportClient';
 
-export const metadata={title:'Help & privacy requests | Bankverto'};
 
 export default async function Support(){
  const client=await createClient();
