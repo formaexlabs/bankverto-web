@@ -19,8 +19,10 @@ export async function GET(request:Request){
  const plans=await s.from('billing_plans').select('code,name,billing_interval').eq('family','ca').eq('active',true).not('razorpay_plan_id','is',null).order('sort_order');
  const currentUsage=usage.data?.[0]||null;
  const planLimit=currentUsage?await s.from('billing_plans').select('upload_limit').eq('code',currentUsage.plan_code).maybeSingle():null;
+ if(currentUsage&&(!planLimit||planLimit.error||!planLimit.data))
+  return NextResponse.json({error:'Could not verify the current workspace plan capacity. Retry shortly.'},{status:503});
  return NextResponse.json({workspace:{...workspace,is_owner:Boolean(owned)},plans:plans.data||[],
-  usage:currentUsage?{...currentUsage,upload_limit:planLimit&&!planLimit.error?planLimit.data?.upload_limit??null:null}:null,
+  usage:currentUsage?{...currentUsage,upload_limit:planLimit?.data?.upload_limit??null}:null,
   subscription:subscription.data||null,ledger:ledger.data||[],payments:payments.data||[]});
 }
 
