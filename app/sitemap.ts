@@ -1,2 +1,16 @@
-import type { MetadataRoute } from "next";
-export default function sitemap(): MetadataRoute.Sitemap{const base=process.env.NEXT_PUBLIC_APP_URL||"https://bankverto.vercel.app";return ["/","/pricing","/terms","/privacy","/refunds","/cookies","/support"].map(path=>({url:base.replace(/\/$/,"")+path}));}
+import type {MetadataRoute} from "next";
+import {PUBLIC_SITE_ORIGIN} from "@/lib/seo";
+
+/** Only real, public, indexable routes belong in search sitemaps.
+ * Avoid fabricated lastModified dates and preview deployment origins. */
+export default function sitemap():MetadataRoute.Sitemap{
+ return [
+  {path:"/",changeFrequency:"weekly" as const,priority:1},
+  {path:"/pricing",changeFrequency:"weekly" as const,priority:0.9},
+  {path:"/terms",changeFrequency:"monthly" as const,priority:0.3},
+  {path:"/privacy",changeFrequency:"monthly" as const,priority:0.3},
+  {path:"/refunds",changeFrequency:"monthly" as const,priority:0.3},
+  {path:"/cookies",changeFrequency:"monthly" as const,priority:0.3},
+  {path:"/support",changeFrequency:"monthly" as const,priority:0.6},
+ ].map(({path,...meta})=>({url:PUBLIC_SITE_ORIGIN+(path==="/"?"":path),...meta}));
+}
