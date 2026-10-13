@@ -45,7 +45,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   </p>
   <div className="pricing-switches">
    {!lockedFamily&&<div role="group" aria-label="Product">
-    {(['ca','personal'] as const).map(f=><button key={f}
+    {(['personal','ca'] as const).map(f=><button key={f}
      type="button" className={`btn ${family===f?'primary':''}`}
      aria-pressed={family===f} onClick={()=>setFamily(f)}>
      {f==='ca'?'CA Workspace':'Personal Finance'}
@@ -74,21 +74,21 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     const code=p.code.replace('_annual','');
     const isCurrent=currentPlanCode?.replace('_annual','')===code;
     const purchasable=paymentReady&&canPurchase&&p.active&&Boolean(p.razorpay_plan_id);
-    return <article className={`card plan-card ${code==='ca_solo'||code==='personal_plus'?'highlight':''}`} key={p.code}>
+    return <article className={`card plan-card ${purchasable&&(code==='ca_solo'||code==='personal_plus')?'highlight':''}`} key={p.code}>
      <div className="plan-heading">
       <h2 className="plan-name">{p.name}</h2>
-      {(p.amount_inr_paise===0||purchasable)&&<span className="plan-status">{p.amount_inr_paise===0?'Free':'Available'}</span>}
+      {purchasable&&<span className="plan-status">Available</span>}
      </div>
      <p className="plan-audience">{planAudience[code]||'Statement processing'}</p>
      {isCurrent&&<span className="current-plan">Current plan</span>}
      <p className="plan-price">{p.amount_inr_paise===0?'Free':price(p.amount_inr_paise)}
       <small>{p.amount_inr_paise?annual?'/year':'/month':''}</small>
      </p>
-     <p className="muted">{p.upload_limit===null?'Custom upload capacity':`${p.upload_limit} uploads/month`}
-      {' · '}{p.page_limit===null?'Custom pages':`${p.page_limit.toLocaleString('en-IN')} pages/month`}</p>
+     <p className="muted">{p.upload_limit===null?'Upload limit unavailable':`${p.upload_limit} uploads/month`}
+      {' · '}{p.page_limit===null?'Page limit unavailable':`${p.page_limit.toLocaleString('en-IN')} pages/month`}</p>
      {family==='ca'&&<p className="plan-client-capacity">
-      {p.client_limit===null?'Clients by agreement':`${p.client_limit} ${p.client_limit===1?'client':'clients'}`}
-      {' · '}{p.seat_limit===null?'Staff seats by agreement':`${p.seat_limit} staff ${p.seat_limit===1?'seat':'seats'}`}
+      {p.client_limit===null?'Client limit unavailable':`${p.client_limit} ${p.client_limit===1?'client':'clients'}`}
+      {' · '}{p.seat_limit===null?'Seat limit unavailable':`${p.seat_limit} staff ${p.seat_limit===1?'seat':'seats'}`}
      </p>}
      <ul>{planBullets(p).map(item=><li key={item}>{item}</li>)}</ul>
      {p.amount_inr_paise===0
