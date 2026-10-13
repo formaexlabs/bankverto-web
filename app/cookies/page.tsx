@@ -7,7 +7,7 @@ export default function Cookies(){
   <p>Only necessary cookies and browser storage are in use. They help keep sessions secure and allow you to resume uploads and exports. Because no optional tracking cookies are enabled, there is no separate consent banner to configure.</p>
 
   <h2>Storage used by Bankverto</h2>
-  <p>Necessary browser storage supports secure account sessions, workspace selection, resumable file transfers, background exports and your saved cookie preference. Blocking session cookies prevents sign-in.</p>
+  <p>Necessary browser storage supports secure account sessions, workspace selection, resumable file transfers, background exports and any preference retained from earlier visits. Blocking session cookies prevents sign-in.</p>
   <TableFrame label="Cookie details" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Name</th><th scope="col">Purpose</th><th scope="col">Duration</th></tr></thead><tbody>
    <tr><td data-label="Name">Supabase session cookies (sb-…)</td><td data-label="Purpose">Maintain and securely refresh your authenticated session.</td><td data-label="Duration">Up to 30 days per refreshed cookie; signing out or revoking sessions may end access sooner.</td></tr>
    <tr><td data-label="Name">bankverto_ca_workspace</td><td data-label="Purpose">Remember the CA workspace you selected. Permissions are checked separately on the server.</td><td data-label="Duration">Current browser session.</td></tr>
