@@ -47,6 +47,11 @@ export async function proxy(request:NextRequest){
  };
  const {data:{user}}=await supabase.auth.getUser();
  const protectedPage=isProtectedPage(path);
+ // The owner-only administration route must not advertise its existence
+ // through a sign-in redirect to anonymous visitors. The server layout
+ // independently returns notFound() to non-owner authenticated accounts.
+ if(!user&&(path==='/admin'||path.startsWith('/admin/')))
+  return copyPendingCookies(new NextResponse(null,{status:404}));
  if(protectedPage&&!user){const url=request.nextUrl.clone();url.pathname="/login";url.search="";url.searchParams.set('next',path+request.nextUrl.search);return copyPendingCookies(NextResponse.redirect(url))}
  if(user&&(path==="/login"||path==="/signup")){const destination=safeReturnTo(request.nextUrl.searchParams.get('next'));return copyPendingCookies(NextResponse.redirect(new URL(destination,request.url)))}
  if(user&&path.startsWith('/api/')){
