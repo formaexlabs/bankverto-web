@@ -177,11 +177,11 @@
 :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card.highlight{
  border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)
 }
-:is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card:nth-child(4){
- grid-column:2 / span 2
-}
-:is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card:nth-child(5){
- grid-column:4 / span 2
+/* Four available CA tiers form a symmetric two-by-two layout. */
+@media(min-width:1001px){
+ :is(.pricing-shell,.workspace-upgrade) .pricing-grid-ca:has(>.plan-card:nth-child(4):last-child)>.plan-card{
+  grid-column:span 3
+ }
 }
 :is(.pricing-shell,.workspace-upgrade) .plan-heading{
  min-height:unset;display:flex;justify-content:space-between;align-items:start;gap:10px
@@ -224,8 +224,6 @@
 @media(max-width:1000px){
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card{grid-column:auto;min-height:430px}
- :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card:nth-child(4),
- :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card:nth-child(5){grid-column:auto}
 }
 @media(max-width:660px){
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid{grid-template-columns:minmax(0,1fr)}
