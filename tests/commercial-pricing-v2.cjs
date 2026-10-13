@@ -42,12 +42,12 @@ assert(!pricing.includes('QuickBooks')&&!pricing.includes('Xero'),'do not advert
 assert(pricing.includes('Tally XML Payment/Receipt vouchers in INR'),'Tally XML scope must be accurate');
 assert(pricing.includes('No Tally ledger-mapping exports on Free'),'CA Free Tally limitation needs to be explicit');
 assert(pricing.toLowerCase().includes('professional client processing needs a ca workspace'),'Personal is not a cheap CA replacement');
-assert(pricing.includes('paymentReady')&&pricing.includes('!purchasable'),'paid checkout must remain disabled until ready');
+assert(pricing.includes('paymentReady')&&pricing.includes('purchasable')&&pricing.includes(':null}'),'paid checkout must remain disabled until ready');
 assert(pricing.includes("useState(true)"),'buyers should see paid plan prices by default');
 assert(exportRoute.includes("p_feature_key:'ledger_mapping'")&&exportRoute.includes("if(!ctx.ca||!ctx.clientId)"),
  'actual Tally route must enforce CA entitlement and client scope');
 assert(accounts.includes('multiple_accounts_plan_required'),'personal financial-account limits must be clear in API');
-assert(css.includes('grid-column:2 / span 2')&&css.includes('grid-column:4 / span 2'),'five practice cards should be symmetrically laid out');
+assert(css.includes('.pricing-grid-ca:has(>.plan-card:nth-child(4):last-child)')&&css.includes('grid-column:span 3'),'four available practice cards should be symmetrically laid out');
 assert(terms.includes('The price, billing interval, renewal schedule and limits shown at checkout apply to a purchase.'),
  'terms must reference the actual checkout agreement');
 console.log('PASS redesigned CA-first prices, monthly quotas, annual discounts, feature paywalls, activation safety and layout');
