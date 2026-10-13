@@ -1,12 +1,6 @@
 /* Canonical responsive rules. See DESIGN.md for the shared contract. */
 
 
-@media(min-width:1181px){
- :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}
- :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card{grid-column:span 2}
- :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card:nth-child(4){grid-column:2/span 2}
- :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card:nth-child(5){grid-column:4/span 2}
-}
 @media(max-width:920px){.auth-shell{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1180px){
  :root{--page-gutter:24px}
