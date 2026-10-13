@@ -1,0 +1,55 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const Module=require('node:module');
+const ts=require('typescript');
+
+class ResponseMock{
+  constructor(_body=null,options={}){this.status=options.status||200;this.headers=new Headers(options.headers||{});this.cookies={set:()=>{}};}
+  static next(){return new ResponseMock()}
+  static redirect(url){return new ResponseMock(null,{status:307,headers:{location:String(url)}})}
+  static rewrite(url){return new ResponseMock(null,{status:200,headers:{'x-rewrite-url':String(url)}})}
+}
+const path='proxy.ts',mod=new Module(path,module);
+mod.filename=path;mod.paths=module.paths;
+const imports={
+  'next/server':{NextResponse:ResponseMock},
+  '@supabase/ssr':{createServerClient:()=>({auth:{getUser:async()=>({data:{user:null}})}})},
+  '@/lib/supabase/cookie-options':{AUTH_COOKIE_OPTIONS:{}},
+  '@/lib/machine-routes':{isMachineRoute:()=>false},
+  '@/lib/navigation':{
+    isProtectedPage:pathname=>/^\/(admin|dashboard|ca|transactions|settings|statements)(\/|$)/.test(pathname),
+    safeReturnTo:()=>'/workspaces'
+  }
+};
+const original=mod.require.bind(mod);
+mod.require=name=>imports[name]||original(name);
+mod._compile(ts.transpileModule(fs.readFileSync(path,'utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
+}).outputText,path);
+function request(route){
+ const url=new URL('https://bankverto.vercel.app'+route);
+ return{
+  nextUrl:{pathname:url.pathname,search:url.search,origin:url.origin,clone:()=>new URL(url)},
+  url:String(url),method:'GET',headers:new Headers(),
+  cookies:{getAll:()=>[],get:()=>undefined,set:()=>{}}
+ };
+}
+(async()=>{
+ for(const pathname of ['/admin','/admin/coverage','/admin/unknown']){
+  const response=await mod.exports.proxy(request(pathname));
+  assert.equal(response.status,404,'admin paths must be indistinguishable from missing pages');
+  assert.equal(response.headers.get('location'),null,'admin path cannot leak in sign-in redirect');
+  assert.match(response.headers.get('Cache-Control'),/no-store/);
+  assert.equal(response.headers.get('X-Robots-Tag'),'noindex, nofollow');
+ }
+ for(const pathname of ['/dashboard','/transactions','/settings','/ca/clients']){
+  const response=await mod.exports.proxy(request(pathname));
+  assert.equal(response.status,307,'ordinary private pages continue to redirect to login');
+  const location=new URL(response.headers.get('location'));
+  assert.equal(location.pathname,'/login');
+  assert.equal(location.searchParams.get('next'),pathname);
+ }
+ const publicPage=await mod.exports.proxy(request('/pricing'));
+ assert.equal(publicPage.status,200,'public pages stay accessible without login');
+ console.log('PASS anonymous private-route redirects, owner-only /admin 404, noindex and no-store');
+})().catch(error=>{console.error(error);process.exitCode=1});
