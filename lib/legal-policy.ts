@@ -1,5 +1,5 @@
-export const TERMS_VERSION='2026-10-11';
-export const PRIVACY_VERSION='2026-10-11';
+export const TERMS_VERSION='2026-10-13';
+export const PRIVACY_VERSION='2026-10-13';
 export const PROCESSING_NOTICE_VERSION='2026-10-12-upload-action-3';
 
 export function validPolicyAcceptance(value:unknown):boolean {
