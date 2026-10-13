@@ -8,6 +8,7 @@ type Status={
  webhookConfigured:boolean;
  serverDatabaseConfigured:boolean;
  providerReachable:boolean;
+ financialProcessingConfigured:boolean;
  readyForSync:boolean;
  activated:boolean;
  plans:{total:number;configured:number;active:number};
@@ -60,7 +61,7 @@ export default function RazorpayActivation(){
    </button>
   </div>
   {status&&<div style={{marginTop:14}}>
-   <div>{pill(status.apiConfigured,'API credentials')}{pill(status.webhookConfigured,'Webhook secret')}{pill(status.serverDatabaseConfigured,'Trusted billing bridge')}{pill(status.providerReachable,'Provider connection')}{pill(status.legalDisclosures.ready,'Supplier disclosures')}{pill(status.productionArrangements.ready,'Production arrangements')}</div>
+   <div>{pill(status.apiConfigured,'API credentials')}{pill(status.webhookConfigured,'Webhook secret')}{pill(status.serverDatabaseConfigured,'Trusted billing bridge')}{pill(status.providerReachable,'Provider connection')}{pill(status.financialProcessingConfigured,'Statement processing')}{pill(status.legalDisclosures.ready,'Supplier disclosures')}{pill(status.productionArrangements.ready,'Production arrangements')}</div>
    {!status.productionArrangements.ready&&<p className="muted">Still needed: {status.productionArrangements.missing.join(', ')}. These confirmations require actual arrangements and supporting records before paid checkout opens.</p>}
    <div className="grid grid3" style={{marginTop:10}}>
     <div><div className="eyebrow">Plan IDs</div><div className="metric">{status.plans.configured}/{status.plans.total}</div></div>
