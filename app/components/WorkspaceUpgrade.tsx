@@ -26,13 +26,12 @@ export default async function WorkspaceUpgrade({family,requestedWorkspace}:{fami
   const {data}=await s.rpc('get_effective_personal_entitlements',{p_user_id:user.id});currentCode=data?.[0]?.plan_code||'personal_free';
  }
  const [plans,packs]=await Promise.all([
-  s.from('billing_plans').select('code,name,family,billing_interval,amount_inr_paise,page_limit,upload_limit,seat_limit,client_limit,active,razorpay_plan_id').eq('family',family).order('sort_order'),
+  s.from('billing_plans').select('code,name,family,billing_interval,amount_inr_paise,page_limit,upload_limit,seat_limit,client_limit,active,razorpay_plan_id').eq('family',family).neq('code','ca_enterprise').order('sort_order'),
   family==='ca'?s.from('payg_packs').select('code,name,pages,amount_inr_paise,active').eq('active',true).order('sort_order'):Promise.resolve({data:[],error:null}),
  ]);
  const paymentReady=Boolean(process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET&&process.env.RAZORPAY_WEBHOOK_SECRET)&&paidLaunchReadiness().ready;
  return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page':'')}><AppNav caWorkspaceId={workspaceId||undefined}/><PageHeader><div><h1>{family==='ca'?'Practice plans':'Personal plans'}</h1><p className="muted">{family==='ca'?`Plans and extra pages for ${workspaceName}.`:'Compare upload allowances and features for your personal workspace.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></PageHeader>
  {!canPurchase&&<p className="status">The practice owner manages purchases. You can compare plans here.</p>}
- {!paymentReady&&<p className="status">Paid checkout is not available yet. You can still compare plans and use your current allowance.</p>}
  {plans.error||packs.error?<p role="alert" className="status warn">Upgrades could not load. Refresh to try again.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} lockedFamily={family} lockedWorkspaceId={workspaceId||undefined} currentPlanCode={currentCode} canPurchase={canPurchase} paymentReady={paymentReady}/>}
  </main>;
 }

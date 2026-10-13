@@ -121,7 +121,7 @@ export default function CAInvoices(){
  return <main className="page ca-page ca-invoices-page">
   <AppNav/>
   <PageHeader>
-   <div><h1>Invoice matching</h1><p className="muted">Associate registered invoices with precise bank statement transactions, with explicit review.</p></div>
+   <div><h1>Invoice matching</h1><p className="muted">Match manually entered invoices to individual bank transactions, then review the evidence.</p></div>
    <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/clients">Clients</Link></div>
   </PageHeader>
   <p className="ca-invoices-disclosure">{note}</p>
@@ -139,7 +139,7 @@ export default function CAInvoices(){
   </div>
   <p className="muted ca-invoices-aging-note">Follow-up status is based on due dates and confirmed matches. No client messages are sent.</p>
   {showCreate&&<form id="invoice-create-form" className="card ca-invoices-create" onSubmit={createInvoice} aria-busy={busy}>
-   <div><h3>Register an invoice</h3><p className="muted">Transcribe fields from an invoice you are authorized to process. Keep the source invoice in your existing records.</p></div>
+   <div><h3>Register an invoice</h3><p className="muted">Enter invoice details you are authorized to handle. Invoice PDFs and partial-payment matching are not supported; keep the original invoice in your records.</p></div>
    <div className="ca-invoices-fields">
     <label>Client<select value={form.clientId} required onChange={e=>setForm(p=>({...p,clientId:e.target.value}))}><option value="">Select client</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <label>Invoice number<input required maxLength={100} value={form.invoiceNumber} onChange={e=>setForm(p=>({...p,invoiceNumber:e.target.value}))} placeholder="INV-2026-001"/></label>

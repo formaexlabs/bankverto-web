@@ -24,19 +24,24 @@ const packs=[{code:'pages',name:'Extra pages',pages:1000,amount_inr_paise:50000,
 function render(props){return renderToStaticMarkup(React.createElement(Checkout,{plans,packs,...props}));}
 assert.match(render({paymentReady:false}),/href="\/signup">Start free/,'public free CTA opens account creation');
 const personal=render({lockedFamily:'personal',currentPlanCode:'personal_free',paymentReady:false});
-assert.match(personal,/Free is available today/);assert.match(personal,/Paid plans are listed for comparison/);assert.match(personal,/Compare 1 paid plan/);assert.doesNotMatch(personal,/personal_plus/,'inactive paid plans are collapsed by default');assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
-assert.match(personal,/href="\/billing">Current plan/);
-assert.doesNotMatch(personal,/Checkout unavailable/,'inactive checkout controls are hidden by default');
+assert.match(personal,/Free plans are available. Paid checkout has not opened/);
+assert.match(personal,/Paid plan prices are shown for comparison only/);
+assert.match(personal,/Show free only/,'all currently published plans are visible for comparison by default');
+assert.match(personal,/personal_plus/,'comparison includes actual catalog prices without enabling purchase');
+assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
+assert.match(personal,/href="\/billing">Open workspace/);
+assert.doesNotMatch(personal,/>Choose plan<|Subscriptions opening after payment setup/,'deferred paid cards have no false checkout controls');
 const practice=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_free',paymentReady:false});
-assert.match(practice,/Compare 2 paid plans/);assert.doesNotMatch(practice,/ca_solo|ca_practice/,'deferred plans are opt-in for comparison');
+assert.match(practice,/Show free only/);
+assert.match(practice,/ca_solo|ca_practice/,'comparison includes the current paid catalog');
 assert.doesNotMatch(practice,/personal_plus|Workspace for billing|aria-label="Product"/);
-assert.match(practice,/href="\/ca\/billing\?workspaceId=practice-1">Current plan/);
-assert.doesNotMatch(practice,/Checkout unavailable/,'no repeated disabled purchase controls');
+assert.match(practice,/href="\/ca\/billing\?workspaceId=practice-1">Open workspace/);
+assert.doesNotMatch(practice,/>Choose plan<|Subscriptions opening after payment setup/,'no repeated unavailable checkout controls');
 const admin=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',canPurchase:false,paymentReady:true});
 assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Choose plan/,'admins cannot start a purchase');
 assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Buy pages/,'admins cannot buy page packs');
 const subscribed=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_solo',paymentReady:true});
-assert.match(subscribed,/Hide paid plans/);
+assert.match(subscribed,/Show free only/);
 assert.doesNotMatch(subscribed,/>Choose plan</,'existing subscribers manage their subscription instead of creating a second one');
 console.log('PASS rendered product/workspace isolation, deferred catalog, purchase permissions and subscription management');
 

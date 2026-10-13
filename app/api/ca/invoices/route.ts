@@ -33,7 +33,7 @@ export async function POST(request:Request){
  if(error){
   const message=error.message||'';
   if(message.includes('invoice_duplicate_number'))return NextResponse.json({error:'This invoice number already exists for the selected client and direction.'},{status:409});
-  if(message.includes('invoice_register_limit'))return NextResponse.json({error:'This practice has reached the 250-invoice preview limit.'},{status:429});
+  if(message.includes('invoice_register_limit'))return NextResponse.json({error:'This practice has reached the 250-invoice limit.'},{status:429});
   if(message.includes('invoice_client_unavailable'))return NextResponse.json({error:'Select an active client in this workspace.'},{status:403});
   if(message.includes('invoice_access_denied'))return NextResponse.json({error:'Workspace manager access required.'},{status:403});
   return NextResponse.json({error:'Could not create invoice. Check the details and retry.'},{status:400});
