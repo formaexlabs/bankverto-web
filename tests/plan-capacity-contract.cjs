@@ -24,6 +24,8 @@ assert(caps.includes('pg_advisory_xact_lock')&&caps.includes('IF coalesce(p_acti
  'Create/reactivate account limits are serialized in the database');
 assert(caApi.includes("select('upload_limit')")&&caPage.includes('Monthly uploads:'),
  'CA workspace billing must disclose the real catalog upload cap');
+assert(caApi.includes("if(currentUsage&&(!planLimit||planLimit.error||!planLimit.data))")&&caApi.includes("status:503"),
+ 'Failed plan lookup must not be misreported as unlimited or custom processing');
 assert(caPage.includes('Client-portal members are separate from staff seats.')&&pricing.includes('staff seats'),
  'CA staff seats and client identities must not be conflated');
 assert(pricing.includes("client_limit")&&pricing.includes("seat_limit"),
