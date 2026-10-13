@@ -1,45 +1,34 @@
-# Bankverto pricing redesign — decision draft (not active)
+# Bankverto commercial catalog v2 — activated
 
-**Status:** Proposed, NOT a billing catalog, subscription or Razorpay change. Checkout remains disabled. Do not describe this document as a live customer entitlement.
+**Status:** Free and paid catalog values are active in the Supabase billing catalog as of 13 October 2026. Paid checkout remains disabled; no Razorpay plan IDs were activated. New monthly limits apply immediately; previously stored documents and transactions are preserved.
 
-## Positioning and commercialization
-- Keep Personal Finance for one person's own bank, cash, card and investment accounts.
-- Position CA as the commercial product: authorised client statements, source-backed exception review, client-scoped reconciliation, controlled ledger mapping and tested Tally-compatible vouchers.
-- A Personal "financial account" is **not** a client record. Account names are user editable and can never be used as proof of identity or ownership. Enforce accounting capabilities by workspace family and server/database entitlements, not UI-only checks or intrusive statement scans.
-- Do not promise local/on-device processing, zero-cloud handling, support for 600+ banks, complete Tally import success, direct QuickBooks/Xero connectivity, SSO or guaranteed country-local AI processing without verified implementation and legal approvals.
-- TallyPrime can import voucher files through its separate XML/JSON workflows, but its native bank-statement import does not support PDF-converted CSV/Excel. Validate the generated XML against an actual Tally company backup for different voucher and ledger cases.
+## Current pricing (INR)
 
-## Suggested catalogue for approval (INR, monthly)
-| Family | Tier | Price | Monthly uploads | Monthly pages | Financial accounts | Clients | Seats | Primary value |
-|---|---|---:|---:|---:|---:|---:|---:|---|
-| Personal | Free | ₹0 | 3 | 60 | 1 | none | 1 | personal extraction, reviewed transactions, CSV |
-| Personal | Plus | ₹149 | 15 | 300 | 3 | none | 1 | spending analytics, budgets, recurring insights, Excel |
-| Personal | Pro | ₹349 | 35 | 750 | 6 | none | 1 | longer history, cash flow, selected reports |
-| CA | Free | ₹0 | 3 | 60 | n/a | 2 | 1 | evaluate client separation, extraction and basic review |
-| CA | Solo | ₹999 | page-limited | 900 | n/a | 15 | 1 | custom rules, ledger mapping, audited Tally XML |
-| CA | Practice | ₹2,499 | page-limited | 3,000 | n/a | 50 | 3 | multi-client queue, bulk review, advanced reconciliation |
-| CA | Firm | ₹5,999 | page-limited | 8,000 | n/a | 150 | 8 | high-volume review, scheduled exports, reporting |
-| CA | Enterprise | Quote | negotiated | negotiated | n/a | negotiated | negotiated | custom capacity contract only |
+| Product | Plan | Monthly | Annual | Uploads/month | Pages/month | Accounts / Clients | Seats |
+|---|---|---:|---:|---:|---:|---|---:|
+| Personal | Free | ₹0 | — | 2 | 50 | 1 financial account | 1 |
+| Personal | Plus | ₹199 | ₹1,990 | 20 | 350 | 3 financial accounts | 1 |
+| Personal | Pro | ₹349 | ₹3,490 | 40 | 800 | 6 financial accounts | 1 |
+| CA | Free | ₹0 | — | 2 | 40 | 1 client | 1 |
+| CA | Solo | ₹699 | ₹6,990 | 50 | 800 | 20 clients | 1 |
+| CA | Practice | ₹1,799 | ₹17,990 | 200 | 3,000 | 75 clients | 5 |
+| CA | Firm | ₹3,999 | ₹39,990 | 600 | 8,000 | 250 clients | 12 |
+| CA | Enterprise | By agreement | By agreement | Agreed | Agreed | Agreed | Agreed |
 
-Annual option: approximately ten times monthly (two months discount) subject to cash flow and Razorpay renewal terms. The page packs must have explicit price, validity and no silent expiry/rollover guarantees; page economics require measured OCR, storage and Cloudflare neuron costs.
+Monthly allowances also apply to annual plans; unused pages don't roll over. User account data remains in place. Free capacity is not retroactively deducted from already stored documents. The sole platform administrator retains the separate existing unlimited-use exemption.
 
-## Reasons
-- Existing Personal Pro advertises 20,000 pages for ₹399; CA Solo advertises only 2,000 for ₹799. That invites capacity arbitrage, regardless of which product creates the value.
-- The product's differentiated capability is **verified bookkeeping workflow**, not unlimited OCR pages. Avoid funding loss-making document processing from low-priced individual plans.
-- Free tiers are proof-of-value, not 500-page monthly processing pipelines.
-- Current Tally XML is gated in CA Solo and requires bank-ledger/company names and review; do not advertise it as automatic zero-touch integration.
-- The business case for seasonality is plausible, but not a substitute for measured conversion, willingness-to-pay and retention.
+## Product and trust boundaries
 
-## Rollout rules
-1. First fix server + database feature bypasses (ledger mapping on Personal and CA Free), verify no client-account cross-tenant access.
-2. Collect page/job costs and a labelled real-bank acceptance corpus. Estimate pricing gross margin in a pessimistic 90th-percentile statement scenario before selecting launch quotas.
-3. Obtain explicit approval for numbers and feature matrix. Current and previously purchased entitlements must be grandfathered or migrated with clear notice and an opt-in where required; do not silently downgrade paid users.
-4. Only then migrate canonical billing_plans, plan_feature_entitlements, effective limits, page packs, annual parity and the pricing UI **atomically**, with PGlite and Vercel previews.
-5. Keep Razorpay checkout disabled until provider integration, business onboarding, legal disclosures, refunds, renewals and cross-service webhook verification are complete.
-6. Keep both GitHub repositories private, retain CI definitions and stop needless Actions retries until the free minutes reset. Use Vercel previews, local/PGlite tests and backend container pytest, but do not claim these replace GitHub Actions.
+Personal financial accounts represent the individual's own bank/card/wallet/investment groupings, not third-party client books. The CA-only ledger-mapping RPC is protected by `20261013090000_gate_ca_ledger_allocations.sql`; UI hiding is not the enforcement boundary. Client records, review queues, audit and INR Tally XML Payment/Receipt export are CA workflows. No QuickBooks/Xero direct connections, guaranteed 600+ bank templates, on-device/zero-cloud processing, or country-local hosting claims.
 
-## Product priorities
-1. Reconciliation completeness proof: beginning + credits - debits = ending, no silent dropped rows; display exceptions and source evidence.
-2. Tested Tally import compatibility, voucher ledger masters and explicit review blockers. Don't claim Busy export support until independently tested.
-3. Client-scoped ledger rule reuse and multi-line UPI counterparty extraction with traceable provenance.
-4. Privacy and trust: clear external provider disclosure in policy, minimum model data sent, RLS, secure deletion; client-local mode only after separately audited actual implementation.
+## Release controls
+
+1. Changes to `billing_plans` and personal-account RPC caps have already been applied to Supabase through guarded migrations, after verifying zero active/pending paid subscriptions.
+2. The repository migration `20261013115000_commercial_pricing_v2.sql` records the catalog and guarded RPC changes for reproducibility; it does **not** redefine the previously deployed ledger gate.
+3. The pricing page reads the canonical Supabase catalog and shows paid offers for comparison only until Razorpay and legal onboarding are ready.
+4. GitHub Actions minutes are exhausted. Verify every change with isolated Vercel previews, Next.js/TypeScript checks and database contract tests, without claiming a full GitHub Actions pass.
+5. Prices and page pack profitability need measured real-statement OCR/AI costs before checkout is enabled. Enterprise terms require a separately agreed scope.
+
+## Compliance and activation
+
+The displayed price is not a tax invoice or promise of a specific GST treatment. Final checkout must present legal supplier identity, total charge/tax, renewal terms, refund/cancellation and customer rights. Existing paid customers, if introduced later, must not be silently repriced.
