@@ -60,6 +60,7 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
  if(current==='completed')return 'Transactions and balance checks are available. Confirm flagged names and categories against the source.';
  if(current==='failed'){
+  if(errorCode==='ambiguous_ocr_table')return 'Extraction stopped because the bank\'s printed financial columns could not be distinguished safely. Retrying is required; waiting on this page will not complete the job.';
   if(errorCode==='processing_contract_error')return 'The results could not be saved. Try again after the service is updated.';
   if(errorCode==='platform_schema_recovered')return 'The service issue is fixed. Retry to continue from saved progress.';
   if(errorCode==='enrichment_upgrade_available')return 'Transaction names and descriptions can now be updated. Retry to apply the update.';
@@ -107,7 +108,7 @@ export default function ProcessingStatus({
  const queued=(stage==="queued"||!stage&&status==="queued")&&safeProgress<=10;
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
  const determinate=Number.isFinite(safeProgress)&&safeProgress>0&&current!=='awaiting_upload'&&!queued;
- const label=queued?'Waiting for processing':STATUS_COPY[current]||'Processing statement';
+ const label=queued?'Waiting for processing':current==='failed'&&errorCode==='ambiguous_ocr_table'?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
  const step=queued?0:index>=0?index+1:current==='completed'?PIPELINE.length:0;
@@ -183,7 +184,7 @@ export default function ProcessingStatus({
     </div>
     <div className='processing-meta'>
      {determinate&&<b>{Math.round(percent)}%</b>}
-     {active&&<span className='processing-eta'>{etaLabel}</span>}
+     {active&&<span className='processing-eta'>{etaLabel}</span>}{current==='failed'&&safeProgress>0&&<span className='processing-eta'>Stopped at {Math.round(safeProgress)}%</span>}
     </div>
    </div>
    <div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} aria-hidden='true'>
