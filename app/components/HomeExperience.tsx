@@ -6,6 +6,7 @@ import {gsap} from "gsap";
 import {ScrollTrigger} from "gsap/ScrollTrigger";
 import Brand,{BrandMark} from "./Brand";
 import ProcessingAvailability from "./ProcessingAvailability";
+import {freePlanAllowance,type PublicFreePlan} from "@/lib/public-plan-copy";
 import styles from "./HomeExperience.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -18,10 +19,12 @@ const example=[
 const steps=[
  {name:"Import",title:"Start with the statement you have.",body:"Add a PDF, CSV, JPG or PNG. Upload several files together, and provide a PDF password when needed."},
  {name:"Review",title:"Keep the source within reach.",body:"Read the extracted name and category beside the original description. Uncertain results stay flagged for your review."},
- {name:"Export",title:"Take a checked ledger with you.",body:"Download CSV or Excel records. Paid accounting tools include ledger mapping and a Tally voucher check before export."},
+ {name:"Export",title:"Take the records you reviewed.",body:"Download CSV or Excel records. Eligible CA plans support ledger mapping and reviewed INR Tally XML exports."},
 ];
 
-export default function HomeExperience(){
+export default function HomeExperience({personalFree,caFree}:{personalFree:PublicFreePlan|null;caFree:PublicFreePlan|null}){
+ const personalAllowance=freePlanAllowance(personalFree);
+ const caAllowance=freePlanAllowance(caFree);
  const root=useRef<HTMLElement>(null);
  const [selected,setSelected]=useState(0),[step,setStep]=useState(1);
  const selectedRow=example[selected];
@@ -50,7 +53,7 @@ export default function HomeExperience(){
     <p className={styles.lede} data-hero-line>Review bank statements, UPI payments and your April–March records. Prepare your own finances or your client’s books, with the original evidence always in reach.</p>
     <ProcessingAvailability/>
     <div className={styles.heroActions} data-hero-line><Link className="btn primary large" href="/signup">Open Bankverto <span aria-hidden="true">↗</span></Link><a className={styles.inlineLink} href="#workflow">Take a closer look <span aria-hidden="true">↓</span></a></div>
-    <p className={styles.allowance}>Personal Free: 5 uploads · 500 pages/month</p>
+    <p className={styles.allowance}>{personalAllowance?`Personal Free · ${personalAllowance}`:<><Link href="/pricing">View current Free plan limits ↗</Link></>}</p>
    </div>
    <div className={styles.preview} data-home-preview>
     <div className={styles.previewHead}><span className={styles.previewMark} aria-hidden="true"><BrandMark/></span><div><strong>Statement workspace</strong><span>Illustrative data · Interactive example</span></div><span className={styles.pageNumber}>Sample data</span></div>
@@ -73,11 +76,11 @@ export default function HomeExperience(){
   </section>
   <section id="built-for" className={styles.audiences}>
    <div className={styles.sectionHeading} data-reveal><p className={styles.kicker}>02 / Your workspace</p><h2>Personal finances. Professional practice.</h2><p>Separate workspaces, designed around the way you work.</p></div>
-   <article className={styles.personal} data-reveal><span className={styles.audienceNumber}>Personal finance</span><h3>Personal finances.<br/>Made clearer.</h3><p>Clean names, useful categories and a clearer view of spending. Plan a budget, check your cash flow, and ask questions about your records.</p><ul><li>Transaction review & source checks</li><li>Analytics, budgets & Money Assistant</li><li>CSV & Excel exports</li></ul><small>Personal Free includes 5 uploads and 500 pages per month.</small><Link href="/signup">Open a personal workspace <span aria-hidden="true">↗</span></Link></article>
-   <article className={styles.practice} data-reveal><span className={styles.audienceNumber}>CA practices</span><h3>Client records.<br/>Ready for review.</h3><p>Keep each client’s statements together. Review uncertain rows, reconcile records and prepare accounting exports with a shared practice workspace.</p><ul><li>Client-scoped documents & review</li><li>Reconciliation & checked exports</li><li>Rules & team workflows on paid plans</li></ul><small>CA Free includes 5 uploads and 500 pages per month across your free practices.</small><Link href="/signup">Set up your practice <span aria-hidden="true">↗</span></Link></article>
+   <article className={styles.personal} data-reveal><span className={styles.audienceNumber}>Personal finance</span><h3>Personal finances.<br/>Made clearer.</h3><p>Clean names, useful categories and a clearer view of spending. Plan a budget, check your cash flow, and ask questions about your records.</p><ul><li>Transaction review & source checks</li><li>Analytics, budgets & Money Assistant</li><li>CSV & Excel exports</li></ul><Link href="/signup">Open a personal workspace <span aria-hidden="true">↗</span></Link></article>
+   <article className={styles.practice} data-reveal><span className={styles.audienceNumber}>CA practices</span><h3>Client records.<br/>Ready for review.</h3><p>Keep each client’s statements together. Review uncertain rows, reconcile records and prepare accounting exports with a shared practice workspace.</p><ul><li>Client-scoped documents & review</li><li>Reconciliation & checked exports</li><li>Rules & team workflows on paid plans</li></ul><small>{caAllowance?`CA Free · ${caAllowance}`:'CA Free is available with a separate monthly allowance.'}</small><Link href="/signup">Set up your practice <span aria-hidden="true">↗</span></Link></article>
   </section>
   <section className={styles.principles} data-reveal><div className={styles.sectionHeading}><p className={styles.kicker}>03 / Stay in control</p><h2>Confidence starts with the source.</h2><p>Clear evidence, protected amounts and access that follows your workspace.</p></div><dl><div><dt><span>01</span> Your originals stay close</dt><dd>Read the statement alongside extracted transactions. Ambiguous results require a closer look.</dd></div><div><dt><span>02</span> Amounts come from the source</dt><dd>AI helps with names and categories. Source extraction and financial checks handle dates, amounts and balances.</dd></div><div><dt><span>03</span> Access follows the workspace</dt><dd>Sign-in and workspace permissions control access to private records. <Link href="/privacy">Read our privacy notice ↗</Link></dd></div></dl></section>
-  <section className={styles.questions} data-reveal><div className={styles.sectionHeading}><p className={styles.kicker}>04 / Before you start</p><h2>A few useful answers.</h2></div><dl><div><dt>What can I upload?</dt><dd>PDF, CSV, JPG and PNG files up to 25 MB each. Unsupported or ambiguous statement layouts may need review or fail validation.</dd></div><div><dt>Can I use it for free?</dt><dd>Personal Free and CA Free each have a five-upload, 500-page monthly allowance. Deleting files does not reset usage. <Link href="/pricing">See the allowances ↗</Link></dd></div><div><dt>What happens if a name is wrong?</dt><dd>Open the original evidence, correct the name or category, and save the reviewed record. Amounts remain protected from AI changes.</dd></div></dl></section>
+  <section className={styles.questions} data-reveal><div className={styles.sectionHeading}><p className={styles.kicker}>04 / Before you start</p><h2>A few useful answers.</h2></div><dl><div><dt>What can I upload?</dt><dd>PDF, CSV, JPG and PNG files up to 25 MB each. Unsupported or ambiguous statement layouts may need review or fail validation.</dd></div><div><dt>Can I use it for free?</dt><dd>Personal Free and CA Free have separate monthly allowances. Deleting statements does not restore used allowance. <Link href="/pricing">Compare current limits ↗</Link></dd></div><div><dt>What happens if a name is wrong?</dt><dd>Open the original evidence, correct the name or category, and save the reviewed record. Amounts remain protected from AI changes.</dd></div></dl></section>
   <section className={styles.cta} data-reveal><p className={styles.kicker}>The next step is a statement.</p><h2>Bring your next statement.<br/>We’ll help make sense of it.</h2><div><Link className="btn primary large" href="/signup">Start with Bankverto <span aria-hidden="true">↗</span></Link><p>Personal and CA Free plans available.</p></div></section>
  </main>;
 }
