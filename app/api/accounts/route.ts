@@ -52,6 +52,6 @@ export async function PATCH(request:Request){
  const currency=typeof body?.currency==="string"?body.currency.trim().toUpperCase():"";const last4=typeof body?.last4==="string"&&body.last4.trim()?body.last4.trim():null;
  if(!UUID.test(id)||!name||name.length>120||!TYPES.has(accountType)||!/^[A-Z]{3}$/.test(currency)||institution&&institution.length>160||last4&&!/^[A-Za-z0-9]{2,8}$/.test(last4))return NextResponse.json({error:"Invalid account details."},{status:400});
  const {error}=await ctx.s.rpc("update_personal_financial_account",{p_account_id:id,p_name:name,p_institution:institution,p_account_type:accountType,p_currency:currency,p_last4:last4,p_active:body?.active!==false});
- if(error)return NextResponse.json({error:error.message.includes("account_not_found")?"Account not found.":"Could not update account."},{status:error.message.includes("account_not_found")?404:500});
+ if(error)return NextResponse.json({error:error.message.includes("account_not_found")?"Account not found.":error.message.includes("multiple_accounts_plan_required")?"Your current plan has reached its limit of active personal accounts. Archive an existing account or compare plans.":"Could not update account."},{status:error.message.includes("account_not_found")?404:error.message.includes("multiple_accounts_plan_required")?403:500});
  return NextResponse.json({ok:true});
 }
