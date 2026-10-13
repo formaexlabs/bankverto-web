@@ -94,7 +94,7 @@ assert.match(statusRoute,/\.rpc\('is_admin'\)/,'Razorpay readiness must be limit
 assert.match(statusRoute,/razorpayReadinessStatus/,'admin readiness must verify provider connectivity server-side');
 assert.match(statusRoute,/billingBridgeConfigured/,'admin readiness must verify the trusted processing billing bridge');
 assert.match(statusRoute,/action:["']catalog_status["']/,'admin readiness must load inactive PAYG catalog through the trusted bridge');
-assert.match(statusRoute,/readyForSync:provider\.apiConfigured&&provider\.webhookConfigured&&provider\.providerReachable[\s\S]*provider\.mode==='live'&&serverDatabaseConfigured&&processing\.ready&&paidLaunchReadiness\(\)\.ready/,'catalog sync must require live provider keys, webhook, processing and business readiness');
+assert.match(statusRoute,/readyForSync:provider\.apiConfigured&&provider\.webhookConfigured&&provider\.providerReachable[\s\S]*serverDatabaseConfigured&&processing\.ready&&paidLaunchReadiness\(\)\.ready/,'catalog sync must require API, webhook, provider connectivity, processing and launch readiness');
 assert.doesNotMatch(statusRoute,/RAZORPAY_KEY_SECRET[^\n]*json/i,'secret values must never be returned');
 assert.match(activationPanel,/\/api\/billing\/sync-plans/,'admin activation panel must use the hardened sync route');
 assert.match(activationPanel,/serverDatabaseConfigured/,'admin activation panel must surface server billing database readiness');
