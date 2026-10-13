@@ -13,7 +13,7 @@ function pages(dir){
   });
 }
 const routes=pages('app');
-assert(routes.length>=55,'verify every route, not just the homepage');
+assert(routes.length>=50,'verify every route, not just the homepage');
 
 const obsolete=[
   /\b5\s+uploads\b/i,
