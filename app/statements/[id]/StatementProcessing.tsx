@@ -20,17 +20,17 @@ export default function StatementProcessing({job,documentStatus,canProcess,resum
  function resume(e:React.FormEvent){e.preventDefault();void startProcessing()}
  useEffect(()=>{
   const priorRecovery=['platform_schema_recovered','enrichment_upgrade_available'].includes(job?.error_code||'');
-  // Only historical failures from before the OCR geometry release qualify.
+  // Reprocess historical OCR failures at most once after the independently corroborated date release.
   // A one-time client marker prevents refresh/reconnect retry loops.
   const oldOCRFailure=job?.error_code==='ambiguous_ocr_table'
     &&!!job?.updated_at
     &&Number.isFinite(Date.parse(job.updated_at))
-    &&Date.parse(job.updated_at)<Date.parse('2026-10-13T09:00:00Z')
+    &&Date.parse(job.updated_at)<Date.parse('2026-10-13T13:20:00Z')
     &&(job.attempts||0)<5;
   if((!priorRecovery&&!oldOCRFailure)||status!=='failed'||!canProcess||recoveryStarted.current)return;
   if(oldOCRFailure){
    try{
-    const key='bankverto:ocr-geometry-auto-retry-v2:'+job?.id;
+    const key='bankverto:ocr-dual-source-retry-v3:'+job?.id;
     if(localStorage.getItem(key)==='started')return;
     // Mark before dispatch so a failed request cannot loop automatically.
     localStorage.setItem(key,'started');
