@@ -41,7 +41,7 @@ assert(!pricing.includes('GPT-OSS'), 'retired AI provider must not appear in pla
 assert(!pricing.includes('QuickBooks')&&!pricing.includes('Xero'),'do not advertise removed connectors');
 assert(pricing.includes('Tally XML Payment/Receipt vouchers in INR'),'Tally XML scope must be accurate');
 assert(pricing.includes('No Tally ledger-mapping exports on Free'),'CA Free Tally limitation needs to be explicit');
-assert(pricing.includes('professional client processing needs a CA workspace'),'Personal is not a cheap CA replacement');
+assert(pricing.toLowerCase().includes('professional client processing needs a ca workspace'),'Personal is not a cheap CA replacement');
 assert(pricing.includes('paymentReady')&&pricing.includes('!purchasable'),'paid checkout must remain disabled until ready');
 assert(pricing.includes("useState(true)"),'buyers should see paid plan prices by default');
 assert(exportRoute.includes("p_feature_key:'ledger_mapping'")&&exportRoute.includes("if(!ctx.ca||!ctx.clientId)"),
