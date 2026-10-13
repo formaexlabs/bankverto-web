@@ -165,3 +165,70 @@
 .landing-footer .global-footer-grid,.landing-footer .global-footer-bottom{max-width:1200px}
 .landing-footer .global-footer-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:1023px){.landing-footer .global-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Price architecture: consistent cards, visible professional value, symmetric CA grid. */
+:is(.pricing-shell,.workspace-upgrade) .pricing-grid{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px;align-items:stretch
+}
+:is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card{
+ grid-column:span 2;display:flex;flex-direction:column;min-height:452px;
+ border:1px solid var(--line-soft);background:var(--paper);padding:26px
+}
+:is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card.highlight{
+ border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)
+}
+:is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card:nth-child(4){
+ grid-column:2 / span 2
+}
+:is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card:nth-child(5){
+ grid-column:4 / span 2
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-heading{
+ min-height:unset;display:flex;justify-content:space-between;align-items:start;gap:10px
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-heading .plan-name{
+ font-size:18px;margin:0
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-status{
+ font-size:11px;line-height:1.45;max-width:120px;text-align:right;color:var(--steel)
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-audience{
+ margin:13px 0 0;color:var(--steel);font-size:12px;line-height:1.5
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-price{
+ margin:16px 0 12px;min-height:42px;font-size:clamp(26px,3vw,34px)
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-client-capacity{
+ margin:0 0 16px;color:var(--steel);font-size:12px;line-height:1.6
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-card ul{
+ font-size:13px;line-height:1.6;gap:9px;margin-top:14px;margin-bottom:20px
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-card ul li{
+ padding-left:15px;position:relative
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-card ul li::before{
+ content:"";position:absolute;top:9px;left:0;width:5px;height:5px;background:var(--orange);border-radius:100%
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-coming-soon{
+ display:flex;align-items:center;justify-content:center;text-align:center;
+ min-height:42px;margin-top:auto;padding:10px 12px;border-radius:7px;
+ background:var(--surface-2);color:var(--steel);font-size:12px;font-weight:500
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-card>.btn{
+ margin-top:auto;min-height:42px;display:flex;align-items:center;justify-content:center
+}
+:is(.pricing-shell,.workspace-upgrade) .plan-terms-footnote{
+ margin-top:24px;max-width:100ch;font-size:12px;line-height:1.8
+}
+@media(max-width:1000px){
+ :is(.pricing-shell,.workspace-upgrade) .pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card{grid-column:auto;min-height:430px}
+ :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card:nth-child(4),
+ :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(5):last-child)>.plan-card:nth-child(5){grid-column:auto}
+}
+@media(max-width:660px){
+ :is(.pricing-shell,.workspace-upgrade) .pricing-grid{grid-template-columns:minmax(0,1fr)}
+ :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card{min-height:unset;padding:22px}
+ :is(.pricing-shell,.workspace-upgrade) .plan-card ul{margin-bottom:24px}
+}
