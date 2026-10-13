@@ -60,11 +60,13 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
  if(current==='completed')return 'Transactions and balance checks are available. Confirm flagged names and categories against the source.';
  if(current==='failed'){
-  if(errorCode==='ambiguous_ocr_table')return 'Extraction stopped because the bank\'s printed financial columns could not be distinguished safely. Retrying is required; waiting on this page will not complete the job.';
+  if(errorCode==='ambiguous_ocr_table')return 'Extraction stopped because the financial columns could not be verified. Waiting on this page will not resume the failed job.';
+  if(errorCode==='incomplete_ocr_table'||errorCode==='incomplete_extraction')return 'Extraction stopped because one or more transaction rows could not be verified. Your source file remains saved; contact support if retries are exhausted.';
+  if(errorCode==='ocr_balance_mismatch')return 'Extraction stopped because transaction amounts did not reconcile to the printed running balances. No incomplete results were saved.';
   if(errorCode==='processing_contract_error')return 'The results could not be saved. Try again after the service is updated.';
   if(errorCode==='platform_schema_recovered')return 'The service issue is fixed. Retry to continue from saved progress.';
   if(errorCode==='enrichment_upgrade_available')return 'Transaction names and descriptions can now be updated. Retry to apply the update.';
-  if(isRecoverableAIProviderError(errorCode))return 'Your extracted transactions are saved. Retry to finish organising them.';
+  if(isRecoverableAIProviderError(errorCode))return 'Extraction progress is saved. Retry to finish organising the transactions before they become available.';
   return 'Your file and saved progress are still available. Retry when you are ready.';
  }
  if(current==='awaiting_input')return 'Enter the statement password to continue from the saved document.';
@@ -108,7 +110,8 @@ export default function ProcessingStatus({
  const queued=(stage==="queued"||!stage&&status==="queued")&&safeProgress<=10;
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
  const determinate=Number.isFinite(safeProgress)&&safeProgress>0&&current!=='awaiting_upload'&&!queued;
- const label=queued?'Waiting for processing':current==='failed'&&errorCode==='ambiguous_ocr_table'?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
+ const extractionError=['ambiguous_ocr_table','incomplete_ocr_table','incomplete_extraction','ocr_balance_mismatch'].includes(errorCode||'');
+ const label=queued?'Waiting for processing':current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
  const step=queued?0:index>=0?index+1:current==='completed'?PIPELINE.length:0;
