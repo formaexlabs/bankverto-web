@@ -185,3 +185,27 @@
  :is(.has-persistent-nav,.support-page) .settings-section .account-links{display:flex;flex-wrap:wrap;gap:12px 20px}
  :is(.has-persistent-nav,.support-page) .settings-section .account-links>a{min-height:44px;display:inline-flex;align-items:center}
 }
+
+/* Keep footer navigation balanced on narrow screens; legal links occupy
+   two readable columns while copyright retains the brand's left edge. */
+@media(max-width:660px){
+ .global-footer-grid,.landing-footer .global-footer-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:28px 18px;
+ }
+ .global-footer .footer-brand-column{grid-column:1/-1}
+ .global-footer-grid nav:last-child{
+  display:grid;
+  grid-column:1/-1;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:start;
+  gap:10px 18px;
+ }
+ .global-footer-grid nav:last-child .footer-kicker{grid-column:1/-1;margin-bottom:0}
+ .global-footer-grid nav:last-child a{min-width:0}
+ .global-footer .global-footer-bottom{justify-content:flex-start;padding-top:18px}
+}
+@media(max-width:360px){
+ .global-footer-grid,.landing-footer .global-footer-grid{column-gap:12px}
+ .global-footer-grid nav:last-child{column-gap:12px}
+}

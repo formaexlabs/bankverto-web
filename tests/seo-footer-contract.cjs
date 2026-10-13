@@ -1,0 +1,95 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const Module=require('node:module');
+const ts=require('typescript');
+const read=path=>fs.readFileSync(path,'utf8');
+function compile(path,mocks={}){
+ const mod=new Module(path,module);
+ mod.filename=path;
+ mod.paths=module.paths;
+ const original=mod.require.bind(mod);
+ mod.require=name=>Object.hasOwn(mocks,name)?mocks[name]:original(name);
+ mod._compile(ts.transpileModule(read(path),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},
+ }).outputText,path);
+ return mod.exports;
+}
+const footer=read('app/components/Footer.tsx');
+const bottom=footer.match(/<div className="global-footer-bottom">([\s\S]*?)<\/div>/);
+assert(bottom,'footer copyright row must exist');
+assert(!bottom[1].includes('/pricing'),'Pricing must not float in copyright row');
+assert(footer.includes('["Pricing","/pricing"]'),'Pricing must be in primary Product links');
+assert(footer.includes('aria-label="Product and pricing"'));
+const publicCss=read('app/styles/system/public.css');
+const responsive=read('app/styles/system/responsive.css');
+assert.match(publicCss,/\.global-footer \.global-footer-bottom\s*\{\s*display:flex;\s*grid-template-columns:none/);
+assert.match(publicCss,/justify-content:flex-start/);
+assert.match(responsive,/@media\(max-width:660px\)[\s\S]*\.global-footer-grid nav:last-child/);
+assert.match(responsive, /\.global-footer-grid nav:last-child \.footer-kicker\{grid-column:1\/-1/);
+
+const seo=compile('lib/seo.ts');
+assert.equal(seo.PUBLIC_SITE_ORIGIN,'https://bankverto.vercel.app');
+const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo}).default();
+const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
+const routes=['/','/pricing','/terms','/privacy','/refunds','/cookies','/support'];
+assert.deepEqual(sitemap.map(item=>new URL(item.url).pathname),routes);
+assert(sitemap.every(item=>new URL(item.url).origin===seo.PUBLIC_SITE_ORIGIN));
+assert(sitemap.every(item=>!('lastModified' in item)),'do not fabricate modified dates');
+assert.equal(robots.sitemap,seo.PUBLIC_SITE_ORIGIN+'/sitemap.xml');
+assert(!robots.rules.disallow.includes('/admin'),'do not list hidden owner-only routes publicly');
+for(const path of ['/api/','/auth/','/login','/signup','/dashboard','/ca','/workspaces','/transactions']){
+ assert(robots.rules.disallow.includes(path),'robots must disallow private route '+path);
+}
+const publicFiles=[
+ ['app/page.tsx','/'],
+ ['app/pricing/layout.tsx','/pricing'],
+ ['app/terms/layout.tsx','/terms'],
+ ['app/privacy/layout.tsx','/privacy'],
+ ['app/refunds/page.tsx','/refunds'],
+ ['app/cookies/layout.tsx','/cookies'],
+ ['app/support/layout.tsx','/support'],
+];
+const descriptions=new Set();
+const titles=new Set();
+for(const [path,route] of publicFiles){
+ const content=read(path);
+ const value=route==='/'?seo.homeMetadata:compile(path,{
+  '@/lib/seo':seo,
+  'react/jsx-runtime':{jsx:()=>({}),jsxs:()=>({})},
+  'next/link':()=>null,
+  '../components/LegalLayout':()=>null,
+ }).metadata;
+ assert(value,'page metadata must be exported: '+path);
+ assert.equal(value.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+(route==='/'?'':route));
+ assert.equal(value.openGraph.url,value.alternates.canonical);
+ assert.equal(value.openGraph.images[0].width,1200);
+ assert.equal(value.openGraph.images[0].height,630);
+ assert.equal(value.twitter.card,'summary_large_image');
+ assert(value.description.length>85&&value.description.length<170,
+  'search snippet should be focused and useful: '+path);
+ assert(!descriptions.has(value.description),'duplicate search descriptions');
+ assert(!titles.has(value.title),'duplicate public page titles');
+ descriptions.add(value.description);titles.add(value.title);
+ assert(!value.description.includes('guarantee'));
+ assert(content.includes('publicPageMetadata')||content.includes('homeMetadata'),
+  'pages must explicitly share canonical metadata contract');
+}
+assert.equal(descriptions.size,7);
+assert(!read('app/support/page.tsx').includes('export const metadata'),
+ 'child metadata must not override the support canonical from layout');
+assert(read('app/layout.tsx').includes('metadataBase:new URL(PUBLIC_SITE_ORIGIN)'));
+assert(!read('app/layout.tsx').includes('alternates:{canonical'),
+ 'root canonical must not be inherited by every private route');
+const graph=seo.publicFinancialSoftwareSchema['@graph'];
+assert.deepEqual(graph.map(e=>e['@type']),['WebSite','SoftwareApplication']);
+assert(!JSON.stringify(graph).includes('aggregateRating'),'do not invent reviews');
+assert(!JSON.stringify(graph).includes('"price"'),'do not invent checkout prices');
+const dangerous=seo.safeJsonLd({sample:'</script><script>alert(1)</script>'});
+assert(!dangerous.includes('</script>'),'structured data must not inject scripts');
+assert(dangerous.includes('\\u003c/script>'),'JSON-LD must escape literal <');
+assert(read('app/page.tsx').includes('type="application/ld+json"'));
+const image=read('app/opengraph-image.tsx');
+assert(image.includes('ImageResponse'));
+assert(image.includes('width:1200,height:630'));
+assert(!image.includes('customer'));
+console.log('PASS footer aligned, 7 canonical/unique public pages, safe structured data, OG image, sitemap & private robots');

@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import LegalLayout from '../components/LegalLayout';
-export const metadata={title:'Refunds & cancellation | Bankverto'};
+import {publicPageMetadata} from '@/lib/seo';
+export const metadata=publicPageMetadata({
+ path:"/refunds",
+ title:"Refunds & Cancellation | Bankverto",
+ description:"Review Bankverto subscriptions, cancellation, refund requests, CA processing page packs, payment issues and consumer grievance procedures.",
+});
 export default function Refunds(){return <LegalLayout title="Refunds & cancellation" version="October 13, 2026" summary="When paid checkout opens, subscription renewals are limited to the billing cycles configured with the payment provider and may be cancelled early. CA page packs are one-time purchases. Consumer remedies remain available.">
  <h2>Before you pay</h2><p>All online prices are in Indian rupees (INR). Applicable tax treatment depends on the verified supplier's registration and the transaction. Check the final amount shown before authorising a payment. Monthly and annual subscriptions have different billing periods; an annual price is charged for the year. Checkout is available only for an active, configured plan. Free access does not require a payment card.</p>
  <h2>Cancel a subscription</h2><p>Use Billing in the subscribed Personal or CA workspace to request cancellation. Cancellation stops future scheduled charges according to the provider's confirmed timetable; a subscription also ends when its configured billing cycles are exhausted unless a new valid arrangement is made. Access normally continues through an already-paid period unless a payment or legal issue requires otherwise. Cancelling does not itself refund the current period or delete your records. Cancelling a bank mandate alone may not cancel your Bankverto subscription; check Billing too. If cancellation cannot be completed, contact support before the next renewal.</p>
