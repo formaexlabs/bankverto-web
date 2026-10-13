@@ -17,7 +17,6 @@ function planBullets(plan:Plan){
   ca_solo:['Everything in CA Free','20 client records, 1 staff seat','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
   ca_practice:['Everything in Solo','75 client records and up to 5 staff seats','Client-scoped review, invoice matching and reports','Larger team and statement-processing allowance'],
   ca_firm:['Everything in Practice','250 client records and up to 12 staff seats','Scheduled exports and practice review workflows','Higher monthly capacity for busy firms'],
-  ca_enterprise:['Capacity and support agreed before purchase','Only implemented integrations included in a signed scope','No on-device or regional-hosting commitment without agreement'],
  };
  return features[code]||['Extract and review transactions','Export verified records'];
 }
@@ -25,16 +24,16 @@ const planAudience:Record<string,string>={
  personal_free:'Personal essentials',personal_plus:'Everyday money management',
  personal_pro:'More history and analysis',ca_free:'Evaluate with one client',
  ca_solo:'Independent CA or bookkeeper',ca_practice:'Small practice team',
- ca_firm:'Growing CA firm',ca_enterprise:'Custom procurement',
+ ca_firm:'Growing CA firm',
 };
 async function loadCheckout(){if(window.Razorpay)return;await new Promise<void>((resolve,reject)=>{const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=()=>resolve();script.onerror=()=>{script.remove();reject(Error('Payment checkout could not load. Please retry.'))};document.head.appendChild(script)});if(!window.Razorpay)throw Error('Payment checkout is unavailable.')}
 export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspaceId,currentPlanCode,canPurchase=true,paymentReady=true}:{plans:Plan[];packs:Pack[];lockedFamily?:'personal'|'ca';lockedWorkspaceId?:string;currentPlanCode?:string;canPurchase?:boolean;paymentReady?:boolean}){
- const [family,setFamily]=useState(lockedFamily||'ca'),[annual,setAnnual]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[workspace,setWorkspace]=useState(lockedWorkspaceId||''),[workspaces,setWorkspaces]=useState<{workspace_id:string;workspace_name:string;role:string;is_owner:boolean}[]>([]);
+ const [family,setFamily]=useState(lockedFamily||'personal'),[annual,setAnnual]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[workspace,setWorkspace]=useState(lockedWorkspaceId||''),[workspaces,setWorkspaces]=useState<{workspace_id:string;workspace_name:string;role:string;is_owner:boolean}[]>([]);
  const [keys,setKeys]=useState<Record<string,string>>({});
  const [comparePlans,setComparePlans]=useState(true);
- useEffect(()=>{const params=new URLSearchParams(location.search);setFamily(lockedFamily||(params.get('family')==='personal'?'personal':'ca'));setWorkspace(lockedWorkspaceId||params.get('workspaceId')||'');if(lockedFamily)return;fetch('/api/ca/workspaces').then(r=>r.ok?r.json():null).then(d=>{if(d)setWorkspaces((d.workspaces||[]).filter((w:any)=>w.is_owner===true))}).catch(()=>{})},[lockedFamily,lockedWorkspaceId]);
+ useEffect(()=>{const params=new URLSearchParams(location.search);setFamily(lockedFamily||(params.get('family')==='ca'?'ca':'personal'));setWorkspace(lockedWorkspaceId||params.get('workspaceId')||'');if(lockedFamily)return;fetch('/api/ca/workspaces').then(r=>r.ok?r.json():null).then(d=>{if(d)setWorkspaces((d.workspaces||[]).filter((w:any)=>w.is_owner===true))}).catch(()=>{})},[lockedFamily,lockedWorkspaceId]);
  async function checkout(code:string,pack=false){if(busy||!canPurchase||!paymentReady)return;setBusy(code);setError('');try{if(family==='ca'&&!workspace)throw Error('Select the CA workspace for this purchase.');await loadCheckout();const key=keys[code]||crypto.randomUUID();setKeys(k=>({...k,[code]:key}));const r=await fetch(pack?`/api/billing/create-payg-order?workspaceId=${encodeURIComponent(workspace)}`:'/api/billing/create-subscription',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify(pack?{packCode:code}:{planCode:code,workspaceId:family==='ca'?workspace||undefined:undefined})});const d=await r.json();if(r.status===401){location.assign('/login?next='+encodeURIComponent(lockedFamily?(family==='ca'?'/ca/billing/upgrade'+(workspace?'?'+new URLSearchParams({workspaceId:workspace}):''):'/billing/upgrade'):'/pricing'));return}if(!r.ok)throw Error(d.error||'Checkout could not start.');new window.Razorpay!({key:d.keyId,name:'Bankverto',...(pack?{order_id:d.orderId,amount:d.pack.amountPaise,currency:'INR'}:{subscription_id:d.subscriptionId}),handler:async(value:any)=>{try{const verify=await fetch('/api/billing/verify-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:pack?'order':'subscription',orderId:value.razorpay_order_id,subscriptionId:value.razorpay_subscription_id,paymentId:value.razorpay_payment_id,signature:value.razorpay_signature})});if(!verify.ok)throw Error('Payment confirmation is pending. Check Billing before paying again.');location.assign(billingDestination(family==='ca'?'ca':'personal',workspace))}catch(e){setError(e instanceof Error?e.message:'Confirmation failed.')}finally{setBusy('')}},modal:{ondismiss:()=>setBusy('')}}).open()}catch(e){setError(e instanceof Error?e.message:'Checkout could not start.');setBusy('')}}
- const visible=plans.filter(p=>p.family===family&&(p.billing_interval==='custom'||p.amount_inr_paise===0||p.billing_interval===(annual?'yearly':'monthly')));
+ const visible=plans.filter(p=>p.family===family&&p.code!=='ca_enterprise'&&p.billing_interval!=='custom'&&(p.amount_inr_paise===0||p.billing_interval===(annual?'yearly':'monthly')));
  const paidVisible=visible.filter(p=>p.amount_inr_paise!==0);
  const displayed=comparePlans?visible:visible.filter(p=>p.amount_inr_paise===0);
  return <section className="plan-comparison">
@@ -68,7 +67,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   {error&&<p role="alert" className="status warn">{error}</p>}
   {!paymentReady&&<aside className="plan-availability" role="status">
    <strong>Free plans are available. Paid checkout has not opened.</strong>
-   <p>Compare the proposed monthly or annual prices below. No payment will be taken until checkout is enabled; existing records remain available.</p>
+   <p>Paid plan prices are shown for comparison only. No purchase is possible until checkout opens. Your current plan and records remain available.</p>
   </aside>}
   <div className={`pricing-grid pricing-grid-${family}`}>
    {displayed.map(p=>{
@@ -78,12 +77,12 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     return <article className={`card plan-card ${code==='ca_solo'||code==='personal_plus'?'highlight':''}`} key={p.code}>
      <div className="plan-heading">
       <h2 className="plan-name">{p.name}</h2>
-      <span className="plan-status">{p.amount_inr_paise===0?'Available now':p.billing_interval==='custom'?'By agreement':purchasable?'Available':'Preview pricing'}</span>
+      {(p.amount_inr_paise===0||purchasable)&&<span className="plan-status">{p.amount_inr_paise===0?'Free':'Available'}</span>}
      </div>
      <p className="plan-audience">{planAudience[code]||'Statement processing'}</p>
      {isCurrent&&<span className="current-plan">Current plan</span>}
-     <p className="plan-price">{p.billing_interval==='custom'?'Contact us':p.amount_inr_paise===0?'Free':price(p.amount_inr_paise)}
-      <small>{p.amount_inr_paise?annual&&p.billing_interval!=='custom'?'/year':p.billing_interval==='custom'?'':'/month':''}</small>
+     <p className="plan-price">{p.amount_inr_paise===0?'Free':price(p.amount_inr_paise)}
+      <small>{p.amount_inr_paise?annual?'/year':'/month':''}</small>
      </p>
      <p className="muted">{p.upload_limit===null?'Custom upload capacity':`${p.upload_limit} uploads/month`}
       {' · '}{p.page_limit===null?'Custom pages':`${p.page_limit.toLocaleString('en-IN')} pages/month`}</p>
@@ -92,17 +91,14 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
       {' · '}{p.seat_limit===null?'Staff seats by agreement':`${p.seat_limit} staff ${p.seat_limit===1?'seat':'seats'}`}
      </p>}
      <ul>{planBullets(p).map(item=><li key={item}>{item}</li>)}</ul>
-     {p.billing_interval==='custom'
-      ?<Link className="btn primary" href={lockedFamily==='ca'?'/ca/support?'+new URLSearchParams({workspaceId:workspace}):'/support'}>Discuss requirements</Link>
-      :p.amount_inr_paise===0
+     {p.amount_inr_paise===0
        ?<Link className="btn primary" href={lockedFamily?billingDestination(family==='ca'?'ca':'personal',workspace):'/signup'}>{isCurrent?'Open workspace':'Start free'}</Link>
        :isCurrent
         ?<Link className="btn primary" href={billingDestination(family==='ca'?'ca':'personal',workspace)}>Manage plan</Link>
-        :!purchasable
-         ?<p className="plan-coming-soon">Subscriptions opening after payment setup</p>
-         :<button className="btn primary" disabled={!!busy} onClick={()=>checkout(p.code)}>
+        :purchasable
+         ?<button className="btn primary" disabled={!!busy} onClick={()=>checkout(p.code)}>
           {busy===p.code?'Opening checkout…':'Choose plan'}
-         </button>}
+         </button>:null}
     </article>;
    })}
   </div>
