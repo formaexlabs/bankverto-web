@@ -10,7 +10,7 @@ function compile(path,mocks={}){
  const original=mod.require.bind(mod);
  mod.require=name=>Object.hasOwn(mocks,name)?mocks[name]:original(name);
  mod._compile(ts.transpileModule(read(path),{
-  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},
  }).outputText,path);
  return mod.exports;
 }
