@@ -26,7 +26,7 @@ const trust=[
 
 function FooterContent(){
  const pathname=usePathname(),query=useSearchParams();
- if(isProtectedPage(pathname)){const ca=pathname.startsWith("/ca")||pathname==="/upload"&&query.get("ca")==="1";const workspaceId=query.get("workspaceId");const helpHref=ca?"/ca/support"+(workspaceId?"?"+new URLSearchParams({workspaceId}):""):"/support";return <footer className="workspace-footer"><span>Bankverto · {pathname.startsWith("/workspaces")?"Workspaces":ca?"CA practice":"Personal workspace"}</span><nav aria-label="Workspace footer"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href={helpHref}>Help</Link><button type="button" onClick={()=>window.dispatchEvent(new Event("bankverto:cookie-preferences"))}>Cookie choices</button></nav></footer>}
+ if(isProtectedPage(pathname)){const ca=pathname.startsWith("/ca")||pathname==="/upload"&&query.get("ca")==="1";const workspaceId=query.get("workspaceId");const helpHref=ca?"/ca/support"+(workspaceId?"?"+new URLSearchParams({workspaceId}):""):"/support";return <footer className="workspace-footer"><span>Bankverto · {pathname.startsWith("/workspaces")?"Workspaces":ca?"CA practice":"Personal workspace"}</span><nav aria-label="Workspace footer"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href={helpHref}>Help</Link><Link href="/cookies">Cookies</Link></nav></footer>}
  return <footer className={`global-footer${pathname==="/"?" landing-footer":""}`}>
  <div className="global-footer-grid">
   <section className="footer-brand-column"><Brand href="/" className="footer-brand"/><p>Statement processing and financial review for personal and CA workspaces.</p></section>
@@ -34,7 +34,7 @@ function FooterContent(){
   <nav aria-label="CA practice"><span className="footer-kicker">CA practice</span>{practice.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
   <nav aria-label="Trust and support"><span className="footer-kicker">Help and policies</span>{trust.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
  </div>
- <div className="global-footer-bottom"><span>© {new Date().getFullYear()} Formaexlabs · Bankverto</span><div><button type="button" className="footer-cookie-choices" onClick={()=>window.dispatchEvent(new Event("bankverto:cookie-preferences"))}>Cookie choices</button><Link href="/pricing">Pricing</Link></div></div>
+ <div className="global-footer-bottom"><span>© {new Date().getFullYear()} Formaexlabs · Bankverto</span><div><Link href="/pricing">Pricing</Link></div></div>
  </footer>}
 
 export default function Footer(){return <Suspense fallback={null}><FooterContent/></Suspense>}
