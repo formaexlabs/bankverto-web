@@ -13,10 +13,10 @@ function planBullets(plan:Plan){
   personal_free:['PDF, CSV and image statement imports','Review transactions and basic spending insights','Basic budgets, CSV and Excel downloads','Basic Money Assistant'],
   personal_plus:['Everything in Personal Free','Up to 3 personal bank, card or wallet accounts','Advanced budgets and subscription tracking','Extended analytics and Money Assistant history'],
   personal_pro:['Everything in Personal Plus','Up to 6 personal financial accounts','Cash-flow summaries and financial reports','Scheduled exports, JSON and longer-range history'],
-  ca_free:['One client record and one practice seat','Transaction extraction with source review','Basic reconciliation, CSV and Excel','No Tally ledger-mapping exports on Free'],
-  ca_solo:['Everything in CA Free','20 client records, 1 practice seat','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
-  ca_practice:['Everything in Solo','75 client records and up to 5 seats','Client-scoped review, invoice matching and reports','Larger team and statement-processing allowance'],
-  ca_firm:['Everything in Practice','250 client records and up to 12 seats','Scheduled exports and practice review workflows','Higher monthly capacity for busy firms'],
+  ca_free:['One client record and one staff seat','Transaction extraction with source review','Basic reconciliation, CSV and Excel','No Tally ledger-mapping exports on Free'],
+  ca_solo:['Everything in CA Free','20 client records, 1 staff seat','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
+  ca_practice:['Everything in Solo','75 client records and up to 5 staff seats','Client-scoped review, invoice matching and reports','Larger team and statement-processing allowance'],
+  ca_firm:['Everything in Practice','250 client records and up to 12 staff seats','Scheduled exports and practice review workflows','Higher monthly capacity for busy firms'],
   ca_enterprise:['Capacity and support agreed before purchase','Only implemented integrations included in a signed scope','No on-device or regional-hosting commitment without agreement'],
  };
  return features[code]||['Extract and review transactions','Export verified records'];
@@ -89,7 +89,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
       {' · '}{p.page_limit===null?'Custom pages':`${p.page_limit.toLocaleString('en-IN')} pages/month`}</p>
      {family==='ca'&&<p className="plan-client-capacity">
       {p.client_limit===null?'Clients by agreement':`${p.client_limit} ${p.client_limit===1?'client':'clients'}`}
-      {' · '}{p.seat_limit===null?'Seats by agreement':`${p.seat_limit} ${p.seat_limit===1?'seat':'seats'}`}
+      {' · '}{p.seat_limit===null?'Staff seats by agreement':`${p.seat_limit} staff ${p.seat_limit===1?'seat':'seats'}`}
      </p>}
      <ul>{planBullets(p).map(item=><li key={item}>{item}</li>)}</ul>
      {p.billing_interval==='custom'

@@ -17,6 +17,10 @@ export async function GET(request:Request){
  const ledger=await s.from('payg_credit_ledger').select('id,pages_delta,reason,expires_at,created_at,payment_transaction_id').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(100);
  const payments=await s.from('payment_transactions').select('id,kind,status,amount_inr_paise,currency,razorpay_order_id,razorpay_payment_id,created_at,updated_at,metadata').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(100);
  const plans=await s.from('billing_plans').select('code,name,billing_interval').eq('family','ca').eq('active',true).not('razorpay_plan_id','is',null).order('sort_order');
- return NextResponse.json({workspace:{...workspace,is_owner:Boolean(owned)},plans:plans.data||[],usage:usage.data?.[0]||null,subscription:subscription.data||null,ledger:ledger.data||[],payments:payments.data||[]});
+ const currentUsage=usage.data?.[0]||null;
+ const planLimit=currentUsage?await s.from('billing_plans').select('upload_limit').eq('code',currentUsage.plan_code).maybeSingle():null;
+ return NextResponse.json({workspace:{...workspace,is_owner:Boolean(owned)},plans:plans.data||[],
+  usage:currentUsage?{...currentUsage,upload_limit:planLimit&&!planLimit.error?planLimit.data?.upload_limit??null:null}:null,
+  subscription:subscription.data||null,ledger:ledger.data||[],payments:payments.data||[]});
 }
 
