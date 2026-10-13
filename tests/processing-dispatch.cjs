@@ -12,12 +12,12 @@ const gate=compile('lib/processing-priority.ts');
 const response={NextResponse:{json:(body,init={})=>({body,status:init.status||200})}};
 const workspace='22222222-2222-4222-8222-222222222222';
 const jobId='11111111-1111-4111-8111-111111111111';
-let user={id:'owner'},priority=false,queries=[],sent=[],personalOwner=true;
+let user={id:'owner'},priority=false,queries=[],sent=[],personalOwner=true,caRole=null,ownsDocument=false;
 const db={
  auth:{getUser:async()=>({data:{user}})},
  rpc:async(name,args)=>{
   queries.push(['rpc',name,args]);
-  if(name==='get_user_ca_workspaces')return {data:[]};
+  if(name==='get_user_ca_workspaces')return {data:caRole?[{workspace_id:workspace,role:caRole}]:[]};
   if(name==='consume_api_quota')return {data:true};
   if(name==='prepare_processing_dispatch')return {data:'abcdefgh12345678QWERTY'};
   if(name==='has_plan_feature')return {data:priority,error:null};
@@ -31,7 +31,7 @@ const db={
     id:jobId,document_id:jobId,status:'queued',workspace_id:workspace,
     attempts:0,error_code:null,updated_at:'2026-10-10T18:00:00Z'
    }:null,error:null}),
-   maybeSingle:async()=>({data:table==='workspaces'&&personalOwner&&
+   maybeSingle:async()=>({data:table==='documents'&&ownsDocument?{id:jobId}:table==='workspaces'&&personalOwner&&
     predicates.some(([k,v])=>k==='id'&&v===workspace)&&
     predicates.some(([k,v])=>k==='owner_id'&&v==='owner')?{id:workspace}:null,error:null}),
   };return q;
@@ -56,6 +56,13 @@ const req=body=>new Request('https://example.test/api/process',{
  personalOwner=false;queries=[];
  assert.equal((await route.POST(req({jobId}))).status,404);
  assert(!queries.some(([kind,name])=>kind==='rpc'&&name==='prepare_processing_dispatch'));
+ personalOwner=true;caRole='user';ownsDocument=false;queries=[];sent=[];
+ assert.equal((await route.POST(req({jobId}))).status,403,'CA members cannot retry other uploaders documents');
+ assert(!queries.some(([kind,name])=>kind==='rpc'&&name==='prepare_processing_dispatch'));
+ caRole='user';ownsDocument=true;queries=[];sent=[];
+ assert.equal((await route.POST(req({jobId}))).status,200,'CA members can resume their own uploaded statements');
+ assert(queries.some(([kind,name])=>kind==='rpc'&&name==='prepare_processing_dispatch'));
+ caRole=null;ownsDocument=false;
  personalOwner=true;priority=false;queries=[];sent=[];
  assert.equal((await route.POST(req({jobId,priority:'priority',topic:'bankverto-processing-priority'}))).status,200);
  assert.equal(sent[0].topic,'bankverto-processing','client supplied priority is ignored');
