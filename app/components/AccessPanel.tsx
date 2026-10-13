@@ -19,7 +19,7 @@ export default function AccessPanel({title,description,plan,items=[],action,seco
 export function PersonalReportAccess(){
  return <AccessPanel plan="Personal Pro" title="Review a period in one report" description="Bring your cash flow, spending and source checks together before exporting your records."
   items={[{title:'Cash flow summary',description:'Money in, spending and net movement for your selected dates.'},{title:'Spending breakdown',description:'Your leading categories and counterparties, with transaction counts.'},{title:'Source checks',description:'Statements still processing, rows to review and possible duplicates.'}]}
-  action={<Link className="btn primary" href="/billing/upgrade">Upgrade to Personal Pro <ArrowUpRight size={16} aria-hidden="true"/></Link>}
+  action={<Link className="btn primary" href="/billing/upgrade">Compare Personal plans <ArrowUpRight size={16} aria-hidden="true"/></Link>}
   secondary={<Link className="access-secondary" href="/analytics">Open analytics</Link>}
-  note="This upgrade applies to your Personal workspace."/>;
+  note="Report access depends on your Personal plan. Plan availability is shown before checkout."/>;
 }
