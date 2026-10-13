@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   }
   try {
     const result = await billingBridge({
-      action: 'apply_webhook',
+      action:'apply_webhook',
       event_id: eventId,
       event_name: event.event,
       event_created_at: event.created_at,
