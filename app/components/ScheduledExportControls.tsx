@@ -40,7 +40,7 @@ export default function ScheduledExportControls({workspaceId,clientId}:{workspac
    });
    const value=await res.json().catch(()=>({})) as {error?:string};
    if(!res.ok)throw Error(value.error||'Could not save schedule.');
-   await load();setMessage('Saved. Your next export will appear here after the next UTC cycle.');
+   await load();setMessage('Schedule saved. See the next run date below.');
   }catch(e){setError(e instanceof Error?e.message:'Could not save schedule.')}
   finally{setBusy(false)}
  }
@@ -69,11 +69,11 @@ export default function ScheduledExportControls({workspaceId,clientId}:{workspac
  return <details className="export-controls">
   <summary>Scheduled exports{active?' · Active':''}</summary>
   <div className="export-schedule-panel">
-   <p className="muted">Automatically prepare the previous UTC day, week or calendar month. Files remain private in Bankverto for seven days. No email is sent. A free-tier cron checks schedules once daily around 04:00 UTC.</p>
-   {data?.configured===false&&<p className="status warn" role="status">Automatic scheduling is not configured on this deployment. Existing manual exports still work.</p>}
+   <p className="muted">Prepare a CSV, Excel or JSON file on your chosen schedule. The date ranges use UTC. Files are available in Bankverto for seven days; no email attachment is sent.</p>
+   {data?.configured===false&&<p className="status warn" role="status">Scheduled exports are temporarily unavailable. Manual exports still work.</p>}
    {active&&data?.schedule&&<div className="status ok" role="status"><strong>Next run:</strong> {formatDate(data.schedule.next_run_at)}
-    {data.schedule.pending_export_id?' · Awaiting queue delivery':''}
-    {data.schedule.last_error_code?' · Last preparation needs retry':''}</div>}
+    {data.schedule.pending_export_id?' · Preparing export':''}
+    {data.schedule.last_error_code?' · Previous run needs attention':''}</div>}
    <form onSubmit={save} aria-busy={busy}>
     <label>Frequency<select value={frequency} onChange={e=>setFrequency(e.target.value)}><option value="daily">Daily · Previous UTC day</option><option value="weekly">Weekly · Previous Monday–Sunday</option><option value="monthly">Monthly · Previous calendar month</option></select></label>
     <label>Format<select value={format} onChange={e=>setFormat(e.target.value)}><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label>
@@ -82,7 +82,7 @@ export default function ScheduledExportControls({workspaceId,clientId}:{workspac
     {active&&<button type="button" className="btn" disabled={busy} onClick={()=>void disable()}>Disable</button>}
     {data?.schedule?.last_export_id&&<button type="button" className="btn" onClick={()=>void checkLast()}>Check latest scheduled export</button>}
    </form>
-   {lastStatus&&<p role="status" className="muted">Latest export: {lastStatus}</p>}
+   {lastStatus&&<p role="status" className="muted">Export status: {lastStatus}</p>}
    {error&&<p role="alert" className="status warn">{error}</p>}
    {message&&<p role="status" className="status ok">{message}</p>}
   </div>
