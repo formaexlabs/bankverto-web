@@ -39,7 +39,7 @@ UPDATE public.billing_plans SET
   -'accounting_integrations'-'custom_integrations'
   -'dedicated_processing'-'regional_processing'-'data_residency'
   -'custom_data_residency'-'sso'-'sla'-'webhooks'
-  -'document_requests',
+  ,
  updated_at=now()
 WHERE family='ca';
 
@@ -47,7 +47,7 @@ WHERE family='ca';
 -- deployment. Scope must be agreed, priced and implemented before purchase.
 UPDATE public.billing_plans SET description=
  'By agreement only: confirm processing volume, team access, support scope and deployment requirements before onboarding.',
- features='["all_firm","custom_quotas","enterprise_onboarding"]'::jsonb,
+ features='["all_firm"]'::jsonb,
  active=false,razorpay_plan_id=null,updated_at=now()
 WHERE code='ca_enterprise';
 
@@ -93,59 +93,8 @@ END; $$;
 REVOKE ALL ON FUNCTION public.create_personal_financial_account(text,text,text,text,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.create_personal_financial_account(text,text,text,text,text) TO authenticated;
 
--- Split allocations are useful for personal budgeting, but using ledger_account
--- is an accounting feature available solely to entitled CA workspaces.
--- A crafted API request must not bypass the UI's hidden ledger-account field.
-CREATE OR REPLACE FUNCTION public.set_transaction_allocations(p_transaction uuid,p_allocations jsonb)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='public' AS $$
-DECLARE t public.transactions%rowtype;v_total numeric;v_part jsonb;v_position integer:=0;
- v_allow_ledger boolean:=false;
-BEGIN
- SELECT * INTO t FROM public.transactions WHERE id=p_transaction;
- IF t.id IS NULL OR NOT public.can_manage_financial_workspace(t.workspace_id) THEN
-  RAISE EXCEPTION 'transaction_access_denied'; END IF;
- PERFORM public.assert_financial_document_unlocked(t.document_id,t.transaction_date);
- IF p_allocations IS NULL OR jsonb_typeof(p_allocations)<>'array'
- OR jsonb_array_length(p_allocations)>30 OR jsonb_array_length(p_allocations)=1
- THEN RAISE EXCEPTION 'invalid_allocations'; END IF;
- SELECT EXISTS(SELECT 1 FROM public.workspaces w WHERE w.id=t.workspace_id
- AND w.workspace_type='ca') AND public.has_plan_feature(
- auth.uid(),t.workspace_id,'ledger_mapping') INTO v_allow_ledger;
- v_total:=0;
- FOR v_part IN SELECT value FROM jsonb_array_elements(p_allocations) LOOP
-  IF jsonb_typeof(v_part)<>'object'
-   OR length(trim(coalesce(v_part->>'label',''))) NOT BETWEEN 1 AND 160
-   OR coalesce(v_part->>'amount','') !~ '^[0-9]{1,15}(\.[0-9]{1,4})?$'
-   OR (v_part->>'amount')::numeric<=0
-   OR (v_part->>'ledger_account' IS NOT NULL AND length(trim(v_part->>'ledger_account')) NOT BETWEEN 1 AND 160)
-  THEN RAISE EXCEPTION 'invalid_allocations'; END IF;
-  IF nullif(trim(coalesce(v_part->>'ledger_account','')),'') IS NOT NULL
-    AND NOT v_allow_ledger THEN RAISE EXCEPTION 'ca_ledger_mapping_required'; END IF;
-  v_total:=v_total+(v_part->>'amount')::numeric;
- END LOOP;
- IF jsonb_array_length(p_allocations)>0 AND v_total<>t.amount
- THEN RAISE EXCEPTION 'allocation_total_mismatch'; END IF;
- DELETE FROM public.transaction_allocations WHERE transaction_id=t.id;
- FOR v_part IN SELECT value FROM jsonb_array_elements(p_allocations) LOOP
-  v_position:=v_position+1;
-  INSERT INTO public.transaction_allocations
-   (transaction_id,workspace_id,position,label,amount,ledger_account,created_by)
-  VALUES(t.id,t.workspace_id,v_position,trim(v_part->>'label'),
-   (v_part->>'amount')::numeric,nullif(trim(v_part->>'ledger_account'),''),auth.uid());
- END LOOP;
- INSERT INTO public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)
- VALUES(t.workspace_id,auth.uid(),'transaction.allocations_saved','transaction',t.id,
- jsonb_build_object('count',v_position));
-END; $$;
-REVOKE ALL ON FUNCTION public.set_transaction_allocations(uuid,jsonb) FROM PUBLIC,anon;
-GRANT EXECUTE ON FUNCTION public.set_transaction_allocations(uuid,jsonb) TO authenticated;
-
--- Synced reporting mirror: no stale features should imply the retired direct
--- accounting integrations exist. The active runtime feature gate uses plan.features.
-DELETE FROM public.plan_feature_entitlements
-WHERE feature_key IN ('quickbooks_integration','xero_integration','accounting_integrations',
- 'custom_integrations','sso','data_residency','custom_data_residency','regional_processing',
- 'dedicated_processing','sla','webhooks','document_requests');
+-- Ledger allocations are already guarded by the prior migration
+-- 20261013090000_gate_ca_ledger_allocations.sql. Do not overwrite that function.
 
 -- Prevent archive/reactivation from bypassing the active-account limit.
 CREATE OR REPLACE FUNCTION public.update_personal_financial_account(

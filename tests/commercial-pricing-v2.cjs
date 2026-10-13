@@ -33,8 +33,9 @@ assert(sql.includes('paid_subscriptions_require_price_migration_and_customer_not
 assert(sql.includes("v_code IN ('personal_plus','personal_plus_annual') THEN 3"),'Plus active account limit is server-enforced');
 assert(sql.includes("v_code IN ('personal_pro','personal_pro_annual') THEN 6"),'Pro active account limit is server-enforced');
 assert(sql.includes("IF coalesce(p_active,true) AND NOT coalesce(v_was_active,false)"),'archive/reactivate cannot bypass account limits');
-assert(sql.includes("ca_ledger_mapping_required")&&sql.includes("public.has_plan_feature(")&&sql.includes("'ledger_mapping'"),
- 'Personal and CA Free cannot submit ledger account mappings');
+const ledgerGate=read('supabase/migrations/20261013090000_gate_ca_ledger_allocations.sql');
+assert(ledgerGate.includes('ledger_mapping_plan_required')&&ledgerGate.includes('public.has_plan_feature('),
+ 'Personal and CA Free cannot submit CA ledger account mappings');
 assert(sql.includes("DELETE FROM public.plan_feature_entitlements"),'retired accounting connector features must not survive in reporting entitlements');
 assert(!pricing.includes('GPT-OSS'), 'retired AI provider must not appear in plans');
 assert(!pricing.includes('QuickBooks')&&!pricing.includes('Xero'),'do not advertise removed connectors');
