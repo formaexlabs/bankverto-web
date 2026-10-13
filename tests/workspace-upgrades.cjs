@@ -26,13 +26,13 @@ assert.match(render({paymentReady:false}),/href="\/signup">Start free/,'public f
 const personal=render({lockedFamily:'personal',currentPlanCode:'personal_free',paymentReady:false});
 assert.match(personal,/Free plans are available. Paid checkout has not opened/);
 assert.match(personal,/Paid plan prices are shown for comparison only/);
-assert.match(personal,/Compare all 2 plans/);
+assert.match(personal,/Show free only/,'all currently published plans are visible for comparison by default');
 assert.match(personal,/personal_plus/,'comparison includes actual catalog prices without enabling purchase');
 assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
 assert.match(personal,/href="\/billing">Open workspace/);
 assert.doesNotMatch(personal,/>Choose plan<|Subscriptions opening after payment setup/,'deferred paid cards have no false checkout controls');
 const practice=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_free',paymentReady:false});
-assert.match(practice,/Compare all 3 plans/);
+assert.match(practice,/Show free only/);
 assert.match(practice,/ca_solo|ca_practice/,'comparison includes the current paid catalog');
 assert.doesNotMatch(practice,/personal_plus|Workspace for billing|aria-label="Product"/);
 assert.match(practice,/href="\/ca\/billing\?workspaceId=practice-1">Open workspace/);
