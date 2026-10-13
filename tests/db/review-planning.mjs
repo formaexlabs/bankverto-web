@@ -3,6 +3,9 @@ export async function run(db,assert){
  await db.exec('reset role');
  for(const name of ['20261005183000_review_accounting_workflows.sql','20261005184000_personal_planning_and_cashflow.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261013090000_gate_ca_ledger_allocations.sql','utf8'));
+ // The base PGlite fixture allows every feature. Override only ledger_mapping
+ // while testing the negative cases; real Supabase checks effective plan entitlements.
+ await db.exec("create or replace function public.has_plan_feature(p_user_id uuid,p_workspace_id uuid,p_feature_key text) returns boolean language sql stable security definer set search_path to 'public' as $ select auth.uid() is not null and p_user_id=auth.uid() and p_feature_key<>'ledger_mapping' $;");
  await db.query("update billing_plans set features=features||'[\"basic_analytics\"]'::jsonb where code='personal_free'");
  const user='c1000000-0000-4000-8000-000000000001',ws='c1000000-0000-4000-8000-000000000002',other='44444444-4444-4444-8444-444444444444';
  await db.query('insert into auth.users(id,raw_user_meta_data) values($1,$2)',[user,{terms_accepted:true,terms_version:'2026-09-27'}]);
@@ -133,4 +136,6 @@ export async function run(db,assert){
  await db.exec('set role anon');
  await reject('select set_transaction_allocations($1,$2)',[purchase,[]],'permission denied','anonymous callers cannot invoke accounting mutations');
  await db.exec('reset role');
+ // Restore the broad legacy fixture for independent suites; production never uses it.
+ await db.exec(fs.readFileSync('tests/db/fixtures/functions/has_plan_feature.sql','utf8'));
 }
