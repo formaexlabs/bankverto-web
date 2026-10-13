@@ -15,7 +15,7 @@ begin
  if exists (select 1 from jsonb_array_elements(p_allocations) allocation
     where nullif(btrim(allocation->>'ledger_account'),'') is not null) then
   if not exists (select 1 from public.workspaces w
-      where w.id=t.workspace_id and w.workspace_type='ca' and w.deleted_at is null)
+      where w.id=t.workspace_id and w.workspace_type='ca')
      or not public.has_plan_feature(auth.uid(),t.workspace_id,'ledger_mapping') then
     raise exception 'ledger_mapping_plan_required' using errcode='42501';
   end if;
