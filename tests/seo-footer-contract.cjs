@@ -56,6 +56,8 @@ for(const [path,route] of publicFiles){
  const value=route==='/'?seo.homeMetadata:compile(path,{
   '@/lib/seo':seo,
   'react/jsx-runtime':{jsx:()=>({}),jsxs:()=>({})},
+  'next/link':()=>null,
+  '../components/LegalLayout':()=>null,
  }).metadata;
  assert(value,'page metadata must be exported: '+path);
  assert.equal(value.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+(route==='/'?'':route));
