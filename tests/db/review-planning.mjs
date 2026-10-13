@@ -44,7 +44,9 @@ export async function run(db,assert){
  await db.exec('set role authenticated');
  await reject("select set_transaction_link($1,$2,'transfer')",[salary,cardPurchase],'invalid_transaction_link','reversed directions cannot be linked');
  await reject('insert into transaction_links(workspace_id,debit_id,credit_id,kind,created_by) values($1,$2,$3,$4,$5)',[ws,salary,cardPurchase,'transfer',user],'permission denied','direct link insertion cannot bypass validation');
- await db.query('select set_transaction_allocations($1,$2)',[purchase,[{label:'Meals',amount:'125.25',ledger_account:'Meals'},{label:'Travel',amount:'74.75',ledger_account:'Travel'}]]);
+ await db.exec(fs.readFileSync('supabase/migrations/20261013090000_gate_ca_ledger_allocations.sql','utf8'));
+ await reject('select set_transaction_allocations($1,$2)',[purchase,[{label:'Meals',amount:'125.25',ledger_account:'Client revenue'},{label:'Travel',amount:'74.75'}]],'ledger_mapping_plan_required','Personal cannot create paid CA ledger mappings through RPC');
+ await db.query('select set_transaction_allocations($1,$2)',[purchase,[{label:'Meals',amount:'125.25'},{label:'Travel',amount:'74.75'}]]);
  assert((await db.query('select sum(amount)::text total from transaction_allocations where transaction_id=$1',[purchase])).rows[0].total==='200.0000','split allocations preserve exact decimal totals');
  await reject('select set_transaction_allocations($1,$2)',[purchase,[{label:'One',amount:'100.00'},{label:'Two',amount:'99.99'}]],'allocation_total_mismatch','unequal split sums are rejected atomically');
  assert((await db.query('select count(*)::int count from transaction_allocations where transaction_id=$1',[purchase])).rows[0].count===2,'failed split update leaves original allocations intact');
@@ -114,7 +116,8 @@ export async function run(db,assert){
  await reject("select set_transaction_link($1,$2,'transfer')",[caDebit,foreignCredit],'link_client_mismatch','CA links cannot combine different client ledgers');
  await db.query("select set_transaction_link($1,$2,'transfer')",[caDebit,caCredit]);
  assert((await db.query('select count(*)::int n from transaction_links where debit_id=$1',[caDebit])).rows[0].n===1,'practice manager can confirm a same-client transfer');
- await db.query('select set_transaction_allocations($1,$2)',[caDebit,[{label:'One',amount:'60',ledger_account:'One'},{label:'Two',amount:'40',ledger_account:'Two'}]]);
+ await reject('select set_transaction_allocations($1,$2)',[caDebit,[{label:'One',amount:'60',ledger_account:'One'},{label:'Two',amount:'40'}]],'ledger_mapping_plan_required','CA Free cannot use the paid ledger feature');
+ await db.query('select set_transaction_allocations($1,$2)',[caDebit,[{label:'One',amount:'60'},{label:'Two',amount:'40'}]]);
  await db.query('select set_review_period($1,$2,null,$3,$4,true)',[ca,clientA,'2026-10-01','2026-10-31']);
  await reject('select set_transaction_allocations($1,$2)',[caDebit,[]],'review_period_locked','CA client review period protects reviewed allocations');
  await db.exec('reset role');
