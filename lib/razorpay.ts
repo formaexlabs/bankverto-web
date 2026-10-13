@@ -186,7 +186,16 @@ export function verifyRazorpaySubscriptionSignature(subscriptionId:string,paymen
 }
 
 
+export function razorpayKeyMode(): "live"|"test"|"invalid"|"missing" {
+  const value=configuredKeyId();
+  if(!value)return "missing";
+  if(/^rzp_live_[A-Za-z0-9]+$/.test(value))return "live";
+  if(/^rzp_test_[A-Za-z0-9]+$/.test(value))return "test";
+  return "invalid";
+}
+
 export async function razorpayReadinessStatus() {
+  const mode=razorpayKeyMode();
   const apiConfigured=Boolean(configuredKeyId()&&process.env.RAZORPAY_KEY_SECRET);
   const webhookConfigured=Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
   let providerReachable=false;
@@ -196,5 +205,5 @@ export async function razorpayReadinessStatus() {
       providerReachable=true;
     }catch{}
   }
-  return {apiConfigured,webhookConfigured,providerReachable};
+  return {apiConfigured,webhookConfigured,providerReachable,mode};
 }
