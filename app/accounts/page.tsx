@@ -8,16 +8,19 @@ import AppNav from "../components/AppNav";
 import ConfirmAction from "../components/ConfirmAction";
 
 type Account={id:string;name:string;institution:string|null;account_type:string;currency:string;last4:string|null;active:boolean;statementCount:number};
-type Payload={accounts?:Account[];error?:string};
+type Payload={accounts?:Account[];capacity?:{limit:number|null;known:boolean;planCode:string|null};error?:string};
 const labels:Record<string,string>={bank:"Bank account",credit_card:"Credit card",cash:"Cash",wallet:"Wallet",investment:"Investment",other:"Other"};
 
 export default function AccountsPage(){
  const [accounts,setAccounts]=useState<Account[]>([]);
+ const [capacity,setCapacity]=useState<Payload['capacity']>(undefined);
+ const activeCount=accounts.filter(account=>account.active).length;
+ const atCapacity=capacity?.known===true&&typeof capacity.limit==='number'&&activeCount>=capacity.limit;
  const [name,setName]=useState(""),[institution,setInstitution]=useState(""),[type,setType]=useState("bank"),[currency,setCurrency]=useState("INR"),[last4,setLast4]=useState("");
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[busy,setBusy]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [editing,setEditing]=useState(""),[rename,setRename]=useState("");
 
- const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/accounts",{cache:"no-store"});const d=await r.json().catch(()=>({})) as Payload;if(!r.ok)throw Error(d.error||"Could not load accounts.");setAccounts(d.accounts||[])}catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}finally{setLoading(false)}},[]);
+ const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/accounts",{cache:"no-store"});const d=await r.json().catch(()=>({})) as Payload;if(!r.ok)throw Error(d.error||"Could not load accounts.");setAccounts(d.accounts||[]);setCapacity(d.capacity)}catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}finally{setLoading(false)}},[]);
  useEffect(()=>{void load()},[load]);
 
  async function create(e:FormEvent){e.preventDefault();if(saving||loading)return;setSaving(true);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,institution:institution||null,accountType:type,currency,last4:last4||null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not create account.");setName("");setInstitution("");setLast4("");setMessage("Financial account created.");await load()}catch(e){setError(e instanceof Error?e.message:"Could not create account.")}finally{setSaving(false)}}
@@ -32,12 +35,15 @@ export default function AccountsPage(){
   {message&&<div role="status" className="status ok">{message}</div>}
 
   <section className="account-add-layout">
-   <form className="card" onSubmit={create} aria-busy={saving}><h2>Add an account</h2><div className="form-stack">
+   <form className="card" onSubmit={create} aria-busy={saving}><h2>Add an account</h2>
+    {capacity?.known&&<p className="muted" role="status">{activeCount.toLocaleString('en-IN')} active {activeCount===1?'account':'accounts'} · {capacity.limit===null?'No plan account cap':`${capacity.limit} allowed on this plan`}</p>}
+    {atCapacity&&<p className="status warn">You have reached your active-account limit. Archive an existing account or <Link href="/pricing?family=personal">compare Personal plans</Link> before adding another.</p>}
+    <div className="form-stack">
     <label>Display name<input value={name} onChange={e=>setName(e.target.value)} required maxLength={120} placeholder="e.g. HDFC salary account"/></label>
     <label>Institution<input value={institution} onChange={e=>setInstitution(e.target.value)} maxLength={160} placeholder="Bank or provider (optional)"/></label>
     <div className="grid grid2"><label>Type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>Currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase())} required maxLength={3} pattern="[A-Za-z]{3}"/></label></div>
     <label>Account suffix<input value={last4} onChange={e=>setLast4(e.target.value)} maxLength={8} pattern="[A-Za-z0-9]{2,8}" placeholder="Last 4 digits, optional"/></label>
-    <button className="btn primary" disabled={saving||loading}>{saving?"Creating…":"Create account"}</button>
+    <button className="btn primary" disabled={saving||loading||atCapacity}>{saving?"Creating…":"Create account"}</button>
    </div></form>
    <aside className="account-add-help"><h2>About accounts</h2><p className="muted">Each account represents one of your financial accounts, not a client. You can rename, archive or delete a grouping without deleting statements.</p><p><Link href="/pricing?family=ca">Compare CA client-workflow plans</Link></p></aside>
   </section>

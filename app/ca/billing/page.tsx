@@ -9,7 +9,7 @@ import SubscriptionActions from '../../billing/SubscriptionActions';
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Usage={
-  plan_code:string|null;plan_name:string|null;page_limit:number|null;pages_used:number;payg_balance:number;
+  plan_code:string|null;plan_name:string|null;upload_limit:number|null;page_limit:number|null;pages_used:number;payg_balance:number;
   seat_limit:number|null;seats_used:number;client_limit:number|null;clients_used:number;
   subscription_status:string;current_period_start:string|null;current_period_end:string|null;cancel_at_period_end:boolean;
 };
@@ -58,8 +58,8 @@ export default function CABillingPage(){
   {loading?<section className="card" role="status" aria-live="polite">Loading billing and usage…</section>:usage&&<>
    <section className="grid grid3 billing-summary ca-billing-summary" aria-label="CA workspace usage">
     <div className="card"><div className="eyebrow">Plan</div><strong>{usage.plan_name||"Free"}</strong><p className="muted">{paid?usage.subscription_status||"Subscription":"Free plan"}{usage.cancel_at_period_end?" · renewal cancelled":""}</p>{usage.current_period_end&&<p className="muted">Current period ends {formatDate(usage.current_period_end)}</p>}</div>
-    <div className="card"><div className="eyebrow">Processing pages</div><strong>{Number(usage.pages_used||0).toLocaleString()} / {number(pageLimit)}</strong><p className="muted">{remaining==null?"No page limit":`${remaining.toLocaleString()} plan pages remaining`}{credit>0?` · ${credit.toLocaleString()} PAYG pages available`:""}</p></div>
-    <div className="card"><div className="eyebrow">Workspace capacity</div><strong>{usage.clients_used} clients · {usage.seats_used} seats</strong><p className="muted">Limits: {number(usage.client_limit)} clients · {number(usage.seat_limit)} seats</p></div>
+    <div className="card"><div className="eyebrow">Processing pages</div><strong>{Number(usage.pages_used||0).toLocaleString()} / {number(pageLimit)}</strong><p className="muted">{remaining==null?"No page limit":`${remaining.toLocaleString()} plan pages remaining`}{credit>0?` · ${credit.toLocaleString()} PAYG pages available`:""}</p><p className="muted">Monthly uploads: {usage.upload_limit==null?'By agreement':Number(usage.upload_limit).toLocaleString('en-IN')}</p></div>
+    <div className="card"><div className="eyebrow">Workspace capacity</div><strong>{usage.clients_used} clients · {usage.seats_used} staff seats</strong><p className="muted">Limits: {number(usage.client_limit)} clients · {number(usage.seat_limit)} staff seats</p><p className="muted">Client-portal members are separate from staff seats.</p></div>
    </section>
 
    {data?.workspace?.is_owner===true&&data.subscription&&['active','authenticated','pending'].includes(data.subscription.status)&&<section className="card"><h2>Manage subscription</h2><SubscriptionActions id={data.subscription.id} cancelled={data.subscription.cancel_at_period_end} currentCode={planCode} plans={(data.plans||[]).map(p=>({code:p.code,name:p.name+' ('+p.billing_interval+')'}))}/></section>}

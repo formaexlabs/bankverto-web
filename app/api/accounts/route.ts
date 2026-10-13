@@ -14,13 +14,23 @@ async function context(){
 
 export async function GET(){
  const ctx=await context();if("error" in ctx)return ctx.error;
- const [{data:accounts,error},{data:documents}]=await Promise.all([
+ const [{data:accounts,error},{data:documents},{data:entitlements,error:planError},{data:isAdmin,error:adminError}]=await Promise.all([
   ctx.s.from("financial_accounts").select("id,name,institution,account_type,currency,last4,active,created_at,updated_at").eq("workspace_id",ctx.workspaceId).order("active",{ascending:false}).order("created_at"),
-  ctx.s.from("documents").select("financial_account_id").eq("workspace_id",ctx.workspaceId)
+  ctx.s.from("documents").select("financial_account_id").eq("workspace_id",ctx.workspaceId),
+  ctx.s.rpc("get_effective_personal_entitlements",{p_user_id:ctx.user.id}),
+  ctx.s.rpc("is_admin")
  ]);
  if(error)return NextResponse.json({error:"Could not load accounts."},{status:500});
  const counts=new Map<string,number>();for(const doc of documents||[])if(doc.financial_account_id)counts.set(doc.financial_account_id,(counts.get(doc.financial_account_id)||0)+1);
- return NextResponse.json({accounts:(accounts||[]).map(a=>({...a,statementCount:counts.get(a.id)||0}))});
+ const plan=Array.isArray(entitlements)?entitlements[0]:null;
+ const known=!planError&&!adminError&&Boolean(plan);
+ const limit=known&&!isAdmin
+  ?plan.plan_code==='personal_pro'||plan.plan_code==='personal_pro_annual'?6
+   :plan.plan_code==='personal_plus'||plan.plan_code==='personal_plus_annual'?3:1
+  :null;
+ return NextResponse.json({accounts:(accounts||[]).map(a=>({...a,statementCount:counts.get(a.id)||0})),
+  capacity:{limit,known,planCode:plan?.plan_code||null}});
+
 }
 
 export async function POST(request:Request){
@@ -38,7 +48,7 @@ export async function POST(request:Request){
  if(last4&&!/^[A-Za-z0-9]{2,8}$/.test(last4))return NextResponse.json({error:"Account suffix must be 2–8 letters or numbers."},{status:400});
  const {data,error}=await ctx.s.rpc("create_personal_financial_account",{p_name:name,p_institution:institution,p_account_type:accountType,p_currency:currency,p_last4:last4});
  if(error){
-  if(error.message.includes("multiple_accounts_plan_required"))return NextResponse.json({error:"Your current plan supports one financial account. Upgrade to Plus for multiple accounts."},{status:403});
+  if(error.message.includes("multiple_accounts_plan_required"))return NextResponse.json({error:"You have reached the active financial-account limit for your plan. Archive an account or compare plans."},{status:403});
   return NextResponse.json({error:"Could not create account."},{status:500});
  }
  return NextResponse.json({id:data},{status:201});

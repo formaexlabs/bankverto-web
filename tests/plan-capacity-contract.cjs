@@ -1,0 +1,35 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const read=path=>fs.readFileSync(path,'utf8');
+const accounts=read('app/api/accounts/route.ts');
+const accountsPage=read('app/accounts/page.tsx');
+const caApi=read('app/api/ca/billing/route.ts');
+const caPage=read('app/ca/billing/page.tsx');
+const pricing=read('app/pricing/PricingCheckout.tsx');
+const caps=read('supabase/migrations/20261013115000_commercial_pricing_v2.sql');
+const clients=read('supabase/migrations/20260927166000_scope_and_capacity.sql');
+assert(accounts.includes('get_effective_personal_entitlements')&&accounts.includes('is_admin'),
+ 'Account-cap presentation must derive from authenticated effective entitlements');
+assert(accounts.includes("plan.plan_code==='personal_pro_annual'?6")||
+ (accounts.includes("plan.plan_code==='personal_pro_annual'?6")&&accounts.includes("personal_plus_annual'?3")),
+ 'Annual Personal entitlements must count the same active accounts as monthly');
+assert(accounts.includes('plan.plan_code===\'personal_pro_annual\'')&&accounts.includes('personal_plus_annual'), 'Annual plan lookup');
+assert(!accounts.includes('Your current plan supports one financial account. Upgrade to Plus'),
+ 'Avoid false one-account error messages for paid or admin users');
+assert(accountsPage.includes('atCapacity')&&accountsPage.includes('disabled={saving||loading||atCapacity}'),
+ 'Prevent obvious account over-cap submissions in addition to server enforcement');
+assert(accountsPage.includes('setCapacity(d.capacity)'),
+ 'Account-cap UI must refresh from authenticated entitlements');
+assert(caps.includes('pg_advisory_xact_lock')&&caps.includes('IF coalesce(p_active,true) AND NOT coalesce(v_was_active,false)'),
+ 'Create/reactivate account limits are serialized in the database');
+assert(caApi.includes("select('upload_limit')")&&caPage.includes('Monthly uploads:'),
+ 'CA workspace billing must disclose the real catalog upload cap');
+assert(caApi.includes("if(currentUsage&&(!planLimit||planLimit.error||!planLimit.data))")&&caApi.includes("status:503"),
+ 'Failed plan lookup must not be misreported as unlimited or custom processing');
+assert(caPage.includes('Client-portal members are separate from staff seats.')&&pricing.includes('staff seats'),
+ 'CA staff seats and client identities must not be conflated');
+assert(pricing.includes("client_limit")&&pricing.includes("seat_limit"),
+ 'All CA pricing cards must present both quota dimensions');
+assert(clients.includes('client_limit')||read('supabase/migrations/20261003102000_commercial_entitlement_hardening.sql').includes('client_limit'),
+ 'Client capacity must remain enforced in database migrations');
+console.log('PASS plan-aware active account capacity, CA upload/staff/client labels, and archived-account quota gates');
