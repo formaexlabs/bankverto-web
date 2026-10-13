@@ -96,6 +96,15 @@ GRANT EXECUTE ON FUNCTION public.create_personal_financial_account(text,text,tex
 -- Ledger allocations are already guarded by the prior migration
 -- 20261013090000_gate_ca_ledger_allocations.sql. Do not overwrite that function.
 
+-- Preserve historic entitlement rows while disabling retired capabilities.
+UPDATE public.plan_feature_entitlements
+SET enabled=false
+WHERE feature_key IN (
+ 'quickbooks_workflows','xero_workflows','quickbooks_integration','xero_integration',
+ 'accounting_integrations','custom_integrations','sso','data_residency',
+ 'custom_data_residency','regional_processing','dedicated_processing','sla','webhooks'
+);
+
 -- Prevent archive/reactivation from bypassing the active-account limit.
 CREATE OR REPLACE FUNCTION public.update_personal_financial_account(
  p_account_id uuid,p_name text,p_institution text,p_account_type text,
