@@ -90,6 +90,8 @@ assert(pricing.includes('!paymentReady')&&pricing.includes('purchasable'),
 assert(pricing.includes('href="/refunds"'),'material refunds remain discoverable');
 const invoiceApi=read('app/api/ca/invoices/route.ts');
 assert(!invoiceApi.includes('preview limit'),'live invoice workflows must not use prototype wording');
+assert(read('app/ca/invoices/page.tsx').includes('Invoice PDFs and partial-payment matching are not supported'),
+  'material accounting limitations must remain next to the relevant action');
 
 const shell=read('app/components/PersistentShell.tsx');
 const footer=read('app/components/Footer.tsx');
