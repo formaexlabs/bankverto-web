@@ -1,6 +1,9 @@
 import HomeExperience from "./components/HomeExperience";
 import {createClient} from "@/lib/supabase/server";
 import {freePlanFromCatalog} from "@/lib/public-plan-copy";
+import {homeMetadata,publicFinancialSoftwareSchema,safeJsonLd} from "@/lib/seo";
+
+export const metadata=homeMetadata;
 
 export default async function Home(){
   let plans:unknown=null;
@@ -15,8 +18,11 @@ export default async function Home(){
     // The public site stays usable during a catalog outage. Avoid showing
     // a hard-coded allowance that could already have changed.
   }
-  return <HomeExperience
-    personalFree={freePlanFromCatalog(plans,'personal_free')}
-    caFree={freePlanFromCatalog(plans,'ca_free')}
-  />;
+  return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(publicFinancialSoftwareSchema)}}/>
+    <HomeExperience
+      personalFree={freePlanFromCatalog(plans,'personal_free')}
+      caFree={freePlanFromCatalog(plans,'ca_free')}
+    />
+  </>;
 }
