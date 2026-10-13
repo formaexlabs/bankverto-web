@@ -14,7 +14,7 @@ export async function readBoundedWebhookBody(
   limit = WEBHOOK_MAX_BYTES,
 ): Promise<string> {
   const declared = request.headers.get('content-length');
-  if (declared && /^\\d+$/.test(declared) && Number(declared) > limit) {
+  if (declared && /^\d+$/.test(declared) && Number(declared) > limit) {
     throw new WebhookBodyTooLarge();
   }
   if (!request.body) return '';
