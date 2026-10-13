@@ -66,7 +66,22 @@ try{
  assert.equal(razorpaySubscriptionTotalCount('yearly'),5);
  process.env.RAZORPAY_MONTHLY_TOTAL_COUNT='121';
  await assert.rejects(async()=>razorpaySubscriptionTotalCount('monthly'),/between 1 and 120/);
+ for(const malformed of ['12months','1.5','1e2','0x10','Infinity','NaN','-1','0','121','']) {
+   process.env.RAZORPAY_MONTHLY_TOTAL_COUNT=malformed;
+   if(malformed==='')assert.equal(razorpaySubscriptionTotalCount('monthly'),120);
+   else await assert.rejects(async()=>razorpaySubscriptionTotalCount('monthly'),/between 1 and 120/,
+      'invalid provider subscription terms must never be truncated: '+malformed);
+ }
+ for(const malformed of ['5years','1.5','1e1','11','0','-2']) {
+   process.env.RAZORPAY_YEARLY_TOTAL_COUNT=malformed;
+   await assert.rejects(async()=>razorpaySubscriptionTotalCount('yearly'),/between 1 and 10/);
+ }
+ process.env.RAZORPAY_MONTHLY_TOTAL_COUNT='120';
+ process.env.RAZORPAY_YEARLY_TOTAL_COUNT='10';
+ assert.equal(razorpaySubscriptionTotalCount('monthly'),120);
+ assert.equal(razorpaySubscriptionTotalCount('yearly'),10);
  delete process.env.RAZORPAY_MONTHLY_TOTAL_COUNT;
+ delete process.env.RAZORPAY_YEARLY_TOTAL_COUNT;
  console.log('PASS deferred Razorpay catalog sync is tagged, recoverable and term-checked');
 }finally{
  globalThis.fetch=originalFetch;

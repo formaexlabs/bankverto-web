@@ -101,7 +101,10 @@ export function razorpaySubscriptionTotalCount(interval:string) {
   const key=yearly?"RAZORPAY_YEARLY_TOTAL_COUNT":"RAZORPAY_MONTHLY_TOTAL_COUNT";
   const raw=process.env[key]?.trim();
   if(!raw)return yearly?10:120;
-  const value=Number.parseInt(raw,10);
+  // parseInt("12months"), parseInt("1.5") and parseInt("1e2") all
+  // silently accept malformed settings. Billing periods must never be
+  // truncated into a different subscription contract.
+  const value=/^\d+$/.test(raw)?Number(raw):NaN;
   const max=yearly?10:120;
   if(!Number.isSafeInteger(value)||value<1||value>max)throw new Error(`${key} must be an integer between 1 and ${max}`);
   return value;
