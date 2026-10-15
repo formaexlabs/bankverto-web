@@ -12,5 +12,5 @@ export default function sitemap():MetadataRoute.Sitemap{
   {path:"/refunds",changeFrequency:"monthly" as const,priority:0.3},
   {path:"/cookies",changeFrequency:"monthly" as const,priority:0.3},
   {path:"/support",changeFrequency:"monthly" as const,priority:0.6},
- ].map(({path,...meta})=>({url:PUBLIC_SITE_ORIGIN+(path==="/"?"":path),...meta}));
+ ].map(({path,...meta})=>({url:PUBLIC_SITE_ORIGIN+path,...meta}));
 }

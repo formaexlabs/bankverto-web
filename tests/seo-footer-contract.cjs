@@ -34,6 +34,7 @@ const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
 const routes=['/','/pricing','/terms','/privacy','/refunds','/cookies','/support'];
 assert.deepEqual(sitemap.map(item=>new URL(item.url).pathname),routes);
 assert(sitemap.every(item=>new URL(item.url).origin===seo.PUBLIC_SITE_ORIGIN));
+assert.equal(sitemap[0].url,seo.homeMetadata.alternates.canonical,'sitemap homepage must exactly match canonical');
 assert(sitemap.every(item=>!('lastModified' in item)),'do not fabricate modified dates');
 assert.equal(robots.sitemap,seo.PUBLIC_SITE_ORIGIN+'/sitemap.xml');
 assert(!robots.rules.disallow.includes('/admin'),'do not list hidden owner-only routes publicly');
@@ -60,7 +61,7 @@ for(const [path,route] of publicFiles){
   '../components/LegalLayout':()=>null,
  }).metadata;
  assert(value,'page metadata must be exported: '+path);
- assert.equal(value.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+(route==='/'?'':route));
+ assert.equal(value.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+route);
  assert.equal(value.openGraph.url,value.alternates.canonical);
  assert.equal(value.openGraph.images[0].width,1200);
  assert.equal(value.openGraph.images[0].height,630);
@@ -91,5 +92,8 @@ assert(read('app/page.tsx').includes('type="application/ld+json"'));
 const image=read('app/opengraph-image.tsx');
 assert(image.includes('ImageResponse'));
 assert(image.includes('width:1200,height:630'));
+assert(image.includes('M4 5h16l11 11-11 11h-9l11-11-5-5H4V5Z'),'share mark must use official SVG geometry');
+assert(image.includes('M32 31H16L5 20l11-11h9L14 20l5 5h13v6Z'),'share mark must include official orange path');
+assert(!image.includes('>↗</div>'),'generic arrow placeholder must not return');
 assert(!image.includes('customer'));
 console.log('PASS footer aligned, 7 canonical/unique public pages, safe structured data, OG image, sitemap & private robots');

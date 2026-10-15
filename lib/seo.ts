@@ -13,7 +13,7 @@ export function publicPageMetadata({
   title:string;
   description:string;
 }):Metadata{
-  const canonical=PUBLIC_SITE_ORIGIN+(path==="/"?"":path);
+  const canonical=PUBLIC_SITE_ORIGIN+path;
   return {
     title,
     description,
