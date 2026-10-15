@@ -11,6 +11,7 @@ settings are required only when enabling paid checkout and webhooks.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `PROCESSING_API_URL`
 - `PROCESSING_SHARED_SECRET`
+- `CRON_SECRET` (at least 16 characters; authenticates export and source-cleanup sweeps)
 - `NEXT_PUBLIC_APP_URL`
 - `RAZORPAY_KEY_ID` (required only to activate live payments)
 - `RAZORPAY_KEY_SECRET` (required only for live payments; server-only)
@@ -37,6 +38,22 @@ npm install
 npm run typecheck
 npm run build
 ```
+
+Additional offline checks: `npm run test:db`, `npm run test:source-retention`,
+and `node --test --test-concurrency=4 tests/*.cjs tests/*.mjs`.
+
+## Source-file retention
+
+Apply the source-cleanup and source-deletion-policy migrations before deploying
+the matching processing release and frontend. Originals are temporary recovery
+inputs. After successful financial persistence, the worker removes the original
+and OCR/AI checkpoints; extracted records remain available. Source downloads and
+previews return 410 after success, and the UI directs users to their own copy.
+Storage outages leave a durable deletion task and trigger queue retries. The
+authenticated `/api/cron/source-cleanup` daily sweep also retries cleanup and
+expired unreferenced uploads. It is a backstop, not the primary deletion path.
+Provider backups and internal provider retention are separate from application
+object deletion and are not represented as instantly erased.
 
 
 ## Razorpay production activation

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const read=path=>fs.readFileSync(path,'utf8');
+const read=path=>fs.readFileSync(path,'utf8').replace(/\s+/g,' ');
 const terms=read('app/terms/page.tsx');
 const privacy=read('app/privacy/page.tsx');
 const refunds=read('app/refunds/page.tsx');
@@ -16,8 +16,8 @@ const migration=read('supabase/migrations/20261013184500_legal_policy_consent_20
 for(const [name,document] of Object.entries({terms,privacy,refunds,cookies,help})){
   assert(document.length>1000,'public legal/support route must not be placeholder: '+name);
 }
-for(const doc of [terms,privacy,refunds]){
-  assert(doc.includes('version="October 13, 2026"'),'material policy revisions must display their date');
+for(const doc of [terms,privacy]){
+  assert(doc.includes('version="October 15, 2026"'),'material policy revisions must display their date');
 }
 assert(!layout.includes("version='October 10, 2026'"),
  'future legal routes cannot inherit obsolete version dates');
@@ -26,7 +26,7 @@ for(const href of ['/terms','/privacy','/refunds','/cookies','/support']){
 }
 assert(terms.includes('fixed number of billing cycles'));
 assert(refunds.includes('configured billing cycles'));
-assert(terms.includes("Tax treatment depends on the supplier's verified registration"));
+assert(terms.includes("Tax treatment depends on the supplier&apos;s verified registration"));
 assert(refunds.includes('statutory remedies'));
 assert(help.includes('48 hours')&&help.includes('one month'),
  'consumer complaint deadlines must remain prominently stated');

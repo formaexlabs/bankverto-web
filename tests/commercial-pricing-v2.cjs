@@ -1,6 +1,6 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
-const read=path=>fs.readFileSync(path,'utf8');
+const read=path=>fs.readFileSync(path,'utf8').replace(/\s+/g,' ');
 const sql=read('supabase/migrations/20261013115000_commercial_pricing_v2.sql');
 const pricing=read('app/pricing/PricingCheckout.tsx');
 const terms=read('app/terms/page.tsx');

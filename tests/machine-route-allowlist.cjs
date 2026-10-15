@@ -26,8 +26,9 @@ for(const [file, config] of queueFunctions) {
 }
 assert(isMachineRoute('/api/billing/webhook'),'server-to-server payment hook');
 assert(isMachineRoute('/api/cron/exports'),'daily cron must bypass interactive user session');
-assert.equal(vercel.crons?.[0]?.path,'/api/cron/exports');
-assert.equal(vercel.crons?.[0]?.schedule,'0 4 * * *','free plan schedules only one daily cron');
+assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/exports')?.schedule,'0 4 * * *');
+assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/source-cleanup')?.schedule,'30 3 * * *');
+assert(isMachineRoute('/api/cron/source-cleanup'),'cleanup cron authenticates in its handler');
 for(const path of ['/api/process','/api/ca/clients','/api/billing/create-subscription',
                    '/api/queues/process/extra','/api/queues/process-priority/extra',
                    '/api/queues/process-priority/']) {
