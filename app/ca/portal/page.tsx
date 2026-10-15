@@ -27,7 +27,7 @@ export default async function CAPortal({searchParams}:{searchParams:Promise<{wor
  ]);
  if(!client)return <main className="page ca-page"><div className="status warn">Client profile is unavailable.</div></main>;
  return <main className="page ca-page"><AppNav/>
-  <PageHeader><div><h1>{client.name}</h1><p className="muted">Statements shared with your accounting firm.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Link className="btn primary" href={`/ca/upload?workspaceId=${membership.workspace_id}&clientId=${client.id}`}>Upload document</Link><Link className="btn" href={"/ca/settings?workspaceId="+membership.workspace_id}>Account</Link></div></PageHeader>
+  <PageHeader><div><h1>{client.name}</h1><p className="muted">Statements shared with your accounting firm.</p></div><div className="section-actions"><Link className="btn primary" href={`/ca/upload?workspaceId=${membership.workspace_id}&clientId=${client.id}`}>Upload document</Link><Link className="btn" href={"/ca/settings?workspaceId="+membership.workspace_id}>Account</Link></div></PageHeader>
   <div className="grid grid2">
    <div className="card"><div className="muted">Client status</div><strong>{client.status}</strong><p className="muted">Workspace access is scoped to this client.</p></div>
    <div className="card"><div className="muted">Documents</div><div className="metric">{docs?.length||0}</div><p className="muted">Shared with your firm</p></div>

@@ -43,7 +43,7 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
   <header className={styles.nav}>
    <Brand/>
    <nav className={styles.links} aria-label="Main navigation"><a href="#workflow">How it works</a><a href="#built-for">Workspaces</a><Link href="/pricing">Pricing</Link></nav>
-   <details className={styles.mobileNav}><summary>Explore</summary><nav aria-label="Mobile main navigation"><a href="#workflow">How it works</a><a href="#built-for">Workspaces</a><Link href="/pricing">Pricing</Link><Link href="/login">Sign in</Link></nav></details>
+   <details className={styles.mobileNav}><summary>Explore</summary><nav aria-label="Mobile main navigation"><a href="#workflow">How it works</a><a href="#built-for">Workspaces</a><Link href="/pricing">Pricing</Link><Link href="/login">Sign in</Link><Link href="/signup">Start free</Link></nav></details>
    <div className={styles.navActions}><Link className={styles.signin} href="/login">Sign in</Link><Link className="btn primary" href="/signup">Start free <span aria-hidden="true">↗</span></Link></div>
   </header>
   <section className={styles.hero} data-home-hero>

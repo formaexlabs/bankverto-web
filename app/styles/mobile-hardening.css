@@ -2,7 +2,12 @@
    Keep dense desktop ledgers intact while turning data tables into readable
    record cards on phone-sized screens. */
 
-html,body{max-width:100%;overflow-x:hidden}
+html,body{max-width:100%}
+/* Do not clip layout defects or turn the body into a sticky-scroll ancestor. */
+.app-root,.root-content{min-width:0}
+main :is(form,fieldset,label,input,select,textarea){min-width:0;max-width:100%}
+main :is(h1,h2,h3,p,dd,code){overflow-wrap:anywhere}
+fieldset{margin-inline:0}
 .filename-heading{overflow-wrap:anywhere}
 .section-head h1,.topline h1,.card h2,.card h3{overflow-wrap:break-word}
 .table-wrap{max-width:100%}
