@@ -61,3 +61,5 @@
 .ca-invoices-aging-filters>button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
 .ca-invoices-aging-note{font-size:12px;margin:0 0 20px;line-height:1.6}
 @media(max-width:560px){.ca-invoices-aging-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ca-invoices-aging-filters>button{min-width:0}.ca-invoices-aging-filters>button:first-child{grid-column:1/-1}}
+
+@media(max-width:760px){.ca-invoices-fields input,.ca-invoices-fields select{font-size:16px;min-height:44px}.ca-invoices-page .btn{min-height:44px}.ca-invoices-detail-header{flex-wrap:wrap;min-width:0}.ca-invoices-detail-header h2{overflow-wrap:anywhere}}

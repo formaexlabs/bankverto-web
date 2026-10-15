@@ -29,9 +29,9 @@
 .processing-status .processing-kicker{font:650 12px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .processing-status .processing-copy strong{display:block;color:var(--text);font-size:18px;line-height:1.15;letter-spacing:-.025em}
 .processing-status .processing-copy small{display:block;max-width:680px;color:var(--muted);font-size:12px;line-height:1.5}
-.processing-status .processing-meta{display:grid;gap:6px;justify-items:end;min-width:max-content;text-align:right}
+.processing-status .processing-meta{display:grid;gap:6px;justify-items:end;min-width:0;text-align:right}
 .processing-status .processing-meta b{font:650 28px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
-.processing-status .processing-eta{padding:5px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);font:600 12px/1 var(--mono);color:var(--muted);white-space:nowrap}
+.processing-status .processing-eta{max-width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);font:600 12px/1 var(--mono);color:var(--muted);white-space:normal;line-height:1.4}
 .processing-status .processing-track{height:7px;margin-top:18px;padding:1px;background:var(--surface-2);border:1px solid var(--line);border-radius:99px;overflow:hidden}
 .processing-status .processing-track span{display:block;height:100%;width:0;background:var(--text);border-radius:inherit;transform:none;transform-origin:left;transition:transform .45s var(--ease)}
 .processing-status .processing-track.is-indeterminate span{width:34%;animation:processing-track-indeterminate 1.15s var(--ease) infinite}
@@ -169,3 +169,11 @@
 @media(max-width:660px){.export-controls label.export-background{grid-column:1/-1}}
 
 .processing-status .processing-track.is-determinate span{width:100%;transform:scaleX(0)}
+
+/* Compact statuses occupy a narrow record card on phones. Never truncate the
+   failure reason or force title, percent and ETA into one unbreakable row. */
+@media(max-width:660px){
+ .processing-status.processing-compact .processing-head{grid-template-columns:minmax(0,1fr);align-items:start}
+ .processing-status.processing-compact .processing-copy strong{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
+ .processing-status.processing-compact .processing-meta{min-width:0;flex-wrap:wrap;justify-content:flex-start}
+}

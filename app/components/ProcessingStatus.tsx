@@ -50,6 +50,9 @@ function stageFromProgress(progress:number){
 }
 
 export function processingStage(stage?:string|null,status?:string|null,progress?:number|null){
+ // A terminal database status wins over a stale/replayed stage update.
+ const terminalStatus=(status||'').toLowerCase();
+ if(['completed','failed','awaiting_input','cancelled'].includes(terminalStatus))return terminalStatus==='cancelled'?'failed':terminalStatus;
  const raw=(stage||status||'queued').toLowerCase();
  const mapped=STAGE_ALIASES[raw]||raw;
  if(mapped==='resume')return stageFromProgress(Math.max(0,Math.min(100,Number(progress||0))));
@@ -58,7 +61,7 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
 }
 
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
- if(current==='completed')return 'Transactions and balance checks are available. Confirm flagged names and categories against the source.';
+ if(current==='completed')return 'Transactions and balance checks are available. Compare flagged names and categories with your own statement copy.';
  if(current==='failed'){
   if(errorCode==='ambiguous_ocr_table')return 'Extraction stopped because the financial columns could not be verified. Waiting on this page will not resume the failed job.';
   if(errorCode==='incomplete_ocr_table'||errorCode==='incomplete_extraction')return 'Extraction stopped because one or more transaction rows could not be verified. Your source file remains saved; contact support if retries are exhausted.';
@@ -102,14 +105,15 @@ export default function ProcessingStatus({
  completedRows?:number|null;
  totalRows?:number|null;
 }){
- const safeProgress=Math.max(0,Math.min(100,Number(progress||0)));
+ const rawProgress=Number(progress||0);
+ const safeProgress=Number.isFinite(rawProgress)?Math.max(0,Math.min(100,rawProgress)):0;
  const current=processingStage(stage,status,safeProgress);
  const coverageLabel=enrichmentCoverageLabel(completedRows,totalRows);
  const index=PIPELINE.findIndex(item=>item.key===current);
  const terminal=['completed','failed','awaiting_input'].includes(current);
  const queued=(stage==="queued"||!stage&&status==="queued")&&safeProgress<=10;
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
- const determinate=Number.isFinite(safeProgress)&&safeProgress>0&&current!=='awaiting_upload'&&!queued;
+ const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;
  const extractionError=['ambiguous_ocr_table','incomplete_ocr_table','incomplete_extraction','ocr_balance_mismatch'].includes(errorCode||'');
  const label=queued?'Waiting for processing':current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
@@ -187,12 +191,12 @@ export default function ProcessingStatus({
     </div>
     <div className='processing-meta'>
      {determinate&&<b>{Math.round(percent)}%</b>}
-     {active&&<span className='processing-eta'>{etaLabel}</span>}{current==='failed'&&safeProgress>0&&<span className='processing-eta'>Stopped at {Math.round(safeProgress)}%</span>}
+     {active&&<span className='processing-eta'>{etaLabel}</span>}{current==='failed'&&<span className='processing-eta'>Stopped · action needed</span>}
     </div>
    </div>
-   <div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} aria-hidden='true'>
+   {!terminal&&<div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} aria-hidden='true'>
     <span style={determinate?{transform:`scaleX(${percent/100})`}:undefined}/>
-   </div>
+   </div>}
    {!compact&&<div className='processing-facts'>
     <span>{queued?'Queued':step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:current==='completed'?'7 of 7 stages complete':checkpointLabel}</span>
     <span>{step>0&&!terminal?checkpointLabel:''}{attemptCount>1?` · Attempt ${attemptCount}`:''}</span>
