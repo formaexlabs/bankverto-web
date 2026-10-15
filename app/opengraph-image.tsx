@@ -14,11 +14,10 @@ export default function Image(){
     borderTop:"12px solid #e85b2c",
   }}>
    <div style={{display:"flex",alignItems:"center",gap:22}}>
-    <div style={{
-      display:"flex",alignItems:"center",justifyContent:"center",
-      width:68,height:68,borderRadius:14,backgroundColor:"#171c1b",
-      color:"#fa7046",fontSize:52,fontWeight:800,
-    }}>↗</div>
+    <svg width="68" height="68" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <path d="M4 5h16l11 11-11 11h-9l11-11-5-5H4V5Z" fill="#171c1b"/>
+      <path d="M32 31H16L5 20l11-11h9L14 20l5 5h13v6Z" fill="#e85b2c"/>
+    </svg>
     <div style={{display:"flex",fontSize:47,fontWeight:700,letterSpacing:"-0.05em"}}>Bankverto</div>
    </div>
    <div style={{display:"flex",flexDirection:"column",gap:22}}>
