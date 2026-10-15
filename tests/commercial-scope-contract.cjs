@@ -24,6 +24,6 @@ const tally=read('app/api/export/tally/route.ts');
 assert(tally.includes('if(!ctx.ca||!ctx.clientId)'));
 assert(tally.includes("p_feature_key:'ledger_mapping'"));
 const strategy=read('docs/PRICING_REDESIGN_PROPOSAL_2026-10-13.md');
-assert(strategy.includes('Activated catalog v2'));
-assert(strategy.includes('previously purchased entitlements'));
+assert(strategy.toLowerCase().includes('catalog v2'));
+assert(strategy.includes('Paid checkout remains disabled'));
 console.log('PASS CA-only ledger mapping, tenant boundaries and active catalog contract');

@@ -17,8 +17,9 @@ export async function GET(_req:Request,{params}:{params:Promise<{id:string}>}){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
  if(!user)return NextResponse.json({error:'Sign in required'},{status:401});
  const {id}=await params;
- const {data:doc}=await s.from('documents').select('storage_path,original_filename').eq('id',id).maybeSingle();
+ const {data:doc}=await s.from('documents').select('storage_path,original_filename,status,source_deleted_at').eq('id',id).maybeSingle();
  if(!doc)return NextResponse.json({error:'Statement not found'},{status:404});
+ if(doc.status==='completed'||doc.source_deleted_at)return NextResponse.json({error:'Original files are deleted after successful processing. Use your own copy to review extracted records.',code:'source_removed'},{status:410,headers:{'Cache-Control':'private, no-store'}});
  const {data,error}=await s.storage.from('bank-statements').createSignedUrl(doc.storage_path,60,{download:doc.original_filename});
  if(error||!data?.signedUrl)return NextResponse.json({error:'The source file could not be downloaded.'},{status:503});
  return NextResponse.redirect(data.signedUrl,{status:302,headers:{'Cache-Control':'private, no-store'}});

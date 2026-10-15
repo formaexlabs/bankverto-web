@@ -26,10 +26,10 @@ assert(caApi.includes("select('upload_limit')")&&caPage.includes('Monthly upload
  'CA workspace billing must disclose the real catalog upload cap');
 assert(caApi.includes("if(currentUsage&&(!planLimit||planLimit.error||!planLimit.data))")&&caApi.includes("status:503"),
  'Failed plan lookup must not be misreported as unlimited or custom processing');
-assert(caPage.includes('Client-portal members are separate from staff seats.')&&pricing.includes('staff seats'),
- 'CA staff seats and client identities must not be conflated');
-assert(pricing.includes("client_limit")&&pricing.includes("seat_limit"),
- 'All CA pricing cards must present both quota dimensions');
+assert(caPage.includes('Client-portal members are separate from staff seats.'),
+ 'Existing CA members and client identities must not be conflated');
+assert(pricing.includes("client_limit")&&!pricing.includes('staff seats'),
+ 'Pricing must present client capacity without selling retired team-management controls');
 assert(clients.includes('client_limit')||read('supabase/migrations/20261003102000_commercial_entitlement_hardening.sql').includes('client_limit'),
  'Client capacity must remain enforced in database migrations');
 console.log('PASS plan-aware active account capacity, CA upload/staff/client labels, and archived-account quota gates');

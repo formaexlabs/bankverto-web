@@ -1,0 +1,51 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const Module=require('node:module');
+const ts=require('typescript');
+function load(file,client){
+ const m=new Module(file,module);m.filename=file;m.paths=module.paths;
+ const native=m.require.bind(m);
+ m.require=name=>name==='@/lib/supabase/server'?{createClient:async()=>client}:
+  name==='@/lib/delete-statement'?{deleteStatement:async()=>({ok:true})}:
+  name==='@/lib/transaction-filters'?{validCalendarDate:()=>true}:native(name);
+ m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,file);
+ return m.exports;
+}
+function client(user,document){
+ const s={auth:{getUser:async()=>({data:{user}})},
+  storage:{from:()=>{throw Error('completed sources must never reach storage')}}};
+ s.from=()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:document})});
+ return s;
+}
+(async()=>{
+ const params={params:Promise.resolve({id:'11111111-1111-4111-8111-111111111111'})};
+ for(const file of ['app/api/documents/[id]/route.ts','app/api/documents/[id]/source/route.ts','app/api/documents/[id]/source-crop/route.ts']){
+  const request=new Request('https://bankverto.test/api/documents/x?transactionId=synthetic');
+  assert.equal((await load(file,client(null,null)).GET(request,params)).status,401);
+  assert.equal((await load(file,client({id:'owner'},null)).GET(request,params)).status,404);
+  const response=await load(file,client({id:'owner'},{id:'doc',status:'completed'})).GET(request,params);
+  assert.equal(response.status,410,file+' disables deleted originals before storage access');
+  assert.equal((await response.json()).code,'source_removed');
+ }
+ const cron=load('app/api/cron/source-cleanup/route.ts',{});
+ const prior={secret:process.env.CRON_SECRET,url:process.env.PROCESSING_API_URL,bridge:process.env.PROCESSING_SHARED_SECRET,fetch:global.fetch};
+ try{
+  process.env.CRON_SECRET='synthetic-secret-32-characters-only';
+  process.env.PROCESSING_API_URL='https://processing.test/';
+  process.env.PROCESSING_SHARED_SECRET='synthetic-bridge-secret';
+  let called=0;
+  global.fetch=async(url,options)=>{called++;assert.equal(url,'https://processing.test/v1/internal/source-cleanup');assert.equal(options.headers.Authorization,'Bearer synthetic-bridge-secret');return Response.json({removed:1})};
+  assert.equal((await cron.GET(new Request('https://bankverto.test/api/cron/source-cleanup'))).status,401);
+  assert.equal(called,0);
+  const request=()=>new Request('https://bankverto.test/api/cron/source-cleanup',{headers:{authorization:'Bearer '+process.env.CRON_SECRET}});
+  assert.equal((await cron.GET(request())).status,200);
+  global.fetch=async()=>{throw Error('synthetic outage')};
+  assert.equal((await cron.GET(request())).status,503);
+ }finally{
+  for(const [key,value] of Object.entries({CRON_SECRET:prior.secret,PROCESSING_API_URL:prior.url,PROCESSING_SHARED_SECRET:prior.bridge})){
+   if(value===undefined)delete process.env[key];else process.env[key]=value;
+  }
+  global.fetch=prior.fetch;
+ }
+ console.log('PASS source-retention authentication, 410 after success, no source storage access, and authenticated cleanup cron retry');
+})().catch(error=>{console.error(error);process.exitCode=1});

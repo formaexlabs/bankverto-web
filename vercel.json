@@ -78,6 +78,10 @@
   },
   "crons": [
     {
+      "path": "/api/cron/source-cleanup",
+      "schedule": "30 3 * * *"
+    },
+    {
       "path": "/api/cron/exports",
       "schedule": "0 4 * * *"
     }

@@ -13,17 +13,17 @@ function planBullets(plan:Plan){
   personal_free:['PDF, CSV and image statement imports','Review transactions and basic spending insights','Basic budgets, CSV and Excel downloads','Basic Money Assistant'],
   personal_plus:['Everything in Personal Free','Up to 3 personal bank, card or wallet accounts','Advanced budgets and subscription tracking','Extended analytics and Money Assistant history'],
   personal_pro:['Everything in Personal Plus','Up to 6 personal financial accounts','Cash-flow summaries and financial reports','Scheduled exports, JSON and longer-range history'],
-  ca_free:['One client record and one staff seat','Transaction extraction with source review','Basic reconciliation, CSV and Excel','No Tally ledger-mapping exports on Free'],
-  ca_solo:['Everything in CA Free','20 client records, 1 staff seat','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
-  ca_practice:['Everything in Solo','75 client records and up to 5 staff seats','Client-scoped review, invoice matching and reports','Larger team and statement-processing allowance'],
-  ca_firm:['Everything in Practice','250 client records and up to 12 staff seats','Scheduled exports and practice review workflows','Higher monthly capacity for busy firms'],
+  ca_free:['One client record','Transaction extraction with narration review','Basic reconciliation, CSV and Excel','No Tally ledger-mapping exports on Free'],
+  ca_solo:['Everything in CA Free','20 client records','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
+  ca_practice:['Everything in Solo','75 client records','Client-scoped review, invoice matching and reports','Larger team and statement-processing allowance'],
+  ca_firm:['Everything in Practice','250 client records','Scheduled exports and practice review workflows','Higher monthly capacity for busy firms'],
  };
  return features[code]||['Extract and review transactions','Export verified records'];
 }
 const planAudience:Record<string,string>={
  personal_free:'Personal essentials',personal_plus:'Everyday money management',
  personal_pro:'More history and analysis',ca_free:'Evaluate with one client',
- ca_solo:'Independent CA or bookkeeper',ca_practice:'Small practice team',
+ ca_solo:'Independent CA or bookkeeper',ca_practice:'Growing practice',
  ca_firm:'Growing CA firm',
 };
 async function loadCheckout(){if(window.Razorpay)return;await new Promise<void>((resolve,reject)=>{const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=()=>resolve();script.onerror=()=>{script.remove();reject(Error('Payment checkout could not load. Please retry.'))};document.head.appendChild(script)});if(!window.Razorpay)throw Error('Payment checkout is unavailable.')}
@@ -88,7 +88,6 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
       {' · '}{p.page_limit===null?'Page limit unavailable':`${p.page_limit.toLocaleString('en-IN')} pages/month`}</p>
      {family==='ca'&&<p className="plan-client-capacity">
       {p.client_limit===null?'Client limit unavailable':`${p.client_limit} ${p.client_limit===1?'client':'clients'}`}
-      {' · '}{p.seat_limit===null?'Seat limit unavailable':`${p.seat_limit} staff ${p.seat_limit===1?'seat':'seats'}`}
      </p>}
      <ul>{planBullets(p).map(item=><li key={item}>{item}</li>)}</ul>
      {p.amount_inr_paise===0

@@ -14,11 +14,12 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
   const workspaceId=url.searchParams.get('workspaceId');
   if(!transactionId)return NextResponse.json({error:'Transaction is required.'},{status:400});
 
-  let documentQuery=s.from('documents').select('id,workspace_id').eq('id',id);
+  let documentQuery=s.from('documents').select('id,workspace_id,status,source_deleted_at').eq('id',id);
   if(workspaceId)documentQuery=documentQuery.eq('workspace_id',workspaceId);
   const {data:document,error:documentError}=await documentQuery.maybeSingle();
   if(documentError)return NextResponse.json({error:'Could not authorize source evidence.'},{status:503});
   if(!document)return NextResponse.json({error:'Statement not found.'},{status:404});
+  if(document.status==='completed'||document.source_deleted_at)return NextResponse.json({error:'Original files and source previews are removed after successful processing.',code:'source_removed'},{status:410,headers:{'Cache-Control':'private, no-store'}});
 
   const {data:transaction,error:transactionError}=await s.from('transactions')
     .select('id,document_id,source_page,source_bbox')

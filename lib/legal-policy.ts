@@ -1,6 +1,6 @@
-export const TERMS_VERSION='2026-10-13';
-export const PRIVACY_VERSION='2026-10-13';
-export const PROCESSING_NOTICE_VERSION='2026-10-12-upload-action-3';
+export const TERMS_VERSION='2026-10-15';
+export const PRIVACY_VERSION='2026-10-15';
+export const PROCESSING_NOTICE_VERSION='2026-10-15-source-deletion-4';
 
 export function validPolicyAcceptance(value:unknown):boolean {
  if(!value||typeof value!=='object')return false;

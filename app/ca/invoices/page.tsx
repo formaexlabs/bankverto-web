@@ -41,6 +41,7 @@ export default function CAInvoices(){
  const selectedInvoice=invoices.find(x=>x.id===selectedId)||null;
  const current=selectedInvoice&&(agingFilter==='all'||statusOf(selectedInvoice)===agingFilter)?selectedInvoice:null;
  const match=matches.find(x=>x.invoice_id===selectedId);
+ const hasMatch=Boolean(match);
  const matchedTransaction=match?(Array.isArray(match.transactions)?match.transactions[0]:match.transactions):null;
  const clientName=(id:string)=>clients.find(x=>x.id===id)?.name||'Client';
 
@@ -59,20 +60,22 @@ export default function CAInvoices(){
  useEffect(()=>{void load()},[load]);
 
  useEffect(()=>{
-  if(!selectedId||match){setCandidates([]);return;}
+  if(!selectedId||hasMatch){setCandidates([]);setCandidateLoading(false);return;}
   let active=true;
+  const controller=new AbortController();
+  setCandidates([]);
   setCandidateLoading(true);
   const query=new URLSearchParams(window.location.search);
   query.set('invoiceId',selectedId);
-  void fetch('/api/ca/invoices/candidates?'+query,{cache:'no-store'})
+  void fetch('/api/ca/invoices/candidates?'+query,{cache:'no-store',signal:controller.signal})
    .then(async res=>{
     const data=await res.json().catch(()=>({})) as {candidates?:Candidate[];error?:string};
     if(!res.ok)throw Error(data.error||'Could not load candidates.');
     if(active)setCandidates(data.candidates||[]);
    }).catch(e=>{if(active){setCandidates([]);setError(e instanceof Error?e.message:'Could not load candidates.')}})
    .finally(()=>{if(active)setCandidateLoading(false)});
-  return ()=>{active=false};
- },[selectedId,match?.invoice_id]);
+  return ()=>{active=false;controller.abort()};
+ },[selectedId,hasMatch]);
 
  async function createInvoice(event:FormEvent){
   event.preventDefault();if(busy)return;
