@@ -61,7 +61,7 @@ for(const [path,route] of publicFiles){
   '../components/LegalLayout':()=>null,
  }).metadata;
  assert(value,'page metadata must be exported: '+path);
- assert.equal(value.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+(route==='/'?'':route));
+ assert.equal(value.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+route);
  assert.equal(value.openGraph.url,value.alternates.canonical);
  assert.equal(value.openGraph.images[0].width,1200);
  assert.equal(value.openGraph.images[0].height,630);
