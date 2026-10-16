@@ -1,8 +1,8 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {billingDestination} from '@/lib/upgrade-routing';
-declare global{interface Window{Razorpay?:new(options:Record<string,unknown>)=>{open:()=>void}}}
+import {CheckoutDismissed,loadRazorpayCheckout,openRazorpayCheckout} from '@/lib/razorpay-checkout';
 type Plan={code:string;name:string;family:string;billing_interval:string;amount_inr_paise:number|null;page_limit:number|null;upload_limit:number|null;seat_limit:number|null;client_limit:number|null;active:boolean;razorpay_plan_id:string|null};
 type Pack={code:string;name:string;pages:number;amount_inr_paise:number;active:boolean};
 const price=(n:number|null)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format((n||0)/100);
@@ -26,13 +26,62 @@ const planAudience:Record<string,string>={
  ca_solo:'Independent CA or bookkeeper',ca_practice:'Growing practice',
  ca_firm:'Growing CA firm',
 };
-async function loadCheckout(){if(window.Razorpay)return;await new Promise<void>((resolve,reject)=>{const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=()=>resolve();script.onerror=()=>{script.remove();reject(Error('Payment checkout could not load. Please retry.'))};document.head.appendChild(script)});if(!window.Razorpay)throw Error('Payment checkout is unavailable.')}
 export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspaceId,currentPlanCode,canPurchase=true,paymentReady=true}:{plans:Plan[];packs:Pack[];lockedFamily?:'personal'|'ca';lockedWorkspaceId?:string;currentPlanCode?:string;canPurchase?:boolean;paymentReady?:boolean}){
  const [family,setFamily]=useState(lockedFamily||'personal'),[annual,setAnnual]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[workspace,setWorkspace]=useState(lockedWorkspaceId||''),[workspaces,setWorkspaces]=useState<{workspace_id:string;workspace_name:string;role:string;is_owner:boolean}[]>([]);
- const [keys,setKeys]=useState<Record<string,string>>({});
+ const keys=useRef<Record<string,string>>({});
+ const checkoutInFlight=useRef(false);
  const [comparePlans,setComparePlans]=useState(true);
  useEffect(()=>{const params=new URLSearchParams(location.search);setFamily(lockedFamily||(params.get('family')==='ca'?'ca':'personal'));setWorkspace(lockedWorkspaceId||params.get('workspaceId')||'');if(lockedFamily)return;fetch('/api/ca/workspaces').then(r=>r.ok?r.json():null).then(d=>{if(d)setWorkspaces((d.workspaces||[]).filter((w:any)=>w.is_owner===true))}).catch(()=>{})},[lockedFamily,lockedWorkspaceId]);
- async function checkout(code:string,pack=false){if(busy||!canPurchase||!paymentReady)return;setBusy(code);setError('');try{if(family==='ca'&&!workspace)throw Error('Select the CA workspace for this purchase.');await loadCheckout();const key=keys[code]||crypto.randomUUID();setKeys(k=>({...k,[code]:key}));const r=await fetch(pack?`/api/billing/create-payg-order?workspaceId=${encodeURIComponent(workspace)}`:'/api/billing/create-subscription',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify(pack?{packCode:code}:{planCode:code,workspaceId:family==='ca'?workspace||undefined:undefined})});const d=await r.json();if(r.status===401){location.assign('/login?next='+encodeURIComponent(lockedFamily?(family==='ca'?'/ca/billing/upgrade'+(workspace?'?'+new URLSearchParams({workspaceId:workspace}):''):'/billing/upgrade'):'/pricing'));return}if(!r.ok)throw Error(d.error||'Checkout could not start.');new window.Razorpay!({key:d.keyId,name:'Bankverto',...(pack?{order_id:d.orderId,amount:d.pack.amountPaise,currency:'INR'}:{subscription_id:d.subscriptionId}),handler:async(value:any)=>{try{const verify=await fetch('/api/billing/verify-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:pack?'order':'subscription',orderId:value.razorpay_order_id,subscriptionId:value.razorpay_subscription_id,paymentId:value.razorpay_payment_id,signature:value.razorpay_signature})});if(!verify.ok)throw Error('Payment confirmation is pending. Check Billing before paying again.');location.assign(billingDestination(family==='ca'?'ca':'personal',workspace))}catch(e){setError(e instanceof Error?e.message:'Confirmation failed.')}finally{setBusy('')}},modal:{ondismiss:()=>setBusy('')}}).open()}catch(e){setError(e instanceof Error?e.message:'Checkout could not start.');setBusy('')}}
+ async function checkout(code:string,pack=false){
+  if(checkoutInFlight.current||!canPurchase||!paymentReady)return;
+  checkoutInFlight.current=true;
+  setBusy(code);setError('');
+  // Keep the purchase attached to the context in which it started.
+  const checkoutFamily=family,checkoutWorkspace=workspace;
+  try{
+   if(checkoutFamily==='ca'&&!checkoutWorkspace)throw Error('Select the CA workspace for this purchase.');
+   await loadRazorpayCheckout();
+   const scope=`${checkoutFamily}:${checkoutWorkspace}:${pack?'pack':'plan'}:${code}`;
+   const key=keys.current[scope]||(keys.current[scope]=crypto.randomUUID());
+   const r=await fetch(pack?`/api/billing/create-payg-order?workspaceId=${encodeURIComponent(checkoutWorkspace)}`:'/api/billing/create-subscription',{
+    method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},
+    body:JSON.stringify(pack?{packCode:code}:{planCode:code,workspaceId:checkoutFamily==='ca'?checkoutWorkspace||undefined:undefined}),
+    signal:AbortSignal.timeout(60000),
+   });
+   const d=await r.json();
+   if(r.status===401){
+    location.assign('/login?next='+encodeURIComponent(lockedFamily?(checkoutFamily==='ca'?'/ca/billing/upgrade'+(checkoutWorkspace?'?'+new URLSearchParams({workspaceId:checkoutWorkspace}):''):'/billing/upgrade'):'/pricing'));
+    return;
+   }
+   if(!r.ok)throw Error(d.error||'Checkout could not start.');
+   if(typeof d.keyId!=='string'||!(pack?d.orderId:d.subscriptionId)
+     ||(pack&&(!Number.isSafeInteger(d.pack?.amountPaise)||d.pack.amountPaise<100))){
+    throw Error('Checkout response was incomplete. Please retry.');
+   }
+   const result=await openRazorpayCheckout({
+    key:d.keyId,name:'Bankverto',
+    ...(pack?{order_id:d.orderId,amount:d.pack.amountPaise,currency:'INR'}:{subscription_id:d.subscriptionId}),
+   });
+   try{
+    const verify=await fetch('/api/billing/verify-checkout',{
+     method:'POST',headers:{'Content-Type':'application/json'},
+     // Verify against the original server-created identifiers, not callback IDs.
+     body:JSON.stringify({kind:pack?'order':'subscription',
+      orderId:pack?d.orderId:undefined,subscriptionId:pack?undefined:d.subscriptionId,
+      paymentId:result.razorpay_payment_id,signature:result.razorpay_signature}),
+     signal:AbortSignal.timeout(30000),
+    });
+    if(!verify.ok)throw Error('verification_pending');
+   }catch{
+    throw Error('Payment confirmation is pending. Check Billing before paying again.');
+   }
+   location.assign(billingDestination(checkoutFamily==='ca'?'ca':'personal',checkoutWorkspace));
+  }catch(e){
+   if(!(e instanceof CheckoutDismissed))setError(e instanceof Error?e.message:'Checkout could not start.');
+  }finally{
+   checkoutInFlight.current=false;setBusy('');
+  }
+ }
  const visible=plans.filter(p=>p.family===family&&p.code!=='ca_enterprise'&&p.billing_interval!=='custom'&&(p.amount_inr_paise===0||p.billing_interval===(annual?'yearly':'monthly')));
  const paidVisible=visible.filter(p=>p.amount_inr_paise!==0);
  const displayed=comparePlans?visible:visible.filter(p=>p.amount_inr_paise===0);
