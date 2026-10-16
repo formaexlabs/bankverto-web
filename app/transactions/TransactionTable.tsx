@@ -357,7 +357,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
 
     {sourceSelection&&documentId&&<SourceReview documentId={documentId} workspaceId={caWorkspaceId} selection={sourceSelection} onClose={()=>setSourceSelection(null)}/>}
     </div>
-    {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'This statement is still being processed. Check its progress above. A retry will use the work already saved.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
+    {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'No transactions have been finalized for this statement. Check its processing status above for the next step.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
   </div>;
 }
 

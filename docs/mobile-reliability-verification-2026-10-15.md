@@ -28,3 +28,23 @@ does not claim rendered phone/tablet coverage or a complete mobile visual sign-o
 
 Both previous source-deletion migrations remain installed. No additional database
 migration, paid service or GitHub Actions rerun is required for this follow-up.
+
+
+Live PDF acceptance on release 0.12.33 completed on the first attempt after the
+supervisor fix: four pages, seven exact transactions, seven Qwen-enriched rows,
+closing balance 885.00. Completion at 16:54:38.611 UTC was followed by verified
+Storage removal at 16:54:39.783 UTC. Raw extraction and enrichment checkpoints
+were both absent, with no pending source-deletion task. Only independently
+generated synthetic inputs were used. Earlier synthetic attempts exposed a
+production child-lifecycle failure: the old PID/PDEATHSIG guard killed healthy
+extractors with signal 9 in the hosted runtime. A private supervisor-liveness
+pipe now tracks the actual owner lifetime and terminates the whole child session
+on supervisor loss. Full backend validation: 1,005 passed.
+
+The deployed failed-state UI was checked using a synthetic failed job: explicit
+Stopped/action-needed state, no stale percentage or ETA. A remaining empty-table
+message that incorrectly said failed statements were still processing was
+replaced with status-neutral guidance. Frontend production build, typecheck,
+61 test files and CSS parsing passed; lint has zero errors and 34 existing
+warnings. Live assets include the shared mobile fixes. Rendered phone/tablet
+coverage remains unavailable in this browser and is not claimed.
