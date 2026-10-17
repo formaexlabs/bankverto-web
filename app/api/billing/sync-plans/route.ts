@@ -1,4 +1,4 @@
-import {paidLaunchReadiness} from '@/lib/legal-business';
+import {paidCheckoutReadiness as paidLaunchReadiness,isolatedBillingTestMode} from '@/lib/legal-business';
 import {NextResponse} from "next/server";
 import {billingBridge,BillingBridgeError,billingBridgeConfigured} from "@/lib/billing-bridge";
 import {createClient} from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ export async function POST(){
  if(!paidLaunchReadiness().ready)return NextResponse.json({error:'Paid checkout is unavailable until business disclosures and production arrangements are confirmed.',code:'paid_launch_pending'},{status:503});
  if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
  const providerReadiness=await razorpayReadinessStatus();
- if(providerReadiness.mode!=='live')
+ if(providerReadiness.mode!=='live'&&!isolatedBillingTestMode())
   return NextResponse.json({error:"Live Razorpay keys are required for production plan synchronization; never activate real subscriptions using test-mode plan IDs."},{status:503});
  if(!providerReadiness.apiConfigured||!providerReadiness.webhookConfigured||!providerReadiness.providerReachable){
   return NextResponse.json({error:"Razorpay production API credentials, webhook signing, and provider connectivity must all be ready before plan synchronization."},{status:503});

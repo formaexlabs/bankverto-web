@@ -1,4 +1,4 @@
-import {paidLaunchReadiness} from '@/lib/legal-business';
+import {paidCheckoutReadiness as paidLaunchReadiness} from '@/lib/legal-business';
 import {billingBridge,billingBridgeConfigured} from '@/lib/billing-bridge';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";

@@ -1,4 +1,5 @@
 import 'server-only';
+import {isolatedBillingTestMode} from './legal-business';
 
 export type BillingBridgeAction =
  | 'catalog_status' | 'sync_plan' | 'activate_catalog'
@@ -47,7 +48,9 @@ export async function billingBridge<T=Record<string,unknown>>(payload:BillingBri
  try{
   response=await fetch(base+'/v1/internal/billing',{
    method:'POST',
-   headers:{'Authorization':`Bearer ${secret}`,'Content-Type':'application/json'},
+   headers:{'Authorization':`Bearer ${secret}`,'Content-Type':'application/json',
+    ...(isolatedBillingTestMode()&&process.env.PROCESSING_DEPLOYMENT_BYPASS_SECRET
+     ?{'x-vercel-protection-bypass':process.env.PROCESSING_DEPLOYMENT_BYPASS_SECRET}:{})},
    body:JSON.stringify(payload),
    cache:'no-store',
    signal:AbortSignal.timeout(25000),

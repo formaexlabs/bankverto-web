@@ -61,7 +61,7 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
   const q={select:()=>q,eq:()=>q,gt:()=>q,limit:()=>q,single:async()=>({data,error:null}),maybeSingle:async()=>({data,error:null})};return q;
  };
  db.rpc=async(name)=>{rpcCalls.push({name});if(name==='is_admin')return {data:true,error:null};assert.equal(name,'get_user_ca_workspaces');return {data:[{workspace_id:workspace,role:'owner'}],error:null}};
- const billing={...common,'@/lib/legal-business':{paidLaunchReadiness:()=>legal.paidLaunchReadiness({})},'@/lib/billing-bridge':{billingBridge:external,billingBridgeConfigured:()=>true},'@/lib/razorpay':new Proxy({},{get:()=>external})};
+ const billing={...common,'@/lib/legal-business':{paidLaunchReadiness:()=>legal.paidLaunchReadiness({}),paidCheckoutReadiness:()=>legal.paidCheckoutReadiness({})},'@/lib/billing-bridge':{billingBridge:external,billingBridgeConfigured:()=>true},'@/lib/razorpay':new Proxy({},{get:()=>external})};
  for(const [file,body] of [['create-subscription',{planCode:'personal_plus'}],['create-payg-order',{packCode:'pages'}],['change-plan',{planCode:'personal_plus',subscriptionId:'sub'}],['sync-plans',{}]]){
   const route=compile('app/api/billing/'+file+'/route.ts',billing);
   const result=await route.POST(request('/api/billing/'+file,body));

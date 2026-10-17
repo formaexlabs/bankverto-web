@@ -1,4 +1,24 @@
 type Configuration=Record<string,string|undefined>;
+
+/** This sandbox exception cannot certify or enable a production launch. */
+export function isolatedBillingTestMode(env:Configuration=process.env){
+ return env.BANKVERTO_BILLING_TEST_MODE==='true'
+  &&env.VERCEL_ENV==='preview'
+  &&env.VERCEL_PROJECT_ID==='prj_QO7ZLdTG4Gt4IuUwOwkp2KKVBUtU'
+  &&env.VERCEL_GIT_COMMIT_REF==='codex/razorpay-checkout-completion'
+  &&env.NEXT_PUBLIC_SUPABASE_URL==='https://jqxxewugoesmeovcycti.supabase.co'
+  &&env.PROCESSING_API_URL==='https://bankverto-processing-test-formaexlabs-projects.vercel.app'
+  &&/^rzp_test_[A-Za-z0-9]+$/.test(env.RAZORPAY_KEY_ID||'')
+  &&Boolean(env.PROCESSING_SHARED_SECRET?.trim());
+}
+
+export function paidCheckoutReadiness(env:Configuration=process.env){
+ if(env.BANKVERTO_BILLING_TEST_MODE==='true'){
+  const ready=isolatedBillingTestMode(env);
+  return {ready,missing:ready?[]:['Isolated payment test configuration'],testMode:ready};
+ }
+ return {...paidLaunchReadiness(env),testMode:false};
+}
 const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** These are public supplier disclosures. Credentials never enter this object. */
 export function legalBusiness(env:Configuration=process.env){

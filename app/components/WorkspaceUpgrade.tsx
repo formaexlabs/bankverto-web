@@ -1,4 +1,4 @@
-import {paidLaunchReadiness} from '@/lib/legal-business';
+import {paidCheckoutReadiness as paidLaunchReadiness} from '@/lib/legal-business';
 import PageHeader from '@/app/components/PageHeader';
 import Link from 'next/link';
 import {cookies} from 'next/headers';
@@ -31,6 +31,7 @@ export default async function WorkspaceUpgrade({family,requestedWorkspace}:{fami
  ]);
  const paymentReady=Boolean(process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET&&process.env.RAZORPAY_WEBHOOK_SECRET)&&paidLaunchReadiness().ready;
  return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page':'')}><AppNav caWorkspaceId={workspaceId||undefined}/><PageHeader><div><h1>{family==='ca'?'Practice plans':'Personal plans'}</h1><p className="muted">{family==='ca'?`Plans and extra pages for ${workspaceName}.`:'Compare upload allowances and features for your personal workspace.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></PageHeader>
+ {paidLaunchReadiness().testMode&&<p className="status">Razorpay test payments only. No real money is charged.</p>}
  {!canPurchase&&<p className="status">The practice owner manages purchases. You can compare plans here.</p>}
  {plans.error||packs.error?<p role="alert" className="status warn">Upgrades could not load. Refresh to try again.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} lockedFamily={family} lockedWorkspaceId={workspaceId||undefined} currentPlanCode={currentCode} canPurchase={canPurchase} paymentReady={paymentReady}/>}
  </main>;
