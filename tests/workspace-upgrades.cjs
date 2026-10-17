@@ -17,6 +17,7 @@ assert.equal(billingDestination('ca','a&b'),'/ca/billing?workspaceId=a%26b');
 const Checkout=compile('app/pricing/PricingCheckout.tsx',{
  'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)},
  '@/lib/upgrade-routing':{billingDestination},
+ '@/lib/razorpay-checkout':compile('lib/razorpay-checkout.ts'),
 }).default;
 const plan=(code,family,amount=9900,active=true)=>({code,name:code,family,amount_inr_paise:amount,billing_interval:'monthly',page_limit:2000,upload_limit:null,seat_limit:1,client_limit:5,active,razorpay_plan_id:active?'plan_test':null});
 const plans=[plan('personal_free','personal',0),plan('personal_plus','personal'),plan('ca_free','ca',0),plan('ca_solo','ca'),plan('ca_practice','ca',9900,false)];
