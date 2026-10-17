@@ -1,4 +1,4 @@
-import {paidLaunchReadiness} from '@/lib/legal-business';
+import {liveBillingReadiness} from '@/lib/billing-readiness';
 import {billingBridge,billingBridgeConfigured} from "@/lib/billing-bridge";
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ export async function POST(request:Request){
  const current=(sub.billing_plans as any)?.[0]??sub.billing_plans;
  if(current?.family!==target.family)return NextResponse.json({error:"Personal Finance and CA Workspace subscriptions cannot be switched across products."},{status:409});
  if(sub.plan_id===target.id)return NextResponse.json({error:"You are already on this plan."},{status:409});
- if(!paidLaunchReadiness().ready)return NextResponse.json({error:'Paid plan changes are unavailable until business disclosures and production arrangements are confirmed.',code:'paid_launch_pending'},{status:503});
+ if(!liveBillingReadiness().ready)return NextResponse.json({error:'Live plan changes are temporarily unavailable.',code:'billing_configuration_pending'},{status:503});
  if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
  const schedule=b?.scheduleChangeAt==="cycle_end"?"cycle_end":"now";
  let provider:any;

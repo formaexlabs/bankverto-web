@@ -1,4 +1,5 @@
-import {paidLaunchReadiness} from '@/lib/legal-business';
+import {liveBillingReadiness} from '@/lib/billing-readiness';
+import {processingReadiness} from '@/lib/processing-readiness';
 import {NextResponse} from "next/server";
 import {billingBridge,BillingBridgeError,billingBridgeConfigured} from "@/lib/billing-bridge";
 import {createClient} from "@/lib/supabase/server";
@@ -15,7 +16,7 @@ export async function POST(){
  if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const {data:adminAllowed,error:adminError}=await supabase.rpc('is_admin');
  if(adminError||adminAllowed!==true)return NextResponse.json({error:"Admin access required"},{status:403});
- if(!paidLaunchReadiness().ready)return NextResponse.json({error:'Paid checkout is unavailable until business disclosures and production arrangements are confirmed.',code:'paid_launch_pending'},{status:503});
+ if(!liveBillingReadiness().ready)return NextResponse.json({error:'Live billing configuration is incomplete.',code:'billing_configuration_pending'},{status:503});
  if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
  const providerReadiness=await razorpayReadinessStatus();
  if(providerReadiness.mode!=='live')
@@ -23,6 +24,7 @@ export async function POST(){
  if(!providerReadiness.apiConfigured||!providerReadiness.webhookConfigured||!providerReadiness.providerReachable){
   return NextResponse.json({error:"Razorpay production API credentials, webhook signing, and provider connectivity must all be ready before plan synchronization."},{status:503});
  }
+ if(!(await processingReadiness()).ready)return NextResponse.json({error:'Statement processing must be available before activating paid plans.'},{status:503});
 
  const {data:plans,error:readError}=await supabase.from("billing_plans")
   .select("id,code,name,description,billing_interval,amount_inr_paise,razorpay_plan_id,active")

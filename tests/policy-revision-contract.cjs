@@ -45,5 +45,5 @@ const hardening=read('supabase/migrations/20261011193500_signup_adult_confirmati
 assert(migration.includes("v_terms='2026-10-11'")&&migration.includes("v_privacy='2026-10-11'"));
 assert(hardening.includes('v_adult is distinct from true'),'missing adult confirmation is denied');
 assert(migration.includes("now()<'2026-10-12T00:00:00Z'"),'old version has a finite rollout window');
-assert(read('app/api/billing/create-subscription/route.ts').includes('paidLaunchReadiness().ready'),'payments remain gated while supplier facts are unverified');
+assert(read('app/api/billing/create-subscription/route.ts').includes('liveBillingReadiness().ready'),'payments require live production configuration');
 console.log('PASS tax and legal notices, current policy acceptance, signup migration and payment gate');

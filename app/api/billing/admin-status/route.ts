@@ -1,5 +1,6 @@
 import {processingReadiness} from '@/lib/processing-readiness';
 import {legalBusinessReadiness,paidLaunchReadiness} from '@/lib/legal-business';
+import {liveBillingReadiness} from '@/lib/billing-readiness';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {billingBridge,billingBridgeConfigured} from "@/lib/billing-bridge";
@@ -23,6 +24,7 @@ export async function GET(){
  const serverDatabaseConfigured=billingBridgeConfigured();
  const provider=await razorpayReadinessStatus();
  const webhook=razorpayWebhookRequirements();
+ const checkoutConfiguration=liveBillingReadiness();
  let catalog:CatalogStatus={plans:{total:10,configured:0,active:0},payg:{total:5,active:0}};
  if(serverDatabaseConfigured){
   try{
@@ -36,12 +38,13 @@ export async function GET(){
   financialProcessingConfigured:processing.ready,
   legalDisclosures:legalBusinessReadiness(),
   productionArrangements:paidLaunchReadiness(),
+  checkoutConfiguration,
   webhook,
   serverDatabaseConfigured,
   plans:catalog.plans,
   payg:catalog.payg,
   readyForSync:provider.apiConfigured&&provider.webhookConfigured&&provider.providerReachable
-    &&provider.mode==='live'&&serverDatabaseConfigured&&processing.ready&&paidLaunchReadiness().ready,
+    &&provider.mode==='live'&&serverDatabaseConfigured&&processing.ready&&checkoutConfiguration.ready,
   activated:catalog.plans.configured===catalog.plans.total
     && catalog.plans.active===catalog.plans.total
     && catalog.payg.total>0
