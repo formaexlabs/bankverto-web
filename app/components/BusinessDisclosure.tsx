@@ -3,7 +3,7 @@ import {BUSINESS_NAME,BUSINESS_EMAIL,BUSINESS_EMAIL_URL,SUPPORT_EMAIL,SUPPORT_EM
 export default function BusinessDisclosure(){
  const b=legalBusiness();
  return <section aria-labelledby="business-disclosure"><h2 id="business-disclosure">Business and grievance contact</h2>
-  <p><strong>Trading name:</strong> {BUSINESS_NAME}. <strong>Product:</strong> Bankverto.</p>
+  <p><strong>Trading name:</strong> {BUSINESS_NAME}. <strong>Product:</strong> Bankverto, a digital statement-processing and financial-review service.</p>
   <p><strong>Business enquiries:</strong> <a href={BUSINESS_EMAIL_URL}>{BUSINESS_EMAIL}</a></p>
   {b.name&&<p><strong>Legally responsible supplier:</strong> {b.name}</p>}{b.address&&<p><strong>Principal business address:</strong> {b.address}</p>}
   {b.officer&&<p><strong>Grievance officer:</strong> {b.officer}</p>}

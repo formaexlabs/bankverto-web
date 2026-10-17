@@ -5,19 +5,27 @@ export default function Privacy() {
     <LegalLayout
       title="Privacy Policy"
       version="October 15, 2026"
+      reviewed="October 17, 2026"
       summary="Bankverto uses your statements and account information to provide the tools you choose. AI processing may involve personal information and can make mistakes. Upload only documents you have permission to process, and check the results against the original."
     >
       <h2>Who handles your information</h2>
       <p>
-        Bankverto operates under the Formaexlabs trading name. The public
-        contact channels currently available are listed below; a legal supplier
-        name, address and named grievance officer are displayed only when
-        verified and configured. Paid checkout remains restricted until required
-        supplier and operational details are confirmed. For personal workspaces,
+        Bankverto is an independently operated software service using
+        Formaexlabs as its trading name. You can contact us without signing in
+        through the <Link href="/contact#privacy">public privacy contact</Link>.
+        For personal workspaces,
         Bankverto handles account information and requested financial
         processing. For a CA workspace, the practice determines the purposes of
         its client processing and grants role-based access. Bankverto processes
         records to provide the functions requested by the practice.
+      </p>
+      <p>
+        When you contact support, we use the contact details, message, request
+        reference and replies you provide to verify and handle your request.
+        Send document or payment references where possible, with unrelated
+        financial details masked. Do not send passwords, OTPs or full bank or
+        card details. Support information is used to handle the request and
+        associated disputes, security or recordkeeping needs.
       </p>
       <h2>Information and purposes</h2>
       <p>
@@ -87,8 +95,10 @@ export default function Privacy() {
       </p>
       <p>
         Cloudflare&apos;s published Workers AI data-use terms state that it does
-        not use customer content to train models or improve services without
-        explicit consent. The Bankverto application calls Workers AI directly
+        not use customer content to train AI models. For standard inference,
+        its published retention commitment has exceptions for legal or security
+        needs and features that store content. Operational metadata may be
+        retained. The Bankverto application calls Workers AI directly
         and does not intentionally submit prompts to a separate AI Gateway or
         storage service. These descriptions do not establish Cloudflare&apos;s
         complete operational logging or account-specific retention settings; its
@@ -189,6 +199,17 @@ export default function Privacy() {
         withdrawal of consent. We may need to verify your identity to protect
         your records. A workspace organization may need to handle requests
         concerning its client records.
+      </p>
+      <p>
+        You can also email the <Link href="/contact#privacy">privacy contact</Link>
+        {" "}if you cannot sign in. Explain the request and the account or CA
+        practice concerned. We confirm any identity checks, action taken and
+        relevant reason for retaining records or declining a request. Ask for
+        a review in the same email thread or Help ticket if you disagree with
+        the response. Withdrawing consent affects future processing that relies
+        on that consent; it does not undo processing already lawfully completed.
+        Some requested features may stop working if the information needed to
+        provide them is removed or further processing is declined.
       </p>
       <p>
         EU and UK users may also complain to their local data-protection

@@ -12,6 +12,7 @@ const footer=read('app/components/Footer.tsx');
 const signup=read('app/components/AuthForm.tsx');
 const api=read('app/api/legal/accept/route.ts');
 const migration=read('supabase/migrations/20261013184500_legal_policy_consent_20261013.sql');
+const contact=read('app/contact/page.tsx');
 
 for(const [name,document] of Object.entries({terms,privacy,refunds,cookies,help})){
   assert(document.length>1000,'public legal/support route must not be placeholder: '+name);
@@ -21,7 +22,7 @@ for(const doc of [terms,privacy]){
 }
 assert(!layout.includes("version='October 10, 2026'"),
  'future legal routes cannot inherit obsolete version dates');
-for(const href of ['/terms','/privacy','/refunds','/cookies','/support']){
+for(const href of ['/terms','/privacy','/refunds','/cookies','/support','/contact']){
   assert(footer.includes('"' + href + '"'),'the public footer must retain '+href);
 }
 assert(terms.includes('fixed number of billing cycles'));
@@ -30,8 +31,18 @@ assert(terms.includes("Tax treatment depends on the supplier&apos;s verified reg
 assert(refunds.includes('statutory remedies'));
 assert(help.includes('48 hours')&&help.includes('one month'),
  'consumer complaint deadlines must remain prominently stated');
-assert(privacy.includes('Paid checkout remains restricted'),
- 'legal supplier and operational facts cannot be presented as verified');
+assert(contact.includes('without an account')&&contact.includes('SUPPORT_EMAIL_URL'),
+ 'public contact must remain usable independently of authenticated Help');
+assert(!contact.includes('createClient')&&!contact.includes('auth.getUser'),
+ 'public customer care must not depend on authentication');
+assert(refunds.includes('5–7 working days')&&refunds.includes('after initiation'),
+ 'refund estimate must start after provider initiation, not request submission');
+assert(refunds.includes('does not impose a seven-day limit on complaints'),
+ 'voluntary unused-purchase window must not limit statutory remedies');
+assert(contact.includes('48 hours')&&contact.includes('one month')&&contact.includes('reopen'),
+ 'complaint deadlines and follow-up must be discoverable without sign-in');
+assert(privacy.includes('href="/contact#privacy"'),
+ 'privacy requests must remain available without sign-in');
 assert(privacy.includes('Cloudflare Workers AI as an external processor'));
 assert(privacy.includes('not on-device AI'));
 assert(privacy.includes('may remain despite reference redaction'));
