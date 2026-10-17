@@ -8,7 +8,7 @@ function compile(file,overrides={}){
  mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return mod.exports;
 }
 const policy=compile('lib/legal-policy.ts');
-const legal=compile('lib/legal-business.ts');
+const billingReadiness=compile('lib/billing-readiness.ts');
 const india=compile('lib/india.ts');
 const response={NextResponse:{json:(body,init={})=>({body,status:init.status||200})}};
 const id='00000000-0000-4000-8000-000000000001';
@@ -55,17 +55,17 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
  await budget.GET(new Request('https://example.test/api/budgets?month=2025-12'));
  assert.equal(budgetRPC.find(x=>x.name==='personal_budget_planning').args.p_month,'2025-12-01','explicit historical months are preserved');
  let externalCalls=0;
- const external=async()=>{externalCalls++;throw Error('must not reach payment provider or billing mutation while legal readiness is pending')};
+ const external=async()=>{externalCalls++;throw Error('must not reach payment provider or billing mutation while live billing configuration is incomplete')};
  db.from=table=>{
   const data=table==='billing_plans'?{id:'target',code:'personal_plus',family:'personal',billing_interval:'monthly',active:true,razorpay_plan_id:'plan_target'}:table==='profiles'?{role:'admin'}:table==='payg_packs'?{id:'pack',code:'pages',active:true}:{id:'sub',user_id:id,status:'active',plan_id:'previous',razorpay_subscription_id:'sub_provider',billing_plans:{family:'personal'}};
   const q={select:()=>q,eq:()=>q,gt:()=>q,limit:()=>q,single:async()=>({data,error:null}),maybeSingle:async()=>({data,error:null})};return q;
  };
  db.rpc=async(name)=>{rpcCalls.push({name});if(name==='is_admin')return {data:true,error:null};assert.equal(name,'get_user_ca_workspaces');return {data:[{workspace_id:workspace,role:'owner'}],error:null}};
- const billing={...common,'@/lib/legal-business':{paidLaunchReadiness:()=>legal.paidLaunchReadiness({})},'@/lib/billing-bridge':{billingBridge:external,billingBridgeConfigured:()=>true},'@/lib/razorpay':new Proxy({},{get:()=>external})};
+ const billing={...common,'@/lib/billing-readiness':{liveBillingReadiness:()=>billingReadiness.liveBillingReadiness({})},'@/lib/billing-bridge':{billingBridge:external,billingBridgeConfigured:()=>true},'@/lib/razorpay':new Proxy({},{get:()=>external})};
  for(const [file,body] of [['create-subscription',{planCode:'personal_plus'}],['create-payg-order',{packCode:'pages'}],['change-plan',{planCode:'personal_plus',subscriptionId:'sub'}],['sync-plans',{}]]){
   const route=compile('app/api/billing/'+file+'/route.ts',billing);
   const result=await route.POST(request('/api/billing/'+file,body));
-  assert.equal(result.status,503,file);assert.equal(result.body.code,'paid_launch_pending',file);assert.equal(externalCalls,0,file);
+  assert.equal(result.status,503,file);assert.equal(result.body.code,'billing_configuration_pending',file);assert.equal(externalCalls,0,file);
  }
  console.log('PASS unchecked/stale consent rejects before quota/auth mutations, accepted versions are forwarded, and incomplete paid readiness prevents all provider mutations');
 })().catch(error=>{console.error(error);process.exitCode=1});

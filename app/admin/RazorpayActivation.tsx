@@ -4,6 +4,7 @@ import {useCallback,useEffect,useState} from 'react';
 type Status={
  legalDisclosures:{ready:boolean;missing:string[]};
  productionArrangements:{ready:boolean;missing:string[]};
+ checkoutConfiguration:{ready:boolean;missing:string[]};
  apiConfigured:boolean;
  mode:'live'|'test'|'invalid'|'missing';
  webhookConfigured:boolean;
@@ -62,9 +63,10 @@ export default function RazorpayActivation(){
    </button>
   </div>
   {status&&<div style={{marginTop:14}}>
-   <div>{pill(status.apiConfigured,'API credentials')}{pill(status.mode==='live','Live payment environment')}{pill(status.webhookConfigured,'Webhook secret')}{pill(status.serverDatabaseConfigured,'Trusted billing bridge')}{pill(status.providerReachable,'Provider connection')}{pill(status.financialProcessingConfigured,'Statement processing')}{pill(status.legalDisclosures.ready,'Supplier disclosures')}{pill(status.productionArrangements.ready,'Production arrangements')}</div>
+   <div>{pill(status.apiConfigured,'API credentials')}{pill(status.mode==='live','Live payment environment')}{pill(status.webhookConfigured,'Webhook secret')}{pill(status.serverDatabaseConfigured,'Trusted billing bridge')}{pill(status.providerReachable,'Provider connection')}{pill(status.financialProcessingConfigured,'Statement processing')}{pill(status.checkoutConfiguration.ready,'Checkout configuration')}</div>
    {status.mode==='test'&&<p className="status warn">Test-mode Razorpay keys cannot activate production plans. Use a separate staging catalog and test webhook target, not the live Supabase project.</p>}
-   {!status.productionArrangements.ready&&<p className="muted">Still needed: {status.productionArrangements.missing.join(', ')}. These confirmations require actual arrangements and supporting records before paid checkout opens.</p>}
+   {!status.checkoutConfiguration.ready&&<p className="muted">Checkout configuration: {status.checkoutConfiguration.missing.join(', ')}.</p>}
+   {!status.productionArrangements.ready&&<details><summary>Operator records</summary><p className="muted">Unconfirmed records: {status.productionArrangements.missing.join(', ')}. These records are separate from technical checkout availability; this panel does not certify them.</p></details>}
    <div className="grid grid3" style={{marginTop:10}}>
     <div><div className="eyebrow">Plan IDs</div><div className="metric">{status.plans.configured}/{status.plans.total}</div></div>
     <div><div className="eyebrow">Paid plans active</div><div className="metric">{status.plans.active}/{status.plans.total}</div></div>

@@ -1,4 +1,4 @@
-import {paidLaunchReadiness} from '@/lib/legal-business';
+import {liveBillingReadiness} from '@/lib/billing-readiness';
 import {billingBridge,billingBridgeConfigured} from '@/lib/billing-bridge';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
@@ -32,7 +32,7 @@ export async function POST(request:Request){
   if(!w)return NextResponse.json({error:"Workspace not found or owner access required."},{status:404});
   workspaceId=w.id;
  }
- if(!paidLaunchReadiness().ready)return NextResponse.json({error:'Paid checkout is unavailable until business disclosures and production arrangements are confirmed.',code:'paid_launch_pending'},{status:503});
+ if(!liveBillingReadiness().ready)return NextResponse.json({error:'Live checkout is temporarily unavailable.',code:'billing_configuration_pending'},{status:503});
  if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
 
  let existingQuery=supabase.from("subscriptions")
