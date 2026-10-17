@@ -44,18 +44,21 @@ export async function POST(request:Request){
 
  if(existing){
   const existingKey=typeof existing.metadata?.checkout_key==="string"?existing.metadata.checkout_key:"";
-  if(existingKey!==idempotencyKey)return NextResponse.json({error:"Manage the existing subscription in Billing before starting another."},{status:409});
+  // A refreshed tab has a new browser key. Reuse an unpaid checkout owned by
+  // this account for the same plan instead of stranding it or creating another.
+  const resumable=existing.status==='created'&&existing.plan_id===plan.id;
+  if(existingKey!==idempotencyKey&&!resumable)return NextResponse.json({error:"Manage the existing subscription in Billing before starting another."},{status:409});
   if(existing.plan_id!==plan.id)return NextResponse.json({error:"This checkout key belongs to a different plan."},{status:409});
   if(existing.razorpay_subscription_id){
    try{return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(existing.razorpay_subscription_id),localSubscriptionId:existing.id,plan:{code:plan.code,name:plan.name,family:plan.family},idempotent:true});}
    catch{return NextResponse.json({error:"Payment provider configuration is incomplete."},{status:503});}
   }
   try{
-   const recovered=await findRazorpaySubscriptionByCheckout({planId:plan.razorpay_plan_id,checkoutKey:idempotencyKey,userId:user.id,workspaceId});
+   const recovered=await findRazorpaySubscriptionByCheckout({planId:plan.razorpay_plan_id,checkoutKey:existingKey||idempotencyKey,userId:user.id,workspaceId});
    if(recovered?.id){
     await billingBridge({
      action:"set_subscription_provider",actor_id:user.id,subscription_id:existing.id,provider_id:String(recovered.id),
-     metadata:{source:"checkout",checkout_key:idempotencyKey,provider_setup:"recovered"},
+     metadata:{source:"checkout",checkout_key:existingKey||idempotencyKey,provider_setup:"recovered"},
     });
     return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(recovered.id),localSubscriptionId:existing.id,plan:{code:plan.code,name:plan.name,family:plan.family},idempotent:true,recovered:true});
    }
