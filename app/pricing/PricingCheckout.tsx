@@ -90,7 +90,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    {family==='personal'
     ?'Personal plans organise your own financial accounts, not client books. Professional client processing needs a CA workspace.'
     :'CA plans are for authorized client statements, reconciliation, ledger mapping and accounting exports.'}
-   {' '}<Link href="/terms">Plan terms</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/refunds">Refunds & cancellation</Link>.
+   {' '}<Link href="/terms">Plan terms</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/refunds">Refunds & cancellation</Link> · <Link href="/contact">Contact</Link>.
   </p>
   <div className="pricing-switches">
    {!lockedFamily&&<div role="group" aria-label="Product">
@@ -167,3 +167,4 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    Reviewed records and export compatibility must be checked against original statements and your accounting system.</p>
  </section>;
 }
+

@@ -8,7 +8,7 @@ const terms=read('app/terms/page.tsx');
 const refunds=read('app/refunds/page.tsx');
 const privacy=read('app/privacy/page.tsx');
 assert(terms.includes('version="October 15, 2026"'));
-assert(refunds.includes('version="October 13, 2026"'));
+assert(refunds.includes('version="October 17, 2026"'));
 assert(privacy.includes('version="October 15, 2026"'));
 assert(!terms.includes('include applicable taxes')&&!refunds.includes('including applicable taxes'),'no unverified total-tax claims');
 assert(terms.includes('Tax treatment depends on the supplier'));
@@ -32,7 +32,7 @@ assert(currentMigration.includes("now()<'2026-10-20T00:00:00Z'"),'previous versi
 assert(currentMigration.includes('v_adult is distinct from true'),'signup adult confirmation stays mandatory');
 assert(currentMigration.includes('revoke all on function public.record_signup_consent() from public,anon,authenticated'),'trigger must not become user-invokable');
 assert(terms.includes('fixed number of billing cycles')&&refunds.includes('configured billing cycles'),'subscriptions must not promise unlimited renewals');
-assert(privacy.includes('Paid checkout remains restricted'),'unverified supplier details cannot be represented as complete');
+assert(privacy.includes('public privacy contact')&&privacy.includes('href="/contact#privacy"'),'privacy requests remain available without sign-in');
 assert(privacy.includes('Storage failures, unreferenced objects or provider backups'),'do not guarantee deletion of unreferenced source files');
 assert(privacy.includes('Necessary browser storage')&&!privacy.includes('Cookie choices and agreement'),'essential-only cookie model remains accurate');
 assert(privacy.includes('authorized staff and client-portal users'),'CA membership must be accurately described');

@@ -11,7 +11,7 @@ export default function Refunds() {
   return (
     <LegalLayout
       title="Refunds & cancellation"
-      version="October 13, 2026"
+      version="October 17, 2026"
       summary="When paid checkout opens, subscription renewals are limited to the billing cycles configured with the payment provider and may be cancelled early. CA page packs are one-time purchases. Consumer remedies remain available."
     >
       <h2>Before you pay</h2>
@@ -22,6 +22,13 @@ export default function Refunds() {
         Monthly and annual subscriptions have different billing periods; an
         annual price is charged for the year. Checkout is available only for an
         active, configured plan. Free access does not require a payment card.
+      </p>
+      <h2>Digital delivery</h2>
+      <p>
+        Bankverto supplies online software access and processing capacity;
+        nothing is physically shipped. Paid access or page credits are added to
+        the selected workspace after payment is verified. If you were charged
+        but access or credits are missing, contact support before paying again.
       </p>
       <h2>Cancel a subscription</h2>
       <p>
@@ -34,7 +41,9 @@ export default function Refunds() {
         does not itself refund the current period or delete your records.
         Cancelling a bank mandate alone may not cancel your Bankverto
         subscription; check Billing too. If cancellation cannot be completed,
-        contact support before the next renewal.
+        contact support before the next renewal. We do not charge a separate
+        cancellation fee. We confirm the cancellation outcome and effective
+        date; submitting a support request alone is not provider confirmation.
       </p>
       <h2>When you can request a refund</h2>
       <p>
@@ -47,6 +56,13 @@ export default function Refunds() {
         paid feature has been used. We review the payment and usage records
         before confirming eligibility. This voluntary policy does not limit
         remedies required by Indian consumer law.
+      </p>
+      <p>
+        The seven-day unused-purchase condition applies only to our voluntary
+        change-of-mind policy. It does not impose a seven-day limit on complaints
+        about duplicate or unauthorized charges, non-delivery, defects or other
+        statutory remedies. A refund decision is communicated after review; a
+        support receipt is not automatic approval.
       </p>
       <h2>CA processing page packs</h2>
       <p>
@@ -68,18 +84,22 @@ export default function Refunds() {
       </p>
       <h2>How refunds are returned</h2>
       <p>
-        An approved refund is initiated through the payment provider to the
-        original payment method. We provide the refund reference when available.
-        The provider, bank and payment network determine when it appears in your
-        account; we will give the applicable estimate when the refund is
-        initiated. Bankverto does not require an OTP, UPI PIN, card PIN or
-        online-banking password to refund a payment.
+        We initiate an approved refund through Razorpay to the original payment
+        method without undue delay and provide the refund reference when
+        available. Normal refunds commonly appear within 5–7 working days
+        after initiation; some payment methods or banks can take up to 10 days.
+        This is an estimate, not a guaranteed credit date. We give the applicable
+        estimate and explain any known initiation delay. If the stated time
+        passes, reply with your request and refund references so we can trace
+        the refund with the provider. Bankverto does not require an OTP, UPI PIN,
+        card PIN, online-banking password or a further payment to refund you.
       </p>
       <h2>Raise or escalate a complaint</h2>
       <p>
-        Include your request or payment reference, purchase date and a short
+        Use <Link href="/contact#billing">our public billing contact</Link> even
+        if you cannot sign in. Include your request or payment reference, purchase date and a short
         description of the issue. In-app requests receive a reference and a
-        recorded copy immediately. Consumer complaints are to be acknowledged
+        recorded copy immediately; this is not a refund decision. Consumer complaints are to be acknowledged
         within 48 hours and resolved within one month. You may also use the{" "}
         <a
           href="https://consumerhelpline.gov.in/"
@@ -88,7 +108,9 @@ export default function Refunds() {
         >
           National Consumer Helpline
         </a>{" "}
-        or approach the competent consumer commission; contacting us does not
+        or approach the competent consumer commission. If an answer is overdue
+        or does not resolve your complaint, reply to the same email or reopen
+        your Help ticket and ask for a review. Contacting us does not
         waive those rights.
       </p>
     </LegalLayout>

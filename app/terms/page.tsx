@@ -5,6 +5,7 @@ export default function Terms() {
     <LegalLayout
       title="Terms & Conditions"
       version="October 15, 2026"
+      reviewed="October 17, 2026"
       summary="Your records remain yours. Use Bankverto only for statements you are authorized to process, and check extracted transactions against the source. These terms cover account access, usage, billing and legal rights."
     >
       <h2>Using Bankverto</h2>
@@ -14,6 +15,13 @@ export default function Terms() {
         You must be at least 18 years old and legally able to enter into this
         agreement. If you act for an organization, you must have authority to do
         so.
+      </p>
+      <p>
+        Bankverto is delivered online; no physical goods are shipped. Access and
+        processing capacity for a paid purchase are supplied to the selected
+        workspace after payment verification. Contact us through the public
+        <Link href="/contact"> customer-care page</Link> if payment is confirmed
+        but access is missing, or if you cannot sign in to raise a complaint.
       </p>
       <h2>Your account and documents</h2>
       <p>
