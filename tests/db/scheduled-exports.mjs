@@ -15,7 +15,7 @@ export async function run(db,assert,{plan}){
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);
  await db.query("select set_config('request.jwt.claim.role','authenticated',false)");
  await db.query("insert into documents(id,workspace_id,uploaded_by,status) values($1,$2,$3,'completed')",[d,w,u]);
- await db.query("insert into transactions(workspace_id,document_id,transaction_date,amount,currency,direction) values($1,$2,current_date-interval '1 day',42.50,'INR','debit')",[w,d]);
+ await db.query("insert into transactions(workspace_id,document_id,transaction_date,amount,currency,direction) values($1,$2,(now() at time zone 'UTC')::date-1,42.50,'INR','debit')",[w,d]);
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);
  await db.query("select set_config('request.jwt.claim.role','authenticated',false)");
  await db.exec('set role authenticated');
