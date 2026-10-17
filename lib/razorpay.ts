@@ -152,6 +152,10 @@ export async function razorpayCancelSubscription(subscriptionId:string) {
 }
 
 export async function createRazorpayOrder(input:{amountPaise:number;receipt:string;notes:Record<string,string>}) {
+  if(!Number.isSafeInteger(input.amountPaise)||input.amountPaise<100){
+    throw new Error("Order amount must be an integer of at least 100 paise");
+  }
+  if(!input.receipt||input.receipt.length>40)throw new Error("Order receipt must contain 1 to 40 characters");
   return razorpayFetch("/orders", {
     method:"POST",
     body:JSON.stringify({

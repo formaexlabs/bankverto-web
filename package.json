@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:db": "node tests/db/security.mjs",
     "test:exports": "node --experimental-strip-types tests/exports.mjs && node --experimental-strip-types tests/export-polling.mjs",
-    "test:billing": "node --experimental-strip-types tests/billing.mjs && node tests/billing-webhook-contract.cjs",
+    "test:billing": "node --experimental-strip-types tests/billing.mjs && node tests/billing-webhook-contract.cjs && node tests/razorpay-checkout.mjs && node tests/checkout-verification.cjs",
     "test:delete": "node tests/delete-contract.mjs && node tests/statement-delete.cjs && node tests/client-delete.cjs && node tests/ca-document-scope.cjs && node tests/db/client-delete.mjs && node tests/workspace-lifecycle.cjs && node tests/db/workspace-lifecycle.mjs",
     "test:session-settings": "node tests/session-settings-contract.mjs",
     "test:quota-retention": "node tests/quota-retention-contract.mjs",

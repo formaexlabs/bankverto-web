@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {createRazorpayPlan,findRazorpayPlanByCode,razorpayKeyId,razorpaySubscriptionTotalCount} from '../lib/razorpay.ts';
+import {createRazorpayOrder,createRazorpayPlan,findRazorpayPlanByCode,razorpayKeyId,razorpaySubscriptionTotalCount} from '../lib/razorpay.ts';
 
 process.env.RAZORPAY_KEY_ID='rzp_test_bankverto';
 process.env.RAZORPAY_KEY_SECRET='secret';
@@ -34,6 +34,20 @@ try{
  assert.deepEqual(body.notes,{bankverto_plan_code:'personal_plus'});
  assert.equal(body.item.amount,14900);
  assert.equal(body.item.currency,'INR');
+
+ calls=[];
+ for(const amountPaise of [0,99,100.5,-100,NaN,Infinity,Number.MAX_SAFE_INTEGER+1]){
+  await assert.rejects(()=>createRazorpayOrder({amountPaise,receipt:'bv_synthetic',notes:{}}),/at least 100 paise/);
+ }
+ for(const receipt of ['', 'a'.repeat(41)]){
+  await assert.rejects(()=>createRazorpayOrder({amountPaise:100,receipt,notes:{}}),/receipt/);
+ }
+ assert.equal(calls.length,0,'invalid monetary terms never reach Razorpay');
+ await createRazorpayOrder({amountPaise:100,receipt:'bv_synthetic',notes:{bankverto_user_id:'user_synthetic'}});
+ assert.equal(calls[0].url,'https://api.razorpay.com/v1/orders');
+ assert.deepEqual(JSON.parse(calls[0].init.body),{
+  amount:100,currency:'INR',receipt:'bv_synthetic',notes:{bankverto_user_id:'user_synthetic'},
+ });
 
  calls=[];
  globalThis.fetch=async(url)=>{

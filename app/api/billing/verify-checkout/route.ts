@@ -15,15 +15,21 @@ export async function POST(request:Request){
   const subscriptionId=typeof body?.subscriptionId==="string"?body.subscriptionId:"";
 
   if(!signature||!paymentId)return NextResponse.json({error:"Payment verification data is incomplete."},{status:400});
+  if(!["order","subscription"].includes(kind)||(kind==="order"?!orderId:!subscriptionId))
+    return NextResponse.json({error:"Payment verification data is incomplete."},{status:400});
   if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
 
   if(kind==="order"){
-    if(!orderId||!verifyRazorpayOrderSignature(orderId,paymentId,signature))
-      return NextResponse.json({error:"Invalid payment signature."},{status:400});
     const {data:payment,error}=await supabase.from("payment_transactions")
       .select("id,user_id,status,razorpay_order_id")
       .eq("user_id",user.id).eq("razorpay_order_id",orderId).maybeSingle();
     if(error||!payment)return NextResponse.json({error:"Payment record not found."},{status:404});
+    try{
+      if(!verifyRazorpayOrderSignature(payment.razorpay_order_id,paymentId,signature))
+        return NextResponse.json({error:"Invalid payment signature."},{status:400});
+    }catch{
+      return NextResponse.json({error:"Payment verification is temporarily unavailable."},{status:503});
+    }
     if(payment.status==="captured")return NextResponse.json({ok:true,kind:"order"});
     if(payment.status==="failed")return NextResponse.json({error:"Payment is marked failed."},{status:409});
     try{
@@ -35,12 +41,16 @@ export async function POST(request:Request){
   }
 
   if(kind==="subscription"){
-    if(!subscriptionId||!verifyRazorpaySubscriptionSignature(subscriptionId,paymentId,signature))
-      return NextResponse.json({error:"Invalid payment signature."},{status:400});
     const {data:sub,error}=await supabase.from("subscriptions")
       .select("id,user_id,razorpay_subscription_id,status")
       .eq("user_id",user.id).eq("razorpay_subscription_id",subscriptionId).maybeSingle();
     if(error||!sub)return NextResponse.json({error:"Subscription record not found."},{status:404});
+    try{
+      if(!verifyRazorpaySubscriptionSignature(sub.razorpay_subscription_id,paymentId,signature))
+        return NextResponse.json({error:"Invalid payment signature."},{status:400});
+    }catch{
+      return NextResponse.json({error:"Payment verification is temporarily unavailable."},{status:503});
+    }
     return NextResponse.json({ok:true,kind:"subscription",status:sub.status});
   }
 
