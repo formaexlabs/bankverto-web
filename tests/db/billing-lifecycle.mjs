@@ -19,6 +19,7 @@ try{
  `);
  for(const name of ['20260927168000_atomic_billing_webhooks.sql','20261006174500_reconcile_razorpay_refunds.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+name,'utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261017053619_billing_webhook_refund_ordering.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261018125426_prevent_subscription_auth_regression.sql','utf8'));
  const user='11111111-1111-4111-8111-111111111111',workspace='22222222-2222-4222-8222-222222222222';
  await db.query("insert into payg_packs(code,pages,active) values('fixture_pack',100,true)");
  const purchase=async suffix=>{
@@ -109,6 +110,15 @@ try{
  for(const [event,status,time] of [['authenticated','authenticated',200],['activated','active',201],['pending','pending',202],['halted','halted',203],['resumed','active',204],['paused','paused',205],['resumed','active',206]]){
   await hook('sub_'+event+'_'+time,'subscription.'+event,{subscription:{entity:sub}},time);
   assert.equal((await subStatus()).status,status);
+  if(status!=='authenticated'){
+   const beforeAuth=await subStatus();
+   for(const authTime of [time-1,time,time+100]){
+    await hook('sub_delayed_auth_'+time+'_'+authTime,'subscription.authenticated',{
+     subscription:{entity:{...sub,status:'active',current_start:null,current_end:null}},
+    },authTime);
+    assert.deepEqual(await subStatus(),beforeAuth,'late authentication cannot regress status, paid period, cancellation or event watermark');
+   }
+  }
  }
  const renewalPayment={id:'pay_renewal',order_id:'order_renewal',amount:10000,currency:'INR',status:'captured'};
  const charged={subscription:{entity:sub},payment:{entity:renewalPayment}};
@@ -125,10 +135,22 @@ try{
  await hook('sub_cancel_at_end','subscription.cancelled',{subscription:{entity:{...sub,cancel_at_cycle_end:1}}},210);
  assert.equal((await subStatus()).status,'active');
  assert.equal((await subStatus()).cancel_at_period_end,true);
+ const renewalCancelled=await subStatus();
+ await hook('sub_auth_after_cancel_request','subscription.authenticated',{subscription:{entity:sub}},310);
+ assert.deepEqual(await subStatus(),renewalCancelled,'late authentication cannot clear a cancellation request');
  await hook('sub_cancel_now','subscription.cancelled',{subscription:{entity:sub}},211);
  await hook('sub_old_activation','subscription.activated',{subscription:{entity:sub}},201);
  await hook('sub_same_time_activation','subscription.activated',{subscription:{entity:sub}},211);
  assert.equal((await subStatus()).status,'cancelled');
+ const cancelled=await subStatus();
+ await hook('sub_newer_auth_after_cancel','subscription.authenticated',{subscription:{entity:sub}},300);
+ assert.deepEqual(await subStatus(),cancelled,'authentication cannot resurrect a cancelled subscription');
+ for(const [terminal,time] of [['completed',400],['expired',401]]){
+  await hook('sub_'+terminal,'subscription.'+terminal,{subscription:{entity:sub}},time);
+  const ended=await subStatus();
+  await hook('sub_auth_after_'+terminal,'subscription.authenticated',{subscription:{entity:sub}},500);
+  assert.deepEqual(await subStatus(),ended,'authentication cannot resurrect a '+terminal+' subscription');
+ }
  console.log('PASS subscription authorization, activation, renewal, pause/resume, scoped plans, cancellation and refunded renewal replay');
  for(const role of ['anon','authenticated']){
   await db.exec('set role '+role);

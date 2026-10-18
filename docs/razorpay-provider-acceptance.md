@@ -1,6 +1,6 @@
 # Razorpay payment and refund acceptance
 
-**Current evidence, 18 October 2026:** Production live checkout is enabled, with ten active paid plans and five active PAYG packs. Its existing unpaid subscription is resumed rather than duplicated; production still contains zero payment transactions and zero webhook receipts. In the isolated Test Mode environment, a provider-simulated subscription renewal, signed webhook delivery, Plus entitlement, full processed refund and customer cancellation request have now been observed. The read-only provider verifier independently passed capture and full-refund checks. Live money, bank settlement, a real recurring renewal, provider-final cancellation at cycle end, and provider-level CA/PAYG acceptance remain unverified. No real money was charged or refunded. Do not copy provider secrets into repositories, logs or chat.
+**Current evidence, 18 October 2026:** Production live checkout is enabled, with ten active paid plans and five active PAYG packs. A real INR 19900 payment is captured and its six provider webhook receipts processed successfully. A delayed authentication event initially regressed the activated subscription to `authenticated`; the database handler now ignores authentication snapshots once a subscription has progressed beyond that initial stage. The affected subscription was restored using its captured payment and processed charge receipt. The authenticated production billing page now shows Plus, 20 uploads and 350 pages per UTC month, captured payment history, and the customer's existing renewal cancellation. Test Mode capture/full-refund reconciliation remains verified separately. Live refund, bank settlement, an actual scheduled recurring renewal, provider-final cancellation at cycle end, and provider-level CA/PAYG acceptance remain unverified. Do not copy provider secrets into repositories, logs or chat.
 
 The supplied Razorpay setup screenshot requests a **test transaction**, explicitly using test keys with no real money charged. The onboarding button “I have done the transaction” is an acknowledgment, not payment evidence. Test credentials must be used with the isolated test checkout. They cannot complete the live checkout at bankverto.vercel.app.
 
@@ -42,6 +42,15 @@ Live activation controls and the operator workflow are documented in `docs/live-
 - Preview `/api/billing/test-readiness` returned `testMode: true`, `keyMode: test`, API/webhook configured, provider reachable and bridge configured. This does not prove webhook delivery or catalog synchronization.
 - The operator-provided test account now exists in the isolated database and was used as a normal customer. It was not promoted to admin. Production customer data and sessions were not copied into the test database.
 - The isolated branch now includes the current unpaid-checkout recovery fix and refund-ordering database logic. Its test exception remains restricted to the exact Preview branch, project, database, processing host and test-key prefix. Do not merge sandbox configuration over production.
+
+## Observed live capture and activation repair
+
+- Live payment `pay_TpNQNsevoFAWrd`, order `order_Tp51l8FmlWoIU6`: provider API confirmed captured INR 19900 paise, no refunded amount, paid order with zero amount due.
+- Subscription `sub_Tp51kTwt3qMzSS`: legitimate activated/charged receipts contained `status=active`. The authentication receipt arrived last, also with an active provider snapshot; mapping its event name to `authenticated` had removed the paid entitlement.
+- Migration `20261018125426_prevent_subscription_auth_regression.sql` ignores the entire obsolete authentication snapshot for active, pending, halted, paused and terminal subscriptions. It preserves period dates, cancellation, metadata and the event watermark. The mutation remains service-only.
+- Repair was restricted to the affected authenticated subscription, a matching captured payment at the catalog price, and its processed provider charge receipt. No charge, refund, new subscription or fabricated provider event was initiated.
+- Verified after repair: effective Personal Plus entitlement and production customer billing page, 20 uploads/350 pages, captured payment, renewal cancelled, current period ending 2026-11-17 18:30 UTC. The cancellation choice was retained.
+- Regression first reproduced the failure against the previous handler. The billing suite passed with the fix, covering late authentication with older/equal/newer timestamps after activation, pending/halted, pause/resume, cancellation request and cancelled/completed/expired states, plus existing refunds, idempotency and service permissions.
 
 ## Observed provider test run, 18 October 2026
 
