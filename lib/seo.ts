@@ -4,6 +4,7 @@ import type {Metadata} from "next";
  * never publish themselves as competing canonical hosts. */
 export const PUBLIC_SITE_ORIGIN="https://bankverto.vercel.app";
 export const PUBLIC_OG_IMAGE=`${PUBLIC_SITE_ORIGIN}/opengraph-image`;
+export const HOME_TITLE="Bank Statement Converter & Transaction Review | Bankverto";
 const SOCIAL_ALT="Bankverto — financial records, made reviewable";
 
 export function publicPageMetadata({
@@ -40,7 +41,7 @@ const HOME_DESCRIPTION=
  "Review Indian bank statements, UPI transactions and April–March financial records with Bankverto. Personal and CA workspaces, with CSV and Excel exports.";
 
 export const homeMetadata=publicPageMetadata({
- path:"/",title:"Bankverto | Financial data, made reviewable",
+ path:"/",title:HOME_TITLE,
  description:HOME_DESCRIPTION,
 });
 

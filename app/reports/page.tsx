@@ -32,8 +32,8 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
  const code=analytics.currency||"XXX";const money=(value:string|number)=>formatCurrencyDecimal(value,code);
  return <main className="shell dashboard"><AppNav/>
   <PageHeader><div><h1>Financial review report</h1><p className="muted">A summary of your processed transactions for review. It is not an audited financial statement.</p></div><ExportControls/></PageHeader>
-  <IndiaPeriodLinks path="/reports" currency={code}/>
-  <form className="analytics-filters" method="get"><label>From<input type="date" name="from" defaultValue={from}/></label><label>To<input type="date" name="to" defaultValue={to}/></label><label>Currency<select name="currency" defaultValue={code}>{(analytics.currencies||[]).map((c:string)=><option key={c} value={c}>{c==="XXX"?"Unidentified currency":c}</option>)}</select></label><div><button className="btn primary">Run report</button><Link className="btn" href="/reports">Reset</Link></div></form>
+  <IndiaPeriodLinks path="/reports" currency={analytics.currencies?.length?code:undefined}/>
+  <form className="analytics-filters" method="get"><label>From<input type="date" name="from" defaultValue={from}/></label><label>To<input type="date" name="to" defaultValue={to}/></label><label>Currency<select name="currency" defaultValue={analytics.currencies?.length?code:""} disabled={!analytics.currencies?.length}>{!analytics.currencies?.length&&<option value="">No currencies yet</option>}{(analytics.currencies||[]).map((c:string)=><option key={c} value={c}>{c==="XXX"?"Unidentified currency":c}</option>)}</select></label><div><button className="btn primary">Run report</button><Link className="btn" href="/reports">Reset</Link></div></form>
 
   <section className="grid grid3" style={{marginTop:18}}>
    <div className="card"><div className="eyebrow">NET CASH FLOW</div><div className="metric">{money(analytics.net_movement??analytics.net??0)}</div><p className="muted">{analytics.count} transactions in this report.</p></div>

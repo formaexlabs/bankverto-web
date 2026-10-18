@@ -1,4 +1,5 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
+import {resumableHttpStack} from './resumable-http';
 
 export function uploadMime(filename: string): string | null {
   return ({pdf: 'application/pdf', csv: 'text/csv', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg'} as Record<string, string>)[filename.split('.').pop()?.toLowerCase() || ''] || null;
@@ -10,13 +11,14 @@ export async function sourceChecksum(file: File): Promise<string> {
 }
 
 export async function transferSource(supabase: SupabaseClient, file: File, path: string, mime: string, onProgress: (percent: number) => void) {
-  const {Upload} = await import('tus-js-client');
+  const {Upload, DefaultHttpStack} = await import('tus-js-client');
   const storage = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
   if (storage.hostname.endsWith('.supabase.co')) storage.hostname = storage.hostname.replace('.supabase.co', '.storage.supabase.co');
   storage.pathname = '/storage/v1/upload/resumable';
   await new Promise<void>((resolve, reject) => {
     const upload = new Upload(file, {
       endpoint: storage.toString(), chunkSize: 6 * 1024 * 1024,
+      httpStack: resumableHttpStack(new DefaultHttpStack({})),
       retryDelays: [0, 3000, 5000, 10000, 20000],
       uploadDataDuringCreation: true, removeFingerprintOnSuccess: true,
       fingerprint: async () => `bankverto:${storage.host}:${path}`,
@@ -30,7 +32,8 @@ export async function transferSource(supabase: SupabaseClient, file: File, path:
       onError: () => reject(new Error('The transfer was interrupted. Retry with the same file to resume.')),
       onSuccess: () => resolve(),
     });
-    upload.findPreviousUploads().then(previous => {
+    // Broken or unavailable browser resume storage must not block a transfer.
+    upload.findPreviousUploads().catch(() => []).then(previous => {
       if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
       upload.start();
     }).catch(reject);

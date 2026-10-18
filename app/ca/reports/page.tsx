@@ -34,7 +34,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
   <PageHeader><div><h1>Practice reports</h1><p className="muted">Review activity for this practice and the clients you can access.</p></div><div className="section-actions"><ExportControls workspaceId={workspaceId}/><Link className="btn" href={`/ca/review?workspaceId=${encodeURIComponent(workspaceId)}`}>Review queue</Link></div></PageHeader>
   <section className="grid grid3">
    <div className="card"><div className="eyebrow">Active clients</div><div className="metric">{clients??0}</div><p className="muted">Client records in this workspace.</p></div>
-   <div className="card"><div className="eyebrow">Statements</div><div className="metric">{documents??0}</div><p className="muted">Source documents retained for auditability.</p></div>
+   <div className="card"><div className="eyebrow">Statements</div><div className="metric">{documents??0}</div><p className="muted">Statement records remain after originals are deleted on successful processing.</p></div>
    <div className="card"><div className="eyebrow">Transactions</div><div className="metric">{transactions??0}</div><p className="muted">Transactions extracted from statements.</p></div>
    <div className="card"><div className="eyebrow">Needs transaction review</div><div className="metric">{review??0}</div><p className="muted">Transactions that need checking.</p></div>
    <div className="card"><div className="eyebrow">Open reconciliation</div><div className="metric">{openReconciliation??0}</div><p className="muted">Reconciliation exceptions not yet resolved.</p></div>

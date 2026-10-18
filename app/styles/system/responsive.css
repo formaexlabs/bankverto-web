@@ -67,7 +67,14 @@
  :is(.has-persistent-nav,.support-page) .grid2,:is(.has-persistent-nav,.support-page) .budgets-page>.grid2,:is(.has-persistent-nav,.support-page) .rule-fields{grid-template-columns:minmax(0,1fr)}
  :is(.has-persistent-nav,.support-page) .overview-ingest{padding:20px;min-height:0;flex-direction:column;align-items:flex-start;gap:20px}
  :is(.has-persistent-nav,.support-page) .overview-ingest .btn{width:100%}
- :is(.has-persistent-nav,.support-page) .overview-metric{padding:20px 16px;border-radius:0;border-bottom:1px solid var(--line-soft)}
+ :is(.has-persistent-nav,.support-page) .overview-metric{padding:18px 16px;border-radius:0;border-right:0;border-bottom:1px solid var(--line-soft)}
+ :is(.has-persistent-nav,.support-page) .overview-metric:nth-child(even){border-right:1px solid var(--line-soft)}
+ :is(.has-persistent-nav,.support-page) .overview-metric:nth-last-child(-n+2){border-bottom:0}
+ :is(.has-persistent-nav,.support-page) .overview-metric p{margin:8px 0 0}
+ :is(.has-persistent-nav,.support-page) .billing-summary:not(.ca-billing-summary){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ :is(.has-persistent-nav,.support-page) .billing-summary:not(.ca-billing-summary)>.card:first-child{grid-column:1/-1}
+ :is(.has-persistent-nav,.support-page) .billing-summary .card{min-height:0}
+ :is(.has-persistent-nav,.support-page) .billing-summary .metric{font-size:24px;line-height:1.3;margin:10px 0}
  :is(.has-persistent-nav,.support-page) .overview-metric .metric{font-size:26px}
  :is(.has-persistent-nav,.support-page) .overview-metric p{font-size:11px}
  :is(.has-persistent-nav,.support-page) .analytics-stat{padding:20px 16px;border-radius:0;min-height:152px;border-bottom:1px solid var(--line-soft)}
@@ -244,9 +251,9 @@
  .confirm-actions .btn{width:100%}
 }
 @media(max-width:430px){
- :is(.has-persistent-nav,.support-page) :is(.overview-summary,.analytics-bento,.practice-totals){grid-template-columns:minmax(0,1fr)}
- :is(.has-persistent-nav,.support-page) :is(.overview-metric,.analytics-stat){border-right:0;border-bottom:1px solid var(--line-soft)}
- :is(.has-persistent-nav,.support-page) :is(.overview-metric,.analytics-stat):last-child{border-bottom:0}
+ :is(.has-persistent-nav,.support-page) :is(.analytics-bento,.practice-totals){grid-template-columns:minmax(0,1fr)}
+ :is(.has-persistent-nav,.support-page) .analytics-stat{border-right:0;border-bottom:1px solid var(--line-soft)}
+ :is(.has-persistent-nav,.support-page) .analytics-stat:last-child{border-bottom:0}
  .mobile-card-table:not(.identity-ledger) td{grid-template-columns:minmax(0,1fr);gap:6px}
  .mobile-card-table:not(.identity-ledger) td::before{padding-top:0}
  .row-actions{grid-template-columns:minmax(0,1fr)}
