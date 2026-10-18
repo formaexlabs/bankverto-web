@@ -25,7 +25,12 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  useEffect(()=>{if(!busy)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[busy]);
  const isCA=!!caContext||typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
  useEffect(()=>{if(isCA)return;const controller=new AbortController();fetch('/api/accounts',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setAccounts(b.accounts||[])}}).catch(()=>{});return()=>controller.abort()},[isCA]);
- const patch=(key:string,value:Partial<Entry>)=>setEntries(current=>current.map(e=>e.key===key?{...e,...value}:e));
+ const patch=(key:string,value:Partial<Entry>)=>setEntries(current=>{
+  const index=current.findIndex(entry=>entry.key===key);
+  const entry=current[index];
+  if(!entry||Object.entries(value).every(([field,next])=>entry[field as keyof Entry]===next))return current;
+  const next=[...current];next[index]={...entry,...value};return next;
+ });
  function choose(files:FileList|File[]|null){
   if(!files||busy)return;
   const selected=Array.from(files);setError('');
@@ -103,7 +108,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   finally{running.current=false;setBusy(false);}
  }
  const form=<section className='upload-surface'>
-  {!caContext?<PageHeader><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Choose up to 30 files. Each file uses your normal upload and page allowance. Processing continues in the background after transfer to read transactions, identify names and flag uncertain rows for review.</p></div></PageHeader>:<p className='muted'>Choose up to 30 files. Each file uses your normal upload and page allowance. Processing continues in the background after transfer to read transactions, identify names and flag uncertain rows for review.</p>}
+  {!caContext?<PageHeader><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Add up to 30 files to read transactions, identify names and flag uncertain rows for review. Processing continues in the background once each file is transferred.</p></div></PageHeader>:<p className='muted'>Add up to 30 files to read transactions, identify names and flag uncertain rows for review. Processing continues in the background once each file is transferred.</p>}
   <label className='drop upload-drop' onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(e.dataTransfer.files)}}>
    <input type='file' multiple disabled={busy} accept='.pdf,.csv,.jpg,.jpeg,.png' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
    <strong>Choose statements or drop files here</strong><span className='muted'>PDF, CSV, JPG or PNG · 25 MB per file</span>
@@ -124,7 +129,8 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   {entries.some(e=>e.stage==='queued')&&<p role='status' className='status'>File transfer complete. Processing continues on each statement page. Select <strong>Track processing</strong> to follow extraction and review the results when ready.</p>}
   {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
   {!processingReady&&<p role='status' className='status warn'>{readinessChecked?'Statement processing is awaiting service configuration or is temporarily unavailable. Existing records remain available for review, export and deletion. No file will be transferred or allowance used.':'Checking processing availability…'}</p>}
-  <p className='field-hint' id='upload-processing-info'>{isCA?'Only upload client files you are authorised to process. ':''}Original files are deleted after successful processing. Keep your own copy for review. Files needed for interrupted or failed processing remain temporarily available for recovery. Uploading requests statement extraction and external AI enrichment; some processing may occur outside India. <Link href='/privacy#statement-processing' target='_blank' rel='noopener noreferrer'>Privacy details</Link>.</p>
+  <p className='upload-allowance'>Each file counts towards your upload and page allowance.</p>
+  <p className='field-hint' id='upload-processing-info'>{isCA?'Only upload client files you are authorised to process. ':''}Keep your original files. We delete them after successful processing and temporarily retain interrupted or failed uploads for recovery. Uploading requests statement extraction and external AI enrichment, which may occur outside India. <Link href='/privacy#statement-processing' target='_blank' rel='noopener noreferrer'>Privacy details</Link>.</p>
   <div className='upload-actions'><button type='button' className='btn primary' aria-describedby='upload-processing-info' disabled={busy||!processingReady||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry & process remaining':entries.length===1?'Upload & process':'Upload & process batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
  </section>;
  return caContext?form:<main className='shell dashboard'><AppNav/>{form}</main>;

@@ -17,7 +17,7 @@ import "./styles/typography-motion.css";
 import "./styles/ca-workspace-layout.css";
 import "./styles/review-planning.css";
 import PersistentShell from "./components/PersistentShell";
-import {PUBLIC_SITE_ORIGIN, PUBLIC_OG_IMAGE} from "@/lib/seo";
+import {PUBLIC_SITE_ORIGIN, PUBLIC_OG_IMAGE, HOME_TITLE} from "@/lib/seo";
 import "./styles/workspace-clarity.css";
 import "./styles/workspace-design.css";
 import "./styles/system/shell.css";
@@ -33,7 +33,7 @@ const editorial=localFont({src:[{path:"./fonts/instrument-serif.woff2",weight:"4
 export const metadata:Metadata={
  metadataBase:new URL(PUBLIC_SITE_ORIGIN),
  applicationName:"Bankverto",
- title:"Bankverto | Financial data, made reviewable",
+ title:HOME_TITLE,
  description:"Review Indian bank statements, UPI transactions and April–March financial records in Personal and CA workspaces. Export checked records to CSV, Excel and supported accounting formats.",
  openGraph:{
   type:"website",locale:"en_IN",siteName:"Bankverto",

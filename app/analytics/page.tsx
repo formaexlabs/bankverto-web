@@ -48,11 +48,11 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  return <main className='shell dashboard analytics-page'>
   <AppNav/>
   <PageHeader><div><h1>Analytics</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>Financial report</Link>}</PageHeader>
-  <IndiaPeriodLinks path="/analytics" currency={currency}/>
+  <IndiaPeriodLinks path="/analytics" currency={currencies.length?currency:undefined}/>
   <form className='analytics-filters' method='get'>
    <label>From<input type='date' name='from' defaultValue={from}/></label>
    <label>To<input type='date' name='to' defaultValue={to}/></label>
-   <label>Currency<select name='currency' defaultValue={currency}>{(currencies as string[]).map(c=><option key={c} value={c}>{c==='XXX'?'Unidentified currency':c}</option>)}</select></label>
+   <label>Currency<select name='currency' defaultValue={currencies.length?currency:''} disabled={!currencies.length}>{!currencies.length&&<option value=''>No currencies yet</option>}{(currencies as string[]).map(c=><option key={c} value={c}>{c==='XXX'?'Unidentified currency':c}</option>)}</select></label>
    <div><button className='btn primary' type='submit'>Apply range</button><Link className='btn' href='/analytics'>Reset</Link></div>
   </form>
   {!count?<section className='analytics-empty'><h2>No transactions in this range.</h2><p>Try a wider date range or upload a statement.</p><Link className='btn primary' href='/upload'>Upload statement</Link></section>:<>
