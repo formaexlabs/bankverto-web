@@ -1,6 +1,6 @@
 # Razorpay payment and refund acceptance
 
-**Current evidence, 17 October 2026:** Production checkout is enabled by the operator's explicit instruction. Opening checkout and synchronizing plans passed. Production contains one unpaid `created` subscription, zero payment transactions and zero webhook receipts. The isolated test database contains zero accounts, subscriptions, payment transactions and webhook receipts. The connected Razorpay account returned zero payments and zero refunds; its connector mode was not independently established. Neither the test nor live payment/refund lifecycle has passed. Do not copy provider secrets into repositories, logs or chat.
+**Current evidence, 18 October 2026:** Production live checkout is enabled, with ten active paid plans and five active PAYG packs. Its existing unpaid subscription is resumed rather than duplicated; production still contains zero payment transactions and zero webhook receipts. In the isolated Test Mode environment, a provider-simulated subscription renewal, signed webhook delivery, Plus entitlement, full processed refund and customer cancellation request have now been observed. The read-only provider verifier independently passed capture and full-refund checks. Live money, bank settlement, a real recurring renewal, provider-final cancellation at cycle end, and provider-level CA/PAYG acceptance remain unverified. No real money was charged or refunded. Do not copy provider secrets into repositories, logs or chat.
 
 The supplied Razorpay setup screenshot requests a **test transaction**, explicitly using test keys with no real money charged. The onboarding button “I have done the transaction” is an acknowledgment, not payment evidence. Test credentials must be used with the isolated test checkout. They cannot complete the live checkout at bankverto.vercel.app.
 
@@ -40,8 +40,31 @@ Live activation controls and the operator workflow are documented in `docs/live-
 - Separate database: `jqxxewugoesmeovcycti`; production is `efauuvcfhevoqwzuwhvo`.
 - Test-only processing bridge: `bankverto-processing-test-formaexlabs-projects.vercel.app`.
 - Preview `/api/billing/test-readiness` returned `testMode: true`, `keyMode: test`, API/webhook configured, provider reachable and bridge configured. This does not prove webhook delivery or catalog synchronization.
-- The preview currently has no account. The operator must create a test account and accept its terms, then sign in. Production credentials/accounts do not automatically exist in the separate database. Do not manufacture a session, promote another account or copy production customer data.
-- The existing preview is an earlier test branch. Before claiming acceptance of the current release, carry the latest billing fixes and database refund-ordering migration into that isolated branch/project and verify again. Do not merge the older sandbox configuration over production.
+- The operator-provided test account now exists in the isolated database and was used as a normal customer. It was not promoted to admin. Production customer data and sessions were not copied into the test database.
+- The isolated branch now includes the current unpaid-checkout recovery fix and refund-ordering database logic. Its test exception remains restricted to the exact Preview branch, project, database, processing host and test-key prefix. Do not merge sandbox configuration over production.
+
+## Observed provider test run, 18 October 2026
+
+The Test Mode webhook is enabled for all fourteen events offered by the dashboard. `subscription.expired` is understood by the application but was not offered as a selectable dashboard event. Its endpoint uses the dedicated test alias and an approved deployment-protection bypass; neither the bypass token nor signing secret belongs in this document. Invalid signatures returned 401; a correctly signed malformed body returned 400 without creating a billing record.
+
+| Evidence | Observed result |
+| --- | --- |
+| Subscription | `sub_TpLGe4nv8id2Qg`, Personal Plus monthly, INR 19900 paise |
+| Simulated renewal | `pay_TpLkPpKIRt1ohe`, order `order_TpLkOXJ5x3xanZ`, captured |
+| Authorization event | `TpLnKPJtR34Iye`, processed without error |
+| Capture event | `TpLnMiyBULJm2n`, processed without error |
+| Order event | `TpLnNAHFxLtJjt`, processed without error |
+| Subscription charge event | `TpLnOs9xFLUAsk`, processed at 2026-10-18 11:13:35 UTC without error |
+| Customer entitlement | Billing showed Plus, 20 uploads and 350 pages per UTC month |
+| Full refund | `rfnd_TpLpkB6udEhryt`, INR 19900 paise, provider status `processed` |
+| Refund event | `TpLqN5iEx5IGzQ`, processed at 2026-10-18 11:16:48 UTC without error |
+| Application refund | One payment row, status `refunded`, refund total 19900 paise and one refund ID; customer history showed refunded |
+| Cancellation request | Customer used Cancel renewal; application persisted `cancel_at_period_end=true` and showed renewal cancelled while retaining the paid-period allowance |
+| Independent provider API check | `providerLifecycleVerified=true`, `captureVerified=true`, `fullRefundVerified=true`; Preview deployment `dpl_734zJmi3zAKdZYrLGJL674gzMF8u` completed successfully |
+
+The provider's Charge as success simulation initially reported a retry; its later capture and legitimate signed events are the evidence above. No successful event was fabricated. An earlier initial test payment, `pay_TpLLBQFYpuD1Z2`, occurred before this webhook was configured and has no corresponding application payment receipt; it is not counted as a reconciled capture. An earlier refund API attempt returned a provider 400; the verified refund above was subsequently issued against the reconciled renewal in the Test Mode dashboard.
+
+The read-only verifier itself checks provider capture/refund evidence only. Application reconciliation and the simulated renewal were checked separately through actual signed receipts, database state and the customer billing page. This run does not establish a successful signed checkout callback, CA or PAYG provider acceptance, terminal cancellation, a live payment/refund, an actual scheduled renewal, settlement or recipient bank credit. Duplicate/out-of-order and PAYG reversal coverage remains synthetic SQL regression coverage until a separate provider run is completed.
 
 ## Repeatable read-only provider check
 
