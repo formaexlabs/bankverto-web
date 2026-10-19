@@ -119,7 +119,15 @@
 }
 .auth-card label {font-size:13px;font-weight:500
 }
-.auth-card input {border-color:var(--line);min-height:48px;border-radius:8px
+.auth-card input:not([type="checkbox"]) {border-color:var(--line);min-height:48px;border-radius:8px
+}
+.auth-card .consent-field {grid-template-columns:20px minmax(0,1fr)!important;align-items:start;gap:12px;min-height:44px;line-height:1.6
+}
+.auth-card .consent-field input {width:20px;height:20px;min-height:20px;padding:0;margin:1px 0 0;align-self:start;border-radius:4px;accent-color:var(--orange-deep)
+}
+.auth-card .consent-field a {color:var(--orange-deep);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px
+}
+.auth-legal {justify-content:center;text-align:center
 }
 .auth-card .btn.primary {min-height:48px;border-radius:8px
 }
@@ -164,19 +172,18 @@
 .global-footer .brand-symbol-flow{fill:var(--orange)}
 .landing-footer .global-footer-grid,.landing-footer .global-footer-bottom{max-width:1200px}
 .landing-footer .global-footer-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-/* The footer's final row has one purpose: copyright aligned to the
-   same content edge as the brand, not a stranded middle-column link. */
+/* Keep the copyright centered independently of the navigation columns. */
 .global-footer .global-footer-bottom{
  display:flex;
  grid-template-columns:none;
- justify-content:flex-start;
+ justify-content:center;
  align-items:center;
  flex-wrap:wrap;
  column-gap:24px;
  row-gap:8px;
  min-height:52px;
  padding-top:18px;
- text-align:left;
+ text-align:center;
 }
 .global-footer-grid>nav{min-width:0}
 .global-footer-grid>nav a{max-width:100%;overflow-wrap:anywhere}

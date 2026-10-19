@@ -25,11 +25,11 @@ export default function RazorpayActivation(){
  const [error,setError]=useState('');
 
  const refresh=useCallback(async()=>{
-  setError('');
   try{
-   const r=await fetch('/api/billing/admin-status',{cache:'no-store'});
+   const r=await fetch('/api/billing/admin-status',{cache:'no-store',signal:AbortSignal.timeout(30000)});
    const d=await r.json();
    if(!r.ok)throw Error(d.error||'Could not load Razorpay readiness.');
+   setError('');
    setStatus(d);
   }catch(e){setError(e instanceof Error?e.message:'Could not load Razorpay readiness.')}
  },[]);
@@ -40,7 +40,7 @@ export default function RazorpayActivation(){
   if(busy)return;
   setBusy(true);setError('');setMessage('');
   try{
-   const r=await fetch('/api/billing/sync-plans',{method:'POST'});
+   const r=await fetch('/api/billing/sync-plans',{method:'POST',signal:AbortSignal.timeout(60000)});
    const d=await r.json();
    if(!r.ok)throw Error(d.error||'Razorpay plan synchronization failed.');
    setMessage(`Razorpay synchronized. ${d.total||10} paid plans verified and Bankverto billing activated.`);

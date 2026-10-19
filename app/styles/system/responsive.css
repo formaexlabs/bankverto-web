@@ -210,7 +210,7 @@
  }
  .global-footer-grid nav:last-child .footer-kicker{grid-column:1/-1;margin-bottom:0}
  .global-footer-grid nav:last-child a{min-width:0}
- .global-footer .global-footer-bottom{justify-content:flex-start;padding-top:18px}
+ .global-footer .global-footer-bottom{justify-content:center;padding-top:18px}
 }
 @media(max-width:360px){
  .global-footer-grid,.landing-footer .global-footer-grid{column-gap:12px}

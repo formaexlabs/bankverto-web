@@ -8,7 +8,7 @@ export default function SupportInbox({items}:{items:Request[]}){
  const [tickets,setTickets]=useState(items),[open,setOpen]=useState(''),[threads,setThreads]=useState<Record<string,Reply[]>>({});
  const [draft,setDraft]=useState<Record<string,string>>({}),[busy,setBusy]=useState(''),[feedback,setFeedback]=useState('');
  async function refresh(id:string){
-  const r=await fetch('/api/support/messages?ticketId='+encodeURIComponent(id),{cache:'no-store'});
+  const r=await fetch('/api/support/messages?ticketId='+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(30000)});
   const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Could not read ticket conversation');
   setThreads(p=>({...p,[id]:v.messages||[]}));
  }
@@ -16,7 +16,7 @@ export default function SupportInbox({items}:{items:Request[]}){
  async function send(id:string){
   const message=draft[id]?.trim()||'';if(message.length<2||busy)return;
   setBusy(id);setFeedback('');
-  try{const r=await fetch('/api/support/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticketId:id,message})});
+  try{const r=await fetch('/api/support/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticketId:id,message}),signal:AbortSignal.timeout(30000)});
    const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Reply failed');
    await refresh(id);setDraft(p=>({...p,[id]:''}));setTickets(p=>p.map(t=>t.id===id?{...t,status:'in_progress'}:t));
    setFeedback('Reply recorded. The requester can read it in Help and send a follow-up or close the ticket.');
@@ -24,7 +24,7 @@ export default function SupportInbox({items}:{items:Request[]}){
  }
  async function changeStatus(id:string,status:string){
   if(busy)return;setBusy(id);setFeedback('');
-  try{const r=await fetch('/api/support/messages',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticketId:id,status})});
+  try{const r=await fetch('/api/support/messages',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticketId:id,status}),signal:AbortSignal.timeout(30000)});
    const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Status change failed');
    setTickets(p=>p.map(t=>t.id===id?{...t,status}:t));setFeedback('Ticket marked '+status.replaceAll('_',' ')+'.');
   }catch(e){setFeedback(e instanceof Error?e.message:'Status change failed')}finally{setBusy('')}
