@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {formatDate} from '@/lib/display-date';
+import ExportDialog from './ExportDialog';
 
 type Schedule={
  frequency:'daily'|'weekly'|'monthly';format:'csv'|'xlsx'|'json';
@@ -66,8 +67,7 @@ export default function ScheduledExportControls({workspaceId,clientId}:{workspac
   }catch(e){setLastStatus(e instanceof Error?e.message:'Export unavailable')}
  }
  const active=data?.schedule?.enabled;
- return <details className="export-controls">
-  <summary>Scheduled exports{active?' · Active':''}</summary>
+ return <ExportDialog title="Scheduled exports" triggerLabel={'Scheduled exports'+(active?' · Active':'')}>
   <div className="export-schedule-panel">
    <p className="muted">Prepare a CSV, Excel or JSON file on your chosen schedule. The date ranges use UTC. Files are available in Bankverto for seven days; no email attachment is sent.</p>
    {data?.allowed===false&&<p className="status" role="status">Scheduled exports are included in {data.requiredPlan}. Manual exports remain available.</p>}
@@ -87,5 +87,5 @@ export default function ScheduledExportControls({workspaceId,clientId}:{workspac
    {error&&<p role="alert" className="status warn">{error}</p>}
    {message&&<p role="status" className="status ok">{message}</p>}
   </div>
- </details>;
+ </ExportDialog>;
 }

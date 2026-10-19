@@ -52,7 +52,7 @@
 .allocation-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .rollover-choice{display:flex!important;gap:10px!important;align-items:start}
 .rollover-choice input{width:18px;flex:0 0 18px;margin-top:3px}
-.export-tools-group{min-width:0;width:100%}
+.export-tools-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;max-width:100%;width:auto}
 .accounting-export .voucher-preview{margin-top:24px}
 .voucher-preview table{min-width:0}
 .voucher-preview caption{text-align:left;padding:12px 0;font-weight:600}
