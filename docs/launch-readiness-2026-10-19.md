@@ -98,6 +98,10 @@ CA owner acceptance: created a synthetic client and previewed, created, disabled
 
 ## Scheduled export scaling correction
 
+Web PR 133 was reviewed on READY deployment `dpl_GTpeEWQMzB5vkWV4V86VJguAAkF7` and merged as `8fdb69987a01127f980370f074d275be94ea85de`. Full prebuild, TypeScript and changed-file lint passed. The scheduler and machine-route behavioral checks now also run in deployment prebuild.
+
+Production deployment `dpl_5owL67t1v39NK1rJhhNRJ7EWGPuD` is READY and serves bankverto.vercel.app. A manual run through the signed-in Vercel Cron Jobs UI logged `bankverto_export_cron_sweep` with outcome `queued` at 18:24:52 UTC, then the new protected queue callback logged `bankverto_export_schedule_sweep` with outcome `idle` at 18:24:53 UTC on the same deployment. This directly verifies production cron-to-queue-to-processing-bridge wiring and idle termination. It does not verify an eligible paid-plan overnight export or load capacity. No secret was read or entered for the check.
+
 The former daily cron stopped after three schedules globally. It now publishes a versioned sweep message; a separate protected queue consumer handles one database claim, publishes the stable export ID, acknowledges that snapshot and durably schedules continuation until idle. Database entitlement/locking/snapshot checks are unchanged. Export publishing, acknowledgement and continuation failures are retried; malformed messages and repeated failures are bounded. Metadata-only outcome logs omit IDs and financial content. The new queue trigger is included in the exact machine-route allowlist.
 
 Behavioral tests drain nine ready schedules plus one skipped schedule in one sweep, test duplicate cron publication, send/ack/continuation failure recovery, idempotent acknowledgements, idle termination, invalid payloads and bounded retries. This removes the three-per-day implementation cap; it does not establish production throughput or a tax-season SLA.
