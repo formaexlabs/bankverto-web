@@ -11,6 +11,8 @@ Launch sign-off remains open. The .com switch is not the only remaining task. Th
 - Web PR 128: valid CA/client UUIDs accepted for scheduled exports; scheduled_exports checked by API, database save and each new cron snapshot; downgraded schedules disabled; user claims restored after service operations; bounded schedule requests; authenticated HTTPS manual-download recovery; specific incomplete-source dashboard guidance.
 - Web PR 129: personal account summaries and monthly activity retain source currencies. An INR account label must not relabel XXX transactions or combine different currencies. Exact decimal strings, ownership checks and twelve distinct activity months are preserved. Production browser acceptance confirmed: XXX 7.24 in the summary and XXX for all monthly source amounts; no console errors observed.
 
+- Web PR 130: browser SDK requests have a 30-second fetch deadline while preserving caller cancellation and request options; stalled-request behavioral regression passes. Account detail uses an Account overview breadcrumb. Includes this evidence record and the 52-route matrix. Full prebuild, TypeScript and changed-file lint pass.
+
 ## Extraction evidence
 
 Carson's bank-published six-page sample prints incompatible balances for the same dated checking account: previous balance 3,005.93 versus 445.28, and ending balance 6,682.22 versus 942.82. The loan sections are separate. The appropriate result is a specific conflicting_source_balances failure and no invented transactions.

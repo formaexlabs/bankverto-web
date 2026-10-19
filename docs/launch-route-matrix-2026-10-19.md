@@ -50,7 +50,7 @@ All 52 page files are listed. Evidence is cumulative within this project continu
 | `/statements/[id]` | Live | Exact rows, evidence, source cleanup, source replacement errors; successful new upload | Every sign-off/split state not certified |
 | `/statements` | Live scoped | List/search, manual export preparation, Personal Pro schedule gate | Downloaded file content/capture; full paid schedule execution |
 | `/subscriptions` | Live scoped | Plus page/plan access and 390 px layout | Independent recurring-series detection corpus |
-| `/support` | Live scoped | Signed-in page, request choices and public contact paths; 768 px | Do not send test messages to others without specific instruction; owner response flow |
+| `/support` | Live scoped | Signed-in choices and 768 px layout; anonymous contact page and sign-in return link also verified | Do not send test messages to others without specific instruction; owner response flow |
 | `/terms` | Live | Full terms and 768 px layout | Verified legal supplier disclosures |
 | `/transactions` | Live scoped | Filters, category/name correction and merchant memory; 390/768 px | All multi-row combinations and external file opening |
 | `/upload` | Live | Official PDF processed; earlier CSV batch; fresh overlap with CA | Large/long-file sustained batch load and corpus coverage |
