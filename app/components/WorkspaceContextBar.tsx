@@ -23,7 +23,7 @@ export default function WorkspaceContextBar(){
  const ca=pathname.startsWith('/ca')||pathname==='/upload'&&query.get('ca')==='1';
  const workspaceId=query.get('workspaceId');
  const href=(path:string)=>ca&&workspaceId?path+'?'+new URLSearchParams({workspaceId}):path;
- const title=pages[pathname]||(pathname.startsWith('/statements/')?'Statement review':pathname.startsWith('/ca/documents/')?'Document review':'Workspace');
+ const title=pages[pathname]||(pathname.startsWith('/statements/')?'Statement review':pathname.startsWith('/ca/documents/')?'Document review':pathname.startsWith('/accounts/')?'Account overview':'Workspace');
  return <div className="workspace-context-bar">
   <nav aria-label="Breadcrumb" className="workspace-breadcrumb">
    <Link href={ca?href('/ca'):'/dashboard'}>{ca?'CA practice':'Personal finance'}</Link>
