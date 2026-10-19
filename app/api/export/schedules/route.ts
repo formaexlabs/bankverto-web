@@ -1,7 +1,7 @@
 import {createClient} from '@/lib/supabase/server';
 import {NextResponse} from 'next/server';
 
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const frequencies=new Set(['daily','weekly','monthly']);
 const formats=new Set(['csv','xlsx','json']);
 const NO_CACHE={'Cache-Control':'private, no-store, max-age=0'};
@@ -24,20 +24,25 @@ async function context(request:Request){
   if(error||!data)return null;
   workspaceId=data as string;
  }
- return {s,user,workspaceId};
+ return {s,user,workspaceId,requiredPlan:hint?'CA Firm':'Personal Pro'};
 }
 
 export async function GET(request:Request){
  const c=await context(request);
  if(!c)return NextResponse.json({error:'Workspace export access required.'},{status:403,headers:NO_CACHE});
+ const {data:allowed,error:featureError}=await c.s.rpc('has_plan_feature',{p_user_id:c.user.id,p_workspace_id:c.workspaceId,p_feature_key:'scheduled_exports'});
+ if(featureError)return NextResponse.json({error:'Scheduled export access could not be checked.'},{status:503,headers:NO_CACHE});
  const {data,error}=await c.s.from('export_schedules').select('id,frequency,format,client_id,enabled,next_run_at,last_export_id,pending_export_id,last_error_code').eq('workspace_id',c.workspaceId).maybeSingle();
  if(error)return NextResponse.json({error:'Scheduled export settings unavailable.'},{status:503,headers:NO_CACHE});
- return NextResponse.json({schedule:data||null,configured:Boolean(process.env.CRON_SECRET&&process.env.CRON_SECRET.length>=16)},{headers:NO_CACHE});
+ return NextResponse.json({schedule:data||null,allowed:allowed===true,requiredPlan:c.requiredPlan,configured:Boolean(process.env.CRON_SECRET&&process.env.CRON_SECRET.length>=16)},{headers:NO_CACHE});
 }
 
 export async function POST(request:Request){
  const c=await context(request);
  if(!c)return NextResponse.json({error:'Workspace export access required.'},{status:403,headers:NO_CACHE});
+ const {data:allowed,error:featureError}=await c.s.rpc('has_plan_feature',{p_user_id:c.user.id,p_workspace_id:c.workspaceId,p_feature_key:'scheduled_exports'});
+ if(featureError)return NextResponse.json({error:'Scheduled export access could not be checked.'},{status:503,headers:NO_CACHE});
+ if(allowed!==true)return NextResponse.json({error:'Scheduled exports are included in '+c.requiredPlan+'.'},{status:403,headers:NO_CACHE});
  if(!process.env.CRON_SECRET||process.env.CRON_SECRET.length<16)return NextResponse.json({error:'Daily scheduling is not configured on this deployment.'},{status:503,headers:NO_CACHE});
  const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
  if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Invalid scheduled export settings.'},{status:400,headers:NO_CACHE});
