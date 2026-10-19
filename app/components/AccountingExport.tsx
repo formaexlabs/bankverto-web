@@ -3,13 +3,14 @@ import TableFrame from "@/app/components/TableFrame";
 import {useEffect,useState} from 'react';
 import type {Voucher} from '@/lib/accounting';
 import Link from 'next/link';
+import ExportDialog from './ExportDialog';
 
 type Preview={count:number;ready:number;issueCount:number;issues:{id:string;message:string}[];vouchers:Voucher[]};
 export default function AccountingExport({workspaceId,clientId}:{workspaceId:string;clientId:string}){
   const [documents,setDocuments]=useState<{id:string;original_filename:string;status:string}[]>([]),[documentId,setDocumentId]=useState(''),[company,setCompany]=useState(''),[bankLedger,setBankLedger]=useState('');
   const [preview,setPreview]=useState<Preview|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[planRequired,setPlanRequired]=useState(false);
   const suffix='?'+new URLSearchParams({workspaceId,clientId});
-  useEffect(()=>{const controller=new AbortController();fetch('/api/ca/documents'+suffix,{signal:controller.signal,cache:'no-store'}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Could not load statements.');setDocuments(b.documents||[])}).catch(e=>{if(!controller.signal.aborted)setError(e.message)});return()=>controller.abort()},[suffix]);
+  useEffect(()=>{const controller=new AbortController();fetch('/api/ca/documents'+suffix,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),cache:'no-store'}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Could not load statements.');setDocuments(b.documents||[])}).catch(e=>{if(!controller.signal.aborted)setError(e.message)});return()=>controller.abort()},[suffix]);
   async function prepare(download:boolean){
     setBusy(true);setError('');setPlanRequired(false);
     try{
@@ -19,7 +20,7 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
       else setPreview(await r.json());
     }catch(e){setError(e instanceof Error?e.message:'Could not prepare vouchers.');}finally{setBusy(false);}
   }
-  return <details className='accounting-export'><summary>Export to Tally</summary>
+  return <ExportDialog title="Export to Tally"><div className='accounting-export-content'>
     <p className='muted'>Export one bank statement at a time. Use the exact company and ledger names already created in Tally. INR Payment and Receipt vouchers are supported.</p>
     <form className='workflow-form' onSubmit={e=>{e.preventDefault();void prepare(false)}} onChange={()=>setPreview(null)}>
       <label>Statement<select required value={documentId} onChange={e=>setDocumentId(e.target.value)}><option value=''>Choose a completed statement</option>{documents.filter(d=>d.status==='completed').map(d=><option key={d.id} value={d.id}>{d.original_filename}</option>)}</select></label>
@@ -34,5 +35,5 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
       <p className='field-hint'>Import into a backup copy of your Tally company first and check its import log. Existing voucher handling depends on your Tally import settings.</p>
       <button type='button' className='btn primary' disabled={busy||preview.issueCount>0} onClick={()=>void prepare(true)}>Download Tally XML</button>
     </div>}
-  </details>;
+  </div></ExportDialog>;
 }
