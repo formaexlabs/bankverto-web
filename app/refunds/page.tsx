@@ -11,8 +11,8 @@ export default function Refunds() {
   return (
     <LegalLayout
       title="Refunds & cancellation"
-      version="October 17, 2026"
-      summary="When paid checkout opens, subscription renewals are limited to the billing cycles configured with the payment provider and may be cancelled early. CA page packs are one-time purchases. Consumer remedies remain available."
+      version="October 19, 2026"
+      summary="Subscription renewals are limited to the billing cycles configured with the payment provider and may be cancelled early. CA page packs are one-time purchases. Consumer remedies remain available."
     >
       <h2>Before you pay</h2>
       <p>
@@ -51,7 +51,7 @@ export default function Refunds() {
         was not supplied, or a material service defect through{" "}
         <Link href="/support">Help & privacy requests</Link>. We investigate
         these requests and provide a refund or another remedy where due. For a
-        change of mind after paid checkout becomes available, request a refund
+        change of mind, request a refund
         within seven calendar days of purchase if no paid processing capacity or
         paid feature has been used. We review the payment and usage records
         before confirming eligibility. This voluntary policy does not limit
@@ -67,7 +67,9 @@ export default function Refunds() {
       <h2>CA processing page packs</h2>
       <p>
         Page packs are one-time purchases, do not automatically renew, and add
-        capacity to the selected workspace. For a change of mind, an entirely
+        capacity to the selected workspace. Purchased credits do not expire and
+        are used after the monthly allowance, while a paid CA plan is active.
+        For a change of mind, an entirely
         unused pack can be considered for a refund within seven calendar days.
         Used credits are not ordinarily refundable under that voluntary policy;
         duplicate charges, non-delivery and statutory remedies are assessed

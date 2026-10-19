@@ -5,7 +5,7 @@ export default function Terms() {
     <LegalLayout
       title="Terms & Conditions"
       version="October 15, 2026"
-      reviewed="October 17, 2026"
+      reviewed="October 19, 2026"
       summary="Your records remain yours. Use Bankverto only for statements you are authorized to process, and check extracted transactions against the source. These terms cover account access, usage, billing and legal rights."
     >
       <h2>Using Bankverto</h2>
@@ -57,9 +57,8 @@ export default function Terms() {
         the advertised price, do not proceed and contact support. The price,
         billing interval, renewal schedule and limits shown at checkout apply to
         a purchase. An annual price is charged for the year, not each month.
-        Free plans are available. Paid plan prices are displayed for comparison;
-        a purchase can begin only when checkout is enabled. When paid checkout
-        is enabled, subscriptions may renew during the fixed number of billing
+        Free plans are available. Paid purchases require an active, configured
+        checkout. Subscriptions may renew during the fixed number of billing
         cycles configured with the payment provider, unless cancelled earlier. A
         subscription does not authorize charges beyond its configured term
         without any further valid arrangement. Check the provider&apos;s
@@ -77,7 +76,8 @@ export default function Terms() {
         owned by the same account. Deleting a document does not restore used
         allowance. Reprocessing the same document does not charge its
         already-counted pages again. CA page packs add processing capacity to
-        their selected workspace. Read the{" "}
+        their selected workspace. Purchased page credits do not expire; using them
+        requires an active paid CA plan. Read the{" "}
         <Link href="/refunds">Refunds & cancellation policy</Link> before
         purchasing. Billing disputes can be raised through{" "}
         <Link href="/support">Help & privacy requests</Link>; mandatory consumer

@@ -36,6 +36,8 @@ type Props = {
 };
 
 const EXTRACTION_FAILURES = new Set([
+  'incomplete_statement_pages',
+  'conflicting_source_balances',
   'ambiguous_ocr_table',
   'incomplete_ocr_table',
   'incomplete_extraction',
@@ -61,6 +63,7 @@ export default function StatementProcessing({
   const errorCode = job?.error_code;
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = EXTRACTION_FAILURES.has(errorCode || '');
+  const sourceNeedsReplacement = ['incomplete_statement_pages','conflicting_source_balances'].includes(errorCode || '');
   const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI;
 
   // Failed jobs must NOT poll forever or burn the user's API quota.
@@ -80,6 +83,7 @@ export default function StatementProcessing({
       const response = await fetch('/api/process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(30000),
         body: JSON.stringify({
           jobId,
           ...(needsPassword ? { password } : {}),
@@ -129,7 +133,9 @@ export default function StatementProcessing({
         : 'Resume statement processing'
       : 'Ready for processing';
 
-  const explanation = exhausted
+  const explanation = sourceNeedsReplacement
+    ? 'No incomplete transactions were saved. This source needs a complete, internally consistent replacement from the bank. Retrying the same file cannot recover missing or conflicting financial evidence.'
+    : exhausted
     ? 'The retry limit has been reached. Your original file and saved progress remain available. Contact support to investigate without uploading again.'
     : needsPassword
       ? errorCode === 'invalid_password'
@@ -179,6 +185,8 @@ export default function StatementProcessing({
                 </p>
               : exhausted
                 ? <Link className="btn" href={supportHref}>Contact support</Link>
+                : sourceNeedsReplacement
+                  ? <Link className="btn" href={uploadHref}>Upload a complete, consistent statement</Link>
                 : (
                   <form onSubmit={resume} className="statement-resume">
                     {needsPassword && (

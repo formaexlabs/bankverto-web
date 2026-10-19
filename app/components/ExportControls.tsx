@@ -10,11 +10,19 @@ export default function ExportControls({workspaceId,clientId}:{workspaceId?:stri
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[pendingId,setPendingId]=useState('');
  const storageKey=`bankverto:export:${workspaceId||'personal'}:${clientId||'all'}`;
  const polling=useRef<AbortController|null>(null);
+ const [readyFile,setReadyFile]=useState<{url:string;name:string}|null>(null);
+ const readyUrl=useRef('');
+ useEffect(()=>()=>{if(readyUrl.current)URL.revokeObjectURL(readyUrl.current)},[]);
  useEffect(()=>()=>{polling.current?.abort()},[storageKey]);
  function rememberJob(id:string){setPendingId(id);try{if(id)localStorage.setItem(storageKey,JSON.stringify({id,expiresAt:Date.now()+7*24*60*60*1000}));else localStorage.removeItem(storageKey)}catch{}}
  useEffect(()=>{try{const raw=localStorage.getItem(storageKey)||'';if(!raw)return;const saved=UUID.test(raw)?{id:raw,expiresAt:Date.now()+7*24*60*60*1000}:JSON.parse(raw);if(UUID.test(saved?.id)&&Number.isFinite(saved.expiresAt)&&saved.expiresAt>Date.now()){setPendingId(saved.id);setMessage('A background export was started here. Check its current status below.')}else localStorage.removeItem(storageKey)}catch{try{localStorage.removeItem(storageKey)}catch{}}},[storageKey]);
 
- function downloadBlob(blob:Blob,format:string){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='bankverto-transactions.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ function downloadBlob(blob:Blob,format:string){
+  if(readyUrl.current)URL.revokeObjectURL(readyUrl.current);
+  const url=URL.createObjectURL(blob),name='bankverto-transactions.'+format;
+  readyUrl.current=url;setReadyFile({url,name});
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ }
 
  async function checkJob(id:string,download=true,signal?:AbortSignal){
   signal?.throwIfAborted();
@@ -35,7 +43,7 @@ export default function ExportControls({workspaceId,clientId}:{workspaceId?:stri
 
  async function queueLarge(format:string,from:string,to:string,signal:AbortSignal){
   signal.throwIfAborted();
-  const response=await fetch('/api/export/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({format,from:from||null,to:to||null,workspaceId:workspaceId||null,clientId:clientId||null})});
+  const response=await fetch('/api/export/jobs',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.any([signal,AbortSignal.timeout(30000)]),body:JSON.stringify({format,from:from||null,to:to||null,workspaceId:workspaceId||null,clientId:clientId||null})});
   const body=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(body.error||'Large export could not be queued.');
   const id=String(body.exportId||'');if(!UUID.test(id))throw Error('Background export did not return a valid job reference.');
@@ -45,7 +53,7 @@ export default function ExportControls({workspaceId,clientId}:{workspaceId?:stri
  }
 
  async function submit(e:React.FormEvent<HTMLFormElement>){
-  e.preventDefault();if(busy)return;setBusy(true);setError('');setMessage('');
+  e.preventDefault();if(busy)return;setBusy(true);setError('');setMessage('');setReadyFile(null);if(readyUrl.current){URL.revokeObjectURL(readyUrl.current);readyUrl.current=''}
   polling.current?.abort();
   const controller=new AbortController();polling.current=controller;
   const data=new FormData(e.currentTarget);const format=String(data.get('format'));const from=String(data.get('from')||''),to=String(data.get('to')||'');
@@ -63,5 +71,5 @@ export default function ExportControls({workspaceId,clientId}:{workspaceId?:stri
 
  async function recheck(){if(!pendingId||busy)return;setBusy(true);setError('');polling.current?.abort();const controller=new AbortController();polling.current=controller;try{await checkJob(pendingId,true,controller.signal)}catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setError(e instanceof Error?e.message:'Export status could not be checked.')}finally{setBusy(false)}}
 
- return <div className="export-tools-group"><details className="export-controls"><summary>Export transactions</summary><form onSubmit={submit} aria-busy={busy}><label>From<input type="date" name="from"/></label><label>To<input type="date" name="to"/></label><label>Format<select name="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label><label className="export-background"><input type="checkbox" name="background"/>Prepare in background</label><button className="btn primary" disabled={busy}>{busy?'Preparing export…':'Download export'}</button>{pendingId&&<button type="button" className="btn" disabled={busy} onClick={()=>void recheck()}>Check export</button>}{error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}</form></details><ScheduledExportControls workspaceId={workspaceId} clientId={clientId}/>{workspaceId&&clientId&&<AccountingExport workspaceId={workspaceId} clientId={clientId}/>}</div>
+ return <div className="export-tools-group"><details className="export-controls"><summary>Export transactions</summary><form onSubmit={submit} aria-busy={busy}><label>From<input type="date" name="from"/></label><label>To<input type="date" name="to"/></label><label>Format<select name="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label><label className="export-background"><input type="checkbox" name="background"/>Prepare in background</label><button className="btn primary" disabled={busy}>{busy?'Preparing export…':'Download export'}</button>{pendingId&&<button type="button" className="btn" disabled={busy} onClick={()=>void recheck()}>Check export</button>}{error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}{readyFile&&<a className="btn" href={readyFile.url} download={readyFile.name}>Download prepared file</a>}</form></details><ScheduledExportControls workspaceId={workspaceId} clientId={clientId}/>{workspaceId&&clientId&&<AccountingExport workspaceId={workspaceId} clientId={clientId}/>}</div>
 }

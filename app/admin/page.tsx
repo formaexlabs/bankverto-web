@@ -27,9 +27,9 @@ export default async function Admin(){
   const {data:requests}=await supabase.from('support_requests').select('id,kind,message,status,response,created_at').order('created_at',{ascending:false}).limit(100);
  const stats=[['Users',users],['Documents',documents],['Completed',completed],['Failed',failed],['Active jobs',queued],['Transactions',transactions]];
  return <main className="shell dashboard"><AppNav admin/>
- <PageHeader><div><h1>Admin</h1><p className="muted">Service activity across Bankverto. Financial records stay in their own workspaces.</p></div></PageHeader>
- <section className="grid grid3">{stats.map(([label,value])=><div className="card" key={String(label)}><div className="eyebrow">{label}</div><div className="metric">{value??0}</div></div>)}</section>
- <section className="card" style={{marginTop:18}}><div className="section-head"><div><h2>Operational notes</h2><p className="muted">This dashboard shows processing activity. It does not display statement contents.</p></div><Link className="btn" href="/admin/coverage">Format coverage</Link></div></section>
+ <PageHeader><div><h1>Admin</h1><p className="muted">Service activity and customer requests.</p></div><Link className="btn" href="/admin/coverage">Format coverage</Link></PageHeader>
+ {stats.some(([,value])=>value==null)&&<p className="status warn" role="alert">Some activity counts are unavailable. Refresh to try again.</p>}
+ <section className="grid grid3">{stats.map(([label,value])=><div className="card" key={String(label)}><div className="eyebrow">{label}</div><div className="metric">{value??'—'}</div></div>)}</section>
  <section className="card" style={{marginTop:18}} aria-labelledby="security-health-title">
   <div className="section-head"><div><h2 id="security-health-title">Security event monitoring</h2><p className="muted">Metadata-only activity in the India-region database. This is not a complete copy of infrastructure-provider logs.</p></div></div>
   {securitySummaryError||!monitoring?<p role="alert" className="status warn">Security event summary is unavailable. Check database monitoring and scheduled retention.</p>:
@@ -40,8 +40,7 @@ export default async function Admin(){
   </div>}
   <p className="muted">Application event retention target: 190 days. Verify the daily database job and the separate provider logs before claiming regulatory coverage.</p>
  </section>
- <AiBenchmark/>
- <RazorpayActivation/>
+ <details className="card section-space"><summary>Processing diagnostics and payment configuration</summary><AiBenchmark/><RazorpayActivation/></details>
  <SupportInbox items={requests||[]}/></main>;
 }
 

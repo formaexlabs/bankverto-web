@@ -17,7 +17,7 @@ function rowFromPayload(r:Record<string,unknown>,ca:boolean):unknown[]{
  ];
 }
 
-export const POST=handleCallback(async(message:{exportId?:string})=>{
+export const POST: (request:Request)=>Promise<Response> = handleCallback(async(message:{exportId?:string})=>{
  if(!message?.exportId||typeof message.exportId!=="string")throw new Error("invalid_export_message");
  const workerId=crypto.randomUUID();
  const claim=await exportWorkerOperation(message.exportId,workerId,'claim');

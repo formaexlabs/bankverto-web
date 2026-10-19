@@ -10,12 +10,12 @@ const price=(n:number|null)=>new Intl.NumberFormat('en-IN',{style:'currency',cur
 function planBullets(plan:Plan){
  const code=plan.code.replace('_annual','');
  const features:Record<string,string[]>={
-  personal_free:['PDF, CSV and image statement imports','Review transactions and basic spending insights','Basic budgets, CSV and Excel downloads','Basic Money Assistant'],
-  personal_plus:['Everything in Personal Free','Up to 3 personal bank, card or wallet accounts','Advanced budgets and subscription tracking','Extended analytics and Money Assistant history'],
-  personal_pro:['Everything in Personal Plus','Up to 6 personal financial accounts','Cash-flow summaries and financial reports','Scheduled exports, JSON and longer-range history'],
-  ca_free:['One client record','Transaction extraction with narration review','Basic reconciliation, CSV and Excel','No Tally ledger-mapping exports on Free'],
+  personal_free:['PDF, CSV and image statement imports, including password-protected PDFs','One personal financial account','Transaction review, basic spending insights and 3 active budgets','CSV and Excel downloads','Money Assistant: up to 90 days per question'],
+  personal_plus:['Everything in Personal Free','Up to 3 personal bank, card or wallet accounts','Advanced budgets and subscription tracking','Extended analytics and Money Assistant: up to 2 years per question'],
+  personal_pro:['Everything in Personal Plus','Up to 6 personal financial accounts','Cash-flow summaries and financial reports','Scheduled exports, JSON and Money Assistant: up to 10 years per question'],
+  ca_free:['One client record','PDF, CSV and image imports with transaction and narration review','Basic reconciliation, CSV and Excel','Manual invoice register and exact one-to-one matching','No Tally ledger-mapping exports on Free'],
   ca_solo:['Everything in CA Free','20 client records','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
-  ca_practice:['Everything in Solo','75 client records','Client-scoped review, invoice matching and reports','Larger team and statement-processing allowance'],
+  ca_practice:['Everything in Solo','75 client records','Client-scoped review, invoice matching and reports','Larger statement-processing allowance'],
   ca_firm:['Everything in Practice','250 client records','Scheduled exports and practice review workflows','Higher monthly capacity for busy firms'],
  };
  return features[code]||['Extract and review transactions','Export verified records'];
@@ -39,7 +39,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   // Keep the purchase attached to the context in which it started.
   const checkoutFamily=family,checkoutWorkspace=workspace;
   try{
-   if(checkoutFamily==='ca'&&!checkoutWorkspace)throw Error('Select the CA workspace for this purchase.');
+   if(checkoutFamily==='ca'&&!checkoutWorkspace){location.assign('/ca/billing/upgrade');return;}
    await loadRazorpayCheckout();
    const scope=`${checkoutFamily}:${checkoutWorkspace}:${pack?'pack':'plan'}:${code}`;
    const key=keys.current[scope]||(keys.current[scope]=crypto.randomUUID());
@@ -50,7 +50,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    });
    const d=await r.json();
    if(r.status===401){
-    location.assign('/login?next='+encodeURIComponent(lockedFamily?(checkoutFamily==='ca'?'/ca/billing/upgrade'+(checkoutWorkspace?'?'+new URLSearchParams({workspaceId:checkoutWorkspace}):''):'/billing/upgrade'):'/pricing'));
+    location.assign('/login?next='+encodeURIComponent(checkoutFamily==='ca'?'/ca/billing/upgrade'+(checkoutWorkspace?'?'+new URLSearchParams({workspaceId:checkoutWorkspace}):''):'/billing/upgrade'));
     return;
    }
    if(!r.ok)throw Error(d.error||'Checkout could not start.');
@@ -82,7 +82,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    checkoutInFlight.current=false;setBusy('');
   }
  }
- const visible=plans.filter(p=>p.family===family&&p.code!=='ca_enterprise'&&p.billing_interval!=='custom'&&(p.amount_inr_paise===0||p.billing_interval===(annual?'yearly':'monthly')));
+ const visible=plans.filter(p=>(p.active||p.code===currentPlanCode)&&p.family===family&&p.code!=='ca_enterprise'&&p.billing_interval!=='custom'&&(p.amount_inr_paise===0||p.billing_interval===(annual?'yearly':'monthly')));
  const paidVisible=visible.filter(p=>p.amount_inr_paise!==0);
  const displayed=comparePlans?visible:visible.filter(p=>p.amount_inr_paise===0);
  return <section className="plan-comparison">
@@ -115,8 +115,8 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   </label>}
   {error&&<p role="alert" className="status warn">{error}</p>}
   {!paymentReady&&<aside className="plan-availability" role="status">
-   <strong>Free plans are available. Paid checkout has not opened.</strong>
-   <p>Paid plan prices are shown for comparison only. No purchase is possible until checkout opens. Your current plan and records remain available.</p>
+   <strong>Free plans are available. Paid checkout is temporarily unavailable.</strong>
+   <p>Paid plan prices are shown for comparison only. Purchases are unavailable while payment setup or service availability is being checked. Your current plan and records remain available.</p>
   </aside>}
   <div className={`pricing-grid pricing-grid-${family}`}>
    {displayed.map(p=>{
@@ -140,7 +140,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
      </p>}
      <ul>{planBullets(p).map(item=><li key={item}>{item}</li>)}</ul>
      {p.amount_inr_paise===0
-       ?<Link className="btn primary" href={lockedFamily?billingDestination(family==='ca'?'ca':'personal',workspace):'/signup'}>{isCurrent?'Open workspace':'Start free'}</Link>
+       ?<Link className="btn primary" href={lockedFamily?billingDestination(family==='ca'?'ca':'personal',workspace):family==='ca'?'/signup?next=%2Fworkspaces%2Fnew':'/signup'}>{isCurrent?'Open workspace':'Start free'}</Link>
        :isCurrent
         ?<Link className="btn primary" href={billingDestination(family==='ca'?'ca':'personal',workspace)}>Manage plan</Link>
         :purchasable
@@ -154,8 +154,8 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    onClick={()=>setComparePlans(value=>!value)}>{comparePlans?'Show free only':`Compare all ${paidVisible.length+1} plans`}</button>}
   {family==='ca'&&comparePlans&&packs.length>0&&paymentReady&&<section className="card" style={{marginTop:24}}>
    <h2>Extra processing pages</h2>
-   <p className="muted">Available for an active paid CA workspace. Credits are workspace-specific and subject to the posted expiry terms.</p>
-   <div className="pricing-grid">{packs.map(p=><article key={p.code}>
+   <p className="muted">Available for an active paid CA workspace. Purchased credits are workspace-specific and do not expire. They are used after the monthly page allowance; an active paid CA plan is required.</p>
+   <div className="pricing-grid">{packs.filter(p=>p.active).map(p=><article key={p.code}>
     <h3>{p.name}</h3><p>{p.pages.toLocaleString('en-IN')} pages · {price(p.amount_inr_paise)}</p>
     <button className="btn" disabled={!!busy||!canPurchase||!p.active} onClick={()=>checkout(p.code,true)}>
      {busy===p.code?'Opening checkout…':'Buy pages'}
