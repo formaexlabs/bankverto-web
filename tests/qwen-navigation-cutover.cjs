@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
 const nav=read('app/components/AppNav.tsx');
-const upload=read('app/upload/page.tsx');
+const upload=read('app/upload/UploadClient.tsx');
 const processing=read('app/components/ProcessingStatus.tsx');
 const footer=read('app/components/Footer.tsx');
 const sql=read('supabase/migrations/20261012065000_qwen3_financial_finalization.sql');

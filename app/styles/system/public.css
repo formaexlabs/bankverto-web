@@ -247,3 +247,4 @@
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card{min-height:unset;padding:22px}
  :is(.pricing-shell,.workspace-upgrade) .plan-card ul{margin-bottom:24px}
 }
+.auth-resend {margin-top:16px;width:100%;font-size:13px;min-height:44px}

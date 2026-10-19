@@ -1,15 +1,12 @@
 "use client";
 
-import {useLayoutEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
-import {gsap} from "gsap";
-import {ScrollTrigger} from "gsap/ScrollTrigger";
 import Brand,{BrandMark} from "./Brand";
 import ProcessingAvailability from "./ProcessingAvailability";
 import {freePlanAllowance,type PublicFreePlan} from "@/lib/public-plan-copy";
 import styles from "./HomeExperience.module.css";
 
-gsap.registerPlugin(ScrollTrigger);
 const example=[
  {date:"02 Sep",raw:"UPI/SWIGGY/402018/FOOD ORDER",name:"Swiggy",category:"Food & dining",amount:"− ₹684.00"},
  {date:"04 Sep",raw:"ACH/EMPLOYER/SALARY/SEP2026",name:"Salary credit",category:"Income",amount:"+ ₹62,400.00"},
@@ -28,16 +25,22 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
  const root=useRef<HTMLElement>(null);
  const [selected,setSelected]=useState(0),[step,setStep]=useState(1);
  const selectedRow=example[selected];
- useLayoutEffect(()=>{
-  if(!root.current)return;
-  const media=gsap.matchMedia();
-  media.add({motion:"(prefers-reduced-motion: no-preference)"},context=>{
-   if(!context.conditions?.motion)return;
-   gsap.from("[data-hero-line]",{y:8,opacity:.92,duration:.35,stagger:.04,ease:"power3.out"});
-   gsap.from("[data-home-preview]",{y:8,opacity:.92,duration:.4,ease:"power3.out"});
-   gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach(panel=>gsap.from(panel,{y:8,opacity:.94,duration:.3,ease:"power3.out",scrollTrigger:{trigger:panel,start:"top 90%",once:true}}));
-  },root);
-  return()=>media.revert();
+ useEffect(()=>{
+  const element=root.current,preference=window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(!element||preference.matches)return;
+  const animations=new Set<Animation>();
+  const reveal=(target:Element)=>{
+   const animation=target.animate([{opacity:.94,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'cubic-bezier(.2,.75,.25,1)'});
+   animations.add(animation);void animation.finished.then(()=>animations.delete(animation)).catch(()=>{});
+  };
+  element.querySelectorAll('[data-hero-line],[data-home-preview]').forEach(reveal);
+  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+   if(entry.isIntersecting){observer.unobserve(entry.target);if(!preference.matches)reveal(entry.target)}
+  }),{threshold:.08});
+  element.querySelectorAll('[data-reveal]').forEach(panel=>observer.observe(panel));
+  const cancel=()=>{if(preference.matches){observer.disconnect();animations.forEach(animation=>animation.cancel())}};
+  preference.addEventListener('change',cancel);
+  return()=>{observer.disconnect();preference.removeEventListener('change',cancel);animations.forEach(animation=>animation.cancel())};
  },[]);
  return <main ref={root} className={styles.home} data-home-page>
   <header className={styles.nav}>
@@ -77,7 +80,7 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
   <section id="built-for" className={styles.audiences}>
    <div className={styles.sectionHeading} data-reveal><p className={styles.kicker}>02 / Your workspace</p><h2>Personal finances. Professional practice.</h2><p>Separate workspaces, designed around the way you work.</p></div>
    <article className={styles.personal} data-reveal><span className={styles.audienceNumber}>Personal finance</span><h3>Personal finances.<br/>Made clearer.</h3><p>Clean names, useful categories and a clearer view of spending. Plan a budget, check your cash flow, and ask questions about your records.</p><ul><li>Transaction review & extracted evidence</li><li>Analytics, budgets & Money Assistant</li><li>CSV & Excel exports</li></ul><Link href="/signup">Open a personal workspace <span aria-hidden="true">↗</span></Link></article>
-   <article className={styles.practice} data-reveal><span className={styles.audienceNumber}>CA practices</span><h3>Client records.<br/>Ready for review.</h3><p>Keep each client’s extracted records together. Review uncertain rows, reconcile records and prepare accounting exports in a practice workspace.</p><ul><li>Client-scoped documents & review</li><li>Reconciliation & checked exports</li><li>Rules & accounting tools on eligible plans</li></ul><small>{caAllowance?`CA Free · ${caAllowance}`:'CA Free is available with a separate monthly allowance.'}</small><Link href="/signup">Set up your practice <span aria-hidden="true">↗</span></Link></article>
+   <article className={styles.practice} data-reveal><span className={styles.audienceNumber}>CA practices</span><h3>Client records.<br/>Ready for review.</h3><p>Keep each client’s extracted records together. Review uncertain rows, reconcile records and prepare accounting exports in a practice workspace.</p><ul><li>Client-scoped documents & review</li><li>Reconciliation & checked exports</li><li>Rules & accounting tools on eligible plans</li></ul><small>{caAllowance?`CA Free · ${caAllowance}`:'CA Free is available with a separate monthly allowance.'}</small><Link href="/signup?next=%2Fworkspaces%2Fnew">Set up your practice <span aria-hidden="true">↗</span></Link></article>
   </section>
   <section className={styles.principles} data-reveal><div className={styles.sectionHeading}><p className={styles.kicker}>03 / Stay in control</p><h2>Confidence starts with the source.</h2><p>Clear evidence, protected amounts and access that follows your workspace.</p></div><dl><div><dt><span>01</span> Keep your own originals</dt><dd>Original files are deleted after successful processing. Keep your own copy to check ambiguous results.</dd></div><div><dt><span>02</span> Amounts come from the source</dt><dd>AI helps with names and categories. Source extraction and financial checks handle dates, amounts and balances.</dd></div><div><dt><span>03</span> Access follows the workspace</dt><dd>Sign-in and workspace permissions control access to private records. <Link href="/privacy">Read our privacy notice ↗</Link></dd></div></dl></section>
   <section className={styles.questions} data-reveal><div className={styles.sectionHeading}><p className={styles.kicker}>04 / Before you start</p><h2>A few useful answers.</h2></div><dl><div><dt>What can I upload?</dt><dd>PDF, CSV, JPG and PNG files up to 25 MB each. Unsupported or ambiguous statement layouts may need review or fail validation.</dd></div><div><dt>Can I use it for free?</dt><dd>Personal Free and CA Free have separate monthly allowances. Deleting statements does not restore used allowance. <Link href="/pricing">Compare current limits ↗</Link></dd></div><div><dt>What happens if a name is wrong?</dt><dd>Compare the extracted narration with your own statement copy, correct the name or category, and save the reviewed record. Amounts remain protected from AI changes.</dd></div></dl></section>

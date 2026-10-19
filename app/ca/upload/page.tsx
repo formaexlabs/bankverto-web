@@ -4,7 +4,7 @@ import {workspaceCookieValue} from "@/lib/ca-workspace-request";
 import {useCallback,useEffect,useState} from "react";
 import Link from "../CAWorkspaceLink";
 import AppNav from "../../components/AppNav";
-import Upload from "../../upload/page";
+import Upload from "../../upload/UploadClient";
 
 type Client={id:string;name:string;status:string;deletion_started_at?:string|null};
 export default function CAUploadPage(){

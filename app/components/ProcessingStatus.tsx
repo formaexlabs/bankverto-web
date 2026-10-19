@@ -63,6 +63,8 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
  if(current==='completed')return 'Transactions and balance checks are available. Compare flagged names and categories with your own statement copy.';
  if(current==='failed'){
+  if(errorCode==='incomplete_statement_pages')return 'The printed page count shows missing pages. Upload the complete original PDF with every page and no cropped rows. No transactions were finalized.';
+  if(errorCode==='conflicting_source_balances')return 'The source prints conflicting balances for the same labelled date. Ask your bank for a consistent statement. No transactions were finalized.';
   if(errorCode==='ambiguous_ocr_table')return 'Extraction stopped because the financial columns could not be verified. Waiting on this page will not resume the failed job.';
   if(errorCode==='incomplete_ocr_table'||errorCode==='incomplete_extraction')return 'Extraction stopped because one or more transaction rows could not be verified. Your source file remains saved; contact support if retries are exhausted.';
   if(errorCode==='ocr_balance_mismatch')return 'Extraction stopped because transaction amounts did not reconcile to the printed running balances. No incomplete results were saved.';
@@ -114,7 +116,7 @@ export default function ProcessingStatus({
  const queued=(stage==="queued"||!stage&&status==="queued")&&safeProgress<=10;
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
  const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;
- const extractionError=['ambiguous_ocr_table','incomplete_ocr_table','incomplete_extraction','ocr_balance_mismatch'].includes(errorCode||'');
+ const extractionError=['incomplete_statement_pages','conflicting_source_balances','ambiguous_ocr_table','incomplete_ocr_table','incomplete_extraction','ocr_balance_mismatch'].includes(errorCode||'');
  const label=queued?'Waiting for processing':current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));

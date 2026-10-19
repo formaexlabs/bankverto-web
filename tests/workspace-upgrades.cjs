@@ -25,7 +25,7 @@ const packs=[{code:'pages',name:'Extra pages',pages:1000,amount_inr_paise:50000,
 function render(props){return renderToStaticMarkup(React.createElement(Checkout,{plans,packs,...props}));}
 assert.match(render({paymentReady:false}),/href="\/signup">Start free/,'public free CTA opens account creation');
 const personal=render({lockedFamily:'personal',currentPlanCode:'personal_free',paymentReady:false});
-assert.match(personal,/Free plans are available. Paid checkout has not opened/);
+assert.match(personal,/Free plans are available. Paid checkout is temporarily unavailable/);
 assert.match(personal,/Paid plan prices are shown for comparison only/);
 assert.match(personal,/Show free only/,'all currently published plans are visible for comparison by default');
 assert.match(personal,/personal_plus/,'comparison includes actual catalog prices without enabling purchase');
@@ -34,7 +34,8 @@ assert.match(personal,/href="\/billing">Open workspace/);
 assert.doesNotMatch(personal,/>Choose plan<|Subscriptions opening after payment setup/,'deferred paid cards have no false checkout controls');
 const practice=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_free',paymentReady:false});
 assert.match(practice,/Show free only/);
-assert.match(practice,/ca_solo|ca_practice/,'comparison includes the current paid catalog');
+assert.match(practice,/ca_solo/,'comparison includes active paid plans');
+assert.doesNotMatch(practice,/ca_practice/,'inactive plans are not offered to new subscribers');
 assert.doesNotMatch(practice,/personal_plus|Workspace for billing|aria-label="Product"/);
 assert.match(practice,/href="\/ca\/billing\?workspaceId=practice-1">Open workspace/);
 assert.doesNotMatch(practice,/>Choose plan<|Subscriptions opening after payment setup/,'no repeated unavailable checkout controls');

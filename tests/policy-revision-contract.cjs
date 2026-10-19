@@ -8,7 +8,7 @@ const terms=read('app/terms/page.tsx');
 const refunds=read('app/refunds/page.tsx');
 const privacy=read('app/privacy/page.tsx');
 assert(terms.includes('version="October 15, 2026"'));
-assert(refunds.includes('version="October 17, 2026"'));
+assert(refunds.includes('version="October 19, 2026"'));
 assert(privacy.includes('version="October 15, 2026"'));
 assert(!terms.includes('include applicable taxes')&&!refunds.includes('including applicable taxes'),'no unverified total-tax claims');
 assert(terms.includes('Tax treatment depends on the supplier'));

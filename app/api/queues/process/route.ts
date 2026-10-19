@@ -1,6 +1,6 @@
 import { handleCallback } from "@vercel/queue";
 
-export const POST = handleCallback(async (message: { jobId?: string; dispatchToken?: string }) => {
+export const POST: (request:Request)=>Promise<Response> = handleCallback(async (message: { jobId?: string; dispatchToken?: string }) => {
   if (!message?.jobId || typeof message.jobId !== "string" || !message.dispatchToken || typeof message.dispatchToken !== "string") {
     throw new Error("invalid_queue_message");
   }
