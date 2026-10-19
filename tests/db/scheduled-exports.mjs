@@ -2,6 +2,8 @@ import fs from 'node:fs';
 export async function run(db,assert,{plan}){
  await db.exec('reset role');
  await db.exec(fs.readFileSync('supabase/migrations/20261011130000_scheduled_exports.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261019130000_scheduled_export_entitlement_enforcement.sql','utf8'));
+ const originalFeatures=(await db.query('select features from billing_plans where id=$1',[plan])).rows[0].features;
  const u='ae000000-0000-4000-8000-000000000001';
  const w='ae000000-0000-4000-8000-000000000002';
  const d='ae000000-0000-4000-8000-000000000003';
@@ -20,6 +22,10 @@ export async function run(db,assert,{plan}){
  await db.query("select set_config('request.jwt.claim.role','authenticated',false)");
  await db.exec('set role authenticated');
  const save=()=>db.query("select save_export_schedule($1,'daily','csv',null) id",[w]);
+ try{await save();throw Error('free schedule accepted')}catch(e){assert(e.message.includes('scheduled_export_feature_unavailable'),'format access alone does not grant scheduled exports')}
+ await db.exec('reset role');
+ await db.query("update billing_plans set features=coalesce(features,'[]'::jsonb)||'[\"scheduled_exports\"]'::jsonb where id=$1",[plan]);
+ await db.exec('set role authenticated');
  const scheduleId=(await save()).rows[0].id;
  assert(Boolean(scheduleId),'personal owner can enable a CSV export schedule');
  const current=(await db.query('select * from export_schedules where id=$1',[scheduleId])).rows[0];
@@ -55,5 +61,18 @@ export async function run(db,assert,{plan}){
  await db.exec('set role service_role');
  assert((await db.query('select claim_due_export_schedule() data')).rows[0].data.status==='idle','disabled schedule never dispatches');
  await db.exec('reset role');
+ await db.query("select set_config('request.jwt.claim.role','authenticated',false)");
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);
+ await db.exec('set role authenticated');await save();await db.exec('reset role');
+ await db.query('update billing_plans set features=$1::jsonb where id=$2',[JSON.stringify(originalFeatures),plan]);
+ await db.query("update export_schedules set next_run_at=now()-interval '2 days',last_attempt_on=null where id=$1",[scheduleId]);
+ const before=(await db.query('select count(*) n from exports where workspace_id=$1',[w])).rows[0].n;
+ await db.query("select set_config('request.jwt.claim.role','service_role',false)");await db.exec('set role service_role');
+ assert((await db.query('select claim_due_export_schedule() data')).rows[0].data.status==='skipped','downgraded schedule cannot prepare another snapshot');
+ assert((await db.query("select current_setting('request.jwt.claim.role') role")).rows[0].role==='service_role','failed entitlement check restores the service claims');
+ await db.exec('reset role');
+ const blocked=(await db.query('select enabled,last_error_code from export_schedules where id=$1',[scheduleId])).rows[0];
+ assert(!blocked.enabled&&blocked.last_error_code==='feature_unavailable','downgraded schedule is disabled with an explicit reason');
+ assert((await db.query('select count(*) n from exports where workspace_id=$1',[w])).rows[0].n===before,'downgrade does not create an export');
  console.log('PASS scheduled export tenant RLS, quota-preserving snapshot, duplicate dispatch idempotency, disable');
 }

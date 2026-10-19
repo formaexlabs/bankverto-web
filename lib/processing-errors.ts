@@ -15,3 +15,7 @@ export function isRecoverableAIProviderError(code:string|null|undefined){
   const status=Number(match[1]);
   return status===408||status===429||status>=500;
 }
+
+export function sourceNeedsReplacement(code:string|null|undefined){
+ return code==='incomplete_statement_pages'||code==='conflicting_source_balances';
+}

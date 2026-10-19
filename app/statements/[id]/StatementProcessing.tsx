@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ProcessingStatus from '../../components/ProcessingStatus';
-import { isRecoverableAIProviderError } from '@/lib/processing-errors';
+import { isRecoverableAIProviderError,sourceNeedsReplacement as needsReplacementSource } from '@/lib/processing-errors';
 import {
   autoRecoveryStorageKey,
   canAutoResumeJob,
@@ -63,7 +63,7 @@ export default function StatementProcessing({
   const errorCode = job?.error_code;
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = EXTRACTION_FAILURES.has(errorCode || '');
-  const sourceNeedsReplacement = ['incomplete_statement_pages','conflicting_source_balances'].includes(errorCode || '');
+  const sourceNeedsReplacement = needsReplacementSource(errorCode);
   const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI;
 
   // Failed jobs must NOT poll forever or burn the user's API quota.
