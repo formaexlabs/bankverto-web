@@ -1,0 +1,76 @@
+# Bankverto launch-readiness checkpoint — 19 October 2026
+
+## Decision
+
+Launch sign-off remains open. The .com switch is not the only remaining task. This record distinguishes shipped fixes, directly observed production behavior, automated checks, restricted states and unverified operations. A page load or a passing source assertion is not verification of every control or role.
+
+## Released fixes
+
+- Processing PR 105: API 0.12.38 / validated-extraction-v36. Detect explicitly missing printed pages and contradictory dated source balances before financial finalization. Preserve strict extraction, timeout, lease and checkpoint guards.
+- Web PR 127: cross-device token-hash authentication confirmation, safe redirects and recovery routing; enumeration-safe resend; prepared Bankverto email templates; compact Admin and Settings; clearer pricing, plan scope and page-credit terms; public catalog caching and reduced initial homepage dependencies; reconciliation reopen control; page/route type fixes.
+- Web PR 128: valid CA/client UUIDs accepted for scheduled exports; scheduled_exports checked by API, database save and each new cron snapshot; downgraded schedules disabled; user claims restored after service operations; bounded schedule requests; authenticated HTTPS manual-download recovery; specific incomplete-source dashboard guidance.
+- Web PR 129: personal account summaries and monthly activity retain source currencies. An INR account label must not relabel XXX transactions or combine different currencies. Exact decimal strings, ownership checks and twelve distinct activity months are preserved. Production browser acceptance confirmed: XXX 7.24 in the summary and XXX for all monthly source amounts; no console errors observed.
+
+## Extraction evidence
+
+Carson's bank-published six-page sample prints incompatible balances for the same dated checking account: previous balance 3,005.93 versus 445.28, and ending balance 6,682.22 versus 942.82. The loan sections are separate. The appropriate result is a specific conflicting_source_balances failure and no invented transactions.
+
+Five Star's annotated PNG is printed page 1 of 5 and clips part of the transaction table; short dates do not establish a year. The appropriate result is incomplete_statement_pages and zero finalized transactions. Official publication does not make the sample a complete, consistent ledger. Both retained sources were retried on v36 and returned the specific new codes, zero transactions and no repeated page charge.
+
+A complete original Capital One sample now extracts its three interest credits. Native PDF and its direct raster rendering were compared locally using production extraction functions. Live Personal and CA processing completed on their first attempts. Currency remains XXX because the ambiguous $ symbol does not establish an ISO currency.
+
+Fresh production overlap test on 19 October:
+
+| Workspace | Worker start UTC | Completion UTC | Attempts | Saved rows |
+| --- | --- | --- | ---: | ---: |
+| Personal | 13:06:01.036801 | 13:06:20.843362 | 1 | 3 |
+| CA | 13:06:16.615606 | 13:06:37.572126 | 1 | 3 |
+
+The worker intervals overlap. Both persisted 2013-01-31 / 2.49 / credit / 1189.42, 2013-02-28 / 2.25 / credit / 1191.67, and 2013-03-31 / 2.50 / credit / 1194.17. Each has one processing acknowledgement; both originals are absent from private source storage after successful finalization. Client and workspace scope remained distinct. These are two overlapping jobs, not a saturation, 30-file, long-document, provider-exhaustion or throughput-SLA test.
+
+Earlier two-file synthetic CSV batch persisted four exact rows and removed originals. Historical category mistakes remain historical evidence; later fixes preserve manual corrections rather than rewriting records silently.
+
+## Automated validation
+
+- Backend: 1,080 tests pass, with two dependency deprecation warnings.
+- Web PR 128: full prebuild suite, TypeScript, webpack production build and Vercel review/production builds pass. 464 database checks passed at that point.
+- Web PR 129: 471 database checks pass, including exact large decimals, unknown currency, mixed-currency separation, twelve-month grouping and cross-account denial; TypeScript and changed-file lint pass; Vercel review and production builds ready; production alias serves commit 511df88c0845a10cf09cf25b2d3e5bd48ad21fbc.
+- Scheduled export tests exercise valid UUIDs, role boundaries, unavailable entitlements/configuration, fail-closed errors, RLS, idempotency, quota-preserving snapshots, disable and downgrade prevention. Test and production migrations keep empty search_path and no anonymous execution.
+- Behavioral coverage is not independent penetration testing or real-user accessibility/CWV evidence. Private GitHub Actions runner allocation/billing remains an operator issue; review deployments run the prebuild checks.
+
+## Browser and feature evidence
+
+A separate 52-route matrix records every page, distinguishing live states from gated or blocked flows. Personal and CA navigation, upload/detail/review flows, workspace selection, billing and pricing, Settings and support pages were inspected. Personal account create/rename/archive/restore and statement assignment, a budget, merchant correction/memory, CA client creation, a manual invoice, reconciliation match/ignore/reopen and practice rename/restore were exercised using synthetic/public sample data.
+
+Desktop plus selected 390 px mobile and 768 px tablet checks found no document-level horizontal overflow on the recorded routes. Mobile navigation, homepage transaction/workflow interactions and pricing product/interval switches were exercised. This does not substitute for every control at every width, a real screen reader session or every paid/CA role.
+
+Live manual CSV/Excel requests prepare successfully; PR 128 provides an authenticated HTTPS retry link. Browser download capture timed out, including the HTTPS link, so a completed file transfer and externally opened CSV/XLSX are not claimed. Background snapshot/queue behavior has automated evidence; a full eligible paid production scheduled run remains unverified.
+
+Anonymous auth pages were also inspected after a successful local signout. Login show/hide and empty-field validation work; signup has unchecked terms/adult choices and disabled submission; recovery blocks empty email; reset without a session gives recovery-link guidance. A missing confirmation token returns the specific incomplete-link error. These UI checks do not verify real mail delivery.
+
+## Authentication blocker
+
+Production custom SMTP is OFF and Confirm Email is OFF at the latest inspection. Existing SMTP was selected by the owner; the owner must enter provider credentials and an authorized sender directly in the Supabase SMTP settings. Credentials must not be committed or pasted into chat. Bankverto confirmation, recovery, magic-link and email-change templates and token-hash routes are ready in source; they are not installed/live merely by deploying the frontend.
+
+After SMTP delivery is working, install the templates, enable Confirm Email, and verify a controlled new registration, denied pre-confirmation login, branded delivered email, cross-device confirmation, expired/reused links, resend and recovery. Password entry/change and final account-creation acceptance require user participation where applicable. Do not enable public confirmation against an unconfigured restricted built-in sender and label delivery tested.
+
+## India privacy and operations review
+
+Primary source: MeitY Gazette G.S.R. 846(E), 13 November 2025, https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf . Rule 1 gives phased commencement: Rules 1, 2, 17–21 immediately, Rule 4 after one year, and Rules 3, 5–16, 22–23 after eighteen months. Do not represent all provisions as already operative or declare complete DPDP compliance.
+
+Implemented controls include itemized processing notices and recorded upload acknowledgements, separate optional Assistant AI choice, adult account confirmation, scope-based access, private storage, source/checkpoint cleanup, privacy-request routes/public email, session revocation and metadata-only security events. Production has no anonymous EXECUTE on the reviewed definer routines; all reviewed definer functions configure search_path. Selected application security events have a 190-day retention job. This is not evidence of full provider ICT logs or of future one-year DPDP retention coverage.
+
+Owner evidence still needed: actual legal supplier and address, named grievance contact/business telephone, tax status where applicable, commercial hosting permission, AI/personal-financial-data processing permission and provider contracts/transfer safeguards, complete log inventory and retention/location evidence, incident ownership and operating request/refund processes. Publish only verified business facts. Plan an applicable nomination/right-request process and review future retention and breach duties before their relevant commencement; do not impose a generic GDPR deadline or claim a privacy checkbox creates contractual provider safeguards.
+
+## Cleanup inventory
+
+At the pre-final inspection, three private export objects were all over seven days old and their export links expired. They are candidates for Storage-API deletion after final verification, not SQL metadata deletion. Original failed statement inputs remain referenced and recoverable; completed sources were absent. Preserve current production and a useful rollback deployment. Older reviews/errors/cancelled deployments require exact inventory and deletion review. The requested cleanup condition (website verified) is not yet met, so destructive cleanup is not reported as completed.
+
+## Remaining launch gates
+
+1. SMTP/provider sender setup, live branded templates, Confirm Email and real controlled email verification/recovery.
+2. Owner-authenticated Admin and format-coverage UI, and the owner actions requiring that role. Non-owner denial is verified; do not grant the QA user Admin to bypass the gate.
+3. Full positive paid-plan/CA-role and scheduled-export production acceptance, actual downloaded files, external Tally import acceptance and broad independently labelled source corpus.
+4. Realistic sustained concurrent-load/provider-capacity testing and applicable accessibility/manual assistive-technology acceptance.
+5. Verified supplier, grievance, provider and security-operations facts above.
+6. Final all-state retest, eligible deployment/storage cleanup, then domain migration and integration URL/redirect checks.
