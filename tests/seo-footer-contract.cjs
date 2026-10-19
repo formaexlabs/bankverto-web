@@ -23,7 +23,7 @@ assert(footer.includes('aria-label="Product and pricing"'));
 const publicCss=read('app/styles/system/public.css');
 const responsive=read('app/styles/system/responsive.css');
 assert.match(publicCss,/\.global-footer \.global-footer-bottom\s*\{\s*display:flex;\s*grid-template-columns:none/);
-assert.match(publicCss,/justify-content:flex-start/);
+assert.match(publicCss,/\.global-footer \.global-footer-bottom\s*\{[^}]*justify-content:center/);
 assert.match(responsive,/@media\(max-width:660px\)[\s\S]*\.global-footer-grid nav:last-child/);
 assert.match(responsive, /\.global-footer-grid nav:last-child \.footer-kicker\{grid-column:1\/-1/);
 

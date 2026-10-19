@@ -15,7 +15,7 @@ export default function AiBenchmark(){
   if(busy)return;
   setBusy(model);setError('');
   try{
-   const response=await fetch('/api/admin/ai-benchmark',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model}),cache:'no-store'});
+   const response=await fetch('/api/admin/ai-benchmark',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model}),cache:'no-store',signal:AbortSignal.timeout(60000)});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||'Benchmark failed.');
    if(data.fixture!=='synthetic'||data.benchmark_rows!==8)throw Error('Benchmark returned invalid data.');
