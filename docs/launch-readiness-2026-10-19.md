@@ -52,7 +52,7 @@ Anonymous auth pages were also inspected after a successful local signout. Login
 
 ## Authentication blocker
 
-Production custom SMTP is OFF and Confirm Email is OFF at the latest inspection. Existing SMTP was selected by the owner; the owner must enter provider credentials and an authorized sender directly in the Supabase SMTP settings. Credentials must not be committed or pasted into chat. Bankverto confirmation, recovery, magic-link and email-change templates and token-hash routes are ready in source; they are not installed/live merely by deploying the frontend.
+Production custom SMTP is OFF and Confirm Email is OFF at the latest inspection. Resend was selected by the owner; its signed-in account has no verified domain, and the owner confirmed that bankverto.com has not yet been purchased. An owned DNS-verified sender is needed before entering sending credentials and an authorized sender directly in Supabase SMTP settings. Credentials must not be committed or pasted into chat. Bankverto confirmation, recovery, magic-link and email-change templates and token-hash routes are ready in source; they are not installed/live merely by deploying the frontend.
 
 After SMTP delivery is working, install the templates, enable Confirm Email, and verify a controlled new registration, denied pre-confirmation login, branded delivered email, cross-device confirmation, expired/reused links, resend and recovery. Password entry/change and final account-creation acceptance require user participation where applicable. Do not enable public confirmation against an unconfigured restricted built-in sender and label delivery tested.
 
@@ -71,8 +71,26 @@ At the pre-final inspection, three private export objects were all over seven da
 ## Remaining launch gates
 
 1. SMTP/provider sender setup, live branded templates, Confirm Email and real controlled email verification/recovery.
-2. Owner-authenticated Admin and format-coverage UI, and the owner actions requiring that role. Non-owner denial is verified; do not grant the QA user Admin to bypass the gate.
+2. Owner Admin and format-coverage UI now inspected; both synthetic AI benchmark actions complete with valid schema. Non-owner denial remains verified. A real customer-ticket reply/resolution flow is still separate from an empty inbox check.
 3. Full positive paid-plan/CA-role and scheduled-export production acceptance, actual downloaded files, external Tally import acceptance and broad independently labelled source corpus.
 4. Realistic sustained concurrent-load/provider-capacity testing and applicable accessibility/manual assistive-technology acceptance.
 5. Verified supplier, grievance, provider and security-operations facts above.
 6. Final all-state retest, eligible deployment/storage cleanup, then domain migration and integration URL/redirect checks.
+
+## Continuation evidence — owner session and Resend
+
+Web PR 131 is merged as `177d17969c0766e51cc19c5bbc4f0bd1f9e72e82`; production deployment `dpl_4CzxPuwEqEDKGedqZ8Qe1WhP9nP3` is READY and serves bankverto.vercel.app. It fixes the shared 48-pixel input rule stretching signup checkboxes, gives consent links persistent underlines/dark brand color, centers both auth legal footers and public copyright at all widths, and bounds Admin requests. Full prebuild, TypeScript, changed-component lint and review/production builds passed. Review signup desktop/390 px and sign-in 390 px had no document overflow; consent boxes measured 20 px with 1 px first-line offset and 12 px gap.
+
+Owner Admin and coverage pages now load. The payment panel reports all 10 paid plans and five PAYG packs active. This is configuration evidence, not a new charge/refund/settlement test. Both fixed eight-row Cloudflare synthetic benchmark modes returned valid schema. Production-tuned mode completed faster on that fixture but still missed expected classifications. The fixture and measurement code live in processing `app/qwen_shadow.py`; this small test does not establish broad statement accuracy. The web and processing runtime error scans returned no clusters for the inspected 30-minute window. No web log drain was configured at inspection.
+
+The 58 authenticated definer entry points were reviewed separately in `database-definer-review-2026-10-19.md`. A forged export-cleanup receipt gap in client deletion was fixed, tested and applied to test/production. Full deletion regression and 471 database checks pass. Tally XML parser/exact-balance and Excel archive/Unicode/exact-decimal regressions pass; external TallyPrime import and real browser-downloaded content remain unverified.
+
+Resend sign-in is now available, but the account contains no sender domains. The owner confirmed that bankverto.com has not been purchased yet. Vercel merely lists it without an active DNS zone; that is not a registered, verified sending domain. Public custom SMTP and branded delivery therefore depend on the domain purchase/DNS phase. No sending credential was created or exposed, and production SMTP/Confirm Email remain off at the latest inspection. Templates are still prepared source files, not installed/live. Resend's development sender is restricted to the account's own recipient and is unsuitable for public signups. See the template README for exact SMTP values and the verification sequence.
+
+Current provider sources checked on 19 October: https://developers.cloudflare.com/workers-ai/platform/data-usage/ and https://www.cloudflare.com/service-specific-terms-developer-platform/ confirm the no-training commitment. The standard-inference retention commitment allows stateful/logging/caching and legal/security exceptions plus operational metadata. Source uses the direct Workers AI endpoint; the privacy page already states these boundaries. No complete privacy/compliance certification or operator confirmation flag was inferred. The self-serve agreement also has a free-service credit-card-information restriction: https://www.cloudflare.com/terms/ . Keep that applicability review separate from no-training claims.
+
+An additional read-only check of the existing two-page Impact Bank sample returned incomplete_ocr_table in approximately 72 seconds with no writes. It is a rejection/coverage limit, not successful broader-format acceptance. The existing Carson/Five Star safety outcomes and complete Capital One dual-workspace evidence remain as recorded above.
+
+The owner selected keeping legal/operator records unverified. This does not close those launch gates. No obsolete deployments, expired exports or recoverable failed originals were deleted during this continuation; final verification and exact cleanup review remain pending.
+
+CA owner acceptance: created a synthetic client and previewed, created, disabled and edited a unique synthetic literal rule in the owner practice. The rule remains disabled. This is operator-override acceptance, not proof of a purchased CA Solo/Firm entitlement or future application to a statement.

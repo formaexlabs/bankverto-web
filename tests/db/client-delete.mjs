@@ -52,6 +52,7 @@ await db.exec(reviewSQL.slice(reviewSQL.indexOf('create or replace function publ
 await db.exec(fs.readFileSync('supabase/migrations/20261006050102_cascade_ca_client_deletion.sql','utf8'));
 await db.exec(`create schema storage;create table storage.objects(bucket_id text,name text);alter table storage.objects enable row level security;grant usage on schema storage to authenticated;grant select,delete on storage.objects to authenticated;`);
 await db.exec(fs.readFileSync('supabase/migrations/20261006051415_scoped_client_export_storage.sql','utf8'));
+await db.exec(fs.readFileSync('supabase/migrations/20261019173459_verify_client_export_cleanup.sql','utf8'));
 async function prepare(id,ws=workspace){await identity(owner);return (await db.query('select prepare_ca_client_deletion($1,$2) result',[ws,id])).rows[0].result;}
 async function finish(id,exports=[]){await identity(owner);return (await db.query('select finish_ca_client_deletion($1,$2,$3) result',[workspace,id,exports])).rows[0].result;}
 async function document(id,sharedWith){await db.exec('reset role');const d=(await db.query('insert into documents(workspace_id,storage_path) values($1,$2) returning id',[workspace,'synthetic/source.pdf'])).rows[0].id;await db.query('insert into client_documents(document_id,client_id) values($1,$2)',[d,id]);if(sharedWith)await db.query('insert into client_documents(document_id,client_id) values($1,$2)',[d,sharedWith]);await db.query("insert into transactions(document_id,transaction_date) values($1,'2026-09-01')",[d]);return d;}
@@ -65,6 +66,10 @@ const exportPath=workspace+'/'+exportId+'/bankverto-export.xlsx';
 await db.exec('reset role');await db.query("insert into storage.objects values('bankverto-exports',$1),('bankverto-exports',$2)",[exportPath,workspace+'/'+foreignExport+'/bankverto-export.xlsx']);
 await identity(owner);assert.equal((await db.query('select can_remove_client_export($1) allowed',[exportPath])).rows[0].allowed,false,'exports stay protected before cascade reservation');
 const batch=await prepare(target);
+await assert.rejects(()=>finish(target,[exportId]),/client_storage_cleanup_required/,'forged cleanup receipt cannot orphan a stored export');
+assert.equal(await count('exports','id',exportId),1,'failed cleanup keeps the export recovery record');
+assert.equal(await count('storage.objects','name',exportPath),1,'failed cleanup does not remove storage metadata');
+await identity(owner);
 assert.equal((await db.query('select can_remove_client_export($1) allowed',[exportPath])).rows[0].allowed,true);
 assert.equal((await db.query('select can_remove_client_export($1) allowed',[workspace+'/'+foreignExport+'/bankverto-export.xlsx'])).rows[0].allowed,false);
 await identity(guest);assert.equal((await db.query('select can_remove_client_export($1) allowed',[exportPath])).rows[0].allowed,false);assert.equal((await db.query('delete from storage.objects where name=$1 returning name',[exportPath])).rows.length,0,'non-manager cannot remove export object');
