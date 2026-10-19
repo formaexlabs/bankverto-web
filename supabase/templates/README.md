@@ -14,3 +14,20 @@ Set Site URL to the current production origin, `https://bankverto.vercel.app`. P
 Release the confirmation route, configure SMTP, install these templates, enable Confirm email, and then test a new signup with a controlled mailbox. Verify that login fails before confirmation, the email arrives with the expected sender, confirmation creates a session, a reused/expired link shows a useful error, resend works, and password recovery returns to the password form. Review delivery and rate limits before launch. Do not enable confirmation against the built-in sender and call public registration verified: the built-in sender restricts recipients to organization members.
 
 For the .com migration, change Site URL, allowed callback URLs, NEXT_PUBLIC_APP_URL and the public canonical origin together. Recheck delivered links before removing the old origin.
+
+## Resend SMTP setup
+
+Use an existing Resend account and a sending domain whose DNS records are verified in that account. Website hosting can remain on `bankverto.vercel.app` while a separately owned sender domain is verified. The shared `vercel.app` domain is not a sender domain Bankverto can authenticate.
+
+- Host: `smtp.resend.com`
+- Port: `465` (TLS)
+- Username: `resend`
+- Password: a sending-only Resend API key restricted to the verified sender domain where supported; enter directly in Supabase, never in source or chat.
+- Sender name: `Bankverto`
+- Sender address: an authorized address under the verified sending domain.
+
+Resend's `onboarding@resend.dev` sender is limited to the account's own test recipient; it is not a production sender for public signups. A signed-in dashboard, saved SMTP form or accepted API request is not proof of recipient delivery.
+
+Keep email click/open tracking disabled for authentication messages. Preserve single-use verification URLs without link rewriting. After saving SMTP and the branded templates, verify a delivered recovery message for a controlled existing account before enabling Confirm Email. Then complete the registration, pre-confirmation denial, confirmation, reuse/expiry, resend and password-recovery acceptance sequence above.
+
+Official setup: https://resend.com/docs/send-with-supabase-smtp

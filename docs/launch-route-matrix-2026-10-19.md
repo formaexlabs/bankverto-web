@@ -6,8 +6,8 @@ All 52 page files are listed. Evidence is cumulative within this project continu
 | --- | --- | --- | --- |
 | `/accounts/[id]` | Live fix | Found and fixed wrong INR summary for XXX; live summary/monthly XXX values verified; 471 DB checks | Mixed-currency browser corpus; automated exact-amount/ownership checks pass |
 | `/accounts` | Live | Create, rename, archive/restore and statement grouping | Capacity upgrade/downgrade through each purchased plan |
-| `/admin/coverage` | Owner blocked | Ordinary QA user receives 404; source review | Owner login and complete format dashboard |
-| `/admin` | Owner blocked | Signed-in ordinary QA user receives 404; source/unit permission checks | Owner login and every Admin control |
+| `/admin/coverage` | Live owner | Sole-owner session renders all eight observed formats, pipeline mix and telemetry boundary; non-owner 404 retained | Broad independently labelled corpus remains separate |
+| `/admin` | Live owner | Counts, security summary, diagnostics expansion, both synthetic AI actions and activated payment readiness inspected; no console errors | Inbox reply states need a controlled customer ticket; disabled activation was not re-run |
 | `/analytics` | Live scoped | Page and available filters/plan scope inspected; mobile layout | Full metric corpus and all filter combinations |
 | `/assistant` | Live scoped | Calculated INR summary and date range; AI consent path inspected | No optional AI question sent; external answer acceptance |
 | `/billing` | Live scoped | Actual Plus status and previously verified provider purchase/cancellation | All plan lifecycle, disputes/refunds and failure permutations |
@@ -29,7 +29,7 @@ All 52 page files are listed. Evidence is cumulative within this project continu
 | `/ca/reports` | Live gate | Free displays practice report entitlement; 390 px | Positive eligible paid report UI |
 | `/ca/requests` | Retired redirect | Redirects to supported workspace navigation; retired APIs tested 410 | No retired request feature advertised |
 | `/ca/review` | Live | Queue, evidence drawer and source references; 390 px | Second-user role and every bulk action |
-| `/ca/rules` | Live gate | Free displays CA Solo gate; 390 px | Paid rule lifecycle browser; automated behavior tested |
+| `/ca/rules` | Live owner + Free gate | Owner preview/create/disable/edit of synthetic rule; final rule disabled; Free CA Solo gate and 390 px checked | Owner override does not prove a purchased Solo role or future-statement application |
 | `/ca/settings` | Live | Rename/restore practice; disabled blank deletion confirmation; 390 px | Permanent deletion not executed |
 | `/ca/support` | Live scoped | Practice shell, request form and public privacy links; 390 px | Owner reply and request resolution |
 | `/ca/upload` | Live | Selected client, official PDF, fresh overlap with Personal; 390 px | 30-file sustained load; free practice now at upload allowance |
