@@ -94,3 +94,12 @@ An additional read-only check of the existing two-page Impact Bank sample return
 The owner selected keeping legal/operator records unverified. This does not close those launch gates. No obsolete deployments, expired exports or recoverable failed originals were deleted during this continuation; final verification and exact cleanup review remain pending.
 
 CA owner acceptance: created a synthetic client and previewed, created, disabled and edited a unique synthetic literal rule in the owner practice. The rule remains disabled. This is operator-override acceptance, not proof of a purchased CA Solo/Firm entitlement or future application to a statement.
+
+
+## Scheduled export scaling correction
+
+The former daily cron stopped after three schedules globally. It now publishes a versioned sweep message; a separate protected queue consumer handles one database claim, publishes the stable export ID, acknowledges that snapshot and durably schedules continuation until idle. Database entitlement/locking/snapshot checks are unchanged. Export publishing, acknowledgement and continuation failures are retried; malformed messages and repeated failures are bounded. Metadata-only outcome logs omit IDs and financial content. The new queue trigger is included in the exact machine-route allowlist.
+
+Behavioral tests drain nine ready schedules plus one skipped schedule in one sweep, test duplicate cron publication, send/ack/continuation failure recovery, idempotent acknowledgements, idle termination, invalid payloads and bounded retries. This removes the three-per-day implementation cap; it does not establish production throughput or a tax-season SLA.
+
+Owner production browser acceptance additionally saved a daily JSON schedule with the next UTC date and disabled it again. Database inspection confirmed daily/json/enabled=false and no last error. This verifies settings persistence through the current owner override; an eligible purchased-plan overnight run and its downloaded file remain outstanding.

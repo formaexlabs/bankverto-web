@@ -74,6 +74,15 @@
           "topic": "bankverto-processing-priority"
         }
       ]
+    },
+    "app/api/queues/export-schedules/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "bankverto-export-schedules"
+        }
+      ]
     }
   },
   "crons": [

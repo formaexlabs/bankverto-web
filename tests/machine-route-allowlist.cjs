@@ -17,7 +17,7 @@ const vercel = JSON.parse(fs.readFileSync('vercel.json','utf8'));
 const queueFunctions = Object.entries(vercel.functions||{}).filter(([, config]) =>
   config.experimentalTriggers?.some(t => t.type === 'queue/v2beta')
 );
-assert.equal(queueFunctions.length,3,'keep all three processing/priority/export consumers');
+assert.equal(queueFunctions.length,4,'keep processing/priority/export and schedule-sweep consumers');
 for(const [file, config] of queueFunctions) {
   assert.match(file,/^app\/api\/queues\/[a-z-]+\/route\.ts$/);
   const path = '/' + file.replace(/^app\//,'').replace(/\/route\.ts$/,'');
@@ -31,7 +31,7 @@ assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/source-cleanup')?.sc
 assert(isMachineRoute('/api/cron/source-cleanup'),'cleanup cron authenticates in its handler');
 for(const path of ['/api/process','/api/ca/clients','/api/billing/create-subscription',
                    '/api/queues/process/extra','/api/queues/process-priority/extra',
-                   '/api/queues/process-priority/']) {
+                   '/api/queues/process-priority/','/api/queues/export-schedules/extra']) {
   assert.equal(isMachineRoute(path),false,path+' must retain ordinary request protection');
 }
 const proxy = fs.readFileSync('proxy.ts','utf8');

@@ -26,7 +26,7 @@ All 52 page files are listed. Evidence is cumulative within this project continu
 | `/ca` | Live | Practice counts, review needs and latest statements; 390/768 px | Positive larger paid practice dashboard |
 | `/ca/portal` | Live denial | Manager without linked client sees No client workspace access; 390 px | Independent client user positive portal flow |
 | `/ca/reconciliation` | Live | Manual matched/ignored states and reopen restored; 390/768 px | Real invoice evidence and all exception combinations |
-| `/ca/reports` | Live gate | Free displays practice report entitlement; 390 px | Positive eligible paid report UI |
+| `/ca/reports` | Live owner + Free gate | Owner report counts/empty state; daily JSON schedule save/disable and database persistence; Free entitlement and 390 px gate | Purchased-plan populated report, full cron run and downloaded output |
 | `/ca/requests` | Retired redirect | Redirects to supported workspace navigation; retired APIs tested 410 | No retired request feature advertised |
 | `/ca/review` | Live | Queue, evidence drawer and source references; 390 px | Second-user role and every bulk action |
 | `/ca/rules` | Live owner + Free gate | Owner preview/create/disable/edit of synthetic rule; final rule disabled; Free CA Solo gate and 390 px checked | Owner override does not prove a purchased Solo role or future-statement application |

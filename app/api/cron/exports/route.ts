@@ -18,41 +18,13 @@ export async function GET(request:Request){
  const endpoint=process.env.PROCESSING_API_URL?.replace(/\/$/,'');
  const internalSecret=process.env.PROCESSING_SHARED_SECRET;
  if(!endpoint||!internalSecret)return Response.json({error:'Processing bridge is unavailable.'},{status:503,headers:NO_CACHE});
- const op=async(operation:'claim'|'ack',exportId?:string)=>{
-  const result=await fetch(endpoint+'/v1/internal/export-schedules',{
-   method:'POST',
-   headers:{'Authorization':'Bearer '+internalSecret,'Content-Type':'application/json'},
-   body:JSON.stringify({operation,...(exportId?{export_id:exportId}:{})}),
-   signal:AbortSignal.timeout(25000),
-   cache:'no-store',
-  });
-  if(!result.ok)throw new Error('schedule_bridge_unavailable');
-  return await result.json() as {status:string;exportId?:string};
- };
- let dispatched=0,skipped=0,idle=false;
  try{
-  // Bounded to three immutable snapshots per free-tier daily invocation.
-  // DB row locking prevents duplicate snapshots. Queue deduplicates the same
-  // export ID if the cron route is delivered more than once.
-  for(let i=0;i<3;i++){
-   const next=await op('claim');
-   if(next.status==='idle'){idle=true;break;}
-   if(next.status==='skipped'){skipped++;continue;}
-   const exportId=next.exportId;
-   if(next.status!=='ready'||typeof exportId!=='string'||
-      !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(exportId))throw new Error('schedule_bridge_invalid_reply');
-   await send('bankverto-exports',{exportId},{idempotencyKey:'export:'+exportId});
-   await op('ack',exportId);
-   dispatched++;
-  }
-  // Low-cardinality production evidence for the first cron execution. No IDs, tokens, or row data.
-  console.info('bankverto_export_cron_sweep',JSON.stringify({outcome:idle?'idle':'bounded',dispatched,skipped}));
-  return Response.json({ok:true,dispatched,skipped},{headers:NO_CACHE});
+  const day=new Date().toISOString().slice(0,10);
+  await send('bankverto-export-schedules',{version:1},{idempotencyKey:'export-sweep:root:'+day});
+  console.info('bankverto_export_cron_sweep',JSON.stringify({outcome:'queued'}));
+  return Response.json({ok:true,queued:true},{headers:NO_CACHE});
  }catch{
-  // Database retains pending_export_id. The next daily cron retries the SAME
-  // export ID, never creates a second financial snapshot for the due period.
-  console.warn('bankverto_export_cron_sweep',JSON.stringify({outcome:'retry_required',dispatched,skipped}));
-  return Response.json({error:'Scheduled export delivery needs retry.',dispatched,skipped},
-   {status:503,headers:NO_CACHE});
+  console.warn('bankverto_export_cron_sweep',JSON.stringify({outcome:'retry_required'}));
+  return Response.json({error:'Scheduled export delivery needs retry.'},{status:503,headers:NO_CACHE});
  }
 }
