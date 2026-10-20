@@ -289,7 +289,7 @@
 :is(.has-persistent-nav,.support-page) .settings-content>.settings-section:first-of-type{border-top:0;padding-top:0}
 :is(.has-persistent-nav,.support-page) .accounts-page .account-add-layout{display:block}
 :is(.has-persistent-nav,.support-page) .accounts-page .account-add-layout .form-stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-:is(.has-persistent-nav,.support-page) .accounts-page .account-add-layout .form-stack>.grid{grid-column:1/-1}
+:is(.has-persistent-nav,.support-page) .accounts-page .account-add-layout .form-stack>.grid{grid-column:1/-1;gap:20px}
 :is(.has-persistent-nav,.support-page) .accounts-page .account-add-layout .form-stack>.btn{align-self:end;justify-self:end;min-width:160px}
 :is(.has-persistent-nav,.support-page) .support-layout .auth-fields>.form-intro{margin-bottom:0}
 @media(max-width:660px){
