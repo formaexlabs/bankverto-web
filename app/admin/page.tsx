@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import {notFound} from 'next/navigation';
 import AppNav from '../components/AppNav';
+import {formatDateTime} from '@/lib/display-date';
 
 export default async function Admin(){
  const supabase=await createClient();
@@ -38,7 +39,10 @@ export default async function Admin(){
    <div><span className="eyebrow">Last 7 days</span><div className="metric">{securityValue('recent_seven_days')??'—'}</div></div>
    <div><span className="eyebrow">Processing failures (7 days)</span><div className="metric">{securityValue('recent_processing_failures')??'—'}</div></div>
   </div>}
-  <p className="muted">Application event retention target: 190 days. Verify the daily database job and the separate provider logs before claiming regulatory coverage.</p>
+  {monitoring&&!securitySummaryError&&(monitoring.retention_healthy===true?
+   <p className="status ok">Retention cleanup is healthy. Last successful run: {formatDateTime(String(monitoring.retention_last_success))}.</p>:
+   <p className="status warn" role="alert">Retention cleanup needs attention. Check the database job: it may be missing, disabled, failing or overdue.</p>)}
+  <p className="muted">Application events are retained for 190 days. This check covers the database cleanup job; provider log collection and retention must be verified separately.</p>
  </section>
  <details className="card section-space"><summary>Processing diagnostics and payment configuration</summary><AiBenchmark/><RazorpayActivation/></details>
  <SupportInbox items={requests||[]}/></main>;
