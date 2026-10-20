@@ -1,3 +1,4 @@
+import {filterRangeError} from '@/lib/transaction-filters';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import IndiaPeriodLinks from '@/app/components/IndiaPeriodLinks';
@@ -19,8 +20,9 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const {data:workspaceId}=await supabase.rpc('ensure_personal_workspace');
  if(!workspaceId)return <main className='shell'><AppNav/><div className='card' style={{marginTop:48}}><h1>Workspace unavailable</h1><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
  const params=await searchParams;
- const from=params.from&&/^\d{4}-\d{2}-\d{2}$/.test(params.from)?params.from:'';
- const to=params.to&&/^\d{4}-\d{2}-\d{2}$/.test(params.to)?params.to:'';
+ const from=params.from||'',to=params.to||'';
+ const rangeError=filterRangeError({from,to,min:'',max:''});
+ if(rangeError)return <main className='shell dashboard'><AppNav/><section className='analytics-empty'><h1>Check your date range</h1><p role='alert'>{rangeError}</p><Link className='btn' href='/analytics'>Reset filters</Link></section></main>;
  const [{data,error},{data:canAccessReports}]=await Promise.all([supabase.rpc('personal_analytics',{p_from:from||null,p_to:to||null,p_currency:params.currency||null}),supabase.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:'advanced_reports'})]);
  if(error||!data)return <main className='shell dashboard'><AppNav/><section className='analytics-empty'><h1>Analytics could not load.</h1><p>Check your date range, then try again.</p><Link className='btn' href='/analytics'>Reset filters</Link></section></main>;
 

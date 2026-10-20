@@ -56,3 +56,13 @@ All 52 page files are listed. Evidence is cumulative within this project continu
 | `/upload` | Live | Official PDF processed; earlier CSV batch; fresh overlap with CA | Large/long-file sustained batch load and corpus coverage |
 | `/workspaces/new` | Live scoped | Practice-creation form and existing synthetic CA creation | All capacity boundary/error states |
 | `/workspaces` | Live | Personal/CA selection and preserved practice context | Independent second-user scope session |
+
+## Fresh continuation pass — 20 October
+
+`launch-route-observations-2026-10-20.json` records 47 owner-route patterns (including all three retired redirects) plus four fresh anonymous auth pages on the PR 135 review origin. The existing owner practice has no documents, so CA document-detail acceptance remains the earlier cumulative evidence above. All 52 source page routes are accounted for; this is not an assertion that every role/state/control was successfully exercised.
+
+The desktop render inventory found no document-level horizontal overflow. `/ca/support` initially reached the bounded workspace-access error; its visible Retry recovered to the actual form and recorded request. This transient failure remains in the observations. No runtime error clusters were found in the inspected 15-minute window. Owner Admin, coverage, audit trail, ledger form and Personal report now have fresh owner render evidence, which is distinct from a purchased role. Default Run report was exercised. Manual export with reversed dates returned `Invalid date range.`.
+
+The controlled owner ticket was opened in Admin, replied to, followed up from Help, closed, marked resolved/in progress and finally closed again. The database deliberately treats an owner replying to their own ticket as the requester. This exposed an incorrect client assumption that all replies set in-progress; the correction displays the authoritative returned status and excludes resolved tickets from active counts. It does not substitute for an independent customer's cross-account reply session. No external email was sent.
+
+At 390 px, signup's two consent boxes remain unchecked and measure 20 × 20 px; the Terms link is underlined/brand colored and Create free account remains disabled. Show/hide and empty sign-in validation work; recovery blocks an empty email; reset without a recovery session shows guidance. No account, policy acceptance, password change or email delivery was performed.

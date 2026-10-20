@@ -11,6 +11,7 @@ export default function SupportInbox({items}:{items:Request[]}){
   const r=await fetch('/api/support/messages?ticketId='+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(30000)});
   const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Could not read ticket conversation');
   setThreads(p=>({...p,[id]:v.messages||[]}));
+  return v.status as string;
  }
  async function select(id:string){if(open===id){setOpen('');return}setOpen(id);setFeedback('');try{await refresh(id)}catch(e){setFeedback(e instanceof Error?e.message:'Could not load conversation')}}
  async function send(id:string){
@@ -18,7 +19,7 @@ export default function SupportInbox({items}:{items:Request[]}){
   setBusy(id);setFeedback('');
   try{const r=await fetch('/api/support/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticketId:id,message}),signal:AbortSignal.timeout(30000)});
    const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Reply failed');
-   await refresh(id);setDraft(p=>({...p,[id]:''}));setTickets(p=>p.map(t=>t.id===id?{...t,status:'in_progress'}:t));
+   const status=await refresh(id);setDraft(p=>({...p,[id]:''}));setTickets(p=>p.map(t=>t.id===id?{...t,status}:t));
    setFeedback('Reply recorded. The requester can read it in Help and send a follow-up or close the ticket.');
   }catch(e){setFeedback(e instanceof Error?e.message:'Could not send reply')}finally{setBusy('')}
  }
@@ -29,7 +30,7 @@ export default function SupportInbox({items}:{items:Request[]}){
    setTickets(p=>p.map(t=>t.id===id?{...t,status}:t));setFeedback('Ticket marked '+status.replaceAll('_',' ')+'.');
   }catch(e){setFeedback(e instanceof Error?e.message:'Status change failed')}finally{setBusy('')}
  }
- const active=tickets.filter(t=>t.status!=='closed').length;
+ const active=tickets.filter(t=>t.status==='open'||t.status==='in_progress').length;
  return <section className="card support-inbox" style={{marginTop:20}}>
   <div className="section-head"><div><h2>Support inbox</h2><p className="muted">{active} active · {tickets.length} total. Admin replies are visible under Help for the submitting user.</p></div></div>
   {feedback&&<p role="status" className="status">{feedback}</p>}
@@ -43,7 +44,7 @@ export default function SupportInbox({items}:{items:Request[]}){
     </div>
     <label>Reply to requester<textarea rows={4} maxLength={4000} value={draft[t.id]||''} onChange={e=>setDraft(p=>({...p,[t.id]:e.target.value}))} placeholder="Your response will appear in their Help ticket."/></label>
     <div className="row-actions">
-     <button type="button" className="btn primary" disabled={busy===t.id||(draft[t.id]||'').trim().length<2} onClick={()=>void send(t.id)}>{busy===t.id?'Sending…':'Send reply'}</button>
+     <button type="button" className="btn primary" disabled={busy===t.id||(draft[t.id]||'').trim().length<2} onClick={()=>void send(t.id)}>{busy===t.id?'Updating…':'Send reply'}</button>
      {(['open','in_progress','resolved','closed'] as const).filter(v=>v!==t.status).map(v=><button key={v} type="button" className="btn small" disabled={busy===t.id} onClick={()=>void changeStatus(t.id,v)}>{v==='resolved'?'Mark resolved':v==='closed'?'Close':v==='in_progress'?'In progress':'Reopen'}</button>)}
     </div>
    </div>}
