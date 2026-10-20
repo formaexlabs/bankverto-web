@@ -95,3 +95,8 @@ export function sumDecimals(values:Array<string|number>):string {
   const fraction=total.slice(-scale).replace(/0+$/,"");
   return (negative&&total!=="0"?"-":"")+whole+(fraction?"."+fraction:"");
 }
+
+/** Compare source amounts exactly, including values beyond binary-float precision. */
+export function equalDecimals(left:string|number,right:string|number):boolean {
+  return sumDecimals([left])===sumDecimals([right]);
+}

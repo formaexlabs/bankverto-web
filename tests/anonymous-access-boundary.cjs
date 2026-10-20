@@ -15,6 +15,7 @@ const imports={
   'next/server':{NextResponse:ResponseMock},
   '@supabase/ssr':{createServerClient:()=>({auth:{getUser:async()=>({data:{user:null}})}})},
   '@/lib/supabase/cookie-options':{AUTH_COOKIE_OPTIONS:{}},
+  '@/lib/supabase/service-fetch':{serviceFetch:fetch},
   '@/lib/machine-routes':{isMachineRoute:()=>false},
   '@/lib/navigation':{
     isProtectedPage:pathname=>/^\/(admin|dashboard|ca|transactions|settings|statements)(\/|$)/.test(pathname),

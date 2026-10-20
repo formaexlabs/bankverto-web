@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import {browserFetch} from '../lib/supabase/browser-fetch.ts';
+import {serviceFetch as browserFetch} from '../lib/supabase/service-fetch.ts';
+import fs from 'node:fs';
+
+for(const file of ['lib/supabase/browser.ts','lib/supabase/server.ts','proxy.ts']){
+ assert.match(fs.readFileSync(file,'utf8'),/global:\{fetch:serviceFetch\}/,file+' must bound its SDK requests');
+}
 
 const originalFetch=globalThis.fetch,originalTimeout=AbortSignal.timeout;
 let deadline=new AbortController(),captured;
@@ -20,5 +25,5 @@ try{
  const hanging=browserFetch('https://service.example.test');
  const checked=assert.rejects(hanging,{name:'TimeoutError'});
  deadline.abort(new DOMException('Request timed out','TimeoutError'));await checked;
- console.log('PASS browser SDK deadline terminates a stalled request and preserves request options and caller cancellation');
+ console.log('PASS browser/server/proxy SDK deadline terminates a stalled request and preserves request options and caller cancellation');
 }finally{globalThis.fetch=originalFetch;AbortSignal.timeout=originalTimeout}

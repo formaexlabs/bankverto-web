@@ -1,6 +1,6 @@
 import {createBrowserClient} from '@supabase/ssr';
 import {AUTH_COOKIE_OPTIONS} from './cookie-options';
-import {browserFetch} from './browser-fetch';
+import {serviceFetch} from './service-fetch';
 
 export function createClient(){
  return createBrowserClient(
@@ -8,7 +8,7 @@ export function createClient(){
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
   {
    cookieOptions:AUTH_COOKIE_OPTIONS,
-   global:{fetch:browserFetch},
+   global:{fetch:serviceFetch},
    auth:{
     persistSession:true,
     autoRefreshToken:true,

@@ -72,7 +72,7 @@ At the pre-final inspection, three private export objects were all over seven da
 
 1. SMTP/provider sender setup, live branded templates, Confirm Email and real controlled email verification/recovery.
 2. Owner Admin and format-coverage UI now inspected; both synthetic AI benchmark actions complete with valid schema. Non-owner denial remains verified. A real customer-ticket reply/resolution flow is still separate from an empty inbox check.
-3. Full positive paid-plan/CA-role and scheduled-export production acceptance, actual downloaded files, external Tally import acceptance and broad independently labelled source corpus.
+3. Personal Plus paid-account activation, isolated non-admin Test Mode capture/refund, entitlement display and cancellation are already verified in `razorpay-provider-acceptance.md`. Remaining: provider-level paid CA/PAYG acceptance, a completed eligible scheduled export, actual downloaded files, external Tally import and a broad independently labelled source corpus. Do not repeat the verified Plus run merely because a later checklist omitted it.
 4. Realistic sustained concurrent-load/provider-capacity testing and applicable accessibility/manual assistive-technology acceptance.
 5. Verified supplier, grievance, provider and security-operations facts above.
 6. Final all-state retest, eligible deployment/storage cleanup, then domain migration and integration URL/redirect checks.
@@ -107,3 +107,15 @@ The former daily cron stopped after three schedules globally. It now publishes a
 Behavioral tests drain nine ready schedules plus one skipped schedule in one sweep, test duplicate cron publication, send/ack/continuation failure recovery, idempotent acknowledgements, idle termination, invalid payloads and bounded retries. This removes the three-per-day implementation cap; it does not establish production throughput or a tax-season SLA.
 
 Owner production browser acceptance additionally saved a daily JSON schedule with the next UTC date and disabled it again. Database inspection confirmed daily/json/enabled=false and no last error. This verifies settings persistence through the current owner override; an eligible purchased-plan overnight run and its downloaded file remain outstanding.
+
+## Paid-account evidence correction
+
+The owner correctly identified an overbroad remaining-work summary. The 18 October acceptance record already verifies the separate non-admin test account with Personal Plus, 20 uploads/350 pages, captured simulated renewal, processed full refund and cancellation request. It also records the live captured Plus payment and repaired entitlement, with the existing renewal cancellation preserved. These completed checks remain accepted; they do not establish provider-level CA/PAYG, live refund/settlement, terminal cancellation or an actual scheduled renewal. See `razorpay-provider-acceptance.md` for receipt references and exact scope.
+
+## Continuation — 20 October 2026
+
+PR 134 is merged as `388538de3b8ccd1b9785c1b316fb19ded034e528`; production deployment `dpl_GQND99NsTNKBrzgtACjMq5VzRHQ7` is READY. The reported CA header expansion was reproduced and fixed with shared native export dialogs for manual, scheduled and Tally exports. Native Escape/Close, initial focus and trigger focus restoration were observed. Dialog drafts survive closing; changing scope resets export state. On desktop the header remains approximately 117 px, and at 390 px it remains approximately 229 px, while the dialog is open. Neither viewport has document overflow. Manual empty-CA CSV preparation succeeds; the HTTPS transfer capture still timed out and is not certified as a completed download.
+
+The next reliability correction adds an idempotent support-request reference so a retry after a lost response returns the original receipt without modifying it or revealing another customer's request. Support reads/writes have explicit deadlines. The shared Supabase fetch deadline also covers server and proxy clients. Recurring-payment price-change comparisons use exact decimals instead of floating-point conversion. Behavioral tests cover ambiguous/concurrent support retries, participant isolation, immutable content, caller cancellation and large/tiny decimal differences. Full prebuild and TypeScript passed; the final deployment is recorded separately after release.
+
+Current provider/account verification is in `provider-operations-verification-2026-10-19.md`. Concrete open items include commercial hosting permission/plan (Vercel Hobby), Free-plan provider log retention, backup/restore arrangements and the missing operator/grievance identity and operating confirmations. The installed 190-day application-event purge ran successfully on the last three inspected days; it is not comprehensive ICT-log coverage. The owner's deferral of SMTP to the owned domain is preserved.

@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import {filterRangeError,validCalendarDate} from '../lib/transaction-filters.ts';
 import {assistantReply} from '../lib/assistant-reply.ts';
+import {equalDecimals} from '../lib/decimal-format.ts';
+
+// A one-paise change can disappear when source decimals are converted to Number.
+assert.equal(Number('9007199254740993.01'),Number('9007199254740993.02'));
+assert.equal(equalDecimals('9007199254740993.01','9007199254740993.02'),false);
+assert.equal(equalDecimals('0.10000000000000000001','0.10000000000000000002'),false);
+assert.equal(equalDecimals('00199.0000','199'),true);
+assert.equal(equalDecimals('-0.00','0'),true);
+assert.equal(equalDecimals('-199.01','199.01'),false);
+assert.equal(equalDecimals('199.00','199.01'),false);
 
 assert.equal(validCalendarDate('2024-02-29'),true);
 assert.equal(validCalendarDate('2026-02-29'),false);
