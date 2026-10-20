@@ -88,9 +88,8 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
  return <section className="plan-comparison">
   <p className="pricing-purchase-notice">
    {family==='personal'
-    ?'Personal plans organise your own financial accounts, not client books. Professional client processing needs a CA workspace.'
-    :'CA plans are for authorized client statements, reconciliation, ledger mapping and accounting exports.'}
-   {' '}<Link href="/terms">Plan terms</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/refunds">Refunds & cancellation</Link> · <Link href="/contact">Contact</Link>.
+    ?'Personal plans organise your own financial accounts. Use a CA workspace for client work.'
+    :'CA plans cover client statements, reconciliation, ledger mapping and accounting exports.'}
   </p>
   <div className="pricing-switches">
    {!lockedFamily&&<div role="group" aria-label="Product">
@@ -163,8 +162,8 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    </article>)}</div>
   </section>}
   <p className="muted plan-terms-footnote">Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.
-   Client records are distinct from personal bank accounts. Only upload client data with the necessary authority.
-   Reviewed records and export compatibility must be checked against original statements and your accounting system.</p>
+</p>
+  <nav className="plan-policy-links" aria-label="Purchase policies"><Link href="/terms">Plan terms</Link><Link href="/refunds">Refunds &amp; cancellation</Link></nav>
  </section>;
 }
 
