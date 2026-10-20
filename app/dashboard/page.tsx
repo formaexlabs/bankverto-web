@@ -54,7 +54,7 @@ export default async function Dashboard(){
     {adminAllowed!==true&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='btn small' href='/billing'>View usage</Link>}
    </article>
    <article className='overview-metric'><span className='eyebrow'>Processing</span><div className='metric'>{activeJobs}</div></article>
-   <article className='overview-metric'><span className='eyebrow'>Needs attention</span><div className='metric'>{attention??'—'}</div><p className='muted'>{processingIssues} statement issues · {reviewError?'Review status unavailable':`${reviewCount??0} transactions to review`}</p>{!reviewError&&(reviewCount??0)>0&&<Link className='btn small' href='/transactions?review=1'>Review transactions</Link>}</article>
+   <article className='overview-metric'><span className='eyebrow'>Needs attention</span><div className='metric'>{attention??'—'}</div><p className='muted'>{processingIssues} statement {processingIssues===1?'issue':'issues'} · {reviewError?'Review status unavailable':`${reviewCount??0} ${(reviewCount??0)===1?'transaction':'transactions'} to review`}</p>{!reviewError&&(reviewCount??0)>0&&<Link className='btn small' href='/transactions?review=1'>Review transactions</Link>}</article>
   </section>
   <p className='usage-footnote quota-retention-note'>Deleting a statement does not restore the monthly upload or page allowance. <Link href='/billing'>Usage details</Link></p>
   {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}

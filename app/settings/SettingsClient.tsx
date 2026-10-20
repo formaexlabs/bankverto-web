@@ -1,11 +1,11 @@
 'use client';
 
 import PageHeader from '@/app/components/PageHeader';
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
 import {createClient} from '@/lib/supabase/browser';
 import Link from 'next/link';
 
-export default function SettingsClient({email,emailConfirmed,createdAt}:{email:string;emailConfirmed:boolean;createdAt:string;}){
+export default function SettingsClient({email,emailConfirmed,createdAt,policyNotice}:{email:string;emailConfirmed:boolean;createdAt:string;policyNotice?:ReactNode;}){
  const [password,setPassword]=useState('');
  const [confirm,setConfirm]=useState('');
  const [message,setMessage]=useState('');
@@ -44,6 +44,7 @@ export default function SettingsClient({email,emailConfirmed,createdAt}:{email:s
  const joined=new Date(createdAt).toLocaleDateString('en-IN',{year:'numeric',month:'long',day:'numeric',timeZone:'Asia/Kolkata'});
  return <div className="settings-layout"><div className="settings-content">
   <PageHeader><div><h1>Account settings</h1><p className="muted">Manage your sign-in and security.</p></div></PageHeader>
+  {policyNotice}
   {error&&<div className="status warn settings-feedback" role="alert">{error}</div>}
   {message&&<div className="status ok settings-feedback" role="status">{message}</div>}
   <section id="account" className="settings-section"><div className="settings-section-heading"><h2>Your account</h2></div><div className="settings-section-body"><div className="settings-row"><div><span className="settings-label">Email address</span><strong>{email}</strong></div><span className={'status '+(emailConfirmed?'ok':'warn')}>{emailConfirmed?'Verified':'Verification pending'}</span></div><p className="muted">Member since {joined}.</p><details id="security"><summary>Change password</summary><form onSubmit={updatePassword} className="settings-password-form"><div className="settings-form-grid"><label>New password<input minLength={8} maxLength={128} required type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Confirm password<input minLength={8} maxLength={128} required type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label></div><div className="settings-action-row"><p className="muted">Use at least 8 characters.</p><button className="btn primary" disabled={updating}>{updating?'Updating…':'Update password'}</button></div></form></details></div></section>

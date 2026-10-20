@@ -27,7 +27,7 @@ export default function AccountOverview(){
   <section className="grid grid3 section-space" aria-label="Account activity summary">
    <div className="card"><span className="eyebrow">MONEY IN</span>{analytics.currencyTotals.length?analytics.currencyTotals.map(t=><h2 key={t.currency}>{money(t.moneyIn,t.currency)}</h2>):<h2>No activity</h2>}<p className="muted">From linked statement transactions, by source currency</p></div>
    <div className="card"><span className="eyebrow">MONEY OUT</span>{analytics.currencyTotals.length?analytics.currencyTotals.map(t=><h2 key={t.currency}>{money(t.moneyOut,t.currency)}</h2>):<h2>No activity</h2>}<p className="muted">All debits, including transfers, by source currency</p></div>
-   <div className="card"><span className="eyebrow">COVERAGE</span><h2>{analytics.transactionCount} transactions</h2><p className="muted">{analytics.statementCount} linked statements</p></div>
+   <div className="card"><span className="eyebrow">COVERAGE</span><h2>{analytics.transactionCount} {analytics.transactionCount===1?'transaction':'transactions'}</h2><p className="muted">{analytics.statementCount} linked {analytics.statementCount===1?'statement':'statements'}</p></div>
   </section>
   <p className="muted">Source currencies stay separate; no currency conversion is applied. XXX means currency unknown.</p>
   <section className="card section-space"><div className="section-head"><div><h2>Monthly account activity</h2><p className="muted">Cash inflows and outflows across the last 12 months with recorded transactions. Not an account balance or spending-only figure.</p></div></div>

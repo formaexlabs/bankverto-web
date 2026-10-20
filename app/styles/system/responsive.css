@@ -245,7 +245,7 @@
  .pagination{align-items:flex-start;flex-wrap:wrap;gap:12px}
  .pagination>div{flex-wrap:wrap}
  .auth-shell{margin-block:16px}
- .auth-aside{display:none}
+ .auth-aside{display:flex;align-items:center;justify-content:center;padding:20px}
  .auth-form{padding:24px 20px}
  .legal-page .legal-card{padding:24px 16px}
  .legal-page :is(a,code){overflow-wrap:anywhere}
