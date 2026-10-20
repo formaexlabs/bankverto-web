@@ -968,5 +968,18 @@
     ],
     "emailDelivery": "Deferred, not tested"
   },
-  "unavailableCurrentState": "No current owner CA documents; /ca/documents/[id] remains cumulative earlier acceptance, not a fresh owner detail test."
+  "unavailableCurrentState": "No current owner CA documents; /ca/documents/[id] remains cumulative earlier acceptance, not a fresh owner detail test.",
+  "postRelease": {
+    "commit": "1ac0f5ffad6bee1a7f63128912379ada11a67bb0",
+    "deployment": "dpl_6NaMBHqzRQRJJkhEfFu4vtpK9s5r",
+    "state": "READY",
+    "checks": [
+      "Admin owner reply displays stored open status; resolved counts 0 active; final synthetic ticket closed",
+      "Analytics 2026-02-29 returns Choose valid calendar dates",
+      "Reports reversed dates return start-date error",
+      "Valid report loads: exact, trimmed source-decimal amounts and no document overflow",
+      "Current tab console warning/error capture empty; inspected 10-minute runtime error window empty"
+    ],
+    "freshUploadAttempt": "The current file-chooser attempt produced a rejected empty/invalid selection. No document was created or processed. Browser file-URL permission guidance was provided; no processing success is claimed."
+  }
 }
