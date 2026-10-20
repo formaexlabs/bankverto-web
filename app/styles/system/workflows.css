@@ -273,3 +273,15 @@
 :is(.has-persistent-nav,.support-page) .rule-editor .workflow-form{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin:24px 0 0;align-items:stretch}
 :is(.has-persistent-nav,.support-page) .rule-editor .rule-fields{width:100%;min-width:0;grid-template-columns:minmax(0,1fr);margin:0}
 :is(.has-persistent-nav,.support-page) .rule-editor .rule-editor-actions{margin-top:0;padding-top:16px}
+
+/* Keep owner operations readable without nesting panel padding. */
+.has-persistent-nav .admin-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:12px;overflow:hidden}
+.has-persistent-nav .admin-summary>.card{border:0;border-radius:0;margin:0;padding:20px;min-width:0;background:var(--paper)}
+.has-persistent-nav .admin-summary .eyebrow{display:block;font-size:12px;line-height:1.6;letter-spacing:0;text-transform:none}
+.has-persistent-nav .admin-summary .metric{font-size:30px;line-height:1.2;margin:10px 0 0}
+.has-persistent-nav .admin-diagnostics>section.card{padding:20px 0 0;border:0;border-top:1px solid var(--line-soft);border-radius:0;box-shadow:none}
+@media(max-width:660px){
+ .has-persistent-nav .admin-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .has-persistent-nav .admin-summary>.card{padding:16px}
+ .has-persistent-nav .admin-summary .metric{font-size:26px}
+}

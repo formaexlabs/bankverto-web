@@ -27,10 +27,10 @@ export default async function Admin(){
  const securityValue=(name:string)=>typeof monitoring?.[name]==='number'?Number(monitoring[name]):null;
   const {data:requests}=await supabase.from('support_requests').select('id,kind,message,status,response,created_at').order('created_at',{ascending:false}).limit(100);
  const stats=[['Users',users],['Documents',documents],['Completed',completed],['Failed',failed],['Active jobs',queued],['Transactions',transactions]];
- return <main className="shell dashboard"><AppNav admin/>
+ return <main className="shell dashboard admin-page"><AppNav admin/>
  <PageHeader><div><h1>Admin</h1><p className="muted">Service activity and customer requests.</p></div><Link className="btn" href="/admin/coverage">Format coverage</Link></PageHeader>
  {stats.some(([,value])=>value==null)&&<p className="status warn" role="alert">Some activity counts are unavailable. Refresh to try again.</p>}
- <section className="grid grid3">{stats.map(([label,value])=><div className="card" key={String(label)}><div className="eyebrow">{label}</div><div className="metric">{value??'—'}</div></div>)}</section>
+ <section className="grid grid3 admin-summary" aria-label="Platform activity">{stats.map(([label,value])=><div className="card" key={String(label)}><div className="eyebrow">{label}</div><div className="metric">{value??'—'}</div></div>)}</section>
  <section className="card" style={{marginTop:18}} aria-labelledby="security-health-title">
   <div className="section-head"><div><h2 id="security-health-title">Security event monitoring</h2><p className="muted">Metadata-only activity in the India-region database. This is not a complete copy of infrastructure-provider logs.</p></div></div>
   {securitySummaryError||!monitoring?<p role="alert" className="status warn">Security event summary is unavailable. Check database monitoring and scheduled retention.</p>:
@@ -44,7 +44,7 @@ export default async function Admin(){
    <p className="status warn" role="alert">Retention cleanup needs attention. Check the database job: it may be missing, disabled, failing or overdue.</p>)}
   <p className="muted">Application events are retained for 190 days. This check covers the database cleanup job; provider log collection and retention must be verified separately.</p>
  </section>
- <details className="card section-space"><summary>Processing diagnostics and payment configuration</summary><AiBenchmark/><RazorpayActivation/></details>
+ <details className="card section-space admin-diagnostics"><summary>Processing diagnostics and payment configuration</summary><AiBenchmark/><RazorpayActivation/></details>
  <SupportInbox items={requests||[]}/></main>;
 }
 
