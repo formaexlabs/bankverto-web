@@ -6,3 +6,10 @@
 .processing-notice input[type=checkbox],.policy-acceptance input[type=checkbox]{width:20px;min-width:20px;height:20px;margin-top:3px}
 .policy-acceptance button{margin-top:12px}
 .request-deadline{font-size:13px;color:var(--muted);line-height:1.6}
+
+/* Keep account context before an outstanding policy acknowledgement. */
+.settings-policy-notice{margin:0 0 24px;padding:20px}
+.settings-policy-notice .policy-acceptance{border-top:0;margin-top:0;padding:0;max-width:72ch}
+.settings-policy-notice .policy-acceptance h3{margin:0 0 8px;font-size:16px;line-height:1.5}
+.settings-policy-notice .policy-acceptance p{margin:0 0 16px}
+.settings-policy-notice .consent-field a{color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px}
