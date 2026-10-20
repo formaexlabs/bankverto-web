@@ -1,6 +1,7 @@
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
 import {AUTH_COOKIE_OPTIONS} from "@/lib/supabase/cookie-options";
+import {serviceFetch} from "@/lib/supabase/service-fetch";
 import {isMachineRoute} from "@/lib/machine-routes";
 import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 
@@ -28,6 +29,7 @@ export async function proxy(request:NextRequest){
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
   {
    cookieOptions:AUTH_COOKIE_OPTIONS,
+   global:{fetch:serviceFetch},
    cookies:{
     getAll(){return request.cookies.getAll()},
     setAll(items){
