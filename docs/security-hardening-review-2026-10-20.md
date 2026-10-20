@@ -1,6 +1,6 @@
 # Bankverto security hardening — 20 October 2026
 
-Status at release preparation: authorization migration applied to TEST and PROD; all scoped regressions and web production build passed. Backend/web code release receipts will be appended after deployment. This is a focused security improvement review, not a complete penetration test, ASVS certification or launch acceptance.
+Status: verified security changes are deployed to production; both aliases and live backend health checked. Authorization migration applied to TEST and PROD; scoped regressions, container tests and web production build passed. This is a focused security improvement review, not a complete penetration test, ASVS certification or launch acceptance.
 
 ## Scope and method
 
@@ -84,3 +84,15 @@ Initially the uploaded audit skill's OS sandbox policy blocked execution on this
 No hosting, backup, credential rotation, payment, legal/retention-policy or user-data deletion change is included. Auth SMTP/Confirm Email stays deferred to the owned-domain phase. Existing external download/Tally, sustained-load and provider/legal/retention gaps are not closed by these tests.
 
 Before merge, revert the isolated local code commits if necessary. After release, processing can roll back to the prior known build under owner review, with the dependency/environment exposure documented. Avoid restoring the known stale-membership SQL gate: repair forward if a legitimate role is rejected. Existing token expiry remains unchanged. A future emergency invalidation or database rollback needs its own concrete operational plan.
+
+## Final production receipt — 20 October, 11:10 UTC
+
+- Web PR 138: https://github.com/formaexlabs/bankverto-web/pull/138 ; merge `1dd600fd9f49fb03e9e01fd93d58bcead0c43152`. Production `dpl_5AUmPZkDGZ6aMvoiY8fcBBKWtDap` READY; bankverto.vercel.app resolves to this deployment.
+- Processing PR 106: https://github.com/formaexlabs/bankverto-processing/pull/106 ; merge `8997f8f7b239ef79a81f8e1aa1e83ee6c0b723c9`. Production `dpl_HeF6xbiEgQ6o6bhSuM1dJTFNKVJ5` READY; backend alias resolves to this deployment. Container verification: 622 passed, one existing gotrue deprecation warning.
+- Live backend /health returned HTTP 200, API 0.12.39, Cloudflare Qwen configured and no configuration error. Pipeline remains validated-extraction-v36.
+- Owner Chrome Personal overview, CA overview and Admin rendered successfully after the web release, with no captured browser errors. This was a scoped post-release check, not another all-page/all-feature acceptance sweep. Workspace chooser screenshot: docs/proofs/security-release-2026-10-20.png.
+- Vercel post-release error/fatal log queries for both deployment IDs returned no groups in the inspected 10-minute window. This is a bounded early signal, not sustained production-load evidence or complete log coverage.
+- Carson original public PDF still yields conflicting_source_balances; Five Star cropped sample still yields incomplete_statement_pages. No finalized rows were produced. Complete public sample produced three exact rows through both native and raster paths.
+- TEST query found zero persisted @security-fixture.invalid identities after transaction rollback. No customer source, transaction or live capability was deleted or exposed.
+- GitHub Actions checks failed before runner steps (existing account execution limitation); local suites and Vercel build tests supplied the executable evidence. Two redundant manually requested deployments were canceled while queued, retaining automatic Git production releases and avoiding duplicate builds.
+- Source code and database security changes in this review are live. Remaining previously documented domain/email, external import/download/load, provider/legal/retention and rootless/immediate-capability-revocation limitations are not represented as completed. Hosting remains Vercel; the owner deferred the commercial plan decision and excluded backups.

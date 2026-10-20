@@ -46,3 +46,15 @@ Further detail: `launch-readiness-2026-10-19.md`, `launch-route-matrix-2026-10-1
 - Retention health applied to test and production: owner-only monitoring now identifies missing, disabled, failed, overdue or wrongly scheduled cleanup. Production returned healthy with the 03:17 UTC success. Automated database behavioral tests pass. Full infrastructure log collection is still not available from the current free configuration.
 
 PR 137 release receipt: merged as 9ae4522d58cec66e20b84f4c327bf02ffc207154; production dpl_8pU2qB1Nq8et41KyhartfkdB9TLA is READY. Owner Chrome acceptance read the healthy retention result and last success, with no captured warnings/errors. Public Contact visibly displays Legally responsible supplier: Formaexlabs. No hosting cutover, paid service or backup was configured.
+
+## Final production receipt — 20 October, 11:10 UTC
+
+- Web PR 138: https://github.com/formaexlabs/bankverto-web/pull/138 ; merge `1dd600fd9f49fb03e9e01fd93d58bcead0c43152`. Production `dpl_5AUmPZkDGZ6aMvoiY8fcBBKWtDap` READY; bankverto.vercel.app resolves to this deployment.
+- Processing PR 106: https://github.com/formaexlabs/bankverto-processing/pull/106 ; merge `8997f8f7b239ef79a81f8e1aa1e83ee6c0b723c9`. Production `dpl_HeF6xbiEgQ6o6bhSuM1dJTFNKVJ5` READY; backend alias resolves to this deployment. Container verification: 622 passed, one existing gotrue deprecation warning.
+- Live backend /health returned HTTP 200, API 0.12.39, Cloudflare Qwen configured and no configuration error. Pipeline remains validated-extraction-v36.
+- Owner Chrome Personal overview, CA overview and Admin rendered successfully after the web release, with no captured browser errors. This was a scoped post-release check, not another all-page/all-feature acceptance sweep. Workspace chooser screenshot: docs/proofs/security-release-2026-10-20.png.
+- Vercel post-release error/fatal log queries for both deployment IDs returned no groups in the inspected 10-minute window. This is a bounded early signal, not sustained production-load evidence or complete log coverage.
+- Carson original public PDF still yields conflicting_source_balances; Five Star cropped sample still yields incomplete_statement_pages. No finalized rows were produced. Complete public sample produced three exact rows through both native and raster paths.
+- TEST query found zero persisted @security-fixture.invalid identities after transaction rollback. No customer source, transaction or live capability was deleted or exposed.
+- GitHub Actions checks failed before runner steps (existing account execution limitation); local suites and Vercel build tests supplied the executable evidence. Two redundant manually requested deployments were canceled while queued, retaining automatic Git production releases and avoiding duplicate builds.
+- Source code and database security changes in this review are live. Remaining previously documented domain/email, external import/download/load, provider/legal/retention and rootless/immediate-capability-revocation limitations are not represented as completed. Hosting remains Vercel; the owner deferred the commercial plan decision and excluded backups.
