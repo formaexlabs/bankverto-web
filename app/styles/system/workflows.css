@@ -266,3 +266,10 @@
 }
 
 :is(.has-persistent-nav,.support-page) .recon-workspace:not([aria-busy=true]):has(.recon-list .empty-state){min-height:0}
+
+/* Rule editors stack fields and actions instead of inheriting row-form layout. */
+:is(.has-persistent-nav,.support-page) .rule-editor .rule-editor-heading{padding-bottom:0}
+:is(.has-persistent-nav,.support-page) .rule-editor .rule-editor-heading p{margin-bottom:0}
+:is(.has-persistent-nav,.support-page) .rule-editor .workflow-form{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin:24px 0 0;align-items:stretch}
+:is(.has-persistent-nav,.support-page) .rule-editor .rule-fields{width:100%;min-width:0;grid-template-columns:minmax(0,1fr);margin:0}
+:is(.has-persistent-nav,.support-page) .rule-editor .rule-editor-actions{margin-top:0;padding-top:16px}
