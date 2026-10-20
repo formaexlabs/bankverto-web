@@ -89,7 +89,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   <p className="pricing-purchase-notice">
    {family==='personal'
     ?'Personal plans organise your own financial accounts. Use a CA workspace for client work.'
-    :'CA plans cover client statements, reconciliation, ledger mapping and accounting exports.'}
+    :'CA plans cover client statements, reconciliation, ledger mapping and accounting exports. Client records are distinct from personal bank accounts.'}
   </p>
   <div className="pricing-switches">
    {!lockedFamily&&<div role="group" aria-label="Product">
