@@ -1,0 +1,403 @@
+{
+  "date": "2026-10-20",
+  "release": "9d335978edc8ea4c8033c209fec05bc64309c768",
+  "inventoryCount": 52,
+  "scope": "UI/render and selected non-destructive interaction checks",
+  "completeLaunchAcceptance": false,
+  "routes": [
+    {
+      "route": "/",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        1920
+      ]
+    },
+    {
+      "route": "/accounts",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/accounts/[id]",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1363,
+        1536
+      ]
+    },
+    {
+      "route": "/admin",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320
+      ]
+    },
+    {
+      "route": "/admin/coverage",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/analytics",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1024,
+        1536
+      ]
+    },
+    {
+      "route": "/assistant",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/billing",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        1536
+      ]
+    },
+    {
+      "route": "/billing/upgrade",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/budgets",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/audit",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/billing",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/billing/upgrade",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/clients",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        1536
+      ]
+    },
+    {
+      "route": "/ca/documents",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/documents/[id]",
+      "result": "404 boundary checked; valid CA document view not verified",
+      "widths": [
+        320,
+        1536
+      ]
+    },
+    {
+      "route": "/ca/invite/accept",
+      "result": "Retired route redirects to Workspaces",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/invites",
+      "result": "Retired route redirects to CA Documents",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/invoices",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        1536
+      ]
+    },
+    {
+      "route": "/ca/ledger",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        768,
+        1536
+      ]
+    },
+    {
+      "route": "/ca/portal",
+      "result": "Owner denied without client link; client success path not verified",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/reconciliation",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/reports",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        1024,
+        1536
+      ]
+    },
+    {
+      "route": "/ca/requests",
+      "result": "Retired route redirects to CA Documents",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/review",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/rules",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        1536
+      ]
+    },
+    {
+      "route": "/ca/settings",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        1536
+      ]
+    },
+    {
+      "route": "/ca/support",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/ca/upload",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        1536
+      ]
+    },
+    {
+      "route": "/contact",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/cookies",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/dashboard",
+      "result": "Page rendered and inspected",
+      "widths": [
+        390,
+        1363,
+        1536
+      ]
+    },
+    {
+      "route": "/forgot-password",
+      "result": "Form inspected; real email/recovery flow deferred",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/login",
+      "result": "Signed-in redirect; signed-out preview form inspected",
+      "widths": [
+        320,
+        390,
+        1536
+      ]
+    },
+    {
+      "route": "/merchant-memory",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/pricing",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        1536
+      ]
+    },
+    {
+      "route": "/privacy",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        1536
+      ]
+    },
+    {
+      "route": "/refunds",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/reports",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320
+      ]
+    },
+    {
+      "route": "/reset-password",
+      "result": "Form inspected; real email/recovery flow deferred",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/settings",
+      "result": "Page rendered and inspected",
+      "widths": [
+        320,
+        390,
+        768,
+        1363,
+        1536
+      ]
+    },
+    {
+      "route": "/signup",
+      "result": "Signed-in redirect; signed-out preview form inspected",
+      "widths": [
+        320,
+        390,
+        1536
+      ]
+    },
+    {
+      "route": "/statements",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1024,
+        1536
+      ]
+    },
+    {
+      "route": "/statements/[id]",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/subscriptions",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/support",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/terms",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/transactions",
+      "result": "Page rendered and inspected",
+      "widths": [
+        390,
+        1536
+      ]
+    },
+    {
+      "route": "/upload",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    },
+    {
+      "route": "/workspaces",
+      "result": "Page rendered and inspected",
+      "widths": [
+        768,
+        1536,
+        1920
+      ]
+    },
+    {
+      "route": "/workspaces/new",
+      "result": "Page rendered and inspected",
+      "widths": [
+        1536
+      ]
+    }
+  ]
+}
