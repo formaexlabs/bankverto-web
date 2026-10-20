@@ -37,3 +37,10 @@ Previous Personal Plus payment/entitlement/cancellation and isolated non-admin t
 Cloudflare Workers AI's no-training commitment is confirmed. Stateful features, application/Gateway logging, operational metadata and legal/security exceptions remain distinct; no blanket privacy or DPDP certification follows from no training. The detailed provider/retention review and primary sources are in `provider-operations-verification-2026-10-19.md`.
 
 Further detail: `launch-readiness-2026-10-19.md`, `launch-route-matrix-2026-10-19.md` and `launch-route-observations-2026-10-20.json`.
+
+## Owner decisions later on 20 October
+
+- Formaexlabs supplied as operator name and configured as BANKVERTO_LEGAL_NAME for production/preview. This does not claim incorporation or fill unspecified address, grievance or tax fields.
+- Backups explicitly excluded by the owner; their absence is accepted as an outstanding recovery risk, not misreported as a verified backup.
+- Frontend-only free hosting assessed: Netlify permits commercial use and supports Next.js, but this web repository owns four Vercel Queue callbacks and two Cron jobs. These need relocation/integration acceptance before a cutover. Keeping the commercial processing backend on Vercel Hobby leaves the hosting-terms issue unresolved. No migration or paid upgrade was initiated.
+- Retention health applied to test and production: owner-only monitoring now identifies missing, disabled, failed, overdue or wrongly scheduled cleanup. Production returned healthy with the 03:17 UTC success. Automated database behavioral tests pass. Full infrastructure log collection is still not available from the current free configuration.
