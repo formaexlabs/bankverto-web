@@ -57,3 +57,6 @@
 }
 .has-persistent-nav .root-content {background:var(--paper)
 }
+
+/* Workspace errors already have the persistent Bankverto navigation. */
+.has-persistent-nav .recovery-page>.nav{display:none}
