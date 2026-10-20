@@ -4,7 +4,6 @@ import FeatureAccess from "../../components/FeatureAccess";
 import {formatDate} from "@/lib/display-date";
 import Link from "next/link";
 import {cookies} from "next/headers";
-import AppNav from "../../components/AppNav";
 import ExportControls from "../../components/ExportControls";
 import {createClient} from "@/lib/supabase/server";
 
@@ -13,12 +12,12 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
  if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
  const requested=(await searchParams).workspaceId||(await cookies()).get("bankverto_ca_workspace")?.value;
  const {data:workspaces,error:workspaceError}=await s.rpc("get_user_ca_workspaces");
- if(workspaceError)return <main className="page ca-page"><AppNav/><div role="alert" className="status warn">CA workspaces could not load.</div></main>;
+ if(workspaceError)return <main className="page ca-page"><div role="alert" className="status warn">CA workspaces could not load.</div></main>;
  const membership=requested?(workspaces||[]).find((w:{workspace_id:string})=>w.workspace_id===requested):(workspaces||[]).find((w:{role:string})=>["owner","admin"].includes(w.role));
- if(!membership||!["owner","admin"].includes(membership.role))return <main className="page ca-page"><AppNav/><section className="card"><h1>Manager access required</h1><p className="muted">Practice-wide reports are limited to CA workspace owners and administrators.</p><Link className="btn" href="/workspaces">Choose workspace</Link></section></main>;
+ if(!membership||!["owner","admin"].includes(membership.role))return <main className="page ca-page"><section className="card"><h1>Manager access required</h1><p className="muted">Practice-wide reports are limited to CA workspace owners and administrators.</p><Link className="btn" href="/workspaces">Choose workspace</Link></section></main>;
  const workspaceId=membership.workspace_id;
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
- if(allowed!==true)return <main className="page ca-page"><AppNav caWorkspaceId={workspaceId}/><PageHeader><div><h1>Practice reports</h1><p className="muted">Statement activity and review work across your practice.</p></div></PageHeader><FeatureAccess feature="Practice reports" plan="CA Practice" description="Review statement volumes, reconciliation work and transactions that still need checking."/></main>;
+ if(allowed!==true)return <main className="page ca-page"><PageHeader><div><h1>Practice reports</h1><p className="muted">Statement activity and review work across your practice.</p></div></PageHeader><FeatureAccess feature="Practice reports" plan="CA Practice" description="Review statement volumes, reconciliation work and transactions that still need checking."/></main>;
 
  const [{count:clients},{count:documents},{count:transactions},{count:review},{count:openReconciliation},{data:recentDocs}]=await Promise.all([
   s.from("ca_clients").select("id",{count:"exact",head:true}).eq("workspace_id",workspaceId).eq("status","active"),
@@ -30,7 +29,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
  ]);
  const completed=(recentDocs||[]).filter(d=>d.status==="completed").length;
  const attention=(recentDocs||[]).filter(d=>["failed","awaiting_input"].includes(d.status)).length;
- return <main className="page ca-page"><AppNav caWorkspaceId={workspaceId}/>
+ return <main className="page ca-page">
   <PageHeader><div><h1>Practice reports</h1><p className="muted">Review activity for this practice and the clients you can access.</p></div><div className="section-actions"><ExportControls workspaceId={workspaceId}/><Link className="btn" href={`/ca/review?workspaceId=${encodeURIComponent(workspaceId)}`}>Review queue</Link></div></PageHeader>
   <section className="grid grid3">
    <div className="card"><div className="eyebrow">Active clients</div><div className="metric">{clients??0}</div><p className="muted">Client records in this workspace.</p></div>

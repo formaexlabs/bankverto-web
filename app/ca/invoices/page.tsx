@@ -1,6 +1,5 @@
 "use client";
 import PageHeader from '@/app/components/PageHeader';
-import AppNav from '@/app/components/AppNav';
 import CAWorkspaceSwitcher from '../CAWorkspaceSwitcher';
 import Link from '../CAWorkspaceLink';
 import {formatDecimal} from '@/lib/decimal-format';
@@ -122,7 +121,7 @@ export default function CAInvoices(){
  const overdue=invoices.filter(i=>statusOf(i)==='overdue').length;
  const dueSoon=invoices.filter(i=>statusOf(i)==='due_soon').length;
  return <main className="page ca-page ca-invoices-page">
-  <AppNav/>
+  
   <PageHeader>
    <div><h1>Invoice matching</h1><p className="muted">Match manually entered invoices to individual bank transactions, then review the evidence.</p></div>
    <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/clients">Clients</Link></div>

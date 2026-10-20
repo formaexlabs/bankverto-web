@@ -3,7 +3,6 @@ import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {workspaceCookieValue} from "@/lib/ca-workspace-request";
 import {formatDate} from "@/lib/display-date";
-import AppNav from '../../components/AppNav';
 import {FormEvent,useCallback,useEffect,useRef,useState} from "react";
 import {Trash2} from "lucide-react";
 import Link from "../CAWorkspaceLink";
@@ -79,7 +78,7 @@ export default function CAClientsPage(){
   finally{setDeleting(false)}
  }
 
- return <main className="page ca-page"><AppNav/>
+ return <main className="page ca-page">
   <PageHeader><div><h1>Clients</h1><p className="muted">{canManageClients?"Add clients and open their statements.":"Client records in this practice."}</p></div><div className="section-actions"><CAWorkspaceSwitcher/></div></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}

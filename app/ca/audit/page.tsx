@@ -4,7 +4,6 @@ import PageHeader from '@/app/components/PageHeader';
 import {formatDateTime} from "@/lib/display-date";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import FeatureAccess from "../../components/FeatureAccess";
-import AppNav from "../../components/AppNav";
 import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
@@ -36,7 +35,7 @@ export default function CAAuditPage(){
  useEffect(()=>{void load()},[load]);
  const visible=useMemo(()=>{const q=search.trim().toLowerCase();if(!q)return events;return events.filter(e=>[e.action,e.actor,e.entity_type,e.entity_id,details(e.metadata)].some(v=>String(v||"").toLowerCase().includes(q)))},[events,search]);
 
- return <main className="page ca-page"><AppNav/>
+ return <main className="page ca-page">
   <PageHeader><div><h1>Audit trail</h1><p className="muted">See changes to practice access, transaction reviews and settings.</p></div><CAWorkspaceSwitcher/></PageHeader>
   {loading?<p role="status" className="muted">Checking practice access…</p>:restricted?<FeatureAccess feature="Activity history" plan="CA Solo" description="Review who changed client records and when." planRequired={planRequired}/>:<section className="card">
    <div className="section-head"><div><h2>Workspace activity</h2><p className="muted">The latest changes appear first. Only practice managers can view this history.</p></div><label>Search<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Action, actor or record"/></label></div>

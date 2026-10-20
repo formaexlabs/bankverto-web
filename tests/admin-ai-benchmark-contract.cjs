@@ -13,7 +13,9 @@ assert(api.includes("PROCESSING_SHARED_SECRET")&&!api.includes("CLOUDFLARE_API_T
 assert(api.includes("payload?.fixture!=='synthetic'")&&api.includes("payload?.provider_calls!==1"),'proxy returns only one validated synthetic model result');
 assert(api.includes("Cache-Control':'private, no-store"),'benchmark result is not cached publicly');
 assert(panel.includes("fetch('/api/admin/ai-benchmark'")&&panel.includes('No customer documents are accessed'),'admin presents synthetic-only action');
-assert(admin.includes('<AiBenchmark/>'),'dashboard includes the benchmark behind admin layout');
+const diagnostics=read('app/admin/diagnostics/page.tsx');
+assert(!admin.includes('<AiBenchmark/>')&&admin.includes('href="/admin/diagnostics"'),'Admin overview links to dedicated diagnostics');
+assert(diagnostics.includes('<AiBenchmark/>')&&diagnostics.includes("supabase.rpc('is_admin')"),'benchmark stays behind the owner-verified diagnostics route');
 assert(layout.includes('if(error||allowed!==true)notFound()'),'unauthorized users see 404 instead of admin layout');
 const backend=read('app/api/admin/ai-benchmark/route.ts');
 assert(!backend.includes('RAZORPAY_KEY_SECRET'),'benchmark must not activate payments');

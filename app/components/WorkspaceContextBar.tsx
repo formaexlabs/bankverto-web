@@ -10,7 +10,7 @@ const pages:Record<string,string>={
  '/subscriptions':'Subscriptions','/accounts':'Accounts','/reports':'Reports',
  '/merchant-memory':'Merchant memory','/upload':'Upload personal statements','/settings':'Settings',
  '/billing':'Billing and usage','/billing/upgrade':'Compare plans','/admin':'Administration',
- '/admin/coverage':'Format coverage','/ca':'Overview','/ca/clients':'Clients',
+ '/admin/coverage':'Format coverage','/admin/diagnostics':'Service diagnostics','/ca':'Overview','/ca/clients':'Clients',
  '/ca/documents':'Statements','/ca/review':'Review queue','/ca/reconciliation':'Reconciliation',
  '/ca/ledger':'Ledger mapping','/ca/rules':'Rules','/ca/team':'Team',
  '/ca/invoices':'Invoice matching','/ca/reports':'Reports','/ca/audit':'Audit trail','/ca/billing':'Billing and usage',

@@ -39,7 +39,9 @@ assert(privacy.includes('authorized staff and client-portal users'),'CA membersh
 const business=read('app/components/BusinessDisclosure.tsx');
 assert(business.includes('Trading name:')&&business.includes('Legally responsible supplier:'));
 const settings=read('app/settings/page.tsx');
-assert(settings.includes('<PolicyAcceptance/>')&&settings.includes("eq('privacy_version',PRIVACY_VERSION)"),'revised legal terms displayed to users with old acceptance');
+const policies=read('app/policies/page.tsx');
+assert(!settings.includes('PolicyAcceptance')&&!settings.includes('legal_acceptances'),'Settings stays focused on account controls');
+assert(policies.includes('<PolicyAcceptance acceptedAt={acceptedAt}/>')&&policies.includes("eq('privacy_version',PRIVACY_VERSION)"),'current acceptance belongs on the dedicated Policies page');
 const migration=read('supabase/migrations/20261011193000_legal_policy_version_20261011.sql');
 const hardening=read('supabase/migrations/20261011193500_signup_adult_confirmation_hardening.sql');
 assert(migration.includes("v_terms='2026-10-11'")&&migration.includes("v_privacy='2026-10-11'"));

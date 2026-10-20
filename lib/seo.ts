@@ -10,7 +10,7 @@ const SOCIAL_ALT="Bankverto — financial records, made reviewable";
 export function publicPageMetadata({
   path,title,description,
 }:{
-  path:"/"|"/pricing"|"/terms"|"/privacy"|"/refunds"|"/cookies"|"/support"|"/contact";
+  path:"/policies"|"/"|"/pricing"|"/terms"|"/privacy"|"/refunds"|"/cookies"|"/support"|"/contact";
   title:string;
   description:string;
 }):Metadata{

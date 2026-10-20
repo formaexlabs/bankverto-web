@@ -279,7 +279,6 @@
 .has-persistent-nav .admin-page .admin-summary>.card{border:0;border-radius:0;margin:0;padding:20px;min-width:0;background:var(--paper)}
 .has-persistent-nav .admin-page .admin-summary .eyebrow{display:block;font-size:12px;line-height:1.6;letter-spacing:0;text-transform:none}
 .has-persistent-nav .admin-page .admin-summary .metric{font-size:30px;line-height:1.2;margin:10px 0 0}
-.has-persistent-nav .admin-diagnostics>section.card{padding:20px 0 0;border:0;border-top:1px solid var(--line-soft);border-radius:0;box-shadow:none}
 @media(max-width:660px){
  .has-persistent-nav .admin-page .admin-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
  .has-persistent-nav .admin-page .admin-summary>.card{padding:16px}

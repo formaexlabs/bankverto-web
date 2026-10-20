@@ -1,7 +1,6 @@
 "use client";
 import {ASSISTANT_NOTICE_VERSION} from '@/lib/legal-policy';
 import PageHeader from '@/app/components/PageHeader';
-import AppNav from '../components/AppNav';
 
 import {useState} from "react";
 import Link from "next/link";
@@ -20,7 +19,7 @@ export default function AssistantPage(){
    try{const r=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:value,from:from||null,to:to||null,useAI,aiNoticeVersion:useAI?ASSISTANT_NOTICE_VERSION:undefined})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to answer.");setAnswer(d.answer||"No answer available.");setAIStatus(d.aiStatus||"");if(d.date_range)setScope({...d.date_range,provider:d.provider});}
    catch(e){setError(e instanceof Error?e.message:"Unable to answer.");}finally{setLoading(false);}
  }
- return <main className="shell dashboard"><AppNav />
+ return <main className="shell dashboard">
  <PageHeader><div><h1>Money Assistant</h1><p className="muted">Ask questions about the transactions Bankverto has processed for you.</p></div></PageHeader>
  <div className="assistant-layout"><section className="card assistant-panel" aria-busy={loading}><div className="form-intro"><span className="form-kicker">Transaction insights</span><h2>Ask about your finances</h2><p className="muted">Leave the dates blank to use the latest transaction and your plan&apos;s history limit. The answer will show the dates used.</p></div>
  <div className="analytics-filters"><label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div><label className="assistant-question-label">Your question<textarea className="assistant-question" value={question} onChange={e=>setQuestion(e.target.value)} placeholder="e.g. Where did I spend the most this month?" maxLength={1200} rows={4}/></label>

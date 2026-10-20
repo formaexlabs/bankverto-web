@@ -4,7 +4,6 @@ import {formatDate} from "@/lib/display-date";
 import Link from "next/link";
 import ExportControls from "../../components/ExportControls";
 import AccessPanel from "../../components/AccessPanel";
-import AppNav from '../../components/AppNav';
 import {createClient} from "@/lib/supabase/server";
 import {cookies} from "next/headers";
 
@@ -17,16 +16,16 @@ export default async function CAPortal({searchParams}:{searchParams:Promise<{wor
  let memberQuery=supabase.from("workspace_members").select("workspace_id,client_id,role,workspaces!inner(workspace_type)").eq("user_id",user.id).eq("workspaces.workspace_type","ca").not("client_id","is",null).order("created_at",{ascending:true}).limit(1);
  if(selected)memberQuery=memberQuery.eq("workspace_id",selected);
  const {data:membership}=await memberQuery.maybeSingle();
- if(!membership?.workspace_id||!membership.client_id)return <main className="page ca-page"><AppNav /><PageHeader><div><h1>No client workspace access</h1><p className="muted">This login has no linked client record. Contact your practice for access.</p></div><Link className="btn" href="/workspaces">All workspaces</Link></PageHeader></main>;
+ if(!membership?.workspace_id||!membership.client_id)return <main className="page ca-page"><PageHeader><div><h1>No client workspace access</h1><p className="muted">This login has no linked client record. Contact your practice for access.</p></div><Link className="btn" href="/workspaces">All workspaces</Link></PageHeader></main>;
  const {data:portalAccess}=await supabase.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:membership.workspace_id,p_feature_key:"client_portal"});
- if(portalAccess!==true)return <main className="page ca-page"><AppNav/><PageHeader><div><h1>Client portal</h1><p className="muted">Your statements shared with the practice.</p></div></PageHeader><AccessPanel title="Portal access is not active" description="The practice needs a CA Practice plan or higher to use the client portal. Ask your practice contact to check its subscription." secondary={<Link className="access-secondary" href="/workspaces">All workspaces</Link>}/></main>;
+ if(portalAccess!==true)return <main className="page ca-page"><PageHeader><div><h1>Client portal</h1><p className="muted">Your statements shared with the practice.</p></div></PageHeader><AccessPanel title="Portal access is not active" description="The practice needs a CA Practice plan or higher to use the client portal. Ask your practice contact to check its subscription." secondary={<Link className="access-secondary" href="/workspaces">All workspaces</Link>}/></main>;
 
  const [{data:client},{data:docs}]=await Promise.all([
   supabase.from("ca_clients").select("id,name,status").eq("id",membership.client_id).eq("workspace_id",membership.workspace_id).maybeSingle(),
   supabase.from("client_documents").select("document_id,documents!inner(id,original_filename,status,created_at)").eq("client_id",membership.client_id).order("created_at",{ascending:false}).limit(50),
  ]);
  if(!client)return <main className="page ca-page"><div className="status warn">Client profile is unavailable.</div></main>;
- return <main className="page ca-page"><AppNav/>
+ return <main className="page ca-page">
   <PageHeader><div><h1>{client.name}</h1><p className="muted">Statements shared with your accounting firm.</p></div><div className="section-actions"><Link className="btn primary" href={`/ca/upload?workspaceId=${membership.workspace_id}&clientId=${client.id}`}>Upload document</Link><Link className="btn" href={"/ca/settings?workspaceId="+membership.workspace_id}>Account</Link></div></PageHeader>
   <div className="grid grid2">
    <div className="card"><div className="muted">Client status</div><strong>{client.status}</strong><p className="muted">Workspace access is scoped to this client.</p></div>

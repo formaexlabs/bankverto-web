@@ -2,7 +2,6 @@ import PageHeader from '@/app/components/PageHeader';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import DashboardLive from './DashboardLive';
-import AppNav from '../components/AppNav';
 
 function nextMonthlyResetLabel(now=new Date()){
  const reset=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1));
@@ -15,7 +14,7 @@ export default async function Dashboard(){
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
 
  const {data:personalId}=await supabase.rpc('ensure_personal_workspace');
- if(!personalId)return <main className='shell dashboard'><AppNav/><div className='card' style={{marginTop:48}}><h1>Personal workspace unavailable</h1><p className='muted'>We could not open your workspace. Please refresh and try again.</p><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
+ if(!personalId)return <main className='shell dashboard'><div className='card' style={{marginTop:48}}><h1>Personal workspace unavailable</h1><p className='muted'>We could not open your workspace. Please refresh and try again.</p><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
 
  const [{data:docs,error:documentsError,count:documentCount},{data:adminAllowed},{data:entitlements},{data:usage},{count:reviewCount,error:reviewError}]=await Promise.all([
   supabase.from('documents').select('id,original_filename,status,created_at',{count:'exact'}).eq('workspace_id',personalId).order('created_at',{ascending:false}).limit(10),
@@ -39,7 +38,7 @@ export default async function Dashboard(){
  const resetLabel=nextMonthlyResetLabel();
 
  return <main className='shell dashboard dashboard-brutalist'>
-  <AppNav/>
+  
   <PageHeader>
    <div><h1>Overview</h1><p className='muted'>Your statements, processing progress and monthly allowance.</p></div>
    
@@ -56,7 +55,6 @@ export default async function Dashboard(){
    <article className='overview-metric'><span className='eyebrow'>Processing</span><div className='metric'>{activeJobs}</div></article>
    <article className='overview-metric'><span className='eyebrow'>Needs attention</span><div className='metric'>{attention??'—'}</div><p className='muted'>{processingIssues} statement {processingIssues===1?'issue':'issues'} · {reviewError?'Review status unavailable':`${reviewCount??0} ${(reviewCount??0)===1?'transaction':'transactions'} to review`}</p>{!reviewError&&(reviewCount??0)>0&&<Link className='btn small' href='/transactions?review=1'>Review transactions</Link>}</article>
   </section>
-  <p className='usage-footnote quota-retention-note'>Deleting a statement does not restore the monthly upload or page allowance. <Link href='/billing'>Usage details</Link></p>
   {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}
   <DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/>
  </main>;

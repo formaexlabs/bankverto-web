@@ -1,6 +1,5 @@
 'use client';
 import PageHeader from '@/app/components/PageHeader';
-import AppNav from '@/app/components/AppNav';
 import ConfirmAction from '@/app/components/ConfirmAction';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
@@ -21,7 +20,7 @@ export default function AccountOverview(){
   if(busy)return false;setBusy(true);setError('');
   try{const r=await fetch('/api/accounts/'+encodeURIComponent(id),{method:'DELETE'});const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Delete failed');router.replace('/accounts');router.refresh();return true;}catch(e){setError(e instanceof Error?e.message:'Account could not be deleted');return false}finally{setBusy(false)}
  }
- return <main className="shell dashboard account-detail-page"><AppNav/><PageHeader><div><p className="eyebrow">PERSONAL FINANCE / ACCOUNT</p><h1>{account?.name||'Account overview'}</h1><p className="muted">{account?.institution||'Financial account'}{account?.last4?' · •••• '+account.last4:''}{account?' · '+account.currency:''}</p></div><div className="section-actions"><Link className="btn" href="/accounts">All accounts</Link>{account&&<ConfirmAction label="Delete account" title={'Delete '+account.name+'?'} description="This removes only the account grouping. Every uploaded statement and extracted transaction will be preserved, but its account assignment will be cleared. This cannot be undone." confirmLabel="Delete account" busy={busy} onConfirm={remove}/>}</div></PageHeader>
+ return <main className="shell dashboard account-detail-page"><PageHeader><div><p className="eyebrow">PERSONAL FINANCE / ACCOUNT</p><h1>{account?.name||'Account overview'}</h1><p className="muted">{account?.institution||'Financial account'}{account?.last4?' · •••• '+account.last4:''}{account?' · '+account.currency:''}</p></div><div className="section-actions"><Link className="btn" href="/accounts">All accounts</Link>{account&&<ConfirmAction label="Delete account" title={'Delete '+account.name+'?'} description="This removes only the account grouping. Every uploaded statement and extracted transaction will be preserved, but its account assignment will be cleared. This cannot be undone." confirmLabel="Delete account" busy={busy} onConfirm={remove}/>}</div></PageHeader>
  {error&&<p className="status warn" role="alert">{error}</p>}
  {loading?<p role="status">Loading account overview…</p>:!analytics?<p className="muted">Account details are unavailable.</p>:<>
   <section className="grid grid3 section-space" aria-label="Account activity summary">

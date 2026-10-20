@@ -255,3 +255,12 @@
  :is(.pricing-shell,.workspace-upgrade) .plan-card ul{margin-bottom:24px}
 }
 .auth-resend {margin-top:16px;width:100%;font-size:13px;min-height:44px}
+
+/* A compact directory keeps policy text on its dedicated routes. */
+.policy-directory{display:grid;margin:24px 0}
+.policy-directory>a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:18px 0;border-bottom:1px solid var(--line-soft);text-decoration:none}
+.policy-directory>a>strong{font-size:16px;line-height:1.5}
+.policy-directory>a>.muted{grid-column:1;font-size:14px;line-height:1.6}
+.policy-directory>a>span[aria-hidden]{grid-column:2;grid-row:1/3;align-self:center;color:var(--orange-deep)}
+.policy-directory>a:hover>strong{text-decoration:underline;text-underline-offset:3px}
+.policy-directory+.policy-acceptance{margin-top:28px}

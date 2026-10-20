@@ -10,7 +10,7 @@ export function safeReturnTo(value: unknown, fallback = '/workspaces'): string {
  if(typeof value !== 'string' || value.length > 4096 || !value.startsWith('/') || value.startsWith('//') || /[\u0000-\u0020\\]/.test(value)) return fallback;
  try {
   const url = new URL(value, 'https://bankverto.invalid');
-  if(url.origin !== 'https://bankverto.invalid' || !(isProtectedPage(url.pathname)||url.pathname==='/support')) return fallback;
+  if(url.origin !== 'https://bankverto.invalid' || !(isProtectedPage(url.pathname)||url.pathname==='/support'||url.pathname==='/policies')) return fallback;
   return url.pathname + url.search + url.hash;
  } catch { return fallback; }
 }

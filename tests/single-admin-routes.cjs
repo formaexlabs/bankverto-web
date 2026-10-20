@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
 const sources=[
- 'app/admin/page.tsx','app/admin/coverage/page.tsx',
+ 'app/admin/page.tsx','app/admin/coverage/page.tsx','app/admin/diagnostics/page.tsx',
  'app/api/billing/admin-status/route.ts','app/api/billing/sync-plans/route.ts'
 ];
 for(const path of sources){

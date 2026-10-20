@@ -31,7 +31,7 @@ const seo=compile('lib/seo.ts');
 assert.equal(seo.PUBLIC_SITE_ORIGIN,'https://bankverto.vercel.app');
 const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo}).default();
 const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
-const routes=['/','/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact'];
+const routes=['/','/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies'];
 assert.deepEqual(sitemap.map(item=>new URL(item.url).pathname),routes);
 assert(sitemap.every(item=>new URL(item.url).origin===seo.PUBLIC_SITE_ORIGIN));
 assert.equal(sitemap[0].url,seo.homeMetadata.alternates.canonical,'sitemap homepage must exactly match canonical');
@@ -50,6 +50,7 @@ const publicFiles=[
  ['app/cookies/layout.tsx','/cookies'],
  ['app/support/layout.tsx','/support'],
  ['app/contact/page.tsx','/contact'],
+ ['app/policies/layout.tsx','/policies'],
 ];
 const descriptions=new Set();
 const titles=new Set();
@@ -78,7 +79,7 @@ for(const [path,route] of publicFiles){
  assert(content.includes('publicPageMetadata')||content.includes('homeMetadata'),
   'pages must explicitly share canonical metadata contract');
 }
-assert.equal(descriptions.size,8);
+assert.equal(descriptions.size,9);
 assert(!read('app/support/page.tsx').includes('export const metadata'),
  'child metadata must not override the support canonical from layout');
 assert(read('app/layout.tsx').includes('metadataBase:new URL(PUBLIC_SITE_ORIGIN)'));
@@ -99,4 +100,4 @@ assert(image.includes('M4 5h16l11 11-11 11h-9l11-11-5-5H4V5Z'),'share mark must 
 assert(image.includes('M32 31H16L5 20l11-11h9L14 20l5 5h13v6Z'),'share mark must include official orange path');
 assert(!image.includes('>↗</div>'),'generic arrow placeholder must not return');
 assert(!image.includes('customer'));
-console.log('PASS footer aligned, 8 canonical/unique public pages, safe structured data, OG image, sitemap & private robots');
+console.log('PASS footer aligned, 9 canonical/unique public pages, safe structured data, OG image, sitemap & private robots');

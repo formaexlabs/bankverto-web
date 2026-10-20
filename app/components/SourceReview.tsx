@@ -94,14 +94,6 @@ export default function SourceReview({
 
   const evidence = selection.extractionEvidence || {};
   const readings = narrationReadings(evidence);
-  const engine = typeof evidence.engine === "string" ? evidence.engine : null;
-  const family =
-    typeof evidence.table_family === "string" ? evidence.table_family : null;
-  const block =
-    typeof evidence.table_block === "number" ||
-    typeof evidence.table_block === "string"
-      ? String(evidence.table_block)
-      : null;
   const reviewFields = Array.isArray(selection.reviewFields)
     ? selection.reviewFields.filter(
         (value) => typeof value === "string" && value,
@@ -145,13 +137,11 @@ export default function SourceReview({
         </figure>
       ) : selection.hasCrop && cropFailed ? (
         <p className="status warn">
-          A precise crop is unavailable for this older or transformed source.
-          Compare the extracted records with your own copy.
+          A row preview is unavailable. Compare these records with your original statement.
         </p>
       ) : (
         <p className="muted">
-          This extraction did not retain row coordinates. Compare the extracted
-          records with your own copy.
+          A row preview is unavailable. Compare these records with your original statement.
         </p>
       )}
 
@@ -161,7 +151,7 @@ export default function SourceReview({
 
       {readings.length > 0 && (
         <details className="source-reading-comparison" open>
-          <summary>Compare OCR readings</summary>
+          <summary>Compare scan readings</summary>
           <p className="muted">
             The scan produced different spellings. Check the letters against the
             source before marking this row reviewed.
@@ -190,21 +180,6 @@ export default function SourceReview({
           <span>Narration evidence</span>
           <strong>{confidence(selection.narrationConfidence)}</strong>
         </div>
-        {engine && (
-          <div>
-            <span>Extractor</span>
-            <strong>{engine}</strong>
-          </div>
-        )}
-        {family && (
-          <div>
-            <span>Table layout</span>
-            <strong>
-              {fieldLabel(family)}
-              {block ? " · block " + block : ""}
-            </strong>
-          </div>
-        )}
       </div>
       {reviewFields.length > 0 && (
         <div className="source-review-fields">
@@ -270,10 +245,6 @@ export default function SourceReview({
                   Refresh source link
                 </button>
               </div>
-              <p className="field-hint">
-                The source link expires after two minutes. The row crop is
-                generated on demand and is not stored.
-              </p>
             </>
           )}
         </details>

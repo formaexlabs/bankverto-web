@@ -4,7 +4,6 @@ import PageHeader from '@/app/components/PageHeader';
 import {FormEvent,useCallback,useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import FeatureAccess from '../../components/FeatureAccess';
-import AppNav from '../../components/AppNav';
 import ConfirmAction from '../../components/ConfirmAction';
 import Link from '../CAWorkspaceLink';
 import CAWorkspaceSwitcher from '../CAWorkspaceSwitcher';
@@ -58,7 +57,7 @@ function LedgerLibrary({query}:{query:string}){
  const categoryName=(id:string)=>cats.find(item=>item.id===id)?.name||'Unavailable category';
  const visible=items.filter(item=>[categoryName(item.category_id),item.ledger_account,item.tax_code||''].some(value=>value.toLowerCase().includes(search.trim().toLowerCase())));
  const available=cats.filter(item=>editing?item.id===category:!items.some(mapping=>mapping.category_id===item.id));
- return <main className="page ca-page"><AppNav/><PageHeader><div><h1>Ledger mapping</h1><p className="muted">Connect each transaction category to the exact account in your books. Review mappings before your next export.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></PageHeader>
+ return <main className="page ca-page"><PageHeader><div><h1>Ledger mapping</h1><p className="muted">Connect each transaction category to the exact account in your books. Review mappings before your next export.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></PageHeader>
  {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your ledger mappings…</p></div>:restricted?<FeatureAccess feature="Ledger mapping" plan="CA Solo" description="Assign accounting ledgers and tax codes to transaction categories before export." planRequired={planRequired}/>:<>
  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" disabled={Boolean(busy)} onClick={retry}>Reload mappings</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
  <div className="rule-library-layout">

@@ -4,7 +4,6 @@ import PageHeader from '@/app/components/PageHeader';
 import {FormEvent,useCallback,useEffect,useState} from "react";
 import Link from "next/link";
 import PersonalPlanning from "../components/PersonalPlanning";
-import AppNav from "../components/AppNav";
 import ConfirmAction from "../components/ConfirmAction";
 
 type Account={id:string;name:string;institution:string|null;account_type:string;currency:string;last4:string|null;active:boolean;statementCount:number};
@@ -29,7 +28,7 @@ export default function AccountsPage(){
 
  async function saveName(account:Account){const newName=rename.trim();if(!newName||newName.length>120)return;setBusy(account.id);setError("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:newName,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Rename failed");setEditing("");setAccounts(items=>items.map(x=>x.id===account.id?{...x,name:newName}:x));setMessage("Account renamed.")}catch(e){setError(e instanceof Error?e.message:"Could not rename account.")}finally{setBusy("")}}
  async function removeAccount(account:Account){setBusy(account.id);setError("");try{const r=await fetch("/api/accounts/"+encodeURIComponent(account.id),{method:"DELETE"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Delete failed");setAccounts(items=>items.filter(x=>x.id!==account.id));setMessage("Account removed. Statements and transactions were preserved and are now unassigned.");return true}catch(e){setError(e instanceof Error?e.message:"Could not delete account.");return false}finally{setBusy("")}}
- return <main className="shell dashboard accounts-page"><AppNav/>
+ return <main className="shell dashboard accounts-page">
   <PageHeader><div><h1>Financial accounts</h1><p className="muted">Organise your own statements by bank, card or wallet. Client bookkeeping belongs in a CA workspace.</p></div><Link className="btn" href="/statements">Statements</Link></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
