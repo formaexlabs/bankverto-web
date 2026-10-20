@@ -37,3 +37,6 @@ assert.throws(()=>statementHref('doc','ca'),/require a workspace/);
 assert.equal(settingsHref('ca','practice-a'),'/ca/settings?workspaceId=practice-a');
 assert.equal(settingsHref('personal'),'/settings');
 console.log('PASS isolated statement and settings destinations');
+
+assert.equal(safeReturnTo('/policies'),'/policies');
+assert.equal(isProtectedPage('/policies'),false);

@@ -1,11 +1,11 @@
 'use client';
 
 import PageHeader from '@/app/components/PageHeader';
-import {useState,type ReactNode} from 'react';
+import {useState} from 'react';
 import {createClient} from '@/lib/supabase/browser';
 import Link from 'next/link';
 
-export default function SettingsClient({email,emailConfirmed,createdAt,policyNotice}:{email:string;emailConfirmed:boolean;createdAt:string;policyNotice?:ReactNode;}){
+export default function SettingsClient({email,emailConfirmed,createdAt}:{email:string;emailConfirmed:boolean;createdAt:string;}){
  const [password,setPassword]=useState('');
  const [confirm,setConfirm]=useState('');
  const [message,setMessage]=useState('');
@@ -44,14 +44,13 @@ export default function SettingsClient({email,emailConfirmed,createdAt,policyNot
  const joined=new Date(createdAt).toLocaleDateString('en-IN',{year:'numeric',month:'long',day:'numeric',timeZone:'Asia/Kolkata'});
  return <div className="settings-layout"><div className="settings-content">
   <PageHeader><div><h1>Account settings</h1><p className="muted">Manage your sign-in and security.</p></div></PageHeader>
-  {policyNotice}
   {error&&<div className="status warn settings-feedback" role="alert">{error}</div>}
   {message&&<div className="status ok settings-feedback" role="status">{message}</div>}
   <section id="account" className="settings-section"><div className="settings-section-heading"><h2>Your account</h2></div><div className="settings-section-body"><div className="settings-row"><div><span className="settings-label">Email address</span><strong>{email}</strong></div><span className={'status '+(emailConfirmed?'ok':'warn')}>{emailConfirmed?'Verified':'Verification pending'}</span></div><p className="muted">Member since {joined}.</p><details id="security"><summary>Change password</summary><form onSubmit={updatePassword} className="settings-password-form"><div className="settings-form-grid"><label>New password<input minLength={8} maxLength={128} required type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Confirm password<input minLength={8} maxLength={128} required type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label></div><div className="settings-action-row"><p className="muted">Use at least 8 characters.</p><button className="btn primary" disabled={updating}>{updating?'Updating…':'Update password'}</button></div></form></details></div></section>
   <section id="billing" className="settings-section"><div className="settings-section-heading"><h2>Plan and payments</h2></div><div className="settings-section-body"><div className="settings-danger-row"><div><strong>Billing &amp; usage</strong><p className="muted">View your allowance, subscription and payment history.</p></div><Link className="btn" href="/billing">Open billing</Link></div></div></section>
-  <section className="settings-section"><div className="settings-section-heading"><h2>Privacy and data</h2></div><div className="settings-section-body"><p className="muted">Request access, correction, deletion or withdrawal of consent. Export any records you need before requesting deletion.</p><div className="settings-action-row"><Link className="btn" href="/support">Help &amp; privacy requests</Link><Link href="/contact#privacy">Contact without signing in</Link></div></div></section>
+  <section className="settings-section"><div className="settings-section-heading"><h2>Data &amp; support</h2></div><div className="settings-section-body"><p className="muted">Get help or request changes to your data.</p><div className="settings-action-row"><Link className="btn" href="/support">Help &amp; privacy requests</Link><Link href="/contact#privacy">Contact without signing in</Link></div></div></section>
   <section id="session" className="settings-section"><div className="settings-section-heading"><h2>This device</h2></div><div className="settings-section-body"><div className="settings-danger-row"><div><strong>Signed-in session</strong><p className="muted">Sign out of this device.</p></div><button className="btn" type="button" disabled={signingOut} onClick={()=>void signOut('local')}>{signingOut?'Signing out…':'Sign out'}</button></div>
-  <div className="settings-danger-row"><div><strong>All devices</strong><p className="muted">Sign out everywhere, including this device, if a device is lost or shared. Existing access tokens may remain valid until they expire.</p></div>
+  <div className="settings-danger-row"><div><strong>All devices</strong><p className="muted">Sign out everywhere, including this device, if a device is lost or shared. Other devices may remain signed in until their current session expires.</p></div>
    {globalSignOutPending?
     <div className="settings-action-row"><button className="btn" type="button" disabled={signingOut} onClick={()=>setGlobalSignOutPending(false)}>Cancel</button><button className="btn primary" type="button" disabled={signingOut} onClick={()=>void signOut('global')}>{signingOut?'Signing out…':'Confirm sign out everywhere'}</button></div>:
     <button className="btn" type="button" disabled={signingOut} onClick={()=>setGlobalSignOutPending(true)}>Sign out on all devices</button>}

@@ -3,7 +3,6 @@ import {indiaCalendarDate} from '@/lib/india';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import Link from "next/link";
-import AppNav from "../components/AppNav";
 import {createClient} from "@/lib/supabase/server";
 import {equalDecimals,formatCurrencyDecimal} from "@/lib/decimal-format";
 
@@ -21,7 +20,7 @@ export default async function SubscriptionsPage(){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
  if(!user)return <main className="shell"><h1>Sign in required</h1><Link href="/login">Sign in</Link></main>;
  const {data:workspaceId}=await s.rpc("ensure_personal_workspace");
- if(!workspaceId)return <main className="shell dashboard"><AppNav/><section className="card"><h1>Workspace unavailable</h1><Link className="btn" href="/workspaces">View workspaces</Link></section></main>;
+ if(!workspaceId)return <main className="shell dashboard"><section className="card"><h1>Workspace unavailable</h1><Link className="btn" href="/workspaces">View workspaces</Link></section></main>;
  const [{data:rows,error},{data:calendarAccess},{data:priceAccess}]=await Promise.all([
   s.rpc("get_personal_recurring_insights",{p_from:null,p_to:indiaCalendarDate()}),
   s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"subscription_calendar"}),
@@ -31,7 +30,7 @@ export default async function SubscriptionsPage(){
  const subscriptions=insights.filter(x=>x.is_subscription);
  const recurring=insights.filter(x=>!x.is_subscription&&x.is_recurring);
  const upcoming=calendarAccess===true?subscriptions.map(x=>({x,date:nextDate(x.latest_date,x.interval_days)})).filter((x):x is {x:Insight;date:Date}=>!!x.date).sort((a,b)=>a.date.getTime()-b.date.getTime()).slice(0,12):[];
- return <main className="shell dashboard"><AppNav/>
+ return <main className="shell dashboard">
   <PageHeader><div><h1>Subscriptions</h1><p className="muted">These patterns come from past transactions. A recurring payment does not confirm a subscription or future charge.</p></div><Link className="btn" href="/transactions">Open transactions</Link></PageHeader>
   {error&&<div role="alert" className="status warn">Recurring-payment insights could not load. Refresh this page to try again.</div>}
   {!error&&insights.length===0?<section className="analytics-empty"><h2>No recurring payments detected yet.</h2><p>Process more statements to establish recurring patterns and subscription evidence.</p><Link className="btn primary" href="/upload">Upload statement</Link></section>:<>

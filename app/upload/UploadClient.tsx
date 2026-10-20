@@ -2,7 +2,6 @@
 import {PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
 import PageHeader from '@/app/components/PageHeader';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
-import AppNav from '../components/AppNav';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
@@ -133,5 +132,5 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   <p className='field-hint' id='upload-processing-info'>{isCA?'Only upload client files you are authorised to process. ':''}Keep your original files. We delete them after successful processing and temporarily retain interrupted or failed uploads for recovery. Uploading requests statement extraction and external AI enrichment, which may occur outside India. <Link href='/privacy#statement-processing' target='_blank' rel='noopener noreferrer'>Privacy details</Link>.</p>
   <div className='upload-actions'><button type='button' className='btn primary' aria-describedby='upload-processing-info' disabled={busy||!processingReady||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry & process remaining':entries.length===1?'Upload & process':'Upload & process batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
  </section>;
- return caContext?form:<main className='shell dashboard'><AppNav/>{form}</main>;
+ return caContext?form:<main className='shell dashboard'>{form}</main>;
 }

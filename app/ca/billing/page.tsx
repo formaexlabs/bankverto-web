@@ -2,7 +2,6 @@
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {formatDate} from "@/lib/display-date";
-import AppNav from '../../components/AppNav';
 import {useCallback,useEffect,useState} from "react";
 import Link from "../CAWorkspaceLink";
 import SubscriptionActions from '../../billing/SubscriptionActions';
@@ -48,7 +47,7 @@ export default function CABillingPage(){
  const remaining=pageLimit==null?null:Math.max(0,Number(pageLimit)-Number(usage?.pages_used||0));
  const credit=Number(usage?.payg_balance||0);
 
- return <main className="page ca-page"><AppNav/>
+ return <main className="page ca-page">
   <PageHeader>
    <div><h1>Billing and usage</h1><p className="muted">Check this practice&apos;s plan, page allowance and payment history.</p></div>
    <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing/upgrade">Compare plans</Link></div>

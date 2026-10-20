@@ -1,6 +1,5 @@
 import PageHeader from '@/app/components/PageHeader';
 import ExportControls from '../components/ExportControls';
-import AppNav from '../components/AppNav';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import TransactionTable from './TransactionTable';
@@ -34,7 +33,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
 
  const {data:workspaceId}=await supabase.rpc('ensure_personal_workspace');
- if(!workspaceId)return <main className='shell'><AppNav/><div className='card unavailable-card'><h1>Workspace unavailable</h1><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
+ if(!workspaceId)return <main className='shell'><div className='card unavailable-card'><h1>Workspace unavailable</h1><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
 
  const result=validRange?await supabase.rpc('search_personal_transactions',{
   p_page:page,
@@ -74,7 +73,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
  if(validRange&&!result.error&&page>lastPage)redirect(href(lastPage));
 
  return <main className='shell dashboard transactions-page'>
-  <AppNav/>
+  
   <PageHeader>
    <div><h1>Transactions</h1><p className='muted'>Search your transactions and correct names or categories. Original bank descriptions stay available.</p></div>
    <Link className='btn' href='/merchant-memory'>Merchant memory ↗</Link>

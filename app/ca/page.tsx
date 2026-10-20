@@ -3,7 +3,6 @@ import PageHeader from '@/app/components/PageHeader';
 import Link from "next/link";
 import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
-import AppNav from "../components/AppNav";
 import RefreshPage from "../components/RefreshPage";
 import {createClient} from "@/lib/supabase/server";
 import {formatDate} from "@/lib/display-date";
@@ -15,9 +14,9 @@ export default async function CAWorkspaceHome({searchParams}:{searchParams:Promi
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
  const requested=(await searchParams).workspaceId||(await cookies()).get("bankverto_ca_workspace")?.value;
  const {data:memberships,error}=await s.rpc("get_user_ca_workspaces");
- if(error)return <main className="page ca-page"><AppNav/><section className="card"><h1>CA workspace unavailable</h1><p className="muted">Workspace access could not be resolved. Refresh to try again.</p><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
+ if(error)return <main className="page ca-page"><section className="card"><h1>CA workspace unavailable</h1><p className="muted">Workspace access could not be resolved. Refresh to try again.</p><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
  const membership=requested?(memberships||[]).find((w:{workspace_id:string})=>w.workspace_id===requested):(memberships||[]).find((w:{role:string})=>["owner","admin"].includes(w.role))||(memberships||[])[0];
- if(!membership)return <main className="page ca-page"><AppNav/><section className="card"><h1>No CA workspace yet</h1><p className="muted">Create a practice workspace before adding clients or documents.</p><Link className="btn primary" href="/workspaces/new">Create CA workspace</Link></section></main>;
+ if(!membership)return <main className="page ca-page"><section className="card"><h1>No CA workspace yet</h1><p className="muted">Create a practice workspace before adding clients or documents.</p><Link className="btn primary" href="/workspaces/new">Create CA workspace</Link></section></main>;
  if(!["owner","admin"].includes(membership.role))redirect(hrefFor("/ca/portal",membership.workspace_id));
  const workspaceId=membership.workspace_id;
  const [clients,documents,processing,attention,reviews]=await Promise.all([
@@ -30,7 +29,7 @@ export default async function CAWorkspaceHome({searchParams}:{searchParams:Promi
  const summaryError=[clients,documents,processing,attention,reviews].some(result=>result.error);
  const number=(result:{count:number|null;error:unknown})=>result.error?"—":(result.count??0).toLocaleString("en-IN");
  const statusLabel=(status:string)=>({completed:"Ready to review",awaiting_input:"Input needed",failed:"Processing failed",partial:"Partial results",uploaded:"Awaiting processing",queued:"Queued",processing:"Processing"}[status]||status.replaceAll("_"," "));
- return <main className="page ca-page ca-home"><AppNav caWorkspaceId={workspaceId}/>
+ return <main className="page ca-page ca-home">
   <PageHeader><div><h1>Practice overview</h1><p className="muted">{membership.workspace_name||"Your practice"}</p></div><RefreshPage/></PageHeader>
   {summaryError&&<p className="status warn" role="alert">Some practice counts could not load. Refresh to retry; unavailable counts appear as a dash.</p>}
   <section className="practice-workload" aria-labelledby="workload-heading"><div className="practice-workload-heading"><h2 id="workload-heading">Current workload</h2></div><dl className="practice-totals"><div><dt>Active clients</dt><dd>{number(clients)}</dd></div><div><dt>Statements</dt><dd>{number(documents)}</dd></div><div><dt>In progress</dt><dd>{number(processing)}</dd></div><div><dt>Rows to review</dt><dd>{number(reviews)}</dd></div></dl></section>

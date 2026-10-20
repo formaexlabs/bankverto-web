@@ -3,7 +3,6 @@
 import PageHeader from '@/app/components/PageHeader';
 import {useCallback,useEffect,useState} from "react";
 import Link from "../CAWorkspaceLink";
-import AppNav from "../../components/AppNav";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 import {formatDecimal} from "@/lib/decimal-format";
 import {directionLabel,railLabel,typeLabel} from "@/lib/transaction-identity";
@@ -85,7 +84,7 @@ export default function CAReconciliation(){
   const transaction=selected?.transactions||null;
 
   return <main className="page ca-reconciliation-page">
-    <AppNav/>
+    
     <PageHeader>
       <div>
 

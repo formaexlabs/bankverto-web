@@ -6,7 +6,6 @@ import {redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
 import {billingDestination} from '@/lib/upgrade-routing';
 import PricingCheckout from '../pricing/PricingCheckout';
-import AppNav from './AppNav';
 
 export default async function WorkspaceUpgrade({family,requestedWorkspace}:{family:'personal'|'ca';requestedWorkspace?:string}){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
@@ -30,7 +29,7 @@ export default async function WorkspaceUpgrade({family,requestedWorkspace}:{fami
   family==='ca'?s.from('payg_packs').select('code,name,pages,amount_inr_paise,active').eq('active',true).order('sort_order'):Promise.resolve({data:[],error:null}),
  ]);
  const paymentReady=liveBillingReadiness().ready;
- return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page':'')}><AppNav caWorkspaceId={workspaceId||undefined}/><PageHeader><div><h1>{family==='ca'?'Practice plans':'Personal plans'}</h1><p className="muted">{family==='ca'?`Plans and extra pages for ${workspaceName}.`:'Compare upload allowances and features for your personal workspace.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></PageHeader>
+ return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page':'')}><PageHeader><div><h1>{family==='ca'?'Practice plans':'Personal plans'}</h1><p className="muted">{family==='ca'?`Plans and extra pages for ${workspaceName}.`:'Compare upload allowances and features for your personal workspace.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></PageHeader>
  {!canPurchase&&<p className="status">The practice owner manages purchases. You can compare plans here.</p>}
  {plans.error||packs.error?<p role="alert" className="status warn">Upgrades could not load. Refresh to try again.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} lockedFamily={family} lockedWorkspaceId={workspaceId||undefined} currentPlanCode={currentCode} canPurchase={canPurchase} paymentReady={paymentReady}/>}
  </main>;

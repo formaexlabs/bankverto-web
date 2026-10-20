@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import {getFormatCoverage} from '@/lib/format-coverage-bridge';
 import AccessPanel from '../../components/AccessPanel';
-import AppNav from '../../components/AppNav';
 
 function percent(value:number|null){return value==null?'—':Math.round(value*1000)/10+'%'}
 function dateTime(value:string|null){return value?formatDateTime(value):'—'}
@@ -16,13 +15,13 @@ export default async function FormatCoveragePage(){
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
  const {data:adminAllowed,error:adminError}=await supabase.rpc('is_admin');
- if(adminError||adminAllowed!==true)return <main className='shell dashboard'><AppNav/><PageHeader><h1>Format coverage</h1></PageHeader><AccessPanel title='Admin access required' description='Statement-format coverage is restricted to administrators.'/></main>;
+ if(adminError||adminAllowed!==true)return <main className='shell dashboard'><PageHeader><h1>Format coverage</h1></PageHeader><AccessPanel title='Admin access required' description='Statement-format coverage is restricted to administrators.'/></main>;
 
  let coverage:Awaited<ReturnType<typeof getFormatCoverage>>|null=null;
  let unavailable=false;
  try{coverage=await getFormatCoverage()}catch{unavailable=true}
 
- return <main className='shell dashboard coverage-dashboard'><AppNav admin/>
+ return <main className='shell dashboard coverage-dashboard'>
   <PageHeader><div><span className='eyebrow'>Extraction operations</span><h1>Format coverage</h1><p className='muted'>Anonymous structural coverage across observed statement layouts. No statement contents are shown here.</p></div><Link className='btn' href='/admin'>Back to admin</Link></PageHeader>
   {unavailable||!coverage?<section className='card unavailable-card'><h2>Coverage data unavailable</h2><p className='muted'>The processing coverage bridge is not available in this deployment. Existing statement processing is unaffected.</p></section>:<>
    <section className='grid grid3'>

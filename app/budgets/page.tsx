@@ -4,7 +4,6 @@ import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {FormEvent,useCallback,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import AppNav from "../components/AppNav";
 import {formatCurrencyDecimal,sumDecimals} from "@/lib/decimal-format";
 import PersonalPlanning from "../components/PersonalPlanning";
 import ConfirmAction from "../components/ConfirmAction";
@@ -77,7 +76,7 @@ export default function BudgetsPage(){
   return [...totals.entries()].map(([currencyCode,total])=>[currencyCode,{limit:sumDecimals(total.limits),spent:sumDecimals(total.spend)}] as const).sort(([a],[b])=>a.localeCompare(b));
  },[budgets]);
 
- return <main className="shell dashboard budgets-page"><AppNav/>
+ return <main className="shell dashboard budgets-page">
   <PageHeader><div><h1>Budgets</h1><p className="muted">Set a monthly budget and compare it with categorised spending. Transaction amounts stay unchanged.</p></div><Link className="btn" href="/analytics">Open analytics</Link></PageHeader>
 
   <section className="card">

@@ -8,7 +8,8 @@ const familyIsolation=fs.readFileSync('supabase/migrations/20261006060000_separa
 assert.match(dashboard,/Monthly uploads/,'dashboard must label quota as monthly');
 assert.match(dashboard,/Resets \$\{resetLabel\}/,'dashboard must show the next monthly reset');
 assert.match(dashboard,/at 05:30 IST/,'monthly UTC quota reset must be shown in local Indian time');
-assert.match(dashboard,/Deleting a statement does not restore the monthly upload or page allowance/,'dashboard must explain that deleting statements does not refund quotas');
+const billing=fs.readFileSync('app/billing/page.tsx','utf8');
+assert.match(billing,/Deleting a statement does not restore the monthly upload or page allowance/,'Billing must explain that deleting statements does not refund quotas');
 assert.match(dashboard,/href='\/billing'/,'usage details must be accessible from the dashboard');
 assert.match(durable,/create table public\.document_usage/i,'durable usage ledger must exist');
 assert.match(durable,/document_id uuid primary key/i,'usage ledger keeps document identity independently');

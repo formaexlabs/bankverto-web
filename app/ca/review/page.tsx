@@ -2,7 +2,6 @@
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {formatCurrencyDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
-import AppNav from '../../components/AppNav';
 import SourceReview,{type SourceSelection} from '../../components/SourceReview';
 import {useCallback,useEffect,useState} from "react";
 import Link from "../CAWorkspaceLink";
@@ -37,7 +36,7 @@ export default function CAReview(){
   }});
  }
 
- return <main className="page ca-page"><AppNav/>
+ return <main className="page ca-page">
   <PageHeader><div><h1>Review queue</h1><p className="muted">Check rows with unclear names, financial evidence, categories, or possible duplicates against the original statement.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/documents">Documents</Link><Link className="btn" href="/ca/reconciliation">Reconciliation</Link></div></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
   <div className={sourceReview?"source-review-layout":""}>
