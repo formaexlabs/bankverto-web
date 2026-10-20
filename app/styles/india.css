@@ -7,3 +7,5 @@
 .policy-acceptance button{margin-top:12px}
 .request-deadline{font-size:13px;color:var(--muted);line-height:1.6}
 
+
+.policy-acceptance .consent-field a{color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px}

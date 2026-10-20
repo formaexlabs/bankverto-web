@@ -21,7 +21,7 @@ export default async function Admin(){
   const {data:requests}=await supabase.from('support_requests').select('id,kind,message,status,response,created_at').order('created_at',{ascending:false}).limit(100);
  const stats=[['Users',users],['Documents',documents],['Completed',completed],['Failed',failed],['Active jobs',queued],['Transactions',transactions]];
  return <main className="shell dashboard admin-page">
- <PageHeader><div><h1>Admin</h1><p className="muted">Service activity and customer requests.</p></div><div className="action-row"><Link className="btn" href="/admin/coverage">Format coverage</Link><Link className="btn" href="/admin/diagnostics">Diagnostics</Link></div></PageHeader>
+ <PageHeader><div><h1>Admin</h1><p className="muted">Service activity and customer requests.</p></div><div className="section-actions"><Link className="btn" href="/admin/coverage">Format coverage</Link><Link className="btn" href="/admin/diagnostics">Diagnostics</Link></div></PageHeader>
  {stats.some(([,value])=>value==null)&&<p className="status warn" role="alert">Some activity counts are unavailable. Refresh to try again.</p>}
  <section className="grid grid3 admin-summary" aria-label="Platform activity">{stats.map(([label,value])=><div className="card" key={String(label)}><div className="eyebrow">{label}</div><div className="metric">{value??'—'}</div></div>)}</section>
  <SupportInbox items={requests||[]}/></main>;
