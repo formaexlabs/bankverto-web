@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import {filterRangeError,validCalendarDate} from '../lib/transaction-filters.ts';
 import {assistantReply} from '../lib/assistant-reply.ts';
-import {equalDecimals} from '../lib/decimal-format.ts';
+import {equalDecimals,formatCurrencyDisplay} from '../lib/decimal-format.ts';
+
+assert.equal(formatCurrencyDisplay('9007199254740993.01','USD'),'USD 9,007,199,254,740,993.01');
+assert.equal(formatCurrencyDisplay('2755.1700','INR'),'INR 2,755.17');
+assert.equal(formatCurrencyDisplay('1234567.890123','INR'),'INR 12,34,567.890123');
+assert.equal(formatCurrencyDisplay('0.0001','USD'),'USD 0.0001');
+assert.equal(formatCurrencyDisplay('-19.0000','USD'),'USD -19.00');
+assert.equal(formatCurrencyDisplay('7.24','XXX'),'7.24 (currency unknown)');
 
 // A one-paise change can disappear when source decimals are converted to Number.
 assert.equal(Number('9007199254740993.01'),Number('9007199254740993.02'));

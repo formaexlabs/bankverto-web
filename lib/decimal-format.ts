@@ -35,20 +35,11 @@ export function formatCurrencyDecimal(value:string|number,currency:string):strin
   return code==="XXX"?amount+" (currency unknown)":code+" "+amount;
 }
 
-/** Compact display formatting only; calculations continue to use canonical decimal strings. */
+/** Readable display without rounding away source precision or converting to binary float. */
 export function formatCurrencyDisplay(value:string|number,currency:string):string {
   const code=(currency||"XXX").toUpperCase();
-  const numeric=Number(value);
-  if(code==="XXX"||!Number.isFinite(numeric))return formatCurrencyDecimal(value,code);
-  try{
-    return new Intl.NumberFormat(code==='INR'?'en-IN':'en-US',{
-      style:'currency',
-      currency:code,
-      currencyDisplay:'code',
-    }).format(numeric).replace(/\s+/g,' ');
-  }catch{
-    return formatCurrencyDecimal(value,code);
-  }
+  if(code==="XXX")return formatCurrencyDecimal(value,code);
+  return code+' '+formatTransactionDecimal(value,code);
 }
 
 /** Add canonical decimal strings without IEEE-754 conversion. */

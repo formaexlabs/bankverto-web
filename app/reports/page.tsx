@@ -1,3 +1,4 @@
+import {filterRangeError} from '@/lib/transaction-filters';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import IndiaPeriodLinks from '@/app/components/IndiaPeriodLinks';
@@ -6,10 +7,9 @@ import {PersonalReportAccess} from "../components/AccessPanel";
 import AppNav from "../components/AppNav";
 import ExportControls from "../components/ExportControls";
 import {createClient} from "@/lib/supabase/server";
-import {formatCurrencyDecimal} from "@/lib/decimal-format";
+import {formatCurrencyDisplay} from "@/lib/decimal-format";
 
 type Search={from?:string;to?:string;currency?:string};
-const validDate=(value?:string)=>value&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:"";
 
 export default async function ReportsPage({searchParams}:{searchParams:Promise<Search>}){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
@@ -19,7 +19,10 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
  if(allowed!==true)return <main className="shell dashboard reports-page"><AppNav/><PageHeader><div><h1>Reports</h1><p className="muted">Cash flow, spending and source quality for a period you choose.</p></div></PageHeader><PersonalReportAccess/></main>;
 
- const params=await searchParams;const from=validDate(params.from),to=validDate(params.to);const currency=params.currency&&/^[A-Z]{3}$/.test(params.currency)?params.currency:undefined;
+ const params=await searchParams;const from=params.from||"",to=params.to||"";
+ const rangeError=filterRangeError({from,to,min:'',max:''});
+ if(rangeError)return <main className="shell dashboard"><AppNav/><section className="analytics-empty"><h1>Check your date range</h1><p role="alert">{rangeError}</p><Link className="btn" href="/reports">Reset report</Link></section></main>;
+ const currency=params.currency&&/^[A-Z]{3}$/.test(params.currency)?params.currency:undefined;
  const [{data:analytics,error:analyticsError},{count:documents},{count:completed},{count:failed},{count:reviews},{count:duplicates}]=await Promise.all([
   s.rpc("personal_analytics",{p_from:from||null,p_to:to||null,p_currency:currency||null}),
   s.from("documents").select("id",{count:"exact",head:true}).eq("workspace_id",workspaceId),
@@ -29,7 +32,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
   s.from("transactions").select("id",{count:"exact",head:true}).eq("workspace_id",workspaceId).eq("duplicate_candidate",true)
  ]);
  if(analyticsError||!analytics)return <main className="shell dashboard"><AppNav/><section className="analytics-empty"><h1>Report could not load.</h1><p>Try a shorter date range or reset the filters.</p><Link className="btn" href="/reports">Reset report</Link></section></main>;
- const code=analytics.currency||"XXX";const money=(value:string|number)=>formatCurrencyDecimal(value,code);
+ const code=analytics.currency||"XXX";const money=(value:string|number)=>formatCurrencyDisplay(value,code);
  return <main className="shell dashboard"><AppNav/>
   <PageHeader><div><h1>Financial review report</h1><p className="muted">A summary of your processed transactions for review. It is not an audited financial statement.</p></div><ExportControls/></PageHeader>
   <IndiaPeriodLinks path="/reports" currency={analytics.currencies?.length?code:undefined}/>
