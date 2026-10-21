@@ -1,0 +1,11 @@
+{
+  "engine": "LibreOfficeDev 26.8.0.0.alpha0 2c87e51eeaa2b413ff4ae097b2705eea1995d8e5",
+  "scope": "Native Calc headless open and CSV export; no Excel GUI observation",
+  "input_sha256": "48b8cc5d398b5e32db483989faa318f8d2ca893fd3016ee726dad00b7873744a",
+  "input_bytes": 4857,
+  "data_rows": 14,
+  "columns": 23,
+  "all_cells_preserved": true,
+  "cell_mismatches": [],
+  "passed": true
+}

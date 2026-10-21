@@ -1,0 +1,49 @@
+{
+  "scope": "Local production page-extraction and parsing path. No live AI, hosted persistence or browser/queue acceptance.",
+  "pipeline": "validated-extraction-v37",
+  "expected_rows": 129,
+  "actual_rows": 129,
+  "exact_financial_and_page_rows": 129,
+  "pages": [
+    {
+      "page": 1,
+      "engine": "pdfium-native",
+      "rows": 19
+    },
+    {
+      "page": 2,
+      "engine": "pdfium-native",
+      "rows": 19
+    },
+    {
+      "page": 3,
+      "engine": "pdfium-native",
+      "rows": 19
+    },
+    {
+      "page": 4,
+      "engine": "pdfium-native",
+      "rows": 19
+    },
+    {
+      "page": 5,
+      "engine": "pdfium-native",
+      "rows": 19
+    },
+    {
+      "page": 6,
+      "engine": "pdfium-native",
+      "rows": 19
+    },
+    {
+      "page": 7,
+      "engine": "pdfium-native",
+      "rows": 15
+    }
+  ],
+  "balance_transitions_exact": true,
+  "closing_balance": "91448.98",
+  "expected_closing_balance": "91448.98",
+  "elapsed_seconds": 0.605,
+  "passed": true
+}

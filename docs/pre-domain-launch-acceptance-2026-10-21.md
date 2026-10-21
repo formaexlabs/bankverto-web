@@ -211,3 +211,72 @@ The production upload page is also ready for the local fixture handoff. No new
 browser file selection was accepted in this continuation; earlier browser
 upload receipts remain valid. Native Excel/Tally observations remain missing.
 No additional phone/tablet claim was made from the ineffective viewport override.
+
+## Additional non-domain pass at 19:26 UTC
+
+### Native spreadsheet-engine acceptance
+
+The exact owner-supplied XLSX, SHA-256
+`48b8cc5d398b5e32db483989faa318f8d2ca893fd3016ee726dad00b7873744a`,
+opened in the installed LibreOfficeDev 26.8.0.0.alpha0 native Calc engine in
+headless mode. The process exited zero and exported all 14 data rows and 23
+columns. An independent comparison of every header/data cell against the
+original XLSX XML found zero differences. The source hash remained unchanged.
+Receipt: `proofs/browser-acceptance-2026-10-21/calc-acceptance.json`.
+
+This closes the additional native Calc import/reading check. It is a development
+LibreOffice build and a headless execution, not a Microsoft Excel GUI session
+or an observed desktop repair-prompt interaction. The supplied workbook was
+not modified or committed. Its existing exact-decimal text-cell design remains.
+
+### Reproducible long-statement fixture
+
+`scripts/build-browser-acceptance.py` creates a clearly synthetic seven-page,
+129-transaction PDF, two four-row CSV fixtures and independent exact labels.
+First/final pages were rendered and visually inspected. The actual v37
+page-extraction/parser path recovered 129/129 exact financial rows and source
+pages; all balance transitions match and the closing balance is INR 91,448.98.
+Local extraction took 0.605 seconds. `verify-browser-long-fixture.py` and
+`proofs/browser-acceptance-2026-10-21/local-long-extraction.json` record the
+comparison. An initial comparator compared Python date objects with strings;
+normalizing that representation corrected the comparison without a product
+change. This is local extraction evidence, not live Qwen or queue acceptance.
+
+### Actual connection blockers
+
+The local Browser connector reported that it requires the originating browser
+context. The computer inventory exposed no laptop applications and only a
+remote cloud Chrome browser. No native TallyPrime or Microsoft Excel session
+was available.
+
+Bankverto's secure sign-in reported submitted, and the fresh dashboard visibly
+showed the signed-in owner. The browser then rejected further control because
+retained native credential data was restricted. Its requested fresh-tab
+recovery, runtime reset and explicit browser selection could not resume safe
+control. No file chooser selection or upload was completed, no browser
+concurrency/background/retry result is claimed, and no sign-in screenshot could
+be captured after that block. The new fixtures are under the documented shared
+directory; browser paths start `/home/oai/share/837e334626b1/` while corresponding
+executor paths start `/workspace/scratch/837e334626b1/`.
+
+Razorpay's dashboard opened a sign-in screen. Its connector exposes read-only
+payment/order/refund/settlement operations, not the subscription Test Mode
+controls required here. No provider test was attempted through another account
+or a lower-level sign-in path.
+
+A direct isolated hosted-worker continuation was also prepared, but the
+connection did not return the existing sensitive TEST service-role/shared-secret
+values. Execution stopped before setup, so no new hosted job, synthetic user,
+subscription or storage object was created. No credential was rotated or
+protection disabled. The temporary preview share created for that attempt was
+revoked; its private local configuration was removed.
+
+At 19:26:04 UTC, the existing CA test fixture still had zero documents and zero
+payment rows. Subscription `sub_TqfHRt4hT6tDsb` remained `created`. This is
+unchanged failed-checkout evidence, not successful CA/PAYG acceptance.
+
+No production code, deployment, domain, paid plan or prior owner decision was
+changed by this pass. Browser/hosted Qwen recovery, CA/PAYG provider acceptance
+and native Tally/Excel GUI observations remain blocked by the exact access
+limitations above. Prior accepted processing, billing, export, isolation and
+responsive evidence remains accepted.

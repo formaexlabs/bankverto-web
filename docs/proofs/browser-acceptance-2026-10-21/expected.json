@@ -1,0 +1,1258 @@
+{
+  "synthetic": true,
+  "cases": [
+    {
+      "file": "synthetic-browser-long-129rows-20261021.pdf",
+      "rows": [
+        {
+          "date": "2026-01-01",
+          "description": "SYNTHETIC REFUND 001",
+          "amount": "100.00",
+          "direction": "credit",
+          "balance": "100100.00",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-02",
+          "description": "SYNTHETIC SUPPLIER 002",
+          "amount": "100.17",
+          "direction": "debit",
+          "balance": "99999.83",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-03",
+          "description": "SYNTHETIC SUPPLIER 003",
+          "amount": "100.34",
+          "direction": "debit",
+          "balance": "99899.49",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-04",
+          "description": "SYNTHETIC SUPPLIER 004",
+          "amount": "100.51",
+          "direction": "debit",
+          "balance": "99798.98",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-05",
+          "description": "SYNTHETIC SUPPLIER 005",
+          "amount": "100.68",
+          "direction": "debit",
+          "balance": "99698.30",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-06",
+          "description": "SYNTHETIC REFUND 006",
+          "amount": "100.85",
+          "direction": "credit",
+          "balance": "99799.15",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-07",
+          "description": "SYNTHETIC SUPPLIER 007",
+          "amount": "101.02",
+          "direction": "debit",
+          "balance": "99698.13",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-08",
+          "description": "SYNTHETIC SUPPLIER 008",
+          "amount": "101.19",
+          "direction": "debit",
+          "balance": "99596.94",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-09",
+          "description": "SYNTHETIC SUPPLIER 009",
+          "amount": "101.36",
+          "direction": "debit",
+          "balance": "99495.58",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-10",
+          "description": "SYNTHETIC SUPPLIER 010",
+          "amount": "101.53",
+          "direction": "debit",
+          "balance": "99394.05",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-11",
+          "description": "SYNTHETIC REFUND 011",
+          "amount": "101.70",
+          "direction": "credit",
+          "balance": "99495.75",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-12",
+          "description": "SYNTHETIC SUPPLIER 012",
+          "amount": "101.87",
+          "direction": "debit",
+          "balance": "99393.88",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-13",
+          "description": "SYNTHETIC SUPPLIER 013",
+          "amount": "102.04",
+          "direction": "debit",
+          "balance": "99291.84",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-14",
+          "description": "SYNTHETIC SUPPLIER 014",
+          "amount": "102.21",
+          "direction": "debit",
+          "balance": "99189.63",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-15",
+          "description": "SYNTHETIC SUPPLIER 015",
+          "amount": "102.38",
+          "direction": "debit",
+          "balance": "99087.25",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-16",
+          "description": "SYNTHETIC REFUND 016",
+          "amount": "102.55",
+          "direction": "credit",
+          "balance": "99189.80",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-17",
+          "description": "SYNTHETIC SUPPLIER 017",
+          "amount": "102.72",
+          "direction": "debit",
+          "balance": "99087.08",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-18",
+          "description": "SYNTHETIC SUPPLIER 018",
+          "amount": "102.89",
+          "direction": "debit",
+          "balance": "98984.19",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-19",
+          "description": "SYNTHETIC SUPPLIER 019",
+          "amount": "103.06",
+          "direction": "debit",
+          "balance": "98881.13",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-20",
+          "description": "SYNTHETIC SUPPLIER 020",
+          "amount": "103.23",
+          "direction": "debit",
+          "balance": "98777.90",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-21",
+          "description": "SYNTHETIC REFUND 021",
+          "amount": "103.40",
+          "direction": "credit",
+          "balance": "98881.30",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-22",
+          "description": "SYNTHETIC SUPPLIER 022",
+          "amount": "103.57",
+          "direction": "debit",
+          "balance": "98777.73",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-23",
+          "description": "SYNTHETIC SUPPLIER 023",
+          "amount": "103.74",
+          "direction": "debit",
+          "balance": "98673.99",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-24",
+          "description": "SYNTHETIC SUPPLIER 024",
+          "amount": "103.91",
+          "direction": "debit",
+          "balance": "98570.08",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-25",
+          "description": "SYNTHETIC SUPPLIER 025",
+          "amount": "104.08",
+          "direction": "debit",
+          "balance": "98466.00",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-26",
+          "description": "SYNTHETIC REFUND 026",
+          "amount": "104.25",
+          "direction": "credit",
+          "balance": "98570.25",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-27",
+          "description": "SYNTHETIC SUPPLIER 027",
+          "amount": "104.42",
+          "direction": "debit",
+          "balance": "98465.83",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-28",
+          "description": "SYNTHETIC SUPPLIER 028",
+          "amount": "104.59",
+          "direction": "debit",
+          "balance": "98361.24",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-29",
+          "description": "SYNTHETIC SUPPLIER 029",
+          "amount": "104.76",
+          "direction": "debit",
+          "balance": "98256.48",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-30",
+          "description": "SYNTHETIC SUPPLIER 030",
+          "amount": "104.93",
+          "direction": "debit",
+          "balance": "98151.55",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-01-31",
+          "description": "SYNTHETIC REFUND 031",
+          "amount": "105.10",
+          "direction": "credit",
+          "balance": "98256.65",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-02-01",
+          "description": "SYNTHETIC SUPPLIER 032",
+          "amount": "105.27",
+          "direction": "debit",
+          "balance": "98151.38",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-02-02",
+          "description": "SYNTHETIC SUPPLIER 033",
+          "amount": "105.44",
+          "direction": "debit",
+          "balance": "98045.94",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-02-03",
+          "description": "SYNTHETIC SUPPLIER 034",
+          "amount": "105.61",
+          "direction": "debit",
+          "balance": "97940.33",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-02-04",
+          "description": "SYNTHETIC SUPPLIER 035",
+          "amount": "105.78",
+          "direction": "debit",
+          "balance": "97834.55",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-02-05",
+          "description": "SYNTHETIC REFUND 036",
+          "amount": "105.95",
+          "direction": "credit",
+          "balance": "97940.50",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-02-06",
+          "description": "SYNTHETIC SUPPLIER 037",
+          "amount": "106.12",
+          "direction": "debit",
+          "balance": "97834.38",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-02-07",
+          "description": "SYNTHETIC SUPPLIER 038",
+          "amount": "106.29",
+          "direction": "debit",
+          "balance": "97728.09",
+          "currency": "INR",
+          "source_page": 2
+        },
+        {
+          "date": "2026-02-08",
+          "description": "SYNTHETIC SUPPLIER 039",
+          "amount": "106.46",
+          "direction": "debit",
+          "balance": "97621.63",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-09",
+          "description": "SYNTHETIC SUPPLIER 040",
+          "amount": "106.63",
+          "direction": "debit",
+          "balance": "97515.00",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-10",
+          "description": "SYNTHETIC REFUND 041",
+          "amount": "106.80",
+          "direction": "credit",
+          "balance": "97621.80",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-11",
+          "description": "SYNTHETIC SUPPLIER 042",
+          "amount": "106.97",
+          "direction": "debit",
+          "balance": "97514.83",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-12",
+          "description": "SYNTHETIC SUPPLIER 043",
+          "amount": "107.14",
+          "direction": "debit",
+          "balance": "97407.69",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-13",
+          "description": "SYNTHETIC SUPPLIER 044",
+          "amount": "107.31",
+          "direction": "debit",
+          "balance": "97300.38",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-14",
+          "description": "SYNTHETIC SUPPLIER 045",
+          "amount": "107.48",
+          "direction": "debit",
+          "balance": "97192.90",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-15",
+          "description": "SYNTHETIC REFUND 046",
+          "amount": "107.65",
+          "direction": "credit",
+          "balance": "97300.55",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-16",
+          "description": "SYNTHETIC SUPPLIER 047",
+          "amount": "107.82",
+          "direction": "debit",
+          "balance": "97192.73",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-17",
+          "description": "SYNTHETIC SUPPLIER 048",
+          "amount": "107.99",
+          "direction": "debit",
+          "balance": "97084.74",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-18",
+          "description": "SYNTHETIC SUPPLIER 049",
+          "amount": "108.16",
+          "direction": "debit",
+          "balance": "96976.58",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-19",
+          "description": "SYNTHETIC SUPPLIER 050",
+          "amount": "108.33",
+          "direction": "debit",
+          "balance": "96868.25",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-20",
+          "description": "SYNTHETIC REFUND 051",
+          "amount": "108.50",
+          "direction": "credit",
+          "balance": "96976.75",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-21",
+          "description": "SYNTHETIC SUPPLIER 052",
+          "amount": "108.67",
+          "direction": "debit",
+          "balance": "96868.08",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-22",
+          "description": "SYNTHETIC SUPPLIER 053",
+          "amount": "108.84",
+          "direction": "debit",
+          "balance": "96759.24",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-23",
+          "description": "SYNTHETIC SUPPLIER 054",
+          "amount": "109.01",
+          "direction": "debit",
+          "balance": "96650.23",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-24",
+          "description": "SYNTHETIC SUPPLIER 055",
+          "amount": "109.18",
+          "direction": "debit",
+          "balance": "96541.05",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-25",
+          "description": "SYNTHETIC REFUND 056",
+          "amount": "109.35",
+          "direction": "credit",
+          "balance": "96650.40",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-26",
+          "description": "SYNTHETIC SUPPLIER 057",
+          "amount": "109.52",
+          "direction": "debit",
+          "balance": "96540.88",
+          "currency": "INR",
+          "source_page": 3
+        },
+        {
+          "date": "2026-02-27",
+          "description": "SYNTHETIC SUPPLIER 058",
+          "amount": "109.69",
+          "direction": "debit",
+          "balance": "96431.19",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-02-28",
+          "description": "SYNTHETIC SUPPLIER 059",
+          "amount": "109.86",
+          "direction": "debit",
+          "balance": "96321.33",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-01",
+          "description": "SYNTHETIC SUPPLIER 060",
+          "amount": "110.03",
+          "direction": "debit",
+          "balance": "96211.30",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-02",
+          "description": "SYNTHETIC REFUND 061",
+          "amount": "110.20",
+          "direction": "credit",
+          "balance": "96321.50",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-03",
+          "description": "SYNTHETIC SUPPLIER 062",
+          "amount": "110.37",
+          "direction": "debit",
+          "balance": "96211.13",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-04",
+          "description": "SYNTHETIC SUPPLIER 063",
+          "amount": "110.54",
+          "direction": "debit",
+          "balance": "96100.59",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-05",
+          "description": "SYNTHETIC SUPPLIER 064",
+          "amount": "110.71",
+          "direction": "debit",
+          "balance": "95989.88",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-06",
+          "description": "SYNTHETIC SUPPLIER 065",
+          "amount": "110.88",
+          "direction": "debit",
+          "balance": "95879.00",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-07",
+          "description": "SYNTHETIC REFUND 066",
+          "amount": "111.05",
+          "direction": "credit",
+          "balance": "95990.05",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-08",
+          "description": "SYNTHETIC SUPPLIER 067",
+          "amount": "111.22",
+          "direction": "debit",
+          "balance": "95878.83",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-09",
+          "description": "SYNTHETIC SUPPLIER 068",
+          "amount": "111.39",
+          "direction": "debit",
+          "balance": "95767.44",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-10",
+          "description": "SYNTHETIC SUPPLIER 069",
+          "amount": "111.56",
+          "direction": "debit",
+          "balance": "95655.88",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-11",
+          "description": "SYNTHETIC SUPPLIER 070",
+          "amount": "111.73",
+          "direction": "debit",
+          "balance": "95544.15",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-12",
+          "description": "SYNTHETIC REFUND 071",
+          "amount": "111.90",
+          "direction": "credit",
+          "balance": "95656.05",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-13",
+          "description": "SYNTHETIC SUPPLIER 072",
+          "amount": "112.07",
+          "direction": "debit",
+          "balance": "95543.98",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-14",
+          "description": "SYNTHETIC SUPPLIER 073",
+          "amount": "112.24",
+          "direction": "debit",
+          "balance": "95431.74",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-15",
+          "description": "SYNTHETIC SUPPLIER 074",
+          "amount": "112.41",
+          "direction": "debit",
+          "balance": "95319.33",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-16",
+          "description": "SYNTHETIC SUPPLIER 075",
+          "amount": "112.58",
+          "direction": "debit",
+          "balance": "95206.75",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-17",
+          "description": "SYNTHETIC REFUND 076",
+          "amount": "112.75",
+          "direction": "credit",
+          "balance": "95319.50",
+          "currency": "INR",
+          "source_page": 4
+        },
+        {
+          "date": "2026-03-18",
+          "description": "SYNTHETIC SUPPLIER 077",
+          "amount": "112.92",
+          "direction": "debit",
+          "balance": "95206.58",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-19",
+          "description": "SYNTHETIC SUPPLIER 078",
+          "amount": "113.09",
+          "direction": "debit",
+          "balance": "95093.49",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-20",
+          "description": "SYNTHETIC SUPPLIER 079",
+          "amount": "113.26",
+          "direction": "debit",
+          "balance": "94980.23",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-21",
+          "description": "SYNTHETIC SUPPLIER 080",
+          "amount": "113.43",
+          "direction": "debit",
+          "balance": "94866.80",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-22",
+          "description": "SYNTHETIC REFUND 081",
+          "amount": "113.60",
+          "direction": "credit",
+          "balance": "94980.40",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-23",
+          "description": "SYNTHETIC SUPPLIER 082",
+          "amount": "113.77",
+          "direction": "debit",
+          "balance": "94866.63",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-24",
+          "description": "SYNTHETIC SUPPLIER 083",
+          "amount": "113.94",
+          "direction": "debit",
+          "balance": "94752.69",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-25",
+          "description": "SYNTHETIC SUPPLIER 084",
+          "amount": "114.11",
+          "direction": "debit",
+          "balance": "94638.58",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-26",
+          "description": "SYNTHETIC SUPPLIER 085",
+          "amount": "114.28",
+          "direction": "debit",
+          "balance": "94524.30",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-27",
+          "description": "SYNTHETIC REFUND 086",
+          "amount": "114.45",
+          "direction": "credit",
+          "balance": "94638.75",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-28",
+          "description": "SYNTHETIC SUPPLIER 087",
+          "amount": "114.62",
+          "direction": "debit",
+          "balance": "94524.13",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-29",
+          "description": "SYNTHETIC SUPPLIER 088",
+          "amount": "114.79",
+          "direction": "debit",
+          "balance": "94409.34",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-30",
+          "description": "SYNTHETIC SUPPLIER 089",
+          "amount": "114.96",
+          "direction": "debit",
+          "balance": "94294.38",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-03-31",
+          "description": "SYNTHETIC SUPPLIER 090",
+          "amount": "115.13",
+          "direction": "debit",
+          "balance": "94179.25",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-04-01",
+          "description": "SYNTHETIC REFUND 091",
+          "amount": "115.30",
+          "direction": "credit",
+          "balance": "94294.55",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-04-02",
+          "description": "SYNTHETIC SUPPLIER 092",
+          "amount": "115.47",
+          "direction": "debit",
+          "balance": "94179.08",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-04-03",
+          "description": "SYNTHETIC SUPPLIER 093",
+          "amount": "115.64",
+          "direction": "debit",
+          "balance": "94063.44",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-04-04",
+          "description": "SYNTHETIC SUPPLIER 094",
+          "amount": "115.81",
+          "direction": "debit",
+          "balance": "93947.63",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-04-05",
+          "description": "SYNTHETIC SUPPLIER 095",
+          "amount": "115.98",
+          "direction": "debit",
+          "balance": "93831.65",
+          "currency": "INR",
+          "source_page": 5
+        },
+        {
+          "date": "2026-04-06",
+          "description": "SYNTHETIC REFUND 096",
+          "amount": "116.15",
+          "direction": "credit",
+          "balance": "93947.80",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-07",
+          "description": "SYNTHETIC SUPPLIER 097",
+          "amount": "116.32",
+          "direction": "debit",
+          "balance": "93831.48",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-08",
+          "description": "SYNTHETIC SUPPLIER 098",
+          "amount": "116.49",
+          "direction": "debit",
+          "balance": "93714.99",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-09",
+          "description": "SYNTHETIC SUPPLIER 099",
+          "amount": "116.66",
+          "direction": "debit",
+          "balance": "93598.33",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-10",
+          "description": "SYNTHETIC SUPPLIER 100",
+          "amount": "116.83",
+          "direction": "debit",
+          "balance": "93481.50",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-11",
+          "description": "SYNTHETIC REFUND 101",
+          "amount": "117.00",
+          "direction": "credit",
+          "balance": "93598.50",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-12",
+          "description": "SYNTHETIC SUPPLIER 102",
+          "amount": "117.17",
+          "direction": "debit",
+          "balance": "93481.33",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-13",
+          "description": "SYNTHETIC SUPPLIER 103",
+          "amount": "117.34",
+          "direction": "debit",
+          "balance": "93363.99",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-14",
+          "description": "SYNTHETIC SUPPLIER 104",
+          "amount": "117.51",
+          "direction": "debit",
+          "balance": "93246.48",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-15",
+          "description": "SYNTHETIC SUPPLIER 105",
+          "amount": "117.68",
+          "direction": "debit",
+          "balance": "93128.80",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-16",
+          "description": "SYNTHETIC REFUND 106",
+          "amount": "117.85",
+          "direction": "credit",
+          "balance": "93246.65",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-17",
+          "description": "SYNTHETIC SUPPLIER 107",
+          "amount": "118.02",
+          "direction": "debit",
+          "balance": "93128.63",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-18",
+          "description": "SYNTHETIC SUPPLIER 108",
+          "amount": "118.19",
+          "direction": "debit",
+          "balance": "93010.44",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-19",
+          "description": "SYNTHETIC SUPPLIER 109",
+          "amount": "118.36",
+          "direction": "debit",
+          "balance": "92892.08",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-20",
+          "description": "SYNTHETIC SUPPLIER 110",
+          "amount": "118.53",
+          "direction": "debit",
+          "balance": "92773.55",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-21",
+          "description": "SYNTHETIC REFUND 111",
+          "amount": "118.70",
+          "direction": "credit",
+          "balance": "92892.25",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-22",
+          "description": "SYNTHETIC SUPPLIER 112",
+          "amount": "118.87",
+          "direction": "debit",
+          "balance": "92773.38",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-23",
+          "description": "SYNTHETIC SUPPLIER 113",
+          "amount": "119.04",
+          "direction": "debit",
+          "balance": "92654.34",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-24",
+          "description": "SYNTHETIC SUPPLIER 114",
+          "amount": "119.21",
+          "direction": "debit",
+          "balance": "92535.13",
+          "currency": "INR",
+          "source_page": 6
+        },
+        {
+          "date": "2026-04-25",
+          "description": "SYNTHETIC SUPPLIER 115",
+          "amount": "119.38",
+          "direction": "debit",
+          "balance": "92415.75",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-04-26",
+          "description": "SYNTHETIC REFUND 116",
+          "amount": "119.55",
+          "direction": "credit",
+          "balance": "92535.30",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-04-27",
+          "description": "SYNTHETIC SUPPLIER 117",
+          "amount": "119.72",
+          "direction": "debit",
+          "balance": "92415.58",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-04-28",
+          "description": "SYNTHETIC SUPPLIER 118",
+          "amount": "119.89",
+          "direction": "debit",
+          "balance": "92295.69",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-04-29",
+          "description": "SYNTHETIC SUPPLIER 119",
+          "amount": "120.06",
+          "direction": "debit",
+          "balance": "92175.63",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-04-30",
+          "description": "SYNTHETIC SUPPLIER 120",
+          "amount": "120.23",
+          "direction": "debit",
+          "balance": "92055.40",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-05-01",
+          "description": "SYNTHETIC REFUND 121",
+          "amount": "120.40",
+          "direction": "credit",
+          "balance": "92175.80",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-05-02",
+          "description": "SYNTHETIC SUPPLIER 122",
+          "amount": "120.57",
+          "direction": "debit",
+          "balance": "92055.23",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-05-03",
+          "description": "SYNTHETIC SUPPLIER 123",
+          "amount": "120.74",
+          "direction": "debit",
+          "balance": "91934.49",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-05-04",
+          "description": "SYNTHETIC SUPPLIER 124",
+          "amount": "120.91",
+          "direction": "debit",
+          "balance": "91813.58",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-05-05",
+          "description": "SYNTHETIC SUPPLIER 125",
+          "amount": "121.08",
+          "direction": "debit",
+          "balance": "91692.50",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-05-06",
+          "description": "SYNTHETIC REFUND 126",
+          "amount": "121.25",
+          "direction": "credit",
+          "balance": "91813.75",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-05-07",
+          "description": "SYNTHETIC SUPPLIER 127",
+          "amount": "121.42",
+          "direction": "debit",
+          "balance": "91692.33",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-05-08",
+          "description": "SYNTHETIC SUPPLIER 128",
+          "amount": "121.59",
+          "direction": "debit",
+          "balance": "91570.74",
+          "currency": "INR",
+          "source_page": 7
+        },
+        {
+          "date": "2026-05-09",
+          "description": "SYNTHETIC SUPPLIER 129",
+          "amount": "121.76",
+          "direction": "debit",
+          "balance": "91448.98",
+          "currency": "INR",
+          "source_page": 7
+        }
+      ],
+      "opening_balance": "100000.00",
+      "closing_balance": "91448.98",
+      "sha256": "0db78269a662e2c2773b02a05d1b0cfd92228c88cc46d3d78fb06856796f3af6"
+    },
+    {
+      "file": "synthetic-browser-personal-4rows-20261021.csv",
+      "rows": [
+        {
+          "date": "2026-01-01",
+          "description": "SYNTHETIC REFUND 001",
+          "amount": "100.00",
+          "direction": "credit",
+          "balance": "100100.00",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-02",
+          "description": "SYNTHETIC SUPPLIER 002",
+          "amount": "100.17",
+          "direction": "debit",
+          "balance": "99999.83",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-03",
+          "description": "SYNTHETIC SUPPLIER 003",
+          "amount": "100.34",
+          "direction": "debit",
+          "balance": "99899.49",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-04",
+          "description": "SYNTHETIC SUPPLIER 004",
+          "amount": "100.51",
+          "direction": "debit",
+          "balance": "99798.98",
+          "currency": "INR",
+          "source_page": 1
+        }
+      ],
+      "sha256": "12f485899373404f3842c5283dac874d6744f3021de60bf0e5d0f4a88d3f6fe1"
+    },
+    {
+      "file": "synthetic-browser-ca-4rows-20261021.csv",
+      "rows": [
+        {
+          "date": "2026-01-01",
+          "description": "SYNTHETIC REFUND 001",
+          "amount": "100.00",
+          "direction": "credit",
+          "balance": "100100.00",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-02",
+          "description": "SYNTHETIC SUPPLIER 002",
+          "amount": "100.17",
+          "direction": "debit",
+          "balance": "99999.83",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-03",
+          "description": "SYNTHETIC SUPPLIER 003",
+          "amount": "100.34",
+          "direction": "debit",
+          "balance": "99899.49",
+          "currency": "INR",
+          "source_page": 1
+        },
+        {
+          "date": "2026-01-04",
+          "description": "SYNTHETIC SUPPLIER 004",
+          "amount": "100.51",
+          "direction": "debit",
+          "balance": "99798.98",
+          "currency": "INR",
+          "source_page": 1
+        }
+      ],
+      "sha256": "12f485899373404f3842c5283dac874d6744f3021de60bf0e5d0f4a88d3f6fe1"
+    }
+  ]
+}
