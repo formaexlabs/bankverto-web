@@ -1,0 +1,2 @@
+﻿"Tax region","Statement row","Transaction date","Time","Value date","Original bank narration","Bank reference","Counterparty","Name evidence","Name confidence","Incomplete name","Transaction meaning","Transaction type","Payment rail","Identity type","Amount","Currency","Direction","Running balance","Category","Extraction score","Review required","Source page","Source row","Ledger account","Tax code"
+"IN","1","2026-10-01","","","Synthetic merchant","","","","","false","","","","","5.2500","INR","debit","994.7500","Uncategorized","","false","1","1","",""

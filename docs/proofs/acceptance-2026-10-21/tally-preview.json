@@ -1,0 +1,1 @@
+{"count":1,"ready":1,"issues":[],"issueCount":0,"vouchers":[{"id":"e5a2a6f0-868e-40c2-8447-b8ef3bc7b64c","date":"20261001","type":"Payment","narration":"Synthetic merchant","entries":[{"ledger":"Synthetic expense ledger","amount":"-5.2500","debit":true},{"ledger":"Synthetic Bank Ledger","amount":"5.2500","debit":false}]}]}

@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-21",
+  "webCommit": "d007e32c6aa8e70e7e6fd4da890f4a33460596e3",
+  "scope": "Synthetic TEST fixture downloads; not real customer data or proof of external Tally import",
+  "artifacts": [
+    {
+      "filename": "client-transactions.csv",
+      "bytes": 562,
+      "sha256": "5f21430d1b6ae480926b7acf7b6752236c39d5424cc7c868ec098df43c5b0d4c"
+    },
+    {
+      "filename": "client-transactions.json",
+      "bytes": 630,
+      "sha256": "ed5c004c4b7dd114e05941bf04a32ca396fca327c286dc178692d55aed2dbec9"
+    },
+    {
+      "filename": "client-transactions.xlsx",
+      "bytes": 3591,
+      "sha256": "23478ef77b33d8c6ff02da4fbd240fb301e3098c43fc9530950207426b17ea57"
+    },
+    {
+      "filename": "personal-transactions.csv",
+      "bytes": 519,
+      "sha256": "eaff3b41cd288cb49f0820d758b7e0f208def09eaea5b5a0340f09bfe712ee3e"
+    },
+    {
+      "filename": "personal-transactions.json",
+      "bytes": 601,
+      "sha256": "d913dfe744d6f36b15d9984f1f6efbf2b8979f7897cbd75beb6c02b51d3d534c"
+    },
+    {
+      "filename": "personal-transactions.xlsx",
+      "bytes": 3555,
+      "sha256": "0123c6a01e53db83d40abbbc5ceec18b8bb6c6fb05ce862ea99c8efb04c916c0"
+    },
+    {
+      "filename": "tally-preview.json",
+      "bytes": 324,
+      "sha256": "680a9c742f70591bf7cb0103838622cced97c6da6bc6c8d1c5306aad2e657f55"
+    },
+    {
+      "filename": "tally-vouchers.xml",
+      "bytes": 1034,
+      "sha256": "9cbf0d644c02f4aa38049f7daf0d43046836adac937487787fa27118750b0919"
+    }
+  ],
+  "screenshot": {
+    "filename": "../client-detail-2026-10-21.png",
+    "gitBlobSha": "62571a0ac7d7d540a23c199850d58eed53592de0"
+  }
+}
