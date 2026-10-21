@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "sha256": {
+    "02-vouchers.xml": "cf66734b5443e83335da6d08cfc6839999de3677025d4f65a833f925ae133b54",
+    "Set-TestCompany.ps1": "390541801a1fc4536a240488a69f7f84e94ef6920f90df24f8e4067e3c58b5e7",
+    "README.md": "7df2bd7299a9818e8b411843e8212df9da625fbd15aee5e24e9ef2cc479b2bcd",
+    "expected-results.json": "09e0e6d45b31f6c0dc037793e37c23b552e69e036c3b7373d0947d79df0953c3",
+    "01-test-ledgers.xml": "601e84538d2975e613d31e1e9a7799d048bd7b182d187febcc311f4c13aac235"
+  },
+  "actual_Tally_import": "pending"
+}

@@ -1,0 +1,26 @@
+{
+  "synthetic": true,
+  "company": "Bankverto Acceptance Test",
+  "date": "2026-04-01",
+  "masters": [
+    "BV Test Bank",
+    "BV Test Travel & Expenses",
+    "BV Test Staff Welfare",
+    "BV Test Other Income"
+  ],
+  "voucher_count": 2,
+  "payment": "15.75",
+  "receipt": "100.25",
+  "bank_net_debit": "84.50",
+  "split_debits": [
+    "10.25",
+    "5.50"
+  ],
+  "narrations": [
+    "SYNTHETIC: मित्र & Sons <split payment>",
+    "SYNTHETIC: José & José <receipt>"
+  ],
+  "required_import_errors": 0,
+  "required_import_exceptions": 0,
+  "status": "Awaiting actual TallyPrime import; generation and XML parsing alone are not acceptance"
+}
