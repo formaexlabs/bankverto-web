@@ -20,10 +20,13 @@ export async function GET(request:Request){
       cache:'no-store',signal:AbortSignal.timeout(45000),
     });
     if(!response.ok)throw Error('source_cleanup_pending');
-    const result=await response.json() as {removed?:number};
+    const result=await response.json() as {removed?:number;expiredExportsRemoved?:number};
     if(typeof result.removed!=='number'||!Number.isInteger(result.removed)||result.removed < 0||result.removed > 20)
       throw Error('source_cleanup_invalid_response');
-    return Response.json({ok:true,removed:result.removed},{headers});
+    const expiredExportsRemoved=result.expiredExportsRemoved??0;
+    if(!Number.isInteger(expiredExportsRemoved)||expiredExportsRemoved<0||expiredExportsRemoved>20)
+      throw Error('export_cleanup_invalid_response');
+    return Response.json({ok:true,removed:result.removed,expiredExportsRemoved},{headers});
   }catch{
     return Response.json({error:'Source cleanup needs retry.'},{status:503,headers});
   }

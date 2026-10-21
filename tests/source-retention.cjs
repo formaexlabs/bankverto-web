@@ -27,6 +27,16 @@ function client(user,document){
   assert.equal(response.status,410,file+' disables deleted originals before storage access');
   assert.equal((await response.json()).code,'source_removed');
  }
+ const download='app/api/export/jobs/[id]/download/route.ts';
+ const exportRequest=new Request('https://bankverto.test/api/export/jobs/x/download');
+ assert.equal((await load(download,client(null,null)).GET(exportRequest,params)).status,401);
+ for(const storage_path of [null,'private/expired-export.json']){
+  const expired={id:'export',status:'completed',storage_path,format:'json',expires_at:'2000-01-01T00:00:00Z'};
+  assert.equal((await load(download,client({id:'owner'},expired)).GET(exportRequest,params)).status,410,
+   'expired generated exports remain expired after their file reference is cleared');
+ }
+ const pending={id:'export',status:'processing',storage_path:null,format:'json',expires_at:'2999-01-01T00:00:00Z'};
+ assert.equal((await load(download,client({id:'owner'},pending)).GET(exportRequest,params)).status,409);
  const cron=load('app/api/cron/source-cleanup/route.ts',{});
  const prior={secret:process.env.CRON_SECRET,url:process.env.PROCESSING_API_URL,bridge:process.env.PROCESSING_SHARED_SECRET,fetch:global.fetch};
  try{
@@ -38,7 +48,13 @@ function client(user,document){
   assert.equal((await cron.GET(new Request('https://bankverto.test/api/cron/source-cleanup'))).status,401);
   assert.equal(called,0);
   const request=()=>new Request('https://bankverto.test/api/cron/source-cleanup',{headers:{authorization:'Bearer '+process.env.CRON_SECRET}});
-  assert.equal((await cron.GET(request())).status,200);
+  let response=await cron.GET(request());assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{ok:true,removed:1,expiredExportsRemoved:0});
+  global.fetch=async()=>Response.json({removed:0,expiredExportsRemoved:3});
+  response=await cron.GET(request());assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{ok:true,removed:0,expiredExportsRemoved:3});
+  global.fetch=async()=>Response.json({removed:0,expiredExportsRemoved:21});
+  assert.equal((await cron.GET(request())).status,503);
   global.fetch=async()=>{throw Error('synthetic outage')};
   assert.equal((await cron.GET(request())).status,503);
  }finally{
@@ -47,5 +63,5 @@ function client(user,document){
   }
   global.fetch=prior.fetch;
  }
- console.log('PASS source-retention authentication, 410 after success, no source storage access, and authenticated cleanup cron retry');
+ console.log('PASS source/export retention, 410 after physical cleanup, no expired storage access, and authenticated cleanup cron retry');
 })().catch(error=>{console.error(error);process.exitCode=1});
