@@ -10,8 +10,8 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
  if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const {data:job,error}=await s.from("exports").select("id,status,storage_path,format,expires_at").eq("id",id).eq("requested_by",user.id).maybeSingle();
  if(error||!job)return NextResponse.json({error:"Export not found."},{status:404});
- if(job.status!=="completed"||!job.storage_path)return NextResponse.json({error:"Export is not ready yet."},{status:409});
  if(!job.expires_at||!Number.isFinite(Date.parse(job.expires_at))||Date.parse(job.expires_at)<=Date.now())return NextResponse.json({error:"This export has expired. Create a new export."},{status:410});
+ if(job.status!=="completed"||!job.storage_path)return NextResponse.json({error:"Export is not ready yet."},{status:409});
  const {data:signed,error:signedError}=await s.storage.from("bankverto-exports").createSignedUrl(job.storage_path,60,{download:`bankverto-export.${job.format}`});
  if(signedError||!signed?.signedUrl)return NextResponse.json({error:"Export download could not be prepared."},{status:503});
  return NextResponse.redirect(signed.signedUrl,{status:302,headers:{'Cache-Control':'private, no-store'}});
