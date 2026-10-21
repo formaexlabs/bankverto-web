@@ -38,6 +38,23 @@ function elements(value,found=[]){
 }
 const render=async(query={})=>{calls=[];return elements(await m.exports.default({searchParams:Promise.resolve(query)}))};
 (async()=>{
+ const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+ const controlsFile='app/components/ExportControls.tsx',controls=new Module(controlsFile,module);
+ controls.filename=controlsFile;controls.paths=module.paths;
+ const controlsRequire=controls.require.bind(controls);
+ controls.require=name=>({
+  './AccountingExport':{default:()=>React.createElement('button',null,'Tally action')},
+  './ScheduledExportControls':{default:()=>React.createElement('button',null,'Schedule action')},
+  './ExportDialog':{default:({children})=>React.createElement('section',null,children)},
+  '@/lib/export-polling':{waitForExportPoll:async()=>{}}
+ }[name]||controlsRequire(name));
+ controls._compile(ts.transpileModule(fs.readFileSync(controlsFile,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,controlsFile);
+ for(const managerTools of [false,true]){
+  const html=renderToStaticMarkup(React.createElement(controls.exports.default,{workspaceId:workspace,clientId,managerTools}));
+  assert(html.includes('Download export'),'manual exports remain available');
+  assert.equal(html.includes('Schedule action'),managerTools,'only managers are offered scheduling');
+  assert.equal(html.includes('Tally action'),managerTools,'only managers are offered accounting exports');
+ }
  let tree=await render({workspaceId:workspace});
  assert(calls.some(x=>x[0]==='documents'&&x[1]==='select'&&x[2].includes('client_documents!inner(client_id)')&&x[3].count==='exact'));
  for(const [key,value] of [['workspace_id',workspace],['client_documents.client_id',clientId]])
@@ -46,6 +63,7 @@ const render=async(query={})=>{calls=[];return elements(await m.exports.default(
  assert(!calls.some(x=>x[0]==='from'&&x[1]==='client_documents'),'link table has no created_at column');
  assert(calls.some(x=>x[1]==='range'&&x[2]===0&&x[3]===49));
  assert(tree.some(x=>x.props.href===`/ca/documents/statement?workspaceId=${workspace}`));
+ assert.equal(tree.find(x=>x.type===ExportControls).props.managerTools,false,'client portal hides manager-only exports');
  assert(tree.some(x=>x.props.className==='metric'&&x.props.children===51),'count is all matching documents, not the first 50');
  assert(tree.some(x=>x.props.href===`/ca/portal?workspaceId=${workspace}&page=2`));
  await render({page:'2'});

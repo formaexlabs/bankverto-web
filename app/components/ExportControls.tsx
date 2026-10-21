@@ -7,11 +7,11 @@ import {waitForExportPoll} from '@/lib/export-polling';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export default function ExportControls({workspaceId,clientId}:{workspaceId?:string;clientId?:string}){
- return <ScopedExportControls key={`${workspaceId||'personal'}:${clientId||'all'}`} workspaceId={workspaceId} clientId={clientId}/>;
+export default function ExportControls({workspaceId,clientId,managerTools=true}:{workspaceId?:string;clientId?:string;managerTools?:boolean}){
+ return <ScopedExportControls key={`${workspaceId||'personal'}:${clientId||'all'}`} workspaceId={workspaceId} clientId={clientId} managerTools={managerTools}/>;
 }
 
-function ScopedExportControls({workspaceId,clientId}:{workspaceId?:string;clientId?:string}){
+function ScopedExportControls({workspaceId,clientId,managerTools}:{workspaceId?:string;clientId?:string;managerTools:boolean}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[pendingId,setPendingId]=useState('');
  const storageKey=`bankverto:export:${workspaceId||'personal'}:${clientId||'all'}`;
  const polling=useRef<AbortController|null>(null);
@@ -76,5 +76,5 @@ function ScopedExportControls({workspaceId,clientId}:{workspaceId?:string;client
 
  async function recheck(){if(!pendingId||busy)return;setBusy(true);setError('');polling.current?.abort();const controller=new AbortController();polling.current=controller;try{await checkJob(pendingId,true,controller.signal)}catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setError(e instanceof Error?e.message:'Export status could not be checked.')}finally{setBusy(false)}}
 
- return <div className="export-tools-group"><ExportDialog title="Export transactions" onOpen={restoreJob}><form onSubmit={submit} aria-busy={busy}><label>From<input type="date" name="from"/></label><label>To<input type="date" name="to"/></label><label>Format<select name="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label><label className="export-background"><input type="checkbox" name="background"/>Prepare in background</label><button className="btn primary" disabled={busy}>{busy?'Preparing export…':'Download export'}</button>{pendingId&&<button type="button" className="btn" disabled={busy} onClick={()=>void recheck()}>Check export</button>}{error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}{readyFile&&<a className="btn" href={readyFile.path} download={readyFile.name}>Download file again</a>}</form></ExportDialog><ScheduledExportControls workspaceId={workspaceId} clientId={clientId}/>{workspaceId&&clientId&&<AccountingExport workspaceId={workspaceId} clientId={clientId}/>}</div>
+ return <div className="export-tools-group"><ExportDialog title="Export transactions" onOpen={restoreJob}><form onSubmit={submit} aria-busy={busy}><label>From<input type="date" name="from"/></label><label>To<input type="date" name="to"/></label><label>Format<select name="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label><label className="export-background"><input type="checkbox" name="background"/>Prepare in background</label><button className="btn primary" disabled={busy}>{busy?'Preparing export…':'Download export'}</button>{pendingId&&<button type="button" className="btn" disabled={busy} onClick={()=>void recheck()}>Check export</button>}{error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}{readyFile&&<a className="btn" href={readyFile.path} download={readyFile.name}>Download file again</a>}</form></ExportDialog>{managerTools&&<ScheduledExportControls workspaceId={workspaceId} clientId={clientId}/>}{managerTools&&workspaceId&&clientId&&<AccountingExport workspaceId={workspaceId} clientId={clientId}/>}</div>
 }

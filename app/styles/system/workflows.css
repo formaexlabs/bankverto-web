@@ -26,6 +26,8 @@
 }
 :is(.has-persistent-nav,.support-page) .statement-balances {margin-top:24px
 }
+:is(.has-persistent-nav,.support-page) .statement-progress {margin-top:var(--section-gap)
+}
 :is(.has-persistent-nav,.support-page) .balance-check-grid h3 {font:500 12px/1.6 var(--sans);letter-spacing:0;text-transform:none
 }
 :is(.has-persistent-nav,.support-page) .balance-check-grid strong {font:600 24px/1.3 var(--sans);font-variant-numeric:tabular-nums;overflow-wrap:anywhere
