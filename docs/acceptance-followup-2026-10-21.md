@@ -43,6 +43,28 @@ Desktop check: use the production export's **Download file again** control,
 save the file, open it in Excel or LibreOffice, and confirm no repair warning
 and the expected seven scoped September transactions.
 
+### Download supplied by the user
+
+The user subsequently supplied the downloaded XLSX. Its ZIP CRC and all XML
+parts validate, with one Transactions worksheet, 23 columns and 14 data rows,
+descending dates, no error cells, no formulas, no external links and no macros.
+The financial fields match the production database exactly.
+
+**Correction to the earlier seven-row expectation:** the workspace contains
+two separately saved synthetic test statements, each with the same seven
+financial rows. The workspace/date-range export correctly includes both,
+giving 14 rows. Database grouping confirms two copies of each financial row
+across these two documents. This is not export pagination repeating a row.
+No statement or transaction was deleted during this check.
+
+The file preserves four-place decimal amounts as text, following the current
+exact-decimal export design; direct Excel SUM requires conversion. Ten rows
+retain their review-required flag. Browser download/file integrity is now
+verified from the supplied file. Desktop Excel's no-repair opening behavior
+remains unconfirmed. Uploaded file SHA-256:
+`48b8cc5d398b5e32db483989faa318f8d2ca893fd3016ee726dad00b7873744a`.
+The uploaded workbook itself was not modified or committed.
+
 ## External TallyPrime
 
 `docs/proofs/acceptance-2026-10-21/Bankverto-Tally-Test-Pack.zip` contains two
