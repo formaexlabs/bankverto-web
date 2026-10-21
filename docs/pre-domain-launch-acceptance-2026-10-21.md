@@ -126,3 +126,34 @@ incident procedures remain in the operating runbook.
 Sources: current account/API observations above, Vercel Hobby documentation
 https://vercel.com/docs/plans/hobby, and the existing provider/SMTP runbooks.
 The Friday target does not change any unverified entry to passed.
+
+## Final continuation receipt
+
+Web PR 147 merged as `7a90b551a00281b19e6fe921cfd8a6dc534bfd1f`;
+production deployment `dpl_DV3MSC28jcxp3f8NAozubdYM83wa` is READY. The final
+local build generated all 106 routes. A second production retention sweep left
+zero expired file references, one unexpired export object and all three
+failed-statement originals. The temporary schedule remains disabled.
+
+The pre-existing ordinary TEST account signed in normally and created empty
+workspace `686e717c-b5a9-41e5-a062-0673322d1c08`, labelled SYNTHETIC CA PAYG
+acceptance 20261021. Choosing Solo produced TEST subscription
+`sub_TqfHRt4hT6tDsb` (local row `42020909-f7bf-4727-baf7-5ec1ede30e79`).
+Razorpay Checkout explicitly showed Test Mode and the INR 699 plan. Its
+documented subscription test card was used; no real payment instrument was
+entered. The offered mock-bank redirect remained blank and the provider UI
+ended with "Payment could not be completed". Closing checkout showed the
+application failure message and restored its plan buttons.
+
+Independent TEST queries and the customer billing page show the subscription
+still created/unactivated, workspace Free, no payment rows, zero extra-page
+credits and no new provider webhook receipts. This is a failed provider test,
+not CA/PAYG acceptance or proof of an application defect. The provider dashboard
+now requires login; its sign-in page and the isolated billing page were left
+ready for handoff. The empty TEST workspace and unauthenticated created
+subscription are retained for this investigation; no statement files or paid
+entitlements were seeded. No production subscription or payment was changed.
+
+The production upload page is also ready for the local fixture handoff. Browser
+file selection and desktop Excel/Tally checks remain unverified. No additional
+phone/tablet claim was made from a viewport override that did not take effect.
