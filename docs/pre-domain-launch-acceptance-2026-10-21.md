@@ -5,6 +5,59 @@ production-readiness certificate. The owner will buy bankverto.com after the
 work that does not depend on DNS. No domain, paid hosting plan or provider
 agreement was purchased or accepted in this continuation.
 
+## Reconciled status after cross-chat review
+
+This section supersedes the broad remaining-work summaries in earlier chats
+and reports. The 21 October summary incorrectly made partly completed areas
+look wholly untested. Completed checks stay accepted unless a specific change
+or observed regression justifies repeating them. A missing later mention is
+not a reason to reopen a check.
+
+| Accepted evidence to preserve | Receipt and boundary |
+| --- | --- |
+| Browser upload through queue and enrichment | The 15 October authenticated synthetic CSV run saved three rows and deleted the original. A four-page synthetic PDF completed with seven exact/enriched rows, closing balance 885.00, and verified source/checkpoint deletion. See `mobile-reliability-verification-2026-10-15.md`. Browser upload is not wholly unverified. |
+| Background execution | On 9 October the seven-page job continued through server deliveries while the browser was absent. This proves continued execution, not terminal completion or acceptable speed. See `background-processing-2026-10-09.md`. |
+| Long-statement financial accuracy | The existing seven-page Kotak statement has 129/129 verified financial rows and 128/128 balance transitions; the 11 October conversation also records 122/122 nonblank references and 129/129 source narrations. `Yearly Statement.pdf` is the same sample. See `production-readiness-verification-2026-10-12.md`. This historical acceptance is retained; it is not a new current-model browser recovery run. |
+| Current hosted extraction and replay | 24 Personal/CA statements, 96/96 exact financial rows, required enrichment, completed replay protection and source deletion passed on 21 October. Eleven independent synthetic format cases matched 44/44 rows. These used direct worker HTTP, not browser uploads or Vercel Queue transport. See `acceptance-followup-2026-10-21.md`. |
+| Personal Plus billing | Non-admin Test Mode capture, simulated renewal, processed full refund and cancellation request are accepted. The real INR 199.00 capture and entitlement repair are accepted; provider settlement is now reconciled. Actual future recurring renewal, cycle-end cancellation, live refund and recipient bank credit are separate observations, not reasons to repeat the accepted Test Mode run. See `razorpay-provider-acceptance.md`. |
+| Downloads and role isolation | The supplied browser-downloaded XLSX validates and all 14 financial rows match the database. Authenticated CSV/JSON/XLSX bytes and Tally XML were parsed. Ordinary client browser/RLS, foreign-client denial, pagination and recorded narrow-screen checks remain accepted. Seeded role fixtures do not establish provider payment activation. See `acceptance-followup-2026-10-21.md` and `client-portal-and-download-acceptance-2026-10-21.md`. |
+| New scheduled-export acceptance | The actual production Cron/queue generated 14 rows in one attempt; repeat dispatch did not duplicate the export. The temporary schedule is disabled. This was an owner run. |
+| New retention repair | Three expired generated files were physically removed after deployment; a repeat sweep preserved the fresh export and all three recoverable failed originals. Backend 1,113 tests and the clean frontend production build passed. |
+
+There are three specific acceptance groups still lacking evidence:
+
+1. **Current-release combined browser reliability:** UI-driven Personal/CA
+   simultaneous uploads, hidden-tab return, refresh/retry recovery and a
+   measured long-statement completion through the current Qwen/queue path.
+   Reuse the accepted extraction and prior browser evidence; report only this
+   remaining combination, not "browser upload untested" or "long statements
+   untested".
+2. **CA/PAYG provider lifecycle:** the latest Solo Test Mode attempt failed
+   before activation and granted no credits. The existing provider dashboard
+   requires sign-in. No new CA/PAYG success is claimed; verified Personal Plus
+   results remain closed. Domain-dependent/live configuration remains deferred
+   under the owner's earlier instruction.
+3. **Native application observation:** actual TallyPrime first import and
+   re-import counts, and opening the supplied XLSX in desktop Excel without a
+   repair prompt. The exporter, browser download and file-integrity checks
+   remain accepted. Older wording that a workbook was "opened" does not name
+   a native Excel session and cannot alone establish that observation. Native
+   applications are unavailable to this browser environment.
+
+Owner decisions are preserved separately: **Formaexlabs** is the supplied
+operator name; keep Vercel, defer the commercial-hosting decision; backups are
+excluded; SMTP and domain-dependent Resend/Razorpay changes wait for the owned
+.com. Do not repeatedly ask for the address/grievance/tax details the owner
+has declined, or describe these decisions as unfinished engineering. Provider
+log-retention coverage is partially documented, with the application purge and
+monitoring already implemented. The remaining provider facts stay recorded in
+`provider-operations-verification-2026-10-19.md`; deferral does not manufacture
+missing facts or a compliance/hosting-permission certification.
+
+Wider real-statement coverage is ongoing quality work. The finite accepted
+corpus does not imply universal bank coverage, but a generic demand for more
+samples must not repeatedly replace the concrete acceptance groups above.
+
 ## New live evidence
 
 ### Scheduled export
@@ -85,18 +138,18 @@ their original expiry dates. The new unexpired 14-row export remains present;
 all three failed statement source objects remain present. No new web runtime
 warning/error appeared in the inspected three-minute window.
 
-## Domain-independent work still requiring acceptance or operator input
+## Detailed boundaries for the remaining acceptance
 
 | Item | Current boundary / next evidence |
 | --- | --- |
-| Browser upload to queue | Existing direct-worker 24-job acceptance remains valid. The local browser chooser did not receive readable scratch fixtures; no new browser upload was accepted. Need readable client-side fixtures and real uploads in Personal and CA, including concurrent transfer, background tab, refresh, retry and a long Qwen statement. |
-| Difficult real statements | 11 synthetic format cases and prior public examples do not certify universal bank coverage. Need consented originals with independent row/balance labels. |
+| Current browser reliability combination | Preserve the earlier successful UI upload/queue and long-statement accuracy receipts above. No new upload was accepted in this continuation because the chooser lacked readable fixtures. The missing current-release evidence is the concurrent/background/refresh/retry/long-Qwen combination in Personal and CA. |
+| Wider statement corpus | Ongoing quality coverage, separate from the three remaining acceptance groups. Finite tests do not certify universal bank coverage. |
 | TallyPrime | Existing synthetic pack and exporter checks are ready. Actual first import and duplicate import must run in the disposable desktop company. |
 | Desktop spreadsheet | Supplied downloaded XLSX integrity/data reconciliation is accepted; open it in Excel/LibreOffice and record whether it requests repair. |
 | CA subscription/PAYG | Complete provider Test Mode purchase/capture/webhook/credit/refund checks against the isolated TEST database, then a separately authorized live check where required. Never fabricate successful production events or seed a plan and call it payment verification. |
-| Ordinary account/device checks | Retain prior client-role/RLS acceptance. This continuation used the owner session; its scheduled export does not prove ordinary paid-role access. Responsive override did not report the requested width, so no new phone/tablet pass is claimed. |
-| Operating facts | Sole-admin incident/support ownership is documented by role. The real responsible legal person/contact, provider account holders/acceptance records and complete log-location/retention facts remain factual inputs; a domain purchase cannot supply them. |
-| Hosting | Account still identifies Hobby. Current Vercel terms restrict Hobby to personal non-commercial use. A paid public launch needs a compatible plan, permission or hosting decision; no paid upgrade is authorized by a launch deadline. |
+| Ordinary account/device evidence | Retain the accepted Personal paid-role, client-role/RLS and recorded responsive results. This continuation adds an owner schedule run only; its ineffective viewport override adds no device evidence and invalidates none of the earlier passes. |
+| Operating/provider facts | Owner decisions and partial provider inventory remain recorded separately above and in the provider runbook. Do not reopen them as new implementation tasks. Missing factual evidence is not silently marked verified. |
+| Hosting | Keep Vercel; commercial-hosting decision deferred by the owner. No upgrade or migration is authorized. Existing account/policy observations remain in the provider record; no repeat inspection is needed absent a change. |
 
 Backups remain excluded under the owner's earlier instruction. The application
 security-event purge succeeded 21 October at 03:17 UTC; this does not establish
@@ -154,6 +207,7 @@ ready for handoff. The empty TEST workspace and unauthenticated created
 subscription are retained for this investigation; no statement files or paid
 entitlements were seeded. No production subscription or payment was changed.
 
-The production upload page is also ready for the local fixture handoff. Browser
-file selection and desktop Excel/Tally checks remain unverified. No additional
-phone/tablet claim was made from a viewport override that did not take effect.
+The production upload page is also ready for the local fixture handoff. No new
+browser file selection was accepted in this continuation; earlier browser
+upload receipts remain valid. Native Excel/Tally observations remain missing.
+No additional phone/tablet claim was made from the ineffective viewport override.
