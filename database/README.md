@@ -1,9 +1,10 @@
 # Shared database migrations
 
-**Fresh rebuild is currently failing.** The 2026-10-22 Docker/Supabase replay
-failed at migration 23; supplying the hosted RLS prerequisite exposed missing
-CA-table creation at migration 36. See the [recorded acceptance result](replay-acceptance-2026-10-22.md).
-Do not treat the recovered history as a verified standalone fresh bootstrap.
+Fresh rebuild uses the separate, local-only reconstruction recipe below. The
+recorded production timeline omits historical prerequisites and manual changes;
+copying the canonical directory alone is insufficient. The initial failed run
+is retained in [replay-acceptance-2026-10-22.md](replay-acceptance-2026-10-22.md).
+The superseding result is in [final-audit-2026-10-22.md](final-audit-2026-10-22.md).
 
 Bankverto Web owns schema deployment for the database shared with
 `formaexlabs/bankverto-processing`. The canonical Supabase CLI workdir is
@@ -26,29 +27,60 @@ policy pins SHA-256 hashes of the recovered SQL and both repositories pin their
 own historical files. No schema or migration-history rows were changed during
 recovery. No application records or original bank statements were exported.
 
-This is migration history, not a database data backup or a claim that every
-manual schema change has been captured. Fresh-database replay requires
-Supabase's PostgreSQL services and extensions. It was attempted in a disposable
-Vercel Sandbox and failed; see the acceptance result above. An integrity check
-alone does not establish successful replay.
+This is migration history, not a data backup. The canonical directory now has
+176 applied files, including the final-audit foreign-key index migration. The
+original 175 recovered files and all frozen legacy files retain their hashes.
+
+## Rebuilding an empty local database
+
+Install Docker and Supabase CLI (verified with CLI 2.121.0 and PostgreSQL 17).
+From the repository root:
+
+```sh
+node scripts/prepare-local-database.mjs
+```
+
+Use the printed `workdir` in these commands:
+
+```sh
+supabase --workdir <printed-workdir> db start
+supabase --workdir <printed-workdir> db reset --local
+supabase --workdir <printed-workdir> stop --no-backup
+```
+
+The preparer creates a new temporary directory with a unique local project ID;
+it accepts no CLI arguments, credentials, linked project or existing directory.
+It verifies the migration policy and copies the canonical SQL byte-for-byte.
+A SHA-256 manifest adds the hosted RLS prerequisite, six frozen historical SQL
+sources, and one catalog reconciliation snapshot. This produces 183 local
+migrations (176 canonical + 7 supplemental). The snapshot uses a deliberately
+future version to run last in the disposable recipe. It is outside the canonical
+deployment path and must never be deployed or linked.
+
+The supplements recover CA table creation, transaction identity normalization,
+billing catalog activation, entitlement/policy changes, and remaining function,
+grant, trigger-name and index differences identified from production metadata.
+Their provenance is in `local-bootstrap/manifest.json`. No customer records,
+auth accounts, provider IDs, secrets or storage objects are copied. Local
+business fixtures are still required to exercise application flows. Destroy the
+temporary workdir after stopping its containers. For every new migration, rerun
+this recipe and compare the resulting schema/security metadata; a successful
+SQL exit alone does not establish production equivalence.
 
 ## Making the next schema change
 
 1. From this repository, run `supabase --workdir database migration new <name>`.
 2. Edit the generated file. Never edit an already applied migration.
 3. Run `npm run test:migrations` and the affected database regressions.
-4. In a disposable local Supabase stack, run
-   `supabase --workdir database start`, then
-   `supabase --workdir database db reset --local` to test the entire history.
-   These commands need the Supabase CLI and a local container runtime. Do not
-   reset a remote or production database.
+4. Use the local-only reconstruction recipe above to test the complete history
+   in a disposable empty Supabase database. Never reset a remote database.
 5. Review grants, RLS, function authorization and affected application behavior.
 6. Link the intended target using
    `supabase --workdir database link --project-ref <target-project-ref>` and run
    `supabase --workdir database migration list --linked`.
 7. Before any deployment, run
    `supabase --workdir database db push --linked --dry-run` and inspect the pending
-   list. Against the existing production project, the 175 recovered versions
+   list. Against the existing production project, all versions pinned in `supabase/migration-policy.json`
    must already appear applied. Stop if any recovered migration would replay.
 8. A single operator/deployment path applies the reviewed pending migrations with
    `supabase --workdir database db push --linked`. Then verify the resulting

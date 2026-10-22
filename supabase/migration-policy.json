@@ -134,7 +134,7 @@
     "20261021143000_allow_workspace_rule_provenance.sql": "67fcdeb2fb71427dc5b8f26f28324490ca6e4f8b667ba2ec0b260b871f670139"
   },
   "recovered_from": "Supabase schema_migrations on 2026-10-22",
-  "applied_through": "20261021142245",
+  "applied_through": "20261022165747",
   "applied_files": {
     "20260923163602_initial_bankverto_schema.sql": "7a4c45fc3fb0eb89c4b1a568fd75b0073cebd55a9d7472e9cc706c2e9f2ed836",
     "20260923163816_upload_quota_and_categories.sql": "393e350aad5d9311602fb9942ad34ad9ab543873db8b6fd72e921f2bb89eccf3",
@@ -310,6 +310,7 @@
     "20261019174850_verify_client_export_cleanup.sql": "674afdbea6ff0d1d8af1ee5b174fcf553c90b4e6a22fb34fba62e2aa8943112e",
     "20261020101027_security_retention_health.sql": "ae3624f6045e30df6b5ac038d3305239222ef0c99e2a21a94aaf7ee834be6533",
     "20261020110103_processing_dispatch_current_access.sql": "d93eac7ef3680ec4789d639c18d4f08fb57ab5d2260964db6205c7792cf46fb8",
-    "20261021142245_allow_workspace_rule_provenance.sql": "67fcdeb2fb71427dc5b8f26f28324490ca6e4f8b667ba2ec0b260b871f670139"
+    "20261021142245_allow_workspace_rule_provenance.sql": "67fcdeb2fb71427dc5b8f26f28324490ca6e4f8b667ba2ec0b260b871f670139",
+    "20261022165747_final_audit_foreign_key_indexes.sql": "e8c4c564feb7d099b38e4a38a1c05c1e535a638a0412538dc5faf6f085cc9884"
   }
 }

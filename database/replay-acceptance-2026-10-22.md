@@ -1,6 +1,9 @@
 # Fresh-database replay acceptance - 2026-10-22
 
-Status: **FAILED**. Execution is no longer blocked by missing local tools. The recovered 175-file history is not sufficient to build Bankverto from an empty Supabase database without additional prerequisites.
+Historical attempt: **FAILED**. Superseded by the separate local reconstruction
+and catalog comparison in [final-audit-2026-10-22.md](final-audit-2026-10-22.md).
+
+Status of the original unmodified replay: **FAILED**. Execution is no longer blocked by missing local tools. The recovered 175-file history is not sufficient to build Bankverto from an empty Supabase database without additional prerequisites.
 
 ## Environment and input
 
