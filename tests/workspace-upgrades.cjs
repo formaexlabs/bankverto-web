@@ -14,7 +14,9 @@ const {billingDestination}=compile('lib/upgrade-routing.ts');
 assert.equal(billingDestination('personal','wrong-workspace'),'/billing');
 assert.equal(billingDestination('ca','practice-1'),'/ca/billing?workspaceId=practice-1');
 assert.equal(billingDestination('ca','a&b'),'/ca/billing?workspaceId=a%26b');
+const currencyHelpers=compile('lib/currencies.ts',{'./currency-data.json':{default:JSON.parse(fs.readFileSync('lib/currency-data.json','utf8'))}});
 const Checkout=compile('app/pricing/PricingCheckout.tsx',{
+ '@/lib/currencies':currencyHelpers,
  'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)},
  '@/lib/upgrade-routing':{billingDestination},
  '@/lib/razorpay-checkout':compile('lib/razorpay-checkout.ts'),

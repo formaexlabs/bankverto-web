@@ -15,7 +15,7 @@ export function suggestedCurrency(country:string|null):string|null {
 
 export function formatMinor(amount:number,currency:string):string {
  if(!Number.isSafeInteger(amount)||amount<0)throw new Error('Invalid price');
- const exponent=currencyExponent(currency),scale=BigInt(10)**BigInt(exponent),minor=BigInt(amount);
+ const exponent=currencyExponent(currency),scale=BigInt(10**exponent),minor=BigInt(amount);
  const fraction=new Intl.NumberFormat(undefined,{minimumIntegerDigits:Math.max(1,exponent),useGrouping:false}).format(Number(minor%scale));
  return new Intl.NumberFormat(undefined,{style:'currency',currency,currencyDisplay:'code',
   minimumFractionDigits:exponent,maximumFractionDigits:exponent})

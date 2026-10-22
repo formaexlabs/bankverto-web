@@ -61,7 +61,7 @@ function compile(file,mocks={}){
   '@/lib/billing-readiness':{liveBillingReadiness:()=>({ready:true})},
   '@/lib/billing-bridge':{billingBridgeConfigured:()=>true,billingBridge:async payload=>{if(payload.action==='resolve_price')return usd;reserved.push(payload);return {subscription_id:'local_sub'}}},
   '@/lib/razorpay':{razorpayKeyId:()=> 'rzp_live_synthetic',razorpaySubscriptionTotalCount:()=>120,
-   createRazorpaySubscription:async input=>{created++;assert.equal(input.planId,usd.provider_plan_id);return {id:'sub_usd'}},
+   createRazorpaySubscription:async input=>{created++;assert([usd.provider_plan_id,plan.razorpay_plan_id].includes(input.planId));return {id:'sub_usd'}},
    verifyRazorpayPlanPrice:async input=>{providerPriceCalls++;assert.equal(input.currency,'USD');if(providerMismatch)throw Error('mismatched provider price')},
    razorpayCancelSubscription:async()=>{throw Error('unexpected cancellation')},findRazorpaySubscriptionByCheckout:async()=>null},
  });
@@ -72,5 +72,9 @@ function compile(file,mocks={}){
  saved={id:'saved_sub',plan_id:plan.id,status:'created',razorpay_subscription_id:'sub_saved',metadata:{checkout_key:'synthetic-checkout-key',billing_price:usd}};
  response=await api.POST(purchase('INR',14900));assert.equal(response.status,409,'saved foreign checkout cannot be resumed as INR');
  response=await api.POST(purchase());assert.equal(response.status,200);assert.equal(response.body.subscriptionId,'sub_saved');assert.equal(created,1,'same currency resumes the saved checkout');
+ saved=null;providerMismatch=false;
+ response=await api.POST(purchase('INR',14900));assert.equal(response.status,200);
+ const nativeReserve=reserved.filter(item=>item.action==='reserve_subscription').at(-1);
+ assert.equal(Object.hasOwn(nativeReserve,'currency'),false,'INR remains compatible with the previous bridge during staged deployment');
  console.log('PASS geographic suggestions, exact 0/2/3-decimal display, provider price verification, quote changes and currency-safe checkout retries');
 })().catch(error=>{console.error(error);process.exitCode=1});

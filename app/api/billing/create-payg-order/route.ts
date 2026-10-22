@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   let claim:{payment_id:string;provider_id?:string|null;idempotent?:boolean;billing_price?:BillingPrice};
   try{
     claim=await billingBridge({
-      action:"reserve_payg",actor_id:user.id,workspace_id:workspaceId,pack_id:pack.id,currency,idempotency_key:idempotencyKey,
+      action:"reserve_payg",actor_id:user.id,workspace_id:workspaceId,pack_id:pack.id,...(currency!=='INR'?{currency}:{}),idempotency_key:idempotencyKey,
     });
   }catch{
     return NextResponse.json({error:"Could not reserve this PAYG payment. Retry with the same Idempotency-Key."},{status:409});

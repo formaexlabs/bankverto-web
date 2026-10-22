@@ -93,7 +93,7 @@ export async function POST(request:Request){
  let localId:string;
  try{
   const claim=await billingBridge<{subscription_id:string}>({
-   action:"reserve_subscription",actor_id:user.id,plan_id:plan.id,currency,
+   action:"reserve_subscription",actor_id:user.id,plan_id:plan.id,...(currency!=='INR'?{currency}:{}),
    ...(workspaceId?{workspace_id:workspaceId}:{}),metadata,
   });
   localId=claim.subscription_id;
