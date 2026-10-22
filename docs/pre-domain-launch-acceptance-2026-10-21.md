@@ -33,8 +33,8 @@ There are three specific acceptance groups still lacking evidence:
    remaining combination, not "browser upload untested" or "long statements
    untested".
 2. **CA/PAYG provider lifecycle:** the latest Solo Test Mode attempt failed
-   before activation and granted no credits. The existing provider dashboard
-   requires sign-in. No new CA/PAYG success is claimed; verified Personal Plus
+   before activation and granted no credits. On 21 October local Chrome reached
+   the signed-in Test Mode dashboard; the subscription still awaited authorisation. No new CA/PAYG success is claimed; verified Personal Plus
    results remain closed. Domain-dependent/live configuration remains deferred
    under the owner's earlier instruction.
 3. **Native application observation:** actual TallyPrime first import and
@@ -280,3 +280,72 @@ changed by this pass. Browser/hosted Qwen recovery, CA/PAYG provider acceptance
 and native Tally/Excel GUI observations remain blocked by the exact access
 limitations above. Prior accepted processing, billing, export, isolation and
 responsive evidence remains accepted.
+
+## Local Chrome follow-up — 21 October; state rechecked 22 October
+
+Local Chrome successfully connected through the extension on 21 October.
+The signed-in production upload page, isolated TEST CA billing page, GitHub
+fixture page and Razorpay dashboard were accessible. This supersedes the
+earlier statement that no local browser connection was available.
+
+### Production retry actually exercised
+
+The ordinary production UI's Retry extraction control dispatched job
+`28d51cad-984f-4412-97e1-59de1b5176b0` for document
+`6503c292-ef93-4bbc-bb27-1bd7136763ab`. The worker reached extracting/20%,
+attempt three, and failed at 19:47:35 UTC on 21 October with
+`incomplete_extraction`. No transactions were finalized.
+
+This source is a **different four-page PDF**, 175,905 bytes, SHA-256
+`8f45c2faef61371e4bb99eb93524e24b4bab7baf477fa8261fb27e4385a5df16`.
+It is not the earlier seven-page Kotak source or the new synthetic 129-row
+fixture. Its first page failed before AI enrichment; enrichment completed/total
+rows remained 0/0. Pages two and three still have historical v33 checkpoints,
+and page four has its older failure. Code review confirms that older-pipeline
+checkpoints are invalidated when reached; the current retry stopped on page one
+before reaching those checkpoints. Do not infer that stale checkpoints caused
+this failure or that Qwen rejected these rows.
+
+The row-coverage/financial checks remain enforced. Determining whether this
+source is complete and fixing any parser defect requires the exact bytes and
+independent page/row verification. The available seven-page PDF has a different
+hash and cannot substitute. Two Library title searches found no matching failed
+source; no claim was made that the file cannot exist elsewhere.
+
+On 22 October the database still showed the same failed attempt, zero finalized
+rows, one usage-ledger entry, source_deleted_at null and the original's Storage
+catalog entry present. This confirms failed-source retention metadata and no
+duplicate usage rows; it is not a new physical Storage download or a new
+successful extraction result. Do not repeatedly retry this known failure
+without new source-level evidence or a relevant repair.
+
+### Provider Test Mode investigation
+
+Razorpay's authenticated dashboard was explicitly switched from Live to Test
+Mode. The existing Solo subscription `sub_TqfHRt4hT6tDsb` showed Created,
+Awaiting authorisation, no customer and zero payments; its test order was
+Issued. The dashboard notes matched the isolated TEST workspace and plan.
+
+Its hosted subscription page opened the checkout and visibly showed Test Mode.
+No test-card details or payment submission were entered during this local
+Chrome continuation. The customer application's billing page remained Free
+with zero extra credits and no CA payment history. The 22 October database
+recheck still found the subscription created and zero payment rows. Personal
+Plus evidence remains accepted; this does not close CA/PAYG acceptance.
+
+### Remaining access boundary
+
+The GitHub fixture's supported download-event operation timed out, and no local
+download path was obtained. No new synthetic browser upload was completed.
+On 22 October two Browser calls failed during JavaScript sandbox startup.
+This is a browser-control initialization failure, not evidence of a Bankverto
+or Razorpay sign-in failure. The requested Chrome workflow could not resume.
+No alternate browser or lower-level browser-control path was substituted.
+
+The remaining live evidence is therefore current browser upload/background/
+refresh recovery, completed long-statement Qwen processing, CA/PAYG provider
+capture/webhook/credits/refund, and native Tally/Excel GUI observations. The
+newly isolated four-page extraction failure needs source-level investigation.
+All earlier scoped passes and the owner's domain/hosting/backups decisions
+remain preserved. No production code or provider/payment configuration was
+changed by the 22 October investigation.
