@@ -1,3 +1,4 @@
+import currencyData from './currency-data.json' with {type:'json'};
 import crypto from "node:crypto";
 
 const API_BASE = "https://api.razorpay.com/v1";
@@ -63,6 +64,14 @@ async function razorpayFetch(path: string, init: RequestInit = {}) {
 
 export function razorpayKeyId() {
   return credentials().keyId;
+}
+
+export async function verifyRazorpayPlanPrice(input:{planId:string;currency:string;amountMinor:number;period:string}) {
+ const plan=await razorpayFetch(`/plans/${encodeURIComponent(input.planId)}`);
+ if(plan?.id!==input.planId||plan.period!==input.period||Number(plan.interval)!==1
+   ||plan.item?.currency!==input.currency||Number(plan.item?.amount??plan.item?.unit_amount)!==input.amountMinor){
+  throw new Error('Provider plan price does not match the configured checkout price');
+ }
 }
 
 export async function createRazorpayPlan(input:{code:string;name:string;amountPaise:number;period:"monthly"|"yearly";description:string}) {
@@ -151,8 +160,11 @@ export async function razorpayCancelSubscription(subscriptionId:string) {
   });
 }
 
-export async function createRazorpayOrder(input:{amountPaise:number;receipt:string;notes:Record<string,string>}) {
-  if(!Number.isSafeInteger(input.amountPaise)||input.amountPaise<100){
+export async function createRazorpayOrder(input:{amountPaise:number;currency?:string;receipt:string;notes:Record<string,string>}) {
+  const currency=input.currency||'INR';
+  const exponent=(currencyData.providerExponents as Record<string,number>)[currency];
+  if(exponent===undefined)throw new Error('Unsupported billing currency');
+  if(!Number.isSafeInteger(input.amountPaise)||input.amountPaise<(currency==='INR'?100:1)||(exponent===3&&input.amountPaise%10!==0)){
     throw new Error("Order amount must be an integer of at least 100 paise");
   }
   if(!input.receipt||input.receipt.length>40)throw new Error("Order receipt must contain 1 to 40 characters");
@@ -160,7 +172,7 @@ export async function createRazorpayOrder(input:{amountPaise:number;receipt:stri
     method:"POST",
     body:JSON.stringify({
       amount:input.amountPaise,
-      currency:"INR",
+      currency,
       receipt:input.receipt,
       notes:input.notes,
     }),
@@ -214,3 +226,4 @@ export async function razorpayReadinessStatus() {
   }
   return {apiConfigured,webhookConfigured,providerReachable,mode};
 }
+

@@ -102,6 +102,27 @@ try{
  }
  console.log('PASS refunds arriving before capture preserve status and never create unearned credit debt');
 
+
+ for(const [currency,amount] of [['USD',1234],['JPY',1234],['KWD',1230]]){
+  const suffix='global_'+currency;
+  const row=(await db.query(`insert into payment_transactions(user_id,workspace_id,kind,status,amount_inr_paise,currency,razorpay_order_id,metadata)
+   values($1,$2,'payg','created',$3,$4,$5,'{"pages":100,"pack_code":"fixture_pack"}') returning id`,[user,workspace,amount,currency,'order_'+suffix])).rows[0];
+  const payment={id:'pay_'+suffix,order_id:'order_'+suffix,amount,currency,status:'captured'};
+  const record={id:row.id,payment};
+  await hook(suffix+'_capture','payment.captured',{payment:{entity:payment}});
+  assert.equal(await credits(record),100);
+  assert.equal((await tx(record)).currency,currency);
+  assert.equal(Number((await tx(record)).amount_inr_paise),amount,'provider minor units are not divided by 100 or relabelled');
+  await assert.rejects(hook(suffix+'_wrong_ccy','refund.processed',{refund:{entity:{id:'rfnd_wrong_'+suffix,payment_id:payment.id,amount,currency:'INR'}}}),/refund_currency_mismatch/);
+  const payload={refund:{entity:{id:'rfnd_'+suffix,payment_id:payment.id,amount,currency}},payment:{entity:{...payment,amount_refunded:amount}}};
+  await hook(suffix+'_refund','refund.processed',payload);
+  await hook(suffix+'_refund_replay','refund.processed',payload);
+  await hook(suffix+'_late_capture','payment.captured',{payment:{entity:payment}},90);
+  assert.equal((await tx(record)).status,'refunded');
+  assert.equal(await credits(record),0,'foreign refund reverses credits once across replay and delayed capture');
+ }
+ console.log('PASS USD, JPY and KWD exact minor-unit capture, cross-currency refund rejection, refund replay and credit reversal');
+
  const plan=(await db.query("insert into billing_plans(code,family,active,razorpay_plan_id,billing_interval) values('fixture_personal','personal',true,'plan_fixture','monthly') returning id")).rows[0];
  await db.query("insert into billing_plans(code,family,active,razorpay_plan_id,billing_interval) values('fixture_ca','ca',true,'plan_other_family','monthly')");
  const subId=(await db.query("insert into subscriptions(user_id,workspace_id,plan_id,status,razorpay_subscription_id,billing_interval) values($1,$2,$3,'created','sub_fixture','monthly') returning id",[user,workspace,plan.id])).rows[0].id;

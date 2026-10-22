@@ -1,4 +1,5 @@
 "use client";
+import {formatMinor} from '@/lib/currencies';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {formatDate} from "@/lib/display-date";
@@ -12,13 +13,13 @@ type Usage={
   seat_limit:number|null;seats_used:number;client_limit:number|null;clients_used:number;
   subscription_status:string;current_period_start:string|null;current_period_end:string|null;cancel_at_period_end:boolean;
 };
-type Subscription={id:string;status:string;cancel_at_period_end:boolean;razorpay_subscription_id:string|null};
+type Subscription={billing_currency?:string;id:string;status:string;cancel_at_period_end:boolean;razorpay_subscription_id:string|null};
 type LedgerEntry={id:string;pages_delta:number;reason:string;expires_at:string|null;created_at:string;payment_transaction_id:string|null};
 type Payment={id:string;kind:string;status:string;amount_inr_paise:number;currency:string;created_at:string;metadata?:Record<string,unknown>|null};
 type Payload={plans?:{code:string;name:string;billing_interval:string}[];workspace?:{workspace_id:string;workspace_name:string;role:string;is_owner:boolean};usage?:Usage|null;subscription?:Subscription|null;ledger?:LedgerEntry[];payments?:Payment[];error?:string};
 
 const number=(value:number|null|undefined)=>value==null?"Unlimited":Number(value).toLocaleString();
-const money=(paise:number,currency="INR")=>new Intl.NumberFormat("en-IN",{style:"currency",currency:currency||"INR"}).format(Number(paise||0)/100);
+const money=(paise:number,currency="INR")=>formatMinor(Number(paise||0),currency||'INR');
 
 export default function CABillingPage(){
  const [data,setData]=useState<Payload|null>(null);
@@ -61,7 +62,7 @@ export default function CABillingPage(){
     <div className="card"><div className="eyebrow">Workspace capacity</div><strong>{usage.clients_used} {usage.clients_used===1?'client':'clients'}</strong><p className="muted">Client limit: {number(usage.client_limit)}</p><details><summary>Existing member allowance</summary><p className="muted">{usage.seats_used} of {number(usage.seat_limit)} staff seats used. Client-portal members are separate from staff seats.</p></details></div>
    </section>
 
-   {data?.workspace?.is_owner===true&&data.subscription&&['active','authenticated','pending'].includes(data.subscription.status)&&<section className="card"><h2>Manage subscription</h2><SubscriptionActions id={data.subscription.id} cancelled={data.subscription.cancel_at_period_end} currentCode={planCode} plans={(data.plans||[]).map(p=>({code:p.code,name:p.name+' ('+p.billing_interval+')'}))}/></section>}
+   {data?.workspace?.is_owner===true&&data.subscription&&['active','authenticated','pending'].includes(data.subscription.status)&&<section className="card"><h2>Manage subscription</h2><SubscriptionActions currency={data.subscription.billing_currency||'INR'} id={data.subscription.id} cancelled={data.subscription.cancel_at_period_end} currentCode={planCode} plans={(data.plans||[]).map(p=>({code:p.code,name:p.name+' ('+p.billing_interval+')'}))}/></section>}
    <section className="card section-space">
     <div className="section-head"><div><h2>Extra page balance</h2><p className="muted">Extra page credits are used after your plan&apos;s page allowance runs out.</p></div><Link className="btn" href={"/ca/billing/upgrade"+(data?.workspace?.workspace_id?`?workspaceId=${encodeURIComponent(data.workspace.workspace_id)}`:"")}>Buy pages</Link></div>
     <div className="metric">{credit.toLocaleString()}</div>
@@ -75,4 +76,5 @@ export default function CABillingPage(){
   </>}
  </main>;
 }
+
 

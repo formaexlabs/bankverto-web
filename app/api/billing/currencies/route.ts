@@ -1,0 +1,16 @@
+import {NextResponse} from 'next/server';
+import {billingBridge} from '@/lib/billing-bridge';
+import {suggestedCurrency,type CurrencyCatalog} from '@/lib/currencies';
+
+export async function GET(request:Request) {
+ // Vercel overwrites its country header. Never use arbitrary X-Forwarded-For,
+ // store raw IPs, or send financial users' IPs to another geolocation service.
+ const country=process.env.VERCEL==='1'?request.headers.get('x-vercel-ip-country'):null;
+ const suggestion=suggestedCurrency(country);
+ try {
+  const catalog=await billingBridge<CurrencyCatalog>({action:'currency_catalog'},5000);
+  return NextResponse.json({catalog,suggestedCurrency:suggestion},{headers:{'Cache-Control':'private, no-store','Vary':'x-vercel-ip-country'}});
+ }catch {
+  return NextResponse.json({catalog:{plans:{},packs:{}},suggestedCurrency:suggestion},{headers:{'Cache-Control':'private, no-store'}});
+ }
+}

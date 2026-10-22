@@ -5,7 +5,7 @@ import {useRouter} from 'next/navigation';
 import ChangePlan from './ChangePlan';
 import ConfirmAction from '../components/ConfirmAction';
 
-export default function SubscriptionActions({id,cancelled,currentCode,plans}:{id:string;cancelled:boolean;currentCode:string;plans:{code:string;name:string}[]}){
+export default function SubscriptionActions({id,cancelled,currentCode,plans,currency="INR"}:{id:string;cancelled:boolean;currentCode:string;currency?:string;plans:{code:string;name:string}[]}){
  const router=useRouter();
  const [renewalCancelled,setRenewalCancelled]=useState(false);
  async function cancel(){
@@ -15,5 +15,6 @@ export default function SubscriptionActions({id,cancelled,currentCode,plans}:{id
   setRenewalCancelled(true);
   router.refresh();
  }
- return <div className="subscription-actions">{!cancelled&&!renewalCancelled&&<ConfirmAction label="Cancel renewal" title="Stop the next renewal?" description="Access continues through the period you have already paid for. This cancels future renewal charges." confirmLabel="Cancel renewal" className="btn" onConfirm={cancel}/>} {renewalCancelled&&<p role="status">Renewal cancelled. Access continues through the paid period.</p>}{!cancelled&&!renewalCancelled&&<ChangePlan subscriptionId={id} currentCode={currentCode} plans={plans}/>}</div>;
+ return <div className="subscription-actions">{!cancelled&&!renewalCancelled&&<ConfirmAction label="Cancel renewal" title="Stop the next renewal?" description="Access continues through the period you have already paid for. This cancels future renewal charges." confirmLabel="Cancel renewal" className="btn" onConfirm={cancel}/>} {renewalCancelled&&<p role="status">Renewal cancelled. Access continues through the paid period.</p>}{!cancelled&&!renewalCancelled&&currency==='INR'&&<ChangePlan subscriptionId={id} currentCode={currentCode} plans={plans}/>}{currency!=='INR'&&<p className="muted">To choose a different international plan or currency, cancel renewal and start the new plan after your paid term ends.</p>}</div>;
 }
+

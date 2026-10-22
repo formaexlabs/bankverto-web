@@ -1,3 +1,4 @@
+import type {BillingPrice} from '@/lib/currencies';
 import {liveBillingReadiness} from '@/lib/billing-readiness';
 import {billingBridge,billingBridgeConfigured} from '@/lib/billing-bridge';
 import { NextResponse } from "next/server";
@@ -14,9 +15,11 @@ export async function POST(request: Request) {
   const idempotencyKey=request.headers.get("idempotency-key")?.trim()??"";
   if(!IDEMPOTENCY_KEY_RE.test(idempotencyKey))return NextResponse.json({error:"A valid Idempotency-Key header is required."},{status:400});
 
-  const body=await request.json().catch(()=>null) as {packCode?:unknown}|null;
+  const body=await request.json().catch(()=>null) as {packCode?:unknown;currency?:unknown;expectedAmountMinor?:unknown}|null;
   if(typeof body?.packCode!=="string")return NextResponse.json({error:"Invalid pack"},{status:400});
 
+  const currency=body.currency===undefined?'INR':body.currency;
+  if(typeof currency!=='string'||!/^[A-Z]{3}$/.test(currency))return NextResponse.json({error:'Invalid billing currency.'},{status:400});
   const {data:pack}=await supabase.from("payg_packs").select("id,code,name,pages,amount_inr_paise,active").eq("code",body.packCode).eq("active",true).single();
   if(!pack)return NextResponse.json({error:"Pack not found"},{status:404});
 
@@ -35,20 +38,23 @@ export async function POST(request: Request) {
  if(!liveBillingReadiness().ready)return NextResponse.json({error:'Live checkout is temporarily unavailable.',code:'billing_configuration_pending'},{status:503});
   if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
 
-  let claim:{payment_id:string;provider_id?:string|null;idempotent?:boolean};
+  let claim:{payment_id:string;provider_id?:string|null;idempotent?:boolean;billing_price?:BillingPrice};
   try{
     claim=await billingBridge({
-      action:"reserve_payg",actor_id:user.id,workspace_id:workspaceId,pack_id:pack.id,idempotency_key:idempotencyKey,
+      action:"reserve_payg",actor_id:user.id,workspace_id:workspaceId,pack_id:pack.id,currency,idempotency_key:idempotencyKey,
     });
   }catch{
     return NextResponse.json({error:"Could not reserve this PAYG payment. Retry with the same Idempotency-Key."},{status:409});
   }
 
+  const price=claim.billing_price||(currency==='INR'?{currency,amount_minor:pack.amount_inr_paise}:null);
+  if(!price)return NextResponse.json({error:'Currency pricing was not confirmed.'},{status:503});
+  if(body.expectedAmountMinor!==undefined&&body.expectedAmountMinor!==price.amount_minor)return NextResponse.json({error:'The price changed. Refresh pricing before continuing.'},{status:409});
   if(claim.provider_id){
     try{
       return NextResponse.json({
         keyId:razorpayKeyId(),orderId:String(claim.provider_id),paymentTransactionId:claim.payment_id,
-        pack:{code:pack.code,name:pack.name,pages:pack.pages,amountPaise:pack.amount_inr_paise},idempotent:true,
+        pack:{code:pack.code,name:pack.name,pages:pack.pages,amountPaise:price.amount_minor,currency:price.currency},idempotent:true,
       });
     }catch{return NextResponse.json({error:"Payment provider configuration is incomplete."},{status:503});}
   }
@@ -58,7 +64,7 @@ export async function POST(request: Request) {
 
   try{
     const order=await createRazorpayOrder({
-      amountPaise:pack.amount_inr_paise,
+      amountPaise:price.amount_minor,currency:price.currency,
       receipt:`bv_${claim.payment_id.replace(/-/g,"").slice(0,32)}`,
       notes:{
         bankverto_user_id:user.id,
@@ -72,9 +78,10 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({
       keyId:razorpayKeyId(),orderId:String(order.id),paymentTransactionId:claim.payment_id,
-      pack:{code:pack.code,name:pack.name,pages:pack.pages,amountPaise:pack.amount_inr_paise},
+      pack:{code:pack.code,name:pack.name,pages:pack.pages,amountPaise:price.amount_minor,currency:price.currency},
     });
   }catch{
     return NextResponse.json({error:"Could not create payment order. Please retry with the same Idempotency-Key."},{status:502});
   }
 }
+
