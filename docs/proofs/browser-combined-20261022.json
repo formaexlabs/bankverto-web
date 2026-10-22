@@ -1,0 +1,177 @@
+{
+  "date": "2026-10-22",
+  "synthetic": true,
+  "production": true,
+  "previously_accepted_checks_preserved": true,
+  "personal_long": {
+    "document_id": "11dd3bf4-4d31-4ab8-a3b9-e8d6a682ed1c",
+    "expected": 129,
+    "observed": 129,
+    "financial_and_pdf_page_differences": [],
+    "model": "cloudflare_workers_ai/@cf/qwen/qwen3-30b-a3b-fp8",
+    "duration_seconds": 156.73148
+  },
+  "concurrent_comparisons": [
+    {
+      "id": "f3da6dc7-3852-4e15-a048-9bb504830a01",
+      "file": "synthetic-browser-long-129rows-20261021.pdf",
+      "rows": 129,
+      "expected": 129,
+      "differences": [],
+      "models": [
+        "cloudflare_workers_ai/@cf/qwen/qwen3-30b-a3b-fp8"
+      ],
+      "financial_differences": []
+    },
+    {
+      "id": "54117db2-6593-4be3-a07f-78cbd974c348",
+      "file": "synthetic-browser-personal-4rows-20261021.csv",
+      "rows": 4,
+      "expected": 4,
+      "differences": [
+        {
+          "i": 0,
+          "k": "source_page",
+          "actual": null,
+          "expected": 1
+        },
+        {
+          "i": 1,
+          "k": "source_page",
+          "actual": null,
+          "expected": 1
+        },
+        {
+          "i": 2,
+          "k": "source_page",
+          "actual": null,
+          "expected": 1
+        },
+        {
+          "i": 3,
+          "k": "source_page",
+          "actual": null,
+          "expected": 1
+        }
+      ],
+      "models": [
+        "cloudflare_workers_ai/@cf/qwen/qwen3-30b-a3b-fp8"
+      ],
+      "financial_differences": [],
+      "source_page_boundary": "CSV has source_row provenance and no physical PDF source_page; the shared fixture's page=1 label is not applicable."
+    }
+  ],
+  "jobs": [
+    {
+      "id": "11dd3bf4-4d31-4ab8-a3b9-e8d6a682ed1c",
+      "status": "completed",
+      "page_count": 7,
+      "source_deleted_at": "2026-10-22 05:11:41.684416+00",
+      "job_id": "212421ad-46f0-43ed-bb76-fe70bd274d52",
+      "attempts": 1,
+      "created_at": "2026-10-22 05:09:03.371289+00",
+      "completed_at": "2026-10-22 05:11:40.102769+00",
+      "updated_at": "2026-10-22 05:11:40.102769+00",
+      "rows": 129,
+      "rows_without_provenance": 0,
+      "source_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "id": "54117db2-6593-4be3-a07f-78cbd974c348",
+      "status": "completed",
+      "page_count": 1,
+      "source_deleted_at": "2026-10-22 05:15:26.653269+00",
+      "job_id": "9f7bd476-f051-429d-899f-899899094647",
+      "attempts": 1,
+      "created_at": "2026-10-22 05:15:08.610953+00",
+      "completed_at": "2026-10-22 05:15:25.101042+00",
+      "updated_at": "2026-10-22 05:15:25.101042+00",
+      "rows": 4,
+      "rows_without_provenance": 0,
+      "source_pages": [
+        null
+      ]
+    },
+    {
+      "id": "f3da6dc7-3852-4e15-a048-9bb504830a01",
+      "status": "completed",
+      "page_count": 7,
+      "source_deleted_at": "2026-10-22 05:17:51.734416+00",
+      "job_id": "27074c16-c0cd-4c83-94d7-29a9cb15347f",
+      "attempts": 1,
+      "created_at": "2026-10-22 05:15:05.231794+00",
+      "completed_at": "2026-10-22 05:17:50.0981+00",
+      "updated_at": "2026-10-22 05:17:50.0981+00",
+      "rows": 129,
+      "rows_without_provenance": 0,
+      "source_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    }
+  ],
+  "storage_catalog": [
+    {
+      "id": "11dd3bf4-4d31-4ab8-a3b9-e8d6a682ed1c",
+      "status": "completed",
+      "source_deleted_at": "2026-10-22 05:11:41.684416+00",
+      "original_object_present": false,
+      "rows": 129
+    },
+    {
+      "id": "6503c292-ef93-4bbc-bb27-1bd7136763ab",
+      "status": "failed",
+      "source_deleted_at": null,
+      "original_object_present": true,
+      "rows": 0
+    },
+    {
+      "id": "f3da6dc7-3852-4e15-a048-9bb504830a01",
+      "status": "completed",
+      "source_deleted_at": "2026-10-22 05:17:51.734416+00",
+      "original_object_present": false,
+      "rows": 129
+    },
+    {
+      "id": "54117db2-6593-4be3-a07f-78cbd974c348",
+      "status": "completed",
+      "source_deleted_at": "2026-10-22 05:15:26.653269+00",
+      "original_object_present": false,
+      "rows": 4
+    }
+  ],
+  "browser_observations": [
+    "Personal long PDF submitted through UI; refreshed during processing; continued while other tabs were used.",
+    "CA long PDF and Personal CSV submitted 3.379159 seconds apart through production UI.",
+    "CA detail refreshed during active extraction and continued through Qwen enrichment to completion.",
+    "No crash or retry was injected; prior lifecycle/replay tests remain accepted; the older failed four-page source remains separate."
+  ],
+  "category_repair": {
+    "pr": 111,
+    "commit": "148b34f3e64bbacda744345e56b1a1cdd03cb5b2",
+    "deployment": "dpl_3QxpyS7oDDMnjx3HV3yiK2n7WARJ",
+    "state": "READY",
+    "focused_tests": 62,
+    "container_tests": 660,
+    "health_http_status": 200,
+    "does_not_rewrite_existing_saved_categories": true
+  },
+  "open_inputs": [
+    "Exact four-page PDF bytes must be attached to this analysis workspace; downloading and selecting it in local Chrome succeeded, but does not transfer its binary to the analysis filesystem.",
+    "Native Microsoft Excel repair-prompt observation.",
+    "Native disposable-company TallyPrime first and repeated import results."
+  ]
+}
