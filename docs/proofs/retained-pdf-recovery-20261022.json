@@ -1,0 +1,61 @@
+{
+  "source_sha256": "8f45c2faef61371e4bb99eb93524e24b4bab7baf477fa8261fb27e4385a5df16",
+  "pages": 4,
+  "expected_rows": 58,
+  "actual_rows": 58,
+  "financial_mismatches": 0,
+  "reference_mismatches": 0,
+  "narration_content_mismatches": 0,
+  "balance_links_matched": 57,
+  "page_links_matched": 1,
+  "review_rows": 0,
+  "wrapped_description_preserved": true,
+  "processing_version": "0.12.43",
+  "pipeline_version": "validated-extraction-v38",
+  "verification": "read_only_full_production_extraction_path_with_pinned_requirements",
+  "production_retry": "completed_once_via_existing_statement_UI",
+  "local_tests_passed": 1145,
+  "production_container_tests_passed": 675,
+  "backend_pr": "https://github.com/formaexlabs/bankverto-processing/pull/112",
+  "commit": "69a901dd7c59ad12d34e648b156463d1e5854bce",
+  "deployment_id": "dpl_FUz9P4C9fswpCXkarmn6hutEe6H7",
+  "deployment_state": "READY",
+  "health_http_status": 200,
+  "original_job_attempt_before": 3,
+  "original_job_attempt_after": 4,
+  "production_saved_rows": 58,
+  "production_row_comparison": {
+    "fields": [
+      "source_serial",
+      "transaction_date",
+      "amount",
+      "running_balance",
+      "direction",
+      "currency",
+      "source_page",
+      "description",
+      "bank_reference"
+    ],
+    "method": "per-row canonical hashes compared with the independently reconciled local extraction",
+    "mismatches": 0
+  },
+  "qwen_enriched_rows": 58,
+  "ai_provider": "cloudflare_workers_ai",
+  "ai_model": "@cf/qwen/qwen3-30b-a3b-fp8",
+  "usage_entries_before": 1,
+  "usage_entries_after": 1,
+  "source_deleted_after_success": true,
+  "source_absent_from_storage": true,
+  "encrypted_page_checkpoints_removed_after_success": true,
+  "browser_status": "Statement ready",
+  "browser_progress": "58 of 58 transactions organised",
+  "wrapped_description_provenance": {
+    "source_serial": "24",
+    "continuation_source_page": 2
+  },
+  "remaining_native_observations": [
+    "Microsoft Excel repair prompt",
+    "TallyPrime first import and re-import counts"
+  ],
+  "domain_work": "deferred_until_bankverto.com_is_owned"
+}

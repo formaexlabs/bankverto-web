@@ -12,8 +12,8 @@ The original chronological ledger is preserved in
 | --- | --- |
 | Current production Personal long PDF | UI upload, refresh during processing, background execution, Qwen enrichment and final persistence: 129/129 exact financial rows, narrations and PDF pages. One attempt, 156.73 seconds. |
 | Current production simultaneous Personal/CA | Seven-page CA PDF and four-row Personal CSV submitted 3.38 seconds apart. Both completed on their first attempt: CA 129/129 exact financial rows and source pages in 164.87 seconds; CSV 4/4 exact financial rows in 16.49 seconds. CA refreshed while extracting and continued in background. |
-| Current source retention | All three newly successful originals absent from Storage catalog and marked deleted. The older failed source remains present with zero finalized transactions. All new rows retain source-row provenance. |
-| Prior extraction/reliability | Earlier 129-row Kotak reconciliation, 24 hosted Personal/CA statements with 96 exact rows, independent format cases, queue/replay/lease regressions and previous browser passes remain accepted. No new crash/retry was injected in this pass; the concrete older source failure remains below. |
+| Current source retention | All three earlier browser originals were deleted after success. The retained four-page source recovery is recorded below. All saved rows retain source-row provenance. |
+| Prior extraction/reliability | Earlier 129-row Kotak reconciliation, 24 hosted Personal/CA statements with 96 exact rows, independent format cases, queue/replay/lease regressions and previous browser passes remain accepted. The exact older source failure was repaired and retried through its normal UI; details are below. No unrelated crash/retry was injected. |
 | CA/PAYG Test Mode | Activation/capture, simulated renewal, cancellation request, refunds, +100/-100 page ledger and checkout decline→retry→success accepted. All 21 provider events processed without error; final PAYG balance zero. Do not repeat. |
 | Personal payments | Previously accepted activation/capture/refund/simulated-renewal/cancellation checks remain accepted. INR 199 provider settlement reconciled; recipient-bank credit and future real renewal/cycle-end cancellation are separate observations. |
 | Exports | Browser-downloaded XLSX integrity and all 14 database rows accepted. Native LibreOffice read preserved 14×23 cells with no differences. Scheduled export produced 14 rows through real cron/queue without duplication; temporary schedule disabled. Expired generated-file cleanup deployed and verified. |
@@ -28,7 +28,7 @@ PDF it has no physical source_page, so the fixture's inherited page=1 label is
 not used to manufacture a failure. This is financial extraction acceptance,
 not proof that every model merchant/category suggestion is correct.
 
-## Defect repaired in this pass
+## Defects repaired in this pass
 
 The new browser run exposed model Income classifications on debits and
 unsupported purchase-category guesses for explicit, unlinked refunds.
@@ -48,21 +48,50 @@ extraction results remain accepted. Existing saved categories were not rewritten
 General model category suggestions remain reviewable product output, not a
 guarantee of perfect accounting purpose.
 
+## Retained four-page PDF recovered
+
+[Processing PR 112](https://github.com/formaexlabs/bankverto-processing/pull/112)
+is merged as `69a901dd7c59ad12d34e648b156463d1e5854bce`.
+Production deployment `dpl_FUz9P4C9fswpCXkarmn6hutEe6H7` is READY;
+HTTP 200 health confirms processing `0.12.43` and extraction
+`validated-extraction-v38`. All 1,145 local tests and 675 production-container
+checks passed. GitHub Actions is not represented as a CI pass.
+
+The attached original exactly matched the retained source SHA-256:
+`8f45c2faef61371e4bb99eb93524e24b4bab7baf477fa8261fb27e4385a5df16`.
+The generic repair handles spaced native date cells, dash placeholders in
+printed balance rows, verified cross-page narration and explicitly labelled
+summary/notices pages. The explicitly printed currency name supplies INR;
+currency is not inferred from the bank. Financial ambiguity and contradictory
+printed balances still fail closed. No customer PDF or transaction data was
+committed.
+
+The full read-only extraction path with pinned requirements produced 58/58
+independently reconciled rows and zero extraction review rows in 8.38 seconds.
+All 57 balance transitions and the one page transition matched; references and
+wrapped narration were preserved.
+
+The existing failed statement
+`6503c292-ef93-4bbc-bb27-1bd7136763ab` was retried exactly once through
+**Retry extraction** after deployment. The same job moved from historical
+attempt 3 to attempt 4 and completed. All four stale page checkpoints were
+rebuilt on v38. Qwen enriched all 58 rows, and the browser shows **Statement
+ready**, **58 of 58 transactions organised**, and **7 of 7 stages complete**.
+
+All 58 persisted rows match the verified source-derived extraction for serial,
+date, amount, direction, balance, currency, source page, description and bank
+reference. The page-two continuation remains attached to source serial 24 with
+continuation provenance. Usage remained one entry; no duplicate document was
+uploaded. The original and encrypted extraction checkpoints were removed only
+after successful finalization. The user's attached copy was not deleted.
+[Privacy-safe recovery receipt](proofs/retained-pdf-recovery-20261022.json).
+
 ## Only remaining non-domain inputs
 
-1. **Specific four-page source failure.** Document
-   `6503c292-ef93-4bbc-bb27-1bd7136763ab` still has `incomplete_extraction`
-   on page one before Qwen, zero finalized rows and its retained original.
-   This is a different file from both accepted seven-page samples.
-   Local Chrome successfully downloaded it and selected it from Downloads as
-   `2411236818_statement (1).pdf`. Selection was removed without submitting:
-   no duplicate upload, retry or quota use. Browser download paths are on the
-   laptop; the analysis filesystem still does not hold those bytes. Attach that
-   exact original here to reproduce and repair safely. Do not blindly retry.
-2. **Microsoft Excel native observation.** Open the supplied workbook and
+1. **Microsoft Excel native observation.** Open the supplied workbook and
    record whether Excel asks to repair it. Integrity, data and LibreOffice
    checks are already closed and must not be repeated.
-3. **TallyPrime native observation.** Use the existing synthetic pack in a
+2. **TallyPrime native observation.** Use the existing synthetic pack in a
    disposable company; record vouchers created on first import and
    created/altered/ignored/error counts on re-import. Export/XML validation is
    already accepted. This session exposes browser control, not these native apps.
