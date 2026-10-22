@@ -1,7 +1,7 @@
 import 'server-only';
 
 export type BillingBridgeAction =
- | 'catalog_status' | 'sync_plan' | 'activate_catalog'
+ | 'catalog_status' | 'sync_plan' | 'activate_catalog' | 'currency_catalog' | 'resolve_price'
  | 'reserve_subscription' | 'set_subscription_provider'
  | 'change_subscription' | 'cancel_subscription'
  | 'reserve_payg' | 'set_payg_order' | 'authorize_payment'
@@ -9,6 +9,7 @@ export type BillingBridgeAction =
 
 export type BillingBridgePayload={
  action:BillingBridgeAction;
+ currency?:string;
  actor_id?:string;
  plan_id?:string;
  workspace_id?:string;
@@ -41,7 +42,7 @@ export function billingBridgeConfigured(){
  return Boolean(process.env.PROCESSING_API_URL?.trim()&&process.env.PROCESSING_SHARED_SECRET?.trim());
 }
 
-export async function billingBridge<T=Record<string,unknown>>(payload:BillingBridgePayload):Promise<T>{
+export async function billingBridge<T=Record<string,unknown>>(payload:BillingBridgePayload,timeoutMs=25000):Promise<T>{
  const {base,secret}=configuration();
  let response:Response;
  try{
@@ -50,7 +51,7 @@ export async function billingBridge<T=Record<string,unknown>>(payload:BillingBri
    headers:{'Authorization':`Bearer ${secret}`,'Content-Type':'application/json'},
    body:JSON.stringify(payload),
    cache:'no-store',
-   signal:AbortSignal.timeout(25000),
+   signal:AbortSignal.timeout(timeoutMs),
   });
  }catch{
   throw new BillingBridgeError('Trusted billing bridge is unavailable.',503);
@@ -62,3 +63,4 @@ export async function billingBridge<T=Record<string,unknown>>(payload:BillingBri
  }
  return data as T;
 }
+

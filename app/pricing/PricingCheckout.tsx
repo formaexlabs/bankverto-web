@@ -1,11 +1,11 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
+import {formatMinor,priceFor,type CurrencyCatalog} from '@/lib/currencies';
 import {billingDestination} from '@/lib/upgrade-routing';
 import {CheckoutDismissed,loadRazorpayCheckout,openRazorpayCheckout} from '@/lib/razorpay-checkout';
 type Plan={code:string;name:string;family:string;billing_interval:string;amount_inr_paise:number|null;page_limit:number|null;upload_limit:number|null;seat_limit:number|null;client_limit:number|null;active:boolean;razorpay_plan_id:string|null};
 type Pack={code:string;name:string;pages:number;amount_inr_paise:number;active:boolean};
-const price=(n:number|null)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format((n||0)/100);
 
 function planBullets(plan:Plan){
  const code=plan.code.replace('_annual','');
@@ -28,24 +28,44 @@ const planAudience:Record<string,string>={
 };
 export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspaceId,currentPlanCode,canPurchase=true,paymentReady=true}:{plans:Plan[];packs:Pack[];lockedFamily?:'personal'|'ca';lockedWorkspaceId?:string;currentPlanCode?:string;canPurchase?:boolean;paymentReady?:boolean}){
  const [family,setFamily]=useState(lockedFamily||'personal'),[annual,setAnnual]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[workspace,setWorkspace]=useState(lockedWorkspaceId||''),[workspaces,setWorkspaces]=useState<{workspace_id:string;workspace_name:string;role:string;is_owner:boolean}[]>([]);
+ const [currency,setCurrency]=useState('INR');
+ const [currencyCatalog,setCurrencyCatalog]=useState<CurrencyCatalog|null>(null);
+ const [suggestion,setSuggestion]=useState<string|null>(null);
+ const [currenciesReady,setCurrenciesReady]=useState(false);
+ useEffect(()=>{
+  const controller=new AbortController();
+  fetch('/api/billing/currencies',{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+   if(!data)return;
+   const catalog=data.catalog as CurrencyCatalog;
+   const available=new Set(['INR',...Object.values({...catalog.plans,...catalog.packs}).flatMap(prices=>Object.keys(prices))]);
+   setCurrencyCatalog(catalog);setSuggestion(data.suggestedCurrency||null);
+   let saved:string|null=null;try{saved=localStorage.getItem('bankverto.billing-currency.v1')}catch{}
+   setCurrency(saved&&available.has(saved)?saved:available.has(data.suggestedCurrency)?data.suggestedCurrency:'INR');
+  }).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setCurrenciesReady(true)});
+  return ()=>controller.abort();
+ },[]);
+ function chooseCurrency(value:string){setCurrency(value);try{localStorage.setItem('bankverto.billing-currency.v1',value)}catch{}}
  const keys=useRef<Record<string,string>>({});
  const checkoutInFlight=useRef(false);
  const [comparePlans,setComparePlans]=useState(true);
  useEffect(()=>{const params=new URLSearchParams(location.search);setFamily(lockedFamily||(params.get('family')==='ca'?'ca':'personal'));setWorkspace(lockedWorkspaceId||params.get('workspaceId')||'');if(lockedFamily)return;fetch('/api/ca/workspaces').then(r=>r.ok?r.json():null).then(d=>{if(d)setWorkspaces((d.workspaces||[]).filter((w:any)=>w.is_owner===true))}).catch(()=>{})},[lockedFamily,lockedWorkspaceId]);
  async function checkout(code:string,pack=false){
-  if(checkoutInFlight.current||!canPurchase||!paymentReady)return;
+  if(checkoutInFlight.current||!canPurchase||!paymentReady||!currenciesReady)return;
   checkoutInFlight.current=true;
   setBusy(code);setError('');
   // Keep the purchase attached to the context in which it started.
-  const checkoutFamily=family,checkoutWorkspace=workspace;
+  const checkoutFamily=family,checkoutWorkspace=workspace,checkoutCurrency=currency;
   try{
    if(checkoutFamily==='ca'&&!checkoutWorkspace){location.assign('/ca/billing/upgrade');return;}
+   const product=pack?packs.find(p=>p.code===code):plans.find(p=>p.code===code);
+   const expected=product?priceFor(currencyCatalog,pack?'packs':'plans',code,checkoutCurrency,product.amount_inr_paise):null;
+   if(!expected)throw Error('This product is not available in the selected currency.');
    await loadRazorpayCheckout();
-   const scope=`${checkoutFamily}:${checkoutWorkspace}:${pack?'pack':'plan'}:${code}`;
+   const scope=`${checkoutFamily}:${checkoutWorkspace}:${pack?'pack':'plan'}:${code}:${checkoutCurrency}`;
    const key=keys.current[scope]||(keys.current[scope]=crypto.randomUUID());
    const r=await fetch(pack?`/api/billing/create-payg-order?workspaceId=${encodeURIComponent(checkoutWorkspace)}`:'/api/billing/create-subscription',{
     method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},
-    body:JSON.stringify(pack?{packCode:code}:{planCode:code,workspaceId:checkoutFamily==='ca'?checkoutWorkspace||undefined:undefined}),
+    body:JSON.stringify(pack?{packCode:code,currency:checkoutCurrency,expectedAmountMinor:expected.amount_minor}:{planCode:code,currency:checkoutCurrency,expectedAmountMinor:expected.amount_minor,workspaceId:checkoutFamily==='ca'?checkoutWorkspace||undefined:undefined}),
     signal:AbortSignal.timeout(60000),
    });
    const d=await r.json();
@@ -54,13 +74,13 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     return;
    }
    if(!r.ok)throw Error(d.error||'Checkout could not start.');
-   if(typeof d.keyId!=='string'||!(pack?d.orderId:d.subscriptionId)
-     ||(pack&&(!Number.isSafeInteger(d.pack?.amountPaise)||d.pack.amountPaise<100))){
+   if(typeof d.keyId!=='string'||!(pack?d.orderId:d.subscriptionId)||(!pack&&d.billingPrice?.currency!==checkoutCurrency)
+     ||(pack&&(!Number.isSafeInteger(d.pack?.amountPaise)||d.pack.amountPaise<(checkoutCurrency==='INR'?100:1)||d.pack.currency!==checkoutCurrency))){
     throw Error('Checkout response was incomplete. Please retry.');
    }
    const result=await openRazorpayCheckout({
     key:d.keyId,name:'Bankverto',
-    ...(pack?{order_id:d.orderId,amount:d.pack.amountPaise,currency:'INR'}:{subscription_id:d.subscriptionId}),
+    ...(pack?{order_id:d.orderId,amount:d.pack.amountPaise,currency:d.pack.currency}:{subscription_id:d.subscriptionId}),
    });
    try{
     const verify=await fetch('/api/billing/verify-checkout',{
@@ -82,6 +102,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    checkoutInFlight.current=false;setBusy('');
   }
  }
+ const currencyOptions=[...new Set(['INR',...Object.values({...currencyCatalog?.plans,...currencyCatalog?.packs}).flatMap(prices=>Object.keys(prices))])].sort();
  const visible=plans.filter(p=>(p.active||p.code===currentPlanCode)&&p.family===family&&p.code!=='ca_enterprise'&&p.billing_interval!=='custom'&&(p.amount_inr_paise===0||p.billing_interval===(annual?'yearly':'monthly')));
  const paidVisible=visible.filter(p=>p.amount_inr_paise!==0);
  const displayed=comparePlans?visible:visible.filter(p=>p.amount_inr_paise===0);
@@ -104,6 +125,15 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     <button type="button" className={`btn ${annual?'primary':''}`} aria-pressed={annual} onClick={()=>setAnnual(true)}>Annual · 2 months free</button>
    </div>
   </div>
+  <label className="client-pick">
+   Billing currency
+   <select value={currency} disabled={!!busy||!currenciesReady} onChange={event=>chooseCurrency(event.target.value)}>
+    {currencyOptions.map(code=><option key={code} value={code}>{code}</option>)}
+   </select>
+  </label>
+  <p className="muted" role="status">{!currenciesReady?'Checking available currencies…':suggestion&&suggestion!==currency&&!currencyOptions.includes(suggestion)
+   ?`Billing in ${suggestion} is not available yet. Prices and checkout are in ${currency}.`
+   :`Prices and checkout are in ${currency}. You can change this above. Your statement currencies stay as printed.`}</p>
   {family==='ca'&&!lockedWorkspaceId&&comparePlans&&paymentReady&&<label className="client-pick">
    Workspace for billing
    <select value={workspace} onChange={e=>setWorkspace(e.target.value)}>
@@ -121,7 +151,8 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    {displayed.map(p=>{
     const code=p.code.replace('_annual','');
     const isCurrent=currentPlanCode?.replace('_annual','')===code;
-    const purchasable=paymentReady&&canPurchase&&p.active&&Boolean(p.razorpay_plan_id);
+    const localPrice=priceFor(currencyCatalog,'plans',p.code,currency,p.amount_inr_paise,p.razorpay_plan_id);
+    const purchasable=currenciesReady&&paymentReady&&canPurchase&&p.active&&Boolean(localPrice)&&(currency!=='INR'||Boolean(p.razorpay_plan_id));
     return <article className={`card plan-card ${purchasable&&(code==='ca_solo'||code==='personal_plus')?'highlight':''}`} key={p.code}>
      <div className="plan-heading">
       <h2 className="plan-name">{p.name}</h2>
@@ -129,7 +160,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
      </div>
      <p className="plan-audience">{planAudience[code]||'Statement processing'}</p>
      {isCurrent&&<span className="current-plan">Current plan</span>}
-     <p className="plan-price">{p.amount_inr_paise===0?'Free':price(p.amount_inr_paise)}
+     <p className="plan-price">{p.amount_inr_paise===0?'Free':localPrice?formatMinor(localPrice.amount_minor,currency):`Unavailable in ${currency}`}
       <small>{p.amount_inr_paise?annual?'/year':'/month':''}</small>
      </p>
      <p className="muted">{p.upload_limit===null?'Upload limit unavailable':`${p.upload_limit} uploads/month`}
@@ -154,16 +185,17 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   {family==='ca'&&comparePlans&&packs.length>0&&paymentReady&&<section className="card" style={{marginTop:24}}>
    <h2>Extra processing pages</h2>
    <p className="muted">Available for an active paid CA workspace. Purchased credits are workspace-specific and do not expire. They are used after the monthly page allowance; an active paid CA plan is required.</p>
-   <div className="pricing-grid">{packs.filter(p=>p.active).map(p=><article key={p.code}>
-    <h3>{p.name}</h3><p>{p.pages.toLocaleString('en-IN')} pages · {price(p.amount_inr_paise)}</p>
-    <button className="btn" disabled={!!busy||!canPurchase||!p.active} onClick={()=>checkout(p.code,true)}>
+   <div className="pricing-grid">{packs.filter(p=>p.active).map(p=>{const localPrice=priceFor(currencyCatalog,'packs',p.code,currency,p.amount_inr_paise);return <article key={p.code}>
+    <h3>{p.name}</h3><p>{p.pages.toLocaleString('en-IN')} pages · {localPrice?formatMinor(localPrice.amount_minor,currency):`Unavailable in ${currency}`}</p>
+    <button className="btn" disabled={!!busy||!canPurchase||!p.active||!currenciesReady||!localPrice} onClick={()=>checkout(p.code,true)}>
      {busy===p.code?'Opening checkout…':'Buy pages'}
     </button>
-   </article>)}</div>
+   </article>})}</div>
   </section>}
   <p className="muted plan-terms-footnote">Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.
 </p>
   <nav className="plan-policy-links" aria-label="Purchase policies"><Link href="/terms">Plan terms</Link><Link href="/refunds">Refunds &amp; cancellation</Link></nav>
  </section>;
 }
+
 

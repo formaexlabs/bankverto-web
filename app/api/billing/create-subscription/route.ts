@@ -1,3 +1,4 @@
+import type {BillingPrice} from '@/lib/currencies';
 import {liveBillingReadiness} from '@/lib/billing-readiness';
 import {billingBridge,billingBridgeConfigured} from '@/lib/billing-bridge';
 import {NextResponse} from "next/server";
@@ -8,6 +9,7 @@ import {
  razorpayCancelSubscription,
  razorpayKeyId,
  razorpaySubscriptionTotalCount,
+ verifyRazorpayPlanPrice,
 } from "@/lib/razorpay";
 
 const IDEMPOTENCY_KEY_RE=/^[A-Za-z0-9._:-]{16,128}$/;
@@ -20,8 +22,10 @@ export async function POST(request:Request){
  const idempotencyKey=request.headers.get("idempotency-key")?.trim()||"";
  if(!IDEMPOTENCY_KEY_RE.test(idempotencyKey))return NextResponse.json({error:"A valid Idempotency-Key header is required."},{status:400});
 
- const body=await request.json().catch(()=>null) as {planCode?:unknown;workspaceId?:unknown}|null;
+ const body=await request.json().catch(()=>null) as {planCode?:unknown;workspaceId?:unknown;currency?:unknown;expectedAmountMinor?:unknown}|null;
  if(typeof body?.planCode!=="string")return NextResponse.json({error:"Invalid plan"},{status:400});
+ const currency=body.currency===undefined?'INR':body.currency;
+ if(typeof currency!=='string'||!/^[A-Z]{3}$/.test(currency))return NextResponse.json({error:'Invalid billing currency.'},{status:400});
  const {data:plan}=await supabase.from("billing_plans").select("id,code,name,family,billing_interval,amount_inr_paise,razorpay_plan_id,active").eq("code",body.planCode).eq("active",true).single();
  if(!plan||plan.billing_interval==="custom"||!plan.razorpay_plan_id)return NextResponse.json({error:"This plan is not configured for online subscription yet."},{status:409});
 
@@ -35,6 +39,7 @@ export async function POST(request:Request){
  if(!liveBillingReadiness().ready)return NextResponse.json({error:'Live checkout is temporarily unavailable.',code:'billing_configuration_pending'},{status:503});
  if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
 
+ let price:BillingPrice&{product_code?:string;product_id?:string}={currency:'INR',amount_minor:plan.amount_inr_paise,provider_plan_id:plan.razorpay_plan_id};
  let existingQuery=supabase.from("subscriptions")
   .select("id,status,razorpay_subscription_id,plan_id,metadata,created_at")
   .eq("user_id",user.id)
@@ -43,6 +48,10 @@ export async function POST(request:Request){
  const {data:existing}=await existingQuery.order("created_at",{ascending:false}).limit(1).maybeSingle();
 
  if(existing){
+  const savedPrice=existing.metadata?.billing_price;
+  if((savedPrice?.currency||'INR')!==currency)return NextResponse.json({error:'This saved checkout uses another currency. Manage it in Billing before starting again.'},{status:409});
+  if(savedPrice)price=savedPrice;
+  if(body.expectedAmountMinor!==undefined&&body.expectedAmountMinor!==price.amount_minor)return NextResponse.json({error:'The saved checkout has a different price. Check Billing before continuing.'},{status:409});
   const existingKey=typeof existing.metadata?.checkout_key==="string"?existing.metadata.checkout_key:"";
   // A refreshed tab has a new browser key. Reuse an unpaid checkout owned by
   // this account for the same plan instead of stranding it or creating another.
@@ -50,17 +59,17 @@ export async function POST(request:Request){
   if(existingKey!==idempotencyKey&&!resumable)return NextResponse.json({error:"Manage the existing subscription in Billing before starting another."},{status:409});
   if(existing.plan_id!==plan.id)return NextResponse.json({error:"This checkout key belongs to a different plan."},{status:409});
   if(existing.razorpay_subscription_id){
-   try{return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(existing.razorpay_subscription_id),localSubscriptionId:existing.id,plan:{code:plan.code,name:plan.name,family:plan.family},idempotent:true});}
+   try{return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(existing.razorpay_subscription_id),localSubscriptionId:existing.id,plan:{code:plan.code,name:plan.name,family:plan.family},billingPrice:{currency:price.currency,amount_minor:price.amount_minor},idempotent:true});}
    catch{return NextResponse.json({error:"Payment provider configuration is incomplete."},{status:503});}
   }
   try{
-   const recovered=await findRazorpaySubscriptionByCheckout({planId:plan.razorpay_plan_id,checkoutKey:existingKey||idempotencyKey,userId:user.id,workspaceId});
+   const recovered=await findRazorpaySubscriptionByCheckout({planId:price.provider_plan_id!,checkoutKey:existingKey||idempotencyKey,userId:user.id,workspaceId});
    if(recovered?.id){
     await billingBridge({
      action:"set_subscription_provider",actor_id:user.id,subscription_id:existing.id,provider_id:String(recovered.id),
      metadata:{source:"checkout",checkout_key:existingKey||idempotencyKey,provider_setup:"recovered"},
     });
-    return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(recovered.id),localSubscriptionId:existing.id,plan:{code:plan.code,name:plan.name,family:plan.family},idempotent:true,recovered:true});
+    return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(recovered.id),localSubscriptionId:existing.id,plan:{code:plan.code,name:plan.name,family:plan.family},billingPrice:{currency:price.currency,amount_minor:price.amount_minor},idempotent:true,recovered:true});
    }
   }catch{
    return NextResponse.json({error:"Checkout reconciliation could not reach the payment provider. Retry this same checkout later.",code:"checkout_reconciliation_pending"},{status:503});
@@ -68,15 +77,23 @@ export async function POST(request:Request){
   return NextResponse.json({error:"We are checking your earlier checkout. Return to the same checkout later to avoid a second payment request.",code:"checkout_reconciliation_pending"},{status:409});
  }
 
+ if(currency!=='INR'){
+  try{
+   price=await billingBridge({action:'resolve_price',actor_id:user.id,plan_id:plan.id,currency});
+   await verifyRazorpayPlanPrice({planId:price.provider_plan_id!,currency:price.currency,amountMinor:price.amount_minor,period:plan.billing_interval});
+  }
+  catch{return NextResponse.json({error:'This plan is not available in that currency. Choose an available billing currency.'},{status:409});}
+ }
+ if(body.expectedAmountMinor!==undefined&&body.expectedAmountMinor!==price.amount_minor)return NextResponse.json({error:'The price changed. Refresh pricing before continuing.'},{status:409});
  let totalCount:number;
  try{totalCount=razorpaySubscriptionTotalCount(plan.billing_interval);}
  catch{return NextResponse.json({error:"Recurring billing duration is not configured for this billing interval."},{status:503});}
 
- const metadata={source:"checkout",checkout_key:idempotencyKey,provider_setup:"creating",total_count:totalCount};
+ const metadata={source:"checkout",checkout_key:idempotencyKey,provider_setup:"creating",total_count:totalCount,...(currency!=='INR'?{billing_price:price}:{})};
  let localId:string;
  try{
   const claim=await billingBridge<{subscription_id:string}>({
-   action:"reserve_subscription",actor_id:user.id,plan_id:plan.id,
+   action:"reserve_subscription",actor_id:user.id,plan_id:plan.id,...(currency!=='INR'?{currency}:{}),
    ...(workspaceId?{workspace_id:workspaceId}:{}),metadata,
   });
   localId=claim.subscription_id;
@@ -93,10 +110,10 @@ export async function POST(request:Request){
  };
  let payload:any=null;
  try{
-  payload=await createRazorpaySubscription({planId:plan.razorpay_plan_id,notes,totalCount});
+  payload=await createRazorpaySubscription({planId:price.provider_plan_id!,notes,totalCount});
  }catch{
   try{
-   payload=await findRazorpaySubscriptionByCheckout({planId:plan.razorpay_plan_id,checkoutKey:idempotencyKey,userId:user.id,workspaceId});
+   payload=await findRazorpaySubscriptionByCheckout({planId:price.provider_plan_id!,checkoutKey:idempotencyKey,userId:user.id,workspaceId});
   }catch{}
   if(!payload?.id){
    try{await billingBridge({action:"set_subscription_provider",actor_id:user.id,subscription_id:localId,metadata:{provider_setup:"reconciliation_pending"}})}catch{}
@@ -119,9 +136,10 @@ export async function POST(request:Request){
  }
 
  try{
-  return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(payload.id),localSubscriptionId:localId,plan:{code:plan.code,name:plan.name,family:plan.family}});
+  return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(payload.id),localSubscriptionId:localId,plan:{code:plan.code,name:plan.name,family:plan.family},billingPrice:{currency:price.currency,amount_minor:price.amount_minor}});
  }catch{
   try{await razorpayCancelSubscription(String(payload.id));}catch{}
   return NextResponse.json({error:"Payment provider configuration is incomplete."},{status:503});
  }
 }
+
