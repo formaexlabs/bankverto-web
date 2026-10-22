@@ -1,5 +1,10 @@
 # Shared database migrations
 
+**Fresh rebuild is currently failing.** The 2026-10-22 Docker/Supabase replay
+failed at migration 23; supplying the hosted RLS prerequisite exposed missing
+CA-table creation at migration 36. See the [recorded acceptance result](replay-acceptance-2026-10-22.md).
+Do not treat the recovered history as a verified standalone fresh bootstrap.
+
 Bankverto Web owns schema deployment for the database shared with
 `formaexlabs/bankverto-processing`. The canonical Supabase CLI workdir is
 `bankverto-web/database`; its migrations are in `database/supabase/migrations`.
@@ -22,9 +27,10 @@ own historical files. No schema or migration-history rows were changed during
 recovery. No application records or original bank statements were exported.
 
 This is migration history, not a database data backup or a claim that every
-manual schema change has been captured. Fresh-database replay still requires
-Supabase's PostgreSQL services and extensions; an integrity check alone does not
-establish successful replay.
+manual schema change has been captured. Fresh-database replay requires
+Supabase's PostgreSQL services and extensions. It was attempted in a disposable
+Vercel Sandbox and failed; see the acceptance result above. An integrity check
+alone does not establish successful replay.
 
 ## Making the next schema change
 
@@ -54,3 +60,4 @@ this production history to a different existing database without reconciling
 that target's own history first. The Razorpay test project has its own history.
 New changes needed by the processing service must land here before the worker
 release that depends on them. The processing repository must not deploy SQL.
+
