@@ -20,7 +20,8 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
       else setPreview(await r.json());
     }catch(e){setError(e instanceof Error?e.message:'Could not prepare vouchers.');}finally{setBusy(false);}
   }
-  return <ExportDialog title="Export to Tally"><div className='accounting-export-content'>
+  return <ExportDialog title="Export to Tally (experimental)"><div className='accounting-export-content'>
+    <p className='status warn'><strong>Experimental — test company only.</strong> TallyPrime import and re-import have not been verified. Use a disposable company with synthetic data before relying on this export.</p>
     <p className='muted'>Export one bank statement at a time. Use the exact company and ledger names already created in Tally. INR Payment and Receipt vouchers are supported.</p>
     <form className='workflow-form' onSubmit={e=>{e.preventDefault();void prepare(false)}} onChange={()=>setPreview(null)}>
       <label>Statement<select required value={documentId} onChange={e=>setDocumentId(e.target.value)}><option value=''>Choose a completed statement</option>{documents.filter(d=>d.status==='completed').map(d=><option key={d.id} value={d.id}>{d.original_filename}</option>)}</select></label>
@@ -32,7 +33,7 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
     {preview&&<div className='voucher-preview'><p role='status'>{preview.ready} of {preview.count} transactions ready.{preview.issueCount?` ${preview.issueCount} need attention.`:' All voucher totals balance.'}</p>
       {preview.issues.length>0&&<ul>{preview.issues.map(i=><li key={i.id}>{i.message} <Link href={'/ca/documents/'+documentId+'?'+new URLSearchParams({workspaceId})}>Review statement</Link></li>)}</ul>}
       {preview.vouchers.length>0&&<TableFrame label="Accounting export checks" className='table-wrap'><table className="mobile-card-table"><caption>First {preview.vouchers.length} vouchers</caption><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Ledger entries</th></tr></thead><tbody>{preview.vouchers.map(v=><tr key={v.id}><td data-label="Date">{v.date.slice(0,4)+'-'+v.date.slice(4,6)+'-'+v.date.slice(6)}</td><td data-label="Type">{v.type}</td><td data-label="Ledger entries">{v.entries.map((e,i)=><div key={i}>{e.ledger} · {e.debit?'Dr':'Cr'} INR {e.amount.replace(/^-/,'')}</div>)}</td></tr>)}</tbody></table></TableFrame>}
-      <p className='field-hint'>Import into a backup copy of your Tally company first and check its import log. Existing voucher handling depends on your Tally import settings.</p>
+      <p className='field-hint'>Check the import log and Day Book in your disposable test company. Re-import may create duplicate vouchers; do not assume duplicates are prevented.</p>
       <button type='button' className='btn primary' disabled={busy||preview.issueCount>0} onClick={()=>void prepare(true)}>Download Tally XML</button>
     </div>}
   </div></ExportDialog>;
