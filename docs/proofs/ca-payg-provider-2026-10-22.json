@@ -1,5 +1,5 @@
 {
-  "observed_at": "2026-10-22T04:38:00Z",
+  "observed_at": "2026-10-22T04:47:18Z",
   "environment": "Razorpay Test Mode; isolated TEST Supabase",
   "workspace_id": "686e717c-b5a9-41e5-a062-0673322d1c08",
   "provider_subscription_id": "sub_TqfHRt4hT6tDsb",
@@ -224,14 +224,17 @@
     "container_tests": 652,
     "frontend_checkout_regressions": "passed",
     "real_hmac_and_pending_retry_regressions": "passed",
-    "github_actions": "Job did not start: account payments/spending restriction; no CI test result claimed"
+    "github_actions": "Job did not start: account payments/spending restriction; no CI test result claimed",
+    "frontend_production_build": "Full prebuild and Next production build passed; production deployment READY"
   },
   "releases": {
     "processing_commit": "fc76e7935773fad6a5a19ab990d69172714f8ab6",
     "processing_production_deployment": "dpl_5GA86wz1Ume2C4ntM3ynT8W3WpM8",
     "processing_test_deployment": "dpl_Cwd7DNodgowL4YC3DyuXHXxWBNk3",
     "web_commit": "54dc59c4fafe1600ccc0f377d4a31d69b92e761a",
-    "web_production_deployment": "dpl_HjfVK9bHsDwmiPaq6n1GUopBvxAF"
+    "web_production_deployment": "dpl_HjfVK9bHsDwmiPaq6n1GUopBvxAF",
+    "web_isolated_test_commit": "aa25ce47cbcd028db1cf0b6c01d353451c88ac23",
+    "web_isolated_test_deployment": "dpl_EHzYj6oL73HhmN5uEob3LBtHt7sD"
   },
   "boundaries": [
     "Fictitious provider cards and dummy test OTP only; no real money.",
@@ -240,5 +243,82 @@
     "Subscription refund reconciles payment history; it does not itself cancel the provider mandate or revoke the remaining subscription period.",
     "Browser file selection returned no files; no new statement uploaded.",
     "Desktop Excel and TallyPrime GUI remain unavailable."
-  ]
+  ],
+  "post_fix_browser_retry": {
+    "order_id": "order_TqpFOcwpVlAUYa",
+    "payment_transaction_id": "94d78e5a-f791-48ae-bb2d-c67f7b9eeec6",
+    "declined_payment_id": "pay_TqpGJip8yI2ovb",
+    "captured_payment_id": "pay_TqpHRKlEkRaqDi",
+    "amount_inr_paise": 9900,
+    "purchase_remained_locked_after_decline": true,
+    "automatic_billing_navigation": true,
+    "purchase_ledger_entries": 1,
+    "pages_added": 100,
+    "refund_status": "processed",
+    "refund_id": "rfnd_TqpKhpfplr2c4x",
+    "workspace_extra_pages": 0
+  },
+  "post_fix_receipt": {
+    "ledger": [
+      {
+        "id": "6a93e567-f7ea-42f5-a479-ec64434907e4",
+        "reason": "payg_purchase",
+        "created_at": "2026-10-22T04:43:47.12266+00:00",
+        "pages_delta": 100,
+        "payment_transaction_id": "94d78e5a-f791-48ae-bb2d-c67f7b9eeec6"
+      },
+      {
+        "id": "bf366ef5-f0ee-4e09-9a57-01945bf2c5ea",
+        "reason": "payg_refund_reversal",
+        "created_at": "2026-10-22T04:46:52.349312+00:00",
+        "pages_delta": -100,
+        "payment_transaction_id": "94d78e5a-f791-48ae-bb2d-c67f7b9eeec6"
+      }
+    ],
+    "payment": {
+      "id": "94d78e5a-f791-48ae-bb2d-c67f7b9eeec6",
+      "status": "refunded",
+      "refund_id": "rfnd_TqpKhpfplr2c4x",
+      "razorpay_order_id": "order_TqpFOcwpVlAUYa",
+      "razorpay_payment_id": "pay_TqpHRKlEkRaqDi"
+    },
+    "webhooks": [
+      {
+        "refund_id": null,
+        "event_name": "payment.failed",
+        "processed_at": "2026-10-22T04:42:08.807769+00:00",
+        "processing_error": null,
+        "razorpay_event_id": "TqpGKN9HlbpJOY"
+      },
+      {
+        "refund_id": null,
+        "event_name": "payment.authorized",
+        "processed_at": "2026-10-22T04:43:46.788773+00:00",
+        "processing_error": null,
+        "razorpay_event_id": "TqpI3dkVrnNnnh"
+      },
+      {
+        "refund_id": null,
+        "event_name": "payment.captured",
+        "processed_at": "2026-10-22T04:43:47.12266+00:00",
+        "processing_error": null,
+        "razorpay_event_id": "TqpI4QcevfbMYD"
+      },
+      {
+        "refund_id": null,
+        "event_name": "order.paid",
+        "processed_at": "2026-10-22T04:43:47.578601+00:00",
+        "processing_error": null,
+        "razorpay_event_id": "TqpI4hQA6NcArg"
+      },
+      {
+        "refund_id": "rfnd_TqpKhpfplr2c4x",
+        "event_name": "refund.processed",
+        "processed_at": "2026-10-22T04:46:52.349312+00:00",
+        "processing_error": null,
+        "razorpay_event_id": "TqpLKK0I1Z0X9i"
+      }
+    ],
+    "workspace_extra_pages": 0
+  }
 }

@@ -21,7 +21,7 @@ not a reason to reopen a check.
 | Current hosted extraction and replay | 24 Personal/CA statements, 96/96 exact financial rows, required enrichment, completed replay protection and source deletion passed on 21 October. Eleven independent synthetic format cases matched 44/44 rows. These used direct worker HTTP, not browser uploads or Vercel Queue transport. See `acceptance-followup-2026-10-21.md`. |
 | Personal Plus billing | Non-admin Test Mode capture, simulated renewal, processed full refund and cancellation request are accepted. The real INR 199.00 capture and entitlement repair are accepted; provider settlement is now reconciled. Actual future recurring renewal, cycle-end cancellation, live refund and recipient bank credit are separate observations, not reasons to repeat the accepted Test Mode run. See `razorpay-provider-acceptance.md`. |
 | Downloads and role isolation | The supplied browser-downloaded XLSX validates and all 14 financial rows match the database. Authenticated CSV/JSON/XLSX bytes and Tally XML were parsed. Ordinary client browser/RLS, foreign-client denial, pagination and recorded narrow-screen checks remain accepted. Seeded role fixtures do not establish provider payment activation. See `acceptance-followup-2026-10-21.md` and `client-portal-and-download-acceptance-2026-10-21.md`. |
-| CA/PAYG provider lifecycle — 22 October | Actual TEST Solo activation/capture, simulated renewal, cancellation request, processed subscription refund, PAYG decline→capture, +100 pages and processed full-refund −100 reversal are now verified. Sixteen authenticated provider events processed without error. Future cycle-end cancellation and live-domain cutover are separate. See the 22 October receipt below. |
+| CA/PAYG provider lifecycle — 22 October | Actual TEST Solo activation/capture, simulated renewal, cancellation request, processed subscription refund, PAYG decline→capture, +100 pages and processed full-refund −100 reversal are now verified. Twenty-one authenticated provider events processed without error across the initial and post-fix runs. Future cycle-end cancellation and live-domain cutover are separate. See the 22 October receipt below. |
 | New scheduled-export acceptance | The actual production Cron/queue generated 14 rows in one attempt; repeat dispatch did not duplicate the export. The temporary schedule is disabled. This was an owner run. |
 | New retention repair | Three expired generated files were physically removed after deployment; a repeat sweep preserved the fresh export and all three recoverable failed originals. Backend 1,113 tests and the clean frontend production build passed. |
 
@@ -423,3 +423,31 @@ parser change or repeat retry was made. Desktop Excel/TallyPrime GUI control is
 not exposed. These boundaries leave the combined current-release browser check,
 the specific four-page recovery and native GUI observations open. Owner domain,
 operator, hosting, backup and provider decisions remain as recorded above.
+
+### Post-fix Chrome retry acceptance
+
+The isolated TEST preview `aa25ce47cbcd028db1cf0b6c01d353451c88ac23`
+(deployment `dpl_EHzYj6oL73HhmN5uEob3LBtHt7sD`) is READY. Its stable test alias
+was moved to that deployment, preserving the existing Test Mode credentials,
+protection and webhook destination. The first attempted preview build was
+cancelled by the project's intentional non-production ignored-build rule; the
+explicit one-off test build passed without changing that persistent rule.
+
+A new controlled INR 99 test purchase used order `order_TqpFOcwpVlAUYa` and local
+payment `94d78e5a-f791-48ae-bb2d-c67f7b9eeec6`. A declined fictitious international
+card produced `pay_TqpGJip8yI2ovb`; the application correctly kept its purchase
+control disabled while provider retry remained open. The same checkout then
+captured `pay_TqpHRKlEkRaqDi` with the supported domestic test card. Chrome
+**automatically returned to Billing**, showing exactly one additional 100-page
+purchase and the captured payment, without the obsolete failure message.
+This is the deployed browser regression check, in addition to the offline tests.
+Screenshot: `proofs/checkout-retry-success-20261022.jpg`.
+
+The final retry purchase was fully refunded as `rfnd_TqpKhpfplr2c4x`.
+Its `refund.processed` event applied at 04:46:52 UTC. The linked ledger has
+exactly +100 purchase and −100 reversal; the workspace's final extra-page
+balance is **zero**. Both TEST PAYG purchases are refunded. All 21 distinct
+provider receipts across the initial and post-fix runs processed without error.
+The final billing screenshot preserves the closed refund/cancellation state.
+No further payment attempt, production subscription change or domain action is
+pending from this pass.
