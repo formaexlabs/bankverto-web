@@ -21,10 +21,11 @@ not a reason to reopen a check.
 | Current hosted extraction and replay | 24 Personal/CA statements, 96/96 exact financial rows, required enrichment, completed replay protection and source deletion passed on 21 October. Eleven independent synthetic format cases matched 44/44 rows. These used direct worker HTTP, not browser uploads or Vercel Queue transport. See `acceptance-followup-2026-10-21.md`. |
 | Personal Plus billing | Non-admin Test Mode capture, simulated renewal, processed full refund and cancellation request are accepted. The real INR 199.00 capture and entitlement repair are accepted; provider settlement is now reconciled. Actual future recurring renewal, cycle-end cancellation, live refund and recipient bank credit are separate observations, not reasons to repeat the accepted Test Mode run. See `razorpay-provider-acceptance.md`. |
 | Downloads and role isolation | The supplied browser-downloaded XLSX validates and all 14 financial rows match the database. Authenticated CSV/JSON/XLSX bytes and Tally XML were parsed. Ordinary client browser/RLS, foreign-client denial, pagination and recorded narrow-screen checks remain accepted. Seeded role fixtures do not establish provider payment activation. See `acceptance-followup-2026-10-21.md` and `client-portal-and-download-acceptance-2026-10-21.md`. |
+| CA/PAYG provider lifecycle — 22 October | Actual TEST Solo activation/capture, simulated renewal, cancellation request, processed subscription refund, PAYG decline→capture, +100 pages and processed full-refund −100 reversal are now verified. Sixteen authenticated provider events processed without error. Future cycle-end cancellation and live-domain cutover are separate. See the 22 October receipt below. |
 | New scheduled-export acceptance | The actual production Cron/queue generated 14 rows in one attempt; repeat dispatch did not duplicate the export. The temporary schedule is disabled. This was an owner run. |
 | New retention repair | Three expired generated files were physically removed after deployment; a repeat sweep preserved the fresh export and all three recoverable failed originals. Backend 1,113 tests and the clean frontend production build passed. |
 
-There are three specific acceptance groups still lacking evidence:
+After the 22 October provider run below, two acceptance groups still lack complete evidence:
 
 1. **Current-release combined browser reliability:** UI-driven Personal/CA
    simultaneous uploads, hidden-tab return, refresh/retry recovery and a
@@ -32,12 +33,7 @@ There are three specific acceptance groups still lacking evidence:
    Reuse the accepted extraction and prior browser evidence; report only this
    remaining combination, not "browser upload untested" or "long statements
    untested".
-2. **CA/PAYG provider lifecycle:** the latest Solo Test Mode attempt failed
-   before activation and granted no credits. On 21 October local Chrome reached
-   the signed-in Test Mode dashboard; the subscription still awaited authorisation. No new CA/PAYG success is claimed; verified Personal Plus
-   results remain closed. Domain-dependent/live configuration remains deferred
-   under the owner's earlier instruction.
-3. **Native application observation:** actual TallyPrime first import and
+2. **Native application observation:** actual TallyPrime first import and
    re-import counts, and opening the supplied XLSX in desktop Excel without a
    repair prompt. The exporter, browser download and file-integrity checks
    remain accepted. Older wording that a workbook was "opened" does not name
@@ -349,3 +345,81 @@ newly isolated four-page extraction failure needs source-level investigation.
 All earlier scoped passes and the owner's domain/hosting/backups decisions
 remain preserved. No production code or provider/payment configuration was
 changed by the 22 October investigation.
+
+## Chrome provider acceptance — 22 October 2026
+
+This section supersedes earlier failed/unactivated CA wording. All actions used
+Razorpay **Test Mode** and isolated TEST database `jqxxewugoesmeovcycti`. No real
+payment instrument, production charge/refund, domain or paid hosting change was
+used. The ordinary TEST account and existing synthetic CA workspace were reused;
+no paid entitlement or successful provider event was seeded.
+
+### Newly accepted provider evidence
+
+- Existing Solo subscription `sub_TqfHRt4hT6tDsb` activated through the hosted
+  customer checkout in local Chrome. A fictitious supported domestic test card
+  and dummy test OTP completed the flow; the earlier blank mock-bank redirect
+  was not needed. Initial payment `pay_TqofPATEdZCc95` captured INR 69,900 paise.
+  Billing displayed Solo active with 800 monthly plan pages.
+- Dashboard **Charge as success** produced a simulated renewal. Its initial toast
+  reported retry scheduled; the provider subsequently captured
+  `pay_TqoxWL0Z4l0wM0` on `order_TqoxUtWTxky6Yb`, and authenticated webhooks
+  advanced the period to 21 December, 18:30 UTC. The earlier toast is not the
+  terminal outcome. This is a Test Mode simulated cycle, not a real future renewal.
+- The application's Cancel renewal dialog succeeded. `cancel_at_period_end`
+  is true, and Billing says renewal cancelled with paid-period access continuing.
+  No future cycle-end cancellation is claimed.
+- PAYG order `order_TqoyCv86eCJZiO` initially declined an international fictitious
+  test card. `payment.failed` processed, with zero credits. Retrying inside the
+  same provider checkout with the supported domestic test card captured
+  `pay_Tqp0cAjHBQuT2L`, INR 9,900 paise. Exactly one purchase ledger entry added
+  100 pages; Billing showed 100 PAYG pages.
+- Full PAYG refund `rfnd_Tqp4AZ22cYHHrE` processed. Exactly one linked
+  `payg_refund_reversal` entry removed 100 pages, leaving zero. Later authorized
+  and order-paid notifications did not duplicate the purchase.
+- Full simulated-renewal refund `rfnd_Tqp8tPeUT4Bqk6` processed for INR 69,900
+  paise. Payment history shows refunded. Subscription refunds reconcile money;
+  the existing application does not automatically cancel the mandate or shorten
+  the subscription period. The separate renewal-cancellation request remains set.
+- Sixteen provider events, including both processed refunds, have processed_at
+  and no processing_error. The JSON receipt records exact IDs/timestamps without
+  payer contact, full webhook payloads, credentials or card details.
+
+Receipt: `proofs/ca-payg-provider-2026-10-22.json`. Screenshots preserve initial
+Solo activation, the 100-page purchase, and the final refund/cancellation state.
+
+### Defects found and repaired during the live checks
+
+Processing PR 110 fixes first PAYG reservation. Pinned PostgREST returns None for
+an empty maybe_single response; accessing .data prevented the first purchase.
+The bounded list lookup preserves actor/workspace scope and idempotency. The
+HTTP-level regression reproduced the defect; all 12 targeted billing tests pass.
+Production/test deployments at `fc76e7935773fad6a5a19ab990d69172714f8ab6` are READY;
+the deployment container also ran 652 checks successfully. GitHub Actions did
+not start because of the account's failed-payments/spending-limit restriction;
+this was not represented as a successful CI test run.
+
+Web PR 148 fixes failure→success inside the same checkout. A declined attempt
+must not settle the entire checkout promise or release the purchase lock while
+the provider offers retry. On a later valid signed success callback, an earlier
+failed order may return 202 pending without changing payment state or credits;
+the same known failed payment still returns 409. HMAC and ownership checks stay
+enforced. The checkout and real-HMAC regression suites pass. Production commit
+`54dc59c4fafe1600ccc0f377d4a31d69b92e761a`, deployment
+`dpl_HjfVK9bHsDwmiPaq6n1GUopBvxAF`, is READY after the full prebuild/Next build.
+The isolated TEST branch receives the same four-file patch for a Chrome retest.
+
+### Remaining concrete access boundaries
+
+The local Chrome chooser was exercised with the seven-page synthetic fixture.
+It returned no selected file and the application rejected an empty/invalid file;
+no new upload, processing job or page usage was created. The documented browser
+recovery step is enabling **Allow access to file URLs** for the ChatGPT Chrome
+extension. Do not replace prior accepted upload evidence with this access failure.
+
+The source download operation also timed out. The known four-page
+`incomplete_extraction` case still needs its exact original bytes; no speculative
+parser change or repeat retry was made. Desktop Excel/TallyPrime GUI control is
+not exposed. These boundaries leave the combined current-release browser check,
+the specific four-page recovery and native GUI observations open. Owner domain,
+operator, hosting, backup and provider decisions remain as recorded above.

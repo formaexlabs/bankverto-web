@@ -1,0 +1,244 @@
+{
+  "observed_at": "2026-10-22T04:38:00Z",
+  "environment": "Razorpay Test Mode; isolated TEST Supabase",
+  "workspace_id": "686e717c-b5a9-41e5-a062-0673322d1c08",
+  "provider_subscription_id": "sub_TqfHRt4hT6tDsb",
+  "credits": [
+    {
+      "id": "46f7a675-a6fc-4da8-8359-cea42804abd9",
+      "reason": "payg_purchase",
+      "created_at": "2026-10-22T04:27:46.356815+00:00",
+      "expires_at": null,
+      "pages_delta": 100,
+      "payment_transaction_id": "aefc7a1c-ffd9-4419-9637-3fab9d1e51e0"
+    },
+    {
+      "id": "6e668aeb-b13d-49fd-ad69-7e1616b9f2c9",
+      "reason": "payg_refund_reversal",
+      "created_at": "2026-10-22T04:31:12.568308+00:00",
+      "expires_at": null,
+      "pages_delta": -100,
+      "payment_transaction_id": "aefc7a1c-ffd9-4419-9637-3fab9d1e51e0"
+    }
+  ],
+  "payments": [
+    {
+      "id": "8bfba1d2-ef9d-4619-bfd5-421dc46a700a",
+      "kind": "subscription",
+      "status": "captured",
+      "created_at": "2026-10-22T04:07:47.565114+00:00",
+      "amount_inr_paise": 69900,
+      "razorpay_order_id": "order_TqfHShA5zr4Cv4",
+      "razorpay_payment_id": "pay_TqofPATEdZCc95"
+    },
+    {
+      "id": "aefc7a1c-ffd9-4419-9637-3fab9d1e51e0",
+      "kind": "payg",
+      "status": "refunded",
+      "created_at": "2026-10-22T04:24:55.629634+00:00",
+      "amount_inr_paise": 9900,
+      "razorpay_order_id": "order_TqoyCv86eCJZiO",
+      "razorpay_payment_id": "pay_Tqp0cAjHBQuT2L"
+    },
+    {
+      "id": "03705f1c-acc8-4a9a-8847-75d2d32be740",
+      "kind": "subscription",
+      "status": "refunded",
+      "created_at": "2026-10-22T04:29:33.219807+00:00",
+      "amount_inr_paise": 69900,
+      "razorpay_order_id": "order_TqoxUtWTxky6Yb",
+      "razorpay_payment_id": "pay_TqoxWL0Z4l0wM0"
+    }
+  ],
+  "webhooks": [
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:07:42.203723+00:00",
+      "event_name": "payment.authorized",
+      "payment_id": "pay_TqofPATEdZCc95",
+      "processed_at": "2026-10-22T04:07:42.203723+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqofvpk8pB5HyO"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:07:42.549011+00:00",
+      "event_name": "order.paid",
+      "payment_id": "pay_TqofPATEdZCc95",
+      "processed_at": "2026-10-22T04:07:42.549011+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "TqofxWHAKGa7Yd"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:07:42.608911+00:00",
+      "event_name": "payment.captured",
+      "payment_id": "pay_TqofPATEdZCc95",
+      "processed_at": "2026-10-22T04:07:42.608911+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqofx9lbAsBWpC"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:07:47.44792+00:00",
+      "event_name": "subscription.authenticated",
+      "payment_id": null,
+      "processed_at": "2026-10-22T04:07:47.44792+00:00",
+      "subscription_id": "sub_TqfHRt4hT6tDsb",
+      "processing_error": null,
+      "razorpay_event_id": "Tqog5Odtuy81f9"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:07:47.565114+00:00",
+      "event_name": "subscription.charged",
+      "payment_id": "pay_TqofPATEdZCc95",
+      "processed_at": "2026-10-22T04:07:47.565114+00:00",
+      "subscription_id": "sub_TqfHRt4hT6tDsb",
+      "processing_error": null,
+      "razorpay_event_id": "Tqog5Jz1GKQuEM"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:07:47.59542+00:00",
+      "event_name": "subscription.activated",
+      "payment_id": "pay_TqofPATEdZCc95",
+      "processed_at": "2026-10-22T04:07:47.59542+00:00",
+      "subscription_id": "sub_TqfHRt4hT6tDsb",
+      "processing_error": null,
+      "razorpay_event_id": "Tqog5K4KGOiy4J"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:26:24.577657+00:00",
+      "event_name": "payment.failed",
+      "payment_id": "pay_Tqozh9DTZF4DVK",
+      "processed_at": "2026-10-22T04:26:24.577657+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqozhlgzv1g1KC"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:27:46.356815+00:00",
+      "event_name": "payment.captured",
+      "payment_id": "pay_Tqp0cAjHBQuT2L",
+      "processed_at": "2026-10-22T04:27:46.356815+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqp123MLqRbdfo"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:27:48.606897+00:00",
+      "event_name": "payment.authorized",
+      "payment_id": "pay_Tqp0cAjHBQuT2L",
+      "processed_at": "2026-10-22T04:27:48.606897+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqp10xTRpO7sT7"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:27:48.684708+00:00",
+      "event_name": "order.paid",
+      "payment_id": "pay_Tqp0cAjHBQuT2L",
+      "processed_at": "2026-10-22T04:27:48.684708+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqp12Pn86s8Tfl"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:29:30.280581+00:00",
+      "event_name": "payment.authorized",
+      "payment_id": "pay_TqoxWL0Z4l0wM0",
+      "processed_at": "2026-10-22T04:29:30.280581+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqp2yuzEh0OiZj"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:29:31.321413+00:00",
+      "event_name": "order.paid",
+      "payment_id": "pay_TqoxWL0Z4l0wM0",
+      "processed_at": "2026-10-22T04:29:31.321413+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqp317yJxp3LUb"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:29:31.585953+00:00",
+      "event_name": "payment.captured",
+      "payment_id": "pay_TqoxWL0Z4l0wM0",
+      "processed_at": "2026-10-22T04:29:31.585953+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqp30lkWyrJZP6"
+    },
+    {
+      "refund_id": null,
+      "created_at": "2026-10-22T04:29:33.219807+00:00",
+      "event_name": "subscription.charged",
+      "payment_id": "pay_TqoxWL0Z4l0wM0",
+      "processed_at": "2026-10-22T04:29:33.219807+00:00",
+      "subscription_id": "sub_TqfHRt4hT6tDsb",
+      "processing_error": null,
+      "razorpay_event_id": "Tqp34SAfnekosR"
+    },
+    {
+      "refund_id": "rfnd_Tqp4AZ22cYHHrE",
+      "created_at": "2026-10-22T04:31:12.568308+00:00",
+      "event_name": "refund.processed",
+      "payment_id": "pay_Tqp0cAjHBQuT2L",
+      "processed_at": "2026-10-22T04:31:12.568308+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqp4nHqZnei4j4"
+    },
+    {
+      "refund_id": "rfnd_Tqp8tPeUT4Bqk6",
+      "created_at": "2026-10-22T04:35:46.411293+00:00",
+      "event_name": "refund.processed",
+      "payment_id": "pay_TqoxWL0Z4l0wM0",
+      "processed_at": "2026-10-22T04:35:46.411293+00:00",
+      "subscription_id": null,
+      "processing_error": null,
+      "razorpay_event_id": "Tqp9W5X18vSrtD"
+    }
+  ],
+  "subscription": {
+    "id": "42020909-f7bf-4727-baf7-5ec1ede30e79",
+    "status": "active",
+    "current_period_end": "2026-12-21T18:30:00+00:00",
+    "cancel_at_period_end": true,
+    "current_period_start": "2026-11-21T18:30:00+00:00"
+  },
+  "validation": {
+    "backend_targeted_tests": 12,
+    "container_tests": 652,
+    "frontend_checkout_regressions": "passed",
+    "real_hmac_and_pending_retry_regressions": "passed",
+    "github_actions": "Job did not start: account payments/spending restriction; no CI test result claimed"
+  },
+  "releases": {
+    "processing_commit": "fc76e7935773fad6a5a19ab990d69172714f8ab6",
+    "processing_production_deployment": "dpl_5GA86wz1Ume2C4ntM3ynT8W3WpM8",
+    "processing_test_deployment": "dpl_Cwd7DNodgowL4YC3DyuXHXxWBNk3",
+    "web_commit": "54dc59c4fafe1600ccc0f377d4a31d69b92e761a",
+    "web_production_deployment": "dpl_HjfVK9bHsDwmiPaq6n1GUopBvxAF"
+  },
+  "boundaries": [
+    "Fictitious provider cards and dummy test OTP only; no real money.",
+    "Simulated renewal initially showed retry scheduled; provider later captured and advanced the period.",
+    "Cancellation request is recorded, not observation of future cycle-end cancellation.",
+    "Subscription refund reconciles payment history; it does not itself cancel the provider mandate or revoke the remaining subscription period.",
+    "Browser file selection returned no files; no new statement uploaded.",
+    "Desktop Excel and TallyPrime GUI remain unavailable."
+  ]
+}
