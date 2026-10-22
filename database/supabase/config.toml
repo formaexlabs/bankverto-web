@@ -1,0 +1,5 @@
+# Canonical migration workdir. Production's migration history is recovered here.
+project_id = "bankverto"
+
+[db]
+major_version = 17
