@@ -1,5 +1,10 @@
 # Final code and database audit — 2026-10-22
 
+Follow-up: the development-only braces advisory recorded below was resolved by
+removing the affected dependency chain. See the
+[remediation and verification](../docs/dependency-advisory-remediation-2026-10-22.md).
+The full dependency audit now reports zero vulnerabilities.
+
 The fresh-database blocker is resolved through a separate, reproducible local
 reconstruction recipe. The production migration directory remains an accurate
 applied-history record; it is not independently sufficient to bootstrap an

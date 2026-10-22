@@ -157,11 +157,6 @@
   },
   "remaining": [
     {
-      "issue": "GHSA-vfj7-8cjw-p6xm in dev-only braces 3.0.3",
-      "status": "No patched release available at audit time; full npm audit still nonzero; production npm audit clean",
-      "action": "Retain current Next-compatible tooling; monitor patched upstream release"
-    },
-    {
       "issue": "Supabase leaked-password protection disabled",
       "status": "Premium feature unavailable on current plan; unchanged"
     },
@@ -225,5 +220,12 @@
     "remaining_docker_volumes": 0,
     "sandbox_stopped": true,
     "snapshot_retained": false
+  },
+  "follow_up": {
+    "date": "2026-10-22",
+    "resolved_advisory": "GHSA-vfj7-8cjw-p6xm",
+    "method": "Remove braces/micromatch chain through a guarded private Next ESLint directory adapter using tinyglobby 0.2.17",
+    "full_npm_audit_reported_vulnerabilities": 0,
+    "evidence": "docs/dependency-advisory-remediation-2026-10-22.md"
   }
 }
