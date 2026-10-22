@@ -21,7 +21,7 @@ export async function POST(request:Request){
 
   if(kind==="order"){
     const {data:payment,error}=await supabase.from("payment_transactions")
-      .select("id,user_id,status,razorpay_order_id")
+      .select("id,user_id,status,razorpay_order_id,razorpay_payment_id")
       .eq("user_id",user.id).eq("razorpay_order_id",orderId).maybeSingle();
     if(error||!payment)return NextResponse.json({error:"Payment record not found."},{status:404});
     try{
@@ -31,7 +31,13 @@ export async function POST(request:Request){
       return NextResponse.json({error:"Payment verification is temporarily unavailable."},{status:503});
     }
     if(payment.status==="captured")return NextResponse.json({ok:true,kind:"order"});
-    if(payment.status==="failed")return NextResponse.json({error:"Payment is marked failed."},{status:409});
+    if(payment.status==="failed"){
+      if(payment.razorpay_payment_id===paymentId)
+        return NextResponse.json({error:"Payment is marked failed."},{status:409});
+      // The same order can succeed on a later attempt before its webhook arrives.
+      // A valid callback may return to Billing, but cannot grant or restore credits.
+      return NextResponse.json({ok:true,kind:"order",pending:true},{status:202});
+    }
     try{
       await billingBridge({action:"authorize_payment",actor_id:user.id,payment_id:payment.id,provider_id:paymentId});
     }catch{

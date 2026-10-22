@@ -77,7 +77,14 @@ const post=body=>route.POST(new Request('https://bankverto.invalid/api/billing/v
   assert.equal(mutations.length,1,'checkout callback cannot activate a subscription');
   status='captured';assert.equal((await post(order)).status,200);
   assert.equal(mutations.length,1,'already captured payment is not reauthorized');
-  status='failed';assert.equal((await post(order)).status,409);
+  status='failed';records.payment_transactions.razorpay_payment_id=order.paymentId;
+  assert.equal((await post(order)).status,409,'the known failed payment stays failed');
+  records.payment_transactions.razorpay_payment_id='pay_previous_failed';
+  assert.equal((await post({...order,signature:'00'.repeat(32)})).status,400);
+  const retried=await post(order);
+  assert.equal(retried.status,202,'a later signed attempt can wait for its capture webhook');
+  assert.equal(retried.data.pending,true);
+  assert.equal(mutations.length,1,'a retried callback cannot restore payment state or credit pages');
   status='created';bridgeFails=true;assert.equal((await post(order)).status,500);
   configured=false;assert.equal((await post(order)).status,503);
   assert.equal(mutations.length,1);

@@ -71,8 +71,19 @@ try{
  const paymentFailed=openRazorpayCheckout({});
  const failureInstance=current;
  current.events['payment.failed']();
+ assert.equal(failureInstance.closed,false,'a declined attempt must allow provider retry');
+ current.options.modal.ondismiss();
  await assert.rejects(paymentFailed,/Payment failed/);
- assert.equal(failureInstance.closed,true,'failed modal closes so retry is safe');
+
+ const recovered=openRazorpayCheckout({});
+ let recoveredSettled=false;
+ recovered.then(()=>{recoveredSettled=true},()=>{recoveredSettled=true});
+ current.events['payment.failed']();
+ await Promise.resolve();
+ assert.equal(recoveredSettled,false,'declined attempts keep the purchase locked while checkout is open');
+ current.options.handler(result);
+ current.options.modal.ondismiss();
+ assert.deepEqual(await recovered,result,'success after a decline must verify and reach Billing');
 
  const dismissed=openRazorpayCheckout({});
  current.options.modal.ondismiss();
