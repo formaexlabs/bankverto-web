@@ -50,6 +50,7 @@ export function openRazorpayCheckout(options:Record<string,unknown>):Promise<Che
  return new Promise((resolve,reject)=>{
   if(!window.Razorpay){reject(Error('Payment checkout is unavailable.'));return}
   let settled=false;
+  let attemptFailure:Error|null=null;
   const fail=(error:Error)=>{if(!settled){settled=true;reject(error)}};
   const checkout=new window.Razorpay({...options,
    handler:(result:CheckoutResult)=>{
@@ -60,13 +61,13 @@ export function openRazorpayCheckout(options:Record<string,unknown>):Promise<Che
     }
     settled=true;resolve(result);
    },
-   modal:{ondismiss:()=>fail(new CheckoutDismissed())},
+   modal:{ondismiss:()=>fail(attemptFailure||new CheckoutDismissed())},
   });
   checkout.on('payment.failed',()=>{
    if(settled)return;
-   // Provider descriptions can contain payment details; show a stable safe message.
-   fail(Error('Payment failed. Check Billing before starting another payment.'));
-   try{checkout.close()}catch{/* The rejected promise still releases the UI. */}
+   // An attempt can fail while Razorpay still offers retry in the same checkout.
+   // Keep the purchase locked until success or dismissal; never expose provider details.
+   attemptFailure=Error('Payment failed. Check Billing before starting another payment.');
   });
   checkout.open();
  });
