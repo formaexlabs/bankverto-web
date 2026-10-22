@@ -1,0 +1,1 @@
+create index if not exists ca_reconciliation_items_transaction_id_idx on public.ca_reconciliation_items(transaction_id);

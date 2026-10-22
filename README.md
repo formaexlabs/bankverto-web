@@ -23,6 +23,13 @@ The processing API URL, shared secret, Razorpay secrets, and subscription-cycle 
 
 Razorpay requires an explicit total billing-cycle count when a subscription is created and supports subscriptions for a maximum of 10 years. Bankverto therefore defaults to the maximum supported horizon (120 monthly cycles or 10 yearly cycles). The two total-count environment variables are optional overrides for a shorter commercial term.
 
+## Shared database ownership
+
+New schema changes belong to `database/supabase/migrations`. Use the Supabase CLI
+with `--workdir database`; top-level `supabase/migrations` is frozen history.
+See [migration recovery and deployment instructions](database/README.md). Run
+`npm run test:migrations` before submitting schema changes.
+
 ## Production deployment
 
 Deploy this repository as a Next.js project. Configure the Supabase public URL/key and the server-only processing variables in the deployment environment.
