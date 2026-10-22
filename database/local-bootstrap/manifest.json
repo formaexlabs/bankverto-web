@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "purpose": "Local-only reconstruction of schema changes outside production migration records. Never deploy these supplemental files.",
+  "hosted_rls": {
+    "source": "database/replay-evidence/hosted-rls-prerequisite.sql",
+    "sha256": "1707dd2c903899f7c827ca641a2cb95106feb263c29cc7ad653091f8afe8c886"
+  },
+  "supplemental_migrations": [
+    {
+      "source": "supabase/migrations/20260924000000_ca_workspace_collaboration.sql",
+      "sha256": "be51dc59a5c11f1a804d062a7058402b43997207871e258d09ad48511296bcb5"
+    },
+    {
+      "source": "database/local-bootstrap/20261002104500_normalize_transaction_identity_quality.sql",
+      "sha256": "775040100295d179eb70850ccd70a917025ec3d1602464894402db20380f565a"
+    },
+    {
+      "source": "supabase/migrations/20261003073500_activate_billing_catalog_after_provider_sync.sql",
+      "sha256": "8d1f621c78f6d357eea014c6862b034d94a06686b88a5c339c424e7f5f9d58a9"
+    },
+    {
+      "source": "supabase/migrations/20261003102000_commercial_entitlement_hardening.sql",
+      "sha256": "19585565118681485b57d7075523c426a0eced3034a4d875a38189965c95ee69"
+    },
+    {
+      "source": "supabase/migrations/20261003103500_close_collaboration_downgrade_gaps.sql",
+      "sha256": "ccbc177fd421ff129c0a30126d63efc6b79215beada554f76dc1779a2466499f"
+    },
+    {
+      "source": "supabase/migrations/20261003133000_feature_tier_enforcement.sql",
+      "sha256": "216000abf25c4c02b90a9aaac854b67ab472f3f906b2759d7a7e50f90aeddbe4"
+    },
+    {
+      "source": "database/local-bootstrap/20990101000000_local_catalog_reconciliation.sql",
+      "sha256": "364e1d2ff1d88fac3ad07f16a0f60192b2a77018fe3992a3a0169247674e0f54",
+      "provenance": "Production catalog snapshot 2026-10-22: six function definitions, function ACLs, two indexes, one trigger name and one table grant."
+    }
+  ],
+  "worker_source": {
+    "repository": "formaexlabs/bankverto-processing",
+    "commit": "a82fe091c49491b5359512c375498592c04a463d",
+    "path": "supabase/migrations/20261002104500_normalize_transaction_identity_quality.sql"
+  }
+}

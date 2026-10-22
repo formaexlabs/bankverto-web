@@ -23,13 +23,11 @@ export async function GET(request:Request){
  let query=s.from('audit_logs').select('id,actor_id,action,entity_type,entity_id,metadata,created_at')
   .eq('workspace_id',workspace.workspace_id).order('id',{ascending:false}).limit(limit);
  if(cursor)query=query.lt('id',cursor);
- const [eventsResult,teamResult]=await Promise.all([
-  query,
-  s.rpc('get_ca_team_directory',{p_workspace_id:workspace.workspace_id}),
- ]);
+ const eventsResult=await query;
  if(eventsResult.error)return NextResponse.json({error:'Could not load audit history'},{status:503});
- const identities=new Map((teamResult.data||[]).map((member:any)=>[member.user_id,member.email||member.user_id]));
- const events=(eventsResult.data||[]).map((event:any)=>({...event,actor:identities.get(event.actor_id)||event.actor_id||'System'}));
+ // Team-directory access was retired. Identify the signed-in actor locally;
+ // preserve historical actor IDs without restoring access to other accounts.
+ const events=(eventsResult.data||[]).map((event:any)=>({...event,actor:event.actor_id===user.id?(user.email||user.id):event.actor_id||'System'}));
  const last=events.at(-1);
  return NextResponse.json({workspace:{id:workspace.workspace_id,name:workspace.workspace_name},events,nextBeforeId:events.length===limit&&last?String(last.id):null});
 }
