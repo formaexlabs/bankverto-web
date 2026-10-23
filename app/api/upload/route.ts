@@ -1,3 +1,4 @@
+import {uploadMime} from '@/lib/upload-source';
 import {PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
 import {processingReadiness} from '@/lib/processing-readiness';
 import {NextResponse} from 'next/server';
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   if (!body || !UUID.test(body.documentId || '') || !UUID.test(body.workspaceId || '') ||
       (body.clientId != null && !UUID.test(body.clientId)) || (body.requestId != null && !UUID.test(body.requestId)) ||
-      typeof body.filename !== 'string' || body.filename.length > 240 || typeof body.mimeType !== 'string' ||
+      typeof body.filename !== 'string' || body.filename.length > 240 || typeof body.mimeType !== 'string' || uploadMime(body.filename) !== body.mimeType ||
       !Number.isSafeInteger(body.byteSize) || body.byteSize < 1 || body.byteSize > 25 * 1024 * 1024 ||
       typeof body.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(body.sha256)) {
     return NextResponse.json({error: 'Invalid upload details'}, {status: 400});

@@ -2,7 +2,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {resumableHttpStack} from './resumable-http';
 
 export function uploadMime(filename: string): string | null {
-  return ({pdf: 'application/pdf', csv: 'text/csv', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg'} as Record<string, string>)[filename.split('.').pop()?.toLowerCase() || ''] || null;
+  return ({pdf: 'application/pdf', csv: 'text/csv', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', ofx:'application/x-ofx', qfx:'application/x-qfx', xml:'application/xml', mt940:'application/x-mt940', sta:'application/x-mt940', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls:'application/vnd.ms-excel'} as Record<string, string>)[filename.split('.').pop()?.toLowerCase() || ''] || null;
 }
 
 export async function sourceChecksum(file: File): Promise<string> {
