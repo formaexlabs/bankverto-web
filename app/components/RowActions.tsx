@@ -1,5 +1,6 @@
 'use client';
 
+import ActionIcon from './ActionIcon';
 import {useRef,type ReactNode} from 'react';
 
 /** Native disclosure: Tab reaches every action; Escape returns to its trigger. */
@@ -10,5 +11,5 @@ export default function RowActions({children,label='More actions'}:{children:Rea
   if(event.key!=='Escape'||!disclosure.current?.contains(event.target as Node))return;
   event.stopPropagation();event.preventDefault();
   if(disclosure.current){disclosure.current.open=false;disclosure.current.querySelector('summary')?.focus()}
- }}><summary>{label}</summary><div className="row-more-content">{children}</div></details>;
+ }}><summary>{label}<ActionIcon name="disclosure"/></summary><div className="row-more-content">{children}</div></details>;
 }

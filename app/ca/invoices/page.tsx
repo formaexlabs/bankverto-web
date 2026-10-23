@@ -130,9 +130,9 @@ export default function CAInvoices(){
   {error&&<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div className="status ok" role="status">{message}</div>}
   <section className="ca-invoices-stats" aria-label="Invoice register summary">
-   <div><span>REGISTERED</span><strong>{total}</strong><small>Entered invoices</small></div>
-   <div><span>MATCHED</span><strong>{matched}</strong><small>Confirmed one-to-one</small></div>
-   <div><span>OVERDUE</span><strong>{overdue}</strong><small>Unmatched past due date</small></div>
+   <div><span>Registered</span><strong>{total}</strong><small>Entered invoices</small></div>
+   <div><span>Matched</span><strong>{matched}</strong><small>Confirmed one-to-one</small></div>
+   <div><span>Overdue</span><strong>{overdue}</strong><small>Unmatched past due date</small></div>
   </section>
   <div className="ca-invoices-toolbar"><div><h2>Invoice register</h2><p className="muted">Up to 250 invoices per practice.</p></div><button className="btn primary" type="button" onClick={()=>setShowCreate(v=>!v)} aria-expanded={showCreate} aria-controls="invoice-create-form">{showCreate?'Close form':'Add invoice'}</button></div>
   <div className="ca-invoices-aging-filters" role="group" aria-label="Invoice follow-up queues">

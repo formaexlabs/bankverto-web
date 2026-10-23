@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
 const nav=read('app/components/AppNav.tsx');
-assert.equal((nav.match(/<summary>More tools<\/summary>/g)||[]).length,1,'Personal retains one secondary tools group');
+assert.equal((nav.match(/<summary>More tools(?:<ActionIcon\s[^>]*\/>)?<\/summary>/g)||[]).length,1,'Personal retains one secondary tools group');
 assert(nav.includes('practiceToolGroups.map(group=>')&&nav.includes('open={groupActive}'),'CA tools use route-aware collapsible groups');
 for(const heading of ['Accounting','Rules & mapping','Reports & audit'])assert(nav.includes('title:"'+heading+'"'),'missing CA tool group '+heading);
 for(const href of ['/ca/reconciliation','/ca/invoices','/ca/rules','/ca/ledger','/ca/reports','/ca/audit'])assert(nav.includes('"'+href+'"'),'all CA tools stay discoverable');

@@ -1,4 +1,5 @@
 "use client";
+import ActionIcon from '@/app/components/ActionIcon';
 import RowActions from '@/app/components/RowActions';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
@@ -62,7 +63,7 @@ function LedgerLibrary({query}:{query:string}){
  {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your ledger mappings…</p></div>:restricted?<FeatureAccess feature="Ledger mapping" plan="CA Solo" description="Assign accounting ledgers and tax codes to transaction categories before export." planRequired={planRequired}/>:<>
  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" disabled={Boolean(busy)} onClick={retry}>Reload mappings</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
  <div className="rule-library-layout mapping-library">
-  <details className="mapping-editor" open={items.length===0||Boolean(editing)}><summary>{editing?'Edit mapping':'Add a mapping'}</summary><section className="card rule-editor"><div className="rule-editor-heading"><p className="muted">One mapping per category. Changes apply to new exports; saved export snapshots keep their original values.</p></div>
+  <details className="mapping-editor" open={items.length===0||Boolean(editing)}><summary>{editing?'Edit mapping':'Add a mapping'}<ActionIcon name="disclosure"/></summary><section className="card rule-editor"><div className="rule-editor-heading"><p className="muted">One mapping per category. Changes apply to new exports; saved export snapshots keep their original values.</p></div>
    <form className="workflow-form" onSubmit={save} aria-busy={busy==='save'}><fieldset disabled={Boolean(busy)} className="rule-fields">
     <label>Category<select required disabled={Boolean(editing)} value={category} onChange={e=>setCategory(e.target.value)}><option value="">Choose an unmapped category</option>{available.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>{editing&&<span className="field-hint">To map a different category, create a separate mapping.</span>}</label>
     <label>Ledger account<input ref={accountInput} required maxLength={200} value={account} onChange={e=>setAccount(e.target.value)} placeholder="Exact account name in your books"/></label>

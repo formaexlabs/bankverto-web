@@ -1,3 +1,4 @@
+import FilterPanel from '@/app/components/FilterPanel';
 import {filterRangeError} from '@/lib/transaction-filters';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
@@ -50,12 +51,12 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
   
   <PageHeader><div><h1>Analytics</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>Financial report</Link>}</PageHeader>
   <IndiaPeriodLinks path="/analytics" currency={currencies.length?currency:undefined}/>
-  <form className='analytics-filters' method='get'>
+  <FilterPanel active={Boolean(from||to||params.currency)}><form className='analytics-filters' method='get'>
    <label>From<input type='date' name='from' defaultValue={from}/></label>
    <label>To<input type='date' name='to' defaultValue={to}/></label>
    <label>Currency<select name='currency' defaultValue={currencies.length?currency:''} disabled={!currencies.length}>{!currencies.length&&<option value=''>No currencies yet</option>}{(currencies as string[]).map(c=><option key={c} value={c}>{c==='XXX'?'Unidentified currency':c}</option>)}</select></label>
    <div><button className='btn primary' type='submit'>Apply range</button><Link className='btn' href='/analytics'>Reset</Link></div>
-  </form>
+  </form></FilterPanel>
   {!count?<section className='analytics-empty'><h2>No transactions in this range.</h2><p>Try a wider date range or upload a statement.</p><Link className='btn primary' href='/upload'>Upload statement</Link></section>:<>
    <section className='analytics-bento' aria-label='Cash flow summary'>
     <article className='card analytics-stat analytics-stat-net'><span>Net account movement</span><strong className={Number(netMovement)<0?'negative':''}>{money(netMovement)}</strong><small>Money in minus all money out</small></article>
@@ -91,13 +92,13 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
     <div className='ranking-panel'>
      <div className='analytics-section-title'><div><h2>Top spending counterparties</h2><p>{advanced?'Top 8 actual-spending counterparties.':'Top 3 actual-spending counterparties on Free.'} Transfers, cash withdrawals, investments and reversals are excluded.</p></div></div>
      {merchants.length?<ol>{merchants.map((merchant,index)=><li key={merchant.name} style={barStyle(merchant.amount,merchantMax)}>
-      <span className='rank'>{String(index+1).padStart(2,'0')}</span><div><strong>{merchant.name}</strong><small>{merchant.count} transaction{merchant.count===1?'':'s'}</small><i aria-hidden='true'/></div><b>{money(merchant.amount)}</b>
+      <span className='rank'>{index+1}</span><div><strong>{merchant.name}</strong><small>{merchant.count} transaction{merchant.count===1?'':'s'}</small><i aria-hidden='true'/></div><b>{money(merchant.amount)}</b>
      </li>)}</ol>:<p className='muted'>No spending transactions in this range.</p>}
     </div>
     <div className='ranking-panel'>
      <div className='analytics-section-title'><div><h2>Spending mix</h2><p>{advanced?'Top 8 category shares.':'Top 3 category shares on Free.'} Transfers and balance-sheet movements are excluded.</p></div></div>
      {categoryList.length?<ol>{categoryList.map((category,index)=><li key={category.name} style={barStyle(category.amount,categoryMax)}>
-      <span className='rank'>{String(index+1).padStart(2,'0')}</span><div><strong>{category.name}</strong><small>{Number(spending)?Math.round(Number(category.amount)/Number(spending)*100):0}% of spending · {category.count} tx</small><i aria-hidden='true'/></div><b>{money(category.amount)}</b>
+      <span className='rank'>{index+1}</span><div><strong>{category.name}</strong><small>{Number(spending)?Math.round(Number(category.amount)/Number(spending)*100):0}% of spending · {category.count} tx</small><i aria-hidden='true'/></div><b>{money(category.amount)}</b>
      </li>)}</ol>:<p className='muted'>No categorized spending in this range.</p>}
     </div>
    </section>

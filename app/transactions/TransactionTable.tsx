@@ -1,7 +1,8 @@
 'use client';
+import FilterPanel from '@/app/components/FilterPanel';
 
 import TableFrame from "@/app/components/TableFrame";
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {
   directionLabel,
   extractionConfidenceLabel,
@@ -80,7 +81,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [saving,setSaving]=useState<string|null>(null);
   const [lastSaved,setLastSaved]=useState<string|null>(null);
   const [error,setError]=useState('');
-  const searchRef=useRef<HTMLInputElement|null>(null);
 
   useEffect(()=>{setRows(initialRows)},[initialRows]);
 
@@ -103,17 +103,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     return()=>controller.abort();
   },[caWorkspaceId,categoryRetry]);
 
-  useEffect(()=>{
-    if(hideFilters)return;
-    const onKeyDown=(event:KeyboardEvent)=>{
-      if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){
-        event.preventDefault();
-        searchRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown',onKeyDown);
-    return()=>window.removeEventListener('keydown',onKeyDown);
-  },[hideFilters]);
 
   const visible=useMemo(()=>{
     if(hideFilters)return rows;
@@ -217,12 +206,11 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     {undo&&!readOnly&&<p role='status'>Last correction saved. <button type='button' className='btn small' disabled={saving!==null||bulkBusy} onClick={async()=>{const previous=undo;if(await update(previous.id,previous.patch))setUndo(null)}}>Undo correction</button></p>}
     {readOnly&&<p className='ledger-readonly-note'>This record is read-only. Review locks and workspace permissions control corrections.</p>}
 
-    {!hideFilters&&!noFinalizedRows&&<div className='ledger-filters'>
+    {!hideFilters&&!noFinalizedRows&&<FilterPanel active={Boolean(filtered)}><div className='ledger-filters'>
       <label className='ledger-search'>
         <span>Search</span>
         <span className='search-control'>
-          <input ref={searchRef} aria-label='Search transactions' value={query} onChange={event=>setQuery(event.target.value)} placeholder='Merchant, narration, evidence'/>
-          <kbd>Ctrl/⌘ K</kbd>
+          <input aria-label='Search transactions' value={query} onChange={event=>setQuery(event.target.value)} placeholder='Merchant, narration, evidence'/>
         </span>
       </label>
 
@@ -257,7 +245,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         <span>Review</span>
         <span><input type='checkbox' checked={review} onChange={event=>setReview(event.target.checked)}/>Needs review</span>
       </label>
-    </div>}
+    </div></FilterPanel>}
 
     {!hideFilters&&!noFinalizedRows&&<div className='ledger-result-line'>
       <span>{visible.length} visible on this statement page</span>

@@ -10,13 +10,13 @@
 }
 :is(.has-persistent-nav,.support-page) main>:is(.card,.grid,.ledger-shell,.access-panel,.ca-create-panel)+:is(.card,.grid,.ledger-shell,.access-panel) {margin-top:var(--section-gap)
 }
-:is(.has-persistent-nav,.support-page) :is(.ledger-amount strong,.statement-date strong) {font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:13px
+:is(.has-persistent-nav,.support-page) :is(.ledger-amount strong,.statement-date strong) {font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:14px
 }
 :is(.has-persistent-nav,.support-page) .empty-state,:is(.has-persistent-nav,.support-page) .analytics-empty {padding:32px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:10px;max-width:100%
 }
 :is(.has-persistent-nav,.support-page) :is(.empty-state,.analytics-empty) :is(h2,h3) {font:600 20px/1.4 var(--sans);letter-spacing:-.02em;margin:0 0 10px
 }
-:is(.has-persistent-nav,.support-page) :is(.empty-state,.analytics-empty) p {font-size:13px;line-height:1.7;max-width:60ch;margin:0
+:is(.has-persistent-nav,.support-page) :is(.empty-state,.analytics-empty) p {font-size:14px;line-height:1.6;max-width:60ch;margin:0
 }
 :is(.has-persistent-nav,.support-page) .budgets-page>.grid2 {grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch
 }
@@ -46,7 +46,7 @@
 }
 :is(.has-persistent-nav,.support-page) .overview-ingest h2 {font-family:var(--sans);font-weight:600;line-height:1.4;letter-spacing:-.025em;max-width:60ch;font-size:20px
 }
-:is(.has-persistent-nav,.support-page) .overview-ingest p {margin:8px 0 0;font-size:13px;line-height:1.65
+:is(.has-persistent-nav,.support-page) .overview-ingest p {margin:8px 0 0;font-size:14px;line-height:1.6
 }
 :is(.has-persistent-nav,.support-page) .overview-metric {padding:24px;background:none;border:0;border-right:1px solid var(--line-soft);border-radius:0;box-shadow:none}
 :is(.has-persistent-nav,.support-page) .overview-metric:last-child {
@@ -56,7 +56,7 @@
 }
 :is(.has-persistent-nav,.support-page) .overview-metric .metric {white-space:normal;overflow-wrap:anywhere;font-size:32px;margin:12px 0;line-height:1.2
 }
-:is(.has-persistent-nav,.support-page) .overview-metric p {font-size:12px;line-height:1.7
+:is(.has-persistent-nav,.support-page) .overview-metric p {font-size:13px;line-height:1.6
 }
 :is(.has-persistent-nav,.support-page) .practice-workload {border:1px solid var(--line-soft);margin-bottom:28px;background:var(--paper);border-radius:12px;padding:24px
 }
@@ -72,17 +72,17 @@
 }
 :is(.has-persistent-nav,.support-page) .analytics-section-title h2 {font-size:19px;line-height:1.4
 }
-:is(.has-persistent-nav,.support-page) .analytics-section-title p,:is(.has-persistent-nav,.support-page) .chart-coverage {font-size:12px;line-height:1.7;margin:8px 0 0;max-width:65ch;color:var(--muted)
+:is(.has-persistent-nav,.support-page) .analytics-section-title p,:is(.has-persistent-nav,.support-page) .chart-coverage {font-size:13px;line-height:1.6;margin:8px 0 0;max-width:65ch;color:var(--muted)
 }
 :is(.has-persistent-nav,.support-page) .analytics-rankings {gap:24px
 }
-:is(.has-persistent-nav,.support-page) .report-facts dt {font:500 12px/1.6 var(--sans);text-transform:none;letter-spacing:0
+:is(.has-persistent-nav,.support-page) .report-facts dt {font:500 13px/1.6 var(--sans);text-transform:none;letter-spacing:0
 }
 :is(.has-persistent-nav,.support-page) .report-facts dd {font:500 13px/1.6 var(--sans);font-variant-numeric:tabular-nums;overflow-wrap:anywhere
 }
 :is(.has-persistent-nav,.support-page) :is(.analytics-filters,.ledger-filters) {padding:16px;background:var(--surface-2);border-color:var(--line);border-radius:10px;gap:12px
 }
-:is(.has-persistent-nav,.support-page) .analytics-filters label,:is(.has-persistent-nav,.support-page) .ledger-filters label>span:first-child {font:600 12px/1.6 var(--sans);text-transform:none;letter-spacing:0
+:is(.has-persistent-nav,.support-page) .analytics-filters label,:is(.has-persistent-nav,.support-page) .ledger-filters label>span:first-child {font:500 14px/1.5 var(--sans);text-transform:none;letter-spacing:0
 }
 :is(.has-persistent-nav,.support-page) .rule-library-layout {grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--layout-gap);align-items:start
 }
@@ -122,11 +122,11 @@
 }
 :is(.has-persistent-nav,.support-page) .settings-row strong,:is(.has-persistent-nav,.support-page) .settings-danger-row strong {font-size:14px;line-height:1.6
 }
-:is(.has-persistent-nav,.support-page) .settings-section .muted {font-size:13px;line-height:1.7;margin:8px 0 0
+:is(.has-persistent-nav,.support-page) .settings-section .muted {font-size:14px;line-height:1.6;margin:8px 0 0
 }
 :is(.has-persistent-nav,.support-page) .settings-section details {margin-top:20px;padding-top:16px;border-top:1px solid var(--line-soft)
 }
-:is(.has-persistent-nav,.support-page) .settings-section summary {font-size:13px;min-height:36px;align-content:center
+:is(.has-persistent-nav,.support-page) .settings-section summary {font-size:14px;min-height:44px;align-content:center
 }
 :is(.has-persistent-nav,.support-page) .settings-section .account-links {margin-top:20px
 }
@@ -136,7 +136,7 @@
 }
 :is(.has-persistent-nav,.support-page) .settings-link-grid {gap:24px;font-size:13px
 }
-:is(.has-persistent-nav,.support-page) .settings-label {font-size:11px;font-weight:500;margin-bottom:6px;display:block
+:is(.has-persistent-nav,.support-page) .settings-label {font-size:14px;font-weight:500;margin-bottom:6px;display:block
 }
 :is(.has-persistent-nav,.support-page) .settings-password-form {padding-top:18px
 }
@@ -253,7 +253,7 @@
 }
 :is(.has-persistent-nav,.support-page) .analytics-stat>strong {font-family:var(--sans);font-size:clamp(23px,2.3vw,32px);line-height:1.25;font-weight:600;letter-spacing:-.035em;font-variant-numeric:tabular-nums;align-self:center
 }
-:is(.has-persistent-nav,.support-page) .analytics-stat>small {font:400 11px/1.7 var(--sans);color:var(--muted);align-self:start
+:is(.has-persistent-nav,.support-page) .analytics-stat>small {font:400 13px/1.6 var(--sans);color:var(--muted);align-self:start
 }
 :is(.has-persistent-nav,.support-page) .ledger-filters {grid-template-columns:repeat(4,minmax(0,1fr));gap:16px
 }
@@ -295,7 +295,9 @@
 
 :is(.has-persistent-nav,.support-page) .mapping-library {grid-template-columns:minmax(0,1fr)}
 .account-create>summary,.mapping-editor>summary {display:flex;align-items:center;min-height:44px;width:fit-content;cursor:pointer;font-size:14px;font-weight:600;padding:10px 16px;border:1px solid var(--line);border-radius:var(--radius-control);margin-bottom:16px}
-.account-create>summary::after,.mapping-editor>summary::after {content:'+';margin-inline-start:20px}
-.account-create[open]>summary::after,.mapping-editor[open]>summary::after {content:'−'}
+.account-create>summary>.ui-icon,.mapping-editor>summary>.ui-icon {margin-inline-start:20px;transition:transform .15s ease-out}
+.account-create[open]>summary>.ui-icon,.mapping-editor[open]>summary>.ui-icon {transform:rotate(180deg)}
 :is(.has-persistent-nav,.support-page) .mapping-editor .rule-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:760px){:is(.has-persistent-nav,.support-page) .mapping-editor .rule-fields {grid-template-columns:minmax(0,1fr)}}
+
+@media(prefers-reduced-motion:reduce){.account-create>summary>.ui-icon,.mapping-editor>summary>.ui-icon{transition:none}}

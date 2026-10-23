@@ -10,7 +10,7 @@ async function verify(path,params,expectedError){
  const client={auth:{getUser:async()=>({data:{user:{id:'owner'}}})},from:()=>qb,rpc:async(name,args)=>{if(name==='ensure_personal_workspace')return{data:'workspace'};if(name==='has_plan_feature')return{data:true};calls.push(args);return{data:{currency:'XXX',currencies:[],count:0,credits:0,debits:0,months:[],categories:[],merchants:[]}}}};
  const component=()=>null;const imports={
   '@/lib/transaction-filters':filters,'@/lib/supabase/server':{createClient:async()=>client},'@/lib/decimal-format':{formatCurrencyDecimal:()=>'',formatCurrencyDisplay:()=>'',sumDecimals:()=>''},
-  '@/app/components/TableFrame':{default:component},'@/app/components/PageHeader':{default:component},'@/app/components/IndiaPeriodLinks':{default:component},'next/link':{default:component},
+  '@/app/components/FilterPanel':{default:component},'@/app/components/TableFrame':{default:component},'@/app/components/PageHeader':{default:component},'@/app/components/IndiaPeriodLinks':{default:component},'next/link':{default:component},
   '../components/AppNav':{default:component},'../components/AccessPanel':{PersonalReportAccess:component},'../components/ExportControls':{default:component}
  };
  const page=compile(path,imports).default;

@@ -18,7 +18,7 @@ export default async function Admin(){
   supabase.from('processing_jobs').select('id',{count:'exact',head:true}).in('status',['queued','processing','awaiting_input']),
   supabase.from('transactions').select('id',{count:'exact',head:true}),
  ]);
-  const {data:requests}=await supabase.from('support_requests').select('id,kind,message,status,response,created_at').order('created_at',{ascending:false}).limit(100);
+  const {data:requests,error:requestsError}=await supabase.from('support_requests').select('id,kind,message,status,response,created_at').order('created_at',{ascending:false}).limit(100);
  const stats=[['Users',users],['Documents',documents],['Active jobs',queued],['Transactions',transactions]];
  const details=[['Completed documents',completed],['Failed documents',failed]];
  return <main className="shell dashboard admin-page">
@@ -26,7 +26,7 @@ export default async function Admin(){
  {stats.some(([,value])=>value==null)&&<p className="status warn" role="alert">Some activity counts are unavailable. Refresh to try again.</p>}
  <section className="summary-strip admin-summary" aria-label="Platform activity">{stats.map(([label,value])=><div className="card" key={String(label)}><div className="eyebrow">{label}</div><div className="metric">{value??'—'}</div></div>)}</section>
  <details className="service-counts"><summary>Document outcomes</summary><dl className="report-facts">{details.map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd>{value??'Unavailable'}</dd></div>)}</dl></details>
- <SupportInbox items={requests||[]}/></main>;
+ <SupportInbox items={requests||[]} loadError={Boolean(requestsError)}/></main>;
 }
 
 

@@ -4,8 +4,9 @@ import {supportDeadlines} from '@/lib/support-deadlines';
 import {formatDateTime} from '@/lib/display-date';
 type Request={id:string;kind:string;message:string;status:string;response:string|null;created_at:string};
 type Reply={id:string;author_role:'admin'|'customer';body:string;created_at:string};
-export default function SupportInbox({items}:{items:Request[]}){
+export default function SupportInbox({items,loadError=false}:{items:Request[];loadError?:boolean}){
  const [tickets,setTickets]=useState(items),[open,setOpen]=useState(''),[threads,setThreads]=useState<Record<string,Reply[]>>({});
+ const [loadingThread,setLoadingThread]=useState('');
  const [draft,setDraft]=useState<Record<string,string>>({}),[busy,setBusy]=useState(''),[feedback,setFeedback]=useState('');
  async function refresh(id:string){
   const r=await fetch('/api/support/messages?ticketId='+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(30000)});
@@ -13,7 +14,7 @@ export default function SupportInbox({items}:{items:Request[]}){
   setThreads(p=>({...p,[id]:v.messages||[]}));
   return v.status as string;
  }
- async function select(id:string){if(open===id){setOpen('');return}setOpen(id);setFeedback('');try{await refresh(id)}catch(e){setFeedback(e instanceof Error?e.message:'Could not load conversation')}}
+ async function select(id:string){if(open===id){setOpen('');return}setOpen(id);setLoadingThread(id);setFeedback('');try{await refresh(id)}catch(e){setFeedback(e instanceof Error?e.message:'Could not load conversation')}finally{setLoadingThread(current=>current===id?'':current)}}
  async function send(id:string){
   const message=draft[id]?.trim()||'';if(message.length<2||busy)return;
   setBusy(id);setFeedback('');
@@ -34,10 +35,12 @@ export default function SupportInbox({items}:{items:Request[]}){
  return <section className="card support-inbox" style={{marginTop:20}}>
   <div className="section-head"><div><h2>Support inbox</h2><p className="muted">{active} active · {tickets.length} total. Admin replies are visible under Help for the submitting user.</p></div></div>
   {feedback&&<p role="status" className="status">{feedback}</p>}
-  {!tickets.length?<p className="muted">No support or privacy requests yet.</p>:tickets.map(t=><article key={t.id} className="record-row">
-   <button type="button" className="btn" aria-expanded={open===t.id} onClick={()=>void select(t.id)}>{t.kind} · {t.status.replaceAll('_',' ')} · {t.id.slice(0,8)}</button>
+  {loadError&&<p role="alert" className="status warn">Support requests could not load. Refresh this page to try again.</p>}
+  {!tickets.length?<p className="muted">{loadError?'Requests are unavailable.':'No support or privacy requests yet.'}</p>:tickets.map(t=><article key={t.id} className="record-row">
+   <button type="button" className="btn" aria-expanded={open===t.id} aria-controls={open===t.id?`support-thread-${t.id}`:undefined} onClick={()=>void select(t.id)}>{t.kind} · {t.status.replaceAll('_',' ')} · {t.id.slice(0,8)}</button>
    <p className="request-deadline">Received {formatDateTime(t.created_at)} · acknowledge by {formatDateTime(supportDeadlines(t.created_at).acknowledgementBy)} · resolution target {formatDateTime(supportDeadlines(t.created_at).resolutionBy)}</p>
-   {open===t.id&&<div className="support-thread">
+   {open===t.id&&<div className="support-thread" id={`support-thread-${t.id}`} aria-busy={loadingThread===t.id}>
+    {loadingThread===t.id&&<p role="status" className="muted">Loading conversation…</p>}
     <div className="support-thread-history"><p className="request-message"><strong>Customer · Original request</strong></p><p className="request-message">{t.message}</p>
      {t.response&&<p className="request-message"><strong>Previous admin reply</strong> {t.response}</p>}
      {(threads[t.id]||[]).map(m=><div key={m.id} className="support-thread-message"><strong>{m.author_role==='admin'?'Bankverto support':'Customer'} · {formatDateTime(m.created_at)}</strong><p className="request-message">{m.body}</p></div>)}

@@ -14,8 +14,8 @@ Engineering references: React Thinking in React and state preservation; installe
 
 - Maximum page width: 1280px. Shared edges use gutters of 32px desktop, 24px tablet and 16px phone. Reading and one-task forms have deliberately narrower internal widths.
 - Spacing: 4, 8, 12, 16, 20, 24, 32, 48, 64px. Panels use 24px desktop and 20px phone.
-- Product headings: 30px desktop, 26px phone. Section headings: 18–20px. Body: 14–15px; supporting labels: 12px. Financial amounts use tabular numerals and exact decimal strings.
-- Panels: 12px corners; controls: 8px. No decorative shadows on routine work surfaces. Metrics form a shared strip, not floating unrelated cards.
+- Product headings: 28px desktop, 26px phone. Section headings: 18–20px. Body: 14–15px; supporting labels: 12px. Financial amounts use tabular numerals and exact decimal strings.
+- Panels: 12px corners; controls: 8px. No shadows on work surfaces or overlays. Metrics form a shared strip, not floating unrelated cards.
 - PageHeader owns task hierarchy. TableFrame owns accessible horizontal overflow. Existing mobile-card tables retain their semantics; the identity ledger has a purpose-built phone composition.
 - Buttons have visible focus, pressed feedback, disabled and pending states. Mobile controls are at least 44px tall. Confirmation dialogs retain focus trapping, Escape and trigger restoration.
 - Motion: short opacity reveals and control feedback; no financial-number animation, looping decoration or hero parallax. Reduced-motion preference disables nonessential animation.
@@ -23,7 +23,7 @@ Engineering references: React Thinking in React and state preservation; installe
 
 ## Route inventory and acceptance
 
-All 49 page routes were inspected in source before changes. The shared contract covers Personal finance, CA practice, client documents, review, reconciliation, reporting, team, invitations, requests, billing, settings, support, admin, account entry, workspace setup, pricing and legal pages. Dynamic document routes and redirect routes retain their existing controllers.
+All 56 page routes were inspected in source for the October 2026 four-skill refinement. The shared contract covers Personal finance, CA practice, client documents, review, reconciliation, reporting, billing, settings, support, admin, account entry, workspace setup, pricing and legal pages. Dynamic document routes and redirect routes retain their existing controllers. Retired CA invitation and request routes remain redirects; their features are not restored.
 
 Acceptance targets: 320, 768, 1024, 1363 and 1920px; no page overflow, readable exact amounts, reachable actions, deliberate stacking and stable loading states. Check empty, populated, error, disabled, gated and modal states. Preserve Personal/CA scopes, protected routes, request boundaries, AI/financial separation, billing and all existing operations.
 
@@ -35,4 +35,14 @@ The landing page uses a left-aligned introduction, an interactive statement exam
 
 Phone gutters are 20px, body copy 16px with 1.6 leading, section headings 26px and transaction names 14px. Workflow controls retain equal columns and 52px touch targets. Workspace articles stack with content-led spacing. FAQ answers use native disclosures. Footer links use 14px text and 44px targets, with a single legal-link column below 500px.
 
-Workspace mobile typography uses 14px table values, 13px form labels and supporting metric text, and 16px inputs. Overview and analytics metrics use full-width wrapping rows below 660px, keeping labels and figures together when they fit. These layouts must preserve exact monetary values, focus and all existing record controls.
+Workspace mobile typography uses 14px table values, 14px form labels and supporting metric text, and 16px inputs. Overview and analytics metrics use full-width wrapping rows below 660px, keeping labels and figures together when they fit. These layouts must preserve exact monetary values, focus and all existing record controls.
+
+## Four-skill refinement — October 2026
+
+Use the attached Taste, Impeccable, Better Icons and Make Interfaces Feel Better guidance across the complete route inventory, including authentication, administration and post-authentication tools. Taste's app draw selected Achromatic ledger / Open plane (seed 737537272), keeping the established palette and typeface. This is a composition reference, not a requirement to change brand color.
+
+Canonical styles live in `app/styles/system/`; page-specific modules may refine them. Use one Lucide family for action symbols, visible labels on controls, 44px phone targets, clear focus rings, readable disabled states and 16px phone inputs. TableFrame displays its accessible scrolling cue only when a table overflows. Native disclosures retain keyboard operation. Phone filter panels keep fields mounted when folded. Cmd/Ctrl K belongs to global page search.
+
+Keep exact amounts, source evidence, access boundaries and payment gates. Avoid decorative numbering, blur and animated financial values. The user's zero-shadow and existing-brand requirements take precedence over optional skill prescriptions. Additional stock photography, a new font and decorative animation would not help document review.
+
+See `docs/four-skills-ui-review.md` for route coverage, findings and verification limits. Layout snapshots are an aid to responsive inspection; they do not establish device, browser or role coverage.

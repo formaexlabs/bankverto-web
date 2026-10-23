@@ -1,4 +1,5 @@
 "use client";
+import ActionIcon from '@/app/components/ActionIcon';
 import RowActions from '@/app/components/RowActions';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
@@ -36,7 +37,7 @@ export default function AccountsPage(){
   {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
 
-  <details className="account-add-layout account-create" open={!loading&&accounts.length===0}><summary>Add an account</summary>
+  <details className="account-add-layout account-create" open={!loading&&accounts.length===0}><summary>Add an account<ActionIcon name="disclosure"/></summary>
    <form className="card" onSubmit={create} aria-busy={saving}>
     {capacity?.known&&<p className="muted" role="status">{activeCount.toLocaleString('en-IN')} active {activeCount===1?'account':'accounts'} · {capacity.limit===null?'No plan account cap':`${capacity.limit} allowed on this plan`}</p>}
     {atCapacity&&<p className="status warn">You have reached your active-account limit. Archive an existing account or <Link href="/pricing?family=personal">compare Personal plans</Link> before adding another.</p>}
