@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import {formatMinor,priceFor,type CurrencyCatalog} from '@/lib/currencies';
+import {automaticBillingCurrency,formatMinor,priceFor,type CurrencyCatalog} from '@/lib/currencies';
 import {billingDestination} from '@/lib/upgrade-routing';
 import {CheckoutDismissed,loadRazorpayCheckout,openRazorpayCheckout} from '@/lib/razorpay-checkout';
 type Plan={code:string;name:string;family:string;billing_interval:string;amount_inr_paise:number|null;page_limit:number|null;upload_limit:number|null;seat_limit:number|null;client_limit:number|null;active:boolean;razorpay_plan_id:string|null};
@@ -37,14 +37,11 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   fetch('/api/billing/currencies',{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
    if(!data)return;
    const catalog=data.catalog as CurrencyCatalog;
-   const available=new Set(['INR',...Object.values({...catalog.plans,...catalog.packs}).flatMap(prices=>Object.keys(prices))]);
    setCurrencyCatalog(catalog);setSuggestion(data.suggestedCurrency||null);
-   let saved:string|null=null;try{saved=localStorage.getItem('bankverto.billing-currency.v1')}catch{}
-   setCurrency(saved&&available.has(saved)?saved:available.has(data.suggestedCurrency)?data.suggestedCurrency:'INR');
+   setCurrency(automaticBillingCurrency(catalog,data.suggestedCurrency||null));
   }).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setCurrenciesReady(true)});
   return ()=>controller.abort();
  },[]);
- function chooseCurrency(value:string){setCurrency(value);try{localStorage.setItem('bankverto.billing-currency.v1',value)}catch{}}
  const keys=useRef<Record<string,string>>({});
  const checkoutInFlight=useRef(false);
  const [comparePlans,setComparePlans]=useState(true);
@@ -102,7 +99,6 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    checkoutInFlight.current=false;setBusy('');
   }
  }
- const currencyOptions=[...new Set(['INR',...Object.values({...currencyCatalog?.plans,...currencyCatalog?.packs}).flatMap(prices=>Object.keys(prices))])].sort();
  const visible=plans.filter(p=>(p.active||p.code===currentPlanCode)&&p.family===family&&p.code!=='ca_enterprise'&&p.billing_interval!=='custom'&&(p.amount_inr_paise===0||p.billing_interval===(annual?'yearly':'monthly')));
  const paidVisible=visible.filter(p=>p.amount_inr_paise!==0);
  const displayed=comparePlans?visible:visible.filter(p=>p.amount_inr_paise===0);
@@ -125,15 +121,9 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     <button type="button" className={`btn ${annual?'primary':''}`} aria-pressed={annual} onClick={()=>setAnnual(true)}>Annual · 2 months free</button>
    </div>
   </div>
-  <label className="client-pick">
-   Billing currency
-   <select value={currency} disabled={!!busy||!currenciesReady} onChange={event=>chooseCurrency(event.target.value)}>
-    {currencyOptions.map(code=><option key={code} value={code}>{code}</option>)}
-   </select>
-  </label>
-  <p className="muted" role="status">{!currenciesReady?'Checking available currencies…':suggestion&&suggestion!==currency&&!currencyOptions.includes(suggestion)
+  <p className="muted billing-currency" role="status">{!currenciesReady?'Checking local billing currency…':suggestion&&suggestion!==currency
    ?`Billing in ${suggestion} is not available yet. Prices and checkout are in ${currency}.`
-   :`Prices and checkout are in ${currency}. You can change this above. Your statement currencies stay as printed.`}</p>
+   :suggestion?`Prices and checkout are in ${currency}, selected automatically for your location.`:`Prices and checkout are in ${currency}. Local billing currency could not be determined.`}</p>
   {family==='ca'&&!lockedWorkspaceId&&comparePlans&&paymentReady&&<label className="client-pick">
    Workspace for billing
    <select value={workspace} onChange={e=>setWorkspace(e.target.value)}>

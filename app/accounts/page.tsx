@@ -1,4 +1,5 @@
 "use client";
+import RowActions from '@/app/components/RowActions';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {FormEvent,useCallback,useEffect,useState} from "react";
@@ -12,6 +13,8 @@ const labels:Record<string,string>={bank:"Bank account",credit_card:"Credit card
 
 export default function AccountsPage(){
  const [accounts,setAccounts]=useState<Account[]>([]);
+ const [search,setSearch]=useState('');
+ const visible=accounts.filter(account=>[account.name,account.institution,account.currency,account.last4].some(value=>value?.toLowerCase().includes(search.trim().toLowerCase())));
  const [capacity,setCapacity]=useState<Payload['capacity']>(undefined);
  const activeCount=accounts.filter(account=>account.active).length;
  const atCapacity=capacity?.known===true&&typeof capacity.limit==='number'&&activeCount>=capacity.limit;
@@ -33,8 +36,8 @@ export default function AccountsPage(){
   {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
 
-  <section className="account-add-layout">
-   <form className="card" onSubmit={create} aria-busy={saving}><h2>Add an account</h2>
+  <details className="account-add-layout account-create" open={!loading&&accounts.length===0}><summary>Add an account</summary>
+   <form className="card" onSubmit={create} aria-busy={saving}>
     {capacity?.known&&<p className="muted" role="status">{activeCount.toLocaleString('en-IN')} active {activeCount===1?'account':'accounts'} · {capacity.limit===null?'No plan account cap':`${capacity.limit} allowed on this plan`}</p>}
     {atCapacity&&<p className="status warn">You have reached your active-account limit. Archive an existing account or <Link href="/pricing?family=personal">compare Personal plans</Link> before adding another.</p>}
     <div className="form-stack">
@@ -44,14 +47,15 @@ export default function AccountsPage(){
     <label>Account suffix<input value={last4} onChange={e=>setLast4(e.target.value)} maxLength={8} pattern="[A-Za-z0-9]{2,8}" placeholder="Last 4 digits, optional"/></label>
     <button className="btn primary" disabled={saving||loading||atCapacity}>{saving?"Creating…":"Create account"}</button>
    </div></form>
-  </section>
+  </details>
 
-  <section className="card section-space" aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Rename or archive accounts here. Removing an account keeps its statements and transactions.</p></div></div>
-   {loading?<p role="status" className="muted">Loading accounts…</p>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:<TableFrame label="Financial accounts" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Currency</th><th scope="col">Statements</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{accounts.map(a=><tr key={a.id}><td data-label="Account"><Link href={"/accounts/"+a.id}><strong>{a.name}</strong></Link><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td data-label="Type">{labels[a.account_type]||a.account_type}</td><td data-label="Currency">{a.currency}</td><td data-label="Statements">{a.statementCount}</td><td data-label="Status">{a.active?"Active":"Archived"}</td><td data-label="Action"><div className="row-actions">
- {editing===a.id?<form onSubmit={e=>{e.preventDefault();void saveName(a)}} className="account-rename-form"><label>Account name<input autoFocus required minLength={1} maxLength={120} value={rename} onChange={e=>setRename(e.target.value)}/></label><button className="btn small" disabled={busy===a.id||!rename.trim()}>Save</button><button className="btn small" type="button" onClick={()=>setEditing("")}>Cancel</button></form>:<button type="button" className="btn small" disabled={busy===a.id} onClick={()=>{setEditing(a.id);setRename(a.name)}}>Rename</button>}
+  <section className="card section-space" aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Rename or archive accounts here. Removing an account keeps its statements and transactions.</p></div>{accounts.length>0&&<label>Find an account<input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Name, institution or currency"/></label>}</div>
+   {loading?<p role="status" className="muted">Loading accounts…</p>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:!visible.length?<div className="empty-state"><h3>No accounts match “{search}”</h3><button type="button" className="btn" onClick={()=>setSearch('')}>Clear search</button></div>:<TableFrame label="Financial accounts" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Currency</th><th scope="col" className="numeric">Statements</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{visible.map(a=><tr key={a.id}><td data-label="Account"><Link href={"/accounts/"+a.id}><strong>{a.name}</strong></Link><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td data-label="Type">{labels[a.account_type]||a.account_type}</td><td data-label="Currency">{a.currency}</td><td data-label="Statements">{a.statementCount}</td><td data-label="Status">{a.active?"Active":"Archived"}</td><td data-label="Action"><div className="row-actions">
  <Link className="btn small" href={"/accounts/"+a.id}>Overview</Link>
+ <RowActions label={"Manage "+a.name}> {editing===a.id?<form onSubmit={e=>{e.preventDefault();void saveName(a)}} className="account-rename-form"><label>Account name<input autoFocus required minLength={1} maxLength={120} value={rename} onChange={e=>setRename(e.target.value)}/></label><button className="btn small" disabled={busy===a.id||!rename.trim()}>Save</button><button className="btn small" type="button" onClick={()=>setEditing("")}>Cancel</button></form>:<button type="button" className="btn small" disabled={busy===a.id} onClick={()=>{setEditing(a.id);setRename(a.name)}}>Rename</button>}
  <button type="button" className="btn small" disabled={busy===a.id} onClick={()=>void toggle(a)}>{busy===a.id?"Saving…":a.active?"Archive":"Restore"}</button>
- <ConfirmAction label="Delete" title={"Delete "+a.name+"?"} description="Only the financial account grouping is removed. Existing uploaded statements, transaction history, and financial evidence remain stored and become unassigned. This action cannot be undone." confirmLabel="Delete account" disabled={busy===a.id} onConfirm={()=>removeAccount(a)}/>
+ <ConfirmAction label="Delete" title={"Delete "+a.name+"?"} description="Only the financial account grouping is removed. Existing uploaded statements, transaction history and financial evidence remain stored and become unassigned. This action cannot be undone." confirmLabel="Delete account" disabled={busy===a.id} onConfirm={()=>removeAccount(a)}/>
+</RowActions>
  </div></td></tr>)}</tbody></table></TableFrame>}
   </section>
  <PersonalPlanning mode="networth"/>

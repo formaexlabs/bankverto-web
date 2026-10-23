@@ -13,6 +13,14 @@ export function suggestedCurrency(country:string|null):string|null {
  return country ? (data.countryCurrency as Record<string,string>)[country.toUpperCase()]||null : null;
 }
 
+/** Location selects a catalogue currency, never an exchange-rate estimate. */
+export function automaticBillingCurrency(catalog:CurrencyCatalog,suggestion:string|null):string {
+ if(!suggestion||suggestion==='INR')return 'INR';
+ const enabled=Object.values(catalog.plans).concat(Object.values(catalog.packs))
+  .some(prices=>prices[suggestion]?.currency===suggestion);
+ return enabled?suggestion:'INR';
+}
+
 export function formatMinor(amount:number,currency:string):string {
  if(!Number.isSafeInteger(amount)||amount<0)throw new Error('Invalid price');
  const exponent=currencyExponent(currency),scale=BigInt(10**exponent),minor=BigInt(amount);

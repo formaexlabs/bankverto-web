@@ -84,7 +84,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
 
   <>
    <section className='ledger-shell'>
-    <div className='ledger-toolbar-head'><div><span className='eyebrow'>Transaction records</span><strong>{validRange&&!result.error?`${count} matching record${count===1?'':'s'}`:'Adjust filters'}</strong></div><ExportControls/></div>
+    <div className='ledger-toolbar-head'><div><strong>{validRange&&!result.error?`${count} matching record${count===1?'':'s'}`:'Adjust filters'}</strong></div><ExportControls/></div>
     <form className='ledger-filters ledger-server-filters' method='get'>
      <label className='ledger-search'><span>Search all records</span><span className='search-control'><input name='q' defaultValue={q} maxLength={200} placeholder='Counterparty or bank reference'/></span></label>
      <label><span>From</span><input type='date' name='from' defaultValue={from}/></label>

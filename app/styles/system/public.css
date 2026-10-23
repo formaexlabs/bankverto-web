@@ -97,8 +97,7 @@
  .workspace-picker>header .workspace-header-action {padding:8px 10px;font-size:12px;white-space:normal;text-align:center
  }
 }
-.workspace-picker .workspace-choice {min-height:310px;padding:32px;border-color:var(--line-soft);background:var(--paper);transition:border-color .2s var(--ease),box-shadow .2s var(--ease),transform .2s var(--ease);border-radius:12px;box-shadow:none
-}
+.workspace-picker .workspace-choice {min-height:310px;padding:32px;border-color:var(--line-soft);background:var(--paper);transition:border-color .2s var(--ease),box-shadow .2s var(--ease),transform .2s var(--ease);border-radius:12px;box-shadow:none}
 .workspace-picker .workspace-choice:hover {transform:none;box-shadow:none;border-color:var(--orange-deep)
 }
 .workspace-picker .choice-index {font:600 11px/1.6 var(--sans);letter-spacing:.03em;color:var(--orange-deep);text-transform:none
@@ -135,8 +134,7 @@
 }
 .auth-tabs a {font-size:13px;padding-bottom:16px
 }
-:is(.pricing-shell,.workspace-upgrade) .plan-card {box-shadow:none
-}
+:is(.pricing-shell,.workspace-upgrade) .plan-card {box-shadow:none}
 :is(.pricing-shell,.workspace-upgrade) .plan-card.highlight {border-top:1px solid var(--orange);background:var(--paper)
 }
 .global-footer {color:var(--ink);border-top:1px solid var(--line);border-color:var(--line-soft);background:var(--surface-2);padding:48px var(--page-gutter) 24px
@@ -199,8 +197,7 @@
  border:1px solid var(--line-soft);background:var(--paper);padding:26px
 }
 :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card.highlight{
- border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)
-}
+ border-color:var(--ink);box-shadow:none}
 /* Four available CA tiers form a symmetric two-by-two layout. */
 @media(min-width:1001px){
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid-ca:has(>.plan-card:nth-child(4):last-child)>.plan-card{

@@ -53,7 +53,7 @@ export default function CASettingsClient({workspaceId,workspaceName,isOwner,canM
  }
 
  return <div className="settings-layout practice-settings"><div className="settings-content">
-  <PageHeader><div><span className="practice-settings-scope">CA workspace · {isOwner?'Owner':'Member'}</span><h1>Practice settings</h1><p className="muted">{savedName}</p></div></PageHeader>
+  <PageHeader><div><h1>Practice settings</h1><p className="muted">{savedName}</p></div></PageHeader>
   {error&&<p className="status warn settings-feedback" role="alert">{error}</p>}
   {message&&<p className="status ok settings-feedback" role="status">{message}</p>}
   {pendingDeletion&&<p className="status warn" role="status">Deletion has started. This practice is reserved for cleanup; resume deletion below.</p>}

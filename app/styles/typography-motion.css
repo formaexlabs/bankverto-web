@@ -39,7 +39,7 @@
  .app-nav{display:grid;grid-template-columns:auto 1fr auto;padding:9px 10px}
  .workspace-identity{border-left:0;justify-self:start}
  .mobile-menu-button{display:flex}
- .app-nav-panel{position:absolute;top:calc(100% + 8px);left:0;right:0;padding:12px;display:none;align-items:stretch;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 45px rgba(36,32,25,.12)}
+ .app-nav-panel{position:absolute;top:calc(100% + 8px);left:0;right:0;padding:12px;display:none;align-items:stretch;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:none}
  .menu-open .app-nav-panel{display:grid;animation:surface-arrive .18s var(--ease)}
  .app-nav-main{display:grid;grid-template-columns:1fr 1fr;gap:4px}
  .app-nav-main>a:nth-child(4){display:flex}
