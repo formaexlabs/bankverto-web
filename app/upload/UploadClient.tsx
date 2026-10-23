@@ -8,6 +8,7 @@ import {useEffect,useRef,useState} from 'react';
 import {sourceChecksum,transferSource,uploadMime} from '@/lib/upload-source';
 import {prepareStatementUpload,uploadFailureMessage} from '@/lib/upload-preparation';
 import {createClient} from '@/lib/supabase/browser';
+import {Upload as UploadIcon,FileText,FileSpreadsheet,Code2,Image as ImageIcon,ArrowRight} from 'lucide-react';
 
 type Entry={key:string;file:File;password:string;accountId:string;stage:string;percent:number;id?:string;error?:string};
 type Account={id:string;name:string;active:boolean};
@@ -107,11 +108,16 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   finally{running.current=false;setBusy(false);}
  }
  const form=<section className='upload-surface'>
-  {!caContext?<PageHeader><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Add up to 30 files to read transactions, identify names and flag uncertain rows for review. Processing continues in the background once each file is transferred.</p></div></PageHeader>:<p className='muted'>Add up to 30 files to read transactions, identify names and flag uncertain rows for review. Processing continues in the background once each file is transferred.</p>}
+  {!caContext?<PageHeader><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Import statements, identify names and review transactions before exporting.</p></div></PageHeader>:<p className='muted'>Add statements for this client, then review the extracted records.</p>}
+  <div className='upload-intake'>
   <label className='drop upload-drop' onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(e.dataTransfer.files)}}>
-   <input type='file' multiple disabled={busy} accept='.pdf,.csv,.jpg,.jpeg,.png,.ofx,.qfx,.xml,.mt940,.sta,.xlsx,.xls' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
-   <strong>Choose statements or drop files here</strong><span className='muted'>PDF, CSV, Excel, OFX/QFX, camt.053 XML, MT940 or images · 25 MB per file</span>
+   <input type='file' aria-label='Choose statement files' multiple disabled={busy} accept='.pdf,.csv,.jpg,.jpeg,.png,.ofx,.qfx,.xml,.mt940,.sta,.xlsx,.xls' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
+   <span className='upload-file-art' aria-hidden='true'><FileText size={38}/><FileSpreadsheet size={38}/></span>
+   <strong>Drop your statements here</strong><span className='upload-choose'><UploadIcon size={18} aria-hidden='true'/>Choose files</span><span className='muted'>Up to 30 files · 25 MB per file</span>
   </label>
+  <aside className='upload-format-guide' aria-label='Supported statement formats'><h2>Made for your statements</h2><p>Indian and international records, in the currency printed on the statement.</p><div className='upload-format-grid'>{[[FileText,'PDF','Statements'],[FileSpreadsheet,'CSV & Excel','Spreadsheets'],[Code2,'OFX / QFX','Bank exports'],[Code2,'camt.053 XML','ISO statements'],[FileText,'MT940','Bank exports'],[ImageIcon,'JPG & PNG','Statement images']].map(([Icon,label,detail])=>{const FormatIcon=Icon as typeof FileText;return <div key={String(label)}><FormatIcon size={22} aria-hidden='true'/><span><strong>{String(label)}</strong><small>{String(detail)}</small></span></div>})}</div></aside>
+  </div>
+  <div className='upload-route' aria-label='Statement workflow'><span><b>Upload</b> your files</span><ArrowRight size={16} aria-hidden='true'/><span><b>Review</b> names and amounts</span><ArrowRight size={16} aria-hidden='true'/><span><b>Export</b> checked records</span></div>
   {error&&<p role='alert' className='status warn'>{error}</p>}
   {entries.length>0&&<p className='batch-summary' role='status'><span>{entries.length} selected</span><span>{entries.filter(entry=>entry.stage==='queued').length} saved</span><span>{entries.filter(entry=>entry.stage==='error').length} need attention</span></p>}
   {entries.length>0&&<ol className='batch-files'>{entries.map(entry=><li key={entry.key}>
@@ -128,8 +134,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   {entries.some(e=>e.stage==='queued')&&<p role='status' className='status'>File transfer complete. Processing continues on each statement page. Select <strong>Track processing</strong> to follow extraction and review the results when ready.</p>}
   {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
   {!processingReady&&<p role='status' className='status warn'>{readinessChecked?'Statement processing is awaiting service configuration or is temporarily unavailable. Existing records remain available for review, export and deletion. No file will be transferred or allowance used.':'Checking processing availability…'}</p>}
-  <p className='upload-allowance'>Each file counts towards your upload and page allowance.</p>
-  <p className='field-hint' id='upload-processing-info'>{isCA?'Only upload client files you are authorised to process. ':''}Keep your original files. We delete them after successful processing and temporarily retain interrupted or failed uploads for recovery. Uploading requests statement extraction and external AI enrichment, which may occur outside India. <Link href='/privacy#statement-processing' target='_blank' rel='noopener noreferrer'>Privacy details</Link>.</p>
+  <div className='upload-meta'><span className='upload-allowance'>Uses your plan’s upload and page allowance.</span><Link id='upload-processing-info' href='/privacy#statement-processing' target='_blank' rel='noopener noreferrer'>Processing &amp; privacy</Link></div>
   <div className='upload-actions'><button type='button' className='btn primary' aria-describedby='upload-processing-info' disabled={busy||!processingReady||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry & process remaining':entries.length===1?'Upload & process':'Upload & process batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
  </section>;
  return caContext?form:<main className='shell dashboard'>{form}</main>;

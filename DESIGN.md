@@ -2,7 +2,7 @@
 
 ## Direction and reference lock
 
-A financial workspace should make records, exceptions and source evidence easy to find. Use a white working canvas, a quiet warm-gray navigation rail, graphite typography and Ember only for selection and useful emphasis. Keep the existing licensed Plus Jakarta Sans; use Instrument Serif only for the account-entry narrative. Do not use the supplied personal-use-only Neue Corp font commercially.
+A financial workspace should make records, exceptions and source evidence easy to find. Use a white working canvas, an ink navigation rail, graphite typography and Ember only for selection and useful emphasis. Keep the existing licensed Plus Jakarta Sans; use Instrument Serif only for the account-entry narrative. Do not use the supplied personal-use-only Neue Corp font commercially.
 
 Primary reference: [Linear, Behind the latest design refresh](https://linear.app/now/behind-the-latest-design-refresh), March 2026. Apply its separation of location, navigation and task controls, and its restrained borders. Do not copy its product or visual identity.
 
@@ -14,7 +14,7 @@ Engineering references: React Thinking in React and state preservation; installe
 
 - Maximum page width: 1280px. Shared edges use gutters of 32px desktop, 24px tablet and 16px phone. Reading and one-task forms have deliberately narrower internal widths.
 - Spacing: 4, 8, 12, 16, 20, 24, 32, 48, 64px. Panels use 24px desktop and 20px phone.
-- Product headings: 28px desktop, 26px phone. Section headings: 18–20px. Body: 14–15px; supporting labels: 12px. Financial amounts use tabular numerals and exact decimal strings.
+- Product headings: 32px desktop, 26px phone, with a functional page icon. Section headings: 18–20px. Body: 14–15px; supporting labels: 12px. Financial amounts use tabular numerals and exact decimal strings.
 - Panels: 12px corners; controls: 8px. No shadows on work surfaces or overlays. Metrics form a shared strip, not floating unrelated cards.
 - PageHeader owns task hierarchy. TableFrame owns accessible horizontal overflow. Existing mobile-card tables retain their semantics; the identity ledger has a purpose-built phone composition.
 - Buttons have visible focus, pressed feedback, disabled and pending states. Mobile controls are at least 44px tall. Confirmation dialogs retain focus trapping, Escape and trigger restoration.
@@ -46,3 +46,11 @@ Canonical styles live in `app/styles/system/`; page-specific modules may refine 
 Keep exact amounts, source evidence, access boundaries and payment gates. Avoid decorative numbering, blur and animated financial values. The user's zero-shadow and existing-brand requirements take precedence over optional skill prescriptions. Additional stock photography, a new font and decorative animation would not help document review.
 
 See `docs/four-skills-ui-review.md` for route coverage, findings and verification limits. Layout snapshots are an aid to responsive inspection; they do not establish device, browser or role coverage.
+
+## Composition redesign following direct user feedback
+
+A minor typography pass was insufficient. The interface now uses an ink navigation rail, soft neutral working canvas and discrete white task surfaces. Page headers pair a meaningful icon with a title and concise description. Phone navigation has three primary workspace destinations and a Menu control in a safe-area-aware bottom dock. The full navigation, active-state routing, access boundaries and keyboard handling remain available.
+
+The uploader uses a visual intake panel and a separate supported-format guide. Retention and provider-processing details live at the linked Privacy Policy section, rather than a paragraph below the drop area. The versioned upload acknowledgement and server policy checks remain in place. Mobile record cards prioritise name, amount, category and action; secondary evidence stays available through existing disclosures. Routine repeated status labels are suppressed on phones, while review warnings stay visible.
+
+Public/auth pages use the same surface language. The public example contains a small cash-flow graphic computed from its four labelled sample transactions. Legal pages have a section index, collapsed by default on phones. No stock photography, fictitious customer figures, new font, shadows or animation dependency is introduced.

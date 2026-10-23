@@ -1,4 +1,5 @@
 'use client';
+import {Check} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {automaticBillingCurrency,formatMinor,priceFor,type CurrencyCatalog} from '@/lib/currencies';
@@ -158,7 +159,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
      {family==='ca'&&<p className="plan-client-capacity">
       {p.client_limit===null?'Client limit unavailable':`${p.client_limit} ${p.client_limit===1?'client':'clients'}`}
      </p>}
-     <ul>{planBullets(p).map(item=><li key={item}>{item}</li>)}</ul>
+     <ul>{planBullets(p).map(item=><li key={item}><Check size={16} aria-hidden="true"/><span>{item}</span></li>)}</ul>
      {p.amount_inr_paise===0
        ?<Link className="btn primary" href={lockedFamily?billingDestination(family==='ca'?'ca':'personal',workspace):family==='ca'?'/signup?next=%2Fworkspaces%2Fnew':'/signup'}>{isCurrent?'Open workspace':'Start free'}</Link>
        :isCurrent

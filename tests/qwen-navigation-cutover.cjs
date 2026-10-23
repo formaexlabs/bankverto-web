@@ -13,7 +13,7 @@ assert(nav.includes('active("/admin")'),'admin page should highlight owner-only 
 assert(nav.includes('pathname!=="/upload"&&pathname!=="/ca/upload"'),'upload routes must not show duplicate upload CTA');
 assert(upload.includes("if(entries.length===1){router.push(href(id));return;}"),'single upload should navigate to processing status');
 assert(upload.includes("entry.stage==='queued'?'Track processing"),'batch rows must guide users to status');
-assert(upload.includes('Uploading requests statement extraction and external AI enrichment')&&upload.includes('outside India'),'brief just-in-time notice explains the processing requested by the upload action');
+assert(upload.includes("href='/privacy#statement-processing'")&&read('app/privacy/page.tsx').includes('Uploading requests statement extraction and external AI enrichment'),'upload links directly to the dedicated statement-processing policy');
 assert(upload.includes("href='/privacy#statement-processing'")&&upload.includes('Upload & process'),'upload action provides an affirmative processing request and full privacy link');
 assert(!upload.includes("type='checkbox'")&&!upload.includes('acknowledged,setAcknowledged'),'remove redundant upload consent checkbox');
 assert(upload.includes('processingAcknowledged:true'),'only the explicit user-triggered upload action acknowledges the versioned notice');

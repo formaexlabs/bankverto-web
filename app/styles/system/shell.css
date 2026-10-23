@@ -1,5 +1,5 @@
 /* Canonical shell rules. See DESIGN.md for the shared contract. */
-.workspace-context-bar {display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line-soft);min-height:56px;padding:12px max(var(--workspace-gutter),calc((100% - var(--max))/2));background:var(--paper)
+.workspace-context-bar {display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:0;min-height:52px;padding:12px max(var(--workspace-gutter),calc((100% - var(--max))/2));background:var(--workspace-canvas)
 }
 .workspace-breadcrumb,.workspace-context-actions,.workspace-context-actions a {display:flex;align-items:center;gap:12px;min-width:0
 }
@@ -20,26 +20,27 @@
 .workspace-context-actions a:focus-visible,.workspace-breadcrumb a:focus-visible {outline:2px solid var(--orange-deep);outline-offset:5px;border-radius:4px
 }
 :is(.has-persistent-nav,.support-page) {
- --workspace-rail:224px;
+ --workspace-rail:232px;
+ --workspace-canvas:#f3f5f1;
  --workspace-gutter:var(--page-gutter);
  --radius-card:12px;
  --radius-panel:12px;
  --radius-control:8px;
  --section-gap:var(--layout-gap);
- background:var(--paper)
+ background:var(--workspace-canvas)
 }
 :is(.has-persistent-nav,.support-page) .shell,:is(.has-persistent-nav,.support-page) .page {
  width:min(var(--max),calc(100% - 2 * var(--workspace-gutter)));max-width:var(--max);padding:36px 0 64px
 }
-.workspace-navigation.app-nav {background:var(--surface-2);border-right-color:var(--line-soft);padding:24px 12px 16px
+.workspace-navigation.app-nav {background:var(--ink);border-right-color:var(--ink);padding:24px 12px 16px;color:var(--paper)
 }
 .workspace-navigation .brand-lockup {margin-inline:12px;margin-bottom:32px
 }
 .workspace-navigation .workspace-identity {padding-inline:10px
 }
-.workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link {line-height:1.5;border-radius:7px;font-size:14px;min-height:40px;padding:9px 12px
+.workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link {line-height:1.5;border-radius:7px;font-size:14px;min-height:44px;padding:11px 14px;color:#c9d0c7
 }
-.workspace-navigation .app-nav-section>a.active,.workspace-navigation .app-nav-link.active {background:var(--paper);color:var(--ink);box-shadow:none;font-weight:600
+.workspace-navigation .app-nav-section>a.active,.workspace-navigation .app-nav-link.active {background:#344035;color:var(--paper);box-shadow:none;font-weight:600
 }
 .workspace-navigation .nav-section-label {font-size:12px;letter-spacing:0;padding-inline:12px;padding-bottom:8px
 }
@@ -55,8 +56,26 @@
 }
 .support-page.shell {width:calc(100% - 80px);max-width:1280px;padding:24px 0 64px
 }
-.has-persistent-nav .root-content {background:var(--paper)
+.has-persistent-nav .root-content {background:var(--workspace-canvas)
 }
 
 /* Workspace errors already have the persistent Bankverto navigation. */
 .has-persistent-nav .recovery-page>.nav{display:none}
+
+.workspace-navigation .brand-lockup{color:var(--paper)}
+.workspace-navigation .workspace-identity{border:1px solid #3b463c;border-radius:12px;background:#263027;padding:14px;margin-bottom:20px;color:var(--paper)}
+.workspace-navigation .workspace-identity :is(strong,svg){color:var(--paper)}
+.workspace-navigation :is(.nav-section-label,.workspace-identity small){color:#b6c0b2}
+.workspace-navigation .nav-fold>summary{color:#c9d0c7}
+.workspace-navigation :is(.app-nav-link,.app-nav-section>a,.nav-fold>summary):hover{background:#2b352c;color:white}
+.workspace-navigation .app-nav-actions{border-color:#3b463c}
+.workspace-navigation .app-upload{background:var(--orange);border-color:var(--orange);color:var(--ink)}
+.workspace-navigation .app-upload:hover{background:#ff7333;color:var(--ink)}
+.workspace-navigation .app-nav-panel>button{background:#263027;color:#c9d0c7;border-color:#3b463c}
+.workspace-navigation .menu-lines i{background:var(--paper)}
+.mobile-dock{display:none}
+.workspace-navigation :is(a,button,summary):focus-visible{outline:2px solid #ff9c6d;outline-offset:3px}
+.workspace-navigation .app-nav-panel>button kbd{color:#b6c0b2}
+.workspace-navigation .practice-tool-fold.nav-fold-current>summary{color:var(--paper)}
+.workspace-navigation .practice-tool-fold>a.active{background:#344035;color:var(--paper)}
+.workspace-navigation .mobile-dock :is(a,button):focus-visible{outline-color:var(--orange-deep);outline-offset:-4px}
