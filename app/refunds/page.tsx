@@ -11,12 +11,12 @@ export default function Refunds() {
   return (
     <LegalLayout
       title="Refunds & cancellation"
-      version="October 19, 2026"
+      version="October 23, 2026"
       summary="Subscription renewals are limited to the billing cycles configured with the payment provider and may be cancelled early. CA page packs are one-time purchases. Consumer remedies remain available."
     >
       <h2>Before you pay</h2>
       <p>
-        All online prices are in Indian rupees (INR). Applicable tax treatment
+        The charging currency and price are shown before payment. Availability of a currency does not enable checkout in that currency. Applicable tax treatment
         depends on the verified supplier&apos;s registration and the
         transaction. Check the final amount shown before authorising a payment.
         Monthly and annual subscriptions have different billing periods; an
@@ -55,7 +55,7 @@ export default function Refunds() {
         within seven calendar days of purchase if no paid processing capacity or
         paid feature has been used. We review the payment and usage records
         before confirming eligibility. This voluntary policy does not limit
-        remedies required by Indian consumer law.
+        remedies required by applicable consumer law.
       </p>
       <p>
         The seven-day unused-purchase condition applies only to our voluntary
@@ -63,6 +63,28 @@ export default function Refunds() {
         about duplicate or unauthorized charges, non-delivery, defects or other
         statutory remedies. A refund decision is communicated after review; a
         support receipt is not automatic approval.
+      </p>
+      <h2 id="consumer-withdrawal">EU, EEA and UK consumer withdrawal</h2>
+      <p>
+        Where distance-contract withdrawal rights apply, consumers normally have
+        14 days from concluding the contract to withdraw without giving a reason.
+        This statutory period takes priority over our voluntary seven-day
+        unused-purchase policy. Accepting general Terms or beginning to use a
+        feature does not by itself waive that right. Any lawful early-performance
+        charge or loss of a digital-content withdrawal right requires the
+        applicable specific information, consent and acknowledgement; we do not
+        infer those from general policy acceptance.
+      </p>
+      <p>
+        To exercise an applicable right, contact our <Link href="/contact#billing">public billing contact</Link>
+        {" "}or send a billing request in <Link href="/support">Help</Link>. Say
+        “I withdraw from this contract”, identify your purchase and account, and
+        include the purchase date or payment reference if available. A clear
+        statement is enough; no particular wording is required. We confirm
+        receipt and handle the remedy and any permitted adjustment under the
+        applicable law. A statutory refund deadline takes priority over a
+        general payment-provider estimate. Ending future renewals and withdrawing
+        from the current purchase are different actions; tell us which you need.
       </p>
       <h2>CA processing page packs</h2>
       <p>

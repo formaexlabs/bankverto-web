@@ -3,9 +3,9 @@ import LegalLayout from "../components/LegalLayout";
 export default function Terms() {
   return (
     <LegalLayout
-      title="Terms & Conditions"
-      version="October 15, 2026"
-      reviewed="October 19, 2026"
+      title="Terms of service & software licence"
+      version="October 23, 2026"
+      reviewed="October 23, 2026"
       summary="Your records remain yours. Use Bankverto only for statements you are authorized to process, and check extracted transactions against the source. These terms cover account access, usage, billing and legal rights."
     >
       <h2>Using Bankverto</h2>
@@ -22,6 +22,23 @@ export default function Terms() {
         workspace after payment verification. Contact us through the public
         <Link href="/contact"> customer-care page</Link> if payment is confirmed
         but access is missing, or if you cannot sign in to raise a complaint.
+      </p>
+      <h2 id="software-licence">Software licence (EULA)</h2>
+      <p>
+        While you meet these terms and your plan conditions, you have a limited,
+        non-exclusive right to access and use Bankverto for your own finances or
+        your authorized professional work. Account access may not be transferred
+        or resold. Bankverto and its licensors keep the rights to the software,
+        branding and service; you keep the rights to your records and exports.
+        This licence does not give us ownership of your bank statements.
+      </p>
+      <p>
+        Do not copy or redistribute the software, remove ownership notices,
+        bypass access controls or use another person’s account. Restrictions on
+        examining, adapting or reverse engineering software apply only to the
+        extent allowed by law; mandatory interoperability rights and separate
+        open-source licences remain unaffected. Authorized practice members
+        may use the service within the permissions and plan assigned to them.
       </p>
       <h2>Your account and documents</h2>
       <p>
@@ -48,10 +65,23 @@ export default function Terms() {
         may help identify records needing review; it does not certify
         correctness or completeness.
       </p>
+      <h2 id="regulatory-role">Service scope and regulated records</h2>
+      <p>
+        Bankverto processes files you upload. It does not connect directly to
+        banks through the RBI Account Aggregator framework, hold deposits,
+        initiate bank transfers or act as your investment adviser. We do not
+        represent Bankverto as an RBI-licensed Account Aggregator. A financial
+        account in the workspace is an organizational record for your uploads.
+        If your practice needs a data-processing agreement, regulated
+        service-provider contract or particular residency or transfer terms,
+        contact us to establish those arrangements before supplying the records.
+        These Terms alone are not a regulatory approval or a representation
+        that every regulated outsourcing requirement has been met.
+      </p>
       <h2>Plans, payment and cancellation</h2>
       <p>
         Personal Finance and CA Workspace have separate subscriptions, features
-        and allowances. Prices are shown in INR. Tax treatment depends on the
+        and allowances. The price and charging currency are shown before you authorize payment. A displayed currency does not mean checkout is available in that currency. Your bank or payment provider may charge its own conversion or cross-border fees. Tax treatment depends on the
         supplier&apos;s verified registration and applicable law. Check the
         displayed final amount before authorising a payment; if it differs from
         the advertised price, do not proceed and contact support. The price,
@@ -94,8 +124,8 @@ export default function Terms() {
       <h2>Service changes and ending use</h2>
       <p>
         Features may change as the product develops. We do not promise
-        uninterrupted availability or compatibility with every statement format.
-        You may stop using the service, export supported records, cancel
+        uninterrupted availability or compatibility with every statement format. This does not remove any statutory service-quality obligation or consumer remedy.
+        The software licence ends when your account is closed or access is lawfully terminated. You may stop using the service, export supported records, cancel
         subscriptions and request account deletion. Some billing, usage,
         acceptance and security records may remain for their relevant purposes.
       </p>
@@ -122,7 +152,7 @@ export default function Terms() {
       <h2>Questions and changes</h2>
       <p>
         Use <Link href="/support">Help & privacy requests</Link> for service,
-        billing or legal questions. The version above identifies these terms. We
+        billing or legal questions. The version above identifies these terms and the software licence. We
         will ask you to accept significant changes when required. Continuing to
         use the service does not replace a specific consent action required by
         law.

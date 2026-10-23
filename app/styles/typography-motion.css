@@ -25,7 +25,7 @@
 .btn:active:not(:disabled){transform:translateY(1px) scale(.985)}
 .cookie-consent,.confirm-dialog,.app-nav-menu{animation:surface-arrive .2s var(--ease) both}
 .confirm-backdrop{animation:backdrop-arrive .16s ease-out both}
-.root-content>main:not(.marketing-shell):not([data-home-page]):not(.route-skeleton){animation:page-arrive .24s var(--ease)}
+.root-content>main{animation:none}
 .route-skeleton :is(.route-skeleton-grid,.route-skeleton-panel){animation:skeleton-breathe 1.5s ease-in-out infinite alternate}
 .root-route-fallback>i{display:none}
 .route-progress.is-complete>span{transform:none}
