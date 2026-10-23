@@ -24,7 +24,7 @@
  :is(.has-persistent-nav,.support-page) .ledger-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
  :is(.has-persistent-nav,.support-page) .ledger-server-filters .ledger-filter-actions{grid-column:auto}
  .global-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .workspace-navigation.app-nav{padding:12px 24px;min-height:72px;background:var(--surface-2)}
+ .workspace-navigation.app-nav{padding:12px 24px;min-height:72px;background:var(--ink)}
  .workspace-navigation .brand-lockup{margin:0}
  .workspace-navigation .workspace-identity{padding:0 0 0 16px}
  .workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link{min-height:44px;font-size:14px}
@@ -54,7 +54,7 @@
  :is(.has-persistent-nav,.support-page) .page-header{min-height:0;margin-bottom:24px;padding-bottom:24px}
  :is(.has-persistent-nav,.support-page) .page-header h1{line-height:1.25;font-size:26px}
  :is(.has-persistent-nav,.support-page) .page-header h1.filename-heading{font-size:24px}
- :is(.has-persistent-nav,.support-page) .page-header>div:first-child{width:100%;display:block}
+ :is(.has-persistent-nav,.support-page) .page-header>div:first-child{width:100%;display:grid}
  :is(.has-persistent-nav,.support-page) .page-header .section-actions{display:flex;width:100%;gap:8px}
  :is(.has-persistent-nav,.support-page) .page-header .section-actions>.btn{width:auto;flex:1 1 auto}
  :is(.has-persistent-nav,.support-page) .page-header .statement-actions>.btn{flex:1 1 auto}
@@ -296,3 +296,69 @@
  .legal-page .legal-card h1{font-size:28px;line-height:1.25}
 }
 @media(prefers-reduced-motion:reduce){.workspace-navigation .nav-fold>summary>.ui-icon{transition:none}}
+
+/* Phone composition: one task per surface, reachable primary navigation. */
+@media(max-width:900px){
+ .upload-intake{grid-template-columns:minmax(0,1fr)}
+ .upload-format-guide{padding:24px}
+ .upload-format-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .upload-format-guide>p{max-width:54ch}
+}
+@media(max-width:660px){
+ .workspace-navigation.app-nav{background:var(--ink);min-height:68px;padding:12px 20px}
+ .workspace-navigation .app-nav-panel{background:var(--ink)}
+ .workspace-navigation .mobile-workspace-name{color:#e5ebe0}
+ .has-persistent-nav .workspace-context-bar{display:none}
+ :is(.has-persistent-nav,.support-page){--page-gutter:20px;--layout-gap:24px}
+ :is(.has-persistent-nav,.support-page) .shell,:is(.has-persistent-nav,.support-page) .page{width:calc(100% - 40px);padding:28px 0 40px}
+ :is(.has-persistent-nav,.support-page) .page-header{padding:0;margin-bottom:28px;gap:20px}
+ :is(.has-persistent-nav,.support-page) .page-header>div.page-header-copy{grid-template-columns:50px minmax(0,1fr);gap:0 14px}
+ .page-symbol{width:50px;height:50px;border-radius:14px;grid-row:1}
+ .page-symbol>svg{width:24px;height:24px}
+ :is(.has-persistent-nav,.support-page) .page-header-copy>h1{grid-row:1;align-self:center;font-size:26px;line-height:1.25}
+ :is(.has-persistent-nav,.support-page) .page-header-copy>p{grid-column:1/-1;margin-top:16px;font-size:15px;line-height:1.65}
+ :is(.has-persistent-nav,.support-page) .page-header-copy>h1.filename-heading{font-size:22px}
+ .has-persistent-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ .workspace-navigation .mobile-dock{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:fixed;inset:auto 0 0;z-index:60;background:var(--paper);border-top:1px solid #d4ddd0;padding:0 8px env(safe-area-inset-bottom);color:var(--steel)}
+ .workspace-navigation .mobile-dock :is(.app-nav-link,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:68px;padding:10px 4px 8px;border:0;border-top:3px solid transparent;border-radius:0;background:none;color:var(--steel);font-size:11px;font-weight:600;line-height:1.3;text-align:center}
+ .workspace-navigation .mobile-dock .app-nav-link.active{color:var(--orange-deep);border-top-color:var(--orange);background:var(--orange-soft)}
+ .workspace-navigation .mobile-dock svg{width:20px;height:20px}
+ .workspace-navigation.menu-open .mobile-dock{display:none}
+ :is(.has-persistent-nav,.support-page) .overview-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:0}
+ :is(.has-persistent-nav,.support-page) .overview-ingest{padding:24px;border-radius:14px;gap:20px}
+ :is(.has-persistent-nav,.support-page) .overview-metric{display:block;padding:20px 16px;border:1px solid var(--line-soft);border-radius:14px;background:var(--paper)}
+ :is(.has-persistent-nav,.support-page) .overview-metric .metric{font-size:28px;line-height:1.3;margin:10px 0}
+ :is(.has-persistent-nav,.support-page) .overview-metric .eyebrow{font-size:12px;line-height:1.5}
+ :is(.has-persistent-nav,.support-page) .overview-metric p{font-size:12px;line-height:1.6}
+ :is(.has-persistent-nav,.support-page) .upload-drop{min-height:310px;padding:28px 20px;gap:18px}
+ :is(.has-persistent-nav,.support-page) .upload-drop>strong{font-size:21px;line-height:1.4}
+ .upload-file-art>svg{padding:14px;width:30px;height:30px}
+ .upload-format-guide{padding:22px}
+ .upload-format-guide h2{font-size:18px}
+ .upload-format-guide>p{font-size:14px;margin-bottom:20px}
+ .upload-format-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+ .upload-format-grid small{display:none}
+ .upload-route{gap:10px;margin:24px 0;font-size:12px;justify-content:space-between}
+ .upload-route>svg{width:13px}
+ .upload-route span{display:grid;gap:4px;text-align:center}
+ .upload-meta{align-items:start;gap:12px;flex-direction:column;margin-top:24px}
+ .upload-actions .btn{width:100%;min-height:50px}
+ :is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;padding:20px;border:1px solid #dce4d7;border-radius:14px;background:var(--paper);margin-bottom:16px}
+ :is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) tbody :is(td,th){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:0;border:0;align-content:start;min-width:0;font-size:14px}
+ :is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) tbody :is(td:first-child,th,[data-label='File'],[data-label='Description'],[data-label='Action'],[data-label='Actions'],[data-label='Amount']){grid-column:1/-1}
+ :is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) tbody td::before{padding:0;font-size:12px;color:var(--muted)}
+ :is(.has-persistent-nav,.support-page) .identity-ledger tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;padding:20px;background:var(--paper);border:1px solid #dce4d7;border-radius:14px;margin-bottom:16px}
+ :is(.has-persistent-nav,.support-page) .identity-ledger td{padding:0;border:0!important;min-width:0}
+ :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Select']{grid-row:1;grid-column:1}
+ :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Date']{grid-row:1;grid-column:2;align-content:center;justify-content:end}
+ :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Counterparty']{grid-row:2;grid-column:1/-1}
+ :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Amount']{grid-row:3;grid-column:1/-1;text-align:left!important;padding-block:8px}
+ :is(.has-persistent-nav,.support-page) .identity-ledger .ledger-amount{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ :is(.has-persistent-nav,.support-page) .identity-ledger .ledger-amount strong{font-size:20px;font-weight:650}
+ :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Category']{grid-row:4;grid-column:1/-1}
+ :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Transaction']{grid-row:5;grid-column:1/-1}
+ :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Action']{grid-row:6;grid-column:1/-1;padding-top:8px}
+ :is(.has-persistent-nav,.support-page) .identity-ledger .evidence-label,:is(.has-persistent-nav,.support-page) .identity-ledger .category-cell>span:not(.needs-review){display:none}
+ :is(.has-persistent-nav,.support-page) .identity-ledger .bank-narration{margin:8px 0}
+ :is(.has-persistent-nav,.support-page) .identity-ledger .bank-narration>summary{padding:0 12px;border-radius:8px;background:var(--surface-2);font-size:13px}
+}

@@ -1,4 +1,4 @@
-.home{background:var(--paper);--home-width:1200px;--home-space:88px}
+.home{background:#f3f5f1;--home-width:1200px;--home-space:88px}
 .nav,.hero,.capabilities,.workflow,.audiences,.principles,.questions{width:min(var(--home-width),calc(100% - 2 * var(--page-gutter)));margin-inline:auto}
 .nav{min-height:88px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;border-bottom:1px solid var(--line)}
 .nav :global(.brand-lockup){justify-self:start;gap:11px}
@@ -16,19 +16,19 @@
 .mobileNav nav a{padding:12px;font-size:14px;min-height:44px}
 /* Existing Ember branding marks selection. The example is interactive sample
    data, not a screenshot, customer record or claim of extraction accuracy. */
-.hero{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.35fr);gap:48px;align-items:center;padding-block:56px}
+.hero{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.35fr);gap:48px;align-items:center;padding-block:64px}
 .heroCopy{margin:0;max-width:440px;text-align:left}
-.heroCopy h1{font-size:clamp(36px,3.6vw,48px);font-weight:600;line-height:1.13;letter-spacing:-.04em;margin:0 0 24px;text-wrap:balance}
+.heroCopy h1{font-size:clamp(38px,4.2vw,58px);font-weight:600;line-height:1.13;letter-spacing:-.04em;margin:0 0 24px;text-wrap:balance}
 .lede{color:var(--steel);font-size:17px;line-height:1.7;margin:0 0 28px;max-width:42ch}
 .heroActions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px 24px}
 .heroActions :global(.btn){font-size:13px;min-height:50px;gap:16px}
 .inlineLink{display:flex;align-items:center;gap:12px;min-height:44px;font-size:13px;font-weight:600}
 .inlineLink:hover{text-decoration:underline}
-.preview{background:var(--paper);border:1px solid var(--line);border-radius:10px;min-width:0;overflow:hidden}
-.previewHead{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line-soft)}
+.preview{background:var(--paper);border:1px solid var(--line);border-radius:20px;min-width:0;overflow:hidden}
+.previewHead{display:flex;align-items:center;gap:12px;padding:20px 24px;border-bottom:1px solid #344035;background:var(--ink);color:var(--paper)}
 .previewHead>div{display:grid;gap:4px}
-.previewHead strong{font-size:13px;font-weight:600}
-.previewHead div>span{color:var(--muted);font-size:11px}
+.previewHead strong{font-size:14px;font-weight:600}
+.previewHead div>span{color:#c9d0c7;font-size:12px}
 .previewBody{display:grid;grid-template-columns:1fr}
 .transactionPane,.sourcePane{min-width:0;padding:18px 22px}
 .sourcePane{border-top:1px solid var(--line-soft);background:var(--surface-2)}
@@ -211,3 +211,17 @@
  .recordFields dd{text-align:left}
 }
 @media(prefers-reduced-motion:reduce){.faq summary>:global(.ui-icon){transition:none}.evidence,.stepDetail{animation:none}.previewRow,.stepButtons button{transition:none}.home button:active{transform:none}}
+
+.sampleFlow{padding:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;background:#edf3e8;border-bottom:1px solid #dce5d5}
+.sampleFlow>div:not(.sampleBars){display:flex;align-items:flex-start;gap:10px;color:var(--green-ink)}
+.sampleFlow>div:nth-child(2){color:var(--orange-deep)}
+.sampleFlow span{display:grid;gap:6px;font-size:12px;color:var(--steel)}
+.sampleFlow strong{font:650 22px/1.3 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.03em}
+.sampleBars{grid-column:1/-1;display:flex;gap:6px;height:8px;border-radius:4px;overflow:hidden}
+.sampleBars i:first-child{width:95.79%;background:var(--green-ink)}
+.sampleBars i:last-child{width:4.21%;background:var(--orange)}
+.personal,.practice{background:var(--paper);padding:32px;border:1px solid var(--line);border-radius:18px}
+.practice{background:#edf3e8}
+.workspaceIcon{display:grid;place-items:center;width:56px;height:56px;background:var(--orange-soft);color:var(--orange-deep);border-radius:16px;margin-bottom:24px}
+@media(max-width:760px){.sampleFlow{padding:20px;gap:16px}.sampleFlow strong{font-size:20px}.sampleFlow>div:not(.sampleBars){gap:8px}.personal,.practice{padding:24px}.heroCopy h1{font-size:38px;line-height:1.12}.hero{padding-block:36px}.preview{border-radius:16px}}
+@media(max-width:360px){.sampleFlow strong{font-size:17px}.sampleFlow>div:not(.sampleBars){gap:6px}.sampleFlow svg{width:15px}.heroCopy h1{font-size:34px}}

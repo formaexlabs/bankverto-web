@@ -82,6 +82,7 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
    <Link className="app-nav-link workspace-change" href="/workspaces"><Repeat2 size={18} strokeWidth={1.5} aria-hidden="true"/><span>Switch workspace</span></Link>
   </div>
  </div>
+ <nav className="mobile-dock" aria-label="Quick navigation">{navLinks(primary.slice(0,3))}<button type="button" aria-expanded={open} aria-controls="app-navigation" onClick={()=>setOpen(value=>!value)}><ActionIcon name={open?'close':'menu'} size={20}/><span>{open?'Close':'Menu'}</span></button></nav>
 </header>}
 
 

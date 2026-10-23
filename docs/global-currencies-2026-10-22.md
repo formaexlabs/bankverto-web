@@ -1,5 +1,7 @@
 # Global currencies and statement imports — 22 October 2026
 
+**Subsequent release, 23 October:** dedicated OFX/QFX, camt.053 XML, complete MT940 and single-sheet XLS/XLSX importers have since been implemented. The file-type exclusions in this historical release description are superseded by that native-import release. Bank-specific layouts still require acceptance. International card activation and approved foreign price/provider-plan configuration remain separate prerequisites. See `composition-redesign-2026-10-23.md` for the current dashboard observation.
+
 ## Delivery and activation
 
 The web and processing changes form one release. Deploy the processing service first, then the web app. INR prices, provider IDs, workspace ownership, existing cancellation and atomic webhook/refund processing remain the default. No database migration is required.

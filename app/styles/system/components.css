@@ -7,14 +7,14 @@
 }
 :is(.has-persistent-nav,.support-page) :is(main,section,article,aside,form) {min-width:0
 }
-:is(.has-persistent-nav,.support-page) .page-header>div:first-child {display:block;flex:1;min-width:0
+:is(.has-persistent-nav,.support-page) .page-header>div:first-child {display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:20px;align-content:start;flex:1;min-width:0
 }
 :is(.has-persistent-nav,.support-page) .page-header h1 {
- font-family:var(--sans);margin:0;text-wrap:balance;overflow-wrap:break-word;font-size:28px;font-weight:600;line-height:1.25;letter-spacing:-.035em
+ font-family:var(--sans);margin:0;text-wrap:balance;overflow-wrap:break-word;font-size:32px;font-weight:650;line-height:1.2;letter-spacing:-.035em
 }
 :is(.has-persistent-nav,.support-page) .page-header h1.filename-heading {font-size:28px;max-width:42ch
 }
-:is(.has-persistent-nav,.support-page) .page-header p {font-size:14px;line-height:1.6;margin:10px 0 0;max-width:65ch;color:var(--steel)
+:is(.has-persistent-nav,.support-page) .page-header p {font-size:15px;line-height:1.65;margin:10px 0 0;max-width:58ch;color:var(--steel)
 }
 :is(.has-persistent-nav,.support-page) .page-header .eyebrow {font-size:11px;font-weight:600;letter-spacing:.06em;line-height:1.5;margin:0 0 10px;color:var(--muted)
 }
@@ -242,3 +242,9 @@
 @media(prefers-reduced-motion:reduce){.filter-toggle>.ui-icon:last-child,.row-more>summary>.ui-icon{transition:none}}
 
 :is(.has-persistent-nav,.support-page) .btn:disabled{opacity:1;color:var(--steel);background:var(--surface);border-color:var(--line);transform:none}
+
+:is(.has-persistent-nav,.support-page) .page-header{background:none;border:0;padding-bottom:0;margin-bottom:32px;gap:24px;align-items:center}
+.page-symbol{grid-column:1;grid-row:1/span 5;width:64px;height:64px;display:grid;place-items:center;align-self:start;background:var(--orange-soft);color:var(--orange-deep);border:1px solid #efc9b5;border-radius:18px}
+.page-header-copy>h1,.page-header-copy>p{grid-column:2}
+:is(.has-persistent-nav,.support-page) .section-head h2{font-weight:650}
+:is(.has-persistent-nav,.support-page) .card{border-color:#e0e6dc}
