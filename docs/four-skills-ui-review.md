@@ -39,7 +39,7 @@ The four user-provided archives were read directly, without installing their bun
 
 ## Verification
 
-TypeScript and focused ESLint completed (zero errors; ten existing hook/navigation warnings). Relevant navigation, mobile-layout contract, public-copy integrity and support-inbox status checks pass. Taste scanned 272 source files: one false-positive failure (the email example) and advisory legacy-label/code/neutral-backdrop warnings, reviewed above. Browser verification and authoritative deployment build results are recorded in the release section after completion.
+TypeScript and focused ESLint completed (zero errors; ten existing hook/navigation warnings). Relevant navigation, mobile-layout contract, public-copy integrity and support-inbox status checks pass. Taste scanned 272 source files: one false-positive failure (the email example) and advisory legacy-label/code/neutral-backdrop warnings, reviewed above. Preview verification and authoritative deployment build results are recorded below. Production observations are tracked in PR #159.
 
 The extension browser was unavailable in this context, so the supported cloud browser is used. It has no viewport-resize capability. Temporary preview-only iframe snapshots use rendered UI and actual styles at selected CSS viewport widths; app scripts and submissions are disabled, and private snapshots remain only in browser memory. Live hydrated interaction checks are separate. This does not establish physical-device, Android text-scaling, all-role, assistive-technology or cross-browser certification. No screenshot service receives private financial records.
 
@@ -106,4 +106,10 @@ The extension browser was unavailable in this context, so the supported cloud br
 
 ## Release evidence
 
-Pending preview and production checks. The temporary responsive review HTML must be removed before merging the production tree.
+Preview deployment `dpl_BVkKbfVppaCQjvotfnEmxCLAUhgU` (commit `77efd1d25d1fa336b530349f0ee148e10da59196`) completed the required prebuild suite and Next.js 16.4.1 production build. Three earlier previews stopped on isolated test-loader imports; the loaders now resolve the shared icon/filter components without weakening any assertions. Local required prebuild stages also completed after those repairs.
+
+Rendered public/auth checks covered `/`, `/pricing`, `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/privacy`, `/terms`, `/refunds`, `/cookies`, `/contact`, `/subprocessors`, `/support` and `/policies`; `/eula` correctly redirected to the software-licence section. Each snapshot was measured at 320, 390, 430, 768, 1024 and 1440 CSS pixels, without page-level horizontal overflow. The browser's reserved scrollbar makes usable content widths 10px narrower. Password visibility toggled its input type and pressed state; required-consent signup stayed disabled. Native FAQ expansion exposed its answer.
+
+The temporary responsive-review HTML is removed from this production change. Its immutable preview remains available during post-release layout review. The snapshots contain rendered markup and inline copies of actual styles; scripts and form submissions are disabled. This is a CSS layout check, not proof of hydrated mobile interactions.
+
+Signed-in production observations and final deployment identity are recorded in [PR #159](https://github.com/formaexlabs/bankverto-web/pull/159). Physical-device, non-owner role and cross-browser acceptance are not implied by this review.
