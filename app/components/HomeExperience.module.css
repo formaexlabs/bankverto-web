@@ -225,3 +225,4 @@
 .workspaceIcon{display:grid;place-items:center;width:56px;height:56px;background:var(--orange-soft);color:var(--orange-deep);border-radius:16px;margin-bottom:24px}
 @media(max-width:760px){.sampleFlow{padding:20px;gap:16px}.sampleFlow strong{font-size:20px}.sampleFlow>div:not(.sampleBars){gap:8px}.personal,.practice{padding:24px}.heroCopy h1{font-size:38px;line-height:1.12}.hero{padding-block:36px}.preview{border-radius:16px}}
 @media(max-width:360px){.sampleFlow strong{font-size:17px}.sampleFlow>div:not(.sampleBars){gap:6px}.sampleFlow svg{width:15px}.heroCopy h1{font-size:34px}}
+.previewRow strong{font-size:14px}.previewRow small{font-size:12px}.previewRow b{font:600 14px/1.5 var(--sans);font-variant-numeric:tabular-nums}.recordFields dd{font-size:14px}.recordFields>div:last-child dd{font:600 14px/1.5 var(--sans);font-variant-numeric:tabular-nums}.evidence code{font-size:12px}.evidence p,.previewFoot{font-size:12px}

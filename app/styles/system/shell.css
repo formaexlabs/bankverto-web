@@ -74,3 +74,8 @@
 .workspace-navigation .app-nav-panel>button{background:#263027;color:#c9d0c7;border-color:#3b463c}
 .workspace-navigation .menu-lines i{background:var(--paper)}
 .mobile-dock{display:none}
+.workspace-navigation :is(a,button,summary):focus-visible{outline:2px solid #ff9c6d;outline-offset:3px}
+.workspace-navigation .app-nav-panel>button kbd{color:#b6c0b2}
+.workspace-navigation .practice-tool-fold.nav-fold-current>summary{color:var(--paper)}
+.workspace-navigation .practice-tool-fold>a.active{background:#344035;color:var(--paper)}
+.workspace-navigation .mobile-dock :is(a,button):focus-visible{outline-color:var(--orange-deep);outline-offset:-4px}
