@@ -4,6 +4,7 @@ import Brand from "./Brand";
 import {Suspense} from "react";
 import {usePathname,useSearchParams} from "next/navigation";
 import {isProtectedPage} from "@/lib/navigation";
+import {ArrowRight,ArrowUpRight,Plus} from "lucide-react";
 
 const product=[
  ["Pricing","/pricing"],
@@ -19,26 +20,39 @@ const practice=[
 ];
 const trust=[
  ["Policies","/policies"],
- ["Privacy","/privacy"],
- ["Terms & software licence","/terms"],
  ["Service providers","/subprocessors"],
- ["Refunds & cancellation","/refunds"],
- ["Cookies","/cookies"],
  ["Help","/support"],
  ["Contact","/contact"],
+];
+const legal=[
+ ["Privacy policy","/privacy"],
+ ["Terms & software licence","/terms"],
+ ["Refunds & cancellation","/refunds"],
+ ["Cookies","/cookies"],
+];
+const groups=[
+ {title:"Product",label:"Product and pricing",links:product},
+ {title:"CA practice",label:"CA practice",links:practice},
+ {title:"Help and policies",label:"Trust and support",links:trust},
 ];
 
 function FooterContent(){
  const pathname=usePathname(),query=useSearchParams();
  if(isProtectedPage(pathname)){const ca=pathname.startsWith("/ca")||pathname==="/upload"&&query.get("ca")==="1";const workspaceId=query.get("workspaceId");const helpHref=ca?"/ca/support"+(workspaceId?"?"+new URLSearchParams({workspaceId}):""):"/support";return <footer className="workspace-footer"><span>Bankverto · {pathname.startsWith("/workspaces")?"Workspaces":ca?"CA practice":"Personal workspace"}</span><nav aria-label="Workspace footer"><Link href="/policies">Policies &amp; agreement</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refunds">Refunds & cancellation</Link><Link href={helpHref}>Help</Link><Link href="/contact">Contact</Link><Link href="/cookies">Cookies</Link></nav></footer>}
- return <footer className={`global-footer${pathname==="/"?" landing-footer":""}`}>
- <div className="global-footer-grid">
-  <section className="footer-brand-column"><Brand href="/" className="footer-brand"/><p>Statement processing and financial review for personal and CA workspaces.</p></section>
-  <nav aria-label="Product and pricing"><span className="footer-kicker">Product</span>{product.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
-  <nav aria-label="CA practice"><span className="footer-kicker">CA practice</span>{practice.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
-  <nav aria-label="Trust and support"><span className="footer-kicker">Help and policies</span>{trust.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
+ return <footer className="global-footer reference-footer">
+ <div className="footer-callouts">
+  <Link href="/upload" className="footer-callout"><div><h2>Start with a statement</h2><p>Upload your file, review the transactions and export your records.</p></div><span className="footer-callout-arrow"><ArrowRight size={24} aria-hidden="true"/></span><ArrowUpRight className="footer-callout-motif" aria-hidden="true"/></Link>
+  <Link href="/signup?next=%2Fworkspaces%2Fnew" className="footer-callout"><div><h2>A place for your practice</h2><p>Keep client statements and reviews together in a CA workspace.</p></div><span className="footer-callout-arrow"><ArrowRight size={24} aria-hidden="true"/></span><ArrowUpRight className="footer-callout-motif" aria-hidden="true"/></Link>
  </div>
- <div className="global-footer-bottom"><span>© {new Date().getFullYear()} Formaexlabs · Bankverto</span></div>
+ <div className="global-footer-grid">
+  <section className="footer-brand-column"><Brand href="/" className="footer-brand"/><Link href="/contact" className="footer-contact" aria-label="Contact Bankverto"><ArrowUpRight size={21} aria-hidden="true"/></Link></section>
+  <div className="footer-links-panel">
+   <div className="footer-links-desktop">{groups.map(group=><nav key={group.title} aria-label={group.label}><span className="footer-kicker">{group.title}</span>{group.links.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>)}</div>
+   <div className="footer-links-mobile">{groups.map(group=><details key={group.title}><summary>{group.title}<Plus size={18} aria-hidden="true"/></summary><nav aria-label={group.label}>{group.links.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav></details>)}</div>
+  </div>
+ </div>
+ <div className="global-footer-bottom"><span>© {new Date().getFullYear()} Formaexlabs · Bankverto</span><nav aria-label="Legal">{legal.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav></div>
+ <div className="footer-wordmark" aria-hidden="true">Bankverto</div>
  </footer>}
 
 export default function Footer(){return <Suspense fallback={null}><FooterContent/></Suspense>}

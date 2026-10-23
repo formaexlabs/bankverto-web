@@ -19,13 +19,12 @@ const bottom=footer.match(/<div className="global-footer-bottom">([\s\S]*?)<\/di
 assert(bottom,'footer copyright row must exist');
 assert(!bottom[1].includes('/pricing'),'Pricing must not float in copyright row');
 assert(footer.includes('["Pricing","/pricing"]'),'Pricing must be in primary Product links');
-assert(footer.includes('aria-label="Product and pricing"'));
+assert(footer.includes('label:"Product and pricing"'));
 const publicCss=read('app/styles/system/public.css');
-const responsive=read('app/styles/system/responsive.css');
-assert.match(publicCss,/\.global-footer \.global-footer-bottom\s*\{\s*display:flex;\s*grid-template-columns:none/);
-assert.match(publicCss,/\.global-footer \.global-footer-bottom\s*\{[^}]*justify-content:center/);
-assert.match(responsive,/@media\(max-width:660px\)[\s\S]*\.global-footer-grid nav:last-child/);
-assert.match(responsive, /\.global-footer-grid nav:last-child \.footer-kicker\{grid-column:1\/-1/);
+assert.match(publicCss,/\.reference-footer \.global-footer-bottom\{display:flex;grid-template-columns:none;justify-content:space-between/);
+assert.match(publicCss,/\.reference-footer \.footer-links-desktop\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+assert.match(footer,/<details key=\{group.title\}><summary>/);
+for(const route of ['/privacy','/terms','/refunds','/cookies'])assert(footer.includes('"'+route+'"'),'legal destination must remain available: '+route);
 
 const seo=compile('lib/seo.ts');
 assert.equal(seo.PUBLIC_SITE_ORIGIN,'https://bankverto.vercel.app');
