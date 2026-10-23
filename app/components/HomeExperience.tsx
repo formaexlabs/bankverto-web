@@ -4,6 +4,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {ArrowRight,ArrowUpRight,Check,ChevronDown,FileText,FileUp,FileSpreadsheet,Files,ScanLine,Download,Users,Building2,UserRound,Globe2} from 'lucide-react';
 import Brand from './Brand';
+import ActionIcon from './ActionIcon';
 import ProcessingAvailability from './ProcessingAvailability';
 import {freePlanAllowance,type PublicFreePlan} from '@/lib/public-plan-copy';
 import styles from './HomeExperience.module.css';
@@ -29,9 +30,9 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
   <header className={styles.nav}>
    <div className={styles.navInner}><Brand/>
     <nav className={styles.links} aria-label="Main navigation"><a href="#workflow">How it works</a><a href="#built-for">Workspaces</a><Link href="/pricing">Pricing</Link></nav>
-    <div className={styles.navActions}><Link href="/login">Sign in</Link><Link className={styles.primary} href="/signup">Create account <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
+    <div className={styles.navActions}><Link className={styles.signin} href="/login">Sign in</Link><Link className="btn primary" href="/signup">Create account <ActionIcon name="external"/></Link></div>
     <details className={styles.mobileNav} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus()}}}>
-     <summary aria-label="Main menu"><span/><span/></summary>
+     <summary>Menu <ActionIcon name="menu"/></summary>
      <nav aria-label="Mobile main navigation" onClick={event=>{if(event.target instanceof Element&&event.target.closest('a'))event.currentTarget.closest('details')?.removeAttribute('open')}}><a href="#workflow">How it works</a><a href="#built-for">Workspaces</a><Link href="/pricing">Pricing</Link><Link href="/login">Sign in</Link><Link href="/signup">Create account</Link></nav>
     </details>
    </div>
