@@ -245,14 +245,13 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         </div>
       </div>
 
-      <label className='amount-filter'>
+      <div className='amount-filter'>
         <span>Amount</span>
-        <span>
-          <input aria-label='Minimum amount' inputMode='decimal' value={minAmount} onChange={event=>setMinAmount(event.target.value)} placeholder='Min'/>
-          <i>—</i>
-          <input aria-label='Maximum amount' inputMode='decimal' value={maxAmount} onChange={event=>setMaxAmount(event.target.value)} placeholder='Max'/>
+        <span className='amount-range'>
+          <label>Minimum<input aria-label='Minimum amount' inputMode='decimal' value={minAmount} onChange={event=>setMinAmount(event.target.value)}/></label>
+          <label>Maximum<input aria-label='Maximum amount' inputMode='decimal' value={maxAmount} onChange={event=>setMaxAmount(event.target.value)}/></label>
         </span>
-      </label>
+      </div>
 
       <label className='review-filter'>
         <span>Review</span>
@@ -269,7 +268,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     <div className={sourceSelection?'source-review-layout':''}>
     {!noFinalizedRows&&<TableFrame label="Transactions" className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger mobile-card-table'>
-        <thead><tr>{!readOnly&&<th scope='col'>Select</th>}<th scope="col">Date</th><th scope="col">Counterparty</th><th scope="col">Description</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Actions</th></tr></thead>
+        <thead><tr>{!readOnly&&<th scope='col'>Select</th>}<th scope="col">Date</th><th scope="col">Counterparty</th><th scope="col">Description</th><th scope="col">Category</th><th scope="col" className="numeric">Amount</th><th scope="col">Actions</th></tr></thead>
         <tbody>
           {visible.map(row=><tr key={row.id}>
             {!readOnly&&<td data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}

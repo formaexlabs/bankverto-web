@@ -15,6 +15,16 @@ function compile(file,mocks={}){
  assert.equal(currencies.suggestedCurrency('AE'),'AED');
  assert.equal(currencies.suggestedCurrency('JP'),'JPY');
  assert.equal(currencies.suggestedCurrency('XX'),null);
+ const catalogue={plans:{plus:{GBP:{currency:'GBP',amount_minor:234,provider_plan_id:'plan_gbp'}}},packs:{}};
+ assert.equal(currencies.automaticBillingCurrency(catalogue,'GBP'),'GBP');
+ assert.equal(currencies.automaticBillingCurrency(catalogue,'USD'),'INR','an unavailable local currency never invents a price');
+ assert.equal(currencies.automaticBillingCurrency(catalogue,null),'INR','unknown location uses the configured base currency');
+ assert.equal(currencies.automaticBillingCurrency({plans:{},packs:{}},'GBP'),'INR','unactivated international catalogue stays INR');
+ assert.equal(currencies.automaticBillingCurrency({plans:{x:{GBP:{currency:'USD',amount_minor:2}}},packs:{}},'GBP'),'INR','a mismatched currency key cannot select a quote');
+ const checkoutSource=fs.readFileSync('app/pricing/PricingCheckout.tsx','utf8');
+ assert(!checkoutSource.includes('localStorage'),'a stale browser currency choice cannot override geolocation');
+ assert(!checkoutSource.includes('chooseCurrency'),'billing currency has no manual picker');
+
  assert.equal(currencies.formatMinor(1234,'USD'),'USD\u00a012.34');
  assert.equal(currencies.formatMinor(1234,'JPY'),'JPY\u00a01,234');
  assert.equal(currencies.formatMinor(1230,'KWD'),'KWD\u00a01.230');
@@ -45,6 +55,7 @@ function compile(file,mocks={}){
  assert.equal((await geo.GET(request)).body.suggestedCurrency,null,'untrusted self-hosted headers never imply location');
  process.env.VERCEL='1';
  assert.equal((await geo.GET(request)).body.suggestedCurrency,'GBP');
+ assert.equal((await geo.GET(request)).body.currency,'INR','a location suggestion cannot enable a missing foreign catalogue');
  catalogueFails=true;
  let response=await geo.GET(request);
  assert.deepEqual(response.body.catalog,{plans:{},packs:{}});

@@ -142,8 +142,7 @@
 }
 :is(.has-persistent-nav,.support-page) .empty-state::before {display:block;width:28px;height:28px;margin-bottom:20px;background:var(--orange-deep);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h5'/%3E%3C/svg%3E") center/contain no-repeat;content:none
 }
-:is(.has-persistent-nav,.support-page) .access-panel {max-width:none;border-color:var(--line);border:1px solid var(--line-soft);background:var(--paper);overflow:hidden;border-radius:12px;box-shadow:none
-}
+:is(.has-persistent-nav,.support-page) .access-panel {max-width:none;border-color:var(--line);border:1px solid var(--line-soft);background:var(--paper);overflow:hidden;border-radius:12px;box-shadow:none}
 :is(.has-persistent-nav,.support-page) .access-intro {background:var(--paper);border-top:0;padding:32px
 }
 :is(.has-persistent-nav,.support-page) .access-label {color:var(--orange-deep);font:500 12px/1.6 var(--sans);letter-spacing:0;text-transform:none
@@ -160,8 +159,7 @@
 }
 :is(.has-persistent-nav,.support-page) .access-panel-simple,:is(.has-persistent-nav,.support-page) .account-panel {width:100%;max-width:none
 }
-:is(.has-persistent-nav,.support-page) table :is(td,th):last-child {text-align:right
-}
+
 :is(.has-persistent-nav,.support-page) .route-skeleton-grid {gap:var(--layout-gap)
 }
 .support-page>.nav {margin:0 0 36px;border-radius:var(--radius-panel);padding:16px 20px;background:var(--paper);border:1px solid var(--line)
@@ -182,3 +180,47 @@
 .record-selection{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border-radius:6px;cursor:pointer}
 .record-selection:has(input:focus-visible){outline:2px solid var(--orange-deep);outline-offset:2px}
 .record-selection input[type=checkbox]{width:18px;height:18px;min-height:18px;margin:0}
+
+/* Plain summaries and disclosures for Personal, CA and administration. */
+:is(.has-persistent-nav,.support-page) .summary-strip {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));
+ gap:0;margin-block:24px;border-block:1px solid var(--line);background:var(--paper)
+}
+:is(.has-persistent-nav,.support-page) .summary-strip>.card {
+ min-width:0;min-height:0;margin:0;padding:20px 24px;border:0;
+ border-inline-start:1px solid var(--line-soft);border-radius:0;background:transparent
+}
+:is(.has-persistent-nav,.support-page) .summary-strip>.card:first-child {border-inline-start:0;padding-inline-start:0}
+:is(.has-persistent-nav,.support-page) .summary-strip .metric {font-size:28px;overflow-wrap:anywhere}
+:is(.has-persistent-nav,.support-page) .summary-strip .eyebrow {font-size:12px;letter-spacing:0;color:var(--steel)}
+.service-counts,.analytics-estimates {margin-block:20px}
+.report-context {font-size:13px;line-height:1.7;color:var(--steel)}
+.row-more {max-width:100%;min-width:0;text-align:left}
+.row-more>summary {
+ display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;
+ border:1px solid var(--line);border-radius:var(--radius-control);font-size:12px;
+ color:var(--steel);cursor:pointer;overflow-wrap:anywhere;list-style:none
+}
+.row-more>summary::-webkit-details-marker {display:none}
+.row-more>summary::after {content:'+';margin-inline-start:auto}
+.row-more[open]>summary::after {content:'−'}
+.row-more>summary:hover {background:var(--surface-2)}
+.row-more>summary:focus-visible {outline:2px solid var(--orange-deep);outline-offset:3px}
+.row-more-content {display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-block:12px}
+.row-more-content .btn {justify-content:flex-start;white-space:normal}
+.row-more-content .row-actions {justify-content:flex-start}
+.row-more-content form {min-width:0;max-width:100%}
+:is(.has-persistent-nav,.support-page) table .numeric {text-align:right;font-variant-numeric:tabular-nums}
+:is(.has-persistent-nav,.support-page) table :is(td[data-label="Transactions"],td[data-label="Statements"],td[data-label="Balance"],td[data-label="Limit"],td[data-label="Spent"],td[data-label="Spending"],td[data-label="Remaining"],td[data-label="Usage"],td[data-label="Latest amount"],td[data-label="Latest"],td[data-label="Average"],td[data-label="Occurrences"]) {text-align:right;font-variant-numeric:tabular-nums}
+.cashflow-bars:focus-visible {outline:2px solid var(--orange-deep);outline-offset:3px}
+@media(max-width:660px){
+ :is(.has-persistent-nav,.support-page) .summary-strip {grid-template-columns:minmax(0,1fr);gap:0}
+ :is(.has-persistent-nav,.support-page) .summary-strip>.card {padding:16px 0;border-inline-start:0;border-bottom:1px solid var(--line-soft)}
+ :is(.has-persistent-nav,.support-page) .summary-strip>.card:last-child {border-bottom:0}
+ .row-more>summary {font-size:14px}
+ .row-more-content .btn {min-height:44px}
+}
+
+:is(.has-persistent-nav,.support-page) .amount-filter .amount-range {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+:is(.has-persistent-nav,.support-page) .amount-filter .amount-range label {display:grid;gap:4px;font-size:11px;min-width:0}
+:is(.has-persistent-nav,.support-page) .amount-filter .amount-range input {width:100%;min-width:0}

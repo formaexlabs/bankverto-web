@@ -48,8 +48,7 @@
 }
 :is(.has-persistent-nav,.support-page) .overview-ingest p {margin:8px 0 0;font-size:13px;line-height:1.65
 }
-:is(.has-persistent-nav,.support-page) .overview-metric {padding:24px;background:none;border:0;border-right:1px solid var(--line-soft);border-radius:0;box-shadow:none
-}
+:is(.has-persistent-nav,.support-page) .overview-metric {padding:24px;background:none;border:0;border-right:1px solid var(--line-soft);border-radius:0;box-shadow:none}
 :is(.has-persistent-nav,.support-page) .overview-metric:last-child {
  border-right:0
 }
@@ -202,8 +201,7 @@
 }
 :is(.has-persistent-nav,.support-page) .settings-section-body {min-width:0;width:100%;padding:0;background:none;border:0;border-radius:0;max-width:720px
 }
-:is(.has-persistent-nav,.support-page) .assistant-suggestions,:is(.has-persistent-nav,.support-page) .account-add-help {background:var(--paper);border:1px solid var(--line-soft);border-radius:var(--radius-panel);padding:var(--panel-padding);box-shadow:var(--shadow-surface)
-}
+:is(.has-persistent-nav,.support-page) .assistant-suggestions,:is(.has-persistent-nav,.support-page) .account-add-help {background:var(--paper);border:1px solid var(--line-soft);border-radius:var(--radius-panel);padding:var(--panel-padding);box-shadow:none}
 :is(.has-persistent-nav,.support-page) .assistant-panel .analytics-filters {grid-template-columns:1fr 1fr;margin-top:20px;margin:0 0 24px;background:var(--surface-2);border:0;padding:16px
 }
 :is(.has-persistent-nav,.support-page) .assistant-question {min-height:140px;background:var(--surface-2);border-color:transparent
@@ -277,15 +275,7 @@
 :is(.has-persistent-nav,.support-page) .rule-editor .rule-editor-actions{margin-top:0;padding-top:16px}
 
 /* Keep owner operations readable without nesting panel padding. */
-.has-persistent-nav .admin-page .admin-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:12px;overflow:hidden}
-.has-persistent-nav .admin-page .admin-summary>.card{border:0;border-radius:0;margin:0;padding:20px;min-width:0;background:var(--paper)}
-.has-persistent-nav .admin-page .admin-summary .eyebrow{display:block;font-size:12px;line-height:1.6;letter-spacing:0;text-transform:none}
-.has-persistent-nav .admin-page .admin-summary .metric{font-size:30px;line-height:1.2;margin:10px 0 0}
-@media(max-width:660px){
- .has-persistent-nav .admin-page .admin-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
- .has-persistent-nav .admin-page .admin-summary>.card{padding:16px}
- .has-persistent-nav .admin-page .admin-summary .metric{font-size:26px}
-}
+
 
 /* Keep the first settings section aligned with the page heading. */
 :is(.has-persistent-nav,.support-page) .settings-content>.settings-section:first-of-type{border-top:0;padding-top:0}
@@ -302,3 +292,10 @@
 :is(.has-persistent-nav,.support-page) .card>.empty-state:only-child{padding:8px 0;border:0;border-radius:0;background:transparent}
 .plan-policy-links{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:16px;font-size:13px}
 .plan-policy-links a{text-decoration:underline;text-underline-offset:3px}
+
+:is(.has-persistent-nav,.support-page) .mapping-library {grid-template-columns:minmax(0,1fr)}
+.account-create>summary,.mapping-editor>summary {display:flex;align-items:center;min-height:44px;width:fit-content;cursor:pointer;font-size:14px;font-weight:600;padding:10px 16px;border:1px solid var(--line);border-radius:var(--radius-control);margin-bottom:16px}
+.account-create>summary::after,.mapping-editor>summary::after {content:'+';margin-inline-start:20px}
+.account-create[open]>summary::after,.mapping-editor[open]>summary::after {content:'−'}
+:is(.has-persistent-nav,.support-page) .mapping-editor .rule-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){:is(.has-persistent-nav,.support-page) .mapping-editor .rule-fields {grid-template-columns:minmax(0,1fr)}}

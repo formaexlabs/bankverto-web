@@ -69,10 +69,10 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
     <div className='section-head'><div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/billing/upgrade'>Upgrade</Link></div>
    </section>}
 
-   {advanced&&annualizedSpending!==null&&<section className='grid grid2 section-space'>
+   {advanced&&annualizedSpending!==null&&<details className='analytics-estimates section-space'><summary>Spending estimate and history depth</summary><section className='summary-strip'>
     <article className='card'><div className='eyebrow'>Annualized spending</div><div className='metric'>{money(annualizedSpending)}</div><p className='muted'>This estimate uses spending in the selected period. It does not predict future spending.</p></article>
     <article className='card'><div className='eyebrow'>History depth</div><div className='metric'>{historyMonths}</div><p className='muted'>Months included in this comparison.</p></article>
-   </section>}
+   </section></details>}
 
    <section className='analytics-flow' aria-labelledby='cash-flow-title'>
     <div className='analytics-section-title'>
@@ -80,11 +80,11 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
      <div className='chart-legend' aria-label='Chart legend'><span><i className='inflow-key'/>Money in</span><span><i className='outflow-key'/>Money out</span></div>
     </div>
     {months.length?<><p className='chart-coverage' id='chart-coverage'>Showing {months.length} month{months.length===1?'':'s'} · {chartCount.toLocaleString('en-IN')} of {Number(count).toLocaleString('en-IN')} transactions in this range ({currency}). The totals above cover the full range; this chart covers the months shown. Use the date filters to inspect an earlier period.</p><div className='cashflow-chart' aria-describedby='chart-coverage' style={{'--month-count':months.length} as CSSProperties}>{months.map(month=><div className='cashflow-month' key={month.key}>
-     <div className='cashflow-bars' style={{'--inflow':heightPct(month.inflow,movementMax),'--outflow':heightPct(month.outflow,movementMax)} as CSSProperties} title={`Money in ${money(month.inflow)} · Money out ${money(month.outflow)}`}>
+     <div className='cashflow-bars' tabIndex={0} aria-label={`${month.label}: money in ${money(month.inflow)}, money out ${money(month.outflow)}`} style={{'--inflow':heightPct(month.inflow,movementMax),'--outflow':heightPct(month.outflow,movementMax)} as CSSProperties} title={`Money in ${money(month.inflow)} · Money out ${money(month.outflow)}`}>
       <i className='inflow-bar'/><i className='outflow-bar'/>
      </div>
      <strong>{month.label}</strong><small>{month.count} tx</small>
-    </div>)}</div><TableFrame label="Chart data" className='table-wrap chart-values'><table className='mobile-card-table'><caption>Monthly chart values · {currency}</caption><thead><tr><th scope='col'>Month</th><th scope='col'>Money in</th><th scope='col'>Money out</th><th scope='col'>Net movement</th><th scope='col'>Transactions</th></tr></thead><tbody>{months.map(month=><tr key={month.key}><th scope='row'>{month.label}</th><td data-label='Money in'>{money(month.inflow)}</td><td data-label='Money out'>{money(month.outflow)}</td><td data-label='Net movement'>{money(sumDecimals([month.inflow,'-'+month.outflow]))}</td><td data-label='Transactions'>{Number(month.count).toLocaleString('en-IN')}</td></tr>)}</tbody></table></TableFrame></>:<p className='muted'>Monthly data will appear after transactions are processed.</p>}
+    </div>)}</div><TableFrame label="Chart data" className='table-wrap chart-values'><table className='mobile-card-table'><caption>Monthly chart values · {currency}</caption><thead><tr><th scope='col'>Month</th><th scope='col' className="numeric">Money in</th><th scope='col' className="numeric">Money out</th><th scope='col' className="numeric">Net movement</th><th scope='col' className="numeric">Transactions</th></tr></thead><tbody>{months.map(month=><tr key={month.key}><th scope='row'>{month.label}</th><td data-label='Money in'>{money(month.inflow)}</td><td data-label='Money out'>{money(month.outflow)}</td><td data-label='Net movement'>{money(sumDecimals([month.inflow,'-'+month.outflow]))}</td><td data-label='Transactions'>{Number(month.count).toLocaleString('en-IN')}</td></tr>)}</tbody></table></TableFrame></>:<p className='muted'>Monthly data will appear after transactions are processed.</p>}
    </section>
 
    <section className='analytics-rankings'>

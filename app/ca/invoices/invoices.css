@@ -21,7 +21,7 @@
 .ca-invoices-list>.muted,.ca-invoices-list>.empty-state{padding:28px}
 .ca-invoices-list>button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:96px;text-align:left;border:0;border-bottom:1px solid var(--line);padding:19px 20px;background:transparent;color:var(--text);cursor:pointer}
 .ca-invoices-list>button:last-child{border-bottom:0}
-.ca-invoices-list>button.active{background:var(--surface-2);box-shadow:inset 3px 0 var(--text)}
+.ca-invoices-list>button.active{background:var(--surface-2);box-shadow:none}
 .ca-invoices-list>button:hover,.ca-invoices-list>button:focus-visible{background:var(--surface-2)}
 .ca-invoices-list>button>span{display:grid;gap:5px;min-width:0}
 .ca-invoices-list>button strong{font-size:13px;overflow-wrap:anywhere}

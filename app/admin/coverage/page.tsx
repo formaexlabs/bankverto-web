@@ -22,9 +22,9 @@ export default async function FormatCoveragePage(){
  try{coverage=await getFormatCoverage()}catch{unavailable=true}
 
  return <main className='shell dashboard coverage-dashboard'>
-  <PageHeader><div><span className='eyebrow'>Extraction operations</span><h1>Format coverage</h1><p className='muted'>Anonymous structural coverage across observed statement layouts. No statement contents are shown here.</p></div><Link className='btn' href='/admin'>Back to admin</Link></PageHeader>
+  <PageHeader><div><h1>Format coverage</h1><p className='muted'>Anonymous structural coverage across observed statement layouts. No statement contents are shown here.</p></div><Link className='btn' href='/admin'>Back to admin</Link></PageHeader>
   {unavailable||!coverage?<section className='card unavailable-card'><h2>Coverage data unavailable</h2><p className='muted'>The processing coverage bridge is not available in this deployment. Existing statement processing is unaffected.</p></section>:<>
-   <section className='grid grid3'>
+   <section className='summary-strip'>
     <div className='card'><div className='eyebrow'>Observed formats</div><div className='metric'>{coverage.summary.formats}</div><p className='muted'>{coverage.summary.banks} identified bank codes · {coverage.summary.table_families} layout families</p></div>
     <div className='card'><div className='eyebrow'>Observed statements</div><div className='metric'>{coverage.summary.observed_statements}</div><p className='muted'>{coverage.summary.completed_statements} completed · {coverage.summary.failed_statements} failed</p></div>
     <div className='card'><div className='eyebrow'>Structural success</div><div className='metric'>{percent(coverage.summary.success_rate)}</div><p className='muted'>Latest observation {dateTime(coverage.summary.last_seen_at)}</p></div>

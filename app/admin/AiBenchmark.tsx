@@ -24,7 +24,7 @@ export default function AiBenchmark(){
  }
  const q=results.qwen_tuned,b=results.qwen;
  return <section className="card" style={{marginTop:18}} aria-labelledby="ai-model-benchmark">
-  <div className="section-head"><div><span className="eyebrow">AI verification</span><h2 id="ai-model-benchmark">Qwen3 synthetic verification</h2><p className="muted">Compare original and tuned Qwen3 with the same fixed enrichment schema. Each run makes one Cloudflare AI request using fictitious transactions only. No customer documents are accessed.</p></div></div>
+  <div className="section-head"><div><h2 id="ai-model-benchmark">Qwen3 synthetic verification</h2><p className="muted">Compare original and tuned Qwen3 with the same fixed enrichment schema. Each run makes one Cloudflare AI request using fictitious transactions only. No customer documents are accessed.</p></div></div>
   <div className="grid grid2">
    {options.map(opt=>{const item=results[opt.id];return <div key={opt.id} className="card">
     <h3>{opt.label}</h3>

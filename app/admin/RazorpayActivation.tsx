@@ -54,7 +54,7 @@ export default function RazorpayActivation(){
  return <section className="card" style={{marginTop:18}}>
   <div className="topline" style={{alignItems:'flex-start'}}>
    <div>
-    <div className="eyebrow">Payments</div>
+
     <h2>Razorpay production activation</h2>
     <p className="muted">Secrets remain server-side. This panel exposes readiness only and can synchronize the provider catalog after credentials and webhook signing are configured.</p>
    </div>
