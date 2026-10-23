@@ -6,7 +6,7 @@ const file='app/policies/page.tsx',m=new Module(file,module);
 m.filename=file;m.paths=module.paths;
 const original=m.require.bind(m);
 m.require=name=>{
- if(name==='next/link'||name==='@/app/components/Brand')return{default:()=>null};
+ if(name==='next/link'||name==='@/app/components/Brand'||name==='@/app/components/ActionIcon')return{default:()=>null};
  if(name==='@/app/components/PolicyAcceptance')return{default:Acceptance};
  if(name==='@/lib/legal-policy')return{TERMS_VERSION:'current-terms',PRIVACY_VERSION:'current-privacy'};
  if(name==='@/lib/supabase/server')return{createClient:async()=>({
