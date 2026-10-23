@@ -31,4 +31,8 @@ Verification records must distinguish live rendered checks from source checks. R
 
 ## Landing-page composition
 
-The landing page uses a centered introduction, a full-width interactive statement example and a shared 1200px container. Section headings are centered; workspaces share matched content baselines and action positions. Workflow selectors use three equal columns, and evidence and questions use evenly divided columns on desktop with deliberate phone stacking. The directional identity replaces the previous block B throughout inline marks, downloadable wordmarks, app icons and favicons.
+The landing page uses a left-aligned introduction, an interactive statement example and a shared 1200px container. On phones the header contains the brand and a labelled Menu; the main account action stays in the hero. Example transactions group the date with the category and keep the amount separate. Narrow 320px rows place the amount below the identity rather than shrinking it.
+
+Phone gutters are 20px, body copy 16px with 1.6 leading, section headings 26px and transaction names 14px. Workflow controls retain equal columns and 52px touch targets. Workspace articles stack with content-led spacing. FAQ answers use native disclosures. Footer links use 14px text and 44px targets, with a single legal-link column below 500px.
+
+Workspace mobile typography uses 14px table values, 13px form labels and supporting metric text, and 16px inputs. Overview and analytics metrics use full-width wrapping rows below 660px, keeping labels and figures together when they fit. These layouts must preserve exact monetary values, focus and all existing record controls.
