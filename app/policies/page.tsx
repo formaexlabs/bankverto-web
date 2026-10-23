@@ -5,9 +5,10 @@ import {createClient} from '@/lib/supabase/server';
 import {TERMS_VERSION,PRIVACY_VERSION} from '@/lib/legal-policy';
 
 const policies=[
- ['/terms','Terms of Service','Your account, permitted use and service terms.'],
- ['/privacy','Privacy Policy','How your information is processed and how to exercise your rights.'],
- ['/refunds','Refunds & cancellation','Payment, refund and cancellation terms.'],
+ ['/terms','Terms & software licence (EULA)','Your account, permission to use the software and service terms.'],
+ ['/privacy','Privacy policy','How your information is processed and how to exercise your rights.'],
+ ['/subprocessors','Service providers','Who handles information and what to check for client records.'],
+ ['/refunds','Refunds & cancellation','Payment, cancellation and applicable consumer withdrawal rights.'],
  ['/cookies','Cookie Policy','Necessary cookies and browser storage.'],
  ['/contact','Contact & customer care','Support contacts, privacy requests and response times.'],
 ] as const;
@@ -27,7 +28,7 @@ export default async function PoliciesPage(){
  return <main className="shell legal-page">
   <nav className="nav"><Brand/><Link href={user?'/workspaces':'/login?next=/policies'}>{user?'Workspaces':'Sign in'}</Link></nav>
   <article className="card legal-card">
-   <header className="policy-heading"><span className="form-kicker">Bankverto policies</span><h1>Policies &amp; your agreement</h1><p className="muted">Find our service policies, privacy information and customer care contacts.</p></header>
+   <header className="policy-heading"><h1>Policies &amp; your agreement</h1><p className="muted">Review your software licence, privacy rights, provider information and customer care contacts.</p></header>
    <nav className="policy-directory" aria-label="Policies">
     {policies.map(([href,title,description])=><Link href={href} key={href}><strong>{title}</strong><span className="muted">{description}</span><span aria-hidden="true">→</span></Link>)}
    </nav>

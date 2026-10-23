@@ -20,7 +20,8 @@ const practice=[
 const trust=[
  ["Policies","/policies"],
  ["Privacy","/privacy"],
- ["Terms","/terms"],
+ ["Terms & software licence","/terms"],
+ ["Service providers","/subprocessors"],
  ["Refunds & cancellation","/refunds"],
  ["Cookies","/cookies"],
  ["Help","/support"],

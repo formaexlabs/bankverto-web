@@ -10,7 +10,7 @@ const SOCIAL_ALT="Bankverto — financial records, made reviewable";
 export function publicPageMetadata({
   path,title,description,
 }:{
-  path:"/policies"|"/"|"/pricing"|"/terms"|"/privacy"|"/refunds"|"/cookies"|"/support"|"/contact";
+  path:"/subprocessors"|"/policies"|"/"|"/pricing"|"/terms"|"/privacy"|"/refunds"|"/cookies"|"/support"|"/contact";
   title:string;
   description:string;
 }):Metadata{
@@ -38,7 +38,7 @@ export function publicPageMetadata({
 }
 
 const HOME_DESCRIPTION=
- "Review Indian bank statements, UPI transactions and April–March financial records with Bankverto. Personal and CA workspaces, with CSV and Excel exports.";
+ "Convert bank statements into records you can review and export. Personal and CA workspaces support PDF, CSV, Excel and native statement formats.";
 
 export const homeMetadata=publicPageMetadata({
  path:"/",title:HOME_TITLE,

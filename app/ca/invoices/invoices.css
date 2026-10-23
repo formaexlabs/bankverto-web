@@ -1,6 +1,6 @@
 /* Bankverto CA invoice register: consistent editorial accounting workspace. */
 .ca-invoices-page{padding-bottom:90px}
-.ca-invoices-disclosure{border-left:3px solid var(--text);padding:12px 18px;margin:18px 0 30px;background:var(--surface-2);color:var(--muted);font-size:12px;line-height:1.65;max-width:1100px}
+.ca-invoices-disclosure{border:1px solid var(--line);padding:12px 18px;margin:18px 0 30px;background:var(--surface-2);color:var(--muted);font-size:12px;line-height:1.65;max-width:1100px}
 .ca-invoices-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper);margin-bottom:38px}
 .ca-invoices-stats>div{padding:23px 28px;display:grid;gap:6px;min-width:0}
 .ca-invoices-stats>div+div{border-left:1px solid var(--line)}

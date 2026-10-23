@@ -14,5 +14,6 @@ export default function sitemap():MetadataRoute.Sitemap{
   {path:"/support",changeFrequency:"monthly" as const,priority:0.6},
   {path:"/contact",changeFrequency:"monthly" as const,priority:0.6},
   {path:"/policies",changeFrequency:"monthly" as const,priority:0.3},
+  {path:"/subprocessors",changeFrequency:"monthly" as const,priority:0.3},
  ].map(({path,...meta})=>({url:PUBLIC_SITE_ORIGIN+path,...meta}));
 }

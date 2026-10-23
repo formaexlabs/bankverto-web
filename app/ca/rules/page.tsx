@@ -74,7 +74,7 @@ function RuleLibrary({query}:{query:string}){
  {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your rule library…</p></div>:restricted?<FeatureAccess feature="Custom rules" plan="CA Solo" description="Preview and save category and merchant corrections for future client statements." planRequired={planRequired}/>:<>
  {error&&<div role="alert" className="status warn">{error}{!items.length&&<button type="button" className="btn small" onClick={()=>void load()}>Retry</button>}</div>}{message&&<div role="status" className="status ok">{message}</div>}
  <div className="rule-library-layout">
-  <section className="card rule-editor"><div className="rule-editor-heading"><span className="eyebrow">{editing?'Edit rule':'New rule'}</span><h2>{editing?'Edit rule':'Create a rule'}</h2><p className="muted">Use text you can verify from the source. New and edited rules apply to future processing.</p></div>
+  <section className="card rule-editor"><div className="rule-editor-heading"><h2>{editing?'Edit rule':'Create a rule'}</h2><p className="muted">Use text you can verify from the source. New and edited rules apply to future processing.</p></div>
    <form onSubmit={save} aria-busy={busy==='save'} onChange={invalidate}>
     <fieldset disabled={Boolean(busy)} className="rule-fields">
      <label>Rule name<input ref={nameInput} required maxLength={200} value={name} onChange={e=>setName(e.target.value)} placeholder="Monthly office rent"/></label>

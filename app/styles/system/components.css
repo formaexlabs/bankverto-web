@@ -3,7 +3,7 @@
 }
 .form-intro h2 {margin:8px 0 10px!important;font-size:22px!important
 }
-.form-kicker {font:600 11px/1.5 var(--sans);letter-spacing:.06em;color:var(--orange-deep);text-transform:uppercase
+.form-kicker {font:600 11px/1.5 var(--sans);letter-spacing:.06em;color:var(--orange-deep);text-transform:none
 }
 :is(.has-persistent-nav,.support-page) :is(main,section,article,aside,form) {min-width:0
 }

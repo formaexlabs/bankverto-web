@@ -37,7 +37,7 @@ export async function POST(request:Request){
  const effectiveTo=to||anchor;
  if(from){
   const span=Math.floor((Date.parse(effectiveTo+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000)+1;
-  if(span>historyDays)return NextResponse.json({error:longRange===true?'Choose a date range of 10 years or less.':advanced===true?'Plus Money Assistant supports up to 2 years per question. Pro unlocks long-range history.':'Free Money Assistant supports up to 90 days per question. Plus unlocks up to 2 years.'},{status:403});
+  if(span>historyDays)return NextResponse.json({error:longRange===true?'Choose a date range of 10 years or less.':advanced===true?'Plus Money Assistant supports up to 2 years per question. Pro supports long-range history.':'Free Money Assistant supports up to 90 days per question. Plus supports up to 2 years.'},{status:403});
  }
  const rate=await s.rpc('consume_api_quota',{p_bucket:tier==='pro'?'assistant_pro':tier==='advanced'?'assistant_advanced':'assistant_basic'});if(rate.error)return NextResponse.json({error:'Could not verify assistant capacity. Please retry.'},{status:503});if(rate.data!==true)return NextResponse.json({error:'Too many Money Assistant requests. Wait a minute and try again.'},{status:429});
  const first=await s.rpc('personal_analytics',{p_from:effectiveFrom,p_to:effectiveTo});if(first.error)return NextResponse.json({error:'Financial data could not load. Check the dates and retry.'},{status:503});

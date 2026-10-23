@@ -38,9 +38,9 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
   <form className="analytics-filters" method="get"><label>From<input type="date" name="from" defaultValue={from}/></label><label>To<input type="date" name="to" defaultValue={to}/></label><label>Currency<select name="currency" defaultValue={analytics.currencies?.length?code:""} disabled={!analytics.currencies?.length}>{!analytics.currencies?.length&&<option value="">No currencies yet</option>}{(analytics.currencies||[]).map((c:string)=><option key={c} value={c}>{c==="XXX"?"Unidentified currency":c}</option>)}</select></label><div><button className="btn primary">Run report</button><Link className="btn" href="/reports">Reset</Link></div></form>
 
   <section className="grid grid3" style={{marginTop:18}}>
-   <div className="card"><div className="eyebrow">NET CASH FLOW</div><div className="metric">{money(analytics.net_movement??analytics.net??0)}</div><p className="muted">{analytics.count} transactions in this report.</p></div>
-   <div className="card"><div className="eyebrow">MONEY IN</div><div className="metric">{money(analytics.inflow??analytics.income??0)}</div><p className="muted">{analytics.credits} credits, including transfers and other incoming movements.</p></div>
-   <div className="card"><div className="eyebrow">SPENDING</div><div className="metric">{money(analytics.spending??0)}</div><p className="muted">Transfers, cash movement, investments and reversals excluded.</p></div>
+   <div className="card"><div className="eyebrow">Net cash flow</div><div className="metric">{money(analytics.net_movement??analytics.net??0)}</div><p className="muted">{analytics.count} transactions in this report.</p></div>
+   <div className="card"><div className="eyebrow">Money in</div><div className="metric">{money(analytics.inflow??analytics.income??0)}</div><p className="muted">{analytics.credits} credits, including transfers and other incoming movements.</p></div>
+   <div className="card"><div className="eyebrow">Spending</div><div className="metric">{money(analytics.spending??0)}</div><p className="muted">Transfers, cash movement, investments and reversals excluded.</p></div>
   </section>
 
   <section className="grid grid2" style={{marginTop:18}}>

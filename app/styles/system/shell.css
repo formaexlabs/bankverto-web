@@ -39,7 +39,7 @@
 }
 .workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link {line-height:1.5;border-radius:7px;font-size:12px;min-height:40px;padding:9px 12px
 }
-.workspace-navigation .app-nav-section>a.active,.workspace-navigation .app-nav-link.active {background:var(--paper);color:var(--ink);box-shadow:inset 2px 0 var(--orange);font-weight:650
+.workspace-navigation .app-nav-section>a.active,.workspace-navigation .app-nav-link.active {background:var(--paper);color:var(--ink);box-shadow:none;font-weight:650
 }
 .workspace-navigation .nav-section-label {font-size:11px;letter-spacing:.025em;padding-inline:12px;padding-bottom:8px
 }

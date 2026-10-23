@@ -18,7 +18,7 @@ for(const [name,document] of Object.entries({terms,privacy,refunds,cookies,help}
   assert(document.length>1000,'public legal/support route must not be placeholder: '+name);
 }
 for(const doc of [terms,privacy]){
-  assert(doc.includes('version="October 15, 2026"'),'material policy revisions must display their date');
+  assert(doc.includes('version="October 23, 2026"'),'material policy revisions must display their date');
 }
 assert(!layout.includes("version='October 10, 2026'"),
  'future legal routes cannot inherit obsolete version dates');
