@@ -72,6 +72,7 @@
 .workspace-navigation .app-upload{background:var(--orange);border-color:var(--orange);color:var(--ink)}
 .workspace-navigation .app-upload:hover{background:#ff7333;color:var(--ink)}
 .workspace-navigation .app-nav-panel>button{background:#263027;color:#c9d0c7;border-color:#3b463c}
+.workspace-navigation .mobile-menu-button{background:#283127;border-color:#465143;color:var(--paper)}
 .workspace-navigation .menu-lines i{background:var(--paper)}
 .mobile-dock{display:none}
 .workspace-navigation :is(a,button,summary):focus-visible{outline:2px solid #ff9c6d;outline-offset:3px}
