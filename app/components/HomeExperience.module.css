@@ -61,7 +61,7 @@
 .sectionHeading{text-align:left;margin:0 0 40px;max-width:760px}
 .sectionHeading h2{font-size:clamp(28px,3vw,38px);line-height:1.25;letter-spacing:-.04em;font-weight:600;margin:0 0 16px}
 .sectionHeading>p:last-child:not(:first-child){font-size:16px;line-height:1.75;max-width:62ch;margin:0;color:var(--steel)}
-.workflowContent{margin:auto;border-block:1px solid var(--line);background:var(--paper)}
+.workflowContent{margin:auto;border-top:1px solid var(--line);background:var(--paper)}
 .stepButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
 .stepButtons button{display:flex;gap:12px;align-items:center;justify-content:center;padding:20px;background:var(--surface-2);border:0;font-weight:550;font-size:14px;color:var(--steel);min-height:60px;transition:background-color .18s ease-out,color .18s ease-out}
 .stepButtons button+button{border-left:1px solid var(--line)}
