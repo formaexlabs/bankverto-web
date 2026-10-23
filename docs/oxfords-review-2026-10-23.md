@@ -11,6 +11,7 @@ Applied the attached Oxfords interface and No AI Slop writing skills to the exis
 | Repeated section kickers, numbers and closing slogan | Remove decorative labels and redundant closing section | Let each section's actual content establish hierarchy |
 | Warm page, tiny metadata and decorative rails | Neutral tokens, 11px minimum metadata, fill selection, aligned policy facts | Improve legibility and scanning across shared surfaces |
 | Product mount/scroll reveals and hover movement | Remove WorkspaceMotion, home observers, page-arrival and hover lifts | Keep content available immediately; retain short interaction feedback |
+| Policy index navigation | Use App Router links for hash targets and immediate anchor scrolling | Preserve route history and make long policy jumps predictable |
 | Long legal text with repeated processing internals | Separate provider list, anchor index, purpose/retention facts and clear regional requests | Make information and rights easier to find on dedicated pages |
 
 The checker initially reported 13 failures and 79 warnings across 200 files. After fixes it reports **0 failures and 66 warnings** across 201 files. This is a source heuristic, not an AI-authorship detector or a complete accessibility audit. Each remaining warning is accounted for below; rendered observations belong in the release PR.
