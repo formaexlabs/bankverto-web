@@ -36,7 +36,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   if(entries.length+selected.length>MAX_FILES){setError('Choose up to 30 files per batch.');return;}
   const next:Entry[]=[];
   for(const file of selected){
-   if(file.size===0||file.size>25*1024*1024||!uploadMime(file.name)){setError('Each file must be a non-empty PDF, CSV, JPG or PNG, up to 25 MB.');return;}
+   if(file.size===0||file.size>25*1024*1024||!uploadMime(file.name)){setError('Choose a non-empty supported statement file, up to 25 MB.');return;}
    if([...entries,...next].some(e=>e.file.name===file.name&&e.file.size===file.size&&e.file.lastModified===file.lastModified))continue;
    next.push({key:crypto.randomUUID(),file,password:'',accountId:'',stage:'ready',percent:0});
   }
@@ -109,8 +109,8 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  const form=<section className='upload-surface'>
   {!caContext?<PageHeader><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Add up to 30 files to read transactions, identify names and flag uncertain rows for review. Processing continues in the background once each file is transferred.</p></div></PageHeader>:<p className='muted'>Add up to 30 files to read transactions, identify names and flag uncertain rows for review. Processing continues in the background once each file is transferred.</p>}
   <label className='drop upload-drop' onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(e.dataTransfer.files)}}>
-   <input type='file' multiple disabled={busy} accept='.pdf,.csv,.jpg,.jpeg,.png' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
-   <strong>Choose statements or drop files here</strong><span className='muted'>PDF, CSV, JPG or PNG · 25 MB per file</span>
+   <input type='file' multiple disabled={busy} accept='.pdf,.csv,.jpg,.jpeg,.png,.ofx,.qfx,.xml,.mt940,.sta,.xlsx,.xls' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
+   <strong>Choose statements or drop files here</strong><span className='muted'>PDF, CSV, Excel, OFX/QFX, camt.053 XML, MT940 or images · 25 MB per file</span>
   </label>
   {error&&<p role='alert' className='status warn'>{error}</p>}
   {entries.length>0&&<p className='batch-summary' role='status'><span>{entries.length} selected</span><span>{entries.filter(entry=>entry.stage==='queued').length} saved</span><span>{entries.filter(entry=>entry.stage==='error').length} need attention</span></p>}

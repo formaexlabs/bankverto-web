@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();
+const original=fs.readFileSync('database/supabase/migrations/20260928185815_durable_upload_preparation.sql','utf8');
+const fn=original.slice(original.indexOf('create function public.prepare_statement_upload'),original.indexOf('revoke all on function public.prepare_statement_upload'));
+await db.exec(`
+ create role anon; create role authenticated; create schema auth; create schema storage; create schema private;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create table workspaces(id uuid primary key,owner_id uuid,workspace_type text);
+ create table documents(id uuid primary key,workspace_id uuid,uploaded_by uuid,storage_path text,original_filename text,mime_type text,byte_size bigint,status text,source_sha256 text,upload_expires_at timestamptz,upload_request_id uuid);
+ create table processing_jobs(id uuid default gen_random_uuid() primary key,document_id uuid,workspace_id uuid,status text,stage text,idempotency_key text,attempts int,progress int,created_at timestamptz default now());
+ create table ca_clients(id uuid primary key,workspace_id uuid,status text);
+ create table ca_document_requests(id uuid primary key,workspace_id uuid,client_id uuid,status text);
+ create table client_documents(document_id uuid,client_id uuid);
+ create table private.processing_dispatch_tokens(job_id uuid,expires_at timestamptz);
+ create table storage.objects(bucket_id text,name text);
+ create table storage.buckets(id text primary key,public boolean,allowed_mime_types text[],file_size_limit bigint);
+ create function is_workspace_member(wid uuid) returns boolean language sql stable as $$select exists(select 1 from workspaces where id=wid and owner_id=auth.uid())$$;
+ create function can_access_ca_client(cid uuid) returns boolean language sql stable as $$select exists(select 1 from ca_clients c join workspaces w on c.workspace_id=w.id where c.id=cid and w.owner_id=auth.uid())$$;
+ create function assign_ca_document_client(did uuid,cid uuid) returns void language sql as $$insert into client_documents values(did,cid)$$;
+ create function prepare_processing_dispatch(jid uuid) returns text language sql as $$select 'test-dispatch'::text$$;
+ insert into storage.buckets values('bank-statements',false,array['application/pdf','text/csv','image/jpeg','image/png'],26214400);
+`);
+await db.exec(fn);
+await db.exec('revoke all on function prepare_statement_upload(uuid,uuid,text,text,bigint,text,uuid,uuid) from public,anon,authenticated;');
+const contract=async()=> (await db.query("select pg_get_functiondef(oid) definition,proacl::text acl,prosecdef,proconfig from pg_proc where proname='prepare_statement_upload'")).rows[0];
+const before=await contract();
+const migrationPath=fs.readdirSync('database/supabase/migrations').find(name=>name.endsWith('_native_statement_uploads.sql'));
+assert(migrationPath);
+const migration=fs.readFileSync('database/supabase/migrations/'+migrationPath,'utf8');
+await db.exec(migration);
+const after=await contract();
+assert.equal(before.acl,after.acl);assert.equal(before.prosecdef,after.prosecdef);assert.deepEqual(before.proconfig,after.proconfig);
+assert.equal(after.definition.replace(/when 'jpeg' then 'image\/jpeg'[\s\S]*?else null end/,"when 'jpeg' then 'image/jpeg' else null end"),before.definition);
+const owner=randomUUID(),ws=randomUUID(),ca=randomUUID(),client=randomUUID();
+await db.query('insert into workspaces values($1,$2,$3),($4,$2,$5)',[ws,owner,'personal',ca,'ca']);
+await db.query("insert into ca_clients values($1,$2,'active')",[client,ca]);
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+const sql='select prepare_statement_upload($1,$2,$3,$4,123,$5,$6,null) result';
+const sha='c'.repeat(64);
+const mapping={ofx:'application/x-ofx',qfx:'application/x-qfx',xml:'application/xml',mt940:'application/x-mt940',sta:'application/x-mt940',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xls:'application/vnd.ms-excel'};
+for(const [extension,mime] of Object.entries(mapping)){
+ for(const [scope,cid] of [[ws,null],[ca,client]]){
+  const id=randomUUID();const values=[id,scope,'bank.'+extension,mime,sha,cid];
+  const first=(await db.query(sql,values)).rows[0].result;
+  const second=(await db.query(sql,values)).rows[0].result;
+  assert.equal(first.documentId,id);assert.equal(first.jobId,second.jobId);
+  assert.equal((await db.query('select count(*)::int n from processing_jobs where document_id=$1',[id])).rows[0].n,1);
+  await assert.rejects(db.query(sql,[id,scope,'bank.'+extension,mime,'d'.repeat(64),cid]),/upload_identity_mismatch/);
+ }
+ await assert.rejects(db.query(sql,[randomUUID(),ws,'bank.'+extension,'application/pdf',sha,null]),/invalid_upload/);
+}
+await assert.rejects(db.query(sql,[randomUUID(),ws,'bank.xlsm','application/vnd.ms-excel',sha,null]),/invalid_upload/);
+await assert.rejects(db.query(sql,[randomUUID(),ws,'../bank.ofx',mapping.ofx,sha,null]),/invalid_filename/);
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[randomUUID()]);
+await assert.rejects(db.query(sql,[randomUUID(),ws,'bank.ofx',mapping.ofx,sha,null]),/workspace_access_denied/);
+await db.query("select set_config('request.jwt.claim.sub','',false)");
+await assert.rejects(db.query(sql,[randomUUID(),ws,'bank.ofx',mapping.ofx,sha,null]),/authentication_required/);
+const bucket=(await db.query("select * from storage.buckets where id='bank-statements'")).rows[0];
+assert.equal(bucket.public,false);assert.equal(Number(bucket.file_size_limit),26214400);
+for(const mime of Object.values(mapping)) assert(bucket.allowed_mime_types.includes(mime));
+assert(bucket.allowed_mime_types.includes('application/pdf'));
+await db.close();
+console.log('Native upload database acceptance passed: Personal/CA, resume, MIME, checksum, ownership, unchanged grants and private bucket');
