@@ -89,6 +89,7 @@ Items 1–3 remain **partially prepared, not closed** until actual contracting i
 
 - EDPB transfer criteria and mechanisms: https://www.edpb.europa.eu/sme/be-compliant/international-data-transfers_en
 - ICO UK representative and territorial scope: https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/international-transfers/receiving-personal-information-from-the-eea/
+- Current Safeguards Rule text: https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-314
 - FTC activity scope and safeguards program: https://www.ftc.gov/business-guidance/resources/ftc-safeguards-rule-what-your-business-needs-know
 - FTC data-processor coverage discussion: https://www.ftc.gov/business-guidance/blog/2020/12/better-safeguard-sorry
 - UAE government data protection overview: https://u.ae/en/about-the-uae/digital-uae/data/data-protection-laws (search-accessible; full page body was unavailable during this review, so no clause-specific conclusion is based on it).

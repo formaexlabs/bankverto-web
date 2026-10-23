@@ -245,14 +245,13 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         </div>
       </div>
 
-      <label className='amount-filter'>
+      <div className='amount-filter'>
         <span>Amount</span>
-        <span>
-          <input aria-label='Minimum amount' inputMode='decimal' value={minAmount} onChange={event=>setMinAmount(event.target.value)} placeholder='Min'/>
-          <i>—</i>
-          <input aria-label='Maximum amount' inputMode='decimal' value={maxAmount} onChange={event=>setMaxAmount(event.target.value)} placeholder='Max'/>
+        <span className='amount-range'>
+          <label>Minimum<input aria-label='Minimum amount' inputMode='decimal' value={minAmount} onChange={event=>setMinAmount(event.target.value)}/></label>
+          <label>Maximum<input aria-label='Maximum amount' inputMode='decimal' value={maxAmount} onChange={event=>setMaxAmount(event.target.value)}/></label>
         </span>
-      </label>
+      </div>
 
       <label className='review-filter'>
         <span>Review</span>

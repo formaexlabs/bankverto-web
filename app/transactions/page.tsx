@@ -90,7 +90,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
      <label><span>From</span><input type='date' name='from' defaultValue={from}/></label>
      <label><span>To</span><input type='date' name='to' defaultValue={to}/></label>
      <label><span>Flow</span><select name='flow' defaultValue={flow}><option value=''>All</option><option value='credit'>Inflow</option><option value='debit'>Outflow</option></select></label>
-     <label className='amount-filter'><span>Amount</span><span><input aria-label='Minimum amount' name='min' inputMode='decimal' defaultValue={min} placeholder='Min'/><i>—</i><input aria-label='Maximum amount' name='max' inputMode='decimal' defaultValue={max} placeholder='Max'/></span></label>
+     <div className='amount-filter'><span>Amount</span><span className='amount-range'><label>Minimum<input aria-label='Minimum amount' name='min' inputMode='decimal' defaultValue={min}/></label><label>Maximum<input aria-label='Maximum amount' name='max' inputMode='decimal' defaultValue={max}/></label></span></div>
      <label className='review-filter'><span>Review</span><span><input type='checkbox' name='review' value='1' defaultChecked={review}/>Needs review</span></label>
      <div className='ledger-filter-actions'><button className='btn primary' type='submit'>Apply filters</button>{filtered&&<Link className='btn' href='/transactions'>Clear</Link>}</div>
     </form>
