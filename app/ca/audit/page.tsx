@@ -36,7 +36,7 @@ export default function CAAuditPage(){
  const visible=useMemo(()=>{const q=search.trim().toLowerCase();if(!q)return events;return events.filter(e=>[e.action,e.actor,e.entity_type,e.entity_id,details(e.metadata)].some(v=>String(v||"").toLowerCase().includes(q)))},[events,search]);
 
  return <main className="page ca-page">
-  <PageHeader><div><h1>Audit trail</h1><p className="muted">See changes to practice access, transaction reviews and settings.</p></div><CAWorkspaceSwitcher/></PageHeader>
+  <PageHeader><div><h1>Activity history</h1><p className="muted">See changes to practice access, transaction reviews and settings.</p></div><CAWorkspaceSwitcher/></PageHeader>
   {loading?<p role="status" className="muted">Checking practice access…</p>:restricted?<FeatureAccess feature="Activity history" plan="CA Solo" description="Review who changed client records and when." planRequired={planRequired}/>:<section className="card">
    <div className="section-head"><div><h2>Workspace activity</h2><p className="muted">The latest changes appear first. Only practice managers can view this history.</p></div><label>Search<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Action, actor or record"/></label></div>
    {error&&<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}

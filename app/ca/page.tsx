@@ -3,10 +3,9 @@ import PageHeader from '@/app/components/PageHeader';
 import Link from "next/link";
 import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
-import RefreshPage from "../components/RefreshPage";
 import {createClient} from "@/lib/supabase/server";
 import {formatDate} from "@/lib/display-date";
-import {ArrowUpRight, FileText} from "lucide-react";
+import {ArrowUpRight, FileText,CheckCircle2,Upload} from "lucide-react";
 
 const hrefFor=(href:string,workspaceId:string)=>href+"?workspaceId="+encodeURIComponent(workspaceId);
 
@@ -30,16 +29,15 @@ export default async function CAWorkspaceHome({searchParams}:{searchParams:Promi
  const number=(result:{count:number|null;error:unknown})=>result.error?"—":(result.count??0).toLocaleString("en-IN");
  const statusLabel=(status:string)=>({completed:"Ready to review",awaiting_input:"Input needed",failed:"Processing failed",partial:"Partial results",uploaded:"Awaiting processing",queued:"Queued",processing:"Processing"}[status]||status.replaceAll("_"," "));
  return <main className="page ca-page ca-home">
-  <PageHeader><div><h1>Practice overview</h1><p className="muted">{membership.workspace_name||"Your practice"}</p></div><RefreshPage/></PageHeader>
+  <PageHeader><div><h1>Practice overview</h1><p className="muted">Your clients and their latest statements.</p></div><div className="section-actions"><Link className="btn primary" href={hrefFor('/ca/upload',workspaceId)}><Upload size={17} aria-hidden="true"/>Upload statement</Link><Link className="btn" href={hrefFor('/ca/clients',workspaceId)}>Clients</Link></div></PageHeader>
   {summaryError&&<p className="status warn" role="alert">Some practice counts could not load. Refresh to retry; unavailable counts appear as a dash.</p>}
-  <section className="practice-workload" aria-labelledby="workload-heading"><div className="practice-workload-heading"><h2 id="workload-heading">Current workload</h2></div><dl className="practice-totals"><div><dt>Active clients</dt><dd>{number(clients)}</dd></div><div><dt>Statements</dt><dd>{number(documents)}</dd></div><div><dt>In progress</dt><dd>{number(processing)}</dd></div><div><dt>Rows to review</dt><dd>{number(reviews)}</dd></div></dl></section>
+  <section className="practice-workload" aria-labelledby="workload-heading"><div className="practice-workload-heading"><h2 id="workload-heading">At a glance</h2></div><dl className="practice-totals"><div><dt>Clients</dt><dd>{number(clients)}</dd></div><div><dt>Statements</dt><dd>{number(documents)}</dd></div><div><dt>Processing</dt><dd>{number(processing)}</dd></div><div><dt>To review</dt><dd>{number(reviews)}</dd></div></dl></section>
   <div className="practice-overview-content">
-  <section className="practice-attention" aria-labelledby="attention-heading"><h2 id="attention-heading">Needs your attention</h2>
+  {!attention.error&&!reviews.error&&!attention.count&&!reviews.count?<p className="practice-clear"><CheckCircle2 size={21} aria-hidden="true"/>No statements or transactions waiting for a check.</p>:<section className="practice-attention" aria-labelledby="attention-heading"><h2 id="attention-heading">Needs your attention</h2>
    {!attention.error&&(attention.count??0)>0&&<div className="practice-attention-row"><div><h3>{number(attention)} statement{attention.count===1?"":"s"} {attention.count===1?"needs":"need"} a check</h3><p>Use a file, retry processing or check partial results.</p></div><Link href={hrefFor("/ca/documents",workspaceId)}>Check statements <ArrowUpRight size={16} aria-hidden="true"/></Link></div>}
    {!reviews.error&&(reviews.count??0)>0&&<div className="practice-attention-row"><div><h3>{number(reviews)} transaction{reviews.count===1?"":"s"} waiting for review</h3><p>Compare flagged rows with the original statement before confirming them.</p></div><Link href={hrefFor("/ca/review",workspaceId)}>Review transactions <ArrowUpRight size={16} aria-hidden="true"/></Link></div>}
-   {!attention.error&&!reviews.error&&!attention.count&&!reviews.count&&<p className="muted">No processing issues or flagged transactions to review.</p>}
    {(attention.error||reviews.error)&&<p className="muted">Attention counts are unavailable. Refresh this overview to try again.</p>}
-  </section>
+  </section>}
   <section className="practice-recent" aria-labelledby="recent-heading"><div className="section-head"><div><h2 id="recent-heading">Latest statements</h2></div>{(documents.count??0)>6&&<Link className="practice-all-statements" href={hrefFor("/ca/documents",workspaceId)}>View all {number(documents)} <ArrowUpRight size={16} aria-hidden="true"/></Link>}</div>
    {documents.error?<p role="alert">Statements could not load. Refresh to retry.</p>:documents.data?.length?<TableFrame label="Workspace records" className="table-wrap"><table className="mobile-card-table practice-recent-table"><thead><tr><th scope="col">Statement</th><th scope="col">Status</th><th scope="col" className="numeric">Pages</th></tr></thead><tbody>{documents.data.map(doc=><tr key={doc.id}><td data-label="Statement"><div className="practice-file"><FileText size={20} aria-hidden="true"/><div><Link href={hrefFor("/ca/documents/"+doc.id,workspaceId)}>{doc.original_filename||"Unnamed statement"}</Link><p className="practice-upload-date">Uploaded {formatDate(doc.created_at)}</p></div></div></td><td data-label="Status"><span className="practice-document-status" data-state={doc.status}>{statusLabel(doc.status)}</span></td><td data-label="Pages">{doc.page_count??"—"}</td></tr>)}</tbody></table></TableFrame>:<div className="practice-empty"><FileText size={28} aria-hidden="true"/><h3>{!clients.error&&!clients.count?"Start with your first client":"No statements yet"}</h3><p className="muted">{!clients.error&&!clients.count?"Add a client so every statement has the right owner.":"Upload a statement to begin reviewing client records."}</p><Link className="btn primary" href={hrefFor(!clients.error&&!clients.count?"/ca/clients":"/ca/upload",workspaceId)}>{!clients.error&&!clients.count?"Add a client":"Upload statement"} <ArrowUpRight size={16} aria-hidden="true"/></Link></div>}
   </section>

@@ -1,5 +1,7 @@
 :root{
-  --canvas:#ffffff;
+  --cream:#f7f6f2;
+  --cream-panel:#f0eee7;
+  --canvas:var(--cream);
   --paper:#ffffff;
   --surface:#eeeeee;
   --surface-2:#f5f5f5;

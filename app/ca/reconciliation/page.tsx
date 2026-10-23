@@ -88,8 +88,8 @@ export default function CAReconciliation(){
     <PageHeader>
       <div>
 
-        <h1>Reconciliation</h1>
-        <p className="muted">Review statement exceptions. A matched status records a manual decision, not a verified invoice match.</p>
+        <h1>Statement checks</h1>
+        <p className="muted">Check flagged transactions and record your decision. Invoice matches are handled separately.</p>
       </div>
       <div className="section-actions">
         <CAWorkspaceSwitcher/>

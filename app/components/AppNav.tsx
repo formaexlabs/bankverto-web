@@ -10,9 +10,7 @@ import {NavigationContext} from "./NavigationContext";
 import WorkspaceCommand from "./WorkspaceCommand";
 const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"]];const personalMore=[["Money Assistant","/assistant"],["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Merchant memory","/merchant-memory"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Statements","/ca/documents"],["Review","/ca/review"]];
 const practiceToolGroups=[
- {title:"Accounting",items:[["Reconciliation","/ca/reconciliation"],["Invoice matching","/ca/invoices"]]},
- {title:"Rules & mapping",items:[["Rule library","/ca/rules"],["Ledger mapping","/ca/ledger"]]},
- {title:"Reports & audit",items:[["Practice reports","/ca/reports"],["Audit trail","/ca/audit"]]},
+ {title:"More tools",items:[["Statement checks","/ca/reconciliation"],["Match invoices","/ca/invoices"],["Saved rules","/ca/rules"],["Account mapping","/ca/ledger"],["Reports","/ca/reports"],["Activity history","/ca/audit"]]},
 ];
 const practiceMore=practiceToolGroups.flatMap(group=>group.items);
 const navigationIcons:Record<string,LucideIcon>={"/dashboard":LayoutDashboard,"/statements":Files,"/transactions":ArrowLeftRight,"/analytics":ChartNoAxesCombined,"/assistant":MessageCircle,"/budgets":WalletCards,"/subscriptions":CalendarDays,"/accounts":Landmark,"/reports":FileChartColumn,"/merchant-memory":Tag,"/ca":LayoutDashboard,"/ca/clients":Users,"/ca/documents":Files,"/ca/review":ClipboardCheck,"/ca/rules":SlidersHorizontal,"/ca/reconciliation":ListChecks,"/ca/invoices":Files,"/ca/ledger":BookOpen,"/ca/reports":FileChartColumn,"/ca/audit":History,"/ca/portal":UserRound};
@@ -66,7 +64,7 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
  <div id="app-navigation" className="app-nav-panel">
   <WorkspaceCommand key={pathname+search} onOpen={()=>setOpen(false)} destinations={commandDestinations}/>
   <p className="mobile-workspace-name">{ca?workspaceName||"CA practice":"Personal finance"}</p>
-  {pathname!=="/dashboard"&&pathname!=="/upload"&&pathname!=="/ca/upload"&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><Upload size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
+  {pathname!=="/dashboard"&&pathname!=="/upload"&&pathname!=="/ca/upload"&&pathname!=="/ca"&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><Upload size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
   <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
    <div className="app-nav-section"><span className="nav-section-label">{ca?"Practice":"Finances"}</span>{navLinks(primary)}</div>
    {ca&&accessResolved&&!clientAccess&&practiceToolGroups.map(group=>{

@@ -76,14 +76,13 @@ assert.match(portalPage,/p_feature_key:"client_portal"/,'client portal must be p
 assert.doesNotMatch(pricingCheckout,/API access/i,'product UI must not advertise API access');
 assert.match(statementPage,/readOnly=\{!canEditTransactions\|\|locked\}/,'CA client statement rows must render view-only');
 assert.match(upload,/identify names/i,'upload flow must describe transaction naming without provider branding');
-const processingNotice=upload.match(/<Link id='upload-processing-info'[\s\S]*?<\/Link>/)?.[0];
-assert.ok(processingNotice,'upload retains a visible link to its purpose-specific processing policy');
-assert.match(processingNotice,/privacy#statement-processing/,'full policy remains accessible before upload');
+assert.doesNotMatch(upload,/upload-meta|upload-processing-info/,'the two annotated uploader texts are removed');
+assert.match(read('app/components/Footer.tsx'),/href="\/privacy"/,'the dedicated policy stays accessible through the footer');
 const privacyPolicy=read('app/privacy/page.tsx');
 assert.match(privacyPolicy,/Uploading requests statement extraction and external AI enrichment[\s\S]*outside India/,'the dedicated privacy policy describes the requested processing');
 assert.doesNotMatch(upload,/Keep your original files\. We delete them/,'retention detail belongs on the privacy page');
-assert.match(upload,/aria-describedby='upload-processing-info'/,'upload action links to its processing notice');
-assert.doesNotMatch(upload.replace(processingNotice,''),/NVIDIA|NIM|gpt-oss/i,'routine upload controls must not expose provider/model branding');
+assert.match(upload,/processingAcknowledged:true/,'explicit processing action retains its versioned server acknowledgement');
+assert.doesNotMatch(upload,/NVIDIA|NIM|gpt-oss/i,'routine upload controls must not expose provider/model branding');
 assert.match(nav,/document\.body\.style\.overflow="hidden"/,'open mobile navigation must not scroll the page behind it');
 assert.match(confirmAction,/role="alertdialog"/);
 assert.match(confirmAction,/querySelectorAll<HTMLElement>/,'confirmation dialog must trap keyboard focus');

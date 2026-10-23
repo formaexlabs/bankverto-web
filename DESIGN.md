@@ -2,7 +2,7 @@
 
 ## Direction and reference lock
 
-A financial workspace should make records, exceptions and source evidence easy to find. Use a white working canvas, an ink navigation rail, graphite typography and Ember only for selection and useful emphasis. Keep the existing licensed Plus Jakarta Sans; use Instrument Serif only for the account-entry narrative. Do not use the supplied personal-use-only Neue Corp font commercially.
+A financial workspace should make records, exceptions and source evidence easy to find. Use a cream working canvas, a cream navigation rail, graphite typography and Ember only for selection and useful emphasis. Keep the existing licensed Plus Jakarta Sans; use Instrument Serif only for the account-entry narrative. Do not use the supplied personal-use-only Neue Corp font commercially.
 
 Primary reference: [Linear, Behind the latest design refresh](https://linear.app/now/behind-the-latest-design-refresh), March 2026. Apply its separation of location, navigation and task controls, and its restrained borders. Do not copy its product or visual identity.
 
@@ -49,8 +49,17 @@ See `docs/four-skills-ui-review.md` for route coverage, findings and verificatio
 
 ## Composition redesign following direct user feedback
 
-A minor typography pass was insufficient. The interface now uses an ink navigation rail, soft neutral working canvas and discrete white task surfaces. Page headers pair a meaningful icon with a title and concise description. Phone navigation has three primary workspace destinations and a Menu control in a safe-area-aware bottom dock. The full navigation, active-state routing, access boundaries and keyboard handling remain available.
+A minor typography pass was insufficient. The interface now uses a cream navigation rail, warm working canvas and discrete white task surfaces. Page headers pair a meaningful icon with a title and concise description. Phone navigation has three primary workspace destinations and a Menu control in a safe-area-aware bottom dock. The full navigation, active-state routing, access boundaries and keyboard handling remain available.
 
 The uploader uses a visual intake panel and a separate supported-format guide. Retention and provider-processing details live at the linked Privacy Policy section, rather than a paragraph below the drop area. The versioned upload acknowledgement and server policy checks remain in place. Mobile record cards prioritise name, amount, category and action; secondary evidence stays available through existing disclosures. Routine repeated status labels are suppressed on phones, while review warnings stay visible.
 
 Public/auth pages use the same surface language. The public example contains a small cash-flow graphic computed from its four labelled sample transactions. Legal pages have a section index, collapsed by default on phones. No stock photography, fictitious customer figures, new font, shadows or animation dependency is introduced.
+
+
+## Cream theme and converter-page reference
+
+The user rejected the black surfaces in the homepage preview, workspace picker, Personal navigation and CA navigation. Use Limestone cream (`--cream`) and a slightly deeper warm panel (`--cream-panel`) for these surfaces, with dark readable text and Ember selection. The same applies to account entry and mobile menus. Preserve the logo, current licensed typeface, zero shadows, phone dock and readable record cards.
+
+The homepage follows the supplied Affinda bank-statement converter page’s observed desktop/mobile structure: compact sticky navigation, large split hero with a conversion-entry panel, alternating preview/explanation rows, a warm practice section, workspace choices, a side-by-side FAQ and closing action. Use Bankverto’s own copy, existing sample transactions, supported capabilities and real account/upload destinations. Do not copy Affinda’s certification, accuracy, language, integration or free-trial claims. Authentication remains necessary to upload.
+
+Remove the two annotated uploader texts and centre its processing action. The actual Privacy Policy remains linked through the persistent footer. Preserve the versioned server processing acknowledgement. CA navigation keeps Overview, Clients, Statements and Review visible; specialist routes remain in one route-aware More tools section, with shorter everyday labels. The overview leads with uploading and clients, while technical tools remain available on their dedicated pages.

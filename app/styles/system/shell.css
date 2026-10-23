@@ -21,7 +21,7 @@
 }
 :is(.has-persistent-nav,.support-page) {
  --workspace-rail:232px;
- --workspace-canvas:#f3f5f1;
+ --workspace-canvas:var(--cream);
  --workspace-gutter:var(--page-gutter);
  --radius-card:12px;
  --radius-panel:12px;
@@ -32,15 +32,15 @@
 :is(.has-persistent-nav,.support-page) .shell,:is(.has-persistent-nav,.support-page) .page {
  width:min(var(--max),calc(100% - 2 * var(--workspace-gutter)));max-width:var(--max);padding:36px 0 64px
 }
-.workspace-navigation.app-nav {background:var(--ink);border-right-color:var(--ink);padding:24px 12px 16px;color:var(--paper)
+.workspace-navigation.app-nav {background:var(--cream);border-right-color:var(--line);padding:24px 12px 16px;color:var(--ink)
 }
 .workspace-navigation .brand-lockup {margin-inline:12px;margin-bottom:32px
 }
 .workspace-navigation .workspace-identity {padding-inline:10px
 }
-.workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link {line-height:1.5;border-radius:7px;font-size:14px;min-height:44px;padding:11px 14px;color:#c9d0c7
+ .workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link {line-height:1.5;border-radius:7px;font-size:14px;min-height:44px;padding:11px 14px;color:var(--steel)
 }
-.workspace-navigation .app-nav-section>a.active,.workspace-navigation .app-nav-link.active {background:#344035;color:var(--paper);box-shadow:none;font-weight:600
+.workspace-navigation .app-nav-section>a.active,.workspace-navigation .app-nav-link.active {background:var(--orange-soft);color:var(--orange-deep);box-shadow:none;font-weight:600
 }
 .workspace-navigation .nav-section-label {font-size:12px;letter-spacing:0;padding-inline:12px;padding-bottom:8px
 }
@@ -62,21 +62,21 @@
 /* Workspace errors already have the persistent Bankverto navigation. */
 .has-persistent-nav .recovery-page>.nav{display:none}
 
-.workspace-navigation .brand-lockup{color:var(--paper)}
-.workspace-navigation .workspace-identity{border:1px solid #3b463c;border-radius:12px;background:#263027;padding:14px;margin-bottom:20px;color:var(--paper)}
-.workspace-navigation .workspace-identity :is(strong,svg){color:var(--paper)}
-.workspace-navigation :is(.nav-section-label,.workspace-identity small){color:#b6c0b2}
-.workspace-navigation .nav-fold>summary{color:#c9d0c7}
-.workspace-navigation :is(.app-nav-link,.app-nav-section>a,.nav-fold>summary):hover{background:#2b352c;color:white}
-.workspace-navigation .app-nav-actions{border-color:#3b463c}
+.workspace-navigation .brand-lockup{color:var(--ink)}
+.workspace-navigation .workspace-identity{border:1px solid var(--line);border-radius:12px;background:var(--cream-panel);padding:14px;margin-bottom:20px;color:var(--ink)}
+.workspace-navigation .workspace-identity :is(strong,svg){color:var(--ink)}
+.workspace-navigation :is(.nav-section-label,.workspace-identity small){color:var(--muted)}
+.workspace-navigation .nav-fold>summary{color:var(--steel)}
+.workspace-navigation :is(.app-nav-link,.app-nav-section>a,.nav-fold>summary):hover{background:var(--cream-panel);color:var(--ink)}
+.workspace-navigation .app-nav-actions{border-color:var(--line)}
 .workspace-navigation .app-upload{background:var(--orange);border-color:var(--orange);color:var(--ink)}
 .workspace-navigation .app-upload:hover{background:#ff7333;color:var(--ink)}
-.workspace-navigation .app-nav-panel>button{background:#263027;color:#c9d0c7;border-color:#3b463c}
-.workspace-navigation .mobile-menu-button{background:#283127;border-color:#465143;color:var(--paper)}
-.workspace-navigation .menu-lines i{background:var(--paper)}
+.workspace-navigation .app-nav-panel>button{background:var(--cream-panel);color:var(--steel);border-color:var(--line)}
+.workspace-navigation .mobile-menu-button{background:var(--cream-panel);border-color:var(--line);color:var(--ink)}
+.workspace-navigation .menu-lines i{background:var(--ink)}
 .mobile-dock{display:none}
-.workspace-navigation :is(a,button,summary):focus-visible{outline:2px solid #ff9c6d;outline-offset:3px}
-.workspace-navigation .app-nav-panel>button kbd{color:#b6c0b2}
-.workspace-navigation .practice-tool-fold.nav-fold-current>summary{color:var(--paper)}
-.workspace-navigation .practice-tool-fold>a.active{background:#344035;color:var(--paper)}
+.workspace-navigation :is(a,button,summary):focus-visible{outline:2px solid var(--orange-deep);outline-offset:3px}
+.workspace-navigation .app-nav-panel>button kbd{color:var(--muted)}
+.workspace-navigation .practice-tool-fold.nav-fold-current>summary{color:var(--orange-deep)}
+.workspace-navigation .practice-tool-fold>a.active{background:var(--orange-soft);color:var(--orange-deep)}
 .workspace-navigation .mobile-dock :is(a,button):focus-visible{outline-color:var(--orange-deep);outline-offset:-4px}
