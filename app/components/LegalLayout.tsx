@@ -20,7 +20,7 @@ export default function LegalLayout({title,children,summary,version,reviewed,sho
   return cloneElement(child,{id});
  });
  const links=contents||headings;
- const indexLinks=<ul>{links.map(({id,label})=><li key={id}><Link href={'#'+id}>{label}</Link></li>)}</ul>;
+ const indexLinks=<ul>{links.map(({id,label})=><li key={id}><a href={'#'+id}>{label}</a></li>)}</ul>;
  return <main className="shell legal-page">
   <nav className="nav" aria-label="Policy navigation"><Brand/><Link href="/policies">All policies</Link><Link href="/contact">Contact</Link></nav>
   <article className="card legal-card">
