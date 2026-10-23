@@ -320,8 +320,8 @@
  :is(.has-persistent-nav,.support-page) .page-header-copy>h1.filename-heading{font-size:22px}
  .has-persistent-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
  .workspace-navigation .mobile-dock{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:fixed;inset:auto 0 0;z-index:60;background:var(--paper);border-top:1px solid #d4ddd0;padding:0 8px env(safe-area-inset-bottom);color:var(--steel)}
- .workspace-navigation .mobile-dock :is(.app-nav-link,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:68px;padding:10px 4px 8px;border:0;border-top:3px solid transparent;border-radius:0;background:none;color:var(--steel);font-size:11px;font-weight:600;line-height:1.3;text-align:center}
- .workspace-navigation .mobile-dock .app-nav-link.active{color:var(--orange-deep);border-top-color:var(--orange);background:var(--orange-soft)}
+ .workspace-navigation .mobile-dock :is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:68px;padding:10px 4px 8px;border:0;border-top:3px solid transparent;border-radius:0;background:none;color:var(--steel);font-size:11px;font-weight:600;line-height:1.3;text-align:center}
+ .workspace-navigation .mobile-dock a.active{color:var(--orange-deep);border-top-color:var(--orange);background:var(--orange-soft)}
  .workspace-navigation .mobile-dock svg{width:20px;height:20px}
  .workspace-navigation.menu-open .mobile-dock{display:none}
  :is(.has-persistent-nav,.support-page) .overview-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:0}
