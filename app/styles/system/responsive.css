@@ -24,7 +24,7 @@
  :is(.has-persistent-nav,.support-page) .ledger-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
  :is(.has-persistent-nav,.support-page) .ledger-server-filters .ledger-filter-actions{grid-column:auto}
  .global-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .workspace-navigation.app-nav{padding:12px 24px;min-height:72px;background:var(--ink)}
+ .workspace-navigation.app-nav{padding:12px 24px;min-height:72px;background:var(--cream)}
  .workspace-navigation .brand-lockup{margin:0}
  .workspace-navigation .workspace-identity{padding:0 0 0 16px}
  .workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link{min-height:44px;font-size:14px}
@@ -305,9 +305,9 @@
  .upload-format-guide>p{max-width:54ch}
 }
 @media(max-width:660px){
- .workspace-navigation.app-nav{background:var(--ink);min-height:68px;padding:12px 20px}
- .workspace-navigation .app-nav-panel{background:var(--ink)}
- .workspace-navigation .mobile-workspace-name{color:#e5ebe0}
+ .workspace-navigation.app-nav{background:var(--cream);min-height:68px;padding:12px 20px}
+ .workspace-navigation .app-nav-panel{background:var(--cream)}
+ .workspace-navigation .mobile-workspace-name{color:var(--steel)}
  .has-persistent-nav .workspace-context-bar{display:none}
  :is(.has-persistent-nav,.support-page){--page-gutter:20px;--layout-gap:24px}
  :is(.has-persistent-nav,.support-page) .shell,:is(.has-persistent-nav,.support-page) .page{width:calc(100% - 40px);padding:28px 0 40px}
@@ -345,7 +345,6 @@
  .upload-route{gap:10px;margin:24px 0;font-size:12px;justify-content:space-between}
  .upload-route>svg{width:13px}
  .upload-route span{display:grid;gap:4px;text-align:center}
- .upload-meta{align-items:start;gap:12px;flex-direction:column;margin-top:24px}
  .upload-actions .btn{width:100%;min-height:50px}
  :is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;padding:20px;border:1px solid #dce4d7;border-radius:14px;background:var(--paper);margin-bottom:16px}
  :is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) tbody :is(td,th){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:0;border:0;align-content:start;min-width:0;font-size:14px}

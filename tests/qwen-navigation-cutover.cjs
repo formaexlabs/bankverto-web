@@ -13,8 +13,8 @@ assert(nav.includes('active("/admin")'),'admin page should highlight owner-only 
 assert(nav.includes('pathname!=="/upload"&&pathname!=="/ca/upload"'),'upload routes must not show duplicate upload CTA');
 assert(upload.includes("if(entries.length===1){router.push(href(id));return;}"),'single upload should navigate to processing status');
 assert(upload.includes("entry.stage==='queued'?'Track processing"),'batch rows must guide users to status');
-assert(upload.includes("href='/privacy#statement-processing'")&&read('app/privacy/page.tsx').includes('Uploading requests statement extraction and external AI enrichment'),'upload links directly to the dedicated statement-processing policy');
-assert(upload.includes("href='/privacy#statement-processing'")&&upload.includes('Upload & process'),'upload action provides an affirmative processing request and full privacy link');
+assert(read('app/components/Footer.tsx').includes('href="/privacy"')&&read('app/privacy/page.tsx').includes('Uploading requests statement extraction and external AI enrichment'),'the dedicated statement-processing policy remains accessible through the footer');
+assert(!upload.includes('upload-meta')&&upload.includes('Upload & process'),'remove the annotated uploader copy while retaining an affirmative processing request');
 assert(!upload.includes("type='checkbox'")&&!upload.includes('acknowledged,setAcknowledged'),'remove redundant upload consent checkbox');
 assert(upload.includes('processingAcknowledged:true'),'only the explicit user-triggered upload action acknowledges the versioned notice');
 assert(!upload.includes('Long references are redacted, but'),'provider technical specifics belong in the full Privacy Policy');

@@ -305,18 +305,18 @@
 
 /* Public and account-entry surfaces share the same flat, structured language. */
 .auth-shell{background:var(--paper);overflow:hidden}
-.auth-aside{background:var(--ink);color:var(--paper)}
-.auth-aside .brand-lockup,.auth-story h2{color:var(--paper)}
-.auth-story>p,.auth-aside-foot{color:#c9d0c7}
+.auth-aside{background:var(--cream);color:var(--ink)}
+.auth-aside .brand-lockup,.auth-story h2{color:var(--ink)}
+.auth-story>p,.auth-aside-foot{color:var(--steel)}
 .auth-ledger-art{display:grid;gap:12px;margin-top:32px}
-.auth-ledger-art>div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:5px 16px;align-items:center;padding:20px;border:1px solid #3b463c;border-radius:12px;background:#263027}
-.auth-ledger-art svg{grid-column:1;grid-row:1/span 2;color:#ff9c6d}
-.auth-ledger-art span{font-size:12px;color:#c9d0c7}
-.auth-ledger-art b{font-size:14px;font-weight:500;color:var(--paper)}
-.workspace-picker>header{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.workspace-picker>header .brand-lockup,.workspace-picker>header .workspace-header-action{color:var(--paper)}
-.workspace-picker>header .workspace-header-action{border-color:#52604f;background:#263027}
-.workspace-picker>header .workspace-header-action:hover{background:#344035;color:var(--paper)}
+.auth-ledger-art>div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:5px 16px;align-items:center;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.auth-ledger-art svg{grid-column:1;grid-row:1/span 2;color:var(--orange-deep)}
+.auth-ledger-art span{font-size:12px;color:var(--steel)}
+.auth-ledger-art b{font-size:14px;font-weight:500;color:var(--ink)}
+.workspace-picker>header{background:var(--cream);color:var(--ink);border-color:var(--line)}
+.workspace-picker>header .brand-lockup,.workspace-picker>header .workspace-header-action{color:var(--ink)}
+.workspace-picker>header .workspace-header-action{border-color:var(--line);background:var(--paper)}
+.workspace-picker>header .workspace-header-action:hover{background:var(--cream-panel);color:var(--ink)}
 .workspace-picker .ca-choice{background:#edf3e8}
 .legal-page .legal-card{max-width:1100px;padding:40px;background:var(--paper);border-radius:18px}
 .policy-heading{display:flex;align-items:center;gap:24px;padding-bottom:28px;margin-bottom:24px}
@@ -349,12 +349,12 @@
  .policy-index-mobile nav{padding:0 8px 12px}
  .policy-index-mobile a{min-height:44px}
  .policy-index-mobile[open]>summary>svg{transform:rotate(180deg)}
- .auth-aside{background:var(--ink);border:0}
+ .auth-aside{background:var(--cream);border:0}
  .auth-shell{margin-block:16px;border-radius:16px}
  .auth-form{padding:28px 24px}
 }
 
-.app-root:not(.has-persistent-nav){background:#f3f5f1}
+.app-root:not(.has-persistent-nav){background:var(--cream)}
 .account-page .recovery-form{border:1px solid var(--line);border-radius:18px;background:var(--paper)}
 .pricing-shell .plan-card,.workspace-upgrade .plan-card{border:1px solid #dce4d7;border-radius:16px;background:var(--paper)}
 :is(.pricing-shell,.workspace-upgrade) .plan-card:has(.plan-price):first-child{background:#edf3e8}
