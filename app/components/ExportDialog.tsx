@@ -1,4 +1,5 @@
 'use client';
+import ActionIcon from './ActionIcon';
 
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
@@ -22,7 +23,7 @@ export default function ExportDialog({title,triggerLabel=title,onOpen,children}:
    const box=event.currentTarget.getBoundingClientRect();
    if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)setOpen(false);
   }}>
-   <header className={styles.heading}><h2 ref={heading} id={titleId} tabIndex={-1}>{title}</h2><button type="button" className="btn" aria-label={'Close '+title.toLowerCase()} onClick={()=>setOpen(false)}>Close</button></header>
+   <header className={styles.heading}><h2 ref={heading} id={titleId} tabIndex={-1}>{title}</h2><button type="button" className="btn" aria-label={'Close '+title.toLowerCase()} onClick={()=>setOpen(false)}><ActionIcon name="close"/>Close</button></header>
    <div className={styles.body}>{children}</div>
   </dialog>,document.body)}
  </>;

@@ -1,9 +1,12 @@
 "use client";
+import ActionIcon from '@/app/components/ActionIcon';
 
-import {useEffect,useRef,useState,type ReactNode} from "react";
+
+import {useEffect,useId,useRef,useState,type ReactNode} from "react";
 
 /** One scroll region for wide records, with a cue only when columns overflow. */
 export default function TableFrame({children,className="table-wrap",label="Financial records"}:{children:ReactNode;className?:string;label?:string}){
+ const cueId=useId();
  const viewport=useRef<HTMLDivElement>(null);
  const [overflow,setOverflow]=useState(false);
  useEffect(()=>{
@@ -18,7 +21,7 @@ export default function TableFrame({children,className="table-wrap",label="Finan
   return()=>observer.disconnect();
  },[]);
  return <div className="data-table-frame" data-overflow={overflow}>
-  <div className={className} ref={viewport} role="region" aria-label={label} tabIndex={overflow?0:undefined}>{children}</div>
-  <p className="table-scroll-cue" aria-hidden="true">Scroll to see more columns <span>↔</span></p>
+  <div className={className} ref={viewport} role="region" aria-label={label} aria-describedby={overflow?cueId:undefined} tabIndex={overflow?0:undefined}>{children}</div>
+  <p className="table-scroll-cue" id={cueId}>Scroll to see more columns <span><ActionIcon name="scroll"/></span></p>
  </div>;
 }

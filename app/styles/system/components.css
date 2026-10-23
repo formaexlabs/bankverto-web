@@ -10,11 +10,11 @@
 :is(.has-persistent-nav,.support-page) .page-header>div:first-child {display:block;flex:1;min-width:0
 }
 :is(.has-persistent-nav,.support-page) .page-header h1 {
- font-family:var(--sans);margin:0;text-wrap:pretty;overflow-wrap:anywhere;font-size:30px;font-weight:650;line-height:1.25;letter-spacing:-.035em
+ font-family:var(--sans);margin:0;text-wrap:balance;overflow-wrap:break-word;font-size:28px;font-weight:600;line-height:1.25;letter-spacing:-.035em
 }
-:is(.has-persistent-nav,.support-page) .page-header h1.filename-heading {font-size:clamp(25px,2.4vw,32px);max-width:42ch
+:is(.has-persistent-nav,.support-page) .page-header h1.filename-heading {font-size:28px;max-width:42ch
 }
-:is(.has-persistent-nav,.support-page) .page-header p {font-size:14px;line-height:1.7;margin:10px 0 0;max-width:65ch;color:var(--steel)
+:is(.has-persistent-nav,.support-page) .page-header p {font-size:14px;line-height:1.6;margin:10px 0 0;max-width:65ch;color:var(--steel)
 }
 :is(.has-persistent-nav,.support-page) .page-header .eyebrow {font-size:11px;font-weight:600;letter-spacing:.06em;line-height:1.5;margin:0 0 10px;color:var(--muted)
 }
@@ -27,13 +27,13 @@
 }
 :is(.has-persistent-nav,.support-page) .section-head>div:first-child {display:block;min-width:0
 }
-:is(.has-persistent-nav,.support-page) .section-head p {margin:6px 0 0;max-width:65ch;font-size:13px;line-height:1.65
+:is(.has-persistent-nav,.support-page) .section-head p {margin:8px 0 0;max-width:65ch;font-size:14px;line-height:1.6
 }
-:is(.has-persistent-nav,.support-page) .section-head>label {display:grid;gap:6px;min-width:min(220px,100%);font-size:12px
+:is(.has-persistent-nav,.support-page) .section-head>label {display:grid;gap:8px;min-width:min(220px,100%);font-size:14px
 }
 :is(.has-persistent-nav,.support-page) .section-head>div:has(>.btn) {display:flex;gap:8px;flex-wrap:wrap;align-items:center
 }
-:is(.has-persistent-nav,.support-page) .card>p,:is(.has-persistent-nav,.support-page) .card .muted {font-size:13px;line-height:1.7
+:is(.has-persistent-nav,.support-page) .card>p,:is(.has-persistent-nav,.support-page) .card .muted {font-size:14px;line-height:1.6
 }
 :is(.has-persistent-nav,.support-page) .card>.eyebrow {display:block;font-size:12px;font-weight:500;margin:0 0 8px;color:var(--steel);line-height:1.6
 }
@@ -43,11 +43,11 @@
 }
 :is(.has-persistent-nav,.support-page) .metric {font-family:var(--sans);font-size:clamp(28px,3vw,38px);font-weight:600;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin:12px 0
 }
-:is(.has-persistent-nav,.support-page) label {font-size:12px;font-weight:600;line-height:1.6;color:var(--steel)
+:is(.has-persistent-nav,.support-page) label {font-size:14px;font-weight:500;line-height:1.5;color:var(--steel)
 }
 :is(.has-persistent-nav,.support-page) .documents-toolbar .filters label {font-family:var(--sans);letter-spacing:0;text-transform:none
 }
-:is(.has-persistent-nav,.support-page) :is(input,select) {min-height:42px;font-size:13px;line-height:1.5
+:is(.has-persistent-nav,.support-page) :is(input,select) {min-height:44px;font-size:14px;line-height:1.5
 }
 :is(.has-persistent-nav,.support-page) textarea {font-size:14px
 }
@@ -59,25 +59,25 @@
 }
 .form-stack>.btn {justify-self:start
 }
-:is(.has-persistent-nav,.support-page) .btn.small {min-height:34px;padding:7px 11px;font-size:12px
+:is(.has-persistent-nav,.support-page) .btn.small {min-height:40px;padding:9px 12px;font-size:13px
 }
 :is(.has-persistent-nav,.support-page) .btn.primary {background:var(--ink);border-color:var(--ink);color:var(--paper)
 }
-:is(.has-persistent-nav,.support-page) .btn.primary:hover {background:var(--steel);border-color:var(--steel);color:var(--paper)
+:is(.has-persistent-nav,.support-page) .btn.primary:hover:not(:disabled) {background:var(--steel);border-color:var(--steel);color:var(--paper)
 }
 :is(.has-persistent-nav,.support-page) .btn.quiet {background:transparent;border-color:transparent
 }
-:is(.has-persistent-nav,.support-page) table th {font:600 12px/1.6 var(--sans);color:var(--steel);letter-spacing:0;text-transform:none;padding:12px;background:var(--surface-2)
+:is(.has-persistent-nav,.support-page) table th {font:500 13px/1.5 var(--sans);color:var(--steel);letter-spacing:0;text-transform:none;padding:12px;background:transparent
 }
 :is(.has-persistent-nav,.support-page) table td .muted {font-size:12px
 }
-:is(.has-persistent-nav,.support-page) table .btn {min-height:34px
+:is(.has-persistent-nav,.support-page) table .btn {min-height:40px
 }
 :is(.has-persistent-nav,.support-page) .identity-ledger td {vertical-align:top
 }
 :is(.has-persistent-nav,.support-page) :is(.evidence-label,.name-quality,.category-cell>span,.transaction-meaning i) {font:500 11px/1.5 var(--sans);letter-spacing:0;border-radius:4px
 }
-:is(.has-persistent-nav,.support-page) .cell-input {min-height:36px;font-size:13px;padding:6px 8px
+:is(.has-persistent-nav,.support-page) .cell-input {min-height:40px;font-size:14px;padding:8px 10px
 }
 :is(.has-persistent-nav,.support-page) .empty-state>.btn {margin-top:20px
 }
@@ -85,7 +85,7 @@
 }
 :is(.has-persistent-nav,.support-page) .workflow-loading {max-width:none;border-radius:var(--radius-panel)
 }
-:is(.has-persistent-nav,.support-page) main>h1,:is(.has-persistent-nav,.support-page) .card>h1 {font:600 clamp(28px,2.7vw,36px)/1.25 var(--sans);letter-spacing:-.035em;margin:0 0 16px
+:is(.has-persistent-nav,.support-page) main>h1,:is(.has-persistent-nav,.support-page) .card>h1 {font:600 28px/1.25 var(--sans);letter-spacing:-.035em;margin:0 0 16px
 }
 .usage-footnote {font-size:11px;line-height:1.8;color:var(--muted);margin:14px 0 28px;max-width:85ch
 }
@@ -120,11 +120,11 @@
 }
 :is(.has-persistent-nav,.support-page) .card h3 {font:600 15px/1.5 var(--sans);letter-spacing:-.01em
 }
-:is(.has-persistent-nav,.support-page) .btn {min-height:42px;padding:10px 16px;font-size:13px;font-weight:600;letter-spacing:0;line-height:1.5;box-shadow:none;transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease);border-radius:8px
+:is(.has-persistent-nav,.support-page) .btn {min-height:44px;padding:10px 16px;font-size:14px;font-weight:600;letter-spacing:0;line-height:1.5;box-shadow:none;transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease);border-radius:8px
 }
-:is(.has-persistent-nav,.support-page) .btn:active:not(:disabled) {transform:translateY(1px)
+:is(.has-persistent-nav,.support-page) .btn:active:not(:disabled) {transform:scale(.96)
 }
-:is(.has-persistent-nav,.support-page) :is(input,select,textarea) {border-radius:var(--radius-control);background:var(--paper);border-color:var(--line);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)
+:is(.has-persistent-nav,.support-page) :is(input,select,textarea) {border-radius:var(--radius-control);background:var(--paper);border-color:var(--control-border);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)
 }
 :is(.has-persistent-nav,.support-page) :is(input,select,textarea):focus-visible {outline:2px solid var(--orange-deep);outline-offset:2px;border-color:var(--orange-deep)
 }
@@ -134,7 +134,7 @@
 }
 :is(.has-persistent-nav,.support-page) table tbody tr:hover {background:var(--surface-2)
 }
-:is(.has-persistent-nav,.support-page) table td {font-size:13px;line-height:1.7;vertical-align:middle;border-color:var(--line-soft);padding:16px 12px
+:is(.has-persistent-nav,.support-page) table td {font-size:14px;line-height:1.6;vertical-align:middle;border-color:var(--line-soft);padding:16px 12px
 }
 :is(.has-persistent-nav,.support-page) table :is(td[data-label="Amount"],td[data-label="Money in"],td[data-label="Money out"],td[data-label="Net movement"],td[data-label="Pages"],td[data-label="Change"]) {text-align:right;font-variant-numeric:tabular-nums
 }
@@ -170,11 +170,11 @@
 }
 .data-table-frame>.table-wrap:focus-visible {outline:2px solid var(--orange-deep);outline-offset:3px
 }
-.table-scroll-cue {margin:6px 0 0;font-size:11px;color:var(--muted);text-align:right;visibility:hidden;min-height:18px
+.table-scroll-cue {display:none;margin:8px 0 0;font-size:12px;color:var(--steel);text-align:right;line-height:1.5
 }
 .table-scroll-cue>span {margin-left:6px
 }
-.data-table-frame[data-overflow=true]>.table-scroll-cue {visibility:visible
+.data-table-frame[data-overflow=true]>.table-scroll-cue {display:block
 }
 
 .record-selection{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border-radius:6px;cursor:pointer}
@@ -202,8 +202,8 @@
  color:var(--steel);cursor:pointer;overflow-wrap:anywhere;list-style:none
 }
 .row-more>summary::-webkit-details-marker {display:none}
-.row-more>summary::after {content:'+';margin-inline-start:auto}
-.row-more[open]>summary::after {content:'−'}
+.row-more>summary>.ui-icon {margin-inline-start:auto;transition:transform var(--motion-feedback) ease-out}
+.row-more[open]>summary>.ui-icon {transform:rotate(180deg)}
 .row-more>summary:hover {background:var(--surface-2)}
 .row-more>summary:focus-visible {outline:2px solid var(--orange-deep);outline-offset:3px}
 .row-more-content {display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-block:12px}
@@ -222,5 +222,23 @@
 }
 
 :is(.has-persistent-nav,.support-page) .amount-filter .amount-range {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-:is(.has-persistent-nav,.support-page) .amount-filter .amount-range label {display:grid;gap:4px;font-size:11px;min-width:0}
+:is(.has-persistent-nav,.support-page) .amount-filter .amount-range label {display:grid;gap:6px;font-size:13px;min-width:0}
 :is(.has-persistent-nav,.support-page) .amount-filter .amount-range input {width:100%;min-width:0}
+
+/* Filters remain mounted when folded, preserving typed criteria. */
+.filter-panel{min-width:0;max-width:100%}
+.filter-toggle{display:none}
+.filter-panel-body[hidden]{display:block}
+@media(max-width:760px){
+ .filter-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;border:1px solid var(--line);border-radius:var(--radius-control);padding:12px 16px;background:var(--paper);color:var(--ink);font-size:14px;font-weight:600;text-align:left}
+ .filter-toggle>span{display:flex;align-items:center;gap:12px;flex:1}
+ .filter-toggle small{font-size:12px;font-weight:400;color:var(--steel)}
+ .filter-toggle>.ui-icon:last-child{transition:transform var(--motion-feedback) ease-out}
+ .filter-toggle[aria-expanded=true]>.ui-icon:last-child{transform:rotate(180deg)}
+ .filter-panel-body[hidden]{display:none}
+ .filter-panel-body:not([hidden]){padding-top:20px}
+ .filter-panel{margin-block:16px}
+}
+@media(prefers-reduced-motion:reduce){.filter-toggle>.ui-icon:last-child,.row-more>summary>.ui-icon{transition:none}}
+
+:is(.has-persistent-nav,.support-page) .btn:disabled{opacity:1;color:var(--steel);background:var(--surface);border-color:var(--line);transform:none}

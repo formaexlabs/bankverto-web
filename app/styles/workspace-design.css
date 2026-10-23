@@ -285,10 +285,10 @@
 /* Collapsible information architecture: primary actions stay visible; secondary
    tools expand only on their current route or at the user's request. */
 .workspace-navigation .nav-fold{display:block}
-.workspace-navigation .nav-fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:10px 12px;border:1px solid transparent;border-radius:7px;color:var(--steel);font-size:12px;font-weight:650;cursor:pointer}
+.workspace-navigation .nav-fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:10px 12px;border:1px solid transparent;border-radius:7px;color:var(--steel);font-size:13px;font-weight:600;cursor:pointer}
 .workspace-navigation .nav-fold>summary::-webkit-details-marker{display:none}
-.workspace-navigation .nav-fold>summary::after{content:'+';font:500 17px var(--mono);opacity:.75}
-.workspace-navigation .nav-fold[open]>summary::after{content:'−'}
+.workspace-navigation .nav-fold>summary>.ui-icon{margin-left:auto;transition:transform .15s ease-out}
+.workspace-navigation .nav-fold[open]>summary>.ui-icon{transform:rotate(180deg)}
 .workspace-navigation .nav-fold>summary:hover,.workspace-navigation .nav-fold>summary:focus-visible{background:var(--surface-3);color:var(--ink)}
 .workspace-navigation .nav-fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .workspace-navigation .nav-fold>a{margin-top:2px}

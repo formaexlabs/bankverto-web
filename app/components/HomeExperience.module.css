@@ -66,8 +66,6 @@
 .stepButtons button{display:flex;gap:12px;align-items:center;justify-content:center;padding:20px;background:var(--surface-2);border:0;font-weight:550;font-size:14px;color:var(--steel);min-height:60px;transition:background-color .18s ease-out,color .18s ease-out}
 .stepButtons button+button{border-left:1px solid var(--line)}
 .stepButtons button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.stepButtons span{font:11px var(--mono);opacity:.65}
-.stepButtons i{font-style:normal}
 .stepDetail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:48px;padding:36px 0;min-height:300px;animation:evidence-in .18s ease-out}
 .stepCopy{min-width:0}
 .stepCopy h3{font-size:26px;font-weight:600;line-height:1.3;letter-spacing:-.035em;margin:0 0 16px}
@@ -122,8 +120,8 @@
 .faq details{border-bottom:1px solid var(--line);padding:0}
 .faq summary{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:64px;padding:16px 0;list-style:none;cursor:pointer;font-size:17px;font-weight:600;line-height:1.5}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";flex:none;font-size:22px;font-weight:400}
-.faq details[open]>summary::after{content:"−"}
+.faq summary>:global(.ui-icon){flex:none;transition:transform .15s ease-out}
+.faq details[open]>summary :global(.ui-icon){transform:rotate(180deg)}
 .faq p{font-size:16px;line-height:1.65;color:var(--steel);max-width:72ch;margin:0;padding-bottom:24px}
 .faq a{color:var(--ink);text-decoration:underline}
 @media(max-width:760px){
@@ -163,7 +161,7 @@
  .sectionHeading h2{font-size:28px;line-height:1.25;letter-spacing:-.03em;margin-bottom:12px}
  .sectionHeading>p:last-child:not(:first-child){font-size:16px;line-height:1.6}
  .stepButtons button{font-size:14px;padding:16px 8px;gap:8px;min-height:52px}
- .stepButtons span,.stepButtons i{display:none}
+ .stepButtons :global(.ui-icon){display:none}
  .stepDetail{grid-template-columns:1fr;gap:24px;padding-block:28px;min-height:0}
  .stepCopy h3{font-size:22px;line-height:1.35;margin-bottom:12px;letter-spacing:-.02em}
  .stepCopy>p{line-height:1.6}
@@ -212,4 +210,4 @@
  .recordFields>div{grid-template-columns:1fr;gap:4px}
  .recordFields dd{text-align:left}
 }
-@media(prefers-reduced-motion:reduce){.evidence,.stepDetail{animation:none}.previewRow,.stepButtons button{transition:none}.home button:active{transform:none}}
+@media(prefers-reduced-motion:reduce){.faq summary>:global(.ui-icon){transition:none}.evidence,.stepDetail{animation:none}.previewRow,.stepButtons button{transition:none}.home button:active{transform:none}}

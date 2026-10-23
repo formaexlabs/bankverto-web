@@ -1,3 +1,5 @@
+
+import ActionIcon from '@/app/components/ActionIcon';
 import PageHeader from '@/app/components/PageHeader';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
@@ -44,7 +46,7 @@ export default async function Dashboard(){
    
   </PageHeader>
   <section className='overview-summary'>
-   <article className='overview-ingest'><div><h2>Add your next statement</h2><p>Upload a statement and check its progress here.</p></div><Link className='btn primary' href='/upload'>Upload statement ↗</Link></article>
+   <article className='overview-ingest'><div><h2>Add your next statement</h2><p>Upload a statement and check its progress here.</p></div><Link className='btn primary' href='/upload'>Upload statement <ActionIcon name="external"/></Link></article>
    <article className='overview-metric'><span className='eyebrow'>Statements</span><div className='metric'>{documentsError?'—':documentCount??0}</div></article>
    <article className='overview-metric quota-metric'>
     <span className='eyebrow'>Monthly uploads</span>

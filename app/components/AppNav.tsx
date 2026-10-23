@@ -1,5 +1,6 @@
 "use client";
 import {Suspense,useContext,useEffect,useRef,useState} from "react";import Link from "./WorkspaceNavLink";import {usePathname,useSearchParams} from "next/navigation";import {createClient} from "@/lib/supabase/browser";import Brand from "./Brand";
+import ActionIcon from './ActionIcon';
 import {settingsHref} from '@/lib/workspace-routes';
 import {caNavigationMembership} from "@/lib/ca-navigation";
 import {workspaceCookieValue} from "@/lib/ca-workspace-request";
@@ -60,7 +61,7 @@ const commandDestinations=[
 ];
 return <header ref={navRef} className={`app-nav workspace-navigation ${open?"menu-open":""}`}>
  <Brand href={ca?caHref("/ca"):"/dashboard"}/>
- <div className="workspace-identity" title={ca?workspaceName:"Personal finance"}>{ca?<Building2 size={18} aria-hidden="true"/>:<UserRound size={18} aria-hidden="true"/>}<span><small>{ca?"CA workspace":"Your workspace"}</small><strong>{ca?workspaceName||"CA practice":"Personal finance"}</strong></span></div>
+ <div className="workspace-identity" title={ca?workspaceName:"Personal finance"}>{ca?<Building2 size={18} strokeWidth={1.5} aria-hidden="true"/>:<UserRound size={18} strokeWidth={1.5} aria-hidden="true"/>}<span><small>{ca?"CA workspace":"Your workspace"}</small><strong>{ca?workspaceName||"CA practice":"Personal finance"}</strong></span></div>
  <button className="mobile-menu-button" type="button" aria-expanded={open} aria-controls="app-navigation" aria-label={open?"Close navigation":"Open navigation"} onClick={()=>setOpen(v=>!v)}><span className="menu-lines" aria-hidden="true"><i/><i/></span></button>
  <div id="app-navigation" className="app-nav-panel">
   <WorkspaceCommand key={pathname+search} onOpen={()=>setOpen(false)} destinations={commandDestinations}/>
@@ -70,15 +71,15 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
    <div className="app-nav-section"><span className="nav-section-label">{ca?"Practice":"Finances"}</span>{navLinks(primary)}</div>
    {ca&&accessResolved&&!clientAccess&&practiceToolGroups.map(group=>{
     const groupActive=group.items.some(([,href])=>active(href));
-    return <details className={"app-nav-section nav-fold practice-tool-fold"+(groupActive?" nav-fold-current":"")} key={group.title+"-"+pathname} open={groupActive}><summary>{group.title}</summary>{navLinks(group.items)}</details>;
+    return <details className={"app-nav-section nav-fold practice-tool-fold"+(groupActive?" nav-fold-current":"")} key={group.title+"-"+pathname} open={groupActive}><summary>{group.title}<ActionIcon name="disclosure"/></summary>{navLinks(group.items)}</details>;
    })}
-   {!ca&&<details className="app-nav-section nav-fold" key={"personal-"+pathname} open={personalMore.some(([,href])=>active(href))}><summary>More tools</summary>{navLinks(personalMore)}</details>}
+   {!ca&&<details className="app-nav-section nav-fold" key={"personal-"+pathname} open={personalMore.some(([,href])=>active(href))}><summary>More tools<ActionIcon name="disclosure"/></summary>{navLinks(personalMore)}</details>}
   </nav>
   <div className="app-nav-actions">
-   <Link className={active(ca?"/ca/settings":"/settings")?"app-nav-link active":"app-nav-link"} aria-current={active(ca?"/ca/settings":"/settings")?"page":undefined} href={settingsHref(ca?"ca":"personal",workspace)}><Settings size={18} aria-hidden="true"/><span>Settings</span></Link>
-   <Link className={active(ca?"/ca/support":"/support")?"app-nav-link active":"app-nav-link"} aria-current={active(ca?"/ca/support":"/support")?"page":undefined} href={ca?caHref("/ca/support"):"/support"}><MessageCircle size={18} aria-hidden="true"/><span>Help</span></Link>
-   {adminAccess&&<Link className={active("/admin")?"app-nav-link active":"app-nav-link"} aria-current={active("/admin")?"page":undefined} href="/admin"><ShieldCheck size={18} aria-hidden="true"/><span>Admin</span></Link>}
-   <Link className="app-nav-link workspace-change" href="/workspaces"><Repeat2 size={18} aria-hidden="true"/><span>Switch workspace</span></Link>
+   <Link className={active(ca?"/ca/settings":"/settings")?"app-nav-link active":"app-nav-link"} aria-current={active(ca?"/ca/settings":"/settings")?"page":undefined} href={settingsHref(ca?"ca":"personal",workspace)}><Settings size={18} strokeWidth={1.5} aria-hidden="true"/><span>Settings</span></Link>
+   <Link className={active(ca?"/ca/support":"/support")?"app-nav-link active":"app-nav-link"} aria-current={active(ca?"/ca/support":"/support")?"page":undefined} href={ca?caHref("/ca/support"):"/support"}><MessageCircle size={18} strokeWidth={1.5} aria-hidden="true"/><span>Help</span></Link>
+   {adminAccess&&<Link className={active("/admin")?"app-nav-link active":"app-nav-link"} aria-current={active("/admin")?"page":undefined} href="/admin"><ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true"/><span>Admin</span></Link>}
+   <Link className="app-nav-link workspace-change" href="/workspaces"><Repeat2 size={18} strokeWidth={1.5} aria-hidden="true"/><span>Switch workspace</span></Link>
   </div>
  </div>
 </header>}

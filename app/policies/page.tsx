@@ -1,3 +1,5 @@
+
+import ActionIcon from '@/app/components/ActionIcon';
 import Link from 'next/link';
 import Brand from '@/app/components/Brand';
 import PolicyAcceptance from '@/app/components/PolicyAcceptance';
@@ -30,7 +32,7 @@ export default async function PoliciesPage(){
   <article className="card legal-card">
    <header className="policy-heading"><h1>Policies &amp; your agreement</h1><p className="muted">Review your software licence, privacy rights, provider information and customer care contacts.</p></header>
    <nav className="policy-directory" aria-label="Policies">
-    {policies.map(([href,title,description])=><Link href={href} key={href}><strong>{title}</strong><span className="muted">{description}</span><span aria-hidden="true">→</span></Link>)}
+    {policies.map(([href,title,description])=><Link href={href} key={href}><strong>{title}</strong><span className="muted">{description}</span><span aria-hidden="true"><ActionIcon name="forward"/></span></Link>)}
    </nav>
    {user?(unavailable?<p role="alert" className="status warn">Your policy acceptance could not be loaded. Refresh this page to try again.</p>:<PolicyAcceptance acceptedAt={acceptedAt}/>):<p><Link href="/login?next=/policies">Sign in</Link> to review your recorded policy acceptance.</p>}
   </article>

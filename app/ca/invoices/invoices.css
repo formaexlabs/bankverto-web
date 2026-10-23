@@ -4,17 +4,17 @@
 .ca-invoices-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper);margin-bottom:38px}
 .ca-invoices-stats>div{padding:23px 28px;display:grid;gap:6px;min-width:0}
 .ca-invoices-stats>div+div{border-left:1px solid var(--line)}
-.ca-invoices-stats span{font:600 11px var(--mono);letter-spacing:.09em;color:var(--muted)}
-.ca-invoices-stats strong{font-size:34px;line-height:1.08;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.ca-invoices-stats small{font-size:12px;color:var(--muted)}
+.ca-invoices-stats span{font:500 13px/1.5 var(--sans);letter-spacing:0;color:var(--muted)}
+.ca-invoices-stats strong{font-size:28px;line-height:1.3;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.ca-invoices-stats small{font-size:13px;line-height:1.5;color:var(--muted)}
 .ca-invoices-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 16px}
-.ca-invoices-toolbar h2{font-size:24px;letter-spacing:-.03em;margin:0 0 5px}
+.ca-invoices-toolbar h2{font-size:20px;letter-spacing:-.02em;margin:0 0 5px}
 .ca-invoices-toolbar p{margin:0}
 .ca-invoices-create{margin-bottom:24px;padding:26px}
-.ca-invoices-create h3{font-size:21px;letter-spacing:-.02em;margin:0 0 6px}
+.ca-invoices-create h3{font-size:20px;letter-spacing:-.02em;margin:0 0 6px}
 .ca-invoices-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px;margin:22px 0}
-.ca-invoices-fields label{display:grid;gap:7px;align-content:start;font-size:12px;font-weight:600;min-width:0}
-.ca-invoices-fields input,.ca-invoices-fields select{width:100%;min-width:0;min-height:43px;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:10px;color:var(--text);font:500 13px var(--sans)}
+.ca-invoices-fields label{display:grid;gap:7px;align-content:start;font-size:14px;font-weight:500;min-width:0}
+.ca-invoices-fields input,.ca-invoices-fields select{width:100%;min-width:0;min-height:44px;border:1px solid var(--control-border);border-radius:7px;background:var(--paper);padding:10px;color:var(--text);font:400 14px/1.5 var(--sans)}
 .ca-invoices-fields input:focus-visible,.ca-invoices-fields select:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .ca-invoices-workspace{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,1.5fr);align-items:start;gap:24px;min-width:0}
 .ca-invoices-list{border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden;max-height:850px;overflow-y:auto}
@@ -24,27 +24,27 @@
 .ca-invoices-list>button.active{background:var(--surface-2);box-shadow:none}
 .ca-invoices-list>button:hover,.ca-invoices-list>button:focus-visible{background:var(--surface-2)}
 .ca-invoices-list>button>span{display:grid;gap:5px;min-width:0}
-.ca-invoices-list>button strong{font-size:13px;overflow-wrap:anywhere}
-.ca-invoices-list>button small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.ca-invoices-list>button strong{font-size:14px;overflow-wrap:anywhere}
+.ca-invoices-list>button small{font-size:12px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 .ca-invoices-list-money{text-align:right;white-space:nowrap}
-.ca-invoices-list-money strong{font:600 13px var(--mono)}
+.ca-invoices-list-money strong{font:600 14px/1.5 var(--sans);font-variant-numeric:tabular-nums}
 .ca-invoices-detail{min-width:0;padding:28px}
 .ca-invoices-detail-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
-.ca-invoices-detail-header h2{font-size:32px;line-height:1.08;letter-spacing:-.045em;margin:9px 0}
+.ca-invoices-detail-header h2{font-size:28px;line-height:1.25;letter-spacing:-.03em;margin:9px 0}
 .ca-invoices-detail-header p{margin:0}
-.ca-invoices-status{font:600 11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:8px 12px;white-space:nowrap}
+.ca-invoices-status{font:500 12px/1.5 var(--sans);color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:8px 12px;white-space:nowrap}
 .ca-invoices-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0 0 28px;border-top:1px solid var(--line)}
 .ca-invoices-facts div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:15px 4px}
-.ca-invoices-facts dt{font-size:12px;color:var(--muted)}
-.ca-invoices-facts dd{margin:0;text-align:right;font:600 12px var(--mono);overflow-wrap:anywhere}
+.ca-invoices-facts dt{font-size:13px;line-height:1.5;color:var(--muted)}
+.ca-invoices-facts dd{margin:0;text-align:right;font:500 13px/1.5 var(--sans);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ca-invoices-candidates,.ca-invoices-matched{border:1px solid var(--line);border-radius:11px;padding:23px;background:var(--surface-2)}
 .ca-invoices-candidates h3,.ca-invoices-matched h3{font-size:17px;letter-spacing:-.02em;margin:0 0 6px}
-.ca-invoices-candidates p,.ca-invoices-matched p{margin:5px 0;font-size:12px;line-height:1.6}
+.ca-invoices-candidates p,.ca-invoices-matched p{margin:8px 0;font-size:14px;line-height:1.6}
 .ca-invoices-candidates ul{margin:18px 0 0;padding:0;list-style:none}
 .ca-invoices-candidates li{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 0;border-top:1px solid var(--line)}
 .ca-invoices-candidates li>div{display:grid;gap:6px;min-width:0}
-.ca-invoices-candidates li strong{font-size:13px;overflow-wrap:anywhere}
-.ca-invoices-candidates li small{font:500 11px var(--mono);color:var(--muted)}
+.ca-invoices-candidates li strong{font-size:14px;overflow-wrap:anywhere}
+.ca-invoices-candidates li small{font:400 12px/1.5 var(--sans);color:var(--muted)}
 .ca-invoices-no-match{padding:15px 0}
 .ca-invoices-matched>div+div{margin:20px 0;padding-top:15px;border-top:1px solid var(--line)}
 .ca-invoices-delete{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:30px;padding-top:17px;border-top:1px solid var(--line)}
@@ -54,12 +54,18 @@
 
 /* Invoice aging follow-up queues, same control density at every breakpoint. */
 .ca-invoices-aging-filters{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 8px}
-.ca-invoices-aging-filters>button{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:10px 13px;border-radius:7px;font:600 12px var(--sans);cursor:pointer}
-.ca-invoices-aging-filters>button>span{font:600 12px var(--mono);font-variant-numeric:tabular-nums}
+.ca-invoices-aging-filters>button{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--paper);color:var(--muted);min-height:44px;padding:10px 13px;border-radius:7px;font:600 13px var(--sans);cursor:pointer}
+.ca-invoices-aging-filters>button>span{font:500 13px/1.5 var(--sans);font-variant-numeric:tabular-nums}
 .ca-invoices-aging-filters>button.active{background:var(--text);border-color:var(--text);color:var(--paper)}
 .ca-invoices-aging-filters>button:hover:not(.active){background:var(--surface-2);color:var(--text)}
 .ca-invoices-aging-filters>button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
-.ca-invoices-aging-note{font-size:12px;margin:0 0 20px;line-height:1.6}
+.ca-invoices-aging-note{font-size:13px;margin:0 0 20px;line-height:1.6}
 @media(max-width:560px){.ca-invoices-aging-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ca-invoices-aging-filters>button{min-width:0}.ca-invoices-aging-filters>button:first-child{grid-column:1/-1}}
 
 @media(max-width:760px){.ca-invoices-fields input,.ca-invoices-fields select{font-size:16px;min-height:44px}.ca-invoices-page .btn{min-height:44px}.ca-invoices-detail-header{flex-wrap:wrap;min-width:0}.ca-invoices-detail-header h2{overflow-wrap:anywhere}}
+
+@media(max-width:520px){
+ .ca-invoices-facts{grid-template-columns:minmax(0,1fr)}
+ .ca-invoices-detail-header{gap:12px}
+ .ca-invoices-status{white-space:normal}
+}

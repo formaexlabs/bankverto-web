@@ -1,3 +1,6 @@
+import FilterPanel from '@/app/components/FilterPanel';
+
+import ActionIcon from '@/app/components/ActionIcon';
 import PageHeader from '@/app/components/PageHeader';
 import ExportControls from '../components/ExportControls';
 import Link from 'next/link';
@@ -76,7 +79,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
   
   <PageHeader>
    <div><h1>Transactions</h1><p className='muted'>Search your transactions and correct names or categories. Original bank descriptions stay available.</p></div>
-   <Link className='btn' href='/merchant-memory'>Merchant memory ↗</Link>
+   <Link className='btn' href='/merchant-memory'>Merchant memory <ActionIcon name="external"/></Link>
   </PageHeader>
 
   {validationError&&<p role='alert' className='status warn'>{validationError} Correct the filters below and apply them again.</p>}
@@ -85,7 +88,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
   <>
    <section className='ledger-shell'>
     <div className='ledger-toolbar-head'><div><strong>{validRange&&!result.error?`${count} matching record${count===1?'':'s'}`:'Adjust filters'}</strong></div><ExportControls/></div>
-    <form className='ledger-filters ledger-server-filters' method='get'>
+    <FilterPanel active={Boolean(filtered)} invalid={Boolean(validationError)}><form className='ledger-filters ledger-server-filters' method='get'>
      <label className='ledger-search'><span>Search all records</span><span className='search-control'><input name='q' defaultValue={q} maxLength={200} placeholder='Counterparty or bank reference'/></span></label>
      <label><span>From</span><input type='date' name='from' defaultValue={from}/></label>
      <label><span>To</span><input type='date' name='to' defaultValue={to}/></label>
@@ -93,7 +96,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
      <div className='amount-filter'><span>Amount</span><span className='amount-range'><label>Minimum<input aria-label='Minimum amount' name='min' inputMode='decimal' defaultValue={min}/></label><label>Maximum<input aria-label='Maximum amount' name='max' inputMode='decimal' defaultValue={max}/></label></span></div>
      <label className='review-filter'><span>Review</span><span><input type='checkbox' name='review' value='1' defaultChecked={review}/>Needs review</span></label>
      <div className='ledger-filter-actions'><button className='btn primary' type='submit'>Apply filters</button>{filtered&&<Link className='btn' href='/transactions'>Clear</Link>}</div>
-    </form>
+    </form></FilterPanel>
     {!result.error&&validRange&&<><div className='ledger-result-line'><span>{resultLabel}</span><span>Search covers all your transactions.</span></div>
     <TransactionTable key={href(page)} initialRows={rows as any[]} hideFilters/></>}
    </section>
