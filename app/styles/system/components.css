@@ -251,3 +251,12 @@
 
 /* Counterparty editors wrap long names instead of hiding their ending. */
 :is(.has-persistent-nav,.support-page) .identity-ledger textarea.merchant-clean-name{field-sizing:content;min-height:44px;height:auto;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+
+/* Keep export descriptions and source narration readable side by side. */
+:is(.has-persistent-nav,.support-page) .transaction-ledger th{white-space:normal;line-height:1.45}
+:is(.has-persistent-nav,.support-page) .transaction-ledger .ledger-description-cell{min-width:220px;width:24%}
+:is(.has-persistent-nav,.support-page) .transaction-ledger .ledger-narration-cell{min-width:240px;width:28%}
+:is(.has-persistent-nav,.support-page) .transaction-ledger :is(.merchant-cell,.transaction-meaning){min-width:0;width:100%}
+:is(.has-persistent-nav,.support-page) .transaction-ledger .transaction-meaning>strong{font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+:is(.has-persistent-nav,.support-page) .transaction-ledger .original-bank-narration{margin:0;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;color:var(--ink)}
+:is(.has-persistent-nav,.support-page) .transaction-ledger .transaction-payee-editor{display:grid;gap:8px;margin-top:12px}
