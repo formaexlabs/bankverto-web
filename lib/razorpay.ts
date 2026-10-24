@@ -22,7 +22,7 @@ export const RAZORPAY_REQUIRED_WEBHOOK_EVENTS = [
 ] as const;
 
 export function razorpayWebhookRequirements(){
-  const appUrl=(process.env.NEXT_PUBLIC_APP_URL||"https://bankverto.vercel.app").replace(/\/+$/,"");
+  const appUrl=(process.env.NEXT_PUBLIC_APP_URL||"https://bankverto.com").replace(/\/+$/,"");
   return {
     endpoint:`${appUrl}/api/billing/webhook`,
     events:[...RAZORPAY_REQUIRED_WEBHOOK_EVENTS],

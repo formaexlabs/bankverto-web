@@ -27,7 +27,7 @@ assert.match(footer,/<details key=\{group.title\}><summary>/);
 for(const route of ['/privacy','/terms','/refunds','/cookies'])assert(footer.includes('"'+route+'"'),'legal destination must remain available: '+route);
 
 const seo=compile('lib/seo.ts');
-assert.equal(seo.PUBLIC_SITE_ORIGIN,'https://bankverto.vercel.app');
+assert.equal(seo.PUBLIC_SITE_ORIGIN,'https://bankverto.com');
 const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo}).default();
 const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
 const routes=['/','/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
