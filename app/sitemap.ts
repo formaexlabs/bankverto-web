@@ -6,6 +6,7 @@ import {PUBLIC_SITE_ORIGIN} from "@/lib/seo";
 export default function sitemap():MetadataRoute.Sitemap{
  return [
   {path:"/",changeFrequency:"weekly" as const,priority:1},
+  {path:"/bank-statement-to-excel",changeFrequency:"monthly" as const,priority:0.8},
   {path:"/pricing",changeFrequency:"weekly" as const,priority:0.9},
   {path:"/terms",changeFrequency:"monthly" as const,priority:0.3},
   {path:"/privacy",changeFrequency:"monthly" as const,priority:0.3},
