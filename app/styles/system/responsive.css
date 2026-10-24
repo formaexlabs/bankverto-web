@@ -351,13 +351,16 @@
  :is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) tbody :is(td:first-child,th,[data-label='File'],[data-label='Description'],[data-label='Action'],[data-label='Actions'],[data-label='Amount']){grid-column:1/-1}
  :is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) tbody td::before{padding:0;font-size:12px;color:var(--muted)}
  :is(.has-persistent-nav,.support-page) .identity-ledger tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;padding:20px;background:var(--paper);border:1px solid #dce4d7;border-radius:14px;margin-bottom:16px}
- :is(.has-persistent-nav,.support-page) .identity-ledger td{padding:0;border:0!important;min-width:0}
+ :is(.has-persistent-nav,.support-page) .identity-ledger td{display:block;grid-template-columns:minmax(0,1fr);padding:0!important;border:0!important;min-width:0}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Select']{grid-row:1;grid-column:1}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Date']{grid-row:1;grid-column:2;align-content:center;justify-content:end}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Counterparty']{grid-row:2;grid-column:1/-1}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Amount']{grid-row:3;grid-column:1/-1;text-align:left!important;padding-block:8px}
  :is(.has-persistent-nav,.support-page) .identity-ledger .ledger-amount{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
  :is(.has-persistent-nav,.support-page) .identity-ledger .ledger-amount strong{font-size:20px;font-weight:650}
+ :is(.has-persistent-nav,.support-page) .identity-ledger .transaction-meaning>strong{font-size:15px;line-height:1.5}
+ :is(.has-persistent-nav,.support-page) .identity-ledger .merchant-cell{width:100%;grid-template-columns:minmax(0,1fr)}
+ :is(.has-persistent-nav,.support-page) .identity-ledger .merchant-clean-name{width:100%}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Category']{grid-row:4;grid-column:1/-1}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Transaction']{grid-row:5;grid-column:1/-1}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Action']{grid-row:6;grid-column:1/-1;padding-top:8px}

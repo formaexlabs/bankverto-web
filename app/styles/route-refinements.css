@@ -81,7 +81,7 @@
   .mobile-card-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .mobile-card-table tbody{display:grid;gap:10px}
   .mobile-card-table tr{display:grid;grid-template-columns:1fr;gap:0;padding:4px 14px;background:var(--paper);border:1px solid var(--line);border-radius:14px 4px 14px 14px}
-  .mobile-card-table td{display:grid!important;grid-template-columns:minmax(88px,.42fr) minmax(0,1fr);gap:12px;align-items:start;width:auto!important;min-width:0!important;max-width:none!important;padding:11px 0!important;border:0!important;border-top:1px solid var(--line-soft)!important;text-align:left!important;white-space:normal!important}
+  .mobile-card-table td{display:grid;grid-template-columns:minmax(88px,.42fr) minmax(0,1fr);gap:12px;align-items:start;width:auto!important;min-width:0!important;max-width:none!important;padding:11px 0!important;border:0!important;border-top:1px solid var(--line-soft)!important;text-align:left!important;white-space:normal!important}
   .mobile-card-table td:first-child{border-top:0!important}
   .mobile-card-table td::before{content:attr(data-label);padding-top:2px;color:var(--muted);font:600 12px/1.35 var(--mono);letter-spacing:.06em;text-transform:none}
   .mobile-card-table td>*{min-width:0;max-width:100%}
