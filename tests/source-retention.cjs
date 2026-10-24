@@ -5,7 +5,8 @@ const ts=require('typescript');
 function load(file,client){
  const m=new Module(file,module);m.filename=file;m.paths=module.paths;
  const native=m.require.bind(m);
- m.require=name=>name==='@/lib/supabase/server'?{createClient:async()=>client}:
+ m.require=name=>name==='@/lib/transactional-mail'?{scheduleTransactionalMail:()=>{}}:
+ name==='@/lib/supabase/server'?{createClient:async()=>client}:
   name==='@/lib/delete-statement'?{deleteStatement:async()=>({ok:true})}:
   name==='@/lib/transaction-filters'?{validCalendarDate:()=>true}:native(name);
  m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,file);

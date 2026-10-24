@@ -1,3 +1,4 @@
+import {scheduleTransactionalMail} from '@/lib/transactional-mail';
 import { NextResponse } from 'next/server';
 import { billingBridge, billingBridgeConfigured } from '@/lib/billing-bridge';
 import { verifyRazorpayWebhook } from '@/lib/razorpay';
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
       event_created_at: event.created_at,
       event_payload: event.payload,
     });
+    scheduleTransactionalMail();
     return NextResponse.json(result);
   } catch {
     return NextResponse.json(
