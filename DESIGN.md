@@ -68,3 +68,10 @@ Remove the two annotated uploader texts and centre its processing action. The ac
 ## Header and footer follow-up
 
 Restore the inset homepage header with centred desktop navigation, the original account button and labelled phone Menu. The body keeps its approved converter-page composition. The shared public footer follows the reference's two overlapping callouts, separate brand panel, three navigation columns, legal bar and oversized muted wordmark in Bankverto cream. On phones, callouts stack and navigation groups use native disclosures. Keep all real legal links and the compact protected-workspace footer.
+
+
+## Launch fixes — October 24, 2026
+
+Keep scope to fixes and acceptance of existing features. The CA navigation offers its existing Upload statement destination on every CA route once membership is resolved, retaining workspace and client scope. Personal upload placement stays unchanged. The public footer brand panel contains only the centred logo and wordmark.
+
+Policy pages share one canonical reading contract in system/public.css: inset document padding, a stacked directory introduction, readable 16px body copy, a single-column provider list and a mobile section index below 1024px. Phone headers stack their symbol above the title. Remove superseded policy overrides instead of layering contradictory card widths and padding. Policy wording, acceptance versions and server checks stay unchanged.

@@ -45,7 +45,7 @@ function FooterContent(){
   <Link href="/signup?next=%2Fworkspaces%2Fnew" className="footer-callout"><div><h2>A place for your practice</h2><p>Keep client statements and reviews together in a CA workspace.</p></div><span className="footer-callout-arrow"><ArrowRight size={24} aria-hidden="true"/></span><ArrowUpRight className="footer-callout-motif" aria-hidden="true"/></Link>
  </div>
  <div className="global-footer-grid">
-  <section className="footer-brand-column"><Brand href="/" className="footer-brand"/><Link href="/contact" className="footer-contact" aria-label="Contact Bankverto"><ArrowUpRight size={21} aria-hidden="true"/></Link></section>
+  <section className="footer-brand-column"><Brand href="/" className="footer-brand"/></section>
   <div className="footer-links-panel">
    <div className="footer-links-desktop">{groups.map(group=><nav key={group.title} aria-label={group.label}><span className="footer-kicker">{group.title}</span>{group.links.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>)}</div>
    <div className="footer-links-mobile">{groups.map(group=><details key={group.title}><summary>{group.title}<Plus size={18} aria-hidden="true"/></summary><nav aria-label={group.label}>{group.links.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav></details>)}</div>

@@ -30,7 +30,7 @@ export default async function PoliciesPage(){
  return <main className="shell legal-page">
   <nav className="nav"><Brand/><Link href={user?'/workspaces':'/login?next=/policies'}>{user?'Workspaces':'Sign in'}</Link></nav>
   <article className="card legal-card">
-   <header className="policy-heading"><h1>Policies &amp; your agreement</h1><p className="muted">Review your software licence, privacy rights, provider information and customer care contacts.</p></header>
+   <header className="policy-heading policy-directory-heading"><h1>Policies &amp; your agreement</h1><p className="muted">Review your software licence, privacy rights, provider information and customer care contacts.</p></header>
    <nav className="policy-directory" aria-label="Policies">
     {policies.map(([href,title,description])=><Link href={href} key={href}><strong>{title}</strong><span className="muted">{description}</span><span aria-hidden="true"><ActionIcon name="forward"/></span></Link>)}
    </nav>
