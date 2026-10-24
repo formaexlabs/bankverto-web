@@ -111,7 +111,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     const max=maxAmount.trim()===''?null:Number(maxAmount);
 
     return rows.filter(row=>{
-      const haystack=[row.merchant_name,row.merchant_raw,row.description]
+      const haystack=[row.transaction_label,row.merchant_name,row.merchant_raw,row.description]
         .map(value=>String(value||'').toLowerCase())
         .join(' ');
       const amount=Math.abs(Number(row.amount));
@@ -210,7 +210,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       <label className='ledger-search'>
         <span>Search</span>
         <span className='search-control'>
-          <input aria-label='Search transactions' value={query} onChange={event=>setQuery(event.target.value)} placeholder='Merchant, narration, evidence'/>
+          <input aria-label='Search transactions' value={query} onChange={event=>setQuery(event.target.value)} placeholder='Description or bank narration'/>
         </span>
       </label>
 
@@ -255,8 +255,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
 
     <div className={sourceSelection?'source-review-layout':''}>
     {!noFinalizedRows&&<TableFrame label="Transactions" className='table-wrap ledger-table-wrap'>
-      <table className='table identity-ledger mobile-card-table'>
-        <thead><tr>{!readOnly&&<th scope='col'>Select</th>}<th scope="col">Date</th><th scope="col">Counterparty</th><th scope="col">Description</th><th scope="col">Category</th><th scope="col" className="numeric">Amount</th><th scope="col">Actions</th></tr></thead>
+      <table className='table identity-ledger transaction-ledger mobile-card-table'>
+        <thead><tr>{!readOnly&&<th scope='col'>Select</th>}<th scope="col">Date</th><th scope="col">Transaction description</th><th scope="col">Original bank narration</th><th scope="col">Category</th><th scope="col" className="numeric">Amount</th><th scope="col">Actions</th></tr></thead>
         <tbody>
           {visible.map(row=><tr key={row.id}>
             {!readOnly&&<td data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
@@ -267,40 +267,45 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 {row.value_date&&row.value_date!==row.transaction_date&&<span>Value {formatDate(row.value_date)}</span>}
               </div>
             </td>
-            <td data-label='Counterparty'>
+            <td data-label='Transaction description' className='ledger-description-cell'>
               <div className='merchant-cell'>
-                <textarea
-                  rows={2}
-                  aria-label='Cleaned counterparty or statement evidence'
-                  className='cell-input merchant-clean-name'
-                  disabled={readOnly||saving!==null||bulkBusy}
-                  value={draftNames[row.id]??row.merchant_name??row.merchant_raw??''}
-                  onChange={event=>setDraftNames(current=>({...current,[row.id]:event.target.value}))}
-                  onBlur={event=>{
-                    if(readOnly)return;
-                    const name=event.target.value.trim();
-                    if(!name){setError('Counterparty name cannot be empty.');return}
-                    if(name!==(row.merchant_name??row.merchant_raw??''))void update(row.id,{merchant_name:name});
-                  }}
-                />
-                <span className='evidence-label'>{identityRole(row.identity_type)}</span>
-                {documentId&&<button type='button' className='source-row-button' onClick={()=>setSourceSelection({
-                  transactionId:row.id,
-                  page:row.source_page,
-                  row:row.source_row,
-                  narration:row.merchant_raw||'',
-                  name:row.merchant_name||'Transaction',
-                  sourceSerial:row.source_serial,
-                  hasCrop:!!row.source_bbox,
-                  financialConfidence:row.financial_confidence,
-                  narrationConfidence:row.narration_confidence,
-                  reviewFields:row.review_fields,
-                  extractionEvidence:row.extraction_evidence,
-                })}>Inspect evidence{row.source_page?' · p. '+row.source_page:''}</button>}
-                {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check counterparty name</span>}
-                <details className='bank-narration'>
-                  <summary>Source and checks</summary>
-                  {row.merchant_raw&&<span>{row.merchant_raw}</span>}
+                <div className='transaction-meaning'>
+                  <strong>{row.transaction_label||'—'}</strong>
+                  <span><i>{railLabel(row.payment_rail)}</i><i>{typeLabel(row.transaction_type)}</i></span>
+                </div>
+                {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
+                <details className='bank-narration transaction-review-details'>
+                  <summary>Payee and review details</summary>
+                  <label className='transaction-payee-editor'>
+                    <span className='evidence-label'>{identityRole(row.identity_type)}</span>
+                    <textarea
+                      rows={2}
+                      aria-label='Cleaned counterparty or statement evidence'
+                      className='cell-input merchant-clean-name'
+                      disabled={readOnly||saving!==null||bulkBusy}
+                      value={draftNames[row.id]??row.merchant_name??row.merchant_raw??''}
+                      onChange={event=>setDraftNames(current=>({...current,[row.id]:event.target.value}))}
+                      onBlur={event=>{
+                        if(readOnly)return;
+                        const name=event.target.value.trim();
+                        if(!name){setError('Counterparty name cannot be empty.');return}
+                        if(name!==(row.merchant_name??row.merchant_raw??''))void update(row.id,{merchant_name:name});
+                      }}
+                    />
+                  </label>
+                  {documentId&&<button type='button' className='source-row-button' onClick={()=>setSourceSelection({
+                    transactionId:row.id,
+                    page:row.source_page,
+                    row:row.source_row,
+                    narration:row.merchant_raw||'',
+                    name:row.merchant_name||'Transaction',
+                    sourceSerial:row.source_serial,
+                    hasCrop:!!row.source_bbox,
+                    financialConfidence:row.financial_confidence,
+                    narrationConfidence:row.narration_confidence,
+                    reviewFields:row.review_fields,
+                    extractionEvidence:row.extraction_evidence,
+                  })}>Inspect evidence{row.source_page?' · p. '+row.source_page:''}</button>}
                   <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
                   <div className='transaction-audit-meta'>
                     {row.bank_reference&&<p><b>Bank reference</b>{row.bank_reference}</p>}
@@ -310,11 +315,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 </details>
               </div>
             </td>
-            <td data-label='Transaction'>
-              <div className='transaction-meaning'>
-                <strong>{row.transaction_label||directionLabel(row.direction)}</strong>
-                <span><i>{railLabel(row.payment_rail)}</i><i>{typeLabel(row.transaction_type)}</i></span>
-              </div>
+            <td data-label='Original bank narration' className='ledger-narration-cell'>
+              <p className='original-bank-narration'>{row.merchant_raw||'—'}</p>
             </td>
             <td data-label='Category'>
               <div className='category-cell'>

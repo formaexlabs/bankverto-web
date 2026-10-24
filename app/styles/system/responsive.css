@@ -367,4 +367,8 @@
  :is(.has-persistent-nav,.support-page) .identity-ledger .evidence-label,:is(.has-persistent-nav,.support-page) .identity-ledger .category-cell>span:not(.needs-review){display:none}
  :is(.has-persistent-nav,.support-page) .identity-ledger .bank-narration{margin:8px 0}
  :is(.has-persistent-nav,.support-page) .identity-ledger .bank-narration>summary{padding:0 12px;border-radius:8px;background:var(--surface-2);font-size:13px}
+ :is(.has-persistent-nav,.support-page) .transaction-ledger .ledger-description-cell{grid-row:2;grid-column:1/-1;min-width:0;width:auto}
+ :is(.has-persistent-nav,.support-page) .transaction-ledger .ledger-narration-cell{grid-row:4;grid-column:1/-1;min-width:0;width:auto}
+ :is(.has-persistent-nav,.support-page) .transaction-ledger td[data-label='Category']{grid-row:5}
+ :is(.has-persistent-nav,.support-page) .transaction-ledger .transaction-payee-editor>.evidence-label{display:block}
 }
