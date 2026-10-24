@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import {csvCell,exportData,exportHeaders} from '@/lib/exports';
+import {csvCell,exportData} from '@/lib/exports';
 export async function GET(request:Request) {
   const result=await exportData(request,'csv_export');
   if ('error' in result) return NextResponse.json({error:result.error},{status:result.status});

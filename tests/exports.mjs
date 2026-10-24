@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {exportHeaders,transactionExportRow} from '../lib/export-layout.ts';
 import {transactionWorkbook} from '../lib/excel.ts';
 import {formatDecimal,formatTransactionDecimal,formatCurrencyDecimal,formatIndianDecimal} from '../lib/decimal-format.ts';
 const values=['9007199254740.11','=HYPERLINK("https://example.invalid","test")','+SUM(1,2)','<Merchant & Sons>','Crédit café','-123.4500'];
@@ -38,3 +39,8 @@ assert.equal(formatIndianDecimal('9007199254740993.1101'),'9,00,71,99,25,47,40,9
 assert.equal(formatTransactionDecimal('0.00001','INR'),'0.00001');
 assert.equal(formatCurrencyDecimal('1234567.8901','USD'),'USD 1,234,567.8901');
 console.log('PASS Indian currency grouping preserves exact large values, signs and fractional precision');
+
+assert.deepEqual(exportHeaders,['Statement row','Transaction date','Time','Transaction meaning','Original bank narration','Amount','Transaction type']);
+assert.deepEqual(transactionExportRow({statement_sequence:3,transaction_date:'2026-10-24',transaction_time:'09:15:00',transaction_label:'Payment sent',merchant_raw:'ORIGINAL BANK TEXT',amount:'9007199254740.11',transaction_type:'transfer',currency:'USD',confidence:0.99}),[3,'2026-10-24','09:15:00','Payment sent','ORIGINAL BANK TEXT','9007199254740.11','transfer']);
+assert.equal(transactionExportRow({}).length,7);
+console.log('PASS transaction exports contain exactly the seven requested columns in order');

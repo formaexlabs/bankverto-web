@@ -2,8 +2,8 @@ import {requestedCAWorkspace} from './ca-workspace-request';
 import {validCalendarDate} from './transaction-filters';
 import {createClient} from './supabase/server';
 
-export const exportColumns = 'id,document_id,transaction_date,value_date,transaction_time,bank_reference,running_balance,statement_sequence,merchant_raw,merchant_name,merchant_name_source,merchant_name_confidence,merchant_name_incomplete,description,transaction_label,transaction_type,payment_rail,identity_type,amount,currency,direction,category_id,confidence,review_required,source_page,source_row';
-export const exportHeaders = ['Statement row','Transaction date','Time','Value date','Original bank narration','Bank reference','Counterparty','Name evidence','Name confidence','Incomplete name','Transaction meaning','Transaction type','Payment rail','Identity type','Amount','Currency','Direction','Running balance','Category','Extraction score','Review required','Source page','Source row'];
+import {exportHeaders,transactionExportRow} from './export-layout';
+export {exportHeaders} from './export-layout';
 
 export function csvCell(value: unknown): string {
   let text = String(value ?? '');
@@ -52,7 +52,7 @@ export async function exportData(request: Request, feature: string, ca = false) 
   if(rate.data!==true)return {error:'Too many export requests. Wait a minute and try again.',status:429} as const;
   const result=await client.rpc('export_transaction_snapshot',{p_workspace_id:workspaceId,p_feature:feature,p_from:from||null,p_to:to||null,p_client_id:clientId});
   if(result.error)return {error:result.error.message.includes('export_row_limit')?'This export exceeds 25,000 rows. Choose a smaller date range.':'Export failed. No partial file was downloaded.',status:result.error.message.includes('export_row_limit')?413:503} as const;
-  const rows:unknown[][]=(result.data||[]).map((r:Record<string,unknown>)=>[r.statement_sequence,r.transaction_date,r.transaction_time,r.value_date,r.merchant_raw,r.bank_reference,r.merchant_name,r.merchant_name_source,r.merchant_name_confidence,r.merchant_name_incomplete,r.transaction_label,r.transaction_type,r.payment_rail,r.identity_type,r.amount,r.currency,r.direction,r.running_balance,r.category_name??'Uncategorized',r.confidence,r.review_required,r.source_page,r.source_row,...(ca?[r.ledger_account,r.tax_code]:[])]);
-  return {rows,workspaceId,snapshot:(result.data||[]) as Record<string,unknown>[],headers:ca?[...exportHeaders,'Ledger account','Tax code']:exportHeaders} as const;
+  const rows:unknown[][]=(result.data||[]).map(transactionExportRow);
+  return {rows,workspaceId,snapshot:(result.data||[]) as Record<string,unknown>[],headers:exportHeaders} as const;
 }
 

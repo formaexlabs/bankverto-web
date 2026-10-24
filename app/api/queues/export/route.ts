@@ -2,20 +2,11 @@ import {handleCallback} from "@vercel/queue";
 import crypto from "node:crypto";
 import {createClient as storageClient} from "@supabase/supabase-js";
 import {exportWorkerOperation} from "@/lib/export-worker-bridge";
-import {csvCell,exportHeaders} from "@/lib/exports";
+import {csvCell} from "@/lib/exports";
+import {exportHeaders,transactionExportRow} from "@/lib/export-layout";
 import {transactionWorkbook} from "@/lib/excel";
 
 const pageSize=5000;
-
-function rowFromPayload(r:Record<string,unknown>,ca:boolean):unknown[]{
- return [
-  r.statement_sequence,r.transaction_date,r.transaction_time,r.value_date,r.merchant_raw,r.bank_reference,
-  r.merchant_name,r.merchant_name_source,r.merchant_name_confidence,r.merchant_name_incomplete,
-  r.transaction_label,r.transaction_type,r.payment_rail,r.identity_type,r.amount,r.currency,r.direction,
-  r.running_balance,r.category_name??"Uncategorized",r.confidence,r.review_required,r.source_page,r.source_row,
-  ...(ca?[r.ledger_account,r.tax_code]:[]),
- ];
-}
 
 export const POST: (request:Request)=>Promise<Response> = handleCallback(async(message:{exportId?:string})=>{
  if(!message?.exportId||typeof message.exportId!=="string")throw new Error("invalid_export_message");
@@ -23,15 +14,15 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
  const claim=await exportWorkerOperation(message.exportId,workerId,'claim');
  if(['completed','failed','missing'].includes(claim.status))return;
  if(claim.status!=='claimed')throw new Error("export_busy");
- const job=claim.job,ca=claim.ca===true;
+ const job=claim.job;
  if(!job||!['csv','json','xlsx'].includes(job.format)||!Number.isInteger(job.row_count)||job.row_count<0||job.row_count>100000)throw new Error("export_job_missing");
  try{
-  const headers=ca?[...exportHeaders,"Ledger account","Tax code"]:[...exportHeaders];
+  const headers=[...exportHeaders];
   const rows:unknown[][]=[];
   for(let offset=0;offset<Number(job.row_count||0);offset+=pageSize){
    const {rows:items}=await exportWorkerOperation(job.id,workerId,'read',offset);
    if(!Array.isArray(items)||items.length!==Math.min(pageSize,job.row_count-offset))throw new Error("export_snapshot_incomplete");
-   for(const item of items)rows.push(rowFromPayload((item.payload||{}) as Record<string,unknown>,ca));
+   for(const item of items)rows.push(transactionExportRow((item.payload||{}) as Record<string,unknown>));
   }
   if(rows.length!==Number(job.row_count||0))throw new Error("export_snapshot_incomplete");
 
