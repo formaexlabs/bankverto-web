@@ -360,7 +360,7 @@
  :is(.has-persistent-nav,.support-page) .identity-ledger .ledger-amount strong{font-size:20px;font-weight:650}
  :is(.has-persistent-nav,.support-page) .identity-ledger .transaction-meaning>strong{font-size:15px;line-height:1.5}
  :is(.has-persistent-nav,.support-page) .identity-ledger .merchant-cell{width:100%;grid-template-columns:minmax(0,1fr)}
- :is(.has-persistent-nav,.support-page) .identity-ledger .merchant-clean-name{width:100%}
+ :is(.has-persistent-nav,.support-page) .identity-ledger .merchant-clean-name{width:100%;field-sizing:content;min-height:72px;height:auto;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Category']{grid-row:4;grid-column:1/-1}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Transaction']{grid-row:5;grid-column:1/-1}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label='Action']{grid-row:6;grid-column:1/-1;padding-top:8px}

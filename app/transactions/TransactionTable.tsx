@@ -269,7 +269,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td data-label='Counterparty'>
               <div className='merchant-cell'>
-                <input
+                <textarea
+                  rows={2}
                   aria-label='Cleaned counterparty or statement evidence'
                   className='cell-input merchant-clean-name'
                   disabled={readOnly||saving!==null||bulkBusy}

@@ -248,3 +248,6 @@
 .page-header-copy>h1,.page-header-copy>p{grid-column:2}
 :is(.has-persistent-nav,.support-page) .section-head h2{font-weight:650}
 :is(.has-persistent-nav,.support-page) .card{border-color:#e0e6dc}
+
+/* Counterparty editors wrap long names instead of hiding their ending. */
+:is(.has-persistent-nav,.support-page) .identity-ledger textarea.merchant-clean-name{field-sizing:content;min-height:44px;height:auto;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
