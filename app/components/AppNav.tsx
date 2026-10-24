@@ -64,7 +64,7 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
  <div id="app-navigation" className="app-nav-panel">
   <WorkspaceCommand key={pathname+search} onOpen={()=>setOpen(false)} destinations={commandDestinations}/>
   <p className="mobile-workspace-name">{ca?workspaceName||"CA practice":"Personal finance"}</p>
-  {pathname!=="/dashboard"&&pathname!=="/upload"&&pathname!=="/ca/upload"&&pathname!=="/ca"&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><Upload size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
+  {(ca?accessResolved&&(!clientAccess||!!clientId):pathname!=="/dashboard"&&pathname!=="/upload"&&pathname!=="/ca/upload")&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><Upload size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
   <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
    <div className="app-nav-section"><span className="nav-section-label">{ca?"Practice":"Finances"}</span>{navLinks(primary)}</div>
    {ca&&accessResolved&&!clientAccess&&practiceToolGroups.map(group=>{
