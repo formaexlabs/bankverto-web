@@ -63,6 +63,7 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
  if(current==='completed')return 'Transactions and balance checks are available. Compare flagged names and categories with your own statement copy.';
  if(current==='failed'){
+  if(errorCode==='empty_transaction_table')return 'Processing started, but the transaction table could not be read. No transactions were saved. Your original file is still available for retry or support.';
   if(errorCode==='incomplete_statement_pages')return 'The printed page count shows missing pages. Upload the complete original PDF with every page and no cropped rows. No transactions were finalized.';
   if(errorCode==='conflicting_source_balances')return 'The source prints conflicting balances for the same labelled date. Ask your bank for a consistent statement. No transactions were finalized.';
   if(errorCode==='ambiguous_ocr_table')return 'Extraction stopped because the financial columns could not be verified. Waiting on this page will not resume the failed job.';
