@@ -36,6 +36,10 @@ type Props = {
 };
 
 const EXTRACTION_FAILURES = new Set([
+  'empty_transaction_table',
+  'no_transactions_detected',
+  'incomplete_table_row',
+  'incomplete_structured_extraction',
   'incomplete_statement_pages',
   'conflicting_source_balances',
   'ambiguous_ocr_table',
