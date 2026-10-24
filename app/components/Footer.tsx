@@ -8,6 +8,7 @@ import {ArrowRight,ArrowUpRight,Plus} from "lucide-react";
 
 const product=[
  ["Pricing","/pricing"],
+ ["Statement to Excel","/bank-statement-to-excel"],
  ["Upload & process","/upload"],
  ["Transactions","/transactions"],
  ["Analytics","/analytics"],

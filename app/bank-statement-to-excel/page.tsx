@@ -5,7 +5,7 @@ import {publicPageMetadata,safeJsonLd,PUBLIC_SITE_ORIGIN} from '@/lib/seo';
 export const metadata=publicPageMetadata({
  path:'/bank-statement-to-excel',
  title:'Convert Bank Statements to Excel & CSV | Bankverto',
- description:'A practical guide to converting PDF bank statements into Excel or CSV, checking dates, debit and credit amounts, reviewing narration and preparing accounting exports.',
+ description:'Convert PDF bank statements to Excel or CSV. Learn how to check dates, debit and credit amounts, review bank narration and prepare records for accounting.',
 });
 
 export default function StatementToExcel(){
