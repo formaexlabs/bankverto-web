@@ -24,6 +24,7 @@ function compile(path, overrides = {}) {
 const body = compile('lib/webhook-body.ts');
 let verified = [];
 let applied = [];
+let notificationDrains=0;
 let configured = true;
 const route = compile('app/api/billing/webhook/route.ts', {
   'next/server': {
@@ -31,6 +32,7 @@ const route = compile('app/api/billing/webhook/route.ts', {
       json: (data, init = {}) => ({ data, status: init.status || 200 }),
     },
   },
+  '@/lib/transactional-mail': {scheduleTransactionalMail:()=>notificationDrains++},
   '@/lib/billing-bridge': {
     billingBridgeConfigured: () => configured,
     billingBridge: async value => {
@@ -124,6 +126,7 @@ const valid = {
   configured = true;
 
   assert.equal(applied.length, 1);
+  assert.equal(notificationDrains,1,'Only a verified, successfully applied event schedules mail');
   console.log('PASS webhook byte limits, null/array handling, authentication and replay bridge');
 })().catch(error => {
   console.error(error);

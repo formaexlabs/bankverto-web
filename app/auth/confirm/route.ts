@@ -1,3 +1,4 @@
+import {scheduleTransactionalMail} from '@/lib/transactional-mail';
 import {NextResponse, type NextRequest} from 'next/server';
 import {createServerClient} from '@supabase/ssr';
 import {AUTH_COOKIE_OPTIONS} from '@/lib/supabase/cookie-options';
@@ -29,7 +30,8 @@ export async function GET(request:NextRequest){
  });
  try{
   // Supabase remains the authority for one-time use, expiry and email ownership.
-  const {error}=await supabase.auth.verifyOtp({token_hash:hash,type:type as 'email'|'signup'|'recovery'|'email_change'});
+  const {data,error}=await supabase.auth.verifyOtp({token_hash:hash,type:type as 'email'|'signup'|'recovery'|'email_change'});
+  if(!error&&data?.user?.email_confirmed_at)scheduleTransactionalMail(data.user.id);
   return error?failure('expired-link'):response;
  }catch{return failure('verification-unavailable')}
 }

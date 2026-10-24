@@ -9,10 +9,11 @@ function compile(path,overrides={}){
  return mod.exports;
 }
 const {safeReturnTo}=compile('lib/navigation.ts');
-let calls=[],failure=null,unavailable=false;
+let calls=[],failure=null,unavailable=false,mailUsers=[];
 const route=compile('app/auth/confirm/route.ts',{
  'next/server':{NextResponse:{redirect:url=>({url:new URL(url),headers:new Headers(),cookies:{set:(...value)=>calls.push({cookie:value})}})}},
- '@supabase/ssr':{createServerClient:(_url,_key,options)=>({auth:{verifyOtp:async value=>{calls.push(value);if(unavailable)throw Error('private provider text');if(!failure)options.cookies.setAll([{name:'session',value:'test',options:{httpOnly:true}}]);return {error:failure}}}})},
+ '@supabase/ssr':{createServerClient:(_url,_key,options)=>({auth:{verifyOtp:async value=>{calls.push(value);if(unavailable)throw Error('private provider text');if(!failure)options.cookies.setAll([{name:'session',value:'test',options:{httpOnly:true}}]);return {error:failure,data:failure?null:{user:{id:'verified-user',email_confirmed_at:'2026-10-24'}}}}}})},
+ '@/lib/transactional-mail':{scheduleTransactionalMail:id=>mailUsers.push(id)},
  '@/lib/supabase/cookie-options':{AUTH_COOKIE_OPTIONS:{}},'@/lib/navigation':{safeReturnTo},
 });
 const request=path=>({url:'https://bankverto.vercel.app'+path,cookies:{getAll:()=>[]}});
@@ -28,6 +29,7 @@ const request=path=>({url:'https://bankverto.vercel.app'+path,cookies:{getAll:()
   assert.equal(r.url.search,'');assert.equal(r.headers.get('Cache-Control'),'private, no-store');
   assert.equal(r.headers.get('Referrer-Policy'),'no-referrer');
  }
+ assert.deepEqual(mailUsers,Array(4).fill('verified-user'));
  failure={message:'private provider text'};calls=[];
  let r=await route.GET(request('/auth/confirm?token_hash=used&type=signup'));
  assert.equal(r.url.search,'?error=expired-link');assert(!calls.some(x=>x.cookie));

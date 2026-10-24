@@ -1,3 +1,4 @@
+import {scheduleTransactionalMail} from '@/lib/transactional-mail';
 import {NextResponse, type NextRequest} from "next/server";
 import {createServerClient} from "@supabase/ssr";
 import {AUTH_COOKIE_OPTIONS} from "@/lib/supabase/cookie-options";
@@ -12,7 +13,8 @@ export async function GET(request:NextRequest){
  response.headers.set('Cache-Control','private, no-store');
  if(!code)return NextResponse.redirect(new URL("/login?error=invalid-link",url.origin));
  const supabase=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{cookieOptions:AUTH_COOKIE_OPTIONS,cookies:{getAll(){return request.cookies.getAll()},setAll(items){items.forEach(({name,value,options})=>response.cookies.set(name,value,options))}}});
- const {error}=await supabase.auth.exchangeCodeForSession(code);
+ const {data,error}=await supabase.auth.exchangeCodeForSession(code);
  if(error)return NextResponse.redirect(new URL("/login?error=expired-link",url.origin));
+ if(data.user?.email_confirmed_at)scheduleTransactionalMail(data.user.id);
  return response;
 }

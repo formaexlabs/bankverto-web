@@ -1,3 +1,4 @@
+import {scheduleTransactionalMail} from '@/lib/transactional-mail';
 import {timingSafeEqual} from 'node:crypto';
 
 export const dynamic='force-dynamic';
@@ -14,6 +15,7 @@ export async function GET(request:Request){
   const endpoint=process.env.PROCESSING_API_URL?.replace(/\/$/,'');
   const bridgeSecret=process.env.PROCESSING_SHARED_SECRET;
   if(!endpoint||!bridgeSecret)return Response.json({error:'Source cleanup is unavailable.'},{status:503,headers});
+  scheduleTransactionalMail();
   try{
     const response=await fetch(endpoint+'/v1/internal/source-cleanup',{
       method:'POST',headers:{Authorization:'Bearer '+bridgeSecret},
