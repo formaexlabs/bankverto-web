@@ -1,13 +1,13 @@
 # Transactional email rollout
 
-Web PR175 and processing PR126 are prepared and tested. The existing Supabase SMTP confirmation/reset templates remain live. Welcome/subscription mail is not live yet.
+The complete database replay and full-schema trigger/permission test passed on 24 October 2026. The outbox is applied to production as `20261024210656_branded_transactional_notifications.sql`; no historical email was backfilled. Evidence and limits are in [transactional-mail-acceptance-2026-10-24.md](../database/transactional-mail-acceptance-2026-10-24.md).
 
-1. Run the full canonical database reconstruction procedure in database/README.md on a Docker-capable host and include 20261024200028_branded_transactional_notifications.sql. The focused PGlite outbox test passed, but it is not the full historical reconstruction.
-2. Check migration history and dry-run with the canonical workdir; apply only the new outbox migration to the intended production project.
-3. Merge and deploy the matching processing and web changes. Both preview builds passed their full existing suites; the backend remains fail-closed without RESEND_API_KEY.
-4. After action-time approval, create a sending-only API key restricted to bankverto.com and configure RESEND_API_KEY in the processing project production environment. Never put it in NEXT_PUBLIC variables or Git. Redeploy the backend.
-5. Verify first-confirmation welcome mail and paid-plan activation with synthetic fixtures before sending customer mail. Confirmation/reset messages continue through Supabase SMTP.
+Web PR175 and processing PR126 contain the matching dispatch and delivery changes. Confirmation/reset SMTP remains live. Welcome/subscription delivery requires a production sending key and live verification.
 
-No historical mail is backfilled. A welcome is queued after email confirmation, and a plan notification only when a paid subscription becomes active. Leased claims and provider idempotency prevent duplicate sends; sent rows redact recipient/plan payload. Provider errors never fail the auth or billing response.
+1. Merge and deploy processing PR126 and web PR175. The backend remains fail-closed without `RESEND_API_KEY`.
+2. After action-time approval, create a sending-only key restricted to bankverto.com; configure `RESEND_API_KEY` only in the processing production environment, then redeploy. Never place it in `NEXT_PUBLIC` variables, Git or logs.
+3. Verify delivery using an operator-controlled fixture account; do not change a customer's real subscription for testing.
 
-Retry dispatch occurs after verified auth callbacks, successfully applied billing webhooks and the existing authenticated daily cleanup cron. A delivery that has exhausted five attempts or is older than 23 hours is held for manual provider-receipt review; do not reset its deduplication key blindly.
+A welcome is queued only after email confirmation. A plan notification is queued only on paid activation. Leased claims and provider idempotency prevent duplicate sends; sent rows redact recipient/plan payload. Provider errors do not fail auth or billing responses.
+
+Retry dispatch follows verified auth callbacks, applied billing webhooks and the authenticated daily cleanup cron. A delivery with five attempts or older than 23 hours is held for provider-receipt review; never reset its deduplication key blindly.
