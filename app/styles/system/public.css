@@ -322,7 +322,7 @@
  .reference-footer .footer-callout-arrow{width:44px;height:44px}
  .reference-footer .footer-callout-motif{width:220px;height:220px;right:-72px;top:0}
  .reference-footer .global-footer-grid{grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:16px}
- .reference-footer .footer-brand-column{grid-column:auto;flex-direction:row;justify-content:space-between;padding:24px;gap:16px;border-radius:16px}
+ .reference-footer .footer-brand-column{grid-column:auto;flex-direction:row;justify-content:center;padding:24px;gap:16px;border-radius:16px}
  .reference-footer .footer-brand .brand-word{font-size:26px}
  .reference-footer .footer-brand .brand-symbol{width:32px;height:32px}
  .reference-footer .footer-links-panel{padding:8px 24px;border-radius:16px}
@@ -392,7 +392,7 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
 .legal-page .auth-legal{justify-content:flex-start;gap:8px 24px;flex-wrap:wrap;margin-top:32px}
 .legal-page .auth-legal a{min-height:44px;display:inline-flex;align-items:center;white-space:normal}
 .legal-page .policy-body table{width:100%;min-width:0;table-layout:fixed}
-.legal-page .policy-body :is(th,td){white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.7;vertical-align:top}
+.legal-page .policy-body :is(th,td){white-space:normal;overflow-wrap:anywhere;font-size:15px;line-height:1.7;vertical-align:top}
 .legal-page :is(a,summary,button):focus-visible{outline:2px solid var(--orange-deep);outline-offset:4px}
 @media(max-width:1023px){
  .legal-page>article.card.legal-card{padding:36px}
@@ -422,6 +422,8 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
  .legal-page .policy-contents ul{grid-template-columns:minmax(0,1fr)}
  .legal-page .policy-body .table-wrap{border:0;overflow:visible}
  .legal-page .policy-body table.mobile-card-table{table-layout:auto}
+ .legal-page .policy-body table.mobile-card-table td{font-size:16px;line-height:1.75}
+ .legal-page .policy-body table.mobile-card-table td::before{font:600 13px/1.6 var(--sans);letter-spacing:0}
 }
 @media(max-width:360px){
  .legal-page>article.card.legal-card{padding:24px 20px}
