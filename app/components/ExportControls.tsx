@@ -7,13 +7,13 @@ import {waitForExportPoll} from '@/lib/export-polling';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export default function ExportControls({workspaceId,clientId,managerTools=true}:{workspaceId?:string;clientId?:string;managerTools?:boolean}){
- return <ScopedExportControls key={`${workspaceId||'personal'}:${clientId||'all'}`} workspaceId={workspaceId} clientId={clientId} managerTools={managerTools}/>;
+export default function ExportControls({workspaceId,clientId,documentId,managerTools=true}:{workspaceId?:string;clientId?:string;documentId?:string;managerTools?:boolean}){
+ return <ScopedExportControls key={`${workspaceId||'personal'}:${clientId||'all'}:${documentId||'all'}`} workspaceId={workspaceId} clientId={clientId} documentId={documentId} managerTools={managerTools}/>;
 }
 
-function ScopedExportControls({workspaceId,clientId,managerTools}:{workspaceId?:string;clientId?:string;managerTools:boolean}){
+function ScopedExportControls({workspaceId,clientId,documentId,managerTools}:{workspaceId?:string;clientId?:string;documentId?:string;managerTools:boolean}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[pendingId,setPendingId]=useState('');
- const storageKey=`bankverto:export:${workspaceId||'personal'}:${clientId||'all'}`;
+ const storageKey=`bankverto:export:${workspaceId||'personal'}:${clientId||'all'}${documentId?':'+documentId:''}`;
  const polling=useRef<AbortController|null>(null);
  const [readyFile,setReadyFile]=useState<{path:string;name:string}|null>(null);
  const readyUrl=useRef('');
@@ -24,7 +24,7 @@ function ScopedExportControls({workspaceId,clientId,managerTools}:{workspaceId?:
 
  function downloadBlob(blob:Blob,format:string,path:string){
   if(readyUrl.current)URL.revokeObjectURL(readyUrl.current);
-  const url=URL.createObjectURL(blob),name='bankverto-transactions.'+format;
+  const url=URL.createObjectURL(blob),name=(documentId?'bankverto-statement-transactions.':'bankverto-transactions.')+format;
   readyUrl.current=url;setReadyFile({path,name});
   const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
  }
@@ -48,6 +48,7 @@ function ScopedExportControls({workspaceId,clientId,managerTools}:{workspaceId?:
 
  async function queueLarge(format:string,from:string,to:string,signal:AbortSignal){
   signal.throwIfAborted();
+  if(documentId)throw Error('This statement exceeds the 25,000-transaction export limit.');
   const response=await fetch('/api/export/jobs',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.any([signal,AbortSignal.timeout(30000)]),body:JSON.stringify({format,from:from||null,to:to||null,workspaceId:workspaceId||null,clientId:clientId||null})});
   const body=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(body.error||'Large export could not be queued.');
@@ -62,7 +63,7 @@ function ScopedExportControls({workspaceId,clientId,managerTools}:{workspaceId?:
   polling.current?.abort();
   const controller=new AbortController();polling.current=controller;
   const data=new FormData(e.currentTarget);const format=String(data.get('format'));const from=String(data.get('from')||''),to=String(data.get('to')||'');
-  const params=new URLSearchParams();if(from)params.set('from',from);if(to)params.set('to',to);if(workspaceId){params.set('workspaceId',workspaceId);params.set('workspace','ca');if(clientId)params.set('clientId',clientId)}
+  const params=new URLSearchParams();if(documentId)params.set('documentId',documentId);if(from)params.set('from',from);if(to)params.set('to',to);if(workspaceId){params.set('workspaceId',workspaceId);params.set('workspace','ca');if(clientId)params.set('clientId',clientId)}
   try{
    if(data.get('background')==='on'){await queueLarge(format,from,to,controller.signal);return}
    const path=workspaceId&&format==='csv'?'/api/export/ca?format='+encodeURIComponent(format)+'&'+params.toString():'/api/export/'+encodeURIComponent(format)+'?'+params.toString();
@@ -76,5 +77,5 @@ function ScopedExportControls({workspaceId,clientId,managerTools}:{workspaceId?:
 
  async function recheck(){if(!pendingId||busy)return;setBusy(true);setError('');polling.current?.abort();const controller=new AbortController();polling.current=controller;try{await checkJob(pendingId,true,controller.signal)}catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setError(e instanceof Error?e.message:'Export status could not be checked.')}finally{setBusy(false)}}
 
- return <div className="export-tools-group"><ExportDialog title="Export transactions" onOpen={restoreJob}><form onSubmit={submit} aria-busy={busy}><label>From<input type="date" name="from"/></label><label>To<input type="date" name="to"/></label><label>Format<select name="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label><label className="export-background"><input type="checkbox" name="background"/>Prepare in background</label><button className="btn primary" disabled={busy}>{busy?'Preparing export…':'Download export'}</button>{pendingId&&<button type="button" className="btn" disabled={busy} onClick={()=>void recheck()}>Check export</button>}{error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}{readyFile&&<a className="btn" href={readyFile.path} download={readyFile.name}>Download file again</a>}</form></ExportDialog>{managerTools&&<ScheduledExportControls workspaceId={workspaceId} clientId={clientId}/>}{managerTools&&workspaceId&&clientId&&<AccountingExport workspaceId={workspaceId} clientId={clientId}/>}</div>
+ return <div className="export-tools-group"><ExportDialog title={documentId?"Export statement":"Export transactions"} onOpen={documentId?undefined:restoreJob}><form onSubmit={submit} aria-busy={busy}>{!documentId&&<><label>From<input type="date" name="from"/></label><label>To<input type="date" name="to"/></label></>}<label>Format<select name="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option><option value="json">JSON</option></select></label>{!documentId&&<label className="export-background"><input type="checkbox" name="background"/>Prepare in background</label>}<button className="btn primary" disabled={busy}>{busy?'Preparing export…':'Download export'}</button>{pendingId&&<button type="button" className="btn" disabled={busy} onClick={()=>void recheck()}>Check export</button>}{error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}{readyFile&&<a className="btn" href={readyFile.path} download={readyFile.name}>Download file again</a>}</form></ExportDialog>{managerTools&&!documentId&&<ScheduledExportControls workspaceId={workspaceId} clientId={clientId}/>}{managerTools&&!documentId&&workspaceId&&clientId&&<AccountingExport workspaceId={workspaceId} clientId={clientId}/>}</div>
 }
