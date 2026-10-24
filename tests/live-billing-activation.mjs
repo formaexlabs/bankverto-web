@@ -24,7 +24,7 @@ try{
    const plan={...JSON.parse(init.body),id:'plan_synthetic_'+remote.length};remote.push(plan);writes.push('plan');return json(plan);
   }
   if(url==='https://bankverto-processing.vercel.app/health')return json({service:'bankverto-processing',ai_enrichment:{provider:'cloudflare_workers_ai',configured:true}});
-  if(url==='https://bankverto.vercel.app/api/billing/webhook'){
+  if(url==='https://bankverto.com/api/billing/webhook'){
    const signature=crypto.createHmac('sha256',process.env.RAZORPAY_WEBHOOK_SECRET).update(init.body).digest('hex');
    return json({},init.headers['X-Razorpay-Signature']===signature?400:401);
   }

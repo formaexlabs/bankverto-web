@@ -31,7 +31,7 @@ if(!(await processingReadiness()).ready)throw Error('Production statement proces
 const payload='{}';
 const signature=crypto.createHmac('sha256',process.env.RAZORPAY_WEBHOOK_SECRET).update(payload).digest('hex');
 if(!verifyRazorpayWebhook(payload,signature))throw Error('Webhook signing self-check failed');
-const endpoint='https://bankverto.vercel.app/api/billing/webhook';
+const endpoint='https://bankverto.com/api/billing/webhook';
 for(const [sig,expected] of [['0'.repeat(64),401],[signature,400]]){
  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Razorpay-Signature':sig},body:payload,signal:AbortSignal.timeout(20000)});
  if(response.status!==expected)throw Error('Production webhook signature/validation check failed');

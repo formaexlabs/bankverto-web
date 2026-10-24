@@ -2,7 +2,7 @@ import type {Metadata} from "next";
 
 /** Canonical search domain; previews and alternate deployment aliases must
  * never publish themselves as competing canonical hosts. */
-export const PUBLIC_SITE_ORIGIN="https://bankverto.vercel.app";
+export const PUBLIC_SITE_ORIGIN="https://bankverto.com";
 export const PUBLIC_OG_IMAGE=`${PUBLIC_SITE_ORIGIN}/opengraph-image`;
 export const HOME_TITLE="Bank Statement Converter & Transaction Review | Bankverto";
 const SOCIAL_ALT="Bankverto — financial records, made reviewable";

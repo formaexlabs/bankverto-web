@@ -15,6 +15,14 @@ function privateResponse(response:NextResponse){
 
 export async function proxy(request:NextRequest){
  const path=request.nextUrl.pathname;
+ // Move human page traffic to the owned domain while preserving legacy
+ // provider callbacks and in-flight authentication exchanges on their origin.
+ if(request.nextUrl.hostname==='bankverto.vercel.app'
+   &&['GET','HEAD'].includes(request.method)
+   &&!path.startsWith('/api/')&&!path.startsWith('/auth/')){
+  const destination=new URL(path+request.nextUrl.search,'https://bankverto.com');
+  return NextResponse.redirect(destination,308);
+ }
  const machineRoute=isMachineRoute(path);
  if(path.startsWith('/api/')&&!['GET','HEAD','OPTIONS'].includes(request.method)&&!machineRoute){
   const origin=request.headers.get('origin');
