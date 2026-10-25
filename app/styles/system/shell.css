@@ -1,4 +1,5 @@
 /* Canonical shell rules. See DESIGN.md for the shared contract. */
+.route-skeleton{min-height:calc(100dvh - 80px)}
 .workspace-context-bar {display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:0;min-height:52px;padding:12px max(var(--workspace-gutter),calc((100% - var(--max))/2));background:var(--workspace-canvas)
 }
 .workspace-breadcrumb,.workspace-context-actions,.workspace-context-actions a {display:flex;align-items:center;gap:12px;min-width:0

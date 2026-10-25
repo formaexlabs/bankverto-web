@@ -39,7 +39,8 @@ const request=path=>({url:'https://bankverto.vercel.app'+path,cookies:{getAll:()
  for(const name of ['confirmation','recovery','email-change','magic-link']){
   const html=fs.readFileSync('supabase/templates/'+name+'.html','utf8');
   assert(html.includes('Bankverto')&&html.includes('{{ .TokenHash }}')&&html.includes('{{ .SiteURL }}'));
-  assert(!/<script|<img|<link|https?:\/\//.test(html),'email contains no external tracking assets');
+  assert(!/<script|<link|https?:\/\//.test(html),'email contains no third-party tracking assets');
+  assert.deepEqual([...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map(match=>match[1]),['{{ .SiteURL }}/icon-192.png'],'only a shared first-party brand asset is allowed');
  }
  let resendError=null,resendCalls=[];
  const resend=compile('app/api/auth/resend/route.ts',{

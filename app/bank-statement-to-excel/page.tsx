@@ -37,7 +37,7 @@ export default function StatementToExcel(){
     <h2>Privacy and source retention</h2>
     <p>Bankverto uses private storage for uploaded statements and removes successful source documents after processing. Extracted records remain available for review and export. Failed processing may retain a source for recovery. Keep your own original if you need it for future checks. Read the <Link href="/privacy">privacy policy</Link> and <Link href="/subprocessors">service provider information</Link> before uploading sensitive records.</p>
     <h2>For accountants and CA practices</h2>
-    <p>Review one client and period at a time, reconcile the exported totals, and check your destination application's import requirements. Before importing a full accounting file, test a small sample and check duplicate-import behaviour. Conversion supports your review; it does not replace professional judgement or guarantee acceptance by another application.</p>
+    <p>Review one client and period at a time, reconcile the exported totals, and check your destination application’s import requirements. Before importing a full accounting file, test a small sample and check duplicate-import behaviour. Conversion supports your review; it does not replace professional judgement or guarantee acceptance by another application.</p>
     <p><Link href="/upload">Convert your statement</Link> · <Link href="/support">Get help with an extraction</Link></p>
    </div>
   </article>

@@ -15,4 +15,7 @@ for(const code of ['empty_transaction_table','no_transactions_detected','incompl
  assert(html.includes('Retry extraction'),code+' offers a retry');
  assert(!html.includes('Start processing'),code+' must not imply processing never started');
 }
-console.log('PASS extraction failures render the failed-extraction title and Retry extraction action');
+const passwordHtml=renderToStaticMarkup(React.createElement(component,{job:{id:'test-job',status:'awaiting_input',stage:'awaiting_input',attempts:5,error_code:'password_required'},documentStatus:'awaiting_input',canProcess:true,uploadHref:'/upload'}));
+assert(passwordHtml.includes('PDF password')&&passwordHtml.includes('Unlock and resume'),'the password prompt remains usable at the worker retry boundary');
+assert(!passwordHtml.includes('The retry limit has been reached'),'password input is not a failed extraction attempt');
+console.log('PASS extraction retry actions and password recovery at the worker retry boundary');

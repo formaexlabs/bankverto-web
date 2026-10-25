@@ -9,7 +9,7 @@ export async function POST(request:Request){
  try{
   const client=await createClient();
   const {data,error}=await client.auth.signUp({email:body.email.trim(),password:body.password,options:{emailRedirectTo:new URL('/auth/callback?next=/workspaces',process.env.NEXT_PUBLIC_APP_URL||'https://bankverto.com').toString(),data:{terms_accepted:true,terms_version:TERMS_VERSION,privacy_version:PRIVACY_VERSION,adult_confirmed:true}}});
-  if(error)return NextResponse.json({error:error.status===429?'Too many attempts. Please try again later.':'Account creation could not be completed. Check your details or try signing in.'},{status:error.status===429?429:400});
-  return NextResponse.json({signedIn:Boolean(data.session),message:'Check your email for the next step. If you already have an account, sign in.'});
+  if(error)return NextResponse.json({error:error.status===429?'Too many attempts. Please try again later.':'Account creation could not be completed. Check your details or try signing in.'},{status:error.status===429?429:400,headers:error.status===429?{'Retry-After':'60'}:undefined});
+  return NextResponse.json({signedIn:Boolean(data.session),retryAfter:60,message:'Check your email for the next step. If you already have an account, sign in.'},{headers:{'Cache-Control':'no-store'}});
  }catch{return NextResponse.json({error:'Could not connect. Please try again.'},{status:503})}
 }

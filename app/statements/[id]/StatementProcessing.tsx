@@ -68,7 +68,7 @@ export default function StatementProcessing({
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = EXTRACTION_FAILURES.has(errorCode || '');
   const sourceNeedsReplacement = needsReplacementSource(errorCode);
-  const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI;
+  const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword;
 
   // Failed jobs must NOT poll forever or burn the user's API quota.
   // Explicitly resumed jobs will enter queued/processing and start polling.

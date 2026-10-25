@@ -42,7 +42,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
   }
 
-  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code)) {
+  const passwordRecovery=job.status==='awaiting_input'&&typeof password==='string'&&password.length>0;
+  if(job.status==='awaiting_input'&&!passwordRecovery)return NextResponse.json({error:'Enter the PDF password to resume this statement.',code:'password_required'},{status:400});
+  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 

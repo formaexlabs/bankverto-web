@@ -1,7 +1,6 @@
 "use client";
 import {Suspense} from "react";import {usePathname} from "next/navigation";
-import dynamic from "next/dynamic";
-const AppNav=dynamic(()=>import("./AppNav"));
+import AppNav from "./AppNav";
 import Footer from "./Footer";import RouteProgress from "./RouteProgress";
 import {NavigationContext} from './NavigationContext';
 import {isProtectedPage} from '@/lib/navigation';
