@@ -18,7 +18,7 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
  const [confirmationEmail,setConfirmationEmail]=useState<string|null>(null);
  const [resendAt,setResendAt]=useState(0),[remaining,setRemaining]=useState(0);
  const confirmationHeading=useRef<HTMLHeadingElement>(null);
- useEffect(()=>{if(confirmationEmail)confirmationHeading.current?.focus({preventScroll:true})},[confirmationEmail]);
+ useEffect(()=>{if(confirmationEmail){window.scrollTo({top:0,behavior:'instant'});confirmationHeading.current?.focus({preventScroll:true})}},[confirmationEmail]);
  useEffect(()=>{
   if(!resendAt)return;
   const update=()=>setRemaining(Math.max(0,Math.ceil((resendAt-Date.now())/1000)));
