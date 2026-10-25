@@ -18,7 +18,7 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
  const [confirmationEmail,setConfirmationEmail]=useState<string|null>(null);
  const [resendAt,setResendAt]=useState(0),[remaining,setRemaining]=useState(0);
  const confirmationHeading=useRef<HTMLHeadingElement>(null);
- useEffect(()=>{if(confirmationEmail)confirmationHeading.current?.focus()},[confirmationEmail]);
+ useEffect(()=>{if(confirmationEmail)confirmationHeading.current?.focus({preventScroll:true})},[confirmationEmail]);
  useEffect(()=>{
   if(!resendAt)return;
   const update=()=>setRemaining(Math.max(0,Math.ceil((resendAt-Date.now())/1000)));
@@ -56,13 +56,13 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
    <span className="auth-confirmation-mark" aria-hidden="true"><Mail size={28} strokeWidth={1.5}/></span>
    <p className="auth-confirmation-kicker">One more step</p>
    <h1 id="confirmation-heading" ref={confirmationHeading} tabIndex={-1}>Check your inbox</h1>
-   <p>A confirmation email has been requested for <strong className="auth-confirmation-email">{confirmationEmail}</strong>.</p>
+   <p>A confirmation email has been requested for <strong className="auth-confirmation-email">{confirmationEmail}</strong></p>
    <p className="muted">Open the Bankverto email and confirm your address to continue. If it isn’t in your inbox, check your spam or junk folder.</p>
    <div className="auth-confirmation-actions">
     <button type="button" className="btn primary" disabled={busy||remaining>0} onClick={()=>void resend()}>{busy?'Sending…':remaining>0?`Resend email in ${remaining}s`:'Resend confirmation email'}</button>
     <p className="field-hint">Use the latest confirmation email. A successful resend replaces the earlier link.</p>
     {error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}
-    <Link className="btn" href={authHref('/login')}>Back to sign in</Link>
+    <Link className="btn" href={authHref('/login')} onClick={()=>{setConfirmationEmail(null);setError('');setMessage('')}}>Back to sign in</Link>
     <button type="button" className="auth-change-email" onClick={()=>{setConfirmationEmail(null);setError('');setMessage('')}}>Use a different email address</button>
    </div>
   </section>:<><nav className="auth-tabs" aria-label="Account access"><Link href={authHref("/login")} aria-current={!signup?'page':undefined}>Sign in</Link><Link href={authHref("/signup")} aria-current={signup?'page':undefined}>Create account</Link></nav><h1>{signup?'Create your account':'Sign in'}</h1><p className="muted">{signup?(destination.startsWith('/workspaces/new')?'Create your account, then set up your CA practice.':'Create your account for Personal Finance and CA workspaces.'):'Sign in to continue working with your statements.'}</p>
