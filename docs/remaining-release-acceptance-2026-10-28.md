@@ -2,7 +2,7 @@
 
 This continuation has not been deployed. Production still uses the previously
 merged releases. Processing PR #128 depends on the web-owned diagnostics and
-provider-backoff migrations. Never merge/deploy the worker ahead of that schema.
+provider-backoff, support-copy and partial-draft migrations. Never merge/deploy the worker ahead of that schema.
 
 ## Web changes
 
@@ -68,9 +68,10 @@ are incomplete; test runs create no actual payment or provider objects.
 
 ## Release gates and product decisions
 
-- Finish remaining financial review and salvage work before calling
-  the entire original mission complete. Partial salvage stays OFF and requires
-  explicit enablement approval.
+- Complete broader financial-review/salvage acceptance before calling the entire
+  original mission complete. The first private CSV date-completion salvage path
+  is implemented; PDF/scanned salvage and arbitrary missing financial rows remain
+  unsupported. Partial salvage stays OFF and requires explicit enablement approval.
 - Early certified export before mandatory enrichment remains unimplemented. See
   the processing design note; explicit product approval is required.
 - Provision consented de-identified real statements; synthetic inventory labels
@@ -140,3 +141,28 @@ The migration suite checks this ordering; full PostgreSQL replay remains a gate.
 The rendered-CSP HTTP check is now repeatable with `npm run test:csp-runtime`
 after a production build and runs in CI after the build. It also rejects a
 client-supplied nonce and policy before checking the rendered output.
+
+## Private partial-date drafts
+
+The fifth additive migration, `20261029051318_partial_date_completion_drafts.sql`,
+adds lease-fenced private drafts and an immutable date audit trail. The worker flag
+`BANKVERTO_PARTIAL_SALVAGE` remains unset/OFF; enablement requires Dakshil's sign-off.
+CSV-only eligibility requires at least 95% fully parsed rows and 100% exact money,
+explicit directions, known currency and an unbroken balance chain across all rows.
+No placeholder dates or inferred amounts enter transactions. The UI lists missing
+source positions and accepts only their dates with a reason. Current authority,
+review locks, job state and original source hash are rechecked; resumes must pass
+complete re-extraction, chronology, financial quality and mandatory enrichment.
+A deferred guard observes the final atomic finalizer state before completion.
+See processing `docs/partial-salvage.md` for limits, acceptance and rollback.
+
+The new authenticated `complete_partial_date` RPC is intentionally user-facing
+with current document authority and review-lock checks. `save_partial_date_draft`
+is service-only and lease-fenced; the completion trigger is not client-callable.
+The existing 58 production RPC catalog is unchanged; new support and date-completion
+RPCs are covered by separate migrations and isolation tests.
+
+Validation: all 24 test scripts passed under Node 22, including database isolation,
+partial dates and rendered CSP. The complete prebuild and production build passed.
+GitHub's new CI run did not start: its annotation explicitly reports failed recent
+account payments or a spending limit. This is a billing gate, not a test result.

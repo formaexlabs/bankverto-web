@@ -33,7 +33,7 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async (
   const result = await response.json();
   if (result.status === "deferred") throw new DeferredProcessing(result.retry_after_seconds);
   if (result.status === "continuing" || result.status === "idle") throw new Error("processing_continue");
-  if (!["completed", "already_completed", "terminal", "awaiting_input", "paused"].includes(result.status)) {
+  if (!["completed", "already_completed", "terminal", "partial", "awaiting_input", "paused"].includes(result.status)) {
     throw new Error("invalid_worker_response");
   }
 }, {

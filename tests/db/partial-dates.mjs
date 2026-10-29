@@ -1,0 +1,37 @@
+process.on('uncaughtException',error=>{console.error(error.message);process.exit(1)});
+import {PGlite} from '@electric-sql/pglite';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const db=new PGlite();
+await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create table workspaces(id uuid primary key,owner_id uuid);
+create table documents(id uuid primary key,workspace_id uuid,uploaded_by uuid,status text,source_sha256 text,password_required boolean,statement_metadata jsonb default '{}');
+grant select on documents to authenticated;
+create table processing_jobs(id uuid primary key,document_id uuid,workspace_id uuid,status text,worker_id text,lease_until timestamptz,stage text);
+create function can_manage_financial_workspace(p_id uuid) returns boolean language sql stable security definer as $$select exists(select 1 from workspaces where id=p_id and owner_id=auth.uid())$$;
+create function can_access_ca_document(uuid) returns boolean language sql stable as $$select false$$;
+create function get_document_review_state(uuid) returns jsonb language sql as $$select jsonb_build_object('signed_at',null,'period_locked',coalesce(current_setting('test.period_locked',true),'false')::boolean)$$;
+create function update_processing_job(p_job uuid,p_worker text,p_patch jsonb) returns boolean language plpgsql as $$begin update processing_jobs set status=p_patch->>'status',stage=p_patch->>'stage',worker_id=null,lease_until=null where id=p_job;return true;end$$;`);
+await db.exec(fs.readFileSync('database/supabase/migrations/'+fs.readdirSync('database/supabase/migrations').find(x=>x.endsWith('_partial_date_completion_drafts.sql')),'utf8'));
+const owner='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',workspace='33333333-3333-4333-8333-333333333333',document='44444444-4444-4444-8444-444444444444',job='55555555-5555-4555-8555-555555555555';
+await db.query('insert into auth.users values($1),($2)',[owner,other]);await db.query('insert into workspaces values($1,$2)',[workspace,owner]);await db.query("insert into documents(id,workspace_id,uploaded_by,status,source_sha256) values($1,$2,$3,'processing',$4)",[document,workspace,owner,'a'.repeat(64)]);await db.query("insert into processing_jobs values($1,$2,$3,'processing','worker',now()+interval '1 hour','extracting')",[job,document,workspace]);
+const rows=Array.from({length:20},(_,i)=>({explicit_direction:true,source_row:i+1,statement_sequence:i+1,transaction_date:i===9?null:'2026-10-'+String(i+1).padStart(2,'0'),description:'SYNTHETIC '+i,amount:'1.00',direction:'debit',currency:'INR',running_balance:String(99-i)+'.00'}));
+const draft={version:1,format:'csv-date-only',orientation:'ascending',rows,missing_positions:[10]};
+const save=(value=draft,worker='worker',hash='a'.repeat(64))=>db.query('select save_partial_date_draft($1,$2,$3,$4) result',[job,worker,hash,value]);
+await assert.rejects(()=>save(draft,'stale'),/lease_lost/);await assert.rejects(()=>save(draft,'worker','b'.repeat(64)),/source_mismatch/);
+for(const mutation of [x=>{delete x.rows[4].explicit_direction},x=>{x.rows[4].running_balance='123.00'},x=>{x.rows[4].amount='2.00'},x=>{x.rows[4].currency='USD'},x=>{x.rows[4].transaction_date=null},x=>{x.missing_positions=[11]},x=>{x.rows[4].source_row=1},x=>{delete x.rows[4].direction},x=>{delete x.orientation}]){const changed=structuredClone(draft);mutation(changed);await assert.rejects(()=>save(changed),/invalid_partial_draft/)}
+assert.equal((await save()).rows[0].result,true);assert.equal((await db.query('select status from documents')).rows[0].status,'partial');
+const actor=async user=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec('set role authenticated')};
+const complete=(position=10,date='2026-10-10',reason='Read date from original synthetic statement')=>db.query('select complete_partial_date($1,$2,$3,$4)',[document,position,date,reason]);
+await actor(other);assert.equal((await db.query('select count(*)::int n from processing_partial_drafts')).rows[0].n,0);await assert.rejects(()=>complete(),/access_denied/);await assert.rejects(()=>save(),/permission denied/);
+await actor(owner);assert.equal((await db.query('select count(*)::int n from processing_partial_drafts')).rows[0].n,1);await assert.rejects(()=>db.query("update processing_partial_drafts set manual_dates='{}'"),/permission denied/);await assert.rejects(()=>complete(9),/not_missing/);await assert.rejects(()=>complete(10,'2026-02-30'),/date/);await assert.rejects(()=>complete(10,'2026-10-10','short'),/reason_required/);
+await db.exec("set test.period_locked='true'");await assert.rejects(()=>complete(),/review_locked/);await db.exec("set test.period_locked='false'");
+await complete();await complete();assert.equal((await db.query('select count(*)::int n from processing_partial_date_audit')).rows[0].n,1,'idempotent completion has one immutable audit record');await complete(10,'2026-10-11');assert.equal((await db.query('select count(*)::int n from processing_partial_date_audit')).rows[0].n,2);
+await db.exec('reset role');await db.query('update workspaces set owner_id=$1',[other]);await actor(owner);assert.equal((await db.query('select count(*)::int n from processing_partial_date_audit')).rows[0].n,0);await assert.rejects(()=>complete(),/access_denied/);await db.exec('reset role');await db.query('update workspaces set owner_id=$1',[owner]);
+await db.query("update processing_jobs set status='processing'");await actor(owner);await assert.rejects(()=>complete(),/not_editable/);await db.exec('reset role');
+await assert.rejects(()=>db.query("update documents set status='completed'"),/partial_completion_required/);
+// Deferred guard observes the final atomic finalizer state, not its intermediate status update.
+await db.exec('begin');await db.query("update documents set status='completed'");await db.query('update documents set statement_metadata=$1',[{partial_completion:{source_sha256:'a'.repeat(64),manual_dates:{10:'2026-10-11'}},ai_enrichment:{required:true,status:'completed'}}]);await db.exec('commit');
+assert.equal((await db.query('select status from documents')).rows[0].status,'completed');
+await db.close();console.log('PASS fenced exact-chain private drafts, 95% threshold, current RLS/authority, audited date-only completion, locks and atomic finalization guard');

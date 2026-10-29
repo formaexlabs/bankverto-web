@@ -21,7 +21,7 @@ const STAGE_ALIASES:Record<string,string>={
  dispatched:'uploading',downloading:'reading',reading:'reading',
  extracting:'extracting',normalizing:'cleaning',cleaning:'cleaning',
  enriching:'enriching',validating_transactions:'validating',validating:'validating',
- finalizing:'finalizing',completed:'completed',failed:'failed',awaiting_input:'awaiting_input',
+ partial:'partial',finalizing:'finalizing',completed:'completed',failed:'failed',awaiting_input:'awaiting_input',
  worker_claimed:'resume',continuing:'resume',retrying:'resume',
 };
 
@@ -34,6 +34,7 @@ const STATUS_COPY:Record<string,string>={
  enriching:'Organising transactions',
  validating:'Checking financial integrity',
  finalizing:'Saving your transactions',
+ partial:'Partial statement needs source dates',
  completed:'Statement ready',
  failed:'Processing needs attention',
  awaiting_input:'Password required',
@@ -52,15 +53,16 @@ function stageFromProgress(progress:number){
 export function processingStage(stage?:string|null,status?:string|null,progress?:number|null){
  // A terminal database status wins over a stale/replayed stage update.
  const terminalStatus=(status||'').toLowerCase();
- if(['completed','failed','awaiting_input','cancelled'].includes(terminalStatus))return terminalStatus==='cancelled'?'failed':terminalStatus;
+ if(['completed','failed','partial','awaiting_input','cancelled'].includes(terminalStatus))return terminalStatus==='cancelled'?'failed':terminalStatus;
  const raw=(stage||status||'queued').toLowerCase();
  const mapped=STAGE_ALIASES[raw]||raw;
  if(mapped==='resume')return stageFromProgress(Math.max(0,Math.min(100,Number(progress||0))));
- if(PIPELINE.some(item=>item.key===mapped)||['completed','failed','awaiting_input','awaiting_upload'].includes(mapped))return mapped;
+ if(PIPELINE.some(item=>item.key===mapped)||['completed','failed','partial','awaiting_input','awaiting_upload'].includes(mapped))return mapped;
  return stageFromProgress(Math.max(0,Math.min(100,Number(progress||0))));
 }
 
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
+ if(current==='partial')return 'The verified rows are a private draft. Complete missing dates from the original source, then resume validation and required enrichment. Export remains blocked.';
  if(current==='completed')return 'Transactions and balance checks are available. Compare flagged names and categories with your own statement copy.';
  if(current==='failed'){
   const hint=extractionErrorHint(errorCode);
@@ -115,7 +117,7 @@ export default function ProcessingStatus({
  const current=processingStage(stage,status,safeProgress);
  const coverageLabel=enrichmentCoverageLabel(completedRows,totalRows);
  const index=PIPELINE.findIndex(item=>item.key===current);
- const terminal=['completed','failed','awaiting_input'].includes(current);
+ const terminal=['completed','failed','partial','awaiting_input'].includes(current);
  const queued=(stage==="queued"||!stage&&status==="queued")&&safeProgress<=10;
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
  const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;

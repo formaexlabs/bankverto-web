@@ -57,7 +57,7 @@ function serverReply(status,code=200) {
   assert.equal(payloads.at(-1).method,'POST');
   assert.equal(payloads.at(-1).url,'https://processing.invalid/v1/internal/worker');
   assert.equal(payloads.at(-1).authorized,'Bearer test-only');
-  for(const status of ['completed','already_completed','terminal','awaiting_input','paused']){
+  for(const status of ['completed','already_completed','terminal','partial','awaiting_input','paused']){
     serverReply(status);await POST(message);
   }
   for(const status of ['continuing','idle']){

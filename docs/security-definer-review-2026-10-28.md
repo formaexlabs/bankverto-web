@@ -74,3 +74,14 @@ The later format-support migration adds three explicitly guarded authenticated R
 and two service-only cleanup RPCs, covered by `tests/db/format-support.mjs`. They are
 proposed changes, separate from this 58-function production snapshot. The complete
 local suite now includes 592 original/catalog checks plus the support-specific suite.
+
+
+29 October proposed date-completion RPC: `complete_partial_date(uuid,integer,text,text)`
+is intentionally authenticated with current document authority, a partial/idle job
+requirement, review locks, missing-position allowlist and immutable actor/date/reason
+audit. Browser roles cannot write its underlying tables. The draft-save RPC is
+service-only and requires the active unexpired worker lease. The deferred completion
+trigger is not client-callable. Separate PGlite tests reject cross-user access,
+revoked authority, financial-field mutation, locked reviews and premature completion.
+The fixed 58-function catalog above describes production before these unapplied
+forward migrations, rather than claiming the proposed additions are already live.

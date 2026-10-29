@@ -21,6 +21,8 @@ export function sourceNeedsReplacement(code:string|null|undefined){
 }
 
 const EXTRACTION_HINTS:Record<string,string>={
+ partial_dates_required:"Complete every missing source date in the private draft, then resume validation.",
+ partial_source_mismatch:"The source no longer matches the saved draft. Upload the original file as a new statement.",
  ambiguous_date_order:'Upload an export with an explicit date format or an unambiguous transaction date.',
  incomplete_ocr_table:'Upload a clearer scan or the original bank PDF with every transaction row visible.',
  ambiguous_ocr_table:'Use the original bank PDF or CSV so debit, credit and balance columns stay separate.',

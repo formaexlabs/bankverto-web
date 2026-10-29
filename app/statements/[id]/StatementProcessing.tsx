@@ -4,6 +4,7 @@ import {extractionErrorHint} from '@/lib/processing-errors';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import PartialDateCompletion from '../../components/PartialDateCompletion';
 import FormatSupportUpload from '../../components/FormatSupportUpload';
 import ProcessingStatus from '../../components/ProcessingStatus';
 import { isRecoverableAIProviderError,sourceNeedsReplacement as needsReplacementSource } from '@/lib/processing-errors';
@@ -63,7 +64,8 @@ export default function StatementProcessing({
   const requestInFlight = useRef(false);
   const recoveryStarted = useRef(false);
 
-  const status = job?.status || documentStatus;
+  const partial = documentStatus === 'partial'&&!['queued','processing','completed'].includes(job?.status||'');
+  const status = partial ? 'partial' : job?.status || documentStatus;
   const active = status === 'queued' || status === 'processing';
   const needsPassword = status === 'awaiting_input';
   const waitingForUpload = job?.stage === 'awaiting_upload';
@@ -154,6 +156,8 @@ export default function StatementProcessing({
 
   return (
     <section className="statement-progress">
+      {partial&&canProcess&&documentId&&job&&<PartialDateCompletion key={documentId} documentId={documentId} jobId={job.id}/>}
+      {partial&&!canProcess&&<p className="status warn">This statement is partial. Ask the uploader or a practice administrator to complete missing dates.</p>}
       <ProcessingStatus
         stage={job?.stage || status}
         status={status}
