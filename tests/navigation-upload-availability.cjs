@@ -11,7 +11,7 @@ const file='app/components/AppNav.tsx',m=new Module(file,module);
 m.filename=file;m.paths=module.paths;
 const original=m.require.bind(m);
 m.require=name=>{
- if(name==='react')return {...React,useContext:()=>false,useEffect:()=>{},useRef:()=>({current:null}),useState:initial=>[states.length?states.shift():initial,()=>{}]};
+ if(name==='react')return {...React,useContext:()=>false,useEffect:()=>{},useRef:()=>({current:null}),useSyncExternalStore:()=>'',useState:initial=>[states.length?states.shift():initial,()=>{}]};
  if(name==='./WorkspaceNavLink')return {default:'a'};
  if(name==='./Brand'||name==='./ActionIcon'||name==='./WorkspaceCommand')return {default:icon};
  if(name==='next/navigation')return {usePathname:()=>pathname,useSearchParams:()=>new URLSearchParams({workspaceId:workspace})};
@@ -26,7 +26,7 @@ m.require=name=>{
 m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);
 function render(route,{ca=true,resolved=true,restricted=false,clientId=''}={}){
  pathname=route;
- states=[false,ca?workspace:'','Test practice',restricted,clientId,resolved,false];
+ states=['','',{key:JSON.stringify([ca,workspace,route==='/ca/portal']),name:'Test practice',client:restricted,clientId,resolved},false];
  return renderToStaticMarkup(React.createElement(m.exports.default,ca?{caWorkspaceId:workspace}:{}));
 }
 function upload(html){return html.match(/<a[^>]*class="[^"]*app-upload[^"]*"[^>]*>/)?.[0]||'';}

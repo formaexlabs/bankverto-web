@@ -1,5 +1,6 @@
 // Exercise the actual operator command against synthetic provider/bridge
 // responses. Any unexpected URL fails instead of contacting a real service.
+import {PRODUCTION_SUPABASE_URL} from '../config/production.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 
@@ -13,7 +14,7 @@ try{
  Object.assign(process.env,{
   VERCEL_ENV:'production',BANKVERTO_LIVE_CHECKOUT_ENABLED:'true',BANKVERTO_BILLING_SYNC_ACTOR_ID:actor,
   RAZORPAY_KEY_ID:'rzp_live_synthetic',RAZORPAY_KEY_SECRET:'synthetic-server-secret',RAZORPAY_WEBHOOK_SECRET:'synthetic-webhook-secret',
-  NEXT_PUBLIC_SUPABASE_URL:'https://efauuvcfhevoqwzuwhvo.supabase.co',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-public-key',
+  NEXT_PUBLIC_SUPABASE_URL:PRODUCTION_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-public-key',
   PROCESSING_API_URL:'https://bankverto-processing.vercel.app',PROCESSING_SHARED_SECRET:'synthetic-bridge-secret',
  });
  process.argv.push('--activate');
@@ -28,7 +29,7 @@ try{
    const signature=crypto.createHmac('sha256',process.env.RAZORPAY_WEBHOOK_SECRET).update(init.body).digest('hex');
    return json({},init.headers['X-Razorpay-Signature']===signature?400:401);
   }
-  if(url.startsWith('https://efauuvcfhevoqwzuwhvo.supabase.co/rest/v1/billing_plans?'))return json(plans);
+  if(url.startsWith(PRODUCTION_SUPABASE_URL+'/rest/v1/billing_plans?'))return json(plans);
   if(url==='https://bankverto-processing.vercel.app/v1/internal/billing'){
    assert.equal(init.headers.Authorization,'Bearer synthetic-bridge-secret');
    const b=JSON.parse(init.body);assert.equal(b.actor_id,actor);

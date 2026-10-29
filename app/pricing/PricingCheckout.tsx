@@ -1,4 +1,5 @@
 'use client';
+import {useSearchParams,useRouter} from 'next/navigation';
 import {Check} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
@@ -28,7 +29,12 @@ const planAudience:Record<string,string>={
  ca_firm:'Growing CA firm',
 };
 export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspaceId,currentPlanCode,canPurchase=true,paymentReady=true}:{plans:Plan[];packs:Pack[];lockedFamily?:'personal'|'ca';lockedWorkspaceId?:string;currentPlanCode?:string;canPurchase?:boolean;paymentReady?:boolean}){
- const [family,setFamily]=useState(lockedFamily||'personal'),[annual,setAnnual]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[workspace,setWorkspace]=useState(lockedWorkspaceId||''),[workspaces,setWorkspaces]=useState<{workspace_id:string;workspace_name:string;role:string;is_owner:boolean}[]>([]);
+ const router=useRouter();
+ const search=useSearchParams();
+ const [family,setFamily]=useState(lockedFamily||(search.get('family')==='ca'?'ca':'personal')),[annual,setAnnual]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[workspace,setWorkspace]=useState(lockedWorkspaceId||search.get('workspaceId')||''),[workspaces,setWorkspaces]=useState<{workspace_id:string;workspace_name:string;role:string;is_owner:boolean}[]>([]);
+ const billingScope=JSON.stringify([lockedFamily,lockedWorkspaceId,search.toString()]);
+ const [renderedBillingScope,setRenderedBillingScope]=useState(billingScope);
+ if(renderedBillingScope!==billingScope){setRenderedBillingScope(billingScope);setFamily(lockedFamily||(search.get('family')==='ca'?'ca':'personal'));setWorkspace(lockedWorkspaceId||search.get('workspaceId')||'');setError('');}
  const [currency,setCurrency]=useState('INR');
  const [currencyCatalog,setCurrencyCatalog]=useState<CurrencyCatalog|null>(null);
  const [suggestion,setSuggestion]=useState<string|null>(null);
@@ -36,7 +42,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
  useEffect(()=>{
   const controller=new AbortController();
   fetch('/api/billing/currencies',{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
-   if(!data)return;
+   if(!data||controller.signal.aborted)return;
    const catalog=data.catalog as CurrencyCatalog;
    setCurrencyCatalog(catalog);setSuggestion(data.suggestedCurrency||null);
    setCurrency(automaticBillingCurrency(catalog,data.suggestedCurrency||null));
@@ -46,7 +52,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
  const keys=useRef<Record<string,string>>({});
  const checkoutInFlight=useRef(false);
  const [comparePlans,setComparePlans]=useState(true);
- useEffect(()=>{const params=new URLSearchParams(location.search);setFamily(lockedFamily||(params.get('family')==='ca'?'ca':'personal'));setWorkspace(lockedWorkspaceId||params.get('workspaceId')||'');if(lockedFamily)return;fetch('/api/ca/workspaces').then(r=>r.ok?r.json():null).then(d=>{if(d)setWorkspaces((d.workspaces||[]).filter((w:any)=>w.is_owner===true))}).catch(()=>{})},[lockedFamily,lockedWorkspaceId]);
+ useEffect(()=>{if(lockedFamily)return;const controller=new AbortController();fetch('/api/ca/workspaces',{signal:controller.signal}).then(r=>r.ok?r.json():null).then(d=>{if(d&&!controller.signal.aborted)setWorkspaces((d.workspaces||[]).filter((w:any)=>w.is_owner===true))}).catch(()=>{});return()=>controller.abort()},[lockedFamily]);
  async function checkout(code:string,pack=false){
   if(checkoutInFlight.current||!canPurchase||!paymentReady||!currenciesReady)return;
   checkoutInFlight.current=true;
@@ -54,7 +60,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   // Keep the purchase attached to the context in which it started.
   const checkoutFamily=family,checkoutWorkspace=workspace,checkoutCurrency=currency;
   try{
-   if(checkoutFamily==='ca'&&!checkoutWorkspace){location.assign('/ca/billing/upgrade');return;}
+   if(checkoutFamily==='ca'&&!checkoutWorkspace){router.push('/ca/billing/upgrade');return;}
    const product=pack?packs.find(p=>p.code===code):plans.find(p=>p.code===code);
    const expected=product?priceFor(currencyCatalog,pack?'packs':'plans',code,checkoutCurrency,product.amount_inr_paise):null;
    if(!expected)throw Error('This product is not available in the selected currency.');
@@ -68,7 +74,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    });
    const d=await r.json();
    if(r.status===401){
-    location.assign('/login?next='+encodeURIComponent(checkoutFamily==='ca'?'/ca/billing/upgrade'+(checkoutWorkspace?'?'+new URLSearchParams({workspaceId:checkoutWorkspace}):''):'/billing/upgrade'));
+    router.push('/login?next='+encodeURIComponent(checkoutFamily==='ca'?'/ca/billing/upgrade'+(checkoutWorkspace?'?'+new URLSearchParams({workspaceId:checkoutWorkspace}):''):'/billing/upgrade'));
     return;
    }
    if(!r.ok)throw Error(d.error||'Checkout could not start.');

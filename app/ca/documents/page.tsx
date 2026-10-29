@@ -2,7 +2,7 @@
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {formatDate} from "@/lib/display-date";
-import {Suspense,useCallback,useEffect,useState} from 'react';
+import {Suspense,useCallback,useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import StatementCompleteness from '../../components/StatementCompleteness';
@@ -19,17 +19,23 @@ function CADocuments(){
  const [docs,setDocs]=useState<Doc[]>([]),[clients,setClients]=useState<Client[]>([]),[workspace,setWorkspace]=useState<Workspace|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[assigning,setAssigning]=useState('');
  const [refreshKey,setRefreshKey]=useState(0),[message,setMessage]=useState('');
  const manager=workspace?.role==='admin'||workspace?.role==='owner';
- const load=useCallback(async(signal?:AbortSignal)=>{
-  setLoading(true);setError('');setDocs([]);setClients([]);setWorkspace(null);
-  const params=new URLSearchParams(queryString);if(filter)params.set('clientId',filter);else params.delete('clientId');
-  try{
-   const response=await fetch('/api/ca/documents?'+params,{cache:'no-store',signal});const data=await response.json();
-   if(!response.ok)throw Error(data.error||'Could not load documents.');
-   setDocs(data.documents||[]);setWorkspace(data.workspace);
-   setClients(data.clients||[]);
-  }catch(e){if(!signal?.aborted)setError(e instanceof Error?e.message:'Could not connect. Try again.')}finally{if(!signal?.aborted)setLoading(false)}
- },[filter,queryString]);
- useEffect(()=>{const controller=new AbortController();void load(controller.signal);return()=>controller.abort()},[load]);
+ const request=useRef<AbortController|null>(null);
+ const [renderedScope,setRenderedScope]=useState(queryString);
+ if(renderedScope!==queryString){setRenderedScope(queryString);setLoading(true);setError('');setDocs([]);setClients([]);setWorkspace(null);}
+ const loadData=useCallback((externalSignal?:AbortSignal)=>{
+ request.current?.abort();const controller=new AbortController();request.current=controller;const signal=externalSignal?AbortSignal.any([externalSignal,controller.signal]):controller.signal;
+const params=new URLSearchParams(queryString);
+if(filter)params.set('clientId',filter);else params.delete('clientId');
+return fetch('/api/ca/documents?'+params,{cache:'no-store',signal}).then(async (response)=>{
+const data=await response.json();
+if(signal.aborted)return;
+if(!response.ok)throw Error(data.error||'Could not load documents.');
+setDocs(data.documents||[]);
+setWorkspace(data.workspace);
+setClients(data.clients||[]);
+}).catch(e=>{if(!signal?.aborted)setError(e instanceof Error?e.message:'Could not connect. Try again.')}).finally(()=>{if(!signal?.aborted)setLoading(false)});},[filter,queryString]);
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError('');setDocs([]);setClients([]);setWorkspace(null);return loadData(...args)};
+ useEffect(()=>{const controller=new AbortController();void loadData(controller.signal);return()=>controller.abort()},[loadData]);
  async function assign(documentId:string,clientId:string){
   if(!clientId||!workspace)return;setError('');setAssigning(documentId);
   try{const response=await fetch('/api/ca/documents?workspaceId='+encodeURIComponent(workspace.workspace_id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId,clientId})});const data=await response.json();if(!response.ok)throw Error(data.error||'Could not share document.');await load()}

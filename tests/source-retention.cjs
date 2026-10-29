@@ -54,6 +54,10 @@ function client(user,document){
   global.fetch=async()=>Response.json({removed:0,expiredExportsRemoved:3});
   response=await cron.GET(request());assert.equal(response.status,200);
   assert.deepEqual(await response.json(),{ok:true,removed:0,expiredExportsRemoved:3});
+  global.fetch=async()=>Response.json({removed:0,formatSupportRemoved:2});
+  response=await cron.GET(request());assert.deepEqual(await response.json(),{ok:true,removed:0,expiredExportsRemoved:0,formatSupportRemoved:2});
+  global.fetch=async()=>Response.json({removed:0,formatSupportRemoved:21});
+  assert.equal((await cron.GET(request())).status,503);
   global.fetch=async()=>Response.json({removed:0,expiredExportsRemoved:21});
   assert.equal((await cron.GET(request())).status,503);
   global.fetch=async()=>{throw Error('synthetic outage')};

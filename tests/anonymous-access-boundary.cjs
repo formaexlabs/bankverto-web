@@ -5,14 +5,17 @@ const ts=require('typescript');
 
 class ResponseMock{
   constructor(_body=null,options={}){this.status=options.status||200;this.headers=new Headers(options.headers||{});this.cookies={set:()=>{}};}
-  static next(){return new ResponseMock()}
+  static next(options){const result=new ResponseMock();result.requestHeaders=options?.request?.headers;return result}
   static redirect(url){return new ResponseMock(null,{status:307,headers:{location:String(url)}})}
   static rewrite(url){return new ResponseMock(null,{status:200,headers:{'x-rewrite-url':String(url)}})}
 }
+const policyModule=new Module('policy',module);policyModule._compile(ts.transpileModule(fs.readFileSync('lib/security-policy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'policy');
+const priorSupabase=process.env.NEXT_PUBLIC_SUPABASE_URL;process.env.NEXT_PUBLIC_SUPABASE_URL='https://synthetic.supabase.co';
 const path='proxy.ts',mod=new Module(path,module);
 mod.filename=path;mod.paths=module.paths;
 const imports={
   'next/server':{NextResponse:ResponseMock},
+  '@/lib/security-policy':policyModule.exports,
   '@supabase/ssr':{createServerClient:()=>({auth:{getUser:async()=>({data:{user:null}})}})},
   '@/lib/supabase/cookie-options':{AUTH_COOKIE_OPTIONS:{}},
   '@/lib/supabase/service-fetch':{serviceFetch:fetch},
@@ -50,7 +53,12 @@ function request(route){
   assert.equal(location.pathname,'/login');
   assert.equal(location.searchParams.get('next'),pathname);
  }
- const publicPage=await mod.exports.proxy(request('/pricing'));
+ const publicRequest=request('/pricing');publicRequest.headers.set('x-nonce','attacker-supplied-nonce');
+ const publicPage=await mod.exports.proxy(publicRequest);
  assert.equal(publicPage.status,200,'public pages stay accessible without login');
+ const policy=publicPage.headers.get('Content-Security-Policy');assert(policy.includes('https://synthetic.storage.supabase.co'));assert(!policy.includes('attacker-supplied-nonce'));
+ assert.equal(publicPage.requestHeaders.get('Content-Security-Policy'),policy);
+ const second=await mod.exports.proxy(request('/pricing'));assert.notEqual(second.headers.get('Content-Security-Policy'),policy);
+ if(priorSupabase===undefined)delete process.env.NEXT_PUBLIC_SUPABASE_URL;else process.env.NEXT_PUBLIC_SUPABASE_URL=priorSupabase;
  console.log('PASS anonymous private-route redirects, owner-only /admin 404, noindex and no-store');
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -21,19 +21,18 @@ function RuleLibrary({query}:{query:string}){
  const [editing,setEditing]=useState(''),[name,setName]=useState(''),[pattern,setPattern]=useState(''),[merchant,setMerchant]=useState(''),[category,setCategory]=useState('');
  const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[preview,setPreview]=useState<Preview|null>(null),[previewBusy,setPreviewBusy]=useState(false);
  const nameInput=useRef<HTMLInputElement>(null),previewRequest=useRef<AbortController|null>(null);
- const load=useCallback(async(signal?:AbortSignal)=>{
-  setLoading(true);setError('');setRestricted(false);
-  try{
-   const [r,c]=await Promise.all([fetch(ruleApi+suffix,{cache:'no-store',signal}),fetch(categoryApi+suffix,{cache:'no-store',signal})]);
-   const [data,categories]=await Promise.all([r.json().catch(()=>({})),c.json().catch(()=>({}))]);
-   if(signal?.aborted)return;
-   if(r.status===403){setRestricted(true);setPlanRequired(data.code==='plan_required');return}
-   if(!r.ok)throw Error(data.error||'Could not load rules.');if(!c.ok)throw Error(categories.error||'Could not load categories.');
-   setItems(data.rules||[]);setCats(categories.categories||[]);
-  }catch(e){if(!signal?.aborted)setError(e instanceof Error?e.message:'Could not connect. Please retry.')}
-  finally{if(!signal?.aborted)setLoading(false)}
- },[suffix]);
- useEffect(()=>{const controller=new AbortController();void load(controller.signal);return()=>{controller.abort();previewRequest.current?.abort()}},[load]);
+ const loadData=useCallback((signal?:AbortSignal)=>{
+return Promise.all([fetch(ruleApi+suffix,{cache:'no-store',signal}),fetch(categoryApi+suffix,{cache:'no-store',signal})]).then(async ([r,c])=>{
+const [data,categories]=await Promise.all([r.json().catch(()=>({})),c.json().catch(()=>({}))]);
+if(signal?.aborted)return;
+if(r.status===403){setRestricted(true);setPlanRequired(data.code==='plan_required');return}
+if(!r.ok)throw Error(data.error||'Could not load rules.');
+if(!c.ok)throw Error(categories.error||'Could not load categories.');
+setItems(data.rules||[]);
+setCats(categories.categories||[]);
+}).catch(e=>{if(!signal?.aborted)setError(e instanceof Error?e.message:'Could not connect. Please retry.')}).finally(()=>{if(!signal?.aborted)setLoading(false)});},[suffix]);
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError('');setRestricted(false);return loadData(...args)};
+ useEffect(()=>{const controller=new AbortController();void loadData(controller.signal);return()=>{controller.abort();previewRequest.current?.abort()}},[loadData]);
  function invalidate(){previewRequest.current?.abort();setPreview(null);setPreviewBusy(false)}
  function reset(){invalidate();setEditing('');setName('');setPattern('');setMerchant('');setCategory('')}
  function edit(rule:Rule){invalidate();setEditing(rule.id);setName(rule.name);setPattern(rule.pattern);setMerchant(rule.merchant_name||'');setCategory(rule.category_id||'');setError('');setMessage('');requestAnimationFrame(()=>{nameInput.current?.focus();nameInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}

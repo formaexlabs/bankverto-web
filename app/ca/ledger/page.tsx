@@ -20,21 +20,22 @@ function LedgerLibrary({query}:{query:string}){
  const [editing,setEditing]=useState(''),[category,setCategory]=useState(''),[account,setAccount]=useState(''),[tax,setTax]=useState(''),[search,setSearch]=useState('');
  const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState('');
  const accountInput=useRef<HTMLInputElement>(null),request=useRef<AbortController|null>(null);
- const load=useCallback(async()=>{
-  const controller=new AbortController();request.current?.abort();request.current=controller;
-  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]);
-  try{
-   const [mappingResponse,categoryResponse]=await Promise.all([fetch('/api/ca/ledger'+suffix,{cache:'no-store',signal}),fetch('/api/ca/categories'+suffix,{cache:'no-store',signal})]);
-   const [mappingData,categoryData]=await Promise.all([mappingResponse.json().catch(()=>({})),categoryResponse.json().catch(()=>({}))]);
-   if(controller.signal.aborted)return;
-   if(mappingResponse.status===403){setRestricted(true);setPlanRequired(mappingData.code==='plan_required');return}
-   if(!mappingResponse.ok)throw Error(mappingData.error||'Could not load mappings.');
-   if(!categoryResponse.ok)throw Error(categoryData.error||'Could not load categories.');
-   setRestricted(false);setItems(mappingData.mappings||[]);setCats(categoryData.categories||[]);
-  }catch(e){if(!controller.signal.aborted)setError(e instanceof Error&&e.name==='TimeoutError'?'The request took too long. Please retry.':e instanceof Error?e.message:'Could not connect. Please retry.')}
-  finally{if(!controller.signal.aborted)setLoading(false)}
- },[suffix]);
- useEffect(()=>{void load();return()=>request.current?.abort()},[load]);
+ const loadData=useCallback(()=>{const controller=new AbortController();
+request.current?.abort();
+request.current=controller;
+const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]);
+return Promise.all([fetch('/api/ca/ledger'+suffix,{cache:'no-store',signal}),fetch('/api/ca/categories'+suffix,{cache:'no-store',signal})]).then(async ([mappingResponse,categoryResponse])=>{
+const [mappingData,categoryData]=await Promise.all([mappingResponse.json().catch(()=>({})),categoryResponse.json().catch(()=>({}))]);
+if(controller.signal.aborted)return;
+if(mappingResponse.status===403){setRestricted(true);setPlanRequired(mappingData.code==='plan_required');return}
+if(!mappingResponse.ok)throw Error(mappingData.error||'Could not load mappings.');
+if(!categoryResponse.ok)throw Error(categoryData.error||'Could not load categories.');
+setRestricted(false);
+setItems(mappingData.mappings||[]);
+setCats(categoryData.categories||[]);
+}).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error&&e.name==='TimeoutError'?'The request took too long. Please retry.':e instanceof Error?e.message:'Could not connect. Please retry.')}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[suffix]);
+ const load=(...args:Parameters<typeof loadData>)=>{return loadData(...args)};
+ useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
  function retry(){setLoading(true);setError('');void load()}
  function reset(){setEditing('');setCategory('');setAccount('');setTax('')}
  function edit(mapping:Mapping){setEditing(mapping.id);setCategory(mapping.category_id);setAccount(mapping.ledger_account);setTax(mapping.tax_code||'');setError('');setMessage('');requestAnimationFrame(()=>{accountInput.current?.focus();accountInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}

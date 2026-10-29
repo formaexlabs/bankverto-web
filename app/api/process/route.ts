@@ -42,9 +42,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
   }
 
+  const partialRecovery=job.status==='failed'&&job.error_code==='partial_dates_required';
+  if(partialRecovery){
+    const {data:draft,error:draftError}=await supabase.from('processing_partial_drafts').select('draft,manual_dates').eq('document_id',job.document_id).maybeSingle();
+    if(draftError||!draft||!Array.isArray(draft.draft?.missing_positions)||draft.draft.missing_positions.some((position:number)=>!draft.manual_dates?.[String(position)]))return NextResponse.json({error:'Complete every missing source date before resuming.',code:'partial_dates_required'},{status:409});
+  }
   const passwordRecovery=job.status==='awaiting_input'&&typeof password==='string'&&password.length>0;
   if(job.status==='awaiting_input'&&!passwordRecovery)return NextResponse.json({error:'Enter the PDF password to resume this statement.',code:'password_required'},{status:400});
-  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery) {
+  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 

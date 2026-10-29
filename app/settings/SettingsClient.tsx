@@ -1,4 +1,5 @@
 'use client';
+import {useRouter} from 'next/navigation';
 
 import PageHeader from '@/app/components/PageHeader';
 import {useState} from 'react';
@@ -6,6 +7,7 @@ import {createClient} from '@/lib/supabase/browser';
 import Link from 'next/link';
 
 export default function SettingsClient({email,emailConfirmed,createdAt}:{email:string;emailConfirmed:boolean;createdAt:string;}){
+ const router=useRouter();
  const [password,setPassword]=useState('');
  const [confirm,setConfirm]=useState('');
  const [message,setMessage]=useState('');
@@ -34,7 +36,7 @@ export default function SettingsClient({email,emailConfirmed,createdAt}:{email:s
   try{
    const {error}=await createClient().auth.signOut({scope});
    if(error)throw error;
-   window.location.assign('/');
+   router.replace('/');router.refresh();
   }catch{
    setError('Could not sign out. Please try again.');
    setSigningOut(false);

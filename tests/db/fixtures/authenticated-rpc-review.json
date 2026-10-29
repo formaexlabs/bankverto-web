@@ -1,0 +1,566 @@
+[
+  {
+    "signature": "accept_current_legal_terms(text,text,boolean)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.accept_current_legal_terms(p_terms_version text, p_privacy_version text, p_adult_confirmed boolean)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_user uuid:=(select auth.uid());\nbegin\n if v_user is null then raise exception 'authentication_required'; end if;\n if p_adult_confirmed is distinct from true then\n  raise exception 'current_policy_and_adult_confirmation_required';\n end if;\n if not (\n   (p_terms_version='2026-10-23' and p_privacy_version='2026-10-23')\n   or (p_terms_version='2026-10-15' and p_privacy_version='2026-10-15'\n       and now()<'2026-10-27T00:00:00Z'::timestamptz)\n ) then raise exception 'current_policy_and_adult_confirmation_required'; end if;\n insert into public.legal_acceptances(user_id,terms_version,privacy_version,adult_confirmed)\n values(v_user,p_terms_version,p_privacy_version,true)\n on conflict(user_id,terms_version) do nothing;\n return true;\nend; $function$\n"
+  },
+  {
+    "signature": "assign_ca_document_client(uuid,uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.assign_ca_document_client(p_document_id uuid, p_client_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare d public.documents%rowtype;\nbegin\n select * into d from documents where id=p_document_id for update;\n if d.id is null then raise exception 'document_not_found'; end if;\n if not exists(select 1 from workspaces where id=d.workspace_id and workspace_type='ca') then raise exception 'ca_document_required'; end if;\n if not public.is_ca_workspace_manager(d.workspace_id) and not (\n  d.uploaded_by=auth.uid() and d.status='uploaded' and exists(select 1 from workspace_members m where m.workspace_id=d.workspace_id and m.user_id=auth.uid() and m.client_id=p_client_id)\n ) then raise exception 'workspace_access_denied'; end if;\n if not exists(select 1 from ca_clients where id=p_client_id and workspace_id=d.workspace_id and status='active') then raise exception 'client_not_found'; end if;\n insert into client_documents(document_id,client_id) values(p_document_id,p_client_id) on conflict do nothing;\nend; $function$\n"
+  },
+  {
+    "signature": "can_access_ca_client(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager",
+      "client/document membership",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.can_access_ca_client(p_client_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  select exists(\n    select 1\n    from public.ca_clients c\n    join public.workspaces w on w.id=c.workspace_id\n    where c.id=p_client_id\n      and w.workspace_type='ca'\n      and (\n        public.is_admin()\n        or public.is_ca_workspace_manager(c.workspace_id)\n        or (\n          public.is_workspace_member(c.workspace_id)\n          and exists(\n            select 1 from public.workspace_members wm\n            where wm.workspace_id=c.workspace_id\n              and wm.user_id=(select auth.uid())\n              and wm.client_id=c.id\n          )\n        )\n      )\n  );\n$function$\n"
+  },
+  {
+    "signature": "can_access_ca_document(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager",
+      "client/document membership",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.can_access_ca_document(p_document_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  select exists(\n    select 1\n    from public.documents d\n    join public.workspaces w on w.id=d.workspace_id\n    where d.id=p_document_id\n      and w.workspace_type='ca'\n      and (\n        public.is_admin()\n        or public.is_ca_workspace_manager(d.workspace_id)\n        or (\n          public.is_workspace_member(d.workspace_id)\n          and exists(\n            select 1\n            from public.client_documents cd\n            join public.workspace_members wm\n              on wm.client_id=cd.client_id\n             and wm.workspace_id=d.workspace_id\n             and wm.user_id=(select auth.uid())\n            where cd.document_id=d.id\n          )\n        )\n      )\n  );\n$function$\n"
+  },
+  {
+    "signature": "can_download_transaction_export(text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.can_download_transaction_export(p_path text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select exists(\n  select 1 from public.exports e join public.workspaces w on w.id=e.workspace_id\n  where e.storage_path=p_path and e.requested_by=auth.uid() and e.status='completed'\n   and e.expires_at>now()\n   and (w.owner_id=auth.uid() or public.is_workspace_member(w.id))\n );\n$function$\n"
+  },
+  {
+    "signature": "can_manage_financial_workspace(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "financial workspace owner/manager",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.can_manage_financial_workspace(p_workspace uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select auth.uid() is not null and exists(select 1 from public.workspaces w where w.id=p_workspace and\n ((w.workspace_type='personal' and w.owner_id=auth.uid()) or (w.workspace_type='ca' and public.is_ca_workspace_manager(w.id))));\n$function$\n"
+  },
+  {
+    "signature": "can_remove_client_export(text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.can_remove_client_export(p_path text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select auth.uid() is not null and exists(\n  select 1 from public.exports e join public.ca_clients c on c.id=e.client_id and c.workspace_id=e.workspace_id\n  where c.deletion_started_at is not null and e.status<>'processing'\n   and public.is_ca_workspace_manager(e.workspace_id)\n   and p_path=coalesce(e.storage_path,e.workspace_id::text||'/'||e.id::text||'/bankverto-export.'||e.format)\n   and p_path like e.workspace_id::text||'/'||e.id::text||'/%'\n );\n$function$\n"
+  },
+  {
+    "signature": "can_remove_workspace_export(text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.can_remove_workspace_export(p_path text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select auth.uid() is not null and exists(\n  select 1 from public.exports e join public.workspaces w on w.id=e.workspace_id\n  where w.workspace_type='ca' and w.owner_id=auth.uid() and w.deleted_at is null and w.deletion_started_at is not null\n   and e.status not in('queued','processing')\n   and p_path=coalesce(e.storage_path,e.workspace_id::text||'/'||e.id::text||'/bankverto-export.'||e.format)\n   and p_path like e.workspace_id::text||'/'||e.id::text||'/%'\n );\n$function$\n"
+  },
+  {
+    "signature": "can_upload()",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.can_upload()\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_plan public.billing_plans%rowtype; v_used bigint;\nbegin\n if auth.uid() is null then return false; end if;\n if public.is_admin() then return true; end if;\n select * into v_plan from public.billing_plans where id=public.current_personal_plan(auth.uid());\n if v_plan.id is null then return false; end if;\n select upload_count into v_used from public.get_monthly_personal_usage(auth.uid());\n return v_plan.upload_limit is null or v_used<v_plan.upload_limit;\nend; $function$\n"
+  },
+  {
+    "signature": "confirm_ca_invoice_match(uuid,uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.confirm_ca_invoice_match(p_invoice uuid, p_transaction uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_invoice public.ca_invoices%ROWTYPE;v_tx public.transactions%ROWTYPE;\nBEGIN\n SELECT * INTO v_invoice FROM public.ca_invoices WHERE id=p_invoice FOR UPDATE;\n IF NOT FOUND OR (SELECT auth.uid()) IS NULL\n OR NOT public.is_ca_workspace_manager(v_invoice.workspace_id) THEN\n  RAISE EXCEPTION 'invoice_access_denied';\n END IF;\n IF EXISTS(SELECT 1 FROM public.ca_invoice_matches WHERE invoice_id=p_invoice) THEN\n  RAISE EXCEPTION 'invoice_already_matched';\n END IF;\n SELECT * INTO v_tx FROM public.transactions WHERE id=p_transaction FOR UPDATE;\n IF NOT FOUND\n OR v_tx.workspace_id<>v_invoice.workspace_id\n OR v_tx.currency::text<>v_invoice.currency\n OR v_tx.amount<>v_invoice.amount\n OR v_tx.direction::text<>(CASE v_invoice.direction WHEN 'receivable' THEN 'credit' ELSE 'debit' END)\n OR v_tx.transaction_date NOT BETWEEN (v_invoice.invoice_date-30) AND (v_invoice.invoice_date+365)\n OR NOT EXISTS (\n   SELECT 1 FROM public.client_documents cd\n   WHERE cd.document_id=v_tx.document_id AND cd.client_id=v_invoice.client_id\n ) THEN\n  RAISE EXCEPTION 'invoice_match_mismatch';\n END IF;\n IF EXISTS(SELECT 1 FROM public.ca_invoice_matches WHERE transaction_id=p_transaction) THEN\n  RAISE EXCEPTION 'transaction_already_matched';\n END IF;\n INSERT INTO public.ca_invoice_matches(invoice_id,workspace_id,transaction_id,matched_by)\n  VALUES(p_invoice,v_invoice.workspace_id,p_transaction,(SELECT auth.uid()));\n INSERT INTO public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n VALUES(v_invoice.workspace_id,(SELECT auth.uid()),'ca_invoice_match_confirmed','ca_invoice',p_invoice,\n  jsonb_build_object('transaction_id',p_transaction));\n RETURN true;\nEXCEPTION WHEN unique_violation THEN\n RAISE EXCEPTION 'transaction_or_invoice_already_matched';\nEND; $function$\n"
+  },
+  {
+    "signature": "consume_api_quota(text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.consume_api_quota(p_bucket text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_limit integer; v_count integer; v_window timestamptz;\nbegin\n if auth.uid() is null then return false; end if;\n v_limit:=case p_bucket when 'export' then 5 when 'assistant' then 10 when 'assistant_basic' then 10 when 'assistant_advanced' then 20 when 'assistant_pro' then 30 when 'processing' then 10 when 'api' then 120 else 0 end;\n if v_limit=0 then return false; end if;\n v_window:=date_trunc('minute',clock_timestamp());\n insert into public.api_rate_buckets(user_id,bucket,window_start,requests)\n values(auth.uid(),p_bucket,v_window,0) on conflict(user_id,bucket) do nothing;\n update public.api_rate_buckets\n set requests=case when window_start=v_window then requests+1 else 1 end,window_start=v_window\n where user_id=auth.uid() and bucket=p_bucket returning requests into v_count;\n return coalesce(v_count,0)<=v_limit;\nend; $function$\n"
+  },
+  {
+    "signature": "create_ca_invoice(uuid,uuid,text,text,date,date,numeric,text,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.create_ca_invoice(p_workspace uuid, p_client uuid, p_number text, p_counterparty text, p_date date, p_due date, p_amount numeric, p_currency text, p_direction text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_id uuid;v_count int;\nBEGIN\n IF (SELECT auth.uid()) IS NULL OR NOT public.is_ca_workspace_manager(p_workspace) THEN\n  RAISE EXCEPTION 'invoice_access_denied';\n END IF;\n IF p_number IS NULL OR length(btrim(p_number)) NOT BETWEEN 1 AND 100\n OR p_counterparty IS NULL OR length(btrim(p_counterparty)) NOT BETWEEN 1 AND 180\n OR p_date IS NULL OR p_date < DATE '2000-01-01'\n OR p_date > (current_date + 366)\n OR (p_due IS NOT NULL AND p_due < p_date)\n OR p_currency IS NULL OR p_currency !~ '^[A-Z]{3}$'\n OR p_direction IS NULL OR p_direction NOT IN ('receivable','payable')\n OR p_amount IS NULL OR p_amount <= 0 OR p_amount > 100000000000000\n OR p_amount <> round(p_amount,4) THEN\n  RAISE EXCEPTION 'invoice_invalid_details';\n END IF;\n -- Serialize workspace creation attempts to enforce bounded free pilot usage.\n PERFORM 1 FROM public.workspaces w\n  WHERE w.id=p_workspace AND w.workspace_type='ca' AND w.deleted_at IS NULL\n  FOR UPDATE;\n IF NOT FOUND OR NOT EXISTS (\n  SELECT 1 FROM public.ca_clients c\n   WHERE c.id=p_client AND c.workspace_id=p_workspace AND c.status='active'\n ) THEN\n  RAISE EXCEPTION 'invoice_client_unavailable';\n END IF;\n SELECT count(*) INTO v_count FROM public.ca_invoices WHERE workspace_id=p_workspace;\n IF v_count >= 250 THEN RAISE EXCEPTION 'invoice_register_limit'; END IF;\n INSERT INTO public.ca_invoices(\n  workspace_id,client_id,invoice_number,counterparty,invoice_date,due_date,\n  amount,currency,direction,created_by\n ) VALUES (\n  p_workspace,p_client,btrim(p_number),btrim(p_counterparty),p_date,p_due,\n  p_amount,p_currency,p_direction,(SELECT auth.uid())\n ) RETURNING id INTO v_id;\n INSERT INTO public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n VALUES(p_workspace,(SELECT auth.uid()),'ca_invoice_created','ca_invoice',v_id,\n  jsonb_build_object('source','manual_invoice_register'));\n RETURN v_id;\nEXCEPTION WHEN unique_violation THEN\n RAISE EXCEPTION 'invoice_duplicate_number';\nEND; $function$\n"
+  },
+  {
+    "signature": "create_ca_workspace(text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.create_ca_workspace(p_name text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_owner uuid:=auth.uid();v_workspace uuid;\nbegin\n if v_owner is null then raise exception 'authentication_required';end if;\n if p_name is null or length(trim(p_name))<2 or length(trim(p_name))>100 then raise exception 'invalid_workspace_name';end if;\n insert into public.workspaces(name,owner_id,workspace_type) values(trim(p_name),v_owner,'ca') returning id into v_workspace;\n insert into public.workspace_members(workspace_id,user_id,role) values(v_workspace,v_owner,'admin');\n insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata) values(v_workspace,v_owner,'ca_workspace_created','workspace',v_workspace,jsonb_build_object('name',trim(p_name)));\n return v_workspace;\nend;$function$\n"
+  },
+  {
+    "signature": "create_personal_financial_account(text,text,text,text,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.create_personal_financial_account(p_name text, p_institution text DEFAULT NULL::text, p_account_type text DEFAULT 'bank'::text, p_currency text DEFAULT 'INR'::text, p_last4 text DEFAULT NULL::text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE v_workspace uuid;v_count integer;v_limit integer;v_id uuid;v_code text;\nBEGIN\n IF auth.uid() IS NULL THEN RAISE EXCEPTION 'authentication_required'; END IF;\n SELECT id INTO v_workspace FROM public.workspaces\n WHERE owner_id=auth.uid() AND workspace_type='personal' AND deleted_at IS NULL\n ORDER BY created_at LIMIT 1;\n IF v_workspace IS NULL THEN RAISE EXCEPTION 'personal_workspace_required'; END IF;\n IF length(trim(coalesce(p_name,''))) NOT BETWEEN 1 AND 120 THEN RAISE EXCEPTION 'invalid_account_name'; END IF;\n IF p_account_type NOT IN ('bank','credit_card','cash','wallet','investment','other') THEN RAISE EXCEPTION 'invalid_account_type'; END IF;\n p_currency:=upper(trim(coalesce(p_currency,'')));\n IF p_currency !~ '^[A-Z]{3}$' THEN RAISE EXCEPTION 'invalid_currency'; END IF;\n IF p_last4 IS NOT NULL AND trim(p_last4) !~ '^[A-Za-z0-9]{2,8}$' THEN RAISE EXCEPTION 'invalid_account_suffix'; END IF;\n PERFORM pg_advisory_xact_lock(hashtextextended(v_workspace::text,79));\n SELECT code INTO v_code FROM public.billing_plans\n WHERE id=public.effective_workspace_plan(v_workspace);\n v_limit:=CASE\n  WHEN public.is_admin() THEN NULL\n  WHEN v_code IN ('personal_plus','personal_plus_annual') THEN 3\n  WHEN v_code IN ('personal_pro','personal_pro_annual') THEN 6\n  ELSE 1 END;\n SELECT count(*) INTO v_count FROM public.financial_accounts\n WHERE workspace_id=v_workspace AND active;\n IF v_limit IS NOT NULL AND v_count>=v_limit THEN\n  RAISE EXCEPTION 'multiple_accounts_plan_required';\n END IF;\n INSERT INTO public.financial_accounts(workspace_id,name,institution,account_type,currency,last4,created_by)\n VALUES(v_workspace,trim(p_name),nullif(trim(coalesce(p_institution,'')),''),\n  p_account_type,p_currency,nullif(trim(coalesce(p_last4,'')),''),auth.uid())\n RETURNING id INTO v_id;\n RETURN v_id;\nEND; $function$\n"
+  },
+  {
+    "signature": "current_personal_plan(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.current_personal_plan(p_user_id uuid)\n RETURNS uuid\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select public.effective_workspace_plan(w.id) from public.workspaces w\n where p_user_id=auth.uid() and w.owner_id=p_user_id and w.workspace_type='personal' order by w.created_at limit 1;\n$function$\n"
+  },
+  {
+    "signature": "delete_ca_invoice(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.delete_ca_invoice(p_invoice uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_invoice public.ca_invoices%ROWTYPE;\nBEGIN\n SELECT * INTO v_invoice FROM public.ca_invoices WHERE id=p_invoice FOR UPDATE;\n IF NOT FOUND OR (SELECT auth.uid()) IS NULL\n OR NOT public.is_ca_workspace_manager(v_invoice.workspace_id) THEN\n  RAISE EXCEPTION 'invoice_access_denied';\n END IF;\n IF EXISTS(SELECT 1 FROM public.ca_invoice_matches WHERE invoice_id=p_invoice) THEN\n  RAISE EXCEPTION 'invoice_match_must_be_removed_first';\n END IF;\n DELETE FROM public.ca_invoices WHERE id=p_invoice;\n INSERT INTO public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n VALUES(v_invoice.workspace_id,(SELECT auth.uid()),'ca_invoice_deleted','ca_invoice',p_invoice,\n jsonb_build_object('source','manual_invoice_register'));\n RETURN true;\nEND; $function$\n"
+  },
+  {
+    "signature": "delete_personal_financial_account(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.delete_personal_financial_account(p_account_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_workspace uuid;v_actor uuid:=(SELECT auth.uid());v_count integer;\nBEGIN\n SELECT a.workspace_id INTO v_workspace FROM public.financial_accounts a\n JOIN public.workspaces w ON w.id=a.workspace_id\n WHERE a.id=p_account_id AND w.workspace_type='personal' AND w.owner_id=v_actor\n AND w.deleted_at IS NULL FOR UPDATE OF a;\n IF v_workspace IS NULL THEN RAISE EXCEPTION 'account_not_found'; END IF;\n SELECT count(*) INTO v_count FROM public.documents WHERE financial_account_id=p_account_id;\n -- ON DELETE SET NULL on documents.financial_account_id preserves every statement\n -- and extracted transaction. This is NOT statement or financial-data deletion.\n DELETE FROM public.financial_accounts WHERE id=p_account_id;\n INSERT INTO public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n VALUES(v_workspace,v_actor,'personal_financial_account_deleted','financial_account',p_account_id,\n jsonb_build_object('unassigned_statement_count',v_count));\n RETURN true;\nEND; $function$\n"
+  },
+  {
+    "signature": "disable_export_schedule(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.disable_export_schedule(p_workspace uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_user uuid:=(SELECT auth.uid());v_schedule public.export_schedules%ROWTYPE;\nBEGIN\n SELECT * INTO v_schedule FROM public.export_schedules WHERE workspace_id=p_workspace FOR UPDATE;\n IF NOT FOUND THEN RETURN false; END IF;\n IF v_user IS NULL OR NOT (\n  EXISTS (SELECT 1 FROM public.workspaces w WHERE w.id=p_workspace\n   AND w.workspace_type='personal' AND w.owner_id=v_user AND w.deleted_at IS NULL)\n  OR public.is_ca_workspace_manager(p_workspace)\n ) THEN RAISE EXCEPTION 'scheduled_export_access_denied'; END IF;\n UPDATE public.export_schedules SET enabled=false,pending_export_id=null,updated_at=now()\n WHERE id=v_schedule.id;\n INSERT INTO public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n VALUES(p_workspace,v_user,'export_schedule_disabled','export_schedule',v_schedule.id,'{}'::jsonb);\n RETURN true;\nEND; $function$\n"
+  },
+  {
+    "signature": "enforce_ca_workspace_limits(uuid,boolean,boolean)",
+    "classification": "user_facing",
+    "authorization": [
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.enforce_ca_workspace_limits(p_workspace_id uuid, p_add_client boolean DEFAULT false, p_add_seat boolean DEFAULT false)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare p public.billing_plans%rowtype; used bigint;\nbegin\n if not public.is_ca_workspace_manager(p_workspace_id) then raise exception 'workspace_access_denied'; end if;\n perform pg_advisory_xact_lock(hashtextextended(p_workspace_id::text,0));\n select * into p from billing_plans where id=public.effective_workspace_plan(p_workspace_id) and family='ca';\n if p.id is null then raise exception 'ca_workspace_required'; end if;\n if p_add_client and p.client_limit is not null then\n  select count(*) into used from ca_clients where workspace_id=p_workspace_id and status<>'archived';\n  if used>=p.client_limit then raise exception 'client_limit_reached'; end if;\n end if;\n if p_add_seat and p.seat_limit is not null then\n  select count(*) into used from workspace_members where workspace_id=p_workspace_id and client_id is null;\n  if used>=p.seat_limit then raise exception 'seat_limit_reached'; end if;\n end if;\nend; $function$\n"
+  },
+  {
+    "signature": "ensure_personal_workspace()",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.ensure_personal_workspace()\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare\n  v_user uuid := auth.uid();\n  v_workspace uuid;\nbegin\n  if v_user is null then\n    raise exception 'authentication_required';\n  end if;\n  insert into public.workspaces (name, owner_id, workspace_type)\n  values ('Personal', v_user, 'personal')\n  on conflict (owner_id) where workspace_type = 'personal' do nothing;\n  select id into v_workspace from public.workspaces\n  where owner_id = v_user and workspace_type = 'personal'\n  order by created_at asc limit 1;\n  if v_workspace is null then\n    raise exception 'personal_workspace_unavailable';\n  end if;\n  insert into public.workspace_members(workspace_id,user_id,role)\n  values(v_workspace,v_user,'user')\n  on conflict (workspace_id,user_id) do nothing;\n  return v_workspace;\nend;\n$function$\n"
+  },
+  {
+    "signature": "fail_transaction_export_dispatch(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.fail_transaction_export_dispatch(p_export_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare changed integer;\nbegin\n if auth.uid() is null then return false; end if;\n update public.exports set status='failed',error_code='export_dispatch_unavailable'\n  where id=p_export_id and requested_by=auth.uid() and status='queued' and attempts=0 and worker_id is null;\n get diagnostics changed=row_count;\n return changed=1;\nend; $function$\n"
+  },
+  {
+    "signature": "finish_ca_client_deletion(uuid,uuid,uuid[])",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.finish_ca_client_deletion(p_workspace uuid, p_client uuid, p_removed_exports uuid[] DEFAULT '{}'::uuid[])\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare c public.ca_clients%rowtype;v_remaining integer;v_shared uuid[];\nbegin\n if auth.uid() is null or not public.is_ca_workspace_manager(p_workspace) or not exists(select 1 from public.workspaces where id=p_workspace and workspace_type='ca') then raise exception 'workspace_manager_required' using errcode='42501'; end if;\n perform pg_advisory_xact_lock(hashtextextended(p_workspace::text,915));\n select * into c from public.ca_clients where id=p_client and workspace_id=p_workspace for update;\n if c.id is null then return jsonb_build_object('deleted',true,'alreadyDeleted',true); end if;\n if c.deletion_started_at is null then raise exception 'client_deletion_not_started'; end if;\n -- Keep the recovery record until Storage confirms the object is absent.\n if exists(\n  select 1 from public.exports e join storage.objects o\n   on o.bucket_id='bankverto-exports'\n   and o.name=coalesce(e.storage_path,e.workspace_id::text||'/'||e.id::text||'/bankverto-export.'||e.format)\n  where e.workspace_id=p_workspace and e.client_id=c.id and e.id=any(p_removed_exports)\n ) then raise exception 'client_storage_cleanup_required'; end if;\n delete from public.exports where id=any(p_removed_exports) and client_id=c.id and workspace_id=p_workspace and status<>'processing';\n select count(*) into v_remaining from public.client_documents link join public.documents doc on doc.id=link.document_id\n where link.client_id=c.id and doc.workspace_id=p_workspace and not exists(select 1 from public.client_documents other where other.document_id=link.document_id and other.client_id<>c.id);\n v_remaining:=v_remaining+(select count(*) from public.exports where client_id=c.id and workspace_id=p_workspace);\n if v_remaining>0 then return jsonb_build_object('deleted',false,'pending',true,'remaining',v_remaining); end if;\n select coalesce(array_agg(document_id),'{}') into v_shared from public.client_documents where client_id=c.id;\n -- Shared sources stay with the remaining clients. Client-scoped portal seats,\n -- reopened review history, retired request history and export snapshots go.\n delete from public.client_documents where client_id=c.id;\n delete from public.workspace_members where client_id=c.id and workspace_id=p_workspace and role<>'admin';\n delete from public.review_periods where client_id=c.id and workspace_id=p_workspace and reopened_at is not null;\n delete from public.ca_document_requests where client_id=c.id and workspace_id=p_workspace;\n delete from public.ca_clients where id=c.id and workspace_id=p_workspace;\n update public.documents doc set deletion_in_progress=false where doc.id=any(v_shared) and not exists(\n  select 1 from public.client_documents link join public.ca_clients other on other.id=link.client_id where link.document_id=doc.id and other.deletion_started_at is not null);\n insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n values(p_workspace,auth.uid(),'client_deleted','ca_client',c.id,jsonb_build_object('included_statements',true,'shared_statements_kept',cardinality(v_shared)));\n return jsonb_build_object('deleted',true,'sharedStatementsKept',cardinality(v_shared));\nend; $function$\n"
+  },
+  {
+    "signature": "finish_ca_workspace_deletion(uuid,uuid[])",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.finish_ca_workspace_deletion(p_workspace uuid, p_removed_exports uuid[] DEFAULT '{}'::uuid[])\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare w public.workspaces%rowtype;v_remaining bigint;t text;\nbegin\n if auth.uid() is null then raise exception 'workspace_owner_required' using errcode='42501'; end if;\n perform pg_advisory_xact_lock(hashtextextended(p_workspace::text,915));\n select * into w from public.workspaces where id=p_workspace and workspace_type='ca' and owner_id=auth.uid() for update;\n if w.id is null then raise exception 'workspace_owner_required' using errcode='42501'; end if;\n if w.deleted_at is not null then return jsonb_build_object('deleted',true,'alreadyDeleted',true); end if;\n if w.deletion_started_at is null then raise exception 'workspace_deletion_not_started'; end if;\n -- A forged cleanup receipt cannot erase the last record of a private export.\n if exists(select 1 from public.exports e join storage.objects o on o.bucket_id='bankverto-exports' and o.name=coalesce(e.storage_path,e.workspace_id::text||'/'||e.id::text||'/bankverto-export.'||e.format) where e.workspace_id=w.id and e.id=any(p_removed_exports)) then raise exception 'workspace_storage_cleanup_required'; end if;\n delete from public.exports where workspace_id=w.id and id=any(p_removed_exports) and status not in('queued','processing');\n select (select count(*) from public.documents where workspace_id=w.id)+(select count(*) from public.exports where workspace_id=w.id) into v_remaining;\n if v_remaining>0 then return jsonb_build_object('deleted',false,'remaining',v_remaining); end if;\n -- Dependencies on clients use NO ACTION: remove scoped references first.\n foreach t in array array['review_periods','ca_document_requests','workspace_members','workspace_invites','ca_reconciliation_items','ca_rules','ca_ledger_mappings','ca_clients','transaction_links','transaction_allocations','transactions','processing_jobs','merchant_memory','personal_planning_records','personal_budgets','financial_accounts','categories'] loop\n  execute format('delete from public.%I where workspace_id=$1',t) using w.id;\n end loop;\n insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n values(w.id,auth.uid(),'workspace.deleted','workspace',w.id,jsonb_build_object('name',w.name,'billing_history_retained',true));\n update public.workspaces set deleted_at=now() where id=w.id;\n return jsonb_build_object('deleted',true);\nend; $function$\n"
+  },
+  {
+    "signature": "get_ca_workspace_usage(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.get_ca_workspace_usage(p_workspace_id uuid)\n RETURNS TABLE(workspace_id uuid, plan_code text, plan_name text, page_limit integer, pages_used bigint, payg_balance bigint, seat_limit integer, seats_used bigint, client_limit integer, clients_used bigint, subscription_status text, current_period_start timestamp with time zone, current_period_end timestamp with time zone, cancel_at_period_end boolean)\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n if not public.is_ca_workspace_manager(p_workspace_id) then raise exception 'workspace_manager_required'; end if;\n if not exists(select 1 from public.workspaces where id=p_workspace_id and workspace_type='ca') then raise exception 'ca_workspace_required'; end if;\n return query\n select p_workspace_id,p.code,p.name,p.page_limit,\n  (select coalesce(sum(u.pages),0)::bigint from public.document_usage u where u.quota_reset_at is null and u.workspace_id=p_workspace_id and u.period_start=date_trunc('month',now() at time zone 'UTC')::date),\n  (select coalesce(sum(l.pages_delta),0)::bigint from public.payg_credit_ledger l where l.workspace_id=p_workspace_id and (l.expires_at is null or l.expires_at>now())),\n  p.seat_limit,(select count(*) from public.workspace_members m where m.workspace_id=p_workspace_id and m.client_id is null),\n  p.client_limit,(select count(*) from public.ca_clients c where c.workspace_id=p_workspace_id and c.status<>'archived'),\n  coalesce(s.status,'free'),s.current_period_start,s.current_period_end,coalesce(s.cancel_at_period_end,false)\n from public.billing_plans p\n left join lateral(\n  select * from public.subscriptions s\n  where s.workspace_id=p_workspace_id and s.plan_id=p.id and s.status='active' and s.current_period_end>now()\n  order by s.created_at desc limit 1\n ) s on true\n where p.id=public.effective_workspace_plan(p_workspace_id);\nend; $function$\n"
+  },
+  {
+    "signature": "get_effective_personal_entitlements(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.get_effective_personal_entitlements(p_user_id uuid)\n RETURNS TABLE(plan_id uuid, plan_code text, upload_limit integer, page_limit integer, features jsonb)\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select p.id,p.code,p.upload_limit,p.page_limit,p.features from public.billing_plans p\n where p_user_id=auth.uid() and p.id=public.current_personal_plan(p_user_id);\n$function$\n"
+  },
+  {
+    "signature": "get_monthly_personal_usage(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.get_monthly_personal_usage(p_user_id uuid)\n RETURNS TABLE(upload_count bigint, page_count bigint)\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select count(*)::bigint,\n        coalesce(sum(u.pages),0)::bigint\n from public.document_usage u\n join public.workspaces w on w.id=u.workspace_id\n where p_user_id=(select auth.uid())\n   and u.user_id=p_user_id\n   and w.owner_id=p_user_id\n   and w.workspace_type='personal'\n   and u.quota_reset_at is null\n   and u.period_start=date_trunc('month',now() at time zone 'UTC')::date;\n$function$\n"
+  },
+  {
+    "signature": "get_personal_budget_summary(date)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.get_personal_budget_summary(p_month date DEFAULT NULL::date)\n RETURNS TABLE(budget_id uuid, name text, category_id uuid, category_name text, currency text, monthly_limit numeric, spent numeric, remaining numeric, utilization numeric)\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_workspace uuid; v_month date;\nbegin\n  if auth.uid() is null then raise exception 'authentication_required'; end if;\n  select id into v_workspace from public.workspaces where owner_id=auth.uid() and workspace_type='personal' order by created_at limit 1;\n  if v_workspace is null then raise exception 'personal_workspace_required'; end if;\n  v_month:=date_trunc('month',coalesce(p_month,current_date))::date;\n  return query\n  select b.id,b.name,b.category_id,coalesce(c.name,'All expenses'),b.currency,b.monthly_limit,\n    coalesce(sum(t.amount) filter(where t.direction='debit'),0)::numeric as spent,\n    (b.monthly_limit-coalesce(sum(t.amount) filter(where t.direction='debit'),0))::numeric as remaining,\n    case when b.monthly_limit>0 then round(coalesce(sum(t.amount) filter(where t.direction='debit'),0)/b.monthly_limit*100,2) else 0 end::numeric\n  from public.personal_budgets b\n  left join public.categories c on c.id=b.category_id\n  left join public.transactions t on t.workspace_id=b.workspace_id\n    and t.currency=b.currency and t.transaction_date>=v_month and t.transaction_date<(v_month+interval '1 month')::date\n    and (b.category_id is null or t.category_id=b.category_id)\n  where b.workspace_id=v_workspace and b.active\n  group by b.id,b.name,b.category_id,c.name,b.currency,b.monthly_limit\n  order by b.name;\nend; $function$\n"
+  },
+  {
+    "signature": "get_personal_recurring_insights(date,date)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.get_personal_recurring_insights(p_from date DEFAULT NULL::date, p_to date DEFAULT NULL::date)\n RETURNS TABLE(merchant_name text, currency text, is_subscription boolean, is_recurring boolean, transaction_count bigint, average_amount numeric, min_amount numeric, max_amount numeric, latest_amount numeric, previous_amount numeric, latest_date date, previous_date date, interval_days numeric)\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_workspace uuid; v_from date; v_to date;\nbegin\n  if auth.uid() is null then raise exception 'authentication_required'; end if;\n  select id into v_workspace from public.workspaces where owner_id=auth.uid() and workspace_type='personal' order by created_at limit 1;\n  if v_workspace is null then raise exception 'personal_workspace_required'; end if;\n  v_from:=coalesce(p_from,(current_date-interval '18 months')::date);\n  v_to:=coalesce(p_to,current_date);\n  if v_from>v_to or v_to-v_from>1096 then raise exception 'invalid_date_range'; end if;\n  return query\n  with source as (\n    select coalesce(nullif(trim(t.merchant_name),''),nullif(trim(t.description),''),nullif(trim(t.merchant_raw),''),'Unknown') as merchant,\n      t.currency::text as currency,t.subscription,t.recurring,t.amount,t.transaction_date,t.statement_sequence,t.id\n    from public.transactions t\n    where t.workspace_id=v_workspace and t.direction='debit' and (t.subscription or t.recurring)\n      and t.transaction_date between v_from and v_to\n  ), grouped as (\n    select s.merchant,s.currency,bool_or(s.subscription) subscription,bool_or(s.recurring) recurring,count(*) tx_count,\n      avg(s.amount) avg_amount,min(s.amount) min_amount,max(s.amount) max_amount,\n      array_agg(s.amount order by s.transaction_date desc,s.statement_sequence desc nulls last,s.id desc) amounts,\n      array_agg(s.transaction_date order by s.transaction_date desc,s.statement_sequence desc nulls last,s.id desc) dates\n    from source s group by s.merchant,s.currency\n  )\n  select g.merchant,g.currency,g.subscription,g.recurring,g.tx_count,round(g.avg_amount,2),g.min_amount,g.max_amount,\n    g.amounts[1],case when array_length(g.amounts,1)>=2 then g.amounts[2] end,\n    g.dates[1],case when array_length(g.dates,1)>=2 then g.dates[2] end,\n    case when array_length(g.dates,1)>=2 then round(((g.dates[1]-g.dates[array_length(g.dates,1)])::numeric)/(array_length(g.dates,1)-1),1) end\n  from grouped g order by g.dates[1] desc,g.merchant;\nend; $function$\n"
+  },
+  {
+    "signature": "get_platform_security_summary()",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.get_platform_security_summary()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_summary jsonb; v_job bigint; v_active boolean:=false;\n v_schedule text; v_last_success timestamptz; v_last_status text;\nbegin\n if auth.uid() is null or not public.is_admin() then\n  raise exception 'not_found' using errcode='42501';\n end if;\n select jsonb_build_object(\n  'total_events',count(*),\n  'recent_seven_days',count(*) filter(where occurred_at>=now()-interval '7 days'),\n  'recent_processing_failures',count(*) filter(where event_type='processing.failed' and occurred_at>=now()-interval '7 days'),\n  'oldest_event',min(occurred_at),'latest_event',max(occurred_at),'target_retention_days',190\n ) into v_summary from public.platform_security_events;\n select jobid,active,schedule into v_job,v_active,v_schedule from cron.job\n where jobname='bankverto-security-events-retention';\n if v_job is not null then\n  select max(end_time) into v_last_success from cron.job_run_details\n   where jobid=v_job and status='succeeded';\n  select status into v_last_status from cron.job_run_details\n   where jobid=v_job order by runid desc limit 1;\n end if;\n return v_summary||jsonb_build_object(\n  'retention_job_active',coalesce(v_active,false),\n  'retention_last_success',v_last_success,\n  'retention_latest_status',v_last_status,\n  'retention_healthy',coalesce(v_active and v_schedule='17 3 * * *'\n    and v_last_success>=now()-interval '26 hours'\n    and v_last_status in ('succeeded','running','starting'),false)\n );\nend;\n$function$\n"
+  },
+  {
+    "signature": "get_user_ca_workspaces()",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.get_user_ca_workspaces()\n RETURNS TABLE(workspace_id uuid, workspace_name text, role app_role, client_id uuid, client_name text)\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select w.id,w.name,wm.role,wm.client_id,c.name from public.workspace_members wm\n join public.workspaces w on w.id=wm.workspace_id left join public.ca_clients c on c.id=wm.client_id\n where wm.user_id=(select auth.uid()) and w.workspace_type='ca' and w.deleted_at is null\n and (w.owner_id=(select auth.uid()) or public.is_workspace_member(w.id)) order by w.created_at asc;\n$function$\n"
+  },
+  {
+    "signature": "has_plan_feature(uuid,uuid,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.has_plan_feature(p_user_id uuid, p_workspace_id uuid, p_feature_key text)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_plan public.billing_plans%rowtype; v_base text; v_features jsonb;\nbegin\n if auth.uid() is null or p_user_id is distinct from auth.uid() or not public.is_workspace_member(p_workspace_id)\n   or p_feature_key is null or length(p_feature_key)>100 then return false; end if;\n if public.is_admin() then return true; end if;\n select * into v_plan from public.billing_plans where id=public.effective_workspace_plan(p_workspace_id);\n if v_plan.id is null then return false; end if;\n v_features:=coalesce(v_plan.features,'[]'::jsonb);\n foreach v_base in array case when v_plan.family='personal'\n   then array['personal_pro','personal_plus','personal_free']\n   else array['ca_firm','ca_practice','ca_solo'] end loop\n   if (v_base='personal_pro' and v_features ? 'all_pro') or\n      (v_base='personal_plus' and v_features ? 'all_plus') or\n      (v_base='personal_free' and v_features ? 'all_free') or\n      (v_base='ca_firm' and v_features ? 'all_firm') or\n      (v_base='ca_practice' and v_features ? 'all_practice') or\n      (v_base='ca_solo' and v_features ? 'all_solo') then\n     v_features:=v_features || coalesce((select features from public.billing_plans where code=v_base),'[]'::jsonb);\n   end if;\n end loop;\n return v_features ? p_feature_key;\nend;\n$function$\n"
+  },
+  {
+    "signature": "is_admin()",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.is_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n SELECT EXISTS(\n  SELECT 1 FROM bankverto_internal.platform_admin_owner o\n  JOIN public.profiles p ON p.id=o.user_id\n  WHERE o.user_id=(SELECT auth.uid()) AND p.role='admin'\n );\n$function$\n"
+  },
+  {
+    "signature": "is_ca_workspace_manager(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.is_ca_workspace_manager(p_workspace_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select exists(select 1 from public.workspaces w where w.id=p_workspace_id and w.workspace_type='ca' and w.deleted_at is null\n and (public.is_admin() or w.owner_id=(select auth.uid()) or exists(select 1 from public.workspace_members wm where wm.workspace_id=w.id and wm.user_id=(select auth.uid()) and wm.role='admin' and public.is_workspace_member(w.id))));\n$function$\n"
+  },
+  {
+    "signature": "is_workspace_member(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.is_workspace_member(wid uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select exists(select 1 from public.workspaces w left join public.billing_plans p on p.id=public.effective_workspace_plan(w.id)\n where w.id=wid and w.deleted_at is null and (w.owner_id=(select auth.uid()) or exists(\n  select 1 from public.workspace_members wm where wm.workspace_id=w.id and wm.user_id=(select auth.uid())\n  and (w.workspace_type='personal' or (w.workspace_type='ca' and p.family='ca' and (p.seat_limit is null or p.seat_limit>1)))\n )));\n$function$\n"
+  },
+  {
+    "signature": "personal_analytics(date,date,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.personal_analytics(p_from date DEFAULT NULL::date, p_to date DEFAULT NULL::date, p_currency text DEFAULT NULL::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare ws uuid;ccy text;currencies jsonb;result jsonb;advanced boolean;\nbegin\n if auth.uid() is null then raise exception 'authentication_required'; end if;\n select id into ws from public.workspaces where owner_id=auth.uid() and workspace_type='personal' order by created_at,id limit 1;\n if ws is null then raise exception 'workspace_not_found'; end if;\n if not public.has_plan_feature(auth.uid(),ws,'basic_analytics') then raise exception 'analytics_plan_required'; end if;\n advanced:=public.has_plan_feature(auth.uid(),ws,'advanced_analytics');\n if p_from>p_to then raise exception 'invalid_date_range'; end if;\n select coalesce(jsonb_agg(currency order by currency),'[]'::jsonb) into currencies from\n (select distinct coalesce(currency,'XXX') currency from public.transactions where workspace_id=ws and (p_from is null or transaction_date>=p_from) and (p_to is null or transaction_date<=p_to)) c;\n ccy:=coalesce(p_currency,currencies->>0,'XXX');if ccy !~ '^[A-Z]{3}$' then raise exception 'invalid_currency'; end if;\n with selected as materialized (\n  select * from public.transactions t where t.workspace_id=ws and coalesce(t.currency,'XXX')=ccy and (p_from is null or t.transaction_date>=p_from) and (p_to is null or t.transaction_date<=p_to)\n ),events as materialized (\n  select * from public.personal_spending_events e where e.workspace_id=ws and e.currency=ccy and (p_from is null or e.transaction_date>=p_from) and (p_to is null or e.transaction_date<=p_to)\n ),totals as (\n  select count(*) count,count(*) filter(where direction='credit') credits,count(*) filter(where direction='debit') debits,\n   coalesce(sum(amount) filter(where direction='credit'),0) inflow,coalesce(sum(amount) filter(where direction='debit'),0) outflow,min(transaction_date) first_date,max(transaction_date) last_date,\n   coalesce(sum(amount) filter(where direction='credit' and not exists(select 1 from public.transaction_links l where l.credit_id=selected.id)),0) adjusted_income\n  from selected\n ),event_totals as (\n  select coalesce(sum(amount),0) spending,count(*) filter(where amount>0) spending_count from events\n ),gross_months as (\n  select to_char(transaction_date,'YYYY-MM') key,coalesce(sum(amount) filter(where direction='credit'),0)::text inflow,coalesce(sum(amount) filter(where direction='debit'),0)::text outflow,count(*) count from selected group by 1\n ),months as (\n  select m.*,coalesce((select sum(e.amount) from events e where to_char(e.transaction_date,'YYYY-MM')=m.key),0)::text spending from gross_months m order by key desc limit case when advanced then 8 else 3 end\n ),merchants as (\n  select coalesce(nullif(trim(t.merchant_name),''),t.description,'Unidentified transaction') name,sum(e.amount) amount,count(*) count\n  from events e join public.transactions t on t.id=coalesce((select l.debit_id from public.transaction_links l where l.credit_id=e.id and l.kind='refund'),e.id)\n  group by 1 order by 2 desc limit case when advanced then 8 else 3 end\n ),cats as (\n  select coalesce(c.name,'Uncategorized') name,sum(e.amount) amount,count(*) count from events e left join public.categories c on c.id=e.category_id group by 1 order by 2 desc limit case when advanced then 8 else 3 end\n )\n select jsonb_build_object('currency',ccy,'currencies',currencies,'count',t.count,'credits',t.credits,'debits',t.debits,'spending_count',e.spending_count,\n 'inflow',t.inflow::text,'outflow',t.outflow::text,'spending',e.spending::text,'adjusted_income',t.adjusted_income::text,\n 'linked_transfer_count',(select count(*) from selected s where exists(select 1 from public.transaction_links l where (l.debit_id=s.id or l.credit_id=s.id) and l.kind in ('transfer','card_settlement'))),\n 'non_spending_outflow',(t.outflow-coalesce((select sum(amount) from events where amount>0),0))::text,'net_movement',(t.inflow-t.outflow)::text,\n 'income',t.inflow::text,'expenses',t.outflow::text,'net',(t.inflow-t.outflow)::text,'advanced_analytics',advanced,'history_months',case when advanced then 8 else 3 end,\n 'annualized_spending',case when advanced and t.first_date is not null then round(e.spending*365/greatest(1,(t.last_date-t.first_date)+1),2)::text else null end,\n 'months',coalesce((select jsonb_agg(to_jsonb(m) order by key) from months m),'[]'::jsonb),\n 'merchants',coalesce((select jsonb_agg(jsonb_build_object('name',name,'amount',amount::text,'count',count) order by amount desc) from merchants),'[]'::jsonb),\n 'categories',coalesce((select jsonb_agg(jsonb_build_object('name',name,'amount',amount::text,'count',count) order by amount desc) from cats),'[]'::jsonb)) into result from totals t cross join event_totals e;\n return result;\nend; $function$\n"
+  },
+  {
+    "signature": "personal_budget_planning(date)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.personal_budget_planning(p_month date DEFAULT NULL::date)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare ws uuid;m date;result jsonb;\nbegin\n if auth.uid() is null then raise exception 'authentication_required'; end if;\n select id into ws from public.workspaces where owner_id=auth.uid() and workspace_type='personal' order by created_at limit 1;\n if ws is null then raise exception 'personal_workspace_required'; end if;\n m:=date_trunc('month',coalesce(p_month,current_date))::date;\n if m<date '2000-01-01' or m>date_trunc('month',current_date)::date then raise exception 'invalid_budget_month'; end if;\n with budgets as (\n  select b.*,c.name category_name,coalesce((select h.monthly_limit from public.budget_limit_history h where h.budget_id=b.id and h.effective_month<=m order by h.effective_month desc limit 1),b.monthly_limit) as month_limit,\n   case when b.rollover and b.rollover_start<=m then b.rollover_start else m end as start_month\n  from public.personal_budgets b left join public.categories c on c.id=b.category_id where b.workspace_id=ws and b.active\n ),amounts as (\n  select b.*,\n   coalesce((select sum(coalesce((select h.monthly_limit from public.budget_limit_history h where h.budget_id=b.id and h.effective_month<=d::date order by h.effective_month desc limit 1),b.monthly_limit)) from generate_series(b.start_month::timestamp,m::timestamp,interval '1 month') d),0) as funded,\n   coalesce((select sum(e.amount) from public.personal_spending_events e where e.workspace_id=ws and e.currency=b.currency and e.transaction_date>=b.start_month and e.transaction_date<m+interval '1 month' and (b.category_id is null or e.category_id=b.category_id)),0) as total_spent,\n   coalesce((select sum(e.amount) from public.personal_spending_events e where e.workspace_id=ws and e.currency=b.currency and e.transaction_date>=m and e.transaction_date<m+interval '1 month' and (b.category_id is null or e.category_id=b.category_id)),0) as month_spent\n  from budgets b\n ) select coalesce(jsonb_agg(jsonb_build_object('budget_id',id,'name',name,'category_id',category_id,'category_name',coalesce(category_name,'All expenses'),'currency',currency,'monthly_limit',month_limit::text,'rollover',rollover,'carry',(funded-month_limit-total_spent+month_spent)::text,'allowance',(funded-total_spent+month_spent)::text,'spent',month_spent::text,'remaining',(funded-total_spent)::text,'utilization',case when funded-total_spent+month_spent>0 then round(month_spent/(funded-total_spent+month_spent)*100,2)::text else '0' end) order by name),'[]'::jsonb) into result from amounts;\n return result;\nend; $function$\n"
+  },
+  {
+    "signature": "personal_financial_account_analytics(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.personal_financial_account_analytics(p_account_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_workspace uuid;v_result jsonb;\nBEGIN\n SELECT a.workspace_id INTO v_workspace\n FROM public.financial_accounts a JOIN public.workspaces w ON w.id=a.workspace_id\n WHERE a.id=p_account_id AND w.workspace_type='personal'\n AND w.owner_id=(SELECT auth.uid()) AND w.deleted_at IS NULL;\n IF v_workspace IS NULL THEN RAISE EXCEPTION 'account_not_found'; END IF;\n WITH statement_scope AS (\n  SELECT id FROM public.documents WHERE workspace_id=v_workspace AND financial_account_id=p_account_id\n ), tx AS (\n  SELECT t.id,t.transaction_date,t.direction::text direction,t.amount,coalesce(nullif(t.currency::text,''),'XXX') currency,\n   coalesce(nullif(t.merchant_name,''),nullif(t.description,''),'Statement transaction') merchant\n  FROM public.transactions t JOIN statement_scope d ON d.id=t.document_id\n  WHERE t.workspace_id=v_workspace\n ), totals AS (\n  SELECT count(*) AS n,min(transaction_date) first_date,max(transaction_date) last_date FROM tx\n ) , currency_totals AS (\n  SELECT currency, count(*) AS entries,\n   coalesce(sum(amount) FILTER(WHERE direction='credit'),0) money_in,\n   coalesce(sum(amount) FILTER(WHERE direction='debit'),0) money_out\n  FROM tx GROUP BY currency\n ), latest_months AS (\n  SELECT DISTINCT date_trunc('month',transaction_date::timestamp) AS month\n  FROM tx ORDER BY month DESC LIMIT 12\n ), monthly AS (\n  SELECT to_char(date_trunc('month',transaction_date::timestamp),'YYYY-MM') AS month,currency,\n   coalesce(sum(amount) FILTER(WHERE direction='credit'),0) money_in,\n   coalesce(sum(amount) FILTER(WHERE direction='debit'),0) money_out,count(*) AS entries\n   FROM tx WHERE date_trunc('month',transaction_date::timestamp) IN (SELECT month FROM latest_months)\n   GROUP BY 1,2\n )\n SELECT jsonb_build_object(\n  'statementCount',(SELECT count(*) FROM statement_scope),\n  'transactionCount',(SELECT n FROM totals),\n  'currency',(SELECT CASE WHEN count(*)=1 THEN min(currency) END FROM currency_totals),\n  'moneyIn',(SELECT CASE WHEN count(*)=1 THEN min(money_in)::text END FROM currency_totals),\n  'moneyOut',(SELECT CASE WHEN count(*)=1 THEN min(money_out)::text END FROM currency_totals),\n  'currencyTotals',coalesce((SELECT jsonb_agg(jsonb_build_object('currency',currency,'moneyIn',money_in::text,'moneyOut',money_out::text,'count',entries) ORDER BY currency) FROM currency_totals),'[]'::jsonb),\n  'firstDate',(SELECT first_date FROM totals),\n  'lastDate',(SELECT last_date FROM totals),\n  'monthly',coalesce((SELECT jsonb_agg(jsonb_build_object('month',month,'currency',currency,'moneyIn',money_in::text,'moneyOut',money_out::text,'count',entries) ORDER BY month ASC,currency) FROM monthly),'[]'::jsonb),\n  'recent',coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'date',transaction_date,'name',merchant,'direction',direction,'amount',amount::text,'currency',currency) ORDER BY transaction_date DESC,id DESC)\n      FROM (SELECT * FROM tx ORDER BY transaction_date DESC,id DESC LIMIT 15) recent_tx),'[]'::jsonb)\n ) INTO v_result;\n RETURN v_result;\nEND; $function$\n"
+  },
+  {
+    "signature": "post_support_ticket_message(uuid,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.post_support_ticket_message(p_ticket uuid, p_body text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_actor uuid:=(SELECT auth.uid());v_owner uuid;v_admin boolean;v_id uuid;\nBEGIN\n IF v_actor IS NULL OR p_body IS NULL OR length(btrim(p_body)) NOT BETWEEN 2 AND 4000\n THEN RAISE EXCEPTION 'invalid_ticket_reply'; END IF;\n SELECT user_id INTO v_owner FROM public.support_requests WHERE id=p_ticket FOR UPDATE;\n v_admin:=public.is_admin();\n IF v_owner IS NULL OR (v_owner<>v_actor AND NOT v_admin) THEN\n RAISE EXCEPTION 'support_access_denied'; END IF;\n INSERT INTO public.support_ticket_messages(ticket_id,author_id,author_role,body)\n VALUES(p_ticket,v_actor,CASE WHEN v_admin AND v_actor<>v_owner THEN 'admin' ELSE 'customer' END,btrim(p_body))\n RETURNING id INTO v_id;\n UPDATE public.support_requests SET\n status=CASE WHEN v_admin AND v_actor<>v_owner THEN 'in_progress' ELSE 'open' END,\n updated_at=now()\n WHERE id=p_ticket;\n RETURN v_id;\nEND; $function$\n"
+  },
+  {
+    "signature": "prepare_ca_client_deletion(uuid,uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.prepare_ca_client_deletion(p_workspace uuid, p_client uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare c public.ca_clients%rowtype;d record;result jsonb;\nbegin\n if auth.uid() is null or not public.is_ca_workspace_manager(p_workspace) or not exists(select 1 from public.workspaces where id=p_workspace and workspace_type='ca') then raise exception 'workspace_manager_required' using errcode='42501'; end if;\n perform pg_advisory_xact_lock(hashtextextended(p_workspace::text,915));\n select * into c from public.ca_clients where id=p_client and workspace_id=p_workspace for update;\n if c.id is null then return jsonb_build_object('missing',true); end if;\n if exists(select 1 from public.workspace_members m join public.workspaces w on w.id=m.workspace_id where m.client_id=c.id and (m.role='admin' or m.user_id=w.owner_id)) then raise exception 'client_manager_assignment'; end if;\n if exists(select 1 from public.review_periods where client_id=c.id and reopened_at is null) then raise exception 'review_period_locked'; end if;\n -- An active exporter may hold a signed upload token. Wait for it to finish\n -- before removing its object, rather than allowing a late upload to reappear.\n if exists(select 1 from public.exports where client_id=c.id and status='processing') then raise exception 'client_export_processing'; end if;\n for d in select doc.id from public.documents doc join public.client_documents link on link.document_id=doc.id where link.client_id=c.id order by doc.id loop\n  perform public.assert_financial_document_unlocked(d.id);\n end loop;\n update public.ca_clients set deletion_started_at=coalesce(deletion_started_at,now()) where id=c.id;\n update public.documents set deletion_in_progress=true where id in(select document_id from public.client_documents where client_id=c.id) and workspace_id=p_workspace;\n select jsonb_build_object('missing',false,'documents',coalesce((select jsonb_agg(to_jsonb(batch)) from (\n  select doc.id,doc.storage_path from public.documents doc join public.client_documents link on link.document_id=doc.id\n  where link.client_id=c.id and doc.workspace_id=p_workspace and not exists(select 1 from public.client_documents other where other.document_id=doc.id and other.client_id<>c.id) order by doc.id limit 5\n ) batch),'[]'::jsonb),'exports',coalesce((select jsonb_agg(to_jsonb(batch)) from (\n  select id,coalesce(storage_path,workspace_id::text||'/'||id::text||'/bankverto-export.'||format) as storage_path from public.exports where client_id=c.id and workspace_id=p_workspace order by id limit 5\n ) batch),'[]'::jsonb)) into result;\n return result;\nend; $function$\n"
+  },
+  {
+    "signature": "prepare_ca_workspace_deletion(uuid,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.prepare_ca_workspace_deletion(p_workspace uuid, p_confirmation text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare w public.workspaces%rowtype;d record;\nbegin\n if auth.uid() is null then raise exception 'workspace_owner_required' using errcode='42501'; end if;\n perform pg_advisory_xact_lock(hashtextextended(p_workspace::text,915));\n select * into w from public.workspaces where id=p_workspace and workspace_type='ca' and owner_id=auth.uid() for update;\n if w.id is null then raise exception 'workspace_owner_required' using errcode='42501'; end if;\n if w.deleted_at is not null then return jsonb_build_object('deleted',true); end if;\n if p_confirmation is distinct from w.name then raise exception 'workspace_name_confirmation_required'; end if;\n if w.deletion_started_at is null then\n  if exists(select 1 from public.subscriptions where workspace_id=w.id and status not in('cancelled','completed','expired') and (current_period_end is null or current_period_end>now())) then raise exception 'workspace_subscription_active'; end if;\n  if exists(select 1 from public.payment_transactions where workspace_id=w.id and status in('created','pending','authorized')) then raise exception 'workspace_payment_pending'; end if;\n  if exists(select 1 from public.processing_jobs where workspace_id=w.id and status::text in('uploaded','queued','processing'))\n   or exists(select 1 from public.documents where workspace_id=w.id and status::text in('queued','processing'))\n   or exists(select 1 from public.exports where workspace_id=w.id and status in('queued','processing')) then raise exception 'workspace_jobs_active'; end if;\n  if exists(select 1 from public.review_periods where workspace_id=w.id and reopened_at is null) then raise exception 'review_period_locked'; end if;\n  for d in select id from public.documents where workspace_id=w.id order by id loop\n   perform public.assert_financial_document_unlocked(d.id);\n  end loop;\n  -- Reserve documents first: the workspace guard blocks subsequent updates.\n  update public.documents set deletion_in_progress=true where workspace_id=w.id;\n  update public.workspaces set deletion_started_at=now() where id=w.id;\n  insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n  values(w.id,auth.uid(),'workspace.deletion_started','workspace',w.id,jsonb_build_object('name',w.name));\n end if;\n return jsonb_build_object('deleted',false,'documents',coalesce((select jsonb_agg(to_jsonb(batch)) from(\n  select id,storage_path from public.documents where workspace_id=w.id order by id limit 5\n )batch),'[]'::jsonb),'exports',coalesce((select jsonb_agg(to_jsonb(batch)) from(\n  select id,coalesce(storage_path,workspace_id::text||'/'||id::text||'/bankverto-export.'||format) storage_path from public.exports where workspace_id=w.id order by id limit 5\n )batch),'[]'::jsonb));\nend; $function$\n"
+  },
+  {
+    "signature": "prepare_consented_statement_upload(uuid,uuid,text,text,bigint,text,text,uuid,uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.prepare_consented_statement_upload(p_document_id uuid, p_workspace_id uuid, p_filename text, p_mime_type text, p_byte_size bigint, p_sha256 text, p_notice_version text, p_client_id uuid DEFAULT NULL::uuid, p_request_id uuid DEFAULT NULL::uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_user uuid := (select auth.uid()); v_result jsonb;\nbegin\n  if v_user is null then raise exception 'authentication_required'; end if;\n  if not (\n    p_notice_version = '2026-10-15-source-deletion-4'\n    or (\n      p_notice_version in ('2026-10-10-cloudflare-1','2026-10-12-layered-2','2026-10-12-upload-action-3')\n      and now() < '2026-10-22T00:00:00Z'::timestamptz\n    )\n  ) then raise exception 'processing_notice_required'; end if;\n  v_result := public.prepare_statement_upload(\n    p_document_id,p_workspace_id,p_filename,p_mime_type,\n    p_byte_size,p_sha256,p_client_id,p_request_id\n  );\n  if not exists (\n    select 1 from public.documents d\n    where d.id=p_document_id and d.uploaded_by=v_user\n      and public.is_workspace_member(d.workspace_id)\n  ) then raise exception 'upload_consent_access_denied'; end if;\n  insert into public.document_processing_consents(document_id,user_id,notice_version)\n    values(p_document_id,v_user,p_notice_version)\n    on conflict(document_id,user_id,notice_version) do nothing;\n  return v_result;\nend; $function$\n"
+  },
+  {
+    "signature": "prepare_processing_dispatch(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager",
+      "client/document membership",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.prepare_processing_dispatch(p_job_id uuid)\n RETURNS text\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'private', 'extensions'\nAS $function$\ndeclare\n  v_user_id uuid := auth.uid();\n  v_workspace_id uuid;\n  v_document_id uuid;\n  v_token text;\nbegin\n  if v_user_id is null then\n    raise exception 'authentication_required' using errcode = '42501';\n  end if;\n\n  select j.workspace_id, j.document_id\n    into v_workspace_id, v_document_id\n  from public.processing_jobs j\n  join public.workspaces w on w.id = j.workspace_id\n  where j.id = p_job_id\n    and j.status in ('queued', 'failed', 'awaiting_input')\n    and w.deleted_at is null;\n\n  if v_workspace_id is null or v_document_id is null then\n    raise exception 'job_not_dispatchable' using errcode = 'P0002';\n  end if;\n\n  if not (\n    exists (\n      select 1 from public.workspaces w\n      where w.id = v_workspace_id and w.owner_id = v_user_id\n        and w.deleted_at is null\n    )\n    or public.is_ca_workspace_manager(v_workspace_id)\n    or exists (\n      select 1\n      from public.workspaces w\n      join public.documents d\n        on d.id = v_document_id and d.workspace_id = w.id\n      where w.id = v_workspace_id\n        and w.workspace_type = 'ca'\n        and w.deleted_at is null\n        and d.uploaded_by = v_user_id\n        and public.is_workspace_member(w.id)\n        and public.can_access_ca_document(d.id)\n    )\n    or public.is_admin()\n  ) then\n    raise exception 'processing_access_denied' using errcode = '42501';\n  end if;\n\n  select t.token_value into v_token\n  from private.processing_dispatch_tokens t\n  where t.job_id = p_job_id\n    and t.expires_at > now() + interval '5 minutes';\n\n  if v_token is null then\n    v_token := encode(extensions.gen_random_bytes(32), 'hex');\n    insert into private.processing_dispatch_tokens(\n      job_id, token_value, expires_at\n    ) values (p_job_id, v_token, now() + interval '2 hours')\n    on conflict (job_id) do update\n      set token_value = excluded.token_value,\n          expires_at = excluded.expires_at,\n          created_at = now();\n  end if;\n\n  return v_token;\nend;\n$function$\n"
+  },
+  {
+    "signature": "prepare_transaction_export(uuid,text,date,date,uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.prepare_transaction_export(p_workspace_id uuid, p_format text, p_from date DEFAULT NULL::date, p_to date DEFAULT NULL::date, p_client_id uuid DEFAULT NULL::uuid)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare\n v_user uuid:=auth.uid();v_feature text;v_type text;v_owner uuid;v_client uuid;v_export uuid;v_count integer;\nbegin\n if v_user is null then raise exception 'authentication_required'; end if;\n if not public.consume_api_quota('export') then raise exception 'api_rate_limited'; end if;\n v_feature:=case p_format when 'csv' then 'csv_export' when 'xlsx' then 'xlsx_export' when 'json' then 'json_export' else null end;\n if v_feature is null then raise exception 'invalid_export_format'; end if;\n if p_from is not null and p_to is not null and p_from>p_to then raise exception 'invalid_date_range'; end if;\n select workspace_type,owner_id into v_type,v_owner from public.workspaces where id=p_workspace_id;\n if v_type is null then raise exception 'workspace_not_found'; end if;\n if not public.has_plan_feature(v_user,p_workspace_id,v_feature) then raise exception 'export_access_denied'; end if;\n\n if v_type='personal' then\n  if v_owner<>v_user and not public.is_admin() then raise exception 'export_access_denied'; end if;\n  if p_client_id is not null then raise exception 'invalid_client'; end if;\n elsif v_type='ca' then\n  if public.is_ca_workspace_manager(p_workspace_id) or public.is_admin() then\n   if p_client_id is not null and not exists(select 1 from public.ca_clients where id=p_client_id and workspace_id=p_workspace_id) then raise exception 'invalid_client'; end if;\n   v_client:=p_client_id;\n  else\n   select client_id into v_client from public.workspace_members where workspace_id=p_workspace_id and user_id=v_user;\n   if v_client is null then raise exception 'client_access_required'; end if;\n   if p_client_id is not null and p_client_id<>v_client then raise exception 'client_access_denied'; end if;\n  end if;\n else raise exception 'workspace_not_found';\n end if;\n\n insert into public.exports(workspace_id,requested_by,format,status,from_date,to_date,client_id,expires_at)\n values(p_workspace_id,v_user,p_format,'queued',p_from,p_to,v_client,now()+interval '7 days') returning id into v_export;\n\n insert into public.export_snapshot_rows(export_id,ordinal,payload)\n select v_export,row_number() over(order by t.transaction_date desc,t.statement_sequence desc nulls last,t.id),\n  to_jsonb(t)||jsonb_build_object(\n   'amount',t.amount::text,'running_balance',t.running_balance::text,'category_name',c.name,\n   'ledger_account',l.ledger_account,'tax_code',l.tax_code\n  )\n from public.transactions t\n left join public.categories c on c.id=t.category_id\n left join public.ca_ledger_mappings l on l.workspace_id=t.workspace_id and l.category_id=t.category_id\n where t.workspace_id=p_workspace_id\n  and (p_from is null or t.transaction_date>=p_from)\n  and (p_to is null or t.transaction_date<=p_to)\n  and (v_client is null or exists(\n   select 1 from public.client_documents d join public.ca_clients cl on cl.id=d.client_id\n   where d.document_id=t.document_id and cl.id=v_client and cl.workspace_id=p_workspace_id\n  ))\n order by t.transaction_date desc,t.statement_sequence desc nulls last,t.id\n limit 100001;\n get diagnostics v_count=row_count;\n if v_count>100000 then raise exception 'export_row_limit'; end if;\n update public.exports set row_count=v_count where id=v_export;\n return v_export;\nend; $function$\n"
+  },
+  {
+    "signature": "remove_ca_invoice_match(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.remove_ca_invoice_match(p_invoice uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_invoice public.ca_invoices%ROWTYPE;v_tx uuid;\nBEGIN\n SELECT * INTO v_invoice FROM public.ca_invoices WHERE id=p_invoice FOR UPDATE;\n IF NOT FOUND OR (SELECT auth.uid()) IS NULL\n OR NOT public.is_ca_workspace_manager(v_invoice.workspace_id) THEN\n  RAISE EXCEPTION 'invoice_access_denied';\n END IF;\n DELETE FROM public.ca_invoice_matches WHERE invoice_id=p_invoice\n  RETURNING transaction_id INTO v_tx;\n IF v_tx IS NULL THEN RETURN false; END IF;\n INSERT INTO public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n VALUES(v_invoice.workspace_id,(SELECT auth.uid()),'ca_invoice_match_removed','ca_invoice',p_invoice,\n  jsonb_build_object('transaction_id',v_tx));\n RETURN true;\nEND; $function$\n"
+  },
+  {
+    "signature": "remove_transaction_link(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "financial workspace owner/manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.remove_transaction_link(p_link uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare l public.transaction_links%rowtype;d public.transactions%rowtype;c public.transactions%rowtype;\nbegin\n select * into l from public.transaction_links where id=p_link;\n if l.id is null or not public.can_manage_financial_workspace(l.workspace_id) then raise exception 'transaction_access_denied'; end if;\n select * into d from public.transactions where id=l.debit_id;select * into c from public.transactions where id=l.credit_id;\n perform public.assert_financial_document_unlocked(d.document_id,d.transaction_date);perform public.assert_financial_document_unlocked(c.document_id,c.transaction_date);\n delete from public.transaction_links where id=l.id;\n insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata) values(l.workspace_id,auth.uid(),'transaction.unlinked','transaction_link',l.id,'{}');\nend; $function$\n"
+  },
+  {
+    "signature": "rename_ca_workspace(uuid,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.rename_ca_workspace(p_workspace uuid, p_name text)\n RETURNS text\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare w public.workspaces%rowtype;v_name text:=trim(coalesce(p_name,''));\nbegin\n if auth.uid() is null then raise exception 'workspace_owner_required' using errcode='42501'; end if;\n select * into w from public.workspaces where id=p_workspace and workspace_type='ca' and owner_id=auth.uid() and deleted_at is null for update;\n if w.id is null then raise exception 'workspace_owner_required' using errcode='42501'; end if;\n if w.deletion_started_at is not null then raise exception 'workspace_deletion_in_progress'; end if;\n if length(v_name)<2 or length(v_name)>100 then raise exception 'invalid_workspace_name'; end if;\n update public.workspaces set name=v_name where id=w.id;\n insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n values(w.id,auth.uid(),'workspace.renamed','workspace',w.id,jsonb_build_object('previous_name',w.name,'name',v_name));\n return v_name;\nend; $function$\n"
+  },
+  {
+    "signature": "save_export_schedule(uuid,text,text,uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.save_export_schedule(p_workspace uuid, p_frequency text, p_format text, p_client uuid DEFAULT NULL::uuid)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_user uuid:=(SELECT auth.uid());v_kind text;v_owner uuid;v_id uuid;v_pending uuid;\n v_feature text;v_today date:=(now() AT TIME ZONE 'UTC')::date;\nBEGIN\n IF v_user IS NULL THEN RAISE EXCEPTION 'scheduled_export_access_denied'; END IF;\n SELECT workspace_type,owner_id INTO v_kind,v_owner FROM public.workspaces\n WHERE id=p_workspace AND deleted_at IS NULL FOR UPDATE;\n IF NOT FOUND OR NOT (v_kind='personal' AND v_owner=v_user\n OR v_kind='ca' AND public.is_ca_workspace_manager(p_workspace)) THEN\n  RAISE EXCEPTION 'scheduled_export_access_denied';\n END IF;\n IF p_frequency NOT IN ('daily','weekly','monthly') OR p_frequency IS NULL\n OR p_format NOT IN ('csv','xlsx','json') OR p_format IS NULL\n OR (v_kind='personal' AND p_client IS NOT NULL)\n OR (p_client IS NOT NULL AND NOT EXISTS(\n  SELECT 1 FROM public.ca_clients c WHERE c.id=p_client AND c.workspace_id=p_workspace AND c.status='active'\n )) THEN RAISE EXCEPTION 'invalid_scheduled_export'; END IF;\n v_feature:=p_format||'_export';\n IF NOT public.has_plan_feature(v_user,p_workspace,'scheduled_exports')\n OR NOT public.has_plan_feature(v_user,p_workspace,v_feature) THEN\n  RAISE EXCEPTION 'scheduled_export_feature_unavailable';\n END IF;\n SELECT pending_export_id INTO v_pending FROM public.export_schedules WHERE workspace_id=p_workspace;\n IF v_pending IS NOT NULL THEN RAISE EXCEPTION 'scheduled_export_dispatch_pending'; END IF;\n INSERT INTO public.export_schedules(workspace_id,requested_by,client_id,format,frequency,next_run_at)\n VALUES(p_workspace,v_user,p_client,p_format,p_frequency,public.export_schedule_next_utc(p_frequency,v_today))\n ON CONFLICT (workspace_id) DO UPDATE SET requested_by=excluded.requested_by,\n client_id=excluded.client_id,format=excluded.format,frequency=excluded.frequency,\n next_run_at=excluded.next_run_at,enabled=true,last_error_code=null,last_attempt_on=null,updated_at=now()\n RETURNING id INTO v_id;\n INSERT INTO public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)\n VALUES(p_workspace,v_user,'export_schedule_saved','export_schedule',v_id,\n jsonb_build_object('frequency',p_frequency,'format',p_format));\n RETURN v_id;\nEND; $function$\n"
+  },
+  {
+    "signature": "set_document_deletion_intent(uuid,boolean)",
+    "classification": "user_facing",
+    "authorization": [
+      "financial workspace owner/manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.set_document_deletion_intent(p_document uuid, p_deleting boolean)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare d public.documents%rowtype;\nbegin\n select * into d from public.documents where id=p_document;\n if d.id is null or not public.can_manage_financial_workspace(d.workspace_id) then raise exception 'review_access_denied'; end if;\n if p_deleting is null then raise exception 'invalid_review_action'; end if;\n perform pg_advisory_xact_lock(hashtextextended(d.workspace_id::text,915));\n perform public.assert_financial_document_unlocked(d.id);\n update public.documents set deletion_in_progress=p_deleting where id=d.id;\nend; $function$\n"
+  },
+  {
+    "signature": "set_document_financial_account(uuid,uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.set_document_financial_account(p_document_id uuid, p_account_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_workspace uuid;\nbegin\n  if auth.uid() is null then raise exception 'authentication_required'; end if;\n  select d.workspace_id into v_workspace from public.documents d join public.workspaces w on w.id=d.workspace_id\n  where d.id=p_document_id and w.workspace_type='personal' and w.owner_id=auth.uid();\n  if v_workspace is null then raise exception 'document_not_found'; end if;\n  if p_account_id is not null and not exists(select 1 from public.financial_accounts a where a.id=p_account_id and a.workspace_id=v_workspace and a.active)\n    then raise exception 'account_not_found'; end if;\n  update public.documents set financial_account_id=p_account_id where id=p_document_id;\nend; $function$\n"
+  },
+  {
+    "signature": "set_document_review_scope(uuid,text,date,date)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "financial workspace owner/manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.set_document_review_scope(p_document uuid, p_account_label text, p_start date, p_end date)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare d public.documents%rowtype;\nbegin\n select * into d from public.documents where id=p_document;\n if d.id is null or not public.can_manage_financial_workspace(d.workspace_id) then raise exception 'review_access_denied'; end if;\n perform public.assert_financial_document_unlocked(d.id);\n if length(trim(coalesce(p_account_label,'')))>120 or (p_start is null)<>(p_end is null) or p_start>p_end or p_end-p_start>732 then raise exception 'invalid_review_scope'; end if;\n update public.documents set review_account_label=nullif(trim(p_account_label),''),review_period_start=p_start,review_period_end=p_end where id=d.id;\n insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata) values(d.workspace_id,auth.uid(),'document.review_scope_saved','document',d.id,jsonb_build_object('from',p_start,'to',p_end));\nend; $function$\n"
+  },
+  {
+    "signature": "set_document_review_signoff(uuid,boolean,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "financial workspace owner/manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.set_document_review_signoff(p_document uuid, p_lock boolean, p_reason text DEFAULT NULL::text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare d public.documents%rowtype;\nbegin\n select * into d from public.documents where id=p_document;\n if d.id is null or not public.can_manage_financial_workspace(d.workspace_id) then raise exception 'review_access_denied'; end if;\n perform pg_advisory_xact_lock(hashtextextended(d.workspace_id::text,915));\n if p_lock is null then raise exception 'invalid_review_action'; end if;\n if p_lock then\n  select * into d from public.documents where id=p_document;\n  if d.deletion_in_progress then raise exception 'statement_deletion_in_progress'; end if;\n  if d.status<>'completed' or not exists(select 1 from public.transactions t where t.document_id=d.id) then raise exception 'statement_not_completed'; end if;\n  if exists(select 1 from public.transactions t where t.document_id=d.id and (coalesce(t.review_required,true) or coalesce(t.category_review_required,true) or coalesce(t.merchant_name_incomplete,true))) then raise exception 'unresolved_review_items'; end if;\n  insert into public.document_review_signoffs(document_id,workspace_id,signed_by) values(d.id,d.workspace_id,auth.uid())\n  on conflict(document_id) do update set signed_by=auth.uid(),signed_at=now(),reopened_by=null,reopened_at=null,reopen_reason=null;\n else\n  if length(trim(coalesce(p_reason,''))) not between 5 and 500 then raise exception 'reopen_reason_required'; end if;\n  update public.document_review_signoffs set reopened_by=auth.uid(),reopened_at=now(),reopen_reason=trim(p_reason) where document_id=d.id and reopened_at is null;\n end if;\n insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata) values(d.workspace_id,auth.uid(),case when p_lock then 'review.signed_off' else 'review.reopened' end,'document',d.id,jsonb_build_object('reason',case when p_lock then null else trim(p_reason) end));\nend; $function$\n"
+  },
+  {
+    "signature": "set_review_period(uuid,uuid,uuid,date,date,boolean,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "financial workspace owner/manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.set_review_period(p_workspace uuid, p_client uuid, p_account uuid, p_start date, p_end date, p_lock boolean, p_reason text DEFAULT NULL::text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_id uuid;v_family text;\nbegin\n if not public.can_manage_financial_workspace(p_workspace) then raise exception 'review_access_denied'; end if;\n select workspace_type into v_family from public.workspaces where id=p_workspace;\n if p_start is null or p_end is null or p_start>p_end or p_end-p_start>366 or p_lock is null then raise exception 'invalid_review_period'; end if;\n if v_family='ca' then\n  if p_account is not null or not exists(select 1 from public.ca_clients where id=p_client and workspace_id=p_workspace) then raise exception 'invalid_review_scope'; end if;\n else\n  if p_client is not null or not exists(select 1 from public.financial_accounts where id=p_account and workspace_id=p_workspace) then raise exception 'invalid_review_scope'; end if;\n end if;\n perform pg_advisory_xact_lock(hashtextextended(p_workspace::text,915));\n if p_lock then\n  if exists(select 1 from public.review_periods p where p.workspace_id=p_workspace and p.reopened_at is null and p.client_id is not distinct from p_client and p.financial_account_id is not distinct from p_account and p.period_start<=p_end and p.period_end>=p_start) then raise exception 'review_period_already_locked'; end if;\n  if not exists(select 1 from public.transactions t join public.documents d on d.id=t.document_id where t.workspace_id=p_workspace and t.transaction_date between p_start and p_end and ((p_account is not null and d.financial_account_id=p_account) or exists(select 1 from public.client_documents c where c.document_id=d.id and c.client_id=p_client))) then raise exception 'no_period_transactions'; end if;\n  if exists(select 1 from public.documents d where d.workspace_id=p_workspace and ((p_account is not null and d.financial_account_id=p_account) or exists(select 1 from public.client_documents c where c.document_id=d.id and c.client_id=p_client)) and (d.deletion_in_progress or d.status in ('uploaded','queued','processing','awaiting_input'))) then raise exception 'period_processing_in_progress'; end if;\n  if exists(select 1 from public.transactions t join public.documents d on d.id=t.document_id where t.workspace_id=p_workspace and t.transaction_date between p_start and p_end and ((p_account is not null and d.financial_account_id=p_account) or exists(select 1 from public.client_documents c where c.document_id=d.id and c.client_id=p_client)) and (coalesce(t.review_required,true) or coalesce(t.category_review_required,true) or coalesce(t.merchant_name_incomplete,true))) then raise exception 'unresolved_review_items'; end if;\n  insert into public.review_periods(workspace_id,client_id,financial_account_id,period_start,period_end,signed_by) values(p_workspace,p_client,p_account,p_start,p_end,auth.uid()) returning id into v_id;\n else\n  if length(trim(coalesce(p_reason,''))) not between 5 and 500 then raise exception 'reopen_reason_required'; end if;\n  update public.review_periods set reopened_by=auth.uid(),reopened_at=now(),reopen_reason=trim(p_reason)\n   where workspace_id=p_workspace and client_id is not distinct from p_client and financial_account_id is not distinct from p_account and period_start=p_start and period_end=p_end and reopened_at is null returning id into v_id;\n  if v_id is null then raise exception 'review_period_not_found'; end if;\n end if;\n insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata) values(p_workspace,auth.uid(),case when p_lock then 'period.signed_off' else 'period.reopened' end,'review_period',v_id,jsonb_build_object('from',p_start,'to',p_end,'reason',case when p_lock then null else trim(p_reason) end));\n return v_id;\nend; $function$\n"
+  },
+  {
+    "signature": "set_support_ticket_status(uuid,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.set_support_ticket_status(p_ticket uuid, p_status text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_owner uuid;v_actor uuid:=(SELECT auth.uid());v_admin boolean:=public.is_admin();\nBEGIN\n SELECT user_id INTO v_owner FROM public.support_requests WHERE id=p_ticket FOR UPDATE;\n IF v_owner IS NULL OR v_actor IS NULL OR (v_owner<>v_actor AND NOT v_admin)\n THEN RAISE EXCEPTION 'support_access_denied'; END IF;\n IF p_status NOT IN ('open','in_progress','resolved','closed')\n OR (NOT v_admin AND p_status NOT IN ('open','closed'))\n THEN RAISE EXCEPTION 'support_invalid_status'; END IF;\n UPDATE public.support_requests SET status=p_status,updated_at=now() WHERE id=p_ticket;\n RETURN true;\nEND; $function$\n"
+  },
+  {
+    "signature": "set_transaction_allocations(uuid,jsonb)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "financial workspace owner/manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.set_transaction_allocations(p_transaction uuid, p_allocations jsonb)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare t public.transactions%rowtype;v_total numeric;v_part jsonb;v_position integer:=0;\nbegin\n select * into t from public.transactions where id=p_transaction;\n if t.id is null or not public.can_manage_financial_workspace(t.workspace_id) then raise exception 'transaction_access_denied'; end if;\n perform public.assert_financial_document_unlocked(t.document_id,t.transaction_date);\n if p_allocations is null or jsonb_typeof(p_allocations)<>'array' or jsonb_array_length(p_allocations)>30 or jsonb_array_length(p_allocations)=1 then raise exception 'invalid_allocations'; end if;\n -- Direct PostgREST calls must not access paid accounting functionality.\n if exists (select 1 from jsonb_array_elements(p_allocations) allocation\n    where nullif(btrim(allocation->>'ledger_account'),'') is not null) then\n  if not exists (select 1 from public.workspaces w\n      where w.id=t.workspace_id and w.workspace_type='ca')\n     or not public.has_plan_feature(auth.uid(),t.workspace_id,'ledger_mapping') then\n    raise exception 'ledger_mapping_plan_required' using errcode='42501';\n  end if;\n end if;\n v_total:=0;\n for v_part in select value from jsonb_array_elements(p_allocations) loop\n  if jsonb_typeof(v_part)<>'object' or length(trim(coalesce(v_part->>'label',''))) not between 1 and 160 or coalesce(v_part->>'amount','') !~ '^[0-9]{1,15}(\\.[0-9]{1,4})?$' or (v_part->>'amount')::numeric<=0 or (v_part->>'ledger_account' is not null and length(trim(v_part->>'ledger_account')) not between 1 and 160) then raise exception 'invalid_allocations'; end if;\n  v_total:=v_total+(v_part->>'amount')::numeric;\n end loop;\n if jsonb_array_length(p_allocations)>0 and v_total<>t.amount then raise exception 'allocation_total_mismatch'; end if;\n delete from public.transaction_allocations where transaction_id=t.id;\n for v_part in select value from jsonb_array_elements(p_allocations) loop\n  v_position:=v_position+1;\n  insert into public.transaction_allocations(transaction_id,workspace_id,position,label,amount,ledger_account,created_by) values(t.id,t.workspace_id,v_position,trim(v_part->>'label'),(v_part->>'amount')::numeric,nullif(trim(v_part->>'ledger_account'),''),auth.uid());\n end loop;\n insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata) values(t.workspace_id,auth.uid(),'transaction.allocations_saved','transaction',t.id,jsonb_build_object('count',v_position));\nend; $function$\n"
+  },
+  {
+    "signature": "set_transaction_link(uuid,uuid,text)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "financial workspace owner/manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.set_transaction_link(p_debit uuid, p_credit uuid, p_kind text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare d public.transactions%rowtype;c public.transactions%rowtype;v_id uuid;v_family text;v_da uuid;v_ca uuid;\nbegin\n select * into d from public.transactions where id=p_debit;\n select * into c from public.transactions where id=p_credit;\n if d.id is null or c.id is null or d.workspace_id<>c.workspace_id or not public.can_manage_financial_workspace(d.workspace_id) then raise exception 'transaction_access_denied'; end if;\n perform public.assert_financial_document_unlocked(d.document_id,d.transaction_date);\n perform public.assert_financial_document_unlocked(c.document_id,c.transaction_date);\n if p_kind is null or p_kind not in ('transfer','card_settlement','refund') or d.direction<>'debit' or c.direction<>'credit' or d.currency<>c.currency or d.currency='XXX' or d.amount<=0 or c.amount<=0 then raise exception 'invalid_transaction_link'; end if;\n if (p_kind<>'refund' and (d.amount<>c.amount or abs(d.transaction_date-c.transaction_date)>7 or d.document_id=c.document_id)) or (p_kind='refund' and (c.amount>d.amount or c.transaction_date<d.transaction_date or c.transaction_date-d.transaction_date>366)) then raise exception 'invalid_transaction_link'; end if;\n select workspace_type into v_family from public.workspaces where id=d.workspace_id;\n if v_family='ca' then\n  if not exists(select 1 from public.client_documents a join public.client_documents b on b.client_id=a.client_id join public.ca_clients cl on cl.id=a.client_id where a.document_id=d.document_id and b.document_id=c.document_id and cl.workspace_id=d.workspace_id) then raise exception 'link_client_mismatch'; end if;\n else\n  select financial_account_id into v_da from public.documents where id=d.document_id;\n  select financial_account_id into v_ca from public.documents where id=c.document_id;\n  if p_kind<>'refund' and (v_da is null or v_ca is null or v_da=v_ca) then raise exception 'link_account_required'; end if;\n  if p_kind='card_settlement' and not exists(select 1 from public.financial_accounts where id in (v_da,v_ca) and account_type='credit_card') then raise exception 'link_card_account_required'; end if;\n end if;\n insert into public.transaction_links(workspace_id,debit_id,credit_id,kind,created_by) values(d.workspace_id,d.id,c.id,p_kind,auth.uid()) returning id into v_id;\n insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata) values(d.workspace_id,auth.uid(),'transaction.linked','transaction_link',v_id,jsonb_build_object('kind',p_kind));\n return v_id;\nend; $function$\n"
+  },
+  {
+    "signature": "suggest_ca_invoice_matches(uuid)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.suggest_ca_invoice_matches(p_invoice uuid)\n RETURNS TABLE(transaction_id uuid, transaction_date date, amount numeric, currency text, direction text, counterparty text, document_id uuid)\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_invoice public.ca_invoices%ROWTYPE;\nBEGIN\n SELECT * INTO v_invoice FROM public.ca_invoices WHERE id=p_invoice;\n IF NOT FOUND OR (SELECT auth.uid()) IS NULL\n OR NOT public.is_ca_workspace_manager(v_invoice.workspace_id) THEN\n  RAISE EXCEPTION 'invoice_access_denied';\n END IF;\n RETURN QUERY SELECT t.id,t.transaction_date,t.amount,t.currency::text,\n  t.direction::text,coalesce(t.merchant_name,t.merchant_raw,t.description,''),\n  t.document_id\n FROM public.transactions t JOIN public.client_documents cd\n  ON cd.document_id=t.document_id\n LEFT JOIN public.ca_invoice_matches occupied ON occupied.transaction_id=t.id\n WHERE cd.client_id=v_invoice.client_id AND t.workspace_id=v_invoice.workspace_id\n  AND t.currency::text=v_invoice.currency\n  AND t.amount=v_invoice.amount\n  AND t.direction::text=CASE v_invoice.direction\n    WHEN 'receivable' THEN 'credit' ELSE 'debit' END\n  AND t.transaction_date BETWEEN (v_invoice.invoice_date - 30)\n                             AND (v_invoice.invoice_date + 365)\n  AND occupied.transaction_id IS NULL\n ORDER BY abs(t.transaction_date - v_invoice.invoice_date),t.transaction_date,t.id\n LIMIT 30;\nEND; $function$\n"
+  },
+  {
+    "signature": "update_personal_financial_account(uuid,text,text,text,text,text,boolean)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.update_personal_financial_account(p_account_id uuid, p_name text, p_institution text, p_account_type text, p_currency text, p_last4 text, p_active boolean)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE v_workspace uuid;v_was_active boolean;v_limit integer;v_count integer;v_code text;\nBEGIN\n IF auth.uid() IS NULL THEN RAISE EXCEPTION 'authentication_required'; END IF;\n SELECT a.workspace_id,a.active INTO v_workspace,v_was_active\n FROM public.financial_accounts a JOIN public.workspaces w ON w.id=a.workspace_id\n WHERE a.id=p_account_id AND w.owner_id=auth.uid() AND w.workspace_type='personal'\n AND w.deleted_at IS NULL;\n IF v_workspace IS NULL THEN RAISE EXCEPTION 'account_not_found'; END IF;\n IF length(trim(coalesce(p_name,''))) NOT BETWEEN 1 AND 120 THEN RAISE EXCEPTION 'invalid_account_name'; END IF;\n IF p_account_type NOT IN ('bank','credit_card','cash','wallet','investment','other') THEN RAISE EXCEPTION 'invalid_account_type'; END IF;\n p_currency:=upper(trim(coalesce(p_currency,'')));\n IF p_currency !~ '^[A-Z]{3}$' THEN RAISE EXCEPTION 'invalid_currency'; END IF;\n IF p_last4 IS NOT NULL AND trim(p_last4) !~ '^[A-Za-z0-9]{2,8}$' THEN RAISE EXCEPTION 'invalid_account_suffix'; END IF;\n PERFORM pg_advisory_xact_lock(hashtextextended(v_workspace::text,79));\n IF coalesce(p_active,true) AND NOT coalesce(v_was_active,false) THEN\n  SELECT code INTO v_code FROM public.billing_plans\n    WHERE id=public.effective_workspace_plan(v_workspace);\n  v_limit:=CASE WHEN public.is_admin() THEN NULL\n   WHEN v_code IN ('personal_plus','personal_plus_annual') THEN 3\n   WHEN v_code IN ('personal_pro','personal_pro_annual') THEN 6\n   ELSE 1 END;\n  SELECT count(*) INTO v_count FROM public.financial_accounts\n    WHERE workspace_id=v_workspace AND active;\n  IF v_limit IS NOT NULL AND v_count>=v_limit THEN\n   RAISE EXCEPTION 'multiple_accounts_plan_required'; END IF;\n END IF;\n UPDATE public.financial_accounts SET name=trim(p_name),\n  institution=nullif(trim(coalesce(p_institution,'')),''),\n  account_type=p_account_type,currency=p_currency,\n  last4=nullif(trim(coalesce(p_last4,'')),''),\n  active=coalesce(p_active,true),updated_at=now()\n WHERE id=p_account_id;\nEND; $function$\n"
+  },
+  {
+    "signature": "update_transaction_review(uuid,jsonb)",
+    "classification": "user_facing",
+    "authorization": [
+      "current actor",
+      "CA manager",
+      "designated platform owner"
+    ],
+    "anon_execute": false,
+    "definition": "CREATE OR REPLACE FUNCTION public.update_transaction_review(p_transaction_id uuid, p_patch jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare\n  v_user uuid:=auth.uid();\n  v_tx public.transactions%rowtype;\n  v_workspace_type text;\n  v_owner uuid;\n  v_category uuid;\n  v_merchant_name text;\n  v_description text;\n  v_review boolean;\n  v_result jsonb;\nbegin\n  if v_user is null then raise exception 'authentication_required' using errcode='42501'; end if;\n  if p_transaction_id is null\n     or p_patch is null\n     or jsonb_typeof(p_patch)<>'object'\n     or not exists(select 1 from jsonb_object_keys(p_patch))\n  then\n    raise exception 'invalid_transaction_patch';\n  end if;\n  if exists(select 1 from jsonb_object_keys(p_patch) k where k not in ('merchant_name','description','category_id','review_required')) then\n    raise exception 'invalid_transaction_patch';\n  end if;\n\n  select * into v_tx from public.transactions where id=p_transaction_id for update;\n  if v_tx.id is null then raise exception 'transaction_not_found' using errcode='P0002'; end if;\n\n  select workspace_type,owner_id into v_workspace_type,v_owner from public.workspaces where id=v_tx.workspace_id;\n  if v_workspace_type='personal' then\n    if v_owner is distinct from v_user and not public.is_admin() then raise exception 'transaction_access_denied' using errcode='42501'; end if;\n  elsif v_workspace_type='ca' then\n    if not public.is_ca_workspace_manager(v_tx.workspace_id) and not public.is_admin() then raise exception 'transaction_access_denied' using errcode='42501'; end if;\n  else\n    raise exception 'transaction_access_denied' using errcode='42501';\n  end if;\n\n  if p_patch ? 'merchant_name' then\n    if jsonb_typeof(p_patch->'merchant_name')<>'string' then raise exception 'invalid_merchant_name'; end if;\n    v_merchant_name:=trim(p_patch->>'merchant_name');\n    if length(v_merchant_name) not between 1 and 300 then raise exception 'invalid_merchant_name'; end if;\n  end if;\n\n  if p_patch ? 'description' then\n    if jsonb_typeof(p_patch->'description')<>'string' then raise exception 'invalid_description'; end if;\n    v_description:=p_patch->>'description';\n    if length(v_description)>2000 then raise exception 'invalid_description'; end if;\n  end if;\n\n  if p_patch ? 'review_required' then\n    if jsonb_typeof(p_patch->'review_required')<>'boolean' then raise exception 'invalid_review_flag'; end if;\n    v_review:=(p_patch->>'review_required')::boolean;\n  end if;\n\n  if p_patch ? 'category_id' then\n    if jsonb_typeof(p_patch->'category_id')='null' then\n      v_category:=null;\n    elsif jsonb_typeof(p_patch->'category_id')='string'\n      and (p_patch->>'category_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'\n    then\n      v_category:=(p_patch->>'category_id')::uuid;\n      if not exists(select 1 from public.categories c where c.id=v_category and (c.workspace_id is null or c.workspace_id=v_tx.workspace_id)) then\n        raise exception 'category_not_available';\n      end if;\n    else\n      raise exception 'invalid_category';\n    end if;\n  end if;\n\n  update public.transactions t\n  set\n    merchant_name=case when p_patch ? 'merchant_name' then v_merchant_name else t.merchant_name end,\n    merchant_name_source=case when p_patch ? 'merchant_name' then 'manual' else t.merchant_name_source end,\n    merchant_name_confidence=case when p_patch ? 'merchant_name' then 1 else t.merchant_name_confidence end,\n    merchant_name_incomplete=case when p_patch ? 'merchant_name' then false else t.merchant_name_incomplete end,\n    description=case when p_patch ? 'description' then v_description else t.description end,\n    category_id=case when p_patch ? 'category_id' then v_category else t.category_id end,\n    category_source=case when p_patch ? 'category_id' then 'manual' else t.category_source end,\n    category_confidence=case when p_patch ? 'category_id' and v_category is not null then 1 when p_patch ? 'category_id' then null else t.category_confidence end,\n    category_review_required=case when p_patch ? 'category_id' then v_category is null else t.category_review_required end,\n    category_rationale=case when p_patch ? 'category_id' and v_category is not null then 'Confirmed manually in the transaction ledger' when p_patch ? 'category_id' then 'Category cleared manually' else t.category_rationale end,\n    review_required=case when p_patch ? 'review_required' then v_review else t.review_required end\n  where t.id=v_tx.id;\n\n  select jsonb_build_object(\n    'id',t.id,'merchant_raw',t.merchant_raw,'merchant_name',t.merchant_name,\n    'merchant_name_source',t.merchant_name_source,'merchant_name_confidence',t.merchant_name_confidence,\n    'merchant_name_incomplete',t.merchant_name_incomplete,'description',t.description,\n    'transaction_label',t.transaction_label,\n    'category_id',t.category_id,'category_source',t.category_source,\n    'category_confidence',t.category_confidence,'category_review_required',t.category_review_required,\n    'category_rationale',t.category_rationale,'review_required',t.review_required\n  ) into v_result\n  from public.transactions t where t.id=v_tx.id;\n\n  return v_result;\nend;\n$function$\n"
+  }
+]

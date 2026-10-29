@@ -20,19 +20,18 @@ export default function CAAuditPage(){
  const [restricted,setRestricted]=useState(false);
  const [planRequired,setPlanRequired]=useState(false);
  const [events,setEvents]=useState<AuditEvent[]>([]),[cursor,setCursor]=useState<string|null>(null),[loading,setLoading]=useState(true),[more,setMore]=useState(false),[error,setError]=useState(""),[search,setSearch]=useState("");
- const load=useCallback(async(beforeId?:string,append=false)=>{
-  append?setMore(true):setLoading(true);setError("");setRestricted(false);
-  try{
-   const params=new URLSearchParams(window.location.search);params.set("limit","100");if(beforeId)params.set("beforeId",beforeId);
-   const response=await fetch(`/api/ca/audit?${params.toString()}`,{cache:"no-store"});
-   const payload=await response.json().catch(()=>({})) as Payload;
-   if(response.status===403){setRestricted(true);setPlanRequired(payload.code==="plan_required")}if(!response.ok)throw Error(payload.error||"Could not load audit history.");
-   setEvents(current=>append?[...current,...(payload.events||[])]:payload.events||[]);
-   setCursor(payload.nextBeforeId||null);
-  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.");}
-  finally{setLoading(false);setMore(false);}
- },[]);
- useEffect(()=>{void load()},[load]);
+ const loadData=useCallback((beforeId?:string,append=false)=>{const params=new URLSearchParams(window.location.search);
+params.set("limit","100");
+if(beforeId)params.set("beforeId",beforeId);
+return fetch(`/api/ca/audit?${params.toString()}`,{cache:"no-store"}).then(async (response)=>{
+const payload=await response.json().catch(()=>({})) as Payload;
+if(response.status===403){setRestricted(true);setPlanRequired(payload.code==="plan_required")}
+if(!response.ok)throw Error(payload.error||"Could not load audit history.");
+setEvents(current=>append?[...current,...(payload.events||[])]:payload.events||[]);
+setCursor(payload.nextBeforeId||null);
+}).catch(e=>{setError(e instanceof Error?e.message:"Could not connect. Please retry.");}).finally(()=>{setLoading(false);setMore(false);});},[]);
+ const load=(...args:Parameters<typeof loadData>)=>{args[1]?setMore(true):setLoading(true);setError("");setRestricted(false);return loadData(...args)};
+ useEffect(()=>{void loadData()},[loadData]);
  const visible=useMemo(()=>{const q=search.trim().toLowerCase();if(!q)return events;return events.filter(e=>[e.action,e.actor,e.entity_type,e.entity_id,details(e.metadata)].some(v=>String(v||"").toLowerCase().includes(q)))},[events,search]);
 
  return <main className="page ca-page">

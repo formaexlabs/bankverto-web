@@ -11,19 +11,15 @@ export default function CAWorkspaceGate({children}:{children:React.ReactNode}){
  const path=usePathname(),query=useSearchParams(),router=useRouter();
  const invitation=['/ca/invite/accept','/ca/invites','/ca/requests'].includes(path);
  const [items,setItems]=useState<{workspace_id:string;role:string;client_id?:string|null}[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[saved,setSaved]=useState('');
- const load=useCallback(async(signal?:AbortSignal)=>{
-  setLoading(true);setError('');
-  try{
-   setSaved(workspaceCookieValue(document.cookie));
-   const timeout=AbortSignal.timeout(15000);
-   const r=await fetch('/api/ca/workspaces',{cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout});
-   const d=await r.json().catch(()=>({}));
-   if(!r.ok||!Array.isArray(d.workspaces))throw Error('Workspace access could not load. Please retry.');
-   if(!signal?.aborted)setItems(d.workspaces);
-  }catch(e){if(!signal?.aborted)setError(e instanceof Error&&e.name!=='TimeoutError'?e.message:'Workspace access could not load. Please retry.')}
-  finally{if(!signal?.aborted)setLoading(false)}
- },[]);
- useEffect(()=>{if(invitation)return;const controller=new AbortController();void load(controller.signal);return()=>controller.abort()},[invitation,load]);
+ const loadData=useCallback((signal?:AbortSignal)=>{const timeout=AbortSignal.timeout(15000);
+return fetch('/api/ca/workspaces',{cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout}).then(async (r)=>{
+const d=await r.json().catch(()=>({}));
+   if(!signal?.aborted)setSaved(workspaceCookieValue(document.cookie));
+if(!r.ok||!Array.isArray(d.workspaces))throw Error('Workspace access could not load. Please retry.');
+if(!signal?.aborted)setItems(d.workspaces);
+}).catch(e=>{if(!signal?.aborted)setError(e instanceof Error&&e.name!=='TimeoutError'?e.message:'Workspace access could not load. Please retry.')}).finally(()=>{if(!signal?.aborted)setLoading(false)});},[]);
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError('');return loadData(...args)};
+ useEffect(()=>{if(invitation)return;const controller=new AbortController();void loadData(controller.signal);return()=>controller.abort()},[invitation,loadData]);
  useEffect(()=>{
   if(invitation||loading||error||query.get('workspaceId'))return;
   const selected=caNavigationMembership(items,saved,path==='/ca/portal');

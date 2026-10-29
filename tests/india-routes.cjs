@@ -4,7 +4,7 @@ const Module=require('node:module');
 const ts=require('typescript');
 function compile(file,overrides={}){
  const mod=new Module(file,module);mod.filename=file;mod.paths=module.paths;
- const original=mod.require.bind(mod);mod.require=name=>overrides[name]||original(name);
+ const original=mod.require.bind(mod);mod.require=name=>overrides[name]||(name.startsWith('@/lib/')?compile(name.slice(2)+'.ts'):name==='./resumable-http'?compile('lib/resumable-http.ts'):original(name));
  mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return mod.exports;
 }
 const policy=compile('lib/legal-policy.ts');

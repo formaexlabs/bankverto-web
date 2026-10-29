@@ -1,7 +1,7 @@
 "use client";
 
 import PageHeader from '@/app/components/PageHeader';
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 import {formatDecimal} from "@/lib/decimal-format";
@@ -36,27 +36,29 @@ export default function CAReconciliation(){
   const [updating,setUpdating]=useState("");
   const [selectedId,setSelectedId]=useState("");
 
-  const load=useCallback(async()=>{
-    setLoading(true);
-    setError("");
-    try{
-      const params=new URLSearchParams(window.location.search);
-      params.set("status",filter);
-      const response=await fetch("/api/ca/reconciliation?"+params.toString(),{cache:"no-store",signal:AbortSignal.timeout(15000)});
-      const body:unknown=await response.json().catch(()=>({}));
-      const data=(body&&typeof body==="object"?body:{}) as {items?:Item[];error?:string};
-      if(!response.ok)throw new Error(data.error||"Could not load reconciliation queue.");
-      const next=Array.isArray(data.items)?data.items:[];
-      setItems(next);
-      setSelectedId(previous=>next.some(item=>item.id===previous)?previous:(next[0]?.id||""));
-    }catch(e){
-      setError(e instanceof Error?e.message:"Could not connect. Please retry.");
-    }finally{
-      setLoading(false);
-    }
-  },[filter]);
+  const request=useRef<AbortController|null>(null);
+ const [renderedScope,setRenderedScope]=useState(filter);
+ if(renderedScope!==filter){setRenderedScope(filter);setLoading(true);setError('');setItems([]);setSelectedId("");}
+ const loadData=useCallback(()=>{
+ request.current?.abort();const controller=new AbortController();request.current=controller;
+const params=new URLSearchParams(window.location.search);
+params.set("status",filter);
+return fetch("/api/ca/reconciliation?"+params.toString(),{cache:"no-store",signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])}).then(async (response)=>{
+const body:unknown=await response.json().catch(()=>({}));
+if(controller.signal.aborted)return;
+const data=(body&&typeof body==="object"?body:{}) as {items?:Item[];error?:string};
+if(!response.ok)throw new Error(data.error||"Could not load reconciliation queue.");
+const next=Array.isArray(data.items)?data.items:[];
+setItems(next);
+setSelectedId(previous=>next.some(item=>item.id===previous)?previous:(next[0]?.id||""));
+}).catch(e=>{
+      if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not connect. Please retry.");
+    }).finally(()=>{
+      if(!controller.signal.aborted)setLoading(false);
+    });},[filter]);
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
 
-  useEffect(()=>{void load()},[load]);
+  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
   async function resolve(id:string,status:"open"|"matched"|"ignored"){
     if(updating||loading)return;
@@ -127,7 +129,7 @@ export default function CAReconciliation(){
         </div>
         <div className="recon-compare">
           <section><span>BANK EVIDENCE</span><dl><div><dt>Date</dt><dd>{transaction.transaction_date}</dd></div><div><dt>Direction</dt><dd>{directionLabel(transaction.direction)}</dd></div><div><dt>Rail</dt><dd>{railLabel(transaction.payment_rail)}</dd></div><div><dt>Amount</dt><dd>{transaction.direction==="debit"?"−":"+"}{transaction.currency} {formatDecimal(transaction.amount)}</dd></div></dl></section>
-          <section><span>RECONCILIATION STATE</span><dl><div><dt>Status</dt><dd>{selected.status}</dd></div><div><dt>Note</dt><dd>{selected.note||"No reviewer note"}</dd></div><div><dt>Evidence policy</dt><dd>Source row preserved; no invoice is checked</dd></div></dl></section>
+          <section><span>RECONCILIATION STATE</span><dl><div><dt>Status</dt><dd>{selected.status}</dd></div><div><dt>Note</dt><dd>{selected.note||"No reviewer note"}</dd></div><div><dt>Evidence policy</dt><dd>A manual decision, not a verified invoice match. Source row preserved; no invoice or external payment evidence was verified.</dd></div></dl></section>
         </div>
         {selected.status==="open"?<div className="recon-actions"><button type="button" className="btn primary" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"matched")}>{updating===selected.id?"Saving…":"Mark matched manually"}</button><button type="button" className="btn" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"ignored")}>{updating===selected.id?"Saving…":"Ignore exception"}</button></div>:<div className="recon-actions"><p className="muted">This item is resolved. Reopen it if the manual decision needs another review.</p><button type="button" className="btn" disabled={updating===selected.id} onClick={()=>void resolve(selected.id,"open")}>{updating===selected.id?"Reopening…":"Reopen for review"}</button></div>}
         </>:<div className="empty-state"><h2>Select an item</h2><p className="muted">Choose a reconciliation exception to inspect its evidence.</p></div>}

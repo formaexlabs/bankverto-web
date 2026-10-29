@@ -1,0 +1,24 @@
+/** One policy per response; the proxy supplies an unpredictable request nonce. */
+export function securityPolicy(nonce:string,supabaseUrl:string,development=false){
+ if(!/^[A-Za-z0-9+/=_-]{20,128}$/.test(nonce))throw Error('Invalid CSP nonce');
+ const url=new URL(supabaseUrl);
+ if(url.protocol!=='https:'||url.username||url.password)throw Error('Invalid Supabase origin');
+ const origin=url.origin, websocket='wss://'+url.host;
+ const storage=new URL(origin);
+ if(storage.hostname.endsWith('.supabase.co'))storage.hostname=storage.hostname.replace('.supabase.co','.storage.supabase.co');
+ const storageOrigin=storage.origin;
+ return [
+  "default-src 'self'",
+  `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://checkout.razorpay.com${development?" 'unsafe-eval'":''}`,
+  `style-src 'self' 'nonce-${nonce}'`,
+  // React layout styles and the checkout overlay use style attributes, not executable scripts.
+  "style-src-attr 'unsafe-inline'",
+  `connect-src 'self' ${origin} ${storageOrigin} ${websocket} https://*.razorpay.com${development?' ws:':''}`,
+  `img-src 'self' data: blob: ${origin} ${storageOrigin} https://*.razorpay.com`,
+  "font-src 'self'",
+  `frame-src 'self' blob: ${origin} ${storageOrigin} https://*.razorpay.com`,
+  "worker-src 'self' blob:",
+  "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+  ...(!development?['upgrade-insecure-requests']:[]),
+ ].join('; ');
+}

@@ -1,6 +1,7 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
-import { narrationReadings } from "@/lib/extraction-evidence";
+import { financialFaultLabel, narrationReadings } from "@/lib/extraction-evidence";
 
 export type SourceSelection = {
   transactionId: string;
@@ -47,17 +48,15 @@ export default function SourceReview({
   const [error, setError] = useState("");
   const [removed, setRemoved] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [cropFailed, setCropFailed] = useState(false);
+  const [failedCrop, setFailedCrop] = useState<string|null>(null);
+  const cropFailed=failedCrop===selection.transactionId;
 
-  useEffect(() => {
-    setCropFailed(false);
-  }, [selection.transactionId]);
+  const sourceKey=JSON.stringify([documentId,workspaceId,retry]);
+  const [renderedSource,setRenderedSource]=useState(sourceKey);
+  if(renderedSource!==sourceKey){setRenderedSource(sourceKey);setSource(null);setRemoved(false);setError('');}
 
   useEffect(() => {
     const controller = new AbortController();
-    setSource(null);
-    setRemoved(false);
-    setError("");
     fetch(
       "/api/documents/" +
         documentId +
@@ -94,6 +93,7 @@ export default function SourceReview({
 
   const evidence = selection.extractionEvidence || {};
   const readings = narrationReadings(evidence);
+  const fault=financialFaultLabel(evidence);
   const reviewFields = Array.isArray(selection.reviewFields)
     ? selection.reviewFields.filter(
         (value) => typeof value === "string" && value,
@@ -108,6 +108,7 @@ export default function SourceReview({
           Close source
         </button>
       </div>
+      {fault&&<p className="status warn" role="note">{fault}. Compare the printed source; no correction was applied.</p>}
       <p>
         <strong>{selection.name}</strong>
       </p>
@@ -129,10 +130,10 @@ export default function SourceReview({
       ) : selection.hasCrop && !cropFailed && source ? (
         <figure className="source-crop">
           <figcaption>Exact extracted row</figcaption>
-          <img
+          <Image unoptimized width={1800} height={1200} style={{width:"100%",height:"auto"}}
             src={cropUrl}
             alt={"Source row for " + selection.name}
-            onError={() => setCropFailed(true)}
+            onError={() => setFailedCrop(selection.transactionId)}
           />
         </figure>
       ) : selection.hasCrop && cropFailed ? (
@@ -217,7 +218,7 @@ export default function SourceReview({
                   referrerPolicy="no-referrer"
                 />
               ) : source.mime?.startsWith("image/") ? (
-                <img
+                <Image unoptimized width={1800} height={1200} style={{width:"100%",height:"auto"}}
                   src={source.url}
                   alt="Original statement scan"
                   referrerPolicy="no-referrer"

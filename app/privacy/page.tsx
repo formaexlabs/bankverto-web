@@ -5,7 +5,7 @@ const contents=[
  ['information','Information we use'],['your-choices','Your processing choices'],
  ['statement-processing','Statements and AI'],['retention','Retention and deletion'],
  ['international','International processing'],['rights','Your privacy rights'],
- ['regional-rights','Regional rights'],['children','Children and security'],
+ ['regional-rights','Regional rights'],['children','Children and security'],['format-support-notice','Optional format support'],
 ].map(([id,label])=>({id,label}));
 
 export default function Privacy(){
@@ -73,5 +73,10 @@ export default function Privacy(){
   <h2 id="children">Children, security and changes</h2>
   <p>Accounts are for adults aged 18 or older; signup requires an explicit adult confirmation. The service has no parental-consent workflow. Do not upload a child’s records or information requiring special-category consent unless the required authority and arrangements have first been established with us and, for practice records, the responsible organization.</p>
   <p>We use private storage, access controls and restricted backend credentials to reduce risk. These controls cannot guarantee perfect security. Report suspected exposure through the <Link href="/contact#privacy">privacy contact</Link>. Where notification is required, we notify the relevant organization, people or authority under the applicable obligations. We identify policy changes by version and request a new choice when required. Reading this notice is separate from agreeing to the Terms or authorizing a particular upload.</p>
+  <section aria-labelledby="format-support-notice">
+   <h2 id="format-support-notice">Optional format support — separate notice</h2>
+   <p>Effective 29 October 2026. Notice <code>2026-10-29-format-support-1</code> applies only if you separately choose to share a copy for troubleshooting a failed statement. General policy acceptance does not authorize this upload. It is not permission for training or a certification corpus.</p>
+   <p>New access expires after 14 days or when you withdraw sharing. Scheduled cleanup deletes the copy after previously issued short-lived upload tokens expire; retries can delay physical deletion. Minimal consent and support receipts remain under the account and service-record rules above.</p>
+  </section>
  </LegalLayout>;
 }

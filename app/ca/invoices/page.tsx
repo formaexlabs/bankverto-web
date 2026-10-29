@@ -44,34 +44,34 @@ export default function CAInvoices(){
  const matchedTransaction=match?(Array.isArray(match.transactions)?match.transactions[0]:match.transactions):null;
  const clientName=(id:string)=>clients.find(x=>x.id===id)?.name||'Client';
 
- const load=useCallback(async()=>{
-  setLoading(true);setError('');
-  try{
-   const res=await fetch('/api/ca/invoices'+window.location.search,{cache:'no-store'});
-   const data=await res.json().catch(()=>({})) as InvoicePayload;
-   if(!res.ok)throw Error(data.error||'Invoice register is unavailable.');
-   const next=data.invoices||[];
-   setInvoices(next);setClients(data.clients||[]);setMatches(data.matches||[]);
-   setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
-  }catch(e){setError(e instanceof Error?e.message:'Could not load invoice register.')}
-  finally{setLoading(false)}
- },[]);
- useEffect(()=>{void load()},[load]);
+ const loadData=useCallback(()=>{
+return fetch('/api/ca/invoices'+window.location.search,{cache:'no-store'}).then(async (res)=>{
+const data=await res.json().catch(()=>({})) as InvoicePayload;
+if(!res.ok)throw Error(data.error||'Invoice register is unavailable.');
+const next=data.invoices||[];
+setInvoices(next);
+setClients(data.clients||[]);
+setMatches(data.matches||[]);
+setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
+}).catch(e=>{setError(e instanceof Error?e.message:'Could not load invoice register.')}).finally(()=>{setLoading(false)});},[]);
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError('');return loadData(...args)};
+ useEffect(()=>{void loadData()},[loadData]);
 
+ const candidateKey=JSON.stringify([selectedId,hasMatch]);
+ const [renderedCandidate,setRenderedCandidate]=useState(candidateKey);
+ if(renderedCandidate!==candidateKey){setRenderedCandidate(candidateKey);setCandidates([]);setCandidateLoading(Boolean(selectedId&&!hasMatch));}
  useEffect(()=>{
-  if(!selectedId||hasMatch){setCandidates([]);setCandidateLoading(false);return;}
+  if(!selectedId||hasMatch)return;
   let active=true;
   const controller=new AbortController();
-  setCandidates([]);
-  setCandidateLoading(true);
   const query=new URLSearchParams(window.location.search);
   query.set('invoiceId',selectedId);
   void fetch('/api/ca/invoices/candidates?'+query,{cache:'no-store',signal:controller.signal})
    .then(async res=>{
     const data=await res.json().catch(()=>({})) as {candidates?:Candidate[];error?:string};
-    if(!res.ok)throw Error(data.error||'Could not load candidates.');
+    if(!res.ok)throw Error(data.error||'Could not loadData candidates.');
     if(active)setCandidates(data.candidates||[]);
-   }).catch(e=>{if(active){setCandidates([]);setError(e instanceof Error?e.message:'Could not load candidates.')}})
+   }).catch(e=>{if(active){setCandidates([]);setError(e instanceof Error?e.message:'Could not loadData candidates.')}})
    .finally(()=>{if(active)setCandidateLoading(false)});
   return ()=>{active=false;controller.abort()};
  },[selectedId,hasMatch]);

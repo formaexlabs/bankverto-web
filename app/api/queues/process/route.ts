@@ -1,5 +1,14 @@
 import { handleCallback } from "@vercel/queue";
 
+class DeferredProcessing extends Error {
+  readonly afterSeconds:number;
+  constructor(afterSeconds:unknown){
+    super('processing_provider_backoff');
+    const delay=Number(afterSeconds);
+    this.afterSeconds=Number.isFinite(delay)?Math.max(1,Math.min(900,Math.ceil(delay))):30;
+  }
+}
+
 export const POST: (request:Request)=>Promise<Response> = handleCallback(async (message: { jobId?: string; dispatchToken?: string }) => {
   if (!message?.jobId || typeof message.jobId !== "string" || !message.dispatchToken || typeof message.dispatchToken !== "string") {
     throw new Error("invalid_queue_message");
@@ -22,13 +31,14 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async (
     throw new Error("processing_worker_failed");
   }
   const result = await response.json();
+  if (result.status === "deferred") throw new DeferredProcessing(result.retry_after_seconds);
   if (result.status === "continuing" || result.status === "idle") throw new Error("processing_continue");
-  if (!["completed", "already_completed", "terminal", "awaiting_input", "paused"].includes(result.status)) {
+  if (!["completed", "already_completed", "terminal", "partial", "awaiting_input", "paused"].includes(result.status)) {
     throw new Error("invalid_worker_response");
   }
 }, {
   visibilityTimeoutSeconds: 360,
-  retry: (error) => ({ afterSeconds: error instanceof Error && error.message === "processing_continue" ? 1 : 30 }),
+  retry: (error) => ({ afterSeconds: error instanceof DeferredProcessing ? error.afterSeconds : error instanceof Error && error.message === "processing_continue" ? 1 : 30 }),
 });
 
 export const dynamic = "force-dynamic";
