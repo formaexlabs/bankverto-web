@@ -11,7 +11,7 @@ module.exports=async function harness(output,{baseline}={}){
   if(req.url==='/fixture.js'){res.setHeader('Content-Type','application/javascript');return res.end(fs.readFileSync(path.join(output,'fixture.js')))}
   if(req.url==='/font.woff2'){res.setHeader('Content-Type','font/woff2');return res.end(fs.readFileSync(path.join(root,'app/fonts/plus-jakarta-sans.woff2')))}
   if(req.url.startsWith('/api/')){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(req.url.includes('categories')?{categories:[{id:'synthetic-category',name:'Synthetic category',kind:'expense'}]}:{candidates:[],links:[],allocations:[]}))}
-  res.setHeader('Content-Type','text/html');res.end('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@font-face{font-family:FixtureJakarta;src:url(/font.woff2)}:root{--font-jakarta:FixtureJakarta}'+css+'</style><body class="has-persistent-nav"><div id="root"></div><script src="/fixture.js"></script></body></html>');
+  res.setHeader('Content-Type','text/html');res.end('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@font-face{font-family:FixtureJakarta;src:url(/font.woff2)}:root{--font-jakarta:FixtureJakarta}'+css+'</style><body class="has-persistent-nav"><div id="root"></div><script>window.process={env:{NODE_ENV:"production"}};</script><script src="/fixture.js"></script></body></html>');
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  return {url:'http://127.0.0.1:'+server.address().port,close:()=>new Promise(resolve=>server.close(resolve))};

@@ -15,7 +15,7 @@ for(const readOnly of [false,true]){
  const cells=[...html.matchAll(/<td headers="([^"]+)"/g)].map(x=>x[1]);
  assert.equal(headers.length,readOnly?6:7);assert.deepEqual(cells,headers);
  assert.match(html,/>Action<\/th>/);assert(!html.includes('>Actions</th>'));
- assert.match(html,/class="original-bank-narration" tabindex="0"/);
+ assert.match(html,/class="ledger-narration-disclosure"><summary title="Original bank narration/);
  assert.match(html,/<details class="bank-narration transaction-review-details">/);
  assert.match(html,/Check payee name/);assert.match(html,/Synthetic review reason/);
  assert.equal(html.includes('type="checkbox"'),!readOnly);assert.equal(html.includes('View only'),readOnly);

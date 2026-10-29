@@ -32,16 +32,16 @@ const harness=require('./mobile-ledger-harness.cjs');
    const geometry=await page.evaluate(()=>{
     const rows=[...document.querySelectorAll('.transaction-ledger tbody tr')];let overlaps=[];
     for(const [i,row] of rows.entries()){
-     const cells=[...row.children].map(el=>({label:el.dataset.label,rect:el.getBoundingClientRect()}));
+     const cells=[...row.querySelectorAll(':scope>td:not([data-label="Amount"]),.ledger-amount-values,.transaction-accounting')].map(el=>({label:el.dataset.label,rect:el.getBoundingClientRect()}));
      for(let a=0;a<cells.length;a++)for(let b=a+1;b<cells.length;b++){
       const x=cells[a].rect,y=cells[b].rect;
       if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>1&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>1)overlaps.push([i,cells[a].label,cells[b].label]);
      }
     }
-    return {overlaps,targets:[...document.querySelectorAll('.record-selection,.transaction-review-details>summary,.transaction-accounting>summary,.review-action .btn,.category-cell select,.original-bank-narration[tabindex]')].map(el=>({label:el.getAttribute('aria-label')||el.textContent.slice(0,30),height:el.getBoundingClientRect().height})),captions:[...document.querySelectorAll('.transaction-ledger td')].every(el=>getComputedStyle(el,'::before').display==='none')};
+    return {overlaps,targets:[...document.querySelectorAll('.record-selection,.transaction-review-details>summary,.transaction-accounting>summary,.review-action .btn,.category-cell select,.ledger-narration-disclosure>summary')].map(el=>({label:el.getAttribute('aria-label')||el.textContent.slice(0,30),height:el.getBoundingClientRect().height})),captions:[...document.querySelectorAll('.transaction-ledger td')].every(el=>getComputedStyle(el,'::before').display==='none')};
    });
    assert.deepEqual(geometry.overlaps,[]);assert(geometry.captions);assert(geometry.targets.every(x=>x.height>=44),JSON.stringify(geometry.targets));
-   const narration=page.locator('.original-bank-narration[tabindex]').nth(1);await narration.focus();assert.equal(await narration.evaluate(el=>getComputedStyle(el).webkitLineClamp),'none');
+   const narration=page.locator('.ledger-narration-disclosure>summary').nth(1);await narration.click();assert.equal(await narration.evaluate(el=>getComputedStyle(el.querySelector('.original-bank-narration')).webkitLineClamp),'none');
    await page.locator('.record-selection input').first().focus();await page.keyboard.press('Tab');assert.match(await page.evaluate(()=>document.activeElement.textContent),/Payee and review details/);
    await page.goto(h.url+'/?mode=ca');await page.locator('.transaction-accounting>summary').first().click();await page.getByRole('button',{name:'Add allocation',exact:true}).first().click();assert(await page.getByText('Ledger account',{exact:true}).first().isVisible());assert((await measure()).scrollWidth<=width);
   }

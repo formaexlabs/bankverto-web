@@ -315,6 +315,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     extractionEvidence:row.extraction_evidence,
                   })}>Inspect evidence{row.source_page?' · p. '+row.source_page:''}</button>}
                   <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
+                  {row.category_review_required&&row.category_rationale&&<small className='muted phone-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
                   <div className='transaction-audit-meta'>
                     {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {row.currency} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
                     {row.review_fields?.map(field=><p key={field}>{reviewFieldLabel(field)}</p>)}
@@ -327,7 +328,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
               </div>
             </td>
             <td headers={ledgerId+'-narration'} data-label='Original bank narration' className='ledger-narration-cell'>
-              <p className='original-bank-narration' tabIndex={row.merchant_raw?0:undefined} title={row.merchant_raw?'Original bank narration — focus or press to expand':undefined}>{row.merchant_raw||'—'}</p>
+              <p className='original-bank-narration desktop-bank-narration'>{row.merchant_raw||'—'}</p>
+              {row.merchant_raw?<details className='ledger-narration-disclosure'><summary title='Original bank narration — tap or focus to expand'><span className='original-bank-narration'>{row.merchant_raw}</span></summary></details>:<p className='original-bank-narration phone-missing-narration'>—</p>}
             </td>
             <td headers={ledgerId+'-category'} data-label='Category'>
               <div className='category-cell'>
@@ -340,13 +342,15 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   {!row.category_id?'No category assigned':row.category_source==='manual'?'Confirmed manually':row.category_review_required?'Category needs review':'Evidence categorized'}
                   {row.category_confidence!=null?' · '+Math.round(Number(row.category_confidence)*100)+'%':''}
                 </span>
-                {row.category_review_required&&row.category_rationale&&<small className='muted' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
+                {row.category_review_required&&row.category_rationale&&<small className='muted desktop-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
               </div>
             </td>
-            <td headers={ledgerId+'-amount'} data-label='Amount'>
+            <td headers={ledgerId+'-amount'} data-label='Amount' role='cell'>
               <div className={'ledger-amount '+row.direction}>
-                <strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
-                <span>{directionLabel(row.direction)}</span>
+                <strong className='desktop-ledger-amount'>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
+                <span className='desktop-ledger-amount'>{directionLabel(row.direction)}</span>
+                <div className='ledger-amount-values'><strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
+                <span>{directionLabel(row.direction)}</span></div>
                 {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
               </div>
             </td>
