@@ -1,0 +1,423 @@
+{
+  "before": {
+    "cells": [
+      {
+        "caption": "\"Date\"",
+        "display": "block",
+        "font": "12px / 19.2px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Date",
+        "padding": "0px",
+        "rect": {
+          "bottom": 176.3500099182129,
+          "height": 19.200000762939453,
+          "left": 198.40000915527344,
+          "right": 340.00001525878906,
+          "top": 157.15000915527344,
+          "width": 141.60000610351562,
+          "x": 198.40000915527344,
+          "y": 157.15000915527344
+        }
+      },
+      {
+        "caption": "\"Counterparty\"",
+        "display": "block",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Counterparty",
+        "padding": "0px",
+        "rect": {
+          "bottom": 210.7500057220459,
+          "height": 22.399999618530273,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 188.35000610351562,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 188.35000610351562
+        }
+      },
+      {
+        "caption": "\"Transaction\"",
+        "display": "block",
+        "font": "",
+        "label": "Amount",
+        "padding": "0px",
+        "rect": {
+          "bottom": 252.75,
+          "height": 30,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 222.75,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 222.75
+        }
+      },
+      {
+        "caption": "\"Amount\"",
+        "display": "block",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Action",
+        "padding": "0px",
+        "rect": {
+          "bottom": 356.75,
+          "height": 68,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 288.75,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 288.75
+        }
+      },
+      {
+        "caption": "\"Date\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Date",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 554.900016784668,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 487.70001220703125,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 487.70001220703125
+        }
+      },
+      {
+        "caption": "\"Description\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Description",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 640.1000289916992,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 572.9000244140625,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 572.9000244140625
+        }
+      },
+      {
+        "caption": "\"Amount\"",
+        "display": "grid",
+        "font": "",
+        "label": "Amount",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 725.3000411987305,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 658.1000366210938,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 658.1000366210938
+        }
+      },
+      {
+        "caption": "\"Action\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Action",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 831.2999877929688,
+          "height": 88,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 743.2999877929688,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 743.2999877929688
+        }
+      },
+      {
+        "caption": "\"Date\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Date",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 1029.4500045776367,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 962.25,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 962.25
+        }
+      },
+      {
+        "caption": "\"Description\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Description",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 1114.6500778198242,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 1047.4500732421875,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 1047.4500732421875
+        }
+      },
+      {
+        "caption": "\"Amount\"",
+        "display": "grid",
+        "font": "",
+        "label": "Amount",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 1199.8500289916992,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 1132.6500244140625,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 1132.6500244140625
+        }
+      },
+      {
+        "caption": "\"Action\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Action",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 1305.8499755859375,
+          "height": 88,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 1217.8499755859375,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 1217.8499755859375
+        }
+      }
+    ],
+    "scroll": 381,
+    "width": 390
+  },
+  "after": {
+    "cells": [
+      {
+        "caption": "\"Date\"",
+        "display": "block",
+        "font": "12px / 19.2px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Date",
+        "padding": "0px",
+        "rect": {
+          "bottom": 176.3500099182129,
+          "height": 19.200000762939453,
+          "left": 198.40000915527344,
+          "right": 340.00001525878906,
+          "top": 157.15000915527344,
+          "width": 141.60000610351562,
+          "x": 198.40000915527344,
+          "y": 157.15000915527344
+        }
+      },
+      {
+        "caption": "\"Counterparty\"",
+        "display": "block",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Counterparty",
+        "padding": "0px",
+        "rect": {
+          "bottom": 210.7500057220459,
+          "height": 22.399999618530273,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 188.35000610351562,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 188.35000610351562
+        }
+      },
+      {
+        "caption": "\"Transaction\"",
+        "display": "block",
+        "font": "",
+        "label": "Amount",
+        "padding": "0px",
+        "rect": {
+          "bottom": 252.75,
+          "height": 30,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 222.75,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 222.75
+        }
+      },
+      {
+        "caption": "\"Amount\"",
+        "display": "block",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Action",
+        "padding": "0px",
+        "rect": {
+          "bottom": 356.75,
+          "height": 68,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 288.75,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 288.75
+        }
+      },
+      {
+        "caption": "\"Date\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Date",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 554.900016784668,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 487.70001220703125,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 487.70001220703125
+        }
+      },
+      {
+        "caption": "\"Description\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Description",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 640.1000289916992,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 572.9000244140625,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 572.9000244140625
+        }
+      },
+      {
+        "caption": "\"Amount\"",
+        "display": "grid",
+        "font": "",
+        "label": "Amount",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 725.3000411987305,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 658.1000366210938,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 658.1000366210938
+        }
+      },
+      {
+        "caption": "\"Action\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Action",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 831.2999877929688,
+          "height": 88,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 743.2999877929688,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 743.2999877929688
+        }
+      },
+      {
+        "caption": "\"Date\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Date",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 1029.4500045776367,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 962.25,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 962.25
+        }
+      },
+      {
+        "caption": "\"Description\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Description",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 1114.6500778198242,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 1047.4500732421875,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 1047.4500732421875
+        }
+      },
+      {
+        "caption": "\"Amount\"",
+        "display": "grid",
+        "font": "",
+        "label": "Amount",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 1199.8500289916992,
+          "height": 67.20000457763672,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 1132.6500244140625,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 1132.6500244140625
+        }
+      },
+      {
+        "caption": "\"Action\"",
+        "display": "grid",
+        "font": "14px / 22.4px FixtureJakarta, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif",
+        "label": "Action",
+        "padding": "10px 0px",
+        "rect": {
+          "bottom": 1305.8499755859375,
+          "height": 88,
+          "left": 40.79999923706055,
+          "right": 340.0000114440918,
+          "top": 1217.8499755859375,
+          "width": 299.20001220703125,
+          "x": 40.79999923706055,
+          "y": 1217.8499755859375
+        }
+      }
+    ],
+    "scroll": 381,
+    "width": 390
+  },
+  "identical": true
+}

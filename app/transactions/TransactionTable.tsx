@@ -4,7 +4,7 @@ import {balanceDeltas} from '@/lib/balance-deltas';
 import FilterPanel from '@/app/components/FilterPanel';
 
 import TableFrame from "@/app/components/TableFrame";
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useId,useMemo,useState} from 'react';
 import {
   directionLabel,
   extractionConfidenceLabel,
@@ -62,6 +62,7 @@ type Category={id:string;name:string;kind:string};
 type FlowFilter='all'|'credit'|'debit';
 
 export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string}){
+  const ledgerId=useId();
   const [selected,setSelected]=useState<string[]>([]);
   const [bulkBusy,setBulkBusy]=useState(false);
   const [bulkMessage,setBulkMessage]=useState('');
@@ -263,18 +264,18 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     <div className={sourceSelection?'source-review-layout':''}>
     {!noFinalizedRows&&<TableFrame label="Transactions" className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger transaction-ledger mobile-card-table'>
-        <thead><tr>{!readOnly&&<th scope='col'>Select</th>}<th scope="col">Date</th><th scope="col">Transaction description</th><th scope="col">Original bank narration</th><th scope="col">Category</th><th scope="col" className="numeric">Amount</th><th scope="col">Actions</th></tr></thead>
+        <thead><tr>{!readOnly&&<th id={ledgerId+'-select'} scope='col'>Select</th>}<th id={ledgerId+'-date'} scope="col">Date</th><th id={ledgerId+'-description'} scope="col">Transaction description</th><th id={ledgerId+'-narration'} scope="col">Original bank narration</th><th id={ledgerId+'-category'} scope="col">Category</th><th id={ledgerId+'-amount'} scope="col" className="numeric">Amount</th><th id={ledgerId+'-action'} scope="col">Action</th></tr></thead>
         <tbody>
           {visible.map(row=><tr key={row.id}>
-            {!readOnly&&<td data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
-            <td data-label='Date'>
+            {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
+            <td headers={ledgerId+'-date'} data-label='Date'>
               <div className='statement-date'>
                 <strong><time dateTime={row.transaction_date}>{formatDate(row.transaction_date)}</time></strong>
                 {row.transaction_time&&<span>{row.transaction_time}</span>}
                 {row.value_date&&row.value_date!==row.transaction_date&&<span>Value {formatDate(row.value_date)}</span>}
               </div>
             </td>
-            <td data-label='Transaction description' className='ledger-description-cell'>
+            <td headers={ledgerId+'-description'} data-label='Transaction description' className='ledger-description-cell'>
               <div className='merchant-cell'>
                 <div className='transaction-meaning'>
                   <strong>{row.transaction_label||'—'}</strong>
@@ -314,6 +315,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     extractionEvidence:row.extraction_evidence,
                   })}>Inspect evidence{row.source_page?' · p. '+row.source_page:''}</button>}
                   <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
+                  {row.category_review_required&&row.category_rationale&&<small className='muted phone-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
                   <div className='transaction-audit-meta'>
                     {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {row.currency} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
                     {row.review_fields?.map(field=><p key={field}>{reviewFieldLabel(field)}</p>)}
@@ -325,10 +327,11 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 </details>
               </div>
             </td>
-            <td data-label='Original bank narration' className='ledger-narration-cell'>
-              <p className='original-bank-narration'>{row.merchant_raw||'—'}</p>
+            <td headers={ledgerId+'-narration'} data-label='Original bank narration' className='ledger-narration-cell'>
+              <p className='original-bank-narration desktop-bank-narration'>{row.merchant_raw||'—'}</p>
+              {row.merchant_raw?<details className='ledger-narration-disclosure'><summary title='Original bank narration — tap or focus to expand'><span className='original-bank-narration'>{row.merchant_raw}</span></summary></details>:<p className='original-bank-narration phone-missing-narration'>—</p>}
             </td>
-            <td data-label='Category'>
+            <td headers={ledgerId+'-category'} data-label='Category'>
               <div className='category-cell'>
                 <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null||bulkBusy||!categoriesLoaded} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
                   <option value=''>Uncategorized</option>
@@ -339,17 +342,19 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   {!row.category_id?'No category assigned':row.category_source==='manual'?'Confirmed manually':row.category_review_required?'Category needs review':'Evidence categorized'}
                   {row.category_confidence!=null?' · '+Math.round(Number(row.category_confidence)*100)+'%':''}
                 </span>
-                {row.category_review_required&&row.category_rationale&&<small className='muted' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
+                {row.category_review_required&&row.category_rationale&&<small className='muted desktop-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
               </div>
             </td>
-            <td data-label='Amount'>
+            <td headers={ledgerId+'-amount'} data-label='Amount' role='cell'>
               <div className={'ledger-amount '+row.direction}>
-                <strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
-                <span>{directionLabel(row.direction)}</span>
+                <strong className='desktop-ledger-amount'>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
+                <span className='desktop-ledger-amount'>{directionLabel(row.direction)}</span>
+                <div className='ledger-amount-values'><strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
+                <span>{directionLabel(row.direction)}</span></div>
                 {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
               </div>
             </td>
-            <td data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>Save &amp; mark reviewed</button>:<button className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>void update(row.id,{review_required:true})}>Flag for review</button>}{lastSaved===row.id&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
+            <td headers={ledgerId+'-action'} data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>Save &amp; mark reviewed</button>:<button className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>void update(row.id,{review_required:true})}>Flag for review</button>}{lastSaved===row.id&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
           </tr>)}
         </tbody>
       </table>

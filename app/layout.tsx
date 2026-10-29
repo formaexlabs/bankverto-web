@@ -26,6 +26,7 @@ import "./styles/system/workflows.css";
 import "./styles/system/public.css";
 import "./styles/system/responsive.css";
 import "./styles/india.css";
+import "./styles/mobile-ledger.css";
 
 const jakarta=localFont({src:"./fonts/plus-jakarta-sans.woff2",weight:"200 800",display:"swap",variable:"--font-jakarta",adjustFontFallback:"Arial"});
 
