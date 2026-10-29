@@ -1,7 +1,7 @@
 # Remaining release acceptance — 28 October 2026
 
-This continuation has not been deployed. Production still uses the previously
-merged releases. Processing PR #128 depends on the web-owned diagnostics and
+Historical preparation notes follow. See `production-release-2026-10-29.md` for
+the current release execution and explicitly waived CI gate. Processing PR #128 depends on the web-owned diagnostics and
 provider-backoff, support-copy and partial-draft migrations. Never merge/deploy the worker ahead of that schema.
 
 ## Web changes

@@ -107,3 +107,20 @@ Guarded RPCs expose only the designated-owner summary or scoped actions; worker
 capacity, cleanup and email delivery remain service-only. Do not add permissive
 policies to silence the advisor. The new service-only documentation migration
 records this intent and adds the missing transactional email user foreign-key index.
+
+## 29 October 2026 production release
+
+The five continuation migrations are applied in production. The diagnostics
+migration was applied by the connected migration tool and recorded as
+`20261029054201_statement_format_diagnostics`; its previously proposed file
+`20261028181302_statement_format_diagnostics.sql` was still unapplied and is now
+aligned to that actual recorded version with unchanged SQL. No existing applied
+version ID was edited or repaired.
+
+The connected tool's confirmation session expired twice on provider backoff. The
+remaining four CLI-created migrations were therefore applied through the authorized
+SQL Editor in one transaction with their exact canonical version/name/SQL history
+entries. Preflight checked the live schema and pending list; no baseline migration
+was replayed. All new tables have RLS; service-only RPC ACLs were verified afterward.
+This is a documented deployment fallback, not a migration-history repair. Continue
+to prefer the linked CLI dry-run/push path when its credentials are available.
