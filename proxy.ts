@@ -1,3 +1,4 @@
+import {securityPolicy} from "@/lib/security-policy";
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
 import {AUTH_COOKIE_OPTIONS} from "@/lib/supabase/cookie-options";
@@ -14,6 +15,21 @@ function privateResponse(response:NextResponse){
 }
 
 export async function proxy(request:NextRequest){
+ const nonce=Buffer.from(crypto.randomUUID()).toString('base64');
+ const policy=securityPolicy(nonce,process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NODE_ENV==='development');
+ // Always replace client-supplied CSP/nonce headers before Next renders scripts.
+ const headers=new Headers(request.headers);
+ headers.set('x-nonce',nonce);headers.set('Content-Security-Policy',policy);
+ const response=await handleRequest(request,headers);
+ response.headers.set('Content-Security-Policy',policy);
+ // HTML nonces cannot be reused by a CDN cache.
+ response.headers.set('Cache-Control','private, no-store, max-age=0');
+ response.headers.set('CDN-Cache-Control','no-store');
+ response.headers.set('Vercel-CDN-Cache-Control','no-store');
+ return response;
+}
+
+async function handleRequest(request:NextRequest,headers:Headers){
  const path=request.nextUrl.pathname;
  // Move human page traffic to the owned domain while preserving legacy
  // provider callbacks and in-flight authentication exchanges on their origin.
@@ -29,7 +45,7 @@ export async function proxy(request:NextRequest){
   if(origin&&origin!==request.nextUrl.origin)return NextResponse.json({error:'Request origin is not allowed.'},{status:403});
   if(request.headers.get('sec-fetch-site')==='cross-site')return NextResponse.json({error:'Cross-site request rejected.'},{status:403});
  }
- let response=NextResponse.next({request:{headers:request.headers}});
+ let response=NextResponse.next({request:{headers}});
  if(machineRoute)return privateResponse(response);
  const pendingCookies=new Map<string,{name:string;value:string;options:any}>();
  const supabase=createServerClient(
@@ -45,7 +61,8 @@ export async function proxy(request:NextRequest){
       request.cookies.set(name,value);
       pendingCookies.set(name,{name,value,options});
      });
-     response=NextResponse.next({request:{headers:request.headers}});
+     headers.set("cookie",request.headers.get("cookie")||"");
+     response=NextResponse.next({request:{headers}});
      pendingCookies.forEach(({name,value,options})=>response.cookies.set(name,value,options));
     },
    },
@@ -75,7 +92,7 @@ export async function proxy(request:NextRequest){
  const selected=request.cookies.get("bankverto_ca_workspace")?.value;
  if(user&&selected&&/^\/api\/ca(?:\/|$)/.test(path)&&!request.nextUrl.searchParams.has("workspaceId")){
   const url=request.nextUrl.clone();url.searchParams.set("workspaceId",selected);
-  return copyPendingCookies(NextResponse.rewrite(url,{request:{headers:request.headers}}));
+  return copyPendingCookies(NextResponse.rewrite(url,{request:{headers}}));
  }
  return user||protectedPage||path.startsWith('/api/')||pendingCookies.size?privateResponse(response):response;
 }

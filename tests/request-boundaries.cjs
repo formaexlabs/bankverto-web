@@ -43,3 +43,7 @@ const response={NextResponse:{json:(body,init={})=>({body,status:init.status||20
  assert.equal(queries.length,0,'client role cannot mutate practice reconciliation');
  console.log('PASS malformed request rejection, manager authorization, workspace scope and resolution attribution');
 })().catch(error=>{console.error(error);process.exitCode=1});
+const {financialFaultLabel,reviewFieldLabel}=compile('lib/extraction-evidence.ts',{'./request-validation':validation});
+for(const value of [null,[],{}, {candidate_fix:{class:'injected',auto_applied:false}},{candidate_fix:{class:'balance_cell',auto_applied:true}}])assert.equal(financialFaultLabel(value),null);
+assert.match(financialFaultLabel({candidate_fix:{class:'balance_cell',auto_applied:false}}),/balance/);
+assert.match(reviewFieldLabel('endpoint_corroboration'),/independent endpoint/);

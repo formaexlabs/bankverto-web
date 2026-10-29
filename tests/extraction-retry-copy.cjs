@@ -5,6 +5,7 @@ function compile(file,mocks={}){const m=new Module(file,module);m.filename=file;
 const component=compile('app/statements/[id]/StatementProcessing.tsx',{
  'next/link':{default:'a'},'next/navigation':{useRouter:()=>({refresh(){}})},
  '../../components/ProcessingStatus':{default:()=>null},
+ '../../components/FormatSupportUpload':{default:()=>null},
  '@/lib/processing-errors':compile('lib/processing-errors.ts'),
  '@/lib/statement-auto-recovery':{autoRecoveryStorageKey:()=>'',canAutoResumeJob:()=>false},
  '@/lib/visible-polling':{startVisiblePolling:()=>()=>{}},

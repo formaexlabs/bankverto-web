@@ -1,5 +1,7 @@
 "use client";
 import TableFrame from "@/app/components/TableFrame";
+import {financialFaultLabel,reviewFieldLabel} from '@/lib/extraction-evidence';
+import {balanceDeltas} from '@/lib/balance-deltas';
 import PageHeader from '@/app/components/PageHeader';
 import {formatCurrencyDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
 import SourceReview,{type SourceSelection} from '../../components/SourceReview';
@@ -17,17 +19,15 @@ export default function CAReview(){
  const [items,setItems]=useState<Item[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [workspaceId,setWorkspaceId]=useState<string|undefined>(undefined);
  const [sourceReview,setSourceReview]=useState<{documentId:string;selection:SourceSelection}|null>(null);
- const load=useCallback(async()=>{
-  setLoading(true);setError("");
-  try{
-   const response=await fetch("/api/ca/review"+window.location.search,{cache:"no-store"});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw Error(data.error||"Could not load review queue.");
-   setItems(data.transactions||[]);setWorkspaceId(data.workspace?.workspace_id);
-  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
-  finally{setLoading(false)}
- },[]);
- useEffect(()=>{void load()},[load]);
+ const loadData=useCallback(()=>{
+return fetch("/api/ca/review"+window.location.search,{cache:"no-store"}).then(async (response)=>{
+const data=await response.json().catch(()=>({}));
+if(!response.ok)throw Error(data.error||"Could not load review queue.");
+setItems(data.transactions||[]);
+setWorkspaceId(data.workspace?.workspace_id);
+}).catch(e=>{setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{setLoading(false)});},[]);
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
+ useEffect(()=>{void loadData()},[loadData]);
 
  function inspect(x:Item){
   setSourceReview({documentId:x.document_id,selection:{
@@ -36,6 +36,7 @@ export default function CAReview(){
   }});
  }
 
+ const deltas=balanceDeltas(items);
  return <main className="page ca-page">
   <PageHeader><div><h1>Transactions to review</h1><p className="muted">Check flagged names, amounts and possible duplicates against your original statement.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/documents">Documents</Link><Link className="btn" href="/ca/reconciliation">Reconciliation</Link></div></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
@@ -47,7 +48,7 @@ export default function CAReview(){
     <td data-label="Transaction"><div className="transaction-meaning"><strong>{x.transaction_label||directionLabel(x.direction)}</strong><span><i>{railLabel(x.payment_rail)}</i><i>{typeLabel(x.transaction_type)}</i></span></div></td>
     <td data-label="Amount"><div className={"ledger-amount "+x.direction}><strong>{x.direction==="debit"?"−":"+"}{x.currency||"XXX"} {formatTransactionDecimal(x.amount,x.currency)}</strong><span>{directionLabel(x.direction)}</span></div></td>
     <td data-label="Document">{x.documents?.original_filename||"—"}</td>
-    <td data-label="Review reason"><div className="review-evidence-flags">{x.duplicate_candidate&&<span>Duplicate candidate</span>}{x.review_fields?.length?x.review_fields.map(field=><span key={field}>{fieldLabel(field)}</span>):<span>General review</span>}<small>Financial {confidence(x.financial_confidence)} · Narration {confidence(x.narration_confidence)}</small></div></td>
+    <td data-label="Review reason"><div className="review-evidence-flags">{x.duplicate_candidate&&<span>Duplicate candidate</span>}{x.review_fields?.length?x.review_fields.map(field=><span key={field}>{reviewFieldLabel(field)}</span>):<span>General review</span>}{financialFaultLabel(x.extraction_evidence)&&<span className="status warn">{financialFaultLabel(x.extraction_evidence)} · source review required</span>}{deltas.has(x.id)&&deltas.get(x.id)!=='0'&&<span className='status warn'>Balance delta: {x.currency} {deltas.get(x.id)} · compare printed rows</span>}<small>Financial {confidence(x.financial_confidence)} · Narration {confidence(x.narration_confidence)}</small></div></td>
     <td data-label="Action"><div className="review-action-stack"><button type="button" className="btn small primary" onClick={()=>inspect(x)}>Inspect evidence</button><Link className="btn small" href={"/ca/documents/"+x.document_id}>Open statement</Link></div></td>
    </tr>)}</tbody></table></TableFrame>}
   </section>

@@ -81,3 +81,8 @@
 .source-reading-comparison{margin:20px 0;padding:18px;background:var(--orange-soft);border:1px solid var(--line);border-radius:var(--radius-control)}
 .source-reading-comparison summary{font-weight:650;cursor:pointer;min-height:32px}.source-reading-comparison p{font-size:13px;line-height:1.65}.source-reading-comparison dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.source-reading-comparison dt{font-size:11px;color:var(--steel)}.source-reading-comparison dd{margin:4px 0 0;overflow-wrap:anywhere;font-size:14px}
 @media(max-width:660px){.source-reading-comparison dl{grid-template-columns:1fr}}
+
+/* The support-copy consent remains a distinct, explicit upload action. */
+.statement-progress details.card form{display:grid;gap:1rem}
+.statement-progress details.card form label{display:flex;gap:.65rem;align-items:flex-start;flex-wrap:wrap}
+.statement-progress details.card input[type=file]{max-width:100%}

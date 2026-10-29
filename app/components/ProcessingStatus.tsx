@@ -1,8 +1,8 @@
 'use client';
 
 import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '@/lib/enrichment-progress';
-import {useEffect,useMemo,useRef,useState} from 'react';
-import {isRecoverableAIProviderError} from '@/lib/processing-errors';
+import {useMemo,useState} from 'react';
+import {extractionErrorHint,isRecoverableAIProviderError} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
 
 const PIPELINE=[
@@ -63,6 +63,8 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
  if(current==='completed')return 'Transactions and balance checks are available. Compare flagged names and categories with your own statement copy.';
  if(current==='failed'){
+  const hint=extractionErrorHint(errorCode);
+  if(hint)return `${errorCode}: ${hint}`;
   if(errorCode==='empty_transaction_table')return 'Processing started, but the transaction table could not be read. No transactions were saved. Your original file is still available for retry or support.';
   if(errorCode==='incomplete_statement_pages')return 'The printed page count shows missing pages. Upload the complete original PDF with every page and no cropped rows. No transactions were finalized.';
   if(errorCode==='conflicting_source_balances')return 'The source prints conflicting balances for the same labelled date. Ask your bank for a consistent statement. No transactions were finalized.';
@@ -123,45 +125,32 @@ export default function ProcessingStatus({
  const continuationCount=Math.max(0,Number(continuations||0));
  const step=queued?0:index>=0?index+1:current==='completed'?PIPELINE.length:0;
  const percent=current==='completed'?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
- const samples=useRef<Sample[]>([]);
- const samplePhase=useRef('');
- const [etaSeconds,setEtaSeconds]=useState<number|null>(null);
  const clock=useBrowserClock();
-
- useEffect(()=>{
-  if(!active||percent<=0||percent>=100){samples.current=[];setEtaSeconds(null);return}
-  const now=Date.now();
-  const phase=`${current}:${current==='enriching'?totalRows:''}`;
-  if(samplePhase.current!==phase){samples.current=[];samplePhase.current=phase;setEtaSeconds(null)}
-  const rounded=current==='enriching'?Number(completedRows||0):Math.round(percent*10)/10;
-  samples.current=samples.current.filter(sample=>now-sample.at<=180000);
-  const last=samples.current.at(-1);
-  if(last&&rounded<last.progress){samples.current=[];setEtaSeconds(null)}
-  if(!last||rounded!==last.progress){
-   samples.current=[...samples.current,{progress:rounded,at:now}]
-    .filter(sample=>now-sample.at<=180000)
-    .slice(-8);
-  }
-  const usable=samples.current;
-  let estimate:number|null=null;
-  if(usable.length>=2){
-   const first=usable[0],latest=usable.at(-1)!;
-   const delta=latest.progress-first.progress;
-   const elapsed=(latest.at-first.at)/1000;
-   if(current==='enriching')estimate=enrichmentSecondsRemaining(rounded,Number(totalRows),delta,elapsed);
-   else if(delta>=1&&elapsed>=4)estimate=(100-percent)/(delta/elapsed);
-  }
-  if(current!=='enriching'&&estimate===null&&attemptCount===1&&continuationCount===0&&startedAt&&percent>=15){
-   const started=Date.parse(startedAt);
-   const elapsed=(now-started)/1000;
-   if(Number.isFinite(elapsed)&&elapsed>=20&&elapsed<3600){
-    estimate=elapsed*(100-percent)/Math.max(percent,1);
-   }
-  }
-  if(estimate!==null&&Number.isFinite(estimate)){
-   setEtaSeconds(Math.max(15,Math.min(21600,estimate)));
-  }else setEtaSeconds(null);
- },[active,percent,startedAt,attemptCount,continuationCount,current,completedRows,totalRows]);
+ const phase=`${current}:${current==='enriching'?totalRows:''}`;
+ const rounded=current==='enriching'?Number(completedRows||0):Math.round(percent*10)/10;
+ const sampleKey=JSON.stringify([active,phase,rounded]);
+ const [history,setHistory]=useState<{key:string;phase:string;samples:Sample[]}>({key:'',phase:'',samples:[]});
+ if(history.key!==sampleKey){
+  const now=clock??Date.parse(updatedAt||startedAt||'');
+  const prior=history.phase===phase?history.samples:[];
+  const last=prior.at(-1);
+  const samples=!active||percent<=0||percent>=100||!Number.isFinite(now)?[]:
+   [...(last&&rounded<last.progress?[]:prior),{progress:rounded,at:now}].filter(sample=>now-sample.at<=180000).slice(-8);
+  setHistory({key:sampleKey,phase,samples});
+ }
+ let etaSeconds:number|null=null;
+ const usable=history.phase===phase?history.samples:[];
+ if(active&&usable.length>=2){
+  const first=usable[0],latest=usable.at(-1)!;
+  const delta=latest.progress-first.progress,elapsed=(latest.at-first.at)/1000;
+  if(current==='enriching')etaSeconds=enrichmentSecondsRemaining(rounded,Number(totalRows),delta,elapsed);
+  else if(delta>=1&&elapsed>=4)etaSeconds=(100-percent)/(delta/elapsed);
+ }
+ if(active&&current!=='enriching'&&etaSeconds===null&&attemptCount===1&&continuationCount===0&&startedAt&&percent>=15&&clock!==null){
+  const elapsed=(clock-Date.parse(startedAt))/1000;
+  if(Number.isFinite(elapsed)&&elapsed>=20&&elapsed<3600)etaSeconds=elapsed*(100-percent)/Math.max(percent,1);
+ }
+ etaSeconds=etaSeconds!==null&&Number.isFinite(etaSeconds)?Math.max(15,Math.min(21600,etaSeconds)):null;
 
  const etaLabel=useMemo(()=>{
   if(!active)return '';

@@ -1,3 +1,4 @@
+import {headers} from 'next/headers';
 import Link from 'next/link';
 import Brand from '../components/Brand';
 import {publicPageMetadata,safeJsonLd,PUBLIC_SITE_ORIGIN} from '@/lib/seo';
@@ -8,7 +9,8 @@ export const metadata=publicPageMetadata({
  description:'Convert PDF bank statements to Excel or CSV. Learn how to check dates, debit and credit amounts, review bank narration and prepare records for accounting.',
 });
 
-export default function StatementToExcel(){
+export default async function StatementToExcel(){
+ const nonce=(await headers()).get('x-nonce')||undefined;
  const schema={
   '@context':'https://schema.org','@type':'WebPage',
   name:'Convert bank statements to Excel and CSV',
@@ -16,7 +18,7 @@ export default function StatementToExcel(){
   isPartOf:{'@id':PUBLIC_SITE_ORIGIN+'/#website'},
  };
  return <main className="shell legal-page">
-  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(schema)}}/>
+  <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(schema)}}/>
   <nav className="nav" aria-label="Guide navigation"><Brand/><Link href="/pricing">Pricing</Link><Link href="/contact">Contact</Link></nav>
   <article className="card legal-card">
    <header className="policy-heading"><div><p className="muted">BANK STATEMENT CONVERSION</p><h1>From bank statement to a reviewable spreadsheet.</h1></div></header>

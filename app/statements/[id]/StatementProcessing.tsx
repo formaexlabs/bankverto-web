@@ -1,8 +1,10 @@
 'use client';
+import {extractionErrorHint} from '@/lib/processing-errors';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import FormatSupportUpload from '../../components/FormatSupportUpload';
 import ProcessingStatus from '../../components/ProcessingStatus';
 import { isRecoverableAIProviderError,sourceNeedsReplacement as needsReplacementSource } from '@/lib/processing-errors';
 import {
@@ -29,6 +31,7 @@ type Job = {
 type Props = {
   job: Job | null;
   documentStatus: string;
+  documentId?: string;
   canProcess: boolean;
   resumeUploadHref?: string;
   uploadHref: string;
@@ -50,7 +53,7 @@ const EXTRACTION_FAILURES = new Set([
 ]);
 
 export default function StatementProcessing({
-  job, documentStatus, canProcess, resumeUploadHref, uploadHref,
+  job, documentStatus, documentId, canProcess, resumeUploadHref, uploadHref,
   supportHref = '/support',
 }: Props) {
   const router = useRouter();
@@ -78,13 +81,10 @@ export default function StatementProcessing({
   }, [active, router]);
 
   const jobId = job?.id;
-  const startProcessing = useCallback(async () => {
+  const startProcessing = useCallback(() => {
     if (!jobId || requestInFlight.current) return;
     requestInFlight.current = true;
-    setBusy(true);
-    setError('');
-    try {
-      const response = await fetch('/api/process', {
+    return fetch('/api/process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(30000),
@@ -92,7 +92,7 @@ export default function StatementProcessing({
           jobId,
           ...(needsPassword ? { password } : {}),
         }),
-      });
+      }).then(async response=>{
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
         const message = typeof payload?.error === 'string'
@@ -101,13 +101,13 @@ export default function StatementProcessing({
       }
       setPassword('');
       router.refresh();
-    } catch (cause) {
+    }).catch(cause=>{
       setError(cause instanceof Error
         ? cause.message : 'Could not connect. Try again.');
-    } finally {
+    }).finally(()=>{
       requestInFlight.current = false;
       setBusy(false);
-    }
+    });
   }, [jobId, needsPassword, password, router]);
 
   useEffect(() => {
@@ -127,6 +127,7 @@ export default function StatementProcessing({
 
   function resume(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setBusy(true);setError('');
     void startProcessing();
   }
 
@@ -165,6 +166,7 @@ export default function StatementProcessing({
         completedRows={job?.enrichment_completed_rows}
         totalRows={job?.enrichment_total_rows}
       />
+      {status==='failed'&&canProcess&&documentId&&<FormatSupportUpload documentId={documentId}/>}
       {waitingForUpload && (
         <div className="card">
           <h2>Finish the file transfer</h2>
@@ -181,6 +183,7 @@ export default function StatementProcessing({
         <div className="card">
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
+          {extractionErrorHint(errorCode)&&<p className="status warn" role="note"><code>{errorCode}</code>: {extractionErrorHint(errorCode)}</p>}
           {errorCode === 'upload_incomplete'
             ? <Link className="btn" href={uploadHref}>Start a new upload</Link>
             : !canProcess

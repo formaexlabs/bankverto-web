@@ -8,8 +8,11 @@ type Link={id:string;kind:string;debit_id:string;credit_id:string};
 export default function TransactionAccounting({id,amount,currency,workspaceId}:{id:string;amount:string;currency:string;workspaceId?:string}){
   const [open,setOpen]=useState(false),[kind,setKind]=useState('transfer'),[candidates,setCandidates]=useState<Candidate[]>([]),[links,setLinks]=useState<Link[]>([]),[allocations,setAllocations]=useState<Allocation[]>([]),[counterpart,setCounterpart]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[refresh,setRefresh]=useState(0),[truncated,setTruncated]=useState(false);
   const suffix=workspaceId?'?'+new URLSearchParams({workspaceId,kind}):'?kind='+kind;
+  const requestKey=JSON.stringify([open,id,suffix,refresh]);
+  const [renderedRequest,setRenderedRequest]=useState(requestKey);
+  if(renderedRequest!==requestKey){setRenderedRequest(requestKey);setBusy(open);setError('');setCandidates([]);setLinks([]);setAllocations([]);setCounterpart('');}
   useEffect(()=>{
-    if(!open)return;const controller=new AbortController();setBusy(true);setError('');
+    if(!open)return;const controller=new AbortController();
     fetch('/api/transactions/'+id+'/accounting'+suffix,{signal:controller.signal,cache:'no-store'}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Could not load accounting details.');setCandidates(b.candidates||[]);setLinks(b.links||[]);setAllocations(b.allocations||[]);setTruncated(b.truncated===true);setCounterpart('')}).catch(e=>{if(!controller.signal.aborted)setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setBusy(false)});
     return()=>controller.abort();
   },[open,id,suffix,refresh]);

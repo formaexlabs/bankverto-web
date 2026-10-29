@@ -1,5 +1,5 @@
 "use client";
-import {Suspense,useContext,useEffect,useRef,useState} from "react";import Link from "./WorkspaceNavLink";import {usePathname,useSearchParams} from "next/navigation";import {createClient} from "@/lib/supabase/browser";import Brand from "./Brand";
+import {Suspense,useCallback,useContext,useEffect,useRef,useState,useSyncExternalStore} from "react";import Link from "./WorkspaceNavLink";import {usePathname,useSearchParams} from "next/navigation";import {createClient} from "@/lib/supabase/browser";import Brand from "./Brand";
 import ActionIcon from './ActionIcon';
 import {settingsHref} from '@/lib/workspace-routes';
 import {caNavigationMembership} from "@/lib/ca-navigation";
@@ -14,9 +14,21 @@ const practiceToolGroups=[
 ];
 const practiceMore=practiceToolGroups.flatMap(group=>group.items);
 const navigationIcons:Record<string,LucideIcon>={"/dashboard":LayoutDashboard,"/statements":Files,"/transactions":ArrowLeftRight,"/analytics":ChartNoAxesCombined,"/assistant":MessageCircle,"/budgets":WalletCards,"/subscriptions":CalendarDays,"/accounts":Landmark,"/reports":FileChartColumn,"/merchant-memory":Tag,"/ca":LayoutDashboard,"/ca/clients":Users,"/ca/documents":Files,"/ca/review":ClipboardCheck,"/ca/rules":SlidersHorizontal,"/ca/reconciliation":ListChecks,"/ca/invoices":Files,"/ca/ledger":BookOpen,"/ca/reports":FileChartColumn,"/ca/audit":History,"/ca/portal":UserRound};
-function NavigationContent({admin,caWorkspaceId}:{admin?:boolean;caWorkspaceId?:string}){const pathname=usePathname();const search=useSearchParams().toString();const navRef=useRef<HTMLElement|null>(null);const ca=!!caWorkspaceId||pathname.startsWith("/ca")||pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1";const portal=pathname==="/ca/portal";const [open,setOpen]=useState(false);const [workspace,setWorkspace]=useState(caWorkspaceId||new URLSearchParams(search).get("workspaceId")||"");const [workspaceName,setWorkspaceName]=useState("");const [clientAccess,setClientAccess]=useState(false);const [clientId,setClientId]=useState("");const [accessResolved,setAccessResolved]=useState(false);const [adminAccess,setAdminAccess]=useState(false);
+const subscribeWorkspace=(notify:()=>void)=>{window.addEventListener('popstate',notify);window.addEventListener('focus',notify);return()=>{window.removeEventListener('popstate',notify);window.removeEventListener('focus',notify)}};
+const workspaceSnapshot=()=>workspaceCookieValue(document.cookie);
+const emptyWorkspace=()=>'';
+function NavigationContent({admin,caWorkspaceId}:{admin?:boolean;caWorkspaceId?:string}){const pathname=usePathname();const search=useSearchParams().toString();const navRef=useRef<HTMLElement|null>(null);const ca=!!caWorkspaceId||pathname.startsWith("/ca")||pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1";const portal=pathname==="/ca/portal";const routeKey=pathname+'?'+search;
+const [openRoute,setOpenRoute]=useState('');const open=openRoute===routeKey;
+const setOpen=useCallback((value:boolean|((previous:boolean)=>boolean))=>setOpenRoute((typeof value==='function'?value(open):value)?routeKey:''),[open,routeKey]);
+const savedWorkspace=useSyncExternalStore(subscribeWorkspace,workspaceSnapshot,emptyWorkspace);
+const [fallbackWorkspace,setWorkspace]=useState('');
+const workspace=caWorkspaceId||new URLSearchParams(search).get('workspaceId')||savedWorkspace||fallbackWorkspace;
+const accessKey=JSON.stringify([ca,workspace,portal]);
+const [access,setAccess]=useState<{key:string;name:string;client:boolean;clientId:string;resolved:boolean}|null>(null);
+const currentAccess=access?.key===accessKey?access:null;
+const workspaceName=currentAccess?.name||'';const clientAccess=currentAccess?.client||false;const clientId=currentAccess?.clientId||'';const accessResolved=!ca||currentAccess?.resolved===true;
+const [adminAccess,setAdminAccess]=useState(false);
 useEffect(()=>{const s=createClient();let alive=true;Promise.resolve(s.rpc("is_admin")).then(({data:isOwner,error})=>{if(alive)setAdminAccess(!error&&isOwner===true)}).catch(()=>{if(alive)setAdminAccess(false)});return()=>{alive=false}},[]);
-useEffect(()=>{setOpen(false);setWorkspace(caWorkspaceId||new URLSearchParams(window.location.search).get("workspaceId")||workspaceCookieValue(document.cookie))},[pathname,caWorkspaceId,search]);
 useEffect(()=>{
  if(!open)return;
  const media=window.matchMedia("(max-width:1023px)");
@@ -37,8 +49,8 @@ useEffect(()=>{
  const resize=()=>{if(!media.matches)setOpen(false)};
  window.addEventListener("keydown",onKey);document.addEventListener("pointerdown",outside);media.addEventListener("change",resize);
  return()=>{document.body.style.overflow=previous;window.removeEventListener("keydown",onKey);document.removeEventListener("pointerdown",outside);media.removeEventListener("change",resize)};
-},[open]);
-useEffect(()=>{setAccessResolved(!ca);setClientAccess(false);setClientId("");if(!ca)return;const controller=new AbortController();fetch("/api/ca/workspaces",{signal:controller.signal,cache:"no-store"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw Error();const match=caNavigationMembership<{workspace_id:string;workspace_name:string;role:string;client_id?:string|null}>(d.workspaces||[],workspace,portal);if(!workspace&&match)setWorkspace(match.workspace_id);setWorkspaceName(match?.workspace_name||"CA practice");setClientAccess(!!match&&!["owner","admin"].includes(match.role));setClientId(match?.client_id||"");setAccessResolved(Boolean(match))}).catch(()=>{setWorkspaceName("CA practice");setAccessResolved(false)});return()=>controller.abort()},[ca,workspace,portal]);
+},[open,setOpen]);
+useEffect(()=>{if(!ca)return;const controller=new AbortController();fetch("/api/ca/workspaces",{signal:controller.signal,cache:"no-store"}).then(async r=>{const d=await r.json().catch(()=>({}));if(controller.signal.aborted)return;if(!r.ok)throw Error();const match=caNavigationMembership<{workspace_id:string;workspace_name:string;role:string;client_id?:string|null}>(d.workspaces||[],workspace,portal);if(!workspace&&match)setWorkspace(match.workspace_id);setAccess({key:accessKey,name:match?.workspace_name||"CA practice",client:!!match&&!["owner","admin"].includes(match.role),clientId:match?.client_id||'',resolved:Boolean(match)})}).catch(()=>{if(!controller.signal.aborted)setAccess({key:accessKey,name:'CA practice',client:false,clientId:'',resolved:false})});return()=>controller.abort()},[ca,workspace,portal,accessKey]);
 const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/")
   ||href==="/statements"&&pathname==="/upload"&&!ca
   ||href==="/ca/documents"&&pathname==="/ca/upload"

@@ -25,21 +25,17 @@ export default function CAClientsPage(){
  const cancelDeleteRef=useRef<HTMLButtonElement>(null),directoryRef=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{if(deleteTarget)cancelDeleteRef.current?.focus()},[deleteTarget]);
 
- const load=useCallback(async()=>{
-  setLoading(true);setError("");
-  try{
-   const params=new URLSearchParams(window.location.search);
-   const selected=params.get("workspaceId")||workspaceCookieValue(document.cookie);
-   setWorkspaceId(selected);
-   const response=await fetch("/api/ca/clients"+window.location.search,{cache:"no-store"});
-   const data=await response.json().catch(()=>({})) as Payload;
-   if(!response.ok)throw Error(data.error||"Could not load clients.");
-   setWorkspaceId(data.workspaceId||selected);setCanManageClients(Boolean(data.canManageClients));
-   setClients(data.clients||[]);
-  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
-  finally{setLoading(false)}
- },[]);
- useEffect(()=>{void load()},[load]);
+ const loadData=useCallback(()=>{const params=new URLSearchParams(window.location.search);
+const selected=params.get("workspaceId")||workspaceCookieValue(document.cookie);
+return fetch("/api/ca/clients"+window.location.search,{cache:"no-store"}).then(async (response)=>{
+const data=await response.json().catch(()=>({})) as Payload;
+if(!response.ok)throw Error(data.error||"Could not load clients.");
+setWorkspaceId(data.workspaceId||selected);
+setCanManageClients(Boolean(data.canManageClients));
+setClients(data.clients||[]);
+}).catch(e=>{setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{setLoading(false)});},[]);
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
+ useEffect(()=>{void loadData()},[loadData]);
 
  async function create(e:FormEvent){
   e.preventDefault();if(saving)return;setSaving(true);setError("");setMessage("");

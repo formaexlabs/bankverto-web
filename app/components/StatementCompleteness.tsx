@@ -12,10 +12,13 @@ export default function StatementCompleteness({workspaceId,clientId}:{workspaceI
   const [report,setReport]=useState<Report|null>(null),[locks,setLocks]=useState<Lock[]>([]),[canManage,setCanManage]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[reason,setReason]=useState(''),[refresh,setRefresh]=useState(0);
   const params=new URLSearchParams({year:String(year),...(workspaceId?{workspaceId}:{}),...(clientId?{clientId}:{}),...(accountId?{accountId}:{})});
   const suffix=params.toString();
+  const requestKey=JSON.stringify([open,suffix,refresh,workspaceId,clientId]);
+  const [renderedRequest,setRenderedRequest]=useState(requestKey);
+  if(renderedRequest!==requestKey){setRenderedRequest(requestKey);setBusy(open&&!(workspaceId&&!clientId));setError('');setReport(null);}
   useEffect(()=>{if(!open||workspaceId)return;const controller=new AbortController();fetch('/api/accounts',{signal:controller.signal}).then(async r=>{if(r.ok){const b=await r.json();setAccounts(b.accounts||[])}}).catch(()=>{});return()=>controller.abort()},[open,workspaceId]);
   useEffect(()=>{
     if(!open||workspaceId&&!clientId)return;
-    const controller=new AbortController();setBusy(true);setError('');setReport(null);
+    const controller=new AbortController();
     fetch('/api/completeness?'+suffix,{signal:controller.signal,cache:'no-store'}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Coverage unavailable.');setReport(b.report);setLocks(b.locks||[]);setCanManage(b.canManage===true)}).catch(e=>{if(!controller.signal.aborted)setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setBusy(false)});
     return()=>controller.abort();
   },[open,suffix,refresh,workspaceId,clientId]);

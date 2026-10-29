@@ -45,6 +45,9 @@ export const metadata:Metadata={
 
 export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:"cover",themeColor:"#ffffff"};
 
+// Nonce-bearing HTML must be rendered for each request (Next CSP contract).
+export const dynamic="force-dynamic";
+
 export default function RootLayout({children}:{children:React.ReactNode}){
  return <html lang="en-IN" className={jakarta.variable}><body><PersistentShell>{children}</PersistentShell></body></html>;
 }

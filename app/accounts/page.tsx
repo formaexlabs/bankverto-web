@@ -23,8 +23,15 @@ export default function AccountsPage(){
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[busy,setBusy]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [editing,setEditing]=useState(""),[rename,setRename]=useState("");
 
- const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/accounts",{cache:"no-store"});const d=await r.json().catch(()=>({})) as Payload;if(!r.ok)throw Error(d.error||"Could not load accounts.");setAccounts(d.accounts||[]);setCapacity(d.capacity)}catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}finally{setLoading(false)}},[]);
- useEffect(()=>{void load()},[load]);
+ const loadData=useCallback(()=>{
+return fetch("/api/accounts",{cache:"no-store"}).then(async (r)=>{
+const d=await r.json().catch(()=>({})) as Payload;
+if(!r.ok)throw Error(d.error||"Could not load accounts.");
+setAccounts(d.accounts||[]);
+setCapacity(d.capacity)
+}).catch(e=>{setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{setLoading(false)});},[]);
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
+ useEffect(()=>{void loadData()},[loadData]);
 
  async function create(e:FormEvent){e.preventDefault();if(saving||loading)return;setSaving(true);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,institution:institution||null,accountType:type,currency,last4:last4||null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not create account.");setName("");setInstitution("");setLast4("");setMessage("Financial account created.");await load()}catch(e){setError(e instanceof Error?e.message:"Could not create account.")}finally{setSaving(false)}}
 

@@ -96,4 +96,5 @@ await import('./scheduled-exports.mjs').then(m=>m.run(db,assert,{plan}));
 await import('./account-support.mjs').then(m=>m.run(db,assert,{user,ws,other}));
 await import('./single-admin.mjs').then(m=>m.run(db,assert,{user,other}));
 await import('./source-cleanup.mjs').then(m=>m.run(db,assert));
+await import('./rpc-isolation.mjs').then(m=>m.run(db,assert));
 console.log(passed+' database checks passed');await db.close();

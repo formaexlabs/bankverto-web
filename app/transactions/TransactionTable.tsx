@@ -1,4 +1,6 @@
 'use client';
+import {financialFaultLabel,reviewFieldLabel} from '@/lib/extraction-evidence';
+import {balanceDeltas} from '@/lib/balance-deltas';
 import FilterPanel from '@/app/components/FilterPanel';
 
 import TableFrame from "@/app/components/TableFrame";
@@ -66,6 +68,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [sourceSelection,setSourceSelection]=useState<SourceSelection|null>(null);
   const [undo,setUndo]=useState<{id:string;patch:Record<string,unknown>}|null>(null);
   const [rows,setRows]=useState<Row[]>(initialRows);
+  const deltas=useMemo(()=>balanceDeltas(rows,documentId),[rows,documentId]);
   const [draftNames,setDraftNames]=useState<Record<string,string>>({});
   const [categories,setCategories]=useState<Category[]>([]);
   const [categoriesLoaded,setCategoriesLoaded]=useState(false);
@@ -82,11 +85,14 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [lastSaved,setLastSaved]=useState<string|null>(null);
   const [error,setError]=useState('');
 
-  useEffect(()=>{setRows(initialRows)},[initialRows]);
+  const [renderedRows,setRenderedRows]=useState(initialRows);
+  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setSourceSelection(null);setUndo(null);}
+  const categoryKey=JSON.stringify([caWorkspaceId,categoryRetry]);
+  const [renderedCategories,setRenderedCategories]=useState(categoryKey);
+  if(renderedCategories!==categoryKey){setRenderedCategories(categoryKey);setCategories([]);setCategoriesLoaded(false);setCategoryError('');}
 
   useEffect(()=>{
     const controller=new AbortController();
-    setCategoriesLoaded(false);setCategoryError('');
     const url=caWorkspaceId
       ?'/api/ca/categories?workspaceId='+encodeURIComponent(caWorkspaceId)
       :'/api/categories';
@@ -94,6 +100,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     fetch(url,{signal:controller.signal,cache:'no-store'})
       .then(async response=>{
         const body:unknown=await response.json().catch(()=>({}));
+        if(controller.signal.aborted)return;
         const data=(body&&typeof body==='object'?body:{}) as {categories?:Category[];error?:string};
         if(!response.ok)throw new Error(data.error||'Could not load categories.');
         setCategories(Array.isArray(data.categories)?data.categories:[]);
@@ -308,6 +315,9 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   })}>Inspect evidence{row.source_page?' · p. '+row.source_page:''}</button>}
                   <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
                   <div className='transaction-audit-meta'>
+                    {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {row.currency} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
+                    {row.review_fields?.map(field=><p key={field}>{reviewFieldLabel(field)}</p>)}
+                    {financialFaultLabel(row.extraction_evidence)&&<p className='status warn'>{financialFaultLabel(row.extraction_evidence)}. No financial value was changed.</p>}
                     {row.bank_reference&&<p><b>Bank reference</b>{row.bank_reference}</p>}
                     {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,row.currency)}</p>}
                     <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?' · Page '+row.source_page:''}</p>

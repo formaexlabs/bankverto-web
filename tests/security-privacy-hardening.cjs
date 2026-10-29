@@ -7,24 +7,19 @@ const read=path=>fs.readFileSync(path,'utf8');
 const headers=read('next.config.ts');
 for(const header of [
  'Referrer-Policy", value: "no-referrer"',
- 'Strict-Transport-Security", value: "max-age=31536000"',
- `Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"`,
+ 'Strict-Transport-Security", value: "max-age=31536000; includeSubDomains"',
  'X-Content-Type-Options", value: "nosniff"',
  'X-Frame-Options", value: "DENY"',
  'Cross-Origin-Opener-Policy", value: "same-origin"',
 ]) assert(headers.includes(header),'missing defensive browser header: '+header);
 
 const deployed=JSON.parse(read('vercel.json'));
-const deployedHeaders=deployed.headers.find(rule=>rule.source==='/(.*)')?.headers||[];
-const headerValue=name=>deployedHeaders.find(header=>header.key===name)?.value;
-assert.equal(headerValue('Referrer-Policy'),'no-referrer',
- 'production Vercel headers must not override the privacy-preserving referrer policy');
-assert.equal(headerValue('Content-Security-Policy'),
- "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
- 'deployed CSP must match the source security policy');
-assert.equal(headerValue('X-Frame-Options'),'DENY');
-assert(headerValue('Strict-Transport-Security')?.startsWith('max-age=31536000'),
- 'production HSTS must remain enabled');
+assert.equal(deployed.headers,undefined,'static security headers must have one owner');
+const proxy=read('proxy.ts');
+assert(proxy.includes("response.headers.set('Content-Security-Policy',policy)"),'proxy returns its nonce policy');
+assert(proxy.includes("headers.set('Content-Security-Policy',policy)"),'Next receives the same nonce policy');
+const policy=read('lib/security-policy.ts');
+assert(policy.includes("default-src 'self'")&&policy.includes("'strict-dynamic'")&&policy.includes("frame-ancestors 'none'"),'request policy retains core restrictions');
 
 const cookie=read('lib/supabase/cookie-options.ts');
 assert(cookie.includes('30*24*60*60')&&!cookie.includes('400*24*60*60'),

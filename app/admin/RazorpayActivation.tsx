@@ -24,17 +24,16 @@ export default function RazorpayActivation(){
  const [message,setMessage]=useState('');
  const [error,setError]=useState('');
 
- const refresh=useCallback(async()=>{
-  try{
-   const r=await fetch('/api/billing/admin-status',{cache:'no-store',signal:AbortSignal.timeout(30000)});
-   const d=await r.json();
-   if(!r.ok)throw Error(d.error||'Could not load Razorpay readiness.');
-   setError('');
-   setStatus(d);
-  }catch(e){setError(e instanceof Error?e.message:'Could not load Razorpay readiness.')}
- },[]);
+ const refreshData=useCallback(()=>{
+return fetch('/api/billing/admin-status',{cache:'no-store',signal:AbortSignal.timeout(30000)}).then(async (r)=>{
+const d=await r.json();
+if(!r.ok)throw Error(d.error||'Could not load Razorpay readiness.');
+setError('');
+setStatus(d);
+}).catch(e=>{setError(e instanceof Error?e.message:'Could not load Razorpay readiness.')});},[]);
+ const refresh=(...args:Parameters<typeof refreshData>)=>{return refreshData(...args)};
 
- useEffect(()=>{void refresh()},[refresh]);
+ useEffect(()=>{void refreshData()},[refreshData]);
 
  async function sync(){
   if(busy)return;

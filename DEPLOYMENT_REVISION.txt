@@ -1,3 +1,0 @@
-Bankverto web release
-verification=2026-10-05
-source=Vercel Git commit metadata

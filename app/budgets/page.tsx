@@ -2,7 +2,7 @@
 import {indiaCalendarDate} from '@/lib/india';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
-import {FormEvent,useCallback,useEffect,useMemo,useState} from "react";
+import {FormEvent,useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import {formatCurrencyDecimal,sumDecimals} from "@/lib/decimal-format";
 import PersonalPlanning from "../components/PersonalPlanning";
@@ -32,18 +32,24 @@ export default function BudgetsPage(){
  const [advancedBudgeting,setAdvancedBudgeting]=useState(false);
  const [activeBudgetLimit,setActiveBudgetLimit]=useState<number|null>(3);
 
- const load=useCallback(async()=>{
-  setLoading(true);setError("");
-  try{
-   const response=await fetch("/api/budgets?month="+encodeURIComponent(month),{cache:"no-store"});
-   const data=await response.json().catch(()=>({})) as Payload;
-   if(!response.ok)throw new Error(data.error||"Could not load budgets.");
-   setBudgets(data.budgets||[]);setCategories(data.categories||[]);setAdvancedBudgeting(data.advancedBudgeting===true);setActiveBudgetLimit(data.activeBudgetLimit??null);
-  }catch(e){setError(e instanceof Error?e.message:"Could not connect. Please retry.")}
-  finally{setLoading(false)}
- },[month]);
+ const request=useRef<AbortController|null>(null);
+ const [renderedScope,setRenderedScope]=useState(month);
+ if(renderedScope!==month){setRenderedScope(month);setLoading(true);setError('');setBudgets([]);}
+ const loadData=useCallback(()=>{
+ request.current?.abort();const controller=new AbortController();request.current=controller;
 
- useEffect(()=>{void load()},[load]);
+return fetch("/api/budgets?month="+encodeURIComponent(month),{cache:"no-store",signal:controller.signal}).then(async (response)=>{
+const data=await response.json().catch(()=>({})) as Payload;
+if(controller.signal.aborted)return;
+if(!response.ok)throw new Error(data.error||"Could not load budgets.");
+setBudgets(data.budgets||[]);
+setCategories(data.categories||[]);
+setAdvancedBudgeting(data.advancedBudgeting===true);
+setActiveBudgetLimit(data.activeBudgetLimit??null);
+}).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[month]);
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
+
+ useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
  async function create(event:FormEvent){
   event.preventDefault();if(saving)return;setSaving(true);setError("");setMessage("");

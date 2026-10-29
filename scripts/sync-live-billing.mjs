@@ -1,5 +1,6 @@
 // Explicit operator command, never an automatic prebuild hook. No customer
 // subscriptions, orders, charges or refunds are created by this command.
+import {PRODUCTION_SUPABASE_HOST} from '../config/production.mjs';
 import {createClient} from '@supabase/supabase-js';
 import {liveBillingReadiness} from '../lib/billing-readiness.ts';
 import {processingReadiness} from '../lib/processing-readiness.ts';
@@ -20,7 +21,7 @@ async function billingBridge(payload){
 if(!process.argv.includes('--activate'))throw Error('Explicit --activate is required for live catalog changes');
 if(!actor||!/^\w{8}-\w{4}-\w{4}-\w{4}-\w{12}$/.test(actor))throw Error('Verified billing operator ID is required');
 if(!liveBillingReadiness().ready)throw Error('Live production billing configuration is incomplete');
-if(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname!=='efauuvcfhevoqwzuwhvo.supabase.co')throw Error('Expected Bankverto production database');
+if(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname!==PRODUCTION_SUPABASE_HOST)throw Error('Expected Bankverto production database');
 if(new URL(process.env.PROCESSING_API_URL).hostname!=='bankverto-processing.vercel.app')throw Error('Expected Bankverto production processing bridge');
 const provider=await razorpayReadinessStatus();
 if(!provider.providerReachable||provider.mode!=='live')throw Error('Live Razorpay authentication failed');
