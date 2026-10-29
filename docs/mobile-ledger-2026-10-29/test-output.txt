@@ -1,0 +1,35 @@
+Node 22.23.4; synthetic/local verification only.
+
+PASS (exit 0) npm run typecheck
+PASS (exit 0) npm run lint -- --max-warnings 0
+PASS (exit 0) npm run build
+PASS (exit 0) npm run test:db
+PASS (exit 0) npm run test:exports
+PASS (exit 0) npm run test:billing
+PASS (exit 0) npm run test:delete
+PASS (exit 0) npm run test:session-settings
+PASS (exit 0) npm run test:quota-retention
+PASS (exit 0) npm run test:processing-status
+PASS (exit 0) npm run test:mobile-db-audit
+PASS (exit 0) npm run test:routing
+PASS (exit 0) npm run test:workflow-audit
+PASS (exit 0) npm run test:workspace-upgrades
+PASS (exit 0) npm run test:review-planning
+PASS (exit 0) npm run test:request-boundaries
+PASS (exit 0) npm run test:rules
+PASS (exit 0) npm run test:ledger
+PASS (exit 0) npm run test:india
+PASS (exit 0) npm run test:source-retention
+PASS (exit 0) npm run test:auth-email
+PASS (exit 0) npm run test:migrations
+PASS (exit 0) npm run test:lint-toolchain
+PASS (exit 0) npm run test:global-currencies
+PASS (exit 0) npm run test:native-imports
+PASS (exit 0) npm run test:transactional-mail
+PASS (exit 0) npm run test:csp-runtime
+
+New markup regression: PASS synthetic ledger column associations, Action header, keyboard narration access, collapsed details, read-only and empty markup.
+ESLint: 0 errors / 0 warnings. TypeScript: no errors. Next.js 16.4.1 production build: compiled and completed.
+The first build failed on a stale generated Turbopack cache. The cache was preserved under /tmp; a fresh Node 22 build then passed. No application guard was relaxed.
+Toolchain emits the existing npm http-proxy and experimental-runtime notices; no new ESLint warnings were introduced.
+Visual Chromium test: BLOCKED before launch because neither advertised binary exists. No browser installed. No screenshots or geometry/device claims.

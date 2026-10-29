@@ -1,0 +1,90 @@
+/* Phone-only TransactionTable composition. Keep this import last.
+   Generic mobile-card-table / CA review rules remain owned by their stylesheets. */
+@media (max-width: 660px) {
+  .transaction-ledger.mobile-card-table tbody { gap: 8px; }
+  .transaction-ledger.mobile-card-table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date date amount"
+      "desc desc desc"
+      "narr narr narr"
+      "cat cat cat"
+      "sel act act";
+    column-gap: 10px;
+    row-gap: 6px;
+    padding: 12px 14px;
+    margin-bottom: 0;
+    border-radius: 12px;
+  }
+  .transaction-ledger.mobile-card-table td {
+    display: block;
+    grid-template-columns: none;
+    /* Generic phone cards set these properties with !important. */
+    padding: 0 !important;
+    border: 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    font-size: 14px;
+  }
+  .transaction-ledger.mobile-card-table td::before { display: none; }
+  .transaction-ledger.mobile-card-table td[data-label='Select'] { grid-area: sel; align-self: center; justify-self: start; }
+  .transaction-ledger.mobile-card-table td[data-label='Date'] { grid-area: date; align-self: center; }
+  .transaction-ledger.mobile-card-table td[data-label='Amount'] { grid-area: amount; text-align: right !important; align-self: center; }
+  .transaction-ledger.mobile-card-table td[data-label='Transaction description'] { grid-area: desc; }
+  .transaction-ledger.mobile-card-table td[data-label='Original bank narration'] { grid-area: narr; }
+  .transaction-ledger.mobile-card-table td[data-label='Category'] { grid-area: cat; }
+  .transaction-ledger.mobile-card-table td[data-label='Action'] { grid-area: act; justify-self: stretch; }
+
+  .transaction-ledger.mobile-card-table .statement-date { display: grid; gap: 0; }
+  .transaction-ledger.mobile-card-table .statement-date strong { font-size: 13px; }
+  .transaction-ledger.mobile-card-table .statement-date span { font-size: 12px; white-space: nowrap; }
+  .transaction-ledger.mobile-card-table .ledger-amount { display: grid; justify-items: end; gap: 0; min-width: 0; }
+  .transaction-ledger.mobile-card-table .ledger-amount strong { font-size: 16px; line-height: 1.25; white-space: nowrap; }
+  .transaction-ledger.mobile-card-table .ledger-amount > span { font-size: 12px; }
+
+  .transaction-ledger.mobile-card-table .merchant-cell { gap: 4px; }
+  .transaction-ledger.mobile-card-table .transaction-meaning { gap: 4px; }
+  .transaction-ledger.mobile-card-table .transaction-review-details { margin: 0; padding: 0; }
+  .transaction-ledger.mobile-card-table .transaction-meaning > strong { font-size: 15px; line-height: 1.4; }
+  .transaction-ledger.mobile-card-table .transaction-review-details > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    background: transparent;
+  }
+
+  /* Focus makes the complete source text readable without a pointer or script.
+     :active also supports press-and-hold; blur restores the compact presentation. */
+  .transaction-ledger.mobile-card-table .original-bank-narration {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .transaction-ledger.mobile-card-table .original-bank-narration[tabindex] {
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .transaction-ledger.mobile-card-table .original-bank-narration:focus-visible {
+    outline: 2px solid var(--orange-deep);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .transaction-ledger.mobile-card-table .ledger-narration-cell:focus-within .original-bank-narration,
+  .transaction-ledger.mobile-card-table .ledger-narration-cell:active .original-bank-narration { -webkit-line-clamp: unset; }
+
+  .transaction-ledger.mobile-card-table .category-cell { gap: 4px; }
+  .transaction-ledger.mobile-card-table .category-cell > span { font-size: 12px; }
+  .transaction-ledger.mobile-card-table .category-cell > span:not(.needs-review) { display: block; }
+  .transaction-ledger.mobile-card-table .review-action { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 8px; }
+  .transaction-ledger.mobile-card-table .review-action .btn { width: auto; min-height: 44px; white-space: normal; }
+  .transaction-ledger.mobile-card-table td[data-label='Action'] .muted { font-size: 12px; }
+  .transaction-ledger.mobile-card-table .record-selection { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: 0 0 0 -12px; }
+}
