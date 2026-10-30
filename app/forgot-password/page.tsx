@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/browser";
 import Brand from "../components/Brand";
+import AuthLegalLinks from "../components/AuthLegalLinks";
 
 export default function ForgotPasswordPage(){
  const [email,setEmail]=useState(""); const [error,setError]=useState(""); const [message,setMessage]=useState(""); const [loading,setLoading]=useState(false);
@@ -16,6 +17,6 @@ export default function ForgotPasswordPage(){
  }
  return <main className="shell account-page"><nav className="nav"><Brand/><Link href="/login">Back to sign in</Link></nav>
  <div className="card recovery-form"><h1>Reset your password.</h1><p className="muted">Enter the email associated with your Bankverto account.</p>
- <form onSubmit={submit} className="form-stack" aria-busy={loading}><label>Email<input required type="email" autoComplete="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} disabled={loading}/></label>{error&&<div className="status warn" role="alert">{error}</div>}{message&&<div className="status ok" role="status">{message}</div>}<button disabled={loading} className="btn primary" type="submit">{loading?"Sending…":"Send reset link"}</button></form></div></main>;
+ <form onSubmit={submit} className="form-stack" aria-busy={loading}><label>Email<input required type="email" autoComplete="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} disabled={loading}/></label>{error&&<div className="status warn" role="alert">{error}</div>}{message&&<div className="status ok" role="status">{message}</div>}<button disabled={loading} className="btn primary" type="submit">{loading?"Sending…":"Send reset link"}</button></form><AuthLegalLinks/></div></main>;
 }
 
