@@ -5,8 +5,7 @@ module.exports=async function harness(output,{baseline}={}){
  const read=file=>baseline?require('node:child_process').execFileSync('git',['show',baseline+':'+path.relative(root,file).split(path.sep).join('/')],{cwd:root,encoding:'utf8'}):fs.readFileSync(file,'utf8');
  fs.mkdirSync(output,{recursive:true});
  await new Promise((resolve,reject)=>webpack({mode:'production',optimization:{minimize:false},devtool:false,entry:path.join(root,'tests/fixtures/mobile-ledger.tsx'),output:{path:output,filename:'fixture.js'},resolve:{extensions:['.tsx','.ts','.js'],alias:{'@':root},fallback:{fs:false,path:false}},module:{rules:[{test:/\.tsx?$/,exclude:/node_modules/,use:{loader:path.join(root,'scripts/testing/tsx-loader.cjs'),options:{baseline,root}}}]},plugins:[]},(err,stats)=>err||stats.hasErrors()?reject(err||Error(stats.toString({all:false,errors:true}))):resolve()));
- const imports=[...read(path.join(root,'app/layout.tsx')).matchAll(/import ["'](\.\/[^"']+\.css)["']/g)].map(match=>path.join(root,'app',match[1]));
- const css=imports.map(read).join('\n');
+ const css=require('./read-layout-css.cjs')(root,read);
  const server=http.createServer((req,res)=>{
   if(req.url==='/fixture.js'){res.setHeader('Content-Type','application/javascript');return res.end(fs.readFileSync(path.join(output,'fixture.js')))}
   if(req.url==='/font.woff2'){res.setHeader('Content-Type','font/woff2');return res.end(fs.readFileSync(path.join(root,'app/fonts/plus-jakarta-sans.woff2')))}

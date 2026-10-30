@@ -1,3 +1,4 @@
+@layer legacy {
 .home{background:var(--paper);color:var(--ink);--home-width:1280px}
 .container,.navInner,.heroInner,.split{width:min(var(--home-width),calc(100% - 64px));margin-inline:auto}
 .home h1,.home h2,.home h3,.home p{margin-top:0}
@@ -124,3 +125,5 @@
 }
 @media(max-width:360px){.heroCopy h1{font-size:32px}.practiceNote>div{display:grid}.practiceNote :is(.primary,.secondary){width:100%}.previewRows b{font-size:11px}.miniNav{gap:9px}.practiceValues strong{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.home :is(a,button,summary),.faq summary>svg{transition:none}.primary:active,.secondary:active{transform:none}}
+
+}

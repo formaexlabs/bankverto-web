@@ -1,0 +1,66 @@
+[
+  {
+    "file": "app/styles/route-refinements.css",
+    "line": 79,
+    "selector": ".mobile-card-table",
+    "property": "min-width",
+    "value": "0",
+    "important": true
+  },
+  {
+    "file": "app/styles/route-refinements.css",
+    "line": 83,
+    "selector": ".mobile-card-table td",
+    "property": "min-width",
+    "value": "0",
+    "important": true
+  },
+  {
+    "file": "app/styles/route-refinements.css",
+    "line": 83,
+    "selector": ".mobile-card-table td",
+    "property": "padding",
+    "value": "11px 0",
+    "important": true
+  },
+  {
+    "file": "app/styles/route-refinements.css",
+    "line": 83,
+    "selector": ".mobile-card-table td",
+    "property": "border",
+    "value": "0",
+    "important": true
+  },
+  {
+    "file": "app/styles/route-refinements.css",
+    "line": 83,
+    "selector": ".mobile-card-table td",
+    "property": "text-align",
+    "value": "left",
+    "important": true
+  },
+  {
+    "file": "app/styles/responsive-global.css",
+    "line": 2,
+    "selector": "*,*::before,*::after",
+    "property": "scroll-behavior",
+    "value": "auto",
+    "important": true
+  },
+  {
+    "file": "app/styles/responsive-global.css",
+    "line": 2,
+    "selector": "*,*::before,*::after",
+    "property": "transition-duration",
+    "value": ".01ms",
+    "important": true
+  },
+  {
+    "file": "app/styles/system/responsive.css",
+    "line": 152,
+    "selector": ":is(.has-persistent-nav,.support-page) .identity-ledger td",
+    "property": "padding",
+    "value": "12px 0",
+    "important": true
+  }
+]

@@ -149,7 +149,7 @@
  :is(.has-persistent-nav,.support-page) .overview-metric:nth-child(odd),:is(.has-persistent-nav,.support-page) .analytics-stat:nth-child(even){border-right:0}
  :is(.has-persistent-nav,.support-page) .identity-ledger tbody{gap:16px}
  :is(.has-persistent-nav,.support-page) .identity-ledger tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;padding:16px;background:var(--paper);border-radius:10px}
- :is(.has-persistent-nav,.support-page) .identity-ledger td{display:block;grid-column:1/-1;padding:12px 0!important;width:auto;border-bottom:1px solid var(--line-soft)!important}
+ :is(.has-persistent-nav,.support-page) .identity-ledger td{display:block;grid-column:1/-1;width:auto;border-bottom:1px solid var(--line-soft)!important}
  :is(.has-persistent-nav,.support-page) .identity-ledger td::before{display:block;padding:0;margin-bottom:6px}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label="Counterparty"]{grid-row:1;border-bottom:0!important;padding-top:0!important}
  :is(.has-persistent-nav,.support-page) .identity-ledger td[data-label="Counterparty"]::before,:is(.has-persistent-nav,.support-page) .identity-ledger td[data-label="Date"]::before,:is(.has-persistent-nav,.support-page) .identity-ledger td[data-label="Amount"]::before{display:none}
