@@ -1,0 +1,9 @@
+{
+  "baseline": "4f6e7c9 (tree of merged PR 178)",
+  "functional_checkpoint": "113cdd4",
+  "warning_baseline": 0,
+  "production_auth_proxy_changed": false,
+  "source_review_images": "Already next/image unoptimized with 1800x1200 dimensions; unchanged.",
+  "settings_create_workspace": "Already router navigation; unchanged.",
+  "paid_CI": "Manual visual job only; no paid run triggered."
+}

@@ -6,3 +6,6 @@ node_modules/
 supabase/.temp/
 *.tsbuildinfo
 database/supabase/.temp/
+
+# Local synthetic previews and verification scratch files
+/audit_runs/

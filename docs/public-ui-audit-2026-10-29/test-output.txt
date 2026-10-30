@@ -1,0 +1,1420 @@
+Local checks: 28 PASS, browser suite BLOCKED. Lint: zero errors/warnings (baseline zero).
+Node 24.22.1; placeholder env; offline production-server fetch boundary.
+No browser was installed. No paid CI was triggered.
+The initial stale-cache build and mismatched CSP test env were rerun correctly; no application or security guard was relaxed.
+
+
+===== PASSED npm run typecheck =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 typecheck
+> tsc --noEmit
+
+
+===== PASSED npm run lint -- --max-warnings 0 =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 lint
+> eslint . --max-warnings 0
+
+
+===== PASSED npm run build =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 prebuild
+> node tests/statement-export.mjs && npm run test:exports && node tests/navigation-upload-availability.cjs && node tests/db-global-policy-acceptance.mjs && npm run test:native-imports && npm run test:global-currencies && node scripts/check-migrations.mjs && npm run test:lint-toolchain && node tests/client-portal.cjs && node tests/policies-page.cjs && node tests/support-request-recovery.cjs && node tests/support-inbox-status.cjs && node tests/report-date-validation.cjs && node tests/scheduled-cron-contract.cjs && node tests/machine-route-allowlist.cjs && node --experimental-strip-types tests/browser-service-timeout.mjs && node tests/scheduled-export-routes.cjs && npm run test:auth-email && node tests/resumable-http.cjs && npm run test:source-retention && node tests/razorpay-release-gate.mjs && node --experimental-strip-types tests/live-billing-readiness.mjs && node tests/tally-xml-import-contract.mjs && node tests/plan-capacity-contract.cjs && node tests/commercial-pricing-v2.cjs && node tests/security-privacy-hardening.cjs && node tests/admin-ai-benchmark-contract.cjs && node tests/single-admin-routes.cjs && node tests/anonymous-access-boundary.cjs && node tests/policy-revision-contract.cjs && node tests/legal-public-contract.cjs && node tests/processing-readiness.cjs && node tests/assistant-privacy.cjs && node tests/product-cleanup-acceptance.cjs && node tests/content-nav-cleanup.cjs && node tests/public-copy-integrity.cjs && node tests/seo-footer-contract.cjs && node tests/workspace-upgrades.cjs && node tests/delete-contract.mjs && node tests/statement-delete.cjs && node tests/client-delete.cjs && node tests/ca-document-scope.cjs && node tests/workspace-lifecycle.cjs && node tests/quota-retention-contract.mjs && node tests/processing-status-contract.mjs && node tests/queue-reliability.cjs && node tests/processing-dispatch.cjs && node tests/processing-dispatch-current-access.mjs && node tests/overview-review-attention.cjs && node tests/category-review-reason.cjs && node tests/extraction-retry-copy.cjs && node tests/qwen-navigation-cutover.cjs && node tests/queued-processing-navigation.cjs && node tests/security-event-retention.cjs && node tests/security-retention-health.mjs && npm run test:ledger && npm run test:rules && npm run test:workflow-audit && npm run test:routing && npm run test:billing && npm run test:session-settings && npm run test:mobile-db-audit && npm run test:review-planning && npm run test:transactional-mail
+
+PASS complete statement snapshot, other-statement exclusion, exact amounts, RLS and plan boundaries
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:exports
+> node --experimental-strip-types tests/exports.mjs && node --experimental-strip-types tests/export-polling.mjs
+
+(node:45) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/export-layout.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS Excel archive preserves exact decimals, Unicode and literal formula-like text
+PASS Indian currency grouping preserves exact large values, signs and fractional precision
+PASS transaction exports contain exactly the seven requested columns in order
+(node:54) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/export-polling.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS export polling cancels before and during a wait, and completes while mounted
+PASS upload availability across 14 CA routes, client/workspace scope, unresolved membership, active Statements and Personal behavior
+PASS new policy signup and account receipts, atomic rejection, adult and identity checks, caller grants, idempotency and unchanged historical evidence
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:native-imports
+> node tests/native-statement-uploads.cjs && node tests/db-native-imports.mjs
+
+Native statement upload MIME/API/browser boundary passed
+Native upload database acceptance passed: Personal/CA, resume, MIME, checksum, ownership, unchanged grants and private bucket
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:global-currencies
+> node tests/global-currencies.cjs
+
+PASS geographic suggestions, exact 0/2/3-decimal display, provider price verification, quote changes and currency-safe checkout retries
+Migration integrity passed: 176 recovered, 185 canonical, 128 frozen legacy files.
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:lint-toolchain
+> node --test tests/next-eslint-glob.test.mjs
+
+✔ Next uses the directory adapter and remains its sole dependency consumer (17.924604ms)
+✔ Next root resolution preserves default, literal and monorepo directory scopes (22.06304ms)
+✔ deep brace input cannot exhaust the glob helper call stack (93.178515ms)
+✔ Next core web vitals lint rules remain enabled (1876.965415ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2161.484157
+PASS client portal scope, sortable columns, exact count, pagination, failed reads and access gates
+PASS public policy links, private current-user acceptance, recorded date and unavailable state
+PASS support lost-response/concurrent retry recovery, unchanged receipts, participant isolation, validation and legacy compatibility
+PASS inbox reply displays authoritative status for owner, customer and concurrent status changes
+PASS actual Analytics/Reports reject invalid/reversed dates before RPC and preserve valid leap/open/default ranges
+bankverto_export_cron_sweep {"outcome":"queued"}
+bankverto_export_cron_sweep {"outcome":"queued"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"skipped"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"idle"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"idle"}
+bankverto_export_schedule_sweep {"outcome":"retry_exhausted"}
+PASS schedule sweep drains >3 jobs, cron auth/dedupe, bounded deliveries, send/ack/continuation failures and retries
+PASS every Vercel queue callback bypasses interactive proxy; all other routes remain protected
+(node:240) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/supabase/service-fetch.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS browser/server/proxy SDK deadline terminates a stalled request and preserves request options and caller cancellation
+PASS scheduled-export valid CA/client UUIDs, manager boundaries, plan gates, no-cache and fail-closed configuration
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:auth-email
+> node tests/email-confirmation.cjs
+
+PASS cross-device confirmation, safe destinations, cookie persistence, expired tokens, private resend responses and branded email templates
+PASS resumable transfer timeout, progress renewal, late completion, cancellation and 30 independent transfers
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:source-retention
+> node tests/source-retention.cjs
+
+PASS source/export retention, 410 after physical cleanup, no expired storage access, and authenticated cleanup cron retry
+(node:306) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/razorpay.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS Razorpay offline signature tamper, test-vs-live isolation, webhook idempotency and refund invariants
+(node:314) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/billing-readiness.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS production-only live billing switch, required secrets, HTTPS bridge and test/preview rejection
+PASS Tally import XML parse, exact debit/credit balance, Unicode safety, review and CA entitlement gates
+PASS plan-aware active account capacity, CA upload/staff/client labels, and archived-account quota gates
+PASS redesigned CA-first prices, monthly quotas, annual discounts, feature paywalls, activation safety and layout
+PASS privacy headers, 30-day cookie cap, global sign-out, sanitized logs, and trusted signup redirects
+PASS sole-admin benchmark route isolation, fixed fixture, no Cloudflare credentials in client, no payment changes
+PASS server-only /admin not-found boundary and all billing/coverage owner gates
+PASS anonymous private-route redirects, owner-only /admin 404, noindex and no-store
+PASS tax and legal notices, current policy acceptance, signup migration and payment gate
+PASS current policy versions, public legal links, provider disclosures, bounded billing, deletion honesty, and signup migration
+PASS Cloudflare-only configuration readiness, nonfinancial health requests and safe outage behavior
+PASS default local summaries, specific consent, provider configuration, authentication and recovery
+PASS requested settings/footer/provider cleanup, signup consent, navigation, account controls and ticket threads
+PASS reduced navigation hierarchy, sole-admin routing, truthful billing/copy, and no retired-feature claims
+PASS 57 page routes scanned, live quota copy, public legal/navigation clarity, and no obsolete plan/provider promises
+PASS footer aligned, 11 canonical/unique public pages, safe structured data, OG image, sitemap & private robots
+PASS rendered product/workspace isolation, deferred catalog, purchase permissions and subscription management
+PASS generic CA navigation resolves the right membership and unavailable explicit selections fail closed
+PASS settings billing isolation and client permission handling
+PASS inactive plan gates show plan status without misleading checkout controls
+PASS CA overview manager authorization, workspace isolation and unavailable counts
+statement delete contract OK
+PASS statement deletion: manager/personal access, foreign scope, review locks, storage verification and resumable failures
+PASS client cascade API: authorization, scoped batches, retries, storage failure and idempotency
+PASS statement assignment stays in the selected CA workspace
+PASS workspace API and settings: owner scopes, name validation, confirmations, safe errors, resumable failures, isolation and cookie cleanup
+monthly quota retention contract OK
+processing status contract OK
+PASS both lanes share consumer; status, retry, authorization, and 128-message mock burst
+PASS processing auth, job-id validation, ownership, priority spoof denial and queue dispatch
+PASS current dispatch authorization: owner, scoped uploader, manager, platform admin, downgrade, reassignment, removal, foreign caller, lifecycle and existing column lockdown
+PASS Overview shows pending transaction reviews and preserves ownership scope
+PASS review rationale visible on mobile/desktop, original evidence and explicit confirmation preserved
+PASS extraction retry actions and password recovery at the worker retry boundary
+PASS active upload sections, status navigation, truthful processing language, legally necessary AI consent, Qwen finalization guard
+PASS queued statement status and CA upload route active-state consistency
+PASS append-only application security trail, admin aggregates, India-region scheduled 190-day retention contract
+PASS owner-only retention health: missing/disabled/stale/failed/wrong-frequency jobs, running overlap and no anonymous execution
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:ledger
+> node tests/ledger-lifecycle.cjs && node tests/confirmation-failures.cjs
+
+PASS ledger create/edit/delete, duplicate conflict, malformed payloads, category/row/practice isolation, role/plan checks and audit events
+PASS 7 confirmation handlers preserve failures and skip local mutations on server, network and timeout errors; successful actions close
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:rules
+> node tests/rule-lifecycle.cjs && node tests/db/workspace-rule-provenance.mjs
+
+PASS CA rule create, preview, edit, toggle, delete, Unicode matching, conflict checks, plan/role rejection and workspace isolation
+PASS actual Postgres rule provenance, legacy sources, invalid sources and financial constraints
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:workflow-audit
+> node --experimental-strip-types tests/workflow-audit.mjs
+
+(node:674) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/transaction-filters.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS calendar/range validation, assistant fallback safety and authoritative date scope
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:routing
+> node --experimental-strip-types tests/routing.mjs
+
+(node:695) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/navigation.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS protected planning routes and safe deep-link destinations
+PASS retired feature redirect, missing practice and unavailable workspace routing
+PASS isolated statement and settings destinations
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:billing
+> node --experimental-strip-types tests/billing.mjs && node tests/billing-webhook-contract.cjs && node tests/razorpay-checkout.mjs && node tests/checkout-verification.cjs && node tests/subscription-recovery.cjs && node tests/provider-lifecycle-evidence.mjs && node tests/db/billing-lifecycle.mjs && node --experimental-strip-types tests/live-billing-activation.mjs
+
+(node:716) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/razorpay.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS deferred Razorpay catalog sync is tagged, recoverable and term-checked
+PASS webhook byte limits, null/array handling, authentication and replay bridge
+(node:732) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/razorpay-checkout.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS checkout script deduplication, timeout/retry, failure, cancellation and success/dismiss races
+PASS checkout authentication, stored IDs, real HMAC, ownership, missing-secret and authorization-only reconciliation
+PASS refreshed unpaid checkout reuses original provider subscription/key, with ownership, plan and paid-state isolation
+PASS read-only provider evidence: mode isolation, captured/full-refund requirements, pending/failed/partial refunds, mismatches, duplicate/pagination limits and redaction
+PASS capture, authorization, amount validation, replay, partial/full refund and delayed payment state
+PASS out-of-order partial refunds and distinct-event replay retain exact totals and one reversal
+PASS refunds without cumulative snapshots, legacy receipt recovery and atomic invalid-refund rejection
+PASS refunds arriving before capture preserve status and never create unearned credit debt
+PASS USD, JPY and KWD exact minor-unit capture, cross-currency refund rejection, refund replay and credit reversal
+PASS subscription authorization, activation, renewal, pause/resume, scoped plans, cancellation and refunded renewal replay
+PASS billing mutation remains service-only
+Verified live plan: personal_plus
+Verified live plan: personal_pro
+Verified live plan: personal_plus_annual
+Verified live plan: personal_pro_annual
+Verified live plan: ca_solo
+Verified live plan: ca_practice
+Verified live plan: ca_firm
+Verified live plan: ca_solo_annual
+Verified live plan: ca_practice_annual
+Verified live plan: ca_firm_annual
+LIVE_BILLING_CATALOG_READY {"plans":{"total":10,"configured":10,"active":10},"payg":{"total":5,"active":5}}
+PASS actual live catalog operator command: exact plans, owner bridge, webhook preflight, activation after verification and no customer charges
+(node:776) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/billing-readiness.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:session-settings
+> node tests/session-settings-contract.mjs
+
+session, settings and essential-cookie notice contract OK
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:mobile-db-audit
+> node tests/mobile-db-audit-contract.mjs
+
+mobile + database audit contract OK
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:review-planning
+> node tests/review-planning.mjs
+
+Accounting, completeness, debt planning, source review and coverage: 39 checks passed
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:transactional-mail
+> node tests/transactional-mail.cjs && node tests/db/transactional-mail.mjs
+
+PASS deferred notification dispatch, trusted credentials, scope, timeout and failure isolation
+PASS confirmation, activation, replay, lease fencing, retries, privacy and service-only access
+
+> bankverto-web@0.1.0 build
+> next build
+
+▲ Next.js 16.4.1 (Turbopack)
+✓ Running next.config.ts took 30ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.6s
+  Running TypeScript ...
+  Finished TypeScript in 13.2s ...
+  Collecting page data using 8 workers ...
+[QueueClient] Region not detected — defaulting to "iad1". On Vercel this is set automatically via VERCEL_REGION. To silence this warning, pass region explicitly: new QueueClient({ region: "iad1" })
+[QueueClient] Region not detected — defaulting to "iad1". On Vercel this is set automatically via VERCEL_REGION. To silence this warning, pass region explicitly: new QueueClient({ region: "iad1" })
+[QueueClient] Region not detected — defaulting to "iad1". On Vercel this is set automatically via VERCEL_REGION. To silence this warning, pass region explicitly: new QueueClient({ region: "iad1" })
+[QueueClient] Region not detected — defaulting to "iad1". On Vercel this is set automatically via VERCEL_REGION. To silence this warning, pass region explicitly: new QueueClient({ region: "iad1" })
+  Generating static pages using 8 workers (0/57) ...
+  Generating static pages using 8 workers (14/57)
+  Generating static pages using 8 workers (28/57)
+  Generating static pages using 8 workers (42/57)
+✓ Generating static pages using 8 workers (57/57) in 290ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /accounts
+├ ƒ /accounts/[id]
+├ ƒ /admin
+├ ƒ /admin/coverage
+├ ƒ /admin/diagnostics
+├ ƒ /analytics
+├ ƒ /api/accounts
+├ ƒ /api/accounts/[id]
+├ ƒ /api/admin/ai-benchmark
+├ ƒ /api/assistant
+├ ƒ /api/auth/resend
+├ ƒ /api/auth/signup
+├ ƒ /api/billing/admin-status
+├ ƒ /api/billing/cancel-subscription
+├ ƒ /api/billing/change-plan
+├ ƒ /api/billing/create-payg-order
+├ ƒ /api/billing/create-subscription
+├ ƒ /api/billing/currencies
+├ ƒ /api/billing/sync-plans
+├ ƒ /api/billing/verify-checkout
+├ ƒ /api/billing/webhook
+├ ƒ /api/budgets
+├ ƒ /api/ca/audit
+├ ƒ /api/ca/billing
+├ ƒ /api/ca/categories
+├ ƒ /api/ca/clients
+├ ƒ /api/ca/documents
+├ ƒ /api/ca/invites
+├ ƒ /api/ca/invites/accept
+├ ƒ /api/ca/invoices
+├ ƒ /api/ca/invoices/candidates
+├ ƒ /api/ca/invoices/match
+├ ƒ /api/ca/ledger
+├ ƒ /api/ca/reconciliation
+├ ƒ /api/ca/requests
+├ ƒ /api/ca/review
+├ ƒ /api/ca/rules
+├ ƒ /api/ca/workspaces
+├ ƒ /api/ca/workspaces/[id]
+├ ƒ /api/categories
+├ ƒ /api/completeness
+├ ƒ /api/cron/exports
+├ ƒ /api/cron/source-cleanup
+├ ƒ /api/documents/[id]
+├ ƒ /api/documents/[id]/source
+├ ƒ /api/documents/[id]/source-crop
+├ ƒ /api/export/ca
+├ ƒ /api/export/csv
+├ ƒ /api/export/jobs
+├ ƒ /api/export/jobs/[id]/download
+├ ƒ /api/export/json
+├ ƒ /api/export/schedules
+├ ƒ /api/export/tally
+├ ƒ /api/export/xlsx
+├ ƒ /api/format-support
+├ ƒ /api/legal/accept
+├ ƒ /api/merchant-memory
+├ ƒ /api/partial-dates
+├ ƒ /api/planning
+├ ƒ /api/process
+├ ƒ /api/processing-readiness
+├ ƒ /api/queues/export
+├ ƒ /api/queues/export-schedules
+├ ƒ /api/queues/process
+├ ƒ /api/queues/process-priority
+├ ƒ /api/review
+├ ƒ /api/support
+├ ƒ /api/support/messages
+├ ƒ /api/transactions/[id]
+├ ƒ /api/transactions/[id]/accounting
+├ ƒ /api/upload
+├ ƒ /assistant
+├ ƒ /auth/callback
+├ ƒ /auth/confirm
+├ ƒ /bank-statement-to-excel
+├ ƒ /billing
+├ ƒ /billing/upgrade
+├ ƒ /budgets
+├ ƒ /ca
+├ ƒ /ca/audit
+├ ƒ /ca/billing
+├ ƒ /ca/billing/upgrade
+├ ƒ /ca/clients
+├ ƒ /ca/documents
+├ ƒ /ca/documents/[id]
+├ ƒ /ca/invite/accept
+├ ƒ /ca/invites
+├ ƒ /ca/invoices
+├ ƒ /ca/ledger
+├ ƒ /ca/portal
+├ ƒ /ca/reconciliation
+├ ƒ /ca/reports
+├ ƒ /ca/requests
+├ ƒ /ca/review
+├ ƒ /ca/rules
+├ ƒ /ca/settings
+├ ƒ /ca/support
+├ ƒ /ca/upload
+├ ƒ /contact
+├ ƒ /cookies
+├ ƒ /dashboard
+├ ƒ /eula
+├ ƒ /forgot-password
+├ ƒ /login
+├ ○ /manifest.webmanifest
+├ ƒ /merchant-memory
+├ ○ /opengraph-image
+├ ƒ /policies
+├ ƒ /pricing
+├ ƒ /privacy
+├ ƒ /refunds
+├ ƒ /reports
+├ ƒ /reset-password
+├ ○ /robots.txt
+├ ƒ /settings
+├ ƒ /signup
+├ ○ /sitemap.xml
+├ ƒ /statements
+├ ƒ /statements/[id]
+├ ƒ /subprocessors
+├ ƒ /subscriptions
+├ ƒ /support
+├ ƒ /terms
+├ ƒ /transactions
+├ ƒ /upload
+├ ƒ /workspaces
+└ ƒ /workspaces/new
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+===== PASSED npm run test:db =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:db
+> node tests/db/security.mjs && node tests/db/format-diagnostics.mjs && node tests/db/provider-backoff.mjs && node tests/db/format-support.mjs && node tests/db/partial-dates.mjs
+
+PASS deleting a document does not refund uploads
+PASS sixth upload is blocked after deletion
+PASS same document reprocessing is not charged twice
+PASS combined document pages enforce allowance
+PASS included feature remains available
+PASS unknown feature is denied
+PASS foreign workspace is denied
+PASS client cannot reset usage ledger
+PASS client cannot alter canonical amounts
+PASS client cannot reset worker attempts
+PASS stale worker cannot fail another delivery
+PASS stale worker cannot refresh a lease
+PASS stale finalizer cannot write transactions
+PASS fifth attempt can finalize atomically
+PASS statement metadata is committed atomically with exact decimal strings
+PASS analytics keeps decimal totals exact
+PASS analytics does not combine currencies
+PASS client cannot overwrite canonical statement metadata
+PASS export returns exact decimal strings
+PASS foreign identity cannot select transaction rows through RLS
+PASS crafted foreign workspace export is rejected
+PASS export rate allowance 1
+PASS export rate allowance 2
+PASS export rate allowance 3
+PASS export rate allowance 4
+PASS export rate allowance 5
+PASS export request beyond allowance is denied
+PASS enforce_client_capacity is not executable by anon
+PASS enforce_client_capacity is not executable directly by authenticated users
+PASS enforce_personal_budget_entitlement is not executable by anon
+PASS enforce_personal_budget_entitlement is not executable directly by authenticated users
+PASS enforce_workspace_rule_limit is not executable by anon
+PASS enforce_workspace_rule_limit is not executable directly by authenticated users
+PASS validate_ca_record_scope is not executable by anon
+PASS validate_ca_record_scope is not executable directly by authenticated users
+PASS validate_client_document_scope is not executable by anon
+PASS validate_client_document_scope is not executable directly by authenticated users
+PASS signup without consent rejected at database (terms_acceptance_required)
+PASS consent is recorded with current legal version
+PASS concurrent write path enforces client cap (client_limit_reached)
+PASS cross-workspace client document link rejected (client_document_workspace_mismatch)
+PASS CA page use is excluded from personal page count
+PASS merchant memory cannot assign a category from a different workspace (category_workspace_mismatch)
+PASS CA rule cannot reference a personal category (category_workspace_mismatch)
+PASS CA request cannot be put in a personal workspace (ca_workspace_required)
+PASS captured amount mismatch rejects entire webhook (payment_amount_mismatch)
+PASS failed webhook leaves no processed poison record
+PASS payment and order duplicates grant credits exactly once
+PASS late failure cannot downgrade captured payment
+PASS older subscription event cannot overwrite newer state
+PASS paid feature inheritance includes free exports
+PASS active paid subscription grants its included XLSX feature
+PASS paid XLSX snapshot accepts entitled user and preserves exact money
+PASS expired subscription loses paid feature access
+PASS provider rate limit cannot be raised above global 40 RPM
+PASS expired fifth attempt becomes a visible terminal failure
+PASS batch polling also terminates expired fifth attempts
+PASS personal budget summary is workspace scoped and exact
+PASS personal statement can be assigned to an owned financial account
+PASS free personal plan cannot create a second financial account (multiple_accounts_plan_required)
+PASS recurring insights preserve observed subscription amounts and cadence
+PASS authenticated role cannot truncate tenant data outside RLS (permission denied for table merchant_memory)
+PASS direct membership role mutation is denied (permission denied for table workspace_members)
+PASS client cannot forge a legal acceptance record (permission denied for table legal_acceptances)
+PASS client cannot invoke payment webhook mutation (permission denied for function apply_billing_webhook)
+PASS legacy finalizer cannot bypass lease fencing (permission denied for function finalize_document_processing)
+PASS client cannot insert billing webhook rows directly (permission denied for table billing_webhook_events)
+PASS client cannot mutate feature-entitlement catalog (permission denied for table plan_feature_entitlements)
+PASS client-document links have no direct update path (permission denied for table client_documents)
+PASS support requests cannot be deleted directly (permission denied for table support_requests)
+PASS anonymous role has no public-schema mutation grants (permission denied for table categories)
+PASS CA manager team directory returns member email without exposing auth users directly
+PASS CA client sees only its assigned document, even in the same practice
+PASS CA client cannot read another client transaction
+PASS CA client cannot bypass manager-only billing usage RPC
+PASS CA client cannot read practice subscription metadata directly
+PASS CA client cannot read practice PAYG ledger directly
+PASS CA client cannot enumerate practice invitation emails
+PASS CA client cannot read practice audit history
+PASS CA client can read only its own membership row
+PASS CA export snapshot preserves client-level RLS
+PASS crafted sibling-client export returns no records
+PASS crafted sibling-client asynchronous export is rejected
+PASS large-export snapshots are not readable by clients
+PASS storage reads honor exact authorized document path
+PASS alternate object name cannot bypass storage authorization
+PASS client submission cannot overwrite request content
+PASS client can submit its own open request
+PASS portal member cannot create practice-wide rules
+PASS CA manager can read workspace subscription metadata
+PASS CA manager can read workspace PAYG ledger
+PASS CA manager can read workspace invitations
+PASS CA manager can read workspace audit history
+PASS authenticated manager cannot forge audit rows directly
+PASS CA manager cannot bypass the server invitation route
+PASS CA manager cannot forge PAYG credits directly
+PASS CA manager cannot bypass the scoped member-removal RPC
+PASS CA manager cannot bypass the server client-assignment route
+PASS large CA export binds the snapshot to the caller assigned client
+PASS large export materializes one stable client-scoped row
+PASS stale worker cannot replace the extraction plan
+PASS extraction plan bounds each chunk to one page
+PASS resuming preserves existing chunk identities
+PASS worker cannot reset failure attempts without durable progress
+PASS successful continuation preserves failure budget and releases ownership
+PASS successful continuation clears stale errors
+PASS active durable progress refreshes an unexpired encrypted password
+PASS active continuation keeps its queue authorization valid
+PASS claim expires within six minutes rather than eighteen
+PASS current worker can renew its bounded lease
+PASS previous worker cannot renew a new delivery
+PASS refresh uses the same six-minute lease
+PASS current worker publishes validated row counts
+PASS previous delivery cannot forge row progress
+PASS row coverage cannot exceed transaction count
+PASS unchanged context preserves validated row counts
+PASS claiming a healthy retry clears stale job and document errors
+PASS previous delivery cannot save AI results after yielding
+PASS re-reading a completed chunk is not new progress
+PASS encrypted AI batch advances durable progress
+PASS changed context clears obsolete row counts
+PASS changed enrichment context discards obsolete predictions
+PASS mismatched context cannot write a batch
+PASS changed chunk plan resets obsolete progress under its lease
+PASS terminated worker cannot revive an expired lease
+PASS queue redelivery reclaims a crashed worker after lease expiry
+PASS crashed worker cannot overwrite replacement progress
+PASS crash recovery preserves the saved extraction plan
+PASS client cannot alter validated row progress
+PASS client cannot read private AI checkpoints
+PASS client cannot manipulate worker failure budget
+PASS client cannot rebuild extraction checkpoints
+PASS duplicate upload preparation returns the same document and job
+PASS retrying upload preparation charges the allowance once
+PASS same document ID cannot replace the expected source checksum
+PASS MIME and extension mismatch is rejected server-side
+PASS path traversal cannot enter an upload reservation
+PASS direct insertion cannot bypass upload validation
+PASS direct job insertion cannot bypass validated source preparation
+PASS queue delivery waits until storage contains the exact source
+PASS waiting for file bytes does not consume a processing retry
+PASS stored file becomes claimable without a browser completion request
+PASS lost upload response is recovered without overwriting the source
+PASS abandoned transfers become explicit failures after their deadline
+PASS crafted personal workspace upload is denied
+PASS portal member cannot reserve a sibling client upload
+PASS portal upload atomically links the assigned client before queuing
+PASS worker records client request submission after the source arrives
+PASS CA owner or manager cannot be removed through member removal
+PASS CA manager can remove an ordinary workspace member
+PASS production document_status enum can claim queued jobs without 22P02
+PASS live lease is not stolen by a second claim
+PASS ordinary feature requests have a general API allowance
+PASS unknown rate buckets remain denied
+PASS api accepts its full allowance
+PASS api rejects requests beyond its allowance
+PASS export accepts its full allowance
+PASS export rejects requests beyond its allowance
+PASS processing accepts its full allowance
+PASS processing rejects requests beyond its allowance
+PASS assistant_basic accepts its full allowance
+PASS assistant_basic rejects requests beyond its allowance
+PASS assistant_advanced accepts its full allowance
+PASS assistant_advanced rejects requests beyond its allowance
+PASS assistant_pro accepts its full allowance
+PASS assistant_pro rejects requests beyond its allowance
+PASS API allowance resets in a new minute
+PASS anonymous callers cannot consume an authenticated quota
+PASS CA practice creation preserves authenticated ownership and trims its name
+PASS CA owner receives the valid workspace-scoped admin role
+PASS practice creation records one atomic audit entry
+PASS CA manager can create a client and read the inserted row
+PASS client creation fix preserves foreign-identity isolation
+PASS invalid practice name is rejected
+PASS invalid practice name is rejected
+PASS invalid practice name is rejected
+PASS invalid practice name is rejected
+PASS anonymous callers cannot create a practice
+PASS export requester with current workspace access can download
+PASS a forged export path is denied
+PASS a foreign user cannot download a completed export
+PASS foreign user cannot alter export dispatch status
+PASS expired output is denied even to requester
+PASS unfinished output is denied
+PASS requester can mark an undispatched job failed
+PASS dispatch failure is idempotent
+PASS requester cannot cancel a leased worker through dispatch failure RPC
+PASS actual Storage RLS permits only the exact export path in the export bucket
+PASS actual Storage RLS denies another identity
+PASS missing export expiry fails closed
+PASS requester who is a current practice member can retrieve own export
+PASS revoked practice membership immediately blocks export downloads
+PASS anonymous callers cannot invoke privileged download helper
+PASS ordinary user cannot read another user support request
+PASS administrator can read support inbox under actual RLS
+PASS administrator upload eligibility does not require a personal free allowance
+PASS administrator can resolve a support request under actual RLS
+PASS assigned CA client user can view own portal client
+PASS assigned client can access a document linked to own client
+PASS assigned client can read exact transaction money through actual RLS
+PASS assigned client remains outside CA manager permissions
+PASS CA workspace administrator has manager permissions
+PASS CA manager can access a document linked to the practice client
+PASS removing admin role immediately revokes foreign support inbox access
+PASS unassigned identity cannot read the positive CA transaction fixture
+PASS CA uploads do not consume Personal Free allowance
+PASS Personal Free allowance remains available after CA uploads
+PASS Personal Free allowance counts only personal uploads
+PASS exhausted Personal Free user cannot upload another personal statement
+PASS CA Free page allowance remains independent from Personal Free
+PASS CA Free independently blocks its sixth upload
+PASS CA uploads do not consume Personal Free allowance
+PASS Personal Free allowance remains available after CA uploads
+PASS Personal Free allowance counts only personal uploads
+PASS exhausted Personal Free user cannot upload another personal statement
+PASS CA Free page allowance remains independent from Personal Free
+PASS CA Free independently blocks its sixth upload
+PASS ordinary client cannot grant its own quota waiver
+PASS administrative monthly reset preserves previous-period usage
+PASS reset reports zero uploads and personal pages for every affected user
+PASS CA workspace page allowance resets consistently
+PASS reset restores upload eligibility
+PASS reset retains all old usage records for audit
+PASS retrying a reset-era document does not consume renewed allowance
+PASS retry retains the latest old-document page evidence
+PASS new uploads consume the normal allowance and deletion still does not refund it
+PASS normal upload cap is enforced again after the reset
+PASS reset reports zero uploads and personal pages for every affected user
+PASS CA workspace page allowance resets consistently
+PASS reset restores upload eligibility
+PASS reset retains all old usage records for audit
+PASS retrying a reset-era document does not consume renewed allowance
+PASS retry retains the latest old-document page evidence
+PASS new uploads consume the normal allowance and deletion still does not refund it
+PASS normal upload cap is enforced again after the reset
+PASS retiring document requests preserves historical records
+PASS ca_document_requests: SELECT is withdrawn from browser accounts
+PASS ca_document_requests: INSERT is withdrawn from browser accounts
+PASS ca_document_requests: UPDATE is withdrawn from browser accounts
+PASS ca_document_requests: DELETE is withdrawn from browser accounts
+PASS workspace_invites: SELECT is withdrawn from browser accounts
+PASS workspace_invites: INSERT is withdrawn from browser accounts
+PASS workspace_invites: UPDATE is withdrawn from browser accounts
+PASS workspace_invites: DELETE is withdrawn from browser accounts
+PASS old invitation tokens cannot grant membership
+PASS plans do not advertise the removed request feature
+PASS request entitlement mirrors are disabled
+PASS crafted document intake cannot revive request workflows
+PASS linked transfers/card payments are excluded and purchase refunds reduce spending exactly
+PASS consolidated income excludes internal transfers, card settlements and linked refunds
+PASS canonical inflow remains the gross bank amount
+PASS monthly spending agrees with refund-adjusted total
+PASS full-range transaction count includes months outside the Free chart
+PASS full-range totals retain exact small amounts across all twelve months
+PASS Free chart selects the latest three recorded months in chronological display order
+PASS chart coverage is distinguishable from full-range transaction coverage
+PASS date filtering makes earlier recorded periods available without changing plan limits
+PASS reversed directions cannot be linked (invalid_transaction_link)
+PASS direct link insertion cannot bypass validation (permission denied for table transaction_links)
+PASS Personal cannot create paid CA ledger mappings through RPC (ledger_mapping_plan_required)
+PASS split allocations preserve exact decimal totals
+PASS unequal split sums are rejected atomically (allocation_total_mismatch)
+PASS failed split update leaves original allocations intact
+PASS negative split allocations are rejected (invalid_allocations)
+PASS export snapshot carries exact allocation strings
+PASS deletion reservation blocks concurrent sign-off before private storage removal (statement_deletion_in_progress)
+PASS deletion reservation also blocks concurrent period sign-off (period_processing_in_progress)
+PASS statement sign-off is persisted
+PASS locked statement cannot be resplit (review_period_locked)
+PASS locked statement cannot be reassigned (review_period_locked)
+PASS locked statement coverage cannot be changed (review_period_locked)
+PASS reopening requires a recorded explanation (reopen_reason_required)
+PASS statement can be reopened with a reason
+PASS period lock covers every statement in the chosen account
+PASS database guard blocks privileged worker updates after sign-off (review_period_locked)
+PASS database guard blocks locked statement deletion (review_period_locked)
+PASS moving another statement into a locked account cannot bypass the lock (review_period_locked)
+PASS new transactions cannot be inserted into a locked period (review_period_locked)
+PASS foreign users cannot read transaction allocations
+PASS foreign users cannot read linked transaction identities
+PASS foreign users cannot read review periods
+PASS foreign user cannot sign off a statement (review_access_denied)
+PASS foreign user cannot clear allocations (transaction_access_denied)
+PASS foreign user cannot inspect a hidden statement lock (document_not_found)
+PASS manual goal balances are stored exactly
+PASS personal planning data remains private to its owner
+PASS foreign user cannot alter another personal goal
+PASS planning record scope cannot be changed through column writes (permission denied for table personal_planning_records)
+PASS rollover budget retains its exact base allowance
+PASS budget changes update current-month funding history
+PASS invalid calendar months cannot enter budget calculations (date/time field value out of range: "2026-13-01")
+PASS CA links cannot combine different client ledgers (link_client_mismatch)
+PASS practice manager can confirm a same-client transfer
+PASS CA Free cannot use the paid ledger feature (ledger_mapping_plan_required)
+PASS CA client review period protects reviewed allocations (review_period_locked)
+PASS client portal can read only its own reviewed allocations
+PASS client portal cannot read another client transaction
+PASS client portal cannot sign off a practice statement (review_access_denied)
+PASS client portal cannot alter accounting allocations (transaction_access_denied)
+PASS anonymous callers cannot invoke accounting mutations (permission denied for function set_transaction_allocations)
+PASS manual name correction keeps every confirmed letter
+PASS manual correction returns the matching full-name label immediately
+PASS manual correction retains manual provenance
+PASS name and label edits preserve all canonical source and financial fields
+PASS foreign workspace identity corrections remain denied
+PASS refund labels preserve the complete identity and credit direction
+PASS long confirmed names are not clipped to fit a readable label
+PASS label trigger is not a public anonymous RPC
+PASS label trigger cannot be invoked as a standalone signed-in RPC
+PASS account identities keep their structured event label
+PASS name and label corrections cannot bypass a statement review lock
+PASS anonymous callers still cannot invoke the name correction RPC
+PASS historical policy evidence is not rewritten
+PASS direct Auth signup cannot bypass adult_confirmed
+PASS direct Auth signup cannot bypass privacy_version
+PASS direct Auth signup cannot bypass terms_accepted
+PASS signup trigger records both current policies and explicit adult attestation
+PASS stale policy version rejected at DB boundary
+PASS missing adult confirmation rejected at DB boundary
+PASS duplicate acceptance does not rewrite the original timestamp
+PASS acceptance records are isolated to their account
+PASS clients cannot erase acceptance evidence
+PASS consented upload preserves ordinary durable preparation
+PASS resumed upload records one document acknowledgement
+PASS clients cannot fabricate acknowledgement rows
+PASS unacknowledged upload denied before preparation
+PASS rejected acknowledgement leaves no document or quota preparation
+PASS another account cannot read processing acknowledgements
+PASS crafted foreign workspace cannot prepare a consented upload
+PASS anonymous callers cannot record policy acceptance
+PASS anonymous callers cannot prepare acknowledged documents
+PASS statement deletion removes its acknowledgement without blocking deletion
+PASS legacy direct upload cannot bypass processing acknowledgement
+PASS blocked legacy upload leaves no prepared document
+PASS financial-data permission defaults to unconfirmed
+PASS user acknowledgement alone cannot enable unapproved financial processing
+PASS permission hold creates no document or worker job
+PASS permission hold consumes no upload allowance
+PASS ordinary accounts cannot approve provider permission
+PASS private operator evidence is not visible to ordinary accounts
+PASS approval requires a recorded time and evidence reference
+PASS operator permission can be confirmed without exposing private evidence
+PASS atomic consent wrapper still works after revoking underlying client access
+PASS successful preparation retains its actual acknowledgement
+PASS confirmed permission preserves authorised durable dispatch
+PASS confirmed permission validates an existing dispatch token
+PASS retry dispatch is paused when provider permission is revoked
+PASS previously issued token cannot bypass revoked permission
+PASS request sender cannot supply created_at
+PASS request sender cannot supply updated_at
+PASS request sender cannot supply id
+PASS request sender cannot supply status
+PASS request sender cannot supply response
+PASS privacy requests retain server-generated receipts and default open status
+PASS sender cannot resolve their own request
+PASS RLS preserves support status when sender attempts an update
+PASS support update clock cannot be forged by a supplied timestamp
+PASS retired-provider limiter removed
+PASS precautionary provider-permission hold removed without fabricated approval
+PASS ordinary clients cannot allocate global AI capacity
+PASS ordinary clients cannot pause everyone's processing
+PASS shared capacity state remains private
+PASS old-provider upload acknowledgement cannot authorize Cloudflare
+PASS current acknowledged Cloudflare upload preserves atomic job preparation
+PASS provider-specific notice evidence is recorded
+PASS authorized dispatch preserved after cutover
+PASS global limiter caps operator requests at Cloudflare's 300 RPM ceiling
+PASS provider-confirmed daily pause is shared across worker calls
+PASS capacity automatically returns after daily pause expires
+PASS retired-provider annotations cannot finalize a new Cloudflare job
+PASS mandatory enrichment cannot be skipped
+PASS Cloudflare finalization preserves identity, exact amounts and provider provenance
+PASS fixture contains a statement transaction linked to CA client
+PASS CA manager creates a manual invoice with atomic audit
+PASS creating invoice inserts audit in same DB transaction
+PASS exact amount, client, direction candidate is returned
+PASS one-to-one confirmed linkage persists
+PASS match insertion has atomic audit
+PASS matched transaction no longer suggested
+PASS double confirmation is rejected
+PASS another invoice cannot reuse a transaction
+PASS credit/debit mismatch cannot be confirmed
+PASS different monetary value cannot be matched
+PASS manager can explicitly unmatch
+PASS unmatch is audited atomically
+PASS manager can delete unlinked invoice
+PASS invoice deletion is audited
+PASS browser cannot bypass auditing with direct invoice INSERT
+PASS manager sees only remaining invoices
+PASS client role cannot read invoices
+PASS client role cannot read matches
+PASS CA client cannot register invoices
+PASS CA client cannot enumerate candidates
+PASS CA client cannot confirm matches
+PASS format access alone does not grant scheduled exports
+PASS personal owner can enable a CSV export schedule
+PASS settings are stored under RLS
+PASS browser cannot bypass schedule RPC or audit
+PASS foreign user cannot read schedule
+PASS foreign user cannot change existing schedule
+PASS service claims an authorized due snapshot
+PASS duplicate cron returns exactly the same pending export
+PASS scheduled snapshot includes yesterday only
+PASS queue acknowledgement releases pending marker
+PASS repeat acknowledgement is safe
+PASS schedule is not prepared twice in one period
+PASS owner can disable schedule
+PASS disable takes effect
+PASS disabled schedule never dispatches
+PASS downgraded schedule cannot prepare another snapshot
+PASS failed entitlement check restores the service claims
+PASS downgraded schedule is disabled with an explicit reason
+PASS downgrade does not create an export
+PASS scheduled export tenant RLS, quota-preserving snapshot, duplicate dispatch idempotency, disable
+PASS account currency regression has a linked source document
+PASS account analytics are scoped numeric aggregates
+PASS linked statements counted in analytics
+PASS mixed currencies never produce an ambiguous scalar total
+PASS monthly account totals preserve exact source decimals and USD
+PASS unknown currency remains XXX and is never relabelled as account INR
+PASS summary totals are separated by transaction currency
+PASS account activity window contains twelve distinct months rather than twelve currency rows
+PASS every included mixed-currency month keeps both currencies
+PASS unrelated user cannot access account analytics
+PASS unrelated user cannot delete account
+PASS delete removes account grouping
+PASS source document survives account deletion and is unassigned
+PASS customer can send a follow-up
+PASS other customers cannot write foreign tickets
+PASS other customers cannot close foreign tickets
+PASS customer cannot impersonate admin resolution
+PASS customer can close ticket
+PASS follow-up reopens closed ticket
+PASS support history is immutable and appends messages
+PASS admin can reply to submitted ticket
+PASS admin reply attribution is immutable
+PASS account ownership/deletion, private support threads, staff vs customer roles and customer close/reopen
+PASS before owner designation no one can view Admin
+PASS other users cannot read the platform owner identity
+PASS browser cannot update its own role
+PASS privileged role promotion blocked until owner is explicitly approved
+PASS approved single admin receives access
+PASS foreign account cannot access Admin
+PASS second admin role is prohibited even for database-writer
+PASS only one platform-admin profile can exist
+PASS owner designation is singleton
+PASS revoke admin role immediately revokes access
+PASS unique partial index blocks two admin profiles even during owner reassignment
+PASS tests return to zero authorized admins
+PASS unique owner identity, unforgeable admin role, deny-by-default and role revocation
+PASS synthetic lifecycle job exists
+PASS invalid extraction fails closed
+PASS failed finalization retains recovery checkpoints
+PASS failed finalization cannot schedule source deletion
+PASS exact extracted transaction commits successfully
+PASS successful commit purges raw OCR checkpoints
+PASS successful commit purges encrypted AI checkpoints
+PASS cleanup path and RPC remain service-only
+PASS cleanup path and RPC remain service-only
+PASS cleanup path and RPC remain service-only
+PASS committed cleanup intent survives worker interruption
+PASS storage metadata must confirm actual object removal before acknowledgment
+PASS verified deletion is recorded and repeated acknowledgment is safe
+PASS source deletion preserves canonical transaction values
+PASS cleanup never refunds quota or changes page accounting
+PASS expired unreferenced originals are reconciled without reading their bytes
+PASS recent unreferenced transfers retain their recovery window
+PASS referenced documents are never selected as orphans
+PASS orphan cleanup verification detects a still-present object
+PASS signup records current deletion-policy versions without rewriting history
+PASS ordinary clients cannot invoke pending_statement_source_cleanup(uuid)
+PASS ordinary clients cannot invoke complete_statement_source_cleanup(uuid)
+PASS ordinary clients cannot invoke pending_orphan_statement_sources()
+PASS ordinary clients cannot invoke statement_source_absent(text)
+PASS all 58 authenticated SECURITY DEFINER signatures classified individually
+PASS accept_current_legal_terms(text,text,boolean) has explicit authenticated guard review
+PASS assign_ca_document_client(uuid,uuid) has explicit authenticated guard review
+PASS can_access_ca_client(uuid) has explicit authenticated guard review
+PASS can_access_ca_document(uuid) has explicit authenticated guard review
+PASS can_download_transaction_export(text) has explicit authenticated guard review
+PASS can_manage_financial_workspace(uuid) has explicit authenticated guard review
+PASS can_remove_client_export(text) has explicit authenticated guard review
+PASS can_remove_workspace_export(text) has explicit authenticated guard review
+PASS can_upload() has explicit authenticated guard review
+PASS confirm_ca_invoice_match(uuid,uuid) has explicit authenticated guard review
+PASS consume_api_quota(text) has explicit authenticated guard review
+PASS create_ca_invoice(uuid,uuid,text,text,date,date,numeric,text,text) has explicit authenticated guard review
+PASS create_ca_workspace(text) has explicit authenticated guard review
+PASS create_personal_financial_account(text,text,text,text,text) has explicit authenticated guard review
+PASS current_personal_plan(uuid) has explicit authenticated guard review
+PASS delete_ca_invoice(uuid) has explicit authenticated guard review
+PASS delete_personal_financial_account(uuid) has explicit authenticated guard review
+PASS disable_export_schedule(uuid) has explicit authenticated guard review
+PASS enforce_ca_workspace_limits(uuid,boolean,boolean) has explicit authenticated guard review
+PASS ensure_personal_workspace() has explicit authenticated guard review
+PASS fail_transaction_export_dispatch(uuid) has explicit authenticated guard review
+PASS finish_ca_client_deletion(uuid,uuid,uuid[]) has explicit authenticated guard review
+PASS finish_ca_workspace_deletion(uuid,uuid[]) has explicit authenticated guard review
+PASS get_ca_workspace_usage(uuid) has explicit authenticated guard review
+PASS get_effective_personal_entitlements(uuid) has explicit authenticated guard review
+PASS get_monthly_personal_usage(uuid) has explicit authenticated guard review
+PASS get_personal_budget_summary(date) has explicit authenticated guard review
+PASS get_personal_recurring_insights(date,date) has explicit authenticated guard review
+PASS get_platform_security_summary() has explicit authenticated guard review
+PASS get_user_ca_workspaces() has explicit authenticated guard review
+PASS has_plan_feature(uuid,uuid,text) has explicit authenticated guard review
+PASS is_admin() has explicit authenticated guard review
+PASS is_ca_workspace_manager(uuid) has explicit authenticated guard review
+PASS is_workspace_member(uuid) has explicit authenticated guard review
+PASS personal_analytics(date,date,text) has explicit authenticated guard review
+PASS personal_budget_planning(date) has explicit authenticated guard review
+PASS personal_financial_account_analytics(uuid) has explicit authenticated guard review
+PASS post_support_ticket_message(uuid,text) has explicit authenticated guard review
+PASS prepare_ca_client_deletion(uuid,uuid) has explicit authenticated guard review
+PASS prepare_ca_workspace_deletion(uuid,text) has explicit authenticated guard review
+PASS prepare_consented_statement_upload(uuid,uuid,text,text,bigint,text,text,uuid,uuid) has explicit authenticated guard review
+PASS prepare_processing_dispatch(uuid) has explicit authenticated guard review
+PASS prepare_transaction_export(uuid,text,date,date,uuid) has explicit authenticated guard review
+PASS remove_ca_invoice_match(uuid) has explicit authenticated guard review
+PASS remove_transaction_link(uuid) has explicit authenticated guard review
+PASS rename_ca_workspace(uuid,text) has explicit authenticated guard review
+PASS save_export_schedule(uuid,text,text,uuid) has explicit authenticated guard review
+PASS set_document_deletion_intent(uuid,boolean) has explicit authenticated guard review
+PASS set_document_financial_account(uuid,uuid) has explicit authenticated guard review
+PASS set_document_review_scope(uuid,text,date,date) has explicit authenticated guard review
+PASS set_document_review_signoff(uuid,boolean,text) has explicit authenticated guard review
+PASS set_review_period(uuid,uuid,uuid,date,date,boolean,text) has explicit authenticated guard review
+PASS set_support_ticket_status(uuid,text) has explicit authenticated guard review
+PASS set_transaction_allocations(uuid,jsonb) has explicit authenticated guard review
+PASS set_transaction_link(uuid,uuid,text) has explicit authenticated guard review
+PASS suggest_ca_invoice_matches(uuid) has explicit authenticated guard review
+PASS update_personal_financial_account(uuid,text,text,text,text,text,boolean) has explicit authenticated guard review
+PASS update_transaction_review(uuid,jsonb) has explicit authenticated guard review
+PASS current_personal_plan does not disclose another user plan or usage
+PASS get_effective_personal_entitlements does not disclose another user plan or usage
+PASS get_monthly_personal_usage does not disclose another user plan or usage
+PASS can_access_ca_client rejects existing foreign resources
+PASS can_access_ca_document rejects existing foreign resources
+PASS can_manage_financial_workspace rejects existing foreign resources
+PASS is_ca_workspace_manager rejects existing foreign resources
+PASS is_workspace_member rejects existing foreign resources
+PASS feature helper rejects foreign user and workspace
+PASS assign_ca_document_client denies foreign read/mutation before changing data: workspace_access_denied
+PASS confirm_ca_invoice_match denies foreign read/mutation before changing data: invoice_access_denied
+PASS create_ca_invoice denies foreign read/mutation before changing data: invoice_access_denied
+PASS delete_ca_invoice denies foreign read/mutation before changing data: invoice_access_denied
+PASS delete_personal_financial_account denies foreign read/mutation before changing data: account_not_found
+PASS disable_export_schedule denies foreign read/mutation before changing data: scheduled_export_access_denied
+PASS enforce_ca_workspace_limits denies foreign read/mutation before changing data: workspace_access_denied
+PASS finish_ca_client_deletion denies foreign read/mutation before changing data: workspace_manager_required
+PASS finish_ca_workspace_deletion denies foreign read/mutation before changing data: workspace_owner_required
+PASS get_ca_workspace_usage denies foreign read/mutation before changing data: workspace_manager_required
+PASS get_platform_security_summary denies foreign read/mutation before changing data: not_found
+PASS personal_financial_account_analytics denies foreign read/mutation before changing data: account_not_found
+PASS post_support_ticket_message denies foreign read/mutation before changing data: support_access_denied
+PASS prepare_ca_client_deletion denies foreign read/mutation before changing data: workspace_manager_required
+PASS prepare_ca_workspace_deletion denies foreign read/mutation before changing data: workspace_owner_required
+PASS prepare_consented_statement_upload denies foreign read/mutation before changing data: workspace_access_denied
+PASS prepare_processing_dispatch denies foreign read/mutation before changing data: processing_access_denied
+PASS prepare_transaction_export denies foreign read/mutation before changing data: export_access_denied
+PASS remove_ca_invoice_match denies foreign read/mutation before changing data: invoice_access_denied
+PASS rename_ca_workspace denies foreign read/mutation before changing data: workspace_owner_required
+PASS save_export_schedule denies foreign read/mutation before changing data: scheduled_export_access_denied
+PASS set_document_deletion_intent denies foreign read/mutation before changing data: review_access_denied
+PASS set_document_financial_account denies foreign read/mutation before changing data: document_not_found
+PASS set_document_review_scope denies foreign read/mutation before changing data: review_access_denied
+PASS set_document_review_signoff denies foreign read/mutation before changing data: review_access_denied
+PASS set_review_period denies foreign read/mutation before changing data: review_access_denied
+PASS set_support_ticket_status denies foreign read/mutation before changing data: support_access_denied
+PASS set_transaction_allocations denies foreign read/mutation before changing data: transaction_access_denied
+PASS set_transaction_link denies foreign read/mutation before changing data: transaction_access_denied
+PASS suggest_ca_invoice_matches denies foreign read/mutation before changing data: invoice_access_denied
+PASS update_personal_financial_account denies foreign read/mutation before changing data: account_not_found
+PASS update_transaction_review denies foreign read/mutation before changing data: transaction_access_denied
+PASS export dispatch recovery cannot affect a foreign/missing export
+PASS legal terms recorded for current actor
+PASS new unrelated user is not platform owner
+PASS upload eligibility uses current actor
+PASS quota charged to current actor
+PASS CA listing excludes foreign practice
+PASS get_personal_budget_summary excludes foreign workspace identifiers
+PASS get_personal_recurring_insights excludes foreign workspace identifiers
+PASS personal_analytics excludes foreign workspace identifiers
+PASS personal_budget_planning excludes foreign workspace identifiers
+PASS personal workspace created for current actor
+PASS CA workspace created for current actor
+PASS financial account belongs to current actor
+PASS quota rows belong to current actor
+PASS foreign workspace remains unchanged
+PASS foreign canonical amount remains unchanged
+PASS can_download_transaction_export denies existing foreign export path
+PASS can_remove_client_export denies existing foreign export path
+PASS can_remove_workspace_export denies existing foreign export path
+PASS remove_transaction_link denies existing foreign link
+PASS runtime isolation/actor-scope case exists for every classified RPC:
+592 database checks passed
+PASS bounded stage, profile version and character-class-only date diagnostics
+PASS lease-bound durable backoff, stale worker rejection and service-only deferral
+PASS explicit support-only consent, idempotence, real-object completion, cross-user/RLS denial, withdrawal, expiry cleanup and parent-deletion safety
+PASS fenced exact-chain private drafts, 95% threshold, current RLS/authority, audited date-only completion, locks and atomic finalization guard
+
+===== PASSED npm run test:exports =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:exports
+> node --experimental-strip-types tests/exports.mjs && node --experimental-strip-types tests/export-polling.mjs
+
+(node:1039) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/export-layout.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS Excel archive preserves exact decimals, Unicode and literal formula-like text
+PASS Indian currency grouping preserves exact large values, signs and fractional precision
+PASS transaction exports contain exactly the seven requested columns in order
+(node:1048) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/export-polling.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS export polling cancels before and during a wait, and completes while mounted
+
+===== PASSED npm run test:billing =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:billing
+> node --experimental-strip-types tests/billing.mjs && node tests/billing-webhook-contract.cjs && node tests/razorpay-checkout.mjs && node tests/checkout-verification.cjs && node tests/subscription-recovery.cjs && node tests/provider-lifecycle-evidence.mjs && node tests/db/billing-lifecycle.mjs && node --experimental-strip-types tests/live-billing-activation.mjs
+
+(node:1069) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/razorpay.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS deferred Razorpay catalog sync is tagged, recoverable and term-checked
+PASS webhook byte limits, null/array handling, authentication and replay bridge
+(node:1085) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/razorpay-checkout.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS checkout script deduplication, timeout/retry, failure, cancellation and success/dismiss races
+PASS checkout authentication, stored IDs, real HMAC, ownership, missing-secret and authorization-only reconciliation
+PASS refreshed unpaid checkout reuses original provider subscription/key, with ownership, plan and paid-state isolation
+PASS read-only provider evidence: mode isolation, captured/full-refund requirements, pending/failed/partial refunds, mismatches, duplicate/pagination limits and redaction
+PASS capture, authorization, amount validation, replay, partial/full refund and delayed payment state
+PASS out-of-order partial refunds and distinct-event replay retain exact totals and one reversal
+PASS refunds without cumulative snapshots, legacy receipt recovery and atomic invalid-refund rejection
+PASS refunds arriving before capture preserve status and never create unearned credit debt
+PASS USD, JPY and KWD exact minor-unit capture, cross-currency refund rejection, refund replay and credit reversal
+
+===== PASSED npm run test:delete =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:delete
+> node tests/delete-contract.mjs && node tests/statement-delete.cjs && node tests/client-delete.cjs && node tests/ca-document-scope.cjs && node tests/db/client-delete.mjs && node tests/workspace-lifecycle.cjs && node tests/db/workspace-lifecycle.mjs
+
+statement delete contract OK
+PASS statement deletion: manager/personal access, foreign scope, review locks, storage verification and resumable failures
+PASS client cascade API: authorization, scoped batches, retries, storage failure and idempotency
+
+===== PASSED npm run test:session-settings =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:session-settings
+> node tests/session-settings-contract.mjs
+
+session, settings and essential-cookie notice contract OK
+
+===== PASSED npm run test:quota-retention =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:quota-retention
+> node tests/quota-retention-contract.mjs
+
+monthly quota retention contract OK
+
+===== PASSED npm run test:processing-status =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:processing-status
+> node tests/processing-status-contract.mjs && node tests/statement-auto-recovery.cjs && node --experimental-strip-types tests/visible-polling.mjs && node --experimental-strip-types tests/enrichment-progress.mjs && node tests/processing-priority.cjs && node tests/processing-dispatch.cjs && node tests/ca-uploader-dispatch.cjs && node tests/processing-dispatch-current-access.mjs && node tests/queue-reliability.cjs && node tests/resumable-http.cjs && node tests/provider-backoff.cjs
+
+processing status contract OK
+PASS one-time infrastructure recovery, failed OCR retry safety, and no terminal polling
+(node:1285) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/visible-polling.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Visible polling: hidden pause, immediate resume, no overlap, cleanup and error recovery passed.
+(node:1293) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/enrichment-progress.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Validated enrichment counts: start, partial, complete and invalid values passed.
+Row-based enrichment estimates: remaining work, cache replay and invalid telemetry passed.
+PASS priority topic entitlement gate, default fallback, no client spoof and separate queue trigger
+PASS processing auth, job-id validation, ownership, priority spoof denial and queue dispatch
+PASS CA own-document dispatch SQL role, job, workspace and uploader safeguards
+PASS current dispatch authorization: owner, scoped uploader, manager, platform admin, downgrade, reassignment, removal, foreign caller, lifecycle and existing column lockdown
+PASS both lanes share consumer; status, retry, authorization, and 128-message mock burst
+PASS resumable transfer timeout, progress renewal, late completion, cancellation and 30 independent transfers
+PASS both processing lanes release deferred work for the provider retry interval
+
+===== PASSED npm run test:mobile-db-audit =====
+
+===== PASSED npm run test:routing =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:routing
+> node --experimental-strip-types tests/routing.mjs
+
+(node:1395) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/navigation.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS protected planning routes and safe deep-link destinations
+PASS retired feature redirect, missing practice and unavailable workspace routing
+PASS isolated statement and settings destinations
+
+===== PASSED npm run test:workflow-audit =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:workflow-audit
+> node --experimental-strip-types tests/workflow-audit.mjs
+
+(node:1416) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/transaction-filters.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS calendar/range validation, assistant fallback safety and authoritative date scope
+
+===== PASSED npm run test:workspace-upgrades =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:workspace-upgrades
+> node tests/workspace-upgrades.cjs
+
+PASS rendered product/workspace isolation, deferred catalog, purchase permissions and subscription management
+PASS generic CA navigation resolves the right membership and unavailable explicit selections fail closed
+PASS settings billing isolation and client permission handling
+PASS inactive plan gates show plan status without misleading checkout controls
+PASS CA overview manager authorization, workspace isolation and unavailable counts
+
+===== PASSED npm run test:review-planning =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:review-planning
+> node tests/review-planning.mjs
+
+
+===== PASSED npm run test:request-boundaries =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:request-boundaries
+> node tests/request-boundaries.cjs && node tests/machine-route-allowlist.cjs && node tests/reconciliation-audit-acceptance.cjs && node tests/ca-role-route-acceptance.cjs && node tests/retired-personal-rules-ca-team.cjs && node tests/product-cleanup-acceptance.cjs && node tests/single-admin-routes.cjs && node tests/content-nav-cleanup.cjs && node tests/scheduled-cron-contract.cjs && node --experimental-strip-types tests/invoice-aging.mjs && node tests/admin-ai-benchmark-contract.cjs && node tests/security-policy.cjs && node tests/balance-deltas.cjs && node tests/format-support.cjs && node tests/partial-dates.cjs && node tests/mobile-ledger.cjs && node tests/public-shell.cjs && node --test tests/visual/comparison.test.cjs
+
+PASS malformed request rejection, manager authorization, workspace scope and resolution attribution
+PASS every Vercel queue callback bypasses interactive proxy; all other routes remain protected
+PASS CA reconciliation audit awaited, failed update not audited and manual matching honestly labelled
+PASS role-matrix owner/admin vs staff/client, forged workspace, unauthenticated and denied writes
+PASS retired Personal Rules/CA Team routes absent, no nav/settings/pricing promise, CA rule path and membership data preserved
+PASS requested settings/footer/provider cleanup, signup consent, navigation, account controls and ticket threads
+PASS server-only /admin not-found boundary and all billing/coverage owner gates
+PASS reduced navigation hierarchy, sole-admin routing, truthful billing/copy, and no retired-feature claims
+bankverto_export_cron_sweep {"outcome":"queued"}
+bankverto_export_cron_sweep {"outcome":"queued"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"skipped"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"idle"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"dispatched"}
+bankverto_export_schedule_sweep {"outcome":"idle"}
+bankverto_export_schedule_sweep {"outcome":"retry_exhausted"}
+PASS schedule sweep drains >3 jobs, cron auth/dedupe, bounded deliveries, send/ack/continuation failures and retries
+(node:165) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/ca-invoice-aging.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS manager-confirmed matches override due dates; overdue and seven-day queues handle calendar boundaries
+PASS sole-admin benchmark route isolation, fixed fixture, no Cloudflare credentials in client, no payment changes
+PASS nonce policy, production script restrictions, provider origins and single header ownership
+PASS all requested extraction errors have bounded actionable hints
+PASS exact display-only deltas, descending ledgers, document/currency/sequence boundaries and ambiguous-order abstention
+PASS no file/token before explicit consent, authenticated validation, response-loss recovery and unchecked upload UI
+PASS authenticated private draft route, date/reason validation, no financial mutations and export/enrichment explanation
+PASS synthetic ledger column associations, Action header, keyboard narration access, collapsed details, read-only and empty markup
+PASS auth footer allow-list, anonymous public destinations, unique footer landmarks, legal-link deduplication and password-toggle naming
+✔ visual comparator accepts equality and rejects pixel or computed-style drift (801.654228ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 971.124215
+
+===== PASSED npm run test:rules =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:rules
+> node tests/rule-lifecycle.cjs && node tests/db/workspace-rule-provenance.mjs
+
+PASS CA rule create, preview, edit, toggle, delete, Unicode matching, conflict checks, plan/role rejection and workspace isolation
+PASS actual Postgres rule provenance, legacy sources, invalid sources and financial constraints
+
+===== PASSED npm run test:ledger =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:ledger
+> node tests/ledger-lifecycle.cjs && node tests/confirmation-failures.cjs
+
+PASS ledger create/edit/delete, duplicate conflict, malformed payloads, category/row/practice isolation, role/plan checks and audit events
+PASS 7 confirmation handlers preserve failures and skip local mutations on server, network and timeout errors; successful actions close
+
+===== PASSED npm run test:india =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:india
+> node --experimental-strip-types tests/india.mjs && node tests/india-routes.cjs && node tests/assistant-privacy.cjs && node tests/processing-readiness.cjs && node tests/policy-revision-contract.cjs
+
+(node:1694) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/385247618854/bankverto-web/lib/india.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/385247618854/bankverto-web/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS Indian calendar boundaries, exact money, policy declarations, supplier readiness and calendar-month complaint deadlines
+PASS unchecked/stale consent rejects before quota/auth mutations, accepted versions are forwarded, and incomplete paid readiness prevents all provider mutations
+PASS default local summaries, specific consent, provider configuration, authentication and recovery
+PASS Cloudflare-only configuration readiness, nonfinancial health requests and safe outage behavior
+PASS tax and legal notices, current policy acceptance, signup migration and payment gate
+
+===== PASSED npm run test:source-retention =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:source-retention
+> node tests/source-retention.cjs
+
+PASS source/export retention, 410 after physical cleanup, no expired storage access, and authenticated cleanup cron retry
+
+===== PASSED npm run test:auth-email =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:auth-email
+> node tests/email-confirmation.cjs
+
+PASS cross-device confirmation, safe destinations, cookie persistence, expired tokens, private resend responses and branded email templates
+
+===== PASSED npm run test:migrations =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:migrations
+> node scripts/check-migrations.mjs && node --test tests/migration-integrity.test.mjs && node --test tests/local-database-workdir.test.mjs
+
+Migration integrity passed: 176 recovered, 185 canonical, 128 frozen legacy files.
+✔ recovered history and existing legacy migrations pass (9.412666ms)
+✔ new forward migrations belong to the canonical directory (19.862661ms)
+✔ new legacy migrations are rejected (14.379031ms)
+✔ edits to historical migration SQL are rejected (15.326016ms)
+✔ applied SQL cannot be edited or removed (22.150762ms)
+✔ duplicate forward version IDs are rejected (19.5477ms)
+✔ backdated or malformed new migrations are rejected (21.549776ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 250.669105
+✔ local rebuild preserves every canonical SQL file and stays unlinked (36.160445ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 142.221961
+
+===== PASSED npm run test:lint-toolchain =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:lint-toolchain
+> node --test tests/next-eslint-glob.test.mjs
+
+✔ Next uses the directory adapter and remains its sole dependency consumer (14.60198ms)
+✔ Next root resolution preserves default, literal and monorepo directory scopes (21.507997ms)
+✔ deep brace input cannot exhaust the glob helper call stack (78.73062ms)
+✔ Next core web vitals lint rules remain enabled (1647.730052ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1895.730771
+
+===== PASSED npm run test:global-currencies =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:global-currencies
+> node tests/global-currencies.cjs
+
+PASS geographic suggestions, exact 0/2/3-decimal display, provider price verification, quote changes and currency-safe checkout retries
+
+===== PASSED npm run test:native-imports =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:native-imports
+> node tests/native-statement-uploads.cjs && node tests/db-native-imports.mjs
+
+Native statement upload MIME/API/browser boundary passed
+Native upload database acceptance passed: Personal/CA, resume, MIME, checksum, ownership, unchanged grants and private bucket
+
+===== PASSED npm run test:transactional-mail =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:transactional-mail
+> node tests/transactional-mail.cjs && node tests/db/transactional-mail.mjs
+
+PASS deferred notification dispatch, trusted credentials, scope, timeout and failure isolation
+PASS confirmation, activation, replay, lease fencing, retries, privacy and service-only access
+
+===== PASSED npm run test:csp-runtime =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:csp-runtime
+> node scripts/check-rendered-policy.mjs
+
+PASS 5 rendered production responses: fresh nonces, matching scripts/JSON-LD, storage origin, HSTS and private caching
+
+===== PASSED node scripts/testing/public-http-smoke.cjs =====
+PASS / 200
+PASS /login 200
+PASS /signup 200
+PASS /forgot-password 200
+PASS /reset-password 200
+PASS /pricing 200
+PASS /bank-statement-to-excel 200
+PASS /contact 200
+PASS /cookies 200
+PASS /policies 200
+PASS /privacy 200
+PASS /refunds 200
+PASS /subprocessors 200
+PASS /support 200
+PASS /terms 200
+PASS /audit-not-found 404
+
+===== BLOCKED npm run test:visual-ui =====
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bankverto-web@0.1.0 test:visual-ui
+> node scripts/testing/capture-ui-audit.cjs after
+
+AssertionError [ERR_ASSERTION]: Chromium must already exist; set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH. This suite never downloads a browser.
+    at /workspace/scratch/385247618854/bankverto-web/scripts/testing/capture-ui-audit.cjs:8:5
+    at Object.<anonymous> (/workspace/scratch/385247618854/bankverto-web/scripts/testing/capture-ui-audit.cjs:54:3)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+    at Module.load (node:internal/modules/cjs/loader:1651:32)
+    at Module._load (node:internal/modules/cjs/loader:1443:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Additional PASS: public-shell regression ensures GitHub workflow has no automatic push/pull_request triggers.

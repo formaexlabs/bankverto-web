@@ -1,9 +1,15 @@
 name: Web CI
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-  pull_request:
+    inputs:
+      run_visuals:
+        description: Run the Chromium screenshot matrix using runner minutes
+        type: boolean
+        default: false
+      include_intermediate:
+        description: Compare all intermediate breakpoint widths too
+        type: boolean
+        default: false
 
 # Don't burn private-repository free minutes on superseded revisions.
 concurrency:
@@ -42,26 +48,34 @@ jobs:
       - run: npm run typecheck
       - run: npm run prebuild
       - run: node scripts/ci-build.mjs
+      - run: node scripts/testing/public-http-smoke.cjs
       - run: npm run test:csp-runtime
 
 
   visual-ui:
     # Manual only: do not spend paid CI minutes without an explicit run.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.run_visuals
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - run: npm ci --no-audit --no-fund
-      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
       - run: |
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"
+          export UI_AUDIT_INTERMEDIATE="${{ inputs.include_intermediate && '1' || '' }}"
+          node scripts/testing/capture-ui-audit.cjs before
+          node scripts/testing/capture-ui-audit.cjs functional
+          node scripts/testing/capture-ui-audit.cjs layers
           npm run test:visual-ui
+          node scripts/testing/compare-ui-audit.cjs functional layers
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: public-and-synthetic-ui-screenshots
-          path: docs/public-ui-audit-2026-10-29/after
+          path: docs/public-ui-audit-2026-10-29

@@ -1,0 +1,1538 @@
+[
+  {
+    "route": "/policies",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 2,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 3,
+    "styleHash": "f772a61a",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 47,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Sign in",
+        "width": 44
+      },
+      {
+        "height": 162.1999969482422,
+        "selector": "a.",
+        "text": "Terms & software licence (EULA)Your account, ",
+        "width": 291.20001220703125
+      },
+      {
+        "height": 163.90000915527344,
+        "selector": "a.",
+        "text": "Privacy policyHow your information is process",
+        "width": 291.20001220703125
+      },
+      {
+        "height": 136.6999969482422,
+        "selector": "a.",
+        "text": "Service providersWho handles information and ",
+        "width": 291.20001220703125
+      },
+      {
+        "height": 163.90000915527344,
+        "selector": "a.",
+        "text": "Refunds & cancellationPayment, cancellation a",
+        "width": 291.20001220703125
+      },
+      {
+        "height": 136.6999969482422,
+        "selector": "a.",
+        "text": "Cookie PolicyNecessary cookies and browser st",
+        "width": 291.20001220703125
+      },
+      {
+        "height": 136.6999969482422,
+        "selector": "a.",
+        "text": "Contact & customer careSupport contacts, priv",
+        "width": 291.20001220703125
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "Sign in",
+        "width": 49.3125
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "Start with a statementUpload your file, revie",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "A place for your practiceKeep client statemen",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup.footer-brand",
+        "text": "Bankverto home",
+        "width": 139.5749969482422
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Product",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "CA practice",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Help and policies",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy policy",
+        "width": 85.8375015258789
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 154.72500610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 142.2624969482422
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.962501525878906
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/privacy",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 2,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 4,
+    "styleHash": "34b7c147",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 47,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "All policies",
+        "width": 70.1875
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 55.125
+      },
+      {
+        "height": 52,
+        "selector": "summary.",
+        "text": "On this page",
+        "width": 289.6000061035156
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "public privacy contact",
+        "width": 168.16250610351562
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "service providers",
+        "width": 129.90000915527344
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "Help & privacy requests",
+        "width": 178.3125
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "privacy contact",
+        "width": 118
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "privacy contact",
+        "width": 118
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "business.formaexlabs@gmail.com",
+        "width": 261.6499938964844
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "support.bankverto@gmail.com",
+        "width": 238.47500610351562
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "support.bankverto@gmail.com",
+        "width": 238.47500610351562
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "Contact and follow-up guidance",
+        "width": 235.03750610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 152.8125
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 44.400001525878906
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Service providers",
+        "width": 107.32500457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 140.8000030517578
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.775001525878906
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 51.1875
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "Start with a statementUpload your file, revie",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "A place for your practiceKeep client statemen",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup.footer-brand",
+        "text": "Bankverto home",
+        "width": 139.5749969482422
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Product",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "CA practice",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Help and policies",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy policy",
+        "width": 85.8375015258789
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 154.72500610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 142.2624969482422
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.962501525878906
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/refunds",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 2,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 4,
+    "styleHash": "870c07d1",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 47,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "All policies",
+        "width": 70.1875
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 55.125
+      },
+      {
+        "height": 52,
+        "selector": "summary.",
+        "text": "On this page",
+        "width": 289.6000061035156
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "Help & privacy requests",
+        "width": 283.26251220703125
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "public billing contact",
+        "width": 158.22500610351562
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "Help",
+        "width": 35.962501525878906
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "our public billing contact",
+        "width": 186
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "National Consumer Helpline",
+        "width": 236.875
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "business.formaexlabs@gmail.com",
+        "width": 261.6499938964844
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "support.bankverto@gmail.com",
+        "width": 238.47500610351562
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "support.bankverto@gmail.com",
+        "width": 238.47500610351562
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "Contact and follow-up guidance",
+        "width": 235.03750610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 152.8125
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 44.400001525878906
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Service providers",
+        "width": 107.32500457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 140.8000030517578
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.775001525878906
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 51.1875
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "Start with a statementUpload your file, revie",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "A place for your practiceKeep client statemen",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup.footer-brand",
+        "text": "Bankverto home",
+        "width": 139.5749969482422
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Product",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "CA practice",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Help and policies",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy policy",
+        "width": 85.8375015258789
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 154.72500610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 142.2624969482422
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.962501525878906
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/subprocessors",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 2,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 4,
+    "styleHash": "8e1a355f",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 47,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "All policies",
+        "width": 70.1875
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 55.125
+      },
+      {
+        "height": 52,
+        "selector": "summary.",
+        "text": "On this page",
+        "width": 289.6000061035156
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "Supabase privacy notice",
+        "width": 186.40000915527344
+      },
+      {
+        "height": 48.79999923706055,
+        "selector": "a.",
+        "text": "Processing terms",
+        "width": 281.76251220703125
+      },
+      {
+        "height": 48.79999923706055,
+        "selector": "a.",
+        "text": "Vercel privacy notice",
+        "width": 269.9250183105469
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "Processing terms",
+        "width": 131.8625030517578
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "Workers AI data use",
+        "width": 147.6999969482422
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "Razorpay privacy notice",
+        "width": 180.15000915527344
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "contact us before uploading those records",
+        "width": 240.5749969482422
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "privacy contact",
+        "width": 118
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "Privacy Policy",
+        "width": 250.3874969482422
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "business.formaexlabs@gmail.com",
+        "width": 261.6499938964844
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "support.bankverto@gmail.com",
+        "width": 238.47500610351562
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "support.bankverto@gmail.com",
+        "width": 238.47500610351562
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "Contact and follow-up guidance",
+        "width": 235.03750610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 152.8125
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 44.400001525878906
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Service providers",
+        "width": 107.32500457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 140.8000030517578
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.775001525878906
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 51.1875
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "Start with a statementUpload your file, revie",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "A place for your practiceKeep client statemen",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup.footer-brand",
+        "text": "Bankverto home",
+        "width": 139.5749969482422
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Product",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "CA practice",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Help and policies",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy policy",
+        "width": 85.8375015258789
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 154.72500610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 142.2624969482422
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.962501525878906
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/support",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 2,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 5,
+    "styleHash": "a9e4e59d",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 47,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "All policies",
+        "width": 70.1875
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 55.125
+      },
+      {
+        "height": 52,
+        "selector": "summary.",
+        "text": "On this page",
+        "width": 289.6000061035156
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "support.bankverto@gmail.com",
+        "width": 238.47500610351562
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "Contact and follow-up guidance",
+        "width": 235.03750610351562
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "public contact page",
+        "width": 153.40000915527344
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "business.formaexlabs@gmail.com",
+        "width": 261.6499938964844
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "support.bankverto@gmail.com",
+        "width": 238.47500610351562
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "National Consumer Helpline",
+        "width": 209.91250610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.primary",
+        "text": "Sign in to track requests",
+        "width": 178.125
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 152.8125
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 44.400001525878906
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Service providers",
+        "width": 107.32500457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 140.8000030517578
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.775001525878906
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 51.1875
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "Start with a statementUpload your file, revie",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "A place for your practiceKeep client statemen",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup.footer-brand",
+        "text": "Bankverto home",
+        "width": 139.5749969482422
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Product",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "CA practice",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Help and policies",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy policy",
+        "width": 85.8375015258789
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 154.72500610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 142.2624969482422
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.962501525878906
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/terms",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 2,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 4,
+    "styleHash": "6caf1874",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 47,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "All policies",
+        "width": 70.1875
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 55.125
+      },
+      {
+        "height": 52,
+        "selector": "summary.",
+        "text": "On this page",
+        "width": 289.6000061035156
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "customer-care page",
+        "width": 157.85000610351562
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "Refunds & cancellation policy",
+        "width": 284.7875061035156
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "Help & privacy requests",
+        "width": 220.6875
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "Privacy Policy",
+        "width": 103.3125
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "Cookie Policy",
+        "width": 104.25
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "Help & privacy requests",
+        "width": 178.3125
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "business.formaexlabs@gmail.com",
+        "width": 261.6499938964844
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "support.bankverto@gmail.com",
+        "width": 238.47500610351562
+      },
+      {
+        "height": 20,
+        "selector": "a.",
+        "text": "support.bankverto@gmail.com",
+        "width": 238.47500610351562
+      },
+      {
+        "height": 46.400001525878906,
+        "selector": "a.",
+        "text": "Contact and follow-up guidance",
+        "width": 235.03750610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 152.8125
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 44.400001525878906
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Service providers",
+        "width": 107.32500457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 140.8000030517578
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.775001525878906
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 51.1875
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "Start with a statementUpload your file, revie",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "A place for your practiceKeep client statemen",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup.footer-brand",
+        "text": "Bankverto home",
+        "width": 139.5749969482422
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Product",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "CA practice",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Help and policies",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy policy",
+        "width": 85.8375015258789
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 154.72500610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 142.2624969482422
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.962501525878906
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/audit-not-found",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 2,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 5,
+    "styleHash": "b4bf069b",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 135.08750915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.primary",
+        "text": "Your workspaces",
+        "width": 311.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Home",
+        "width": 311.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.quiet",
+        "text": "Get help",
+        "width": 311.20001220703125
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "Start with a statementUpload your file, revie",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 196.40000915527344,
+        "selector": "a.footer-callout",
+        "text": "A place for your practiceKeep client statemen",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup.footer-brand",
+        "text": "Bankverto home",
+        "width": 139.5749969482422
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Product",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "CA practice",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 68,
+        "selector": "summary.",
+        "text": "Help and policies",
+        "width": 292.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy policy",
+        "width": 85.8375015258789
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms & software licence",
+        "width": 154.72500610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 142.2624969482422
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 51.962501525878906
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/dashboard",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 22,
+    "styleHash": "3064a941",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.active",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Transactions",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.primary",
+        "text": "Upload statement",
+        "width": 291.20001220703125
+      },
+      {
+        "height": 61.60000228881836,
+        "selector": "a.btn.small",
+        "text": "Review transactions",
+        "width": 131.60000610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "All statements",
+        "width": 145.60000610351562
+      },
+      {
+        "height": 44,
+        "selector": "button.btn",
+        "text": "Refresh",
+        "width": 145.60000610351562
+      },
+      {
+        "height": 44.79999923706055,
+        "selector": "a.",
+        "text": "Synthetic statement with a long but fictitiou",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "button.btn.small",
+        "text": "Delete",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/transactions",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 24,
+    "styleHash": "8c6e8f7e",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.active",
+        "text": "Transactions",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Merchant memory",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.btn",
+        "text": "Export transactions",
+        "width": 165.75
+      },
+      {
+        "height": 44,
+        "selector": "button.btn",
+        "text": "Scheduled exports",
+        "width": 161.8625030517578
+      },
+      {
+        "height": 48,
+        "selector": "button.filter-toggle",
+        "text": "Filters",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "input.",
+        "text": "Select transaction 2026-10-13 Synthetic employer",
+        "width": 44
+      },
+      {
+        "height": 44,
+        "selector": "summary.",
+        "text": "Payee and review details",
+        "width": 269.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "summary.",
+        "text": "Original bank narration — tap or focus to expand",
+        "width": 269.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "select.cell-input",
+        "text": "Transaction category",
+        "width": 269.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "summary.",
+        "text": "Match or split",
+        "width": 77.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "button.btn.small.primary",
+        "text": "Save & mark reviewed",
+        "width": 128
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  }
+]

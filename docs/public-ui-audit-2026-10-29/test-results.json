@@ -1,0 +1,183 @@
+{
+  "runtime": "Node 24.22.1",
+  "placeholder_supabase_url": "https://ui-audit.invalid",
+  "production_app_network_disabled_in_HTTP_smoke": true,
+  "results": [
+    {
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "log": "typecheck-suite-final.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run lint -- --max-warnings 0",
+      "exit_code": 0,
+      "log": "lint-last.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run build",
+      "exit_code": 0,
+      "log": "build-fresh.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:db",
+      "exit_code": 0,
+      "log": "test-db.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:exports",
+      "exit_code": 0,
+      "log": "test-exports.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:billing",
+      "exit_code": 0,
+      "log": "test-billing.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:delete",
+      "exit_code": 0,
+      "log": "test-delete.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:session-settings",
+      "exit_code": 0,
+      "log": "test-session-settings.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:quota-retention",
+      "exit_code": 0,
+      "log": "test-quota-retention.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:processing-status",
+      "exit_code": 0,
+      "log": "test-processing-status.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:mobile-db-audit",
+      "exit_code": 0,
+      "log": "test-mobile-db-audit.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:routing",
+      "exit_code": 0,
+      "log": "test-routing.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:workflow-audit",
+      "exit_code": 0,
+      "log": "test-workflow-audit.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:workspace-upgrades",
+      "exit_code": 0,
+      "log": "test-workspace-upgrades.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:review-planning",
+      "exit_code": 0,
+      "log": "test-review-planning.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:request-boundaries",
+      "exit_code": 0,
+      "log": "test-request-boundaries-final.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:rules",
+      "exit_code": 0,
+      "log": "test-rules.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:ledger",
+      "exit_code": 0,
+      "log": "test-ledger.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:india",
+      "exit_code": 0,
+      "log": "test-india.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:source-retention",
+      "exit_code": 0,
+      "log": "test-source-retention.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:auth-email",
+      "exit_code": 0,
+      "log": "test-auth-email.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:migrations",
+      "exit_code": 0,
+      "log": "test-migrations.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:lint-toolchain",
+      "exit_code": 0,
+      "log": "test-lint-toolchain.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:global-currencies",
+      "exit_code": 0,
+      "log": "test-global-currencies.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:native-imports",
+      "exit_code": 0,
+      "log": "test-native-imports.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:transactional-mail",
+      "exit_code": 0,
+      "log": "test-transactional-mail.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:csp-runtime",
+      "exit_code": 0,
+      "log": "test-csp-runtime-final.log",
+      "status": "passed"
+    },
+    {
+      "command": "node scripts/testing/public-http-smoke.cjs",
+      "exit_code": 0,
+      "log": "public-http-smoke-fresh.log",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:visual-ui",
+      "exit_code": null,
+      "status": "blocked",
+      "log": "visual-blocked.log",
+      "reason": "No existing local Chromium; connected Chrome unavailable; cloud preview access requires explicit share approval."
+    }
+  ],
+  "comparison_selftest": "PASS equal images accepted; changed images and changed computed styles rejected"
+}
