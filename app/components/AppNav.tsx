@@ -31,7 +31,7 @@ const [adminAccess,setAdminAccess]=useState(false);
 useEffect(()=>{const s=createClient();let alive=true;Promise.resolve(s.rpc("is_admin")).then(({data:isOwner,error})=>{if(alive)setAdminAccess(!error&&isOwner===true)}).catch(()=>{if(alive)setAdminAccess(false)});return()=>{alive=false}},[]);
 useEffect(()=>{
  if(!open)return;
- const media=window.matchMedia("(max-width:1023px)");
+ const media=window.matchMedia("(max-width:920px)");
  if(!media.matches)return;
  const previous=document.body.style.overflow;
  document.body.style.overflow="hidden";

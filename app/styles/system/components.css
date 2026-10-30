@@ -229,7 +229,7 @@
 .filter-panel{min-width:0;max-width:100%}
 .filter-toggle{display:none}
 .filter-panel-body[hidden]{display:block}
-@media(max-width:760px){
+@media(max-width:660px){
  .filter-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;border:1px solid var(--line);border-radius:var(--radius-control);padding:12px 16px;background:var(--paper);color:var(--ink);font-size:14px;font-weight:600;text-align:left}
  .filter-toggle>span{display:flex;align-items:center;gap:12px;flex:1}
  .filter-toggle small{font-size:12px;font-weight:400;color:var(--steel)}

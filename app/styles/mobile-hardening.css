@@ -110,7 +110,7 @@ fieldset{margin-inline:0}
   .global-footer{padding-bottom:max(24px,env(safe-area-inset-bottom))}
 }
 
-@media(max-width:430px){
+@media(max-width:480px){
   .workspace-identity{display:none}
   .marketing-nav .brand-word{font-size:17px}
   .marketing-actions .btn{padding-inline:9px}

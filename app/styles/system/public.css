@@ -170,7 +170,7 @@
 .global-footer-grid>nav{min-width:0}
 .global-footer-grid>nav a{max-width:100%;overflow-wrap:anywhere}
 
-@media(max-width:1023px){.landing-footer .global-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:920px){.landing-footer .global-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Price architecture: consistent cards, visible professional value, symmetric CA grid. */
 :is(.pricing-shell,.workspace-upgrade) .pricing-grid{
@@ -183,7 +183,7 @@
 :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card.highlight{
  border-color:var(--ink);box-shadow:none}
 /* Four available CA tiers form a symmetric two-by-two layout. */
-@media(min-width:1001px){
+@media(min-width:921px){
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid-ca:has(>.plan-card:nth-child(4):last-child)>.plan-card{
   grid-column:span 3
  }
@@ -226,7 +226,7 @@
 :is(.pricing-shell,.workspace-upgrade) .plan-terms-footnote{
  margin-top:24px;max-width:85ch;font-size:13px;line-height:1.8
 }
-@media(max-width:1000px){
+@media(max-width:920px){
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card{grid-column:auto;min-height:430px}
 }
@@ -265,7 +265,7 @@
 .workspace-picker>header .workspace-header-action:hover{background:var(--cream-panel);color:var(--ink)}
 .workspace-picker .ca-choice{background:#edf3e8}
 
-@media(max-width:760px){
+@media(max-width:660px){
 
 .auth-aside{background:var(--cream);border:0}
  .auth-shell{margin-block:16px;border-radius:16px}
@@ -305,7 +305,7 @@
 .reference-footer .global-footer-bottom nav a{font-size:12px;min-height:36px}
 .reference-footer .footer-wordmark{overflow:hidden;text-align:center;font-size:clamp(72px,15.5vw,224px);font-weight:600;line-height:1.25;letter-spacing:-.07em;color:#dedbd1;padding-block:20px 0;user-select:none}
 .reference-footer :is(a,summary):focus-visible{outline:2px solid var(--orange-deep);outline-offset:4px}
-@media(max-width:1023px){
+@media(max-width:920px){
  .reference-footer .global-footer-grid{grid-template-columns:minmax(0,.7fr) minmax(0,1.5fr)}
  .reference-footer .footer-brand .brand-word{font-size:25px}
  .reference-footer .footer-links-panel{padding:28px 24px}
@@ -313,7 +313,7 @@
  .reference-footer .footer-callout{padding:28px;gap:20px}
  .reference-footer .footer-callout h2{font-size:24px}
 }
-@media(max-width:760px){
+@media(max-width:660px){
  .global-footer.reference-footer{margin-top:96px;padding:0 20px}
  .reference-footer .footer-callouts{grid-template-columns:minmax(0,1fr);gap:16px;transform:translateY(-40px);margin-bottom:-16px}
  .reference-footer .footer-callout{min-height:196px;padding:28px 24px;border-radius:16px;gap:20px}
@@ -394,7 +394,7 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
 .legal-page .policy-body table{width:100%;min-width:0;table-layout:fixed}
 .legal-page .policy-body :is(th,td){white-space:normal;overflow-wrap:anywhere;font-size:15px;line-height:1.7;vertical-align:top}
 .legal-page :is(a,summary,button):focus-visible{outline:2px solid var(--orange-deep);outline-offset:4px}
-@media(max-width:1023px){
+@media(max-width:920px){
  .legal-page>article.card.legal-card{padding:36px}
  .legal-page .policy-layout{grid-template-columns:minmax(0,1fr);gap:32px}
  .legal-page .policy-index{position:static;max-height:none;overflow:visible}
@@ -425,7 +425,7 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
  .legal-page .policy-body table.mobile-card-table td{font-size:16px;line-height:1.75}
  .legal-page .policy-body table.mobile-card-table td::before{font:600 13px/1.6 var(--sans);letter-spacing:0}
 }
-@media(max-width:360px){
+@media(max-width:480px){
  .legal-page>article.card.legal-card{padding:24px 20px}
  .legal-page .legal-card h1{font-size:28px}
 }

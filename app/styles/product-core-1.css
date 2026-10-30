@@ -13,7 +13,7 @@
 .overview-metric p{font-size:13px;line-height:1.65;margin:0}
 .overview-metric small{display:block;margin-top:10px;font-size:12px}
 .statements-card{margin-top:24px!important}.statements-card>.section-head{padding:4px 0 24px}
-@media(max-width:1100px){.overview-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}}
+@media(max-width:1180px){.overview-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}}
 @media(max-width:660px){.overview-ingest{padding:24px;align-items:flex-start;flex-direction:column;gap:24px;min-height:0;margin-bottom:24px}.overview-ingest>.btn{width:100%}.overview-summary{gap:0 18px}.overview-metric{padding:20px 0}.overview-metric .metric{font-size:34px}}
 
 

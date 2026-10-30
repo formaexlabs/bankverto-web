@@ -187,7 +187,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 
-@media (max-width:720px){
+@media (max-width:660px){
   .statement-topline{flex-direction:column;align-items:stretch;gap:18px;padding-top:34px}
   .statement-actions{width:100%;justify-content:flex-start;padding-top:0}
   .statement-actions .btn{flex:1 1 0}
