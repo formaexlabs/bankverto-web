@@ -1,5 +1,6 @@
 name: Web CI
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -43,3 +44,24 @@ jobs:
       - run: node scripts/ci-build.mjs
       - run: npm run test:csp-runtime
 
+
+  visual-ui:
+    # Manual only: do not spend paid CI minutes without an explicit run.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+      - run: |
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"
+          npm run test:visual-ui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-and-synthetic-ui-screenshots
+          path: docs/public-ui-audit-2026-10-29/after

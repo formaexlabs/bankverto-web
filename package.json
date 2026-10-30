@@ -32,7 +32,8 @@
     "test:global-currencies": "node tests/global-currencies.cjs",
     "test:native-imports": "node tests/native-statement-uploads.cjs && node tests/db-native-imports.mjs",
     "test:transactional-mail": "node tests/transactional-mail.cjs && node tests/db/transactional-mail.mjs",
-    "test:csp-runtime": "node scripts/check-rendered-policy.mjs"
+    "test:csp-runtime": "node scripts/check-rendered-policy.mjs",
+    "test:visual-ui": "node scripts/testing/capture-ui-audit.cjs after"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
