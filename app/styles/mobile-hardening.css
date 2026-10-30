@@ -3,7 +3,8 @@
    record cards on phone-sized screens. */
 
 html,body{max-width:100%}
-/* Do not clip layout defects or turn the body into a sticky-scroll ancestor. */
+/* Fix overflow at its component; keep the document unclipped so the visual
+   audit can detect defects and sticky elements retain the page scroll root. */
 .app-root,.root-content{min-width:0}
 main :is(form,fieldset,label,input,select,textarea){min-width:0;max-width:100%}
 main :is(h1,h2,h3,p,dd,code){overflow-wrap:anywhere}

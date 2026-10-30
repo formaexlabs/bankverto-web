@@ -108,7 +108,7 @@
 }
 .auth-card .consent-field input {width:20px;height:20px;min-height:20px;padding:0;margin:1px 0 0;align-self:start;border-radius:4px;accent-color:var(--orange-deep)
 }
-.auth-card .consent-field a {color:var(--orange-deep);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px
+.auth-card .consent-field a {display:inline-flex;align-items:center;min-height:24px;padding-block:3px;color:var(--orange-deep);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px
 }
 .auth-legal {justify-content:center;text-align:center
 }
@@ -238,7 +238,7 @@
 .auth-resend {margin-top:16px;width:100%;font-size:13px;min-height:44px}
 
 /* Reading and account entry retain the same control rhythm as the workspaces. */
-.auth-tabs a,.auth-legal a{min-height:44px;display:inline-flex;align-items:center}
+.auth-tabs a,.auth-legal a{min-width:44px;min-height:44px;display:inline-flex;align-items:center}
 .auth-card .field-hint{font-size:13px;line-height:1.6}
 .account-page .recovery-form label{font-size:14px;line-height:1.5}
 .account-page .recovery-form input{font-size:16px;min-height:48px}
@@ -344,7 +344,7 @@
 main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inline:auto}
 .legal-page>.nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;padding:12px 0 20px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 .legal-page>.nav>.brand-lockup{margin-right:auto}
-.legal-page>.nav>a{min-height:44px;display:inline-flex;align-items:center;font-size:14px}
+.legal-page>.nav>a{min-width:44px;min-height:44px;display:inline-flex;align-items:center;font-size:14px}
 .legal-page>article.card.legal-card{width:100%;max-width:1120px;min-width:0;margin:40px auto 0;padding:48px;border:1px solid var(--line-soft);border-radius:18px;background:var(--paper);overflow:visible}
 .legal-page .policy-heading{display:flex;align-items:center;gap:24px;margin:0 0 28px;padding:0 0 28px;border-bottom:1px solid var(--line);min-width:0}
 .legal-page .policy-heading>div{min-width:0}
@@ -429,3 +429,6 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
  .legal-page>article.card.legal-card{padding:24px 20px}
  .legal-page .legal-card h1{font-size:28px}
 }
+
+/* Standalone recovery links retain their text size with a full touch target. */
+.account-page>.nav>a,.recovery-return>a{display:inline-flex;align-items:center;min-width:44px;min-height:44px}

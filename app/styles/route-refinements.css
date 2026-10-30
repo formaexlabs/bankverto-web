@@ -66,7 +66,6 @@
 
 /* Dense tables become readable record cards on phones instead of 1180px swipe surfaces. */
 @media(max-width:660px){
-  body{overflow-x:clip}
   .shell,.page,.root-content,.card,.ledger-shell,.transaction-table-shell{min-width:0}
   .section-actions,.topline>div:last-child{width:100%;display:grid;grid-template-columns:1fr;gap:8px}
   .section-actions>.btn,.section-actions>.ca-workspace-switcher,.topline>div:last-child>.btn{width:100%}
