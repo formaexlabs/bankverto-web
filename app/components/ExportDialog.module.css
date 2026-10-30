@@ -1,3 +1,4 @@
+@layer legacy {
 .dialog{position:fixed;inset:0;margin:auto;width:min(680px,calc(100% - 32px));max-height:calc(100dvh - 48px);padding:0;border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--paper);color:var(--ink);overflow:hidden}
 .dialog[open]{display:flex;flex-direction:column}
 .dialog::backdrop{background:rgb(24 28 25 / .4)}
@@ -20,3 +21,5 @@
 .body :global(.voucher-preview) ul{padding-left:20px}
 .dialog :is(a,button,input,select):focus-visible{outline:2px solid var(--orange-deep);outline-offset:3px}
 @media(max-width:480px){.dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:0 auto;width:calc(100% - 24px);border-radius:16px;max-height:calc(100dvh - 32px - env(safe-area-inset-bottom))}.heading{padding:16px 20px;gap:16px}.heading h2{font-size:18px}.body{padding:20px}.body form{grid-template-columns:minmax(0,1fr)}.body form>button{width:100%;justify-self:stretch}}
+
+}

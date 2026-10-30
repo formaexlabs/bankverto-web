@@ -99,7 +99,8 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    }catch{
     throw Error('Payment confirmation is pending. Check Billing before paying again.');
    }
-   location.assign(billingDestination(checkoutFamily==='ca'?'ca':'personal',checkoutWorkspace));
+   router.replace(billingDestination(checkoutFamily==='ca'?'ca':'personal',checkoutWorkspace));
+   router.refresh();
   }catch(e){
    if(!(e instanceof CheckoutDismissed))setError(e instanceof Error?e.message:'Checkout could not start.');
   }finally{

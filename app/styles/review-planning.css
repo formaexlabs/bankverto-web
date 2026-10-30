@@ -57,7 +57,7 @@
 .voucher-preview table{min-width:0}
 .voucher-preview caption{text-align:left;padding:12px 0;font-weight:600}
 .planning-form{margin-bottom:24px}
-@media(max-width:1100px){.source-review-layout{grid-template-columns:minmax(0,1fr)}.source-review{position:static}.source-review iframe{height:70vh}}
+@media(max-width:1180px){.source-review-layout{grid-template-columns:minmax(0,1fr)}.source-review{position:static}.source-review iframe{height:70vh}}
 @media(max-width:660px){.source-evidence-grid{grid-template-columns:minmax(0,1fr)}.batch-file-controls,.workflow-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.workflow-form>label,.batch-file-controls>label{max-width:none}.workflow-form>.btn{width:100%}.source-review{padding:14px}.source-review iframe{min-height:340px;height:60vh}.completeness-panel,.personal-planning,.statement-review-actions,.accounting-export{padding:16px 0}.transaction-accounting-body{width:100%;max-width:100%}}
 .review-batch-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .analytics-adjustments{max-width:var(--reading);margin:20px 0;color:var(--steel)}
@@ -75,7 +75,7 @@
 .coverage-failure-count{display:block;font-size:11px;color:var(--danger-ink);min-height:1em}
 .coverage-privacy{margin-top:18px}
 .coverage-privacy p{max-width:var(--reading)}
-@media(max-width:760px){.coverage-signal-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:660px){.coverage-signal-grid{grid-template-columns:minmax(0,1fr)}}
 
 
 .source-reading-comparison{margin:20px 0;padding:18px;background:var(--orange-soft);border:1px solid var(--line);border-radius:var(--radius-control)}

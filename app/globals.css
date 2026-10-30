@@ -70,7 +70,7 @@ strong,b,.metric,.ledger-amount,.statement-date{font-variant-numeric:tabular-num
 .has-persistent-nav .shell,.has-persistent-nav .page{padding-top:30px}
 
 /* Brand */
-.brand-lockup{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;color:var(--ink);white-space:nowrap;line-height:1}
+.brand-lockup{display:inline-flex;min-height:44px;min-width:44px;align-items:center;gap:10px;flex:0 0 auto;color:var(--ink);white-space:nowrap;line-height:1}
 .brand-lockup:hover{text-decoration:none}
 .brand-symbol{width:31px;height:31px;flex:0 0 auto}
 .brand-symbol-frame{fill:currentColor}
@@ -187,7 +187,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 
-@media (max-width:720px){
+@media (max-width:660px){
   .statement-topline{flex-direction:column;align-items:stretch;gap:18px;padding-top:34px}
   .statement-actions{width:100%;justify-content:flex-start;padding-top:0}
   .statement-actions .btn{flex:1 1 0}

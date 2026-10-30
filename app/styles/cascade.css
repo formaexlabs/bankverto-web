@@ -1,0 +1,28 @@
+/* One legacy layer preserves specificity and source order during migration.
+   New component families can move only after their computed-style comparison. */
+@layer base, legacy, components, layout, routes, overrides;
+@import "../globals.css" layer(legacy);
+@import "./marketing-auth.css" layer(legacy);
+@import "./product-core-1.css" layer(legacy);
+@import "./product-core-2.css" layer(legacy);
+@import "./product-core-3.css" layer(legacy);
+@import "./ca-workflows.css" layer(legacy);
+@import "./statement-footer.css" layer(legacy);
+@import "./responsive-1180.css" layer(legacy);
+@import "./responsive-920.css" layer(legacy);
+@import "./responsive-660.css" layer(legacy);
+@import "./responsive-global.css" layer(legacy);
+@import "./route-refinements.css" layer(legacy);
+@import "./mobile-hardening.css" layer(legacy);
+@import "./typography-motion.css" layer(legacy);
+@import "./ca-workspace-layout.css" layer(legacy);
+@import "./review-planning.css" layer(legacy);
+@import "./workspace-clarity.css" layer(legacy);
+@import "./workspace-design.css" layer(legacy);
+@import "./system/shell.css" layer(legacy);
+@import "./system/components.css" layer(legacy);
+@import "./system/workflows.css" layer(legacy);
+@import "./system/public.css" layer(legacy);
+@import "./system/responsive.css" layer(legacy);
+@import "./india.css" layer(legacy);
+@import "./mobile-ledger.css" layer(legacy);

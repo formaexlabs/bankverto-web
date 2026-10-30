@@ -1,0 +1,1214 @@
+[
+  {
+    "route": "/statements",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 25,
+    "styleHash": "8beded89",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.active",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Transactions",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.primary",
+        "text": "Upload statement",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 45.60000228881836,
+        "selector": "input.",
+        "text": "Find a statement",
+        "width": 315.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "button.btn",
+        "text": "Search",
+        "width": 305.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "button.btn",
+        "text": "Export transactions",
+        "width": 165.75
+      },
+      {
+        "height": 44,
+        "selector": "button.btn",
+        "text": "Scheduled exports",
+        "width": 161.8625030517578
+      },
+      {
+        "height": 36,
+        "selector": "summary.",
+        "text": "Financial-year coverage and review locks",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 44.79999923706055,
+        "selector": "a.",
+        "text": "Synthetic statement with a long but fictitiou",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "button.btn.small",
+        "text": "Delete",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/accounts",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 27,
+    "styleHash": "cdaadb2c",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Transactions",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Statements",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "summary.",
+        "text": "Add an account",
+        "width": 175.25
+      },
+      {
+        "height": 45.60000228881836,
+        "selector": "input.",
+        "text": "Find an account",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 22.399999618530273,
+        "selector": "a.",
+        "text": "Synthetic bank account",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.small",
+        "text": "Overview",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 62.400001525878906,
+        "selector": "summary.",
+        "text": "Manage Synthetic bank account",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 36,
+        "selector": "summary.",
+        "text": "Net worth and debt planning",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/budgets",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 27,
+    "styleHash": "a9ecf207",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Transactions",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Open analytics",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 47.60000228881836,
+        "selector": "input.",
+        "text": "Budget month",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 45.60000228881836,
+        "selector": "input.",
+        "text": "Budget name",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "select.",
+        "text": "CategoryAll expensesSynthetic category",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 45.60000228881836,
+        "selector": "input.",
+        "text": "Monthly limit",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 45.60000228881836,
+        "selector": "input.",
+        "text": "Currency",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 42,
+        "selector": "input.",
+        "text": "Carry unused budget and overspending into the next month (Plus)",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "button.btn.primary",
+        "text": "Create budget",
+        "width": 132.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "button.btn.small",
+        "text": "Delete",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 36,
+        "selector": "summary.",
+        "text": "Savings goals and annual expenses",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/analytics",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 25,
+    "styleHash": "7cca85e4",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Transactions",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Financial report",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.small",
+        "text": "FY 2026–27",
+        "width": 105.375
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.small",
+        "text": "FY 2025–26",
+        "width": 106.23750305175781
+      },
+      {
+        "height": 48,
+        "selector": "button.filter-toggle",
+        "text": "Filters",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/billing",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 17,
+    "styleHash": "29df45f7",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Transactions",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Compare plans",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Billing help",
+        "width": 106.4375
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/ca",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 18,
+    "styleHash": "da4fc2ad",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.active",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Clients",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.primary",
+        "text": "Upload statement",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Clients",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Check statements",
+        "width": 139.0124969482422
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Review transactions",
+        "width": 150.0124969482422
+      },
+      {
+        "height": 47.60000228881836,
+        "selector": "a.",
+        "text": "Synthetic statement with a long but fictitiou",
+        "width": 227.60000610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/ca/clients",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 23,
+    "styleHash": "e037fe21",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.active",
+        "text": "Clients",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 62.400001525878906,
+        "selector": "summary.",
+        "text": "Add client",
+        "width": 339.20001220703125
+      },
+      {
+        "height": 45.60000228881836,
+        "selector": "input.",
+        "text": "Find a client",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "a.ca-client-name",
+        "text": "Synthetic client",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.small",
+        "text": "Upload statement",
+        "width": 147.60000610351562
+      },
+      {
+        "height": 44,
+        "selector": "summary.",
+        "text": "More actions",
+        "width": 137.5625
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/ca/review",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 24,
+    "styleHash": "2374801f",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Clients",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Documents",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Reconciliation",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "summary.",
+        "text": "View source evidence",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "button.btn.small.primary",
+        "text": "Inspect evidence",
+        "width": 142.15000915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.btn.small",
+        "text": "Open statement",
+        "width": 136.66250610351562
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  },
+  {
+    "route": "/ca/ledger",
+    "consoleError": null,
+    "fixtureError": null,
+    "fonts": "loaded",
+    "footerCallouts": 0,
+    "h1": 1,
+    "overflow": [],
+    "scrollWidth": 381,
+    "styleCount": 24,
+    "styleHash": "7296213a",
+    "targets": [
+      {
+        "height": 48,
+        "selector": "a.skip-link",
+        "text": "Skip to content",
+        "width": 144.375
+      },
+      {
+        "height": 44,
+        "selector": "a.brand-lockup",
+        "text": "Bankverto home",
+        "width": 284.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "button.mobile-menu-button",
+        "text": "Open navigation",
+        "width": 44
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Overview",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Clients",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "a.",
+        "text": "Statements",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 68,
+        "selector": "button.",
+        "text": "Menu",
+        "width": 91.20000457763672
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Reconciliation",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "a.btn",
+        "text": "Documents",
+        "width": 340.8000183105469
+      },
+      {
+        "height": 44,
+        "selector": "summary.",
+        "text": "Add a mapping",
+        "width": 171.28750610351562
+      },
+      {
+        "height": 45.60000228881836,
+        "selector": "input.",
+        "text": "Find a mapping",
+        "width": 299.20001220703125
+      },
+      {
+        "height": 44,
+        "selector": "button.btn.small",
+        "text": "Edit",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "summary.",
+        "text": "More actions",
+        "width": 257.6000061035156
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Policies & agreement",
+        "width": 120.5999984741211
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Privacy",
+        "width": 40.98749923706055
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Terms",
+        "width": 33.75
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Refunds & cancellation",
+        "width": 129.96250915527344
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Help",
+        "width": 26.975000381469727
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Contact",
+        "width": 47.25
+      },
+      {
+        "height": 44,
+        "selector": "a.",
+        "text": "Cookies",
+        "width": 47.78750228881836
+      }
+    ],
+    "unnamed": [],
+    "width": 390
+  }
+]

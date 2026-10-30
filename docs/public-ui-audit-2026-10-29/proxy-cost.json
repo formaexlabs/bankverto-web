@@ -1,0 +1,71 @@
+{
+  "mode": "offline injected auth provider, not live latency",
+  "results": [
+    {
+      "route": "/",
+      "syntheticSessionCookie": false,
+      "samples": 25,
+      "authMethodCalls": 25,
+      "simulatedTransportCalls": 0,
+      "injectedTransportDelayMs": 0,
+      "p50Ms": 0.097,
+      "p95Ms": 0.334,
+      "cacheControl": "private, no-store, max-age=0"
+    },
+    {
+      "route": "/",
+      "syntheticSessionCookie": true,
+      "samples": 25,
+      "authMethodCalls": 25,
+      "simulatedTransportCalls": 25,
+      "injectedTransportDelayMs": 8,
+      "p50Ms": 8.284,
+      "p95Ms": 8.529,
+      "cacheControl": "private, no-store, max-age=0"
+    },
+    {
+      "route": "/pricing",
+      "syntheticSessionCookie": false,
+      "samples": 25,
+      "authMethodCalls": 25,
+      "simulatedTransportCalls": 0,
+      "injectedTransportDelayMs": 0,
+      "p50Ms": 0.028,
+      "p95Ms": 0.131,
+      "cacheControl": "private, no-store, max-age=0"
+    },
+    {
+      "route": "/pricing",
+      "syntheticSessionCookie": true,
+      "samples": 25,
+      "authMethodCalls": 25,
+      "simulatedTransportCalls": 25,
+      "injectedTransportDelayMs": 8,
+      "p50Ms": 8.236,
+      "p95Ms": 8.349,
+      "cacheControl": "private, no-store, max-age=0"
+    },
+    {
+      "route": "/terms",
+      "syntheticSessionCookie": false,
+      "samples": 25,
+      "authMethodCalls": 25,
+      "simulatedTransportCalls": 0,
+      "injectedTransportDelayMs": 0,
+      "p50Ms": 0.026,
+      "p95Ms": 0.062,
+      "cacheControl": "private, no-store, max-age=0"
+    },
+    {
+      "route": "/terms",
+      "syntheticSessionCookie": true,
+      "samples": 25,
+      "authMethodCalls": 25,
+      "simulatedTransportCalls": 25,
+      "injectedTransportDelayMs": 8,
+      "p50Ms": 8.249,
+      "p95Ms": 8.329,
+      "cacheControl": "private, no-store, max-age=0"
+    }
+  ]
+}

@@ -298,7 +298,7 @@
 .account-create>summary>.ui-icon,.mapping-editor>summary>.ui-icon {margin-inline-start:20px;transition:transform .15s ease-out}
 .account-create[open]>summary>.ui-icon,.mapping-editor[open]>summary>.ui-icon {transform:rotate(180deg)}
 :is(.has-persistent-nav,.support-page) .mapping-editor .rule-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:760px){:is(.has-persistent-nav,.support-page) .mapping-editor .rule-fields {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:660px){:is(.has-persistent-nav,.support-page) .mapping-editor .rule-fields {grid-template-columns:minmax(0,1fr)}}
 
 @media(prefers-reduced-motion:reduce){.account-create>summary>.ui-icon,.mapping-editor>summary>.ui-icon{transition:none}}
 

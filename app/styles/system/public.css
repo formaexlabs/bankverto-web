@@ -108,7 +108,7 @@
 }
 .auth-card .consent-field input {width:20px;height:20px;min-height:20px;padding:0;margin:1px 0 0;align-self:start;border-radius:4px;accent-color:var(--orange-deep)
 }
-.auth-card .consent-field a {color:var(--orange-deep);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px
+.auth-card .consent-field a {display:inline-flex;align-items:center;min-height:24px;padding-block:3px;color:var(--orange-deep);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px
 }
 .auth-legal {justify-content:center;text-align:center
 }
@@ -170,7 +170,7 @@
 .global-footer-grid>nav{min-width:0}
 .global-footer-grid>nav a{max-width:100%;overflow-wrap:anywhere}
 
-@media(max-width:1023px){.landing-footer .global-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:920px){.landing-footer .global-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Price architecture: consistent cards, visible professional value, symmetric CA grid. */
 :is(.pricing-shell,.workspace-upgrade) .pricing-grid{
@@ -183,7 +183,7 @@
 :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card.highlight{
  border-color:var(--ink);box-shadow:none}
 /* Four available CA tiers form a symmetric two-by-two layout. */
-@media(min-width:1001px){
+@media(min-width:921px){
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid-ca:has(>.plan-card:nth-child(4):last-child)>.plan-card{
   grid-column:span 3
  }
@@ -226,7 +226,7 @@
 :is(.pricing-shell,.workspace-upgrade) .plan-terms-footnote{
  margin-top:24px;max-width:85ch;font-size:13px;line-height:1.8
 }
-@media(max-width:1000px){
+@media(max-width:920px){
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card{grid-column:auto;min-height:430px}
 }
@@ -238,7 +238,7 @@
 .auth-resend {margin-top:16px;width:100%;font-size:13px;min-height:44px}
 
 /* Reading and account entry retain the same control rhythm as the workspaces. */
-.auth-tabs a,.auth-legal a{min-height:44px;display:inline-flex;align-items:center}
+.auth-tabs a,.auth-legal a{min-width:44px;min-height:44px;display:inline-flex;align-items:center}
 .auth-card .field-hint{font-size:13px;line-height:1.6}
 .account-page .recovery-form label{font-size:14px;line-height:1.5}
 .account-page .recovery-form input{font-size:16px;min-height:48px}
@@ -265,7 +265,7 @@
 .workspace-picker>header .workspace-header-action:hover{background:var(--cream-panel);color:var(--ink)}
 .workspace-picker .ca-choice{background:#edf3e8}
 
-@media(max-width:760px){
+@media(max-width:660px){
 
 .auth-aside{background:var(--cream);border:0}
  .auth-shell{margin-block:16px;border-radius:16px}
@@ -305,7 +305,7 @@
 .reference-footer .global-footer-bottom nav a{font-size:12px;min-height:36px}
 .reference-footer .footer-wordmark{overflow:hidden;text-align:center;font-size:clamp(72px,15.5vw,224px);font-weight:600;line-height:1.25;letter-spacing:-.07em;color:#dedbd1;padding-block:20px 0;user-select:none}
 .reference-footer :is(a,summary):focus-visible{outline:2px solid var(--orange-deep);outline-offset:4px}
-@media(max-width:1023px){
+@media(max-width:920px){
  .reference-footer .global-footer-grid{grid-template-columns:minmax(0,.7fr) minmax(0,1.5fr)}
  .reference-footer .footer-brand .brand-word{font-size:25px}
  .reference-footer .footer-links-panel{padding:28px 24px}
@@ -313,7 +313,7 @@
  .reference-footer .footer-callout{padding:28px;gap:20px}
  .reference-footer .footer-callout h2{font-size:24px}
 }
-@media(max-width:760px){
+@media(max-width:660px){
  .global-footer.reference-footer{margin-top:96px;padding:0 20px}
  .reference-footer .footer-callouts{grid-template-columns:minmax(0,1fr);gap:16px;transform:translateY(-40px);margin-bottom:-16px}
  .reference-footer .footer-callout{min-height:196px;padding:28px 24px;border-radius:16px;gap:20px}
@@ -344,7 +344,7 @@
 main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inline:auto}
 .legal-page>.nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;padding:12px 0 20px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 .legal-page>.nav>.brand-lockup{margin-right:auto}
-.legal-page>.nav>a{min-height:44px;display:inline-flex;align-items:center;font-size:14px}
+.legal-page>.nav>a{min-width:44px;min-height:44px;display:inline-flex;align-items:center;font-size:14px}
 .legal-page>article.card.legal-card{width:100%;max-width:1120px;min-width:0;margin:40px auto 0;padding:48px;border:1px solid var(--line-soft);border-radius:18px;background:var(--paper);overflow:visible}
 .legal-page .policy-heading{display:flex;align-items:center;gap:24px;margin:0 0 28px;padding:0 0 28px;border-bottom:1px solid var(--line);min-width:0}
 .legal-page .policy-heading>div{min-width:0}
@@ -394,7 +394,7 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
 .legal-page .policy-body table{width:100%;min-width:0;table-layout:fixed}
 .legal-page .policy-body :is(th,td){white-space:normal;overflow-wrap:anywhere;font-size:15px;line-height:1.7;vertical-align:top}
 .legal-page :is(a,summary,button):focus-visible{outline:2px solid var(--orange-deep);outline-offset:4px}
-@media(max-width:1023px){
+@media(max-width:920px){
  .legal-page>article.card.legal-card{padding:36px}
  .legal-page .policy-layout{grid-template-columns:minmax(0,1fr);gap:32px}
  .legal-page .policy-index{position:static;max-height:none;overflow:visible}
@@ -425,7 +425,10 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
  .legal-page .policy-body table.mobile-card-table td{font-size:16px;line-height:1.75}
  .legal-page .policy-body table.mobile-card-table td::before{font:600 13px/1.6 var(--sans);letter-spacing:0}
 }
-@media(max-width:360px){
+@media(max-width:480px){
  .legal-page>article.card.legal-card{padding:24px 20px}
  .legal-page .legal-card h1{font-size:28px}
 }
+
+/* Standalone recovery links retain their text size with a full touch target. */
+.account-page>.nav>a,.recovery-return>a{display:inline-flex;align-items:center;min-width:44px;min-height:44px}

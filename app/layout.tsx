@@ -1,35 +1,11 @@
 import type {Metadata,Viewport} from "next";
 import localFont from "next/font/local";
-import "./globals.css";
-import "./styles/marketing-auth.css";
-import "./styles/product-core-1.css";
-import "./styles/product-core-2.css";
-import "./styles/product-core-3.css";
-import "./styles/ca-workflows.css";
-import "./styles/statement-footer.css";
-import "./styles/responsive-1180.css";
-import "./styles/responsive-920.css";
-import "./styles/responsive-660.css";
-import "./styles/responsive-global.css";
-import "./styles/route-refinements.css";
-import "./styles/mobile-hardening.css";
-import "./styles/typography-motion.css";
-import "./styles/ca-workspace-layout.css";
-import "./styles/review-planning.css";
+import "./styles/cascade.css";
+
 import PersistentShell from "./components/PersistentShell";
 import {PUBLIC_SITE_ORIGIN, PUBLIC_OG_IMAGE, HOME_TITLE} from "@/lib/seo";
-import "./styles/workspace-clarity.css";
-import "./styles/workspace-design.css";
-import "./styles/system/shell.css";
-import "./styles/system/components.css";
-import "./styles/system/workflows.css";
-import "./styles/system/public.css";
-import "./styles/system/responsive.css";
-import "./styles/india.css";
-import "./styles/mobile-ledger.css";
 
 const jakarta=localFont({src:"./fonts/plus-jakarta-sans.woff2",weight:"200 800",display:"swap",variable:"--font-jakarta",adjustFontFallback:"Arial"});
-
 
 export const metadata:Metadata={
  metadataBase:new URL(PUBLIC_SITE_ORIGIN),

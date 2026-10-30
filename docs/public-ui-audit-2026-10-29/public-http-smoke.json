@@ -1,0 +1,120 @@
+{
+  "mode": "Actual Next production server, placeholder env, external fetch blocked; no browser hydration assertions",
+  "results": [
+    {
+      "route": "/",
+      "status": 200,
+      "title": "Bank Statement Converter &amp; Transaction Review | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/login",
+      "status": 200,
+      "title": "Sign in | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/signup",
+      "status": 200,
+      "title": "Create account | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/forgot-password",
+      "status": 200,
+      "title": "Password recovery | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/reset-password",
+      "status": 200,
+      "title": "Reset password | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/pricing",
+      "status": 200,
+      "title": "Bankverto Plans &amp; Pricing | Personal and CA",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/bank-statement-to-excel",
+      "status": 200,
+      "title": "Convert Bank Statements to Excel &amp; CSV | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/contact",
+      "status": 200,
+      "title": "Contact &amp; Customer Care | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/cookies",
+      "status": 200,
+      "title": "Cookie Policy | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/policies",
+      "status": 200,
+      "title": "Bankverto Policies | Terms, Privacy &amp; Customer Care",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/privacy",
+      "status": 200,
+      "title": "Privacy Policy | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/refunds",
+      "status": 200,
+      "title": "Refunds &amp; Cancellation | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/subprocessors",
+      "status": 200,
+      "title": "Service providers &amp; data processing | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/support",
+      "status": 200,
+      "title": "Support &amp; Privacy Requests | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/terms",
+      "status": 200,
+      "title": "Terms &amp; Software Licence (EULA) | Bankverto",
+      "robots": [],
+      "h1": 1
+    },
+    {
+      "route": "/audit-not-found",
+      "status": 404,
+      "title": "Page not found | Bankverto",
+      "robots": [
+        "noindex",
+        "noindex"
+      ],
+      "h1": 1
+    }
+  ]
+}

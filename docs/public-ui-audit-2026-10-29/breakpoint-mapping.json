@@ -1,0 +1,1734 @@
+{
+  "tokens": [
+    480,
+    660,
+    920,
+    1180
+  ],
+  "intermediateWidths": [
+    420,
+    450,
+    455,
+    490,
+    650,
+    655,
+    690,
+    710,
+    890,
+    910,
+    960,
+    961,
+    971,
+    972,
+    1140,
+    1189,
+    1230,
+    1390
+  ],
+  "verification": "PENDING Chromium comparisons; do not merge on source checks alone",
+  "changes": [
+    {
+      "file": "app/globals.css",
+      "line": 190,
+      "before": "(max-width:720px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 720,
+          "after": 660,
+          "between": 690
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".statement-topline",
+          "line": 191
+        },
+        {
+          "selector": ".statement-actions",
+          "line": 192
+        },
+        {
+          "selector": ".statement-actions .btn",
+          "line": 193
+        }
+      ]
+    },
+    {
+      "file": "app/styles/mobile-hardening.css",
+      "line": 113,
+      "before": "(max-width:430px)",
+      "after": "(max-width:480px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 430,
+          "after": 480,
+          "between": 455
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".workspace-identity",
+          "line": 114
+        },
+        {
+          "selector": ".marketing-nav .brand-word",
+          "line": 115
+        },
+        {
+          "selector": ".marketing-actions .btn",
+          "line": 116
+        },
+        {
+          "selector": ".upload-pipeline",
+          "line": 117
+        },
+        {
+          "selector": ".route-skeleton-grid",
+          "line": 118
+        },
+        {
+          "selector": ".settings-nav",
+          "line": 119
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-design.css",
+      "line": 82,
+      "before": "(min-width:1024px) and (max-height:850px)",
+      "after": "(min-width:921px) and (max-height:850px)",
+      "thresholds": [
+        {
+          "kind": "min",
+          "before": 1024,
+          "after": 921,
+          "between": 972
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".workspace-navigation.app-nav",
+          "line": 82
+        },
+        {
+          "selector": ".workspace-navigation .brand-lockup",
+          "line": 82
+        },
+        {
+          "selector": ".workspace-navigation .workspace-identity",
+          "line": 82
+        },
+        {
+          "selector": ".workspace-navigation .app-nav-panel,.workspace-navigation .app-nav-main",
+          "line": 82
+        },
+        {
+          "selector": ".workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link",
+          "line": 82
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-design.css",
+      "line": 83,
+      "before": "(max-width:1180px) and (min-width:1024px)",
+      "after": "(max-width:1180px) and (min-width:921px)",
+      "thresholds": [
+        {
+          "kind": "min",
+          "before": 1024,
+          "after": 921,
+          "between": 972
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".has-persistent-nav",
+          "line": 83
+        },
+        {
+          "selector": ".has-persistent-nav .shell,.has-persistent-nav .page",
+          "line": 83
+        },
+        {
+          "selector": ".access-intro,.access-contents",
+          "line": 83
+        },
+        {
+          "selector": ".has-persistent-nav .pricing-grid",
+          "line": 83
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-design.css",
+      "line": 84,
+      "before": "(max-width:1023px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1023,
+          "after": 920,
+          "between": 971
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".has-persistent-nav .persistent-nav",
+          "line": 85
+        },
+        {
+          "selector": ".has-persistent-nav .root-content,.has-persistent-nav>.workspace-footer",
+          "line": 86
+        },
+        {
+          "selector": ".workspace-navigation.app-nav",
+          "line": 87
+        },
+        {
+          "selector": ".workspace-navigation .brand-lockup",
+          "line": 88
+        },
+        {
+          "selector": ".workspace-navigation .workspace-identity",
+          "line": 88
+        },
+        {
+          "selector": ".workspace-navigation .workspace-identity>svg",
+          "line": 88
+        },
+        {
+          "selector": ".workspace-navigation .workspace-identity small",
+          "line": 89
+        },
+        {
+          "selector": ".workspace-navigation .workspace-identity strong",
+          "line": 89
+        },
+        {
+          "selector": ".workspace-navigation .mobile-menu-button",
+          "line": 90
+        },
+        {
+          "selector": ".workspace-navigation .app-nav-panel",
+          "line": 91
+        },
+        {
+          "selector": ".workspace-navigation.menu-open .app-nav-panel",
+          "line": 92
+        },
+        {
+          "selector": ".workspace-navigation .app-nav-main",
+          "line": 93
+        },
+        {
+          "selector": ".workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link",
+          "line": 94
+        },
+        {
+          "selector": ".workspace-navigation .app-nav-actions",
+          "line": 95
+        },
+        {
+          "selector": ".workspace-navigation .app-upload",
+          "line": 96
+        },
+        {
+          "selector": ".has-persistent-nav .shell,.has-persistent-nav .page",
+          "line": 97
+        },
+        {
+          "selector": ".has-persistent-nav .workspace-footer",
+          "line": 98
+        },
+        {
+          "selector": ".access-intro,.access-contents",
+          "line": 99
+        },
+        {
+          "selector": ".has-persistent-nav .pricing-grid",
+          "line": 99
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-design.css",
+      "line": 133,
+      "before": "(max-width:1023px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1023,
+          "after": 920,
+          "between": 971
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".has-persistent-nav>.workspace-footer",
+          "line": 133
+        },
+        {
+          "selector": ".workspace-navigation .mobile-workspace-name",
+          "line": 133
+        },
+        {
+          "selector": ".has-persistent-nav .ledger-filters",
+          "line": 133
+        },
+        {
+          "selector": ".has-persistent-nav .ledger-server-filters .ledger-filter-actions",
+          "line": 133
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-design.css",
+      "line": 152,
+      "before": "(max-width:1023px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1023,
+          "after": 920,
+          "between": 971
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".has-persistent-nav>.workspace-footer",
+          "line": 152
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-design.css",
+      "line": 218,
+      "before": "(max-width:760px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 760,
+          "after": 660,
+          "between": 710
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".client-delete-confirm",
+          "line": 218
+        },
+        {
+          "selector": ".client-delete-confirm-actions",
+          "line": 218
+        },
+        {
+          "selector": ".ca-client-actions .btn",
+          "line": 218
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-design.css",
+      "line": 219,
+      "before": "(max-width:1199px)",
+      "after": "(max-width:1180px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1199,
+          "after": 1180,
+          "between": 1189
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".practice-overview-content",
+          "line": 220
+        },
+        {
+          "selector": ".practice-attention-row",
+          "line": 221
+        },
+        {
+          "selector": ".practice-attention-row>a",
+          "line": 222
+        },
+        {
+          "selector": ".practice-attention-row+.practice-attention-row",
+          "line": 223
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-design.css",
+      "line": 281,
+      "before": "(max-width:1100px)",
+      "after": "(max-width:1180px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1100,
+          "after": 1180,
+          "between": 1140
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".rule-library-layout",
+          "line": 281
+        },
+        {
+          "selector": ".rule-editor",
+          "line": 281
+        },
+        {
+          "selector": ".rule-fields",
+          "line": 281
+        },
+        {
+          "selector": ".rule-fields>label",
+          "line": 281
+        },
+        {
+          "selector": ".rule-list",
+          "line": 281
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-design.css",
+      "line": 308,
+      "before": "(max-width:650px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 650,
+          "after": 660,
+          "between": 655
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".support-thread",
+          "line": 308
+        },
+        {
+          "selector": ".support-thread .row-actions>.btn",
+          "line": 308
+        },
+        {
+          "selector": ".accounts-page .row-actions>.btn",
+          "line": 308
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-clarity.css",
+      "line": 2,
+      "before": "(max-width:640px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 640,
+          "after": 660,
+          "between": 650
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".settings-admin-links",
+          "line": 2
+        },
+        {
+          "selector": ".settings-row,.settings-danger-row",
+          "line": 2
+        },
+        {
+          "selector": ".settings-action-row",
+          "line": 2
+        },
+        {
+          "selector": ".workspace-footer",
+          "line": 2
+        },
+        {
+          "selector": ".feature-access",
+          "line": 2
+        },
+        {
+          "selector": ".feature-access-actions .btn",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "file": "app/styles/workspace-clarity.css",
+      "line": 17,
+      "before": "(max-width:640px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 640,
+          "after": 660,
+          "between": 650
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".practice-name-form .settings-action-row",
+          "line": 17
+        },
+        {
+          "selector": ".practice-name-form .settings-action-row .btn",
+          "line": 17
+        },
+        {
+          "selector": ".practice-settings-scope",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "file": "app/styles/typography-motion.css",
+      "line": 38,
+      "before": "(max-width:1280px)",
+      "after": "(max-width:1180px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1280,
+          "after": 1180,
+          "between": 1230
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".app-nav",
+          "line": 39
+        },
+        {
+          "selector": ".workspace-identity",
+          "line": 40
+        },
+        {
+          "selector": ".mobile-menu-button",
+          "line": 41
+        },
+        {
+          "selector": ".app-nav-panel",
+          "line": 42
+        },
+        {
+          "selector": ".menu-open .app-nav-panel",
+          "line": 43
+        },
+        {
+          "selector": ".app-nav-main",
+          "line": 44
+        },
+        {
+          "selector": ".app-nav-main>a:nth-child(4)",
+          "line": 45
+        },
+        {
+          "selector": ".app-nav-main>a,.app-nav-group>summary",
+          "line": 46
+        },
+        {
+          "selector": ".app-nav-group",
+          "line": 47
+        },
+        {
+          "selector": ".app-nav-menu",
+          "line": 48
+        },
+        {
+          "selector": ".app-nav-actions",
+          "line": 49
+        },
+        {
+          "selector": ".workspace-change",
+          "line": 50
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/workflows.css",
+      "line": 301,
+      "before": "(max-width:760px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 760,
+          "after": 660,
+          "between": 710
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .mapping-editor .rule-fields",
+          "line": 301
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/public.css",
+      "line": 173,
+      "before": "(max-width:1023px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1023,
+          "after": 920,
+          "between": 971
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".landing-footer .global-footer-grid",
+          "line": 173
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/public.css",
+      "line": 186,
+      "before": "(min-width:1001px)",
+      "after": "(min-width:921px)",
+      "thresholds": [
+        {
+          "kind": "min",
+          "before": 1001,
+          "after": 921,
+          "between": 961
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ":is(.pricing-shell,.workspace-upgrade) .pricing-grid-ca:has(>.plan-card:nth-child(4):last-child)>.plan-card",
+          "line": 187
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/public.css",
+      "line": 229,
+      "before": "(max-width:1000px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1000,
+          "after": 920,
+          "between": 960
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ":is(.pricing-shell,.workspace-upgrade) .pricing-grid",
+          "line": 230
+        },
+        {
+          "selector": ":is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card",
+          "line": 231
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/public.css",
+      "line": 268,
+      "before": "(max-width:760px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 760,
+          "after": 660,
+          "between": 710
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".auth-aside",
+          "line": 270
+        },
+        {
+          "selector": ".auth-shell",
+          "line": 271
+        },
+        {
+          "selector": ".auth-form",
+          "line": 272
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/public.css",
+      "line": 308,
+      "before": "(max-width:1023px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1023,
+          "after": 920,
+          "between": 971
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".reference-footer .global-footer-grid",
+          "line": 309
+        },
+        {
+          "selector": ".reference-footer .footer-brand .brand-word",
+          "line": 310
+        },
+        {
+          "selector": ".reference-footer .footer-links-panel",
+          "line": 311
+        },
+        {
+          "selector": ".reference-footer .footer-links-desktop",
+          "line": 312
+        },
+        {
+          "selector": ".reference-footer .footer-callout",
+          "line": 313
+        },
+        {
+          "selector": ".reference-footer .footer-callout h2",
+          "line": 314
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/public.css",
+      "line": 316,
+      "before": "(max-width:760px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 760,
+          "after": 660,
+          "between": 710
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".global-footer.reference-footer",
+          "line": 317
+        },
+        {
+          "selector": ".reference-footer .footer-callouts",
+          "line": 318
+        },
+        {
+          "selector": ".reference-footer .footer-callout",
+          "line": 319
+        },
+        {
+          "selector": ".reference-footer .footer-callout h2",
+          "line": 320
+        },
+        {
+          "selector": ".reference-footer .footer-callout p",
+          "line": 321
+        },
+        {
+          "selector": ".reference-footer .footer-callout-arrow",
+          "line": 322
+        },
+        {
+          "selector": ".reference-footer .footer-callout-motif",
+          "line": 323
+        },
+        {
+          "selector": ".reference-footer .global-footer-grid",
+          "line": 324
+        },
+        {
+          "selector": ".reference-footer .footer-brand-column",
+          "line": 325
+        },
+        {
+          "selector": ".reference-footer .footer-brand .brand-word",
+          "line": 326
+        },
+        {
+          "selector": ".reference-footer .footer-brand .brand-symbol",
+          "line": 327
+        },
+        {
+          "selector": ".reference-footer .footer-links-panel",
+          "line": 328
+        },
+        {
+          "selector": ".reference-footer .footer-links-desktop",
+          "line": 329
+        },
+        {
+          "selector": ".reference-footer .footer-links-mobile",
+          "line": 330
+        },
+        {
+          "selector": ".reference-footer .footer-links-mobile details+details",
+          "line": 331
+        },
+        {
+          "selector": ".reference-footer .footer-links-mobile summary",
+          "line": 332
+        },
+        {
+          "selector": ".reference-footer .footer-links-mobile summary::-webkit-details-marker",
+          "line": 333
+        },
+        {
+          "selector": ".reference-footer .footer-links-mobile details[open] summary svg",
+          "line": 334
+        },
+        {
+          "selector": ".reference-footer .footer-links-panel .footer-links-mobile nav",
+          "line": 335
+        },
+        {
+          "selector": ".reference-footer .footer-links-panel .footer-links-mobile nav a",
+          "line": 336
+        },
+        {
+          "selector": ".reference-footer .global-footer-bottom",
+          "line": 337
+        },
+        {
+          "selector": ".reference-footer .global-footer-bottom nav",
+          "line": 338
+        },
+        {
+          "selector": ".reference-footer .global-footer-bottom nav a",
+          "line": 339
+        },
+        {
+          "selector": ".reference-footer .footer-wordmark",
+          "line": 340
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/public.css",
+      "line": 397,
+      "before": "(max-width:1023px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1023,
+          "after": 920,
+          "between": 971
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".legal-page>article.card.legal-card",
+          "line": 398
+        },
+        {
+          "selector": ".legal-page .policy-layout",
+          "line": 399
+        },
+        {
+          "selector": ".legal-page .policy-index",
+          "line": 400
+        },
+        {
+          "selector": ".legal-page .policy-index-desktop",
+          "line": 401
+        },
+        {
+          "selector": ".legal-page .policy-index-mobile",
+          "line": 402
+        },
+        {
+          "selector": ".legal-page .policy-index-mobile>summary",
+          "line": 403
+        },
+        {
+          "selector": ".legal-page .policy-index-mobile>summary::-webkit-details-marker",
+          "line": 404
+        },
+        {
+          "selector": ".legal-page .policy-index-mobile nav",
+          "line": 405
+        },
+        {
+          "selector": ".legal-page .policy-index-mobile[open]>summary>svg",
+          "line": 406
+        },
+        {
+          "selector": ".legal-page .policy-body",
+          "line": 407
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/public.css",
+      "line": 428,
+      "before": "(max-width:360px)",
+      "after": "(max-width:480px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 360,
+          "after": 480,
+          "between": 420
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".legal-page>article.card.legal-card",
+          "line": 429
+        },
+        {
+          "selector": ".legal-page .legal-card h1",
+          "line": 430
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 22,
+      "before": "(max-width:1023px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1023,
+          "after": 920,
+          "between": 971
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .statement-overview",
+          "line": 23
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .ledger-filters",
+          "line": 24
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .ledger-server-filters .ledger-filter-actions",
+          "line": 25
+        },
+        {
+          "selector": ".global-footer-grid",
+          "line": 26
+        },
+        {
+          "selector": ".workspace-navigation.app-nav",
+          "line": 27
+        },
+        {
+          "selector": ".workspace-navigation .brand-lockup",
+          "line": 28
+        },
+        {
+          "selector": ".workspace-navigation .workspace-identity",
+          "line": 29
+        },
+        {
+          "selector": ".workspace-navigation .app-nav-section>a,.workspace-navigation .app-nav-link",
+          "line": 30
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .shell,:is(.has-persistent-nav,.support-page) .page",
+          "line": 31
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page)>.workspace-footer",
+          "line": 32
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .page-header>:not(:first-child)",
+          "line": 33
+        },
+        {
+          "selector": ".auth-form",
+          "line": 34
+        },
+        {
+          "selector": ".auth-aside",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 36,
+      "before": "(max-width:760px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 760,
+          "after": 660,
+          "between": 710
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .billing-summary,:is(.has-persistent-nav,.support-page) .billing-history,:is(.has-persistent-nav,.support-page) .support-layout,:is(.has-persistent-nav,.support-page) .account-add-layout",
+          "line": 37
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .settings-section",
+          "line": 38
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .grid3",
+          "line": 39
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .page-header",
+          "line": 40
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .page-header .section-actions,:is(.has-persistent-nav,.support-page) .page-header .statement-actions",
+          "line": 41
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .page-header>.btn",
+          "line": 42
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .analytics-section-title",
+          "line": 43
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .chart-legend",
+          "line": 44
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 117,
+      "before": "(max-width:1023px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1023,
+          "after": 920,
+          "between": 971
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".workspace-context-bar",
+          "line": 118
+        },
+        {
+          "selector": ".workspace-context-actions",
+          "line": 118
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .assistant-suggestions,:is(.has-persistent-nav,.support-page) .account-add-help",
+          "line": 119
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 121,
+      "before": "(max-width:760px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 760,
+          "after": 660,
+          "between": 710
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .settings-section-heading",
+          "line": 122
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .settings-section-body",
+          "line": 123
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 198,
+      "before": "(max-width:420px)",
+      "after": "(max-width:480px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 420,
+          "after": 480,
+          "between": 450
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) td",
+          "line": 199
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .mobile-card-table:not(.identity-ledger) .row-actions",
+          "line": 200
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .settings-section .account-links",
+          "line": 201
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .settings-section .account-links>a",
+          "line": 202
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 231,
+      "before": "(max-width:360px)",
+      "after": "(max-width:480px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 360,
+          "after": 480,
+          "between": 420
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".global-footer-grid,.landing-footer .global-footer-grid",
+          "line": 232
+        },
+        {
+          "selector": ".global-footer-grid nav:last-child",
+          "line": 233
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 237,
+      "before": "(max-width:760px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 760,
+          "after": 660,
+          "between": 710
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .page-header :is(.section-actions,.statement-actions)",
+          "line": 238
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .page-header :is(.section-actions,.statement-actions)>*",
+          "line": 239
+        },
+        {
+          "selector": ".section-actions label,.export-controls label",
+          "line": 240
+        },
+        {
+          "selector": ".document-tools,.export-tools-group,.export-controls,.export-controls form",
+          "line": 241
+        },
+        {
+          "selector": ".source-review-layout",
+          "line": 242
+        },
+        {
+          "selector": ".source-review",
+          "line": 243
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 272,
+      "before": "(max-width:430px)",
+      "after": "(max-width:480px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 430,
+          "after": 480,
+          "between": 455
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) :is(.analytics-bento,.practice-totals)",
+          "line": 273
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .analytics-stat",
+          "line": 274
+        },
+        {
+          "selector": ":is(.has-persistent-nav,.support-page) .analytics-stat:last-child",
+          "line": 275
+        },
+        {
+          "selector": ".mobile-card-table:not(.identity-ledger) td",
+          "line": 276
+        },
+        {
+          "selector": ".mobile-card-table:not(.identity-ledger) td::before",
+          "line": 277
+        },
+        {
+          "selector": ".row-actions",
+          "line": 278
+        },
+        {
+          "selector": ".balance-check-grid,.report-facts",
+          "line": 279
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 282,
+      "before": "(max-width:500px)",
+      "after": "(max-width:480px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 500,
+          "after": 480,
+          "between": 490
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".global-footer-grid nav:last-child",
+          "line": 283
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 286,
+      "before": "(max-width:760px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 760,
+          "after": 660,
+          "between": 710
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".workspace-navigation .nav-fold>summary",
+          "line": 287
+        },
+        {
+          "selector": ".support-inbox .record-row>.btn",
+          "line": 288
+        },
+        {
+          "selector": ".support-inbox .request-deadline",
+          "line": 289
+        },
+        {
+          "selector": ".legal-page>.nav,.account-page>.nav",
+          "line": 290
+        },
+        {
+          "selector": ".legal-page>.nav>.brand-lockup,.account-page>.nav>.brand-lockup",
+          "line": 291
+        },
+        {
+          "selector": ".legal-page>.nav>a:not(.brand-lockup),.account-page>.nav>a:not(.brand-lockup)",
+          "line": 292
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 294,
+      "before": "(max-width:420px)",
+      "after": "(max-width:480px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 420,
+          "after": 480,
+          "between": 450
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".legal-page>.nav>.brand-lockup,.account-page>.nav>.brand-lockup",
+          "line": 295
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/responsive.css",
+      "line": 301,
+      "before": "(max-width:900px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 900,
+          "after": 920,
+          "between": 910
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".upload-intake",
+          "line": 302
+        },
+        {
+          "selector": ".upload-format-guide",
+          "line": 303
+        },
+        {
+          "selector": ".upload-format-grid",
+          "line": 304
+        },
+        {
+          "selector": ".upload-format-guide>p",
+          "line": 305
+        }
+      ]
+    },
+    {
+      "file": "app/styles/system/components.css",
+      "line": 232,
+      "before": "(max-width:760px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 760,
+          "after": 660,
+          "between": 710
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".filter-toggle",
+          "line": 233
+        },
+        {
+          "selector": ".filter-toggle>span",
+          "line": 234
+        },
+        {
+          "selector": ".filter-toggle small",
+          "line": 235
+        },
+        {
+          "selector": ".filter-toggle>.ui-icon:last-child",
+          "line": 236
+        },
+        {
+          "selector": ".filter-toggle[aria-expanded=true]>.ui-icon:last-child",
+          "line": 237
+        },
+        {
+          "selector": ".filter-panel-body[hidden]",
+          "line": 238
+        },
+        {
+          "selector": ".filter-panel-body:not([hidden])",
+          "line": 239
+        },
+        {
+          "selector": ".filter-panel",
+          "line": 240
+        }
+      ]
+    },
+    {
+      "file": "app/styles/review-planning.css",
+      "line": 60,
+      "before": "(max-width:1100px)",
+      "after": "(max-width:1180px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1100,
+          "after": 1180,
+          "between": 1140
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".source-review-layout",
+          "line": 60
+        },
+        {
+          "selector": ".source-review",
+          "line": 60
+        },
+        {
+          "selector": ".source-review iframe",
+          "line": 60
+        }
+      ]
+    },
+    {
+      "file": "app/styles/review-planning.css",
+      "line": 78,
+      "before": "(max-width:760px)",
+      "after": "(max-width:660px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 760,
+          "after": 660,
+          "between": 710
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".coverage-signal-grid",
+          "line": 78
+        }
+      ]
+    },
+    {
+      "file": "app/styles/product-core-1.css",
+      "line": 16,
+      "before": "(max-width:1100px)",
+      "after": "(max-width:1180px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1100,
+          "after": 1180,
+          "between": 1140
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".overview-summary",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "file": "app/components/HomeExperience.module.css",
+      "line": 108,
+      "before": "(min-width:1600px)",
+      "after": "(min-width:1180px)",
+      "thresholds": [
+        {
+          "kind": "min",
+          "before": 1600,
+          "after": 1180,
+          "between": 1390
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".heroInner",
+          "line": 108
+        },
+        {
+          "selector": ".uploadEntry",
+          "line": 108
+        }
+      ]
+    },
+    {
+      "file": "app/components/HomeExperience.module.css",
+      "line": 109,
+      "before": "(max-width:1100px)",
+      "after": "(max-width:1180px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1100,
+          "after": 1180,
+          "between": 1140
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".heroInner,.split",
+          "line": 109
+        },
+        {
+          "selector": ".heroCopy h1",
+          "line": 109
+        },
+        {
+          "selector": ".uploadEntry",
+          "line": 109
+        },
+        {
+          "selector": ".section",
+          "line": 109
+        },
+        {
+          "selector": ".home h2",
+          "line": 109
+        },
+        {
+          "selector": ".links",
+          "line": 109
+        },
+        {
+          "selector": ".miniNav",
+          "line": 109
+        },
+        {
+          "selector": ".practicePreviewBody",
+          "line": 109
+        },
+        {
+          "selector": ".practiceValues strong",
+          "line": 109
+        }
+      ]
+    },
+    {
+      "file": "app/components/HomeExperience.module.css",
+      "line": 110,
+      "before": "(max-width:900px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 900,
+          "after": 920,
+          "between": 910
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".heroInner,.split",
+          "line": 110
+        },
+        {
+          "selector": ".heroInner",
+          "line": 110
+        },
+        {
+          "selector": ".heroCopy",
+          "line": 110
+        },
+        {
+          "selector": ".heroCopy h1",
+          "line": 110
+        },
+        {
+          "selector": ".uploadEntry",
+          "line": 110
+        },
+        {
+          "selector": ".converter",
+          "line": 110
+        },
+        {
+          "selector": ".workflowPreview",
+          "line": 110
+        },
+        {
+          "selector": ".sectionCopy",
+          "line": 110
+        },
+        {
+          "selector": ".home h2",
+          "line": 110
+        },
+        {
+          "selector": ".questions",
+          "line": 110
+        },
+        {
+          "selector": ".miniNav",
+          "line": 110
+        },
+        {
+          "selector": ".practiceValues strong",
+          "line": 110
+        },
+        {
+          "selector": ".centerHeading h2",
+          "line": 110
+        },
+        {
+          "selector": ".centerHeading",
+          "line": 110
+        }
+      ]
+    },
+    {
+      "file": "app/components/HomeExperience.module.css",
+      "line": 111,
+      "before": "(max-width:860px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 860,
+          "after": 920,
+          "between": 890
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".navInner",
+          "line": 111
+        },
+        {
+          "selector": ".links,.navActions",
+          "line": 111
+        },
+        {
+          "selector": ".mobileNav",
+          "line": 111
+        }
+      ]
+    },
+    {
+      "file": "app/components/HomeExperience.module.css",
+      "line": 112,
+      "before": "(max-width:500px)",
+      "after": "(max-width:480px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 500,
+          "after": 480,
+          "between": 490
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".navInner",
+          "line": 112
+        },
+        {
+          "selector": ".nav :global(.brand-word)",
+          "line": 112
+        },
+        {
+          "selector": ".nav :global(.brand-symbol)",
+          "line": 112
+        },
+        {
+          "selector": ".nav :global(.brand-lockup)",
+          "line": 112
+        }
+      ]
+    },
+    {
+      "file": "app/components/HomeExperience.module.css",
+      "line": 126,
+      "before": "(max-width:360px)",
+      "after": "(max-width:480px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 360,
+          "after": 480,
+          "between": 420
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".heroCopy h1",
+          "line": 126
+        },
+        {
+          "selector": ".practiceNote>div",
+          "line": 126
+        },
+        {
+          "selector": ".practiceNote :is(.primary,.secondary)",
+          "line": 126
+        },
+        {
+          "selector": ".previewRows b",
+          "line": 126
+        },
+        {
+          "selector": ".miniNav",
+          "line": 126
+        },
+        {
+          "selector": ".practiceValues strong",
+          "line": 126
+        }
+      ]
+    },
+    {
+      "file": "app/components/WorkspaceCommand.module.css",
+      "line": 2,
+      "before": "(max-width:1023px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1023,
+          "after": 920,
+          "between": 971
+        }
+      ],
+      "selectors": [
+        {
+          "selector": ".trigger",
+          "line": 2
+        },
+        {
+          "selector": ".trigger kbd",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "file": "app/components/AppNav.tsx",
+      "before": "(max-width:1023px)",
+      "after": "(max-width:920px)",
+      "thresholds": [
+        {
+          "kind": "max",
+          "before": 1023,
+          "after": 920,
+          "between": 971
+        }
+      ],
+      "selectors": [],
+      "purpose": "Keep navigation keyboard/resize behavior aligned with its CSS"
+    }
+  ]
+}

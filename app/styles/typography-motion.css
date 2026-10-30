@@ -35,7 +35,7 @@
 @keyframes skeleton-breathe{from{opacity:.6}to{opacity:1}}
 
 /* Keep every navigation item available at intermediate widths. */
-@media(max-width:1280px){
+@media(max-width:1180px){
  .app-nav{display:grid;grid-template-columns:auto 1fr auto;padding:9px 10px}
  .workspace-identity{border-left:0;justify-self:start}
  .mobile-menu-button{display:flex}
