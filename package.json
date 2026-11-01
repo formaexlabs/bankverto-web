@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:db": "node tests/db/security.mjs && node tests/db/format-diagnostics.mjs && node tests/db/provider-backoff.mjs && node tests/db/format-support.mjs && node tests/db/partial-dates.mjs",
+    "test:db": "node tests/db/security.mjs && node tests/db/format-diagnostics.mjs && node tests/db/provider-backoff.mjs && node tests/db/format-support.mjs && node tests/db/partial-dates.mjs && node tests/db/phase1-financial-precision.mjs",
     "test:exports": "node --experimental-strip-types tests/exports.mjs && node --experimental-strip-types tests/export-polling.mjs",
     "test:billing": "node --experimental-strip-types tests/billing.mjs && node tests/billing-webhook-contract.cjs && node tests/razorpay-checkout.mjs && node tests/checkout-verification.cjs && node tests/subscription-recovery.cjs && node tests/provider-lifecycle-evidence.mjs && node tests/db/billing-lifecycle.mjs && node --experimental-strip-types tests/live-billing-activation.mjs",
     "test:delete": "node tests/delete-contract.mjs && node tests/statement-delete.cjs && node tests/client-delete.cjs && node tests/ca-document-scope.cjs && node tests/db/client-delete.mjs && node tests/workspace-lifecycle.cjs && node tests/db/workspace-lifecycle.mjs",
@@ -61,3 +61,4 @@
     "fast-glob": "file:tools/next-eslint-glob"
   }
 }
+
