@@ -19,6 +19,10 @@ mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','u
   }
   global.fetch=async()=>{throw Error('offline')};assert.equal((await mod.exports.processingReadiness()).ready,false);
   global.fetch=async()=>({ok:false});assert.equal((await mod.exports.processingReadiness()).ready,false);
+  for(const version of [undefined,0,1,2,'1']){
+   global.fetch=async()=>({ok:true,json:async()=>({service:'bankverto-processing',ai_enrichment:{provider:'cloudflare_workers_ai',configured:true},statement_interpretation:{version}})});
+   assert.equal((await mod.exports.processingReadiness()).statementInterpretationVersion,version===1?1:0);
+  }
   console.log('PASS Cloudflare-only configuration readiness, nonfinancial health requests and safe outage behavior');
  }finally{global.fetch=original}
 })().catch(e=>{console.error(e);process.exitCode=1});

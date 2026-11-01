@@ -69,7 +69,12 @@ export async function POST(req: Request) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 
-  if(!(await processingReadiness()).ready)return NextResponse.json({error:'Statement processing is not available yet. Saved records remain available.',code:'processing_setup_pending'},{status:503});
+  const readiness=await processingReadiness();
+  if(!readiness.ready)return NextResponse.json({error:'Statement processing is not available yet. Saved records remain available.',code:'processing_setup_pending'},{status:503});
+  if((statementLocale!==undefined||amountConvention!==undefined)&&
+    (!('statementInterpretationVersion' in readiness)||readiness.statementInterpretationVersion!==1)){
+    return NextResponse.json({error:'Statement language and amount confirmation are being updated. Your statement is saved; retry shortly.',code:'processing_interpretation_unavailable'},{status:503});
+  }
 
   const rate=await supabase.rpc("consume_api_quota",{p_bucket:"processing"});
   if(rate.error)return NextResponse.json({error:"Could not verify processing capacity. Please retry."},{status:503});

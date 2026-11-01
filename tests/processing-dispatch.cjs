@@ -14,6 +14,7 @@ const workspace='22222222-2222-4222-8222-222222222222';
 const jobId='11111111-1111-4111-8111-111111111111';
 let user={id:'owner'},priority=false,queries=[],sent=[],personalOwner=true,caRole=null,ownsDocument=false,recoveryExpiry=null,recoveryExpired=null;
 let jobStatus='queued',attempts=0,errorCode=null;
+let interpretationVersion=1;
 const db={
  auth:{getUser:async()=>({data:{user}})},
  rpc:async(name,args)=>{
@@ -43,7 +44,7 @@ const route=compile('app/api/process/route.ts',{
  'next/server':response,
  '@/lib/supabase/server':{createClient:async()=>db},
  '@/lib/processing-errors':{isRecoverableAIProviderError:()=>false},
- '@/lib/processing-readiness':{processingReadiness:async()=>({ready:true})},
+ '@/lib/processing-readiness':{processingReadiness:async()=>({ready:true,statementInterpretationVersion:interpretationVersion})},
  '@/lib/processing-priority':gate,
  '@vercel/queue':{send:async(topic,message,options)=>{sent.push({topic,message,options})}},
 });
@@ -92,6 +93,10 @@ const req=body=>new Request('https://example.test/api/process',{
  try{
   jobStatus='failed';attempts=5;errorCode='ambiguous_date_locale';sent=[];
   assert.equal((await route.POST(req({jobId}))).status,409,'retry budget requires the missing confirmation');
+  interpretationVersion=0;queries=[];
+  assert.equal((await route.POST(req({jobId,statement_locale:'pl'}))).status,503,'old workers cannot silently ignore interpretation fields');
+  assert(!queries.some(([kind,name])=>kind==='rpc'&&['consume_api_quota','prepare_processing_dispatch'].includes(name)));
+  interpretationVersion=1;
   assert.equal((await route.POST(req({jobId,statement_locale:'pl',decimal_separator:',',amount_convention:'positive_debit'}))).status,200);
   assert.equal(submitted.statement_locale,'pl');assert.equal(submitted.decimal_separator,',');assert.equal(submitted.amount_convention,'positive_debit');
   assert.equal(submitted.dispatch_token,'abcdefgh12345678QWERTY');
