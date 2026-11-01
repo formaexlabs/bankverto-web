@@ -124,3 +124,40 @@ entries. Preflight checked the live schema and pending list; no baseline migrati
 was replayed. All new tables have RLS; service-only RPC ACLs were verified afterward.
 This is a documented deployment fallback, not a migration-history repair. Continue
 to prefer the linked CLI dry-run/push path when its credentials are available.
+
+
+## Phase 3 recovery and cleanup release
+
+`20261101044519_phase3_cleanup_recovery.sql` is a proposed forward migration.
+Apply it before releasing the matching Phase 3 processing worker and web cron.
+It adds a fixed seven-day recovery expiry, with seven days of rollout grace for
+existing jobs, and a service-managed retention hold. Active leases protect live
+work; expired held jobs cannot resume but retain their source and checkpoints.
+Releasing a hold lets a subsequent sweep queue deletion. Expiry clears recovery
+data without deleting canonical transactions or changing usage accounting.
+
+Deletion failures back off independently in the RLS-protected, service-only
+`source_cleanup_retries` table. A verified absence receipt clears retry metadata.
+Each scheduled invocation drains multiple pages within bounded time/item budgets;
+the existing daily fallback remains unchanged. Aggregate queue age and a 24-hour
+backlog flag are exposed only to the authenticated internal cleanup endpoint.
+The isolated PostgreSQL regression is `tests/db/phase3-cleanup-recovery.mjs`.
+The full disposable Supabase reconstruction above remains a release check.
+
+Browser upload resume references expire after 24 hours. Lookup keys use a random
+browser seed and HMAC; values contain only opaque document IDs and expiry.
+Custom TUS storage encrypts its resumable URL and excludes object-name metadata.
+The browser seed lives alongside these records: this minimizes identifying
+metadata in storage and does not provide protection against same-origin script
+compromise. Logout/account change clears legacy and current resume/TUS records
+and cancels active transfers. Stop transfer uses TUS `abort(false)`, preserving
+saved statements for retry; deleting a statement remains a separate action.
+Preparation, account assignment and dispatch have 60/30/60-second request
+bounds, including response bodies. Transfers have a ten-minute overall bound
+and retain the existing two-minute HTTP timeout. Cancellation also applies on
+component unmount. Run `npm run test:source-retention` for these regressions.
+
+The reviewed production rollout must also align and version the public retention
+notice: its current recovery-until-deletion wording predates this proposed
+seven-day window. This draft does not change statutory recordkeeping or provider
+backup policies.

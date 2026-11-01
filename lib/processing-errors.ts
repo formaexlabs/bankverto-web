@@ -17,10 +17,11 @@ export function isRecoverableAIProviderError(code:string|null|undefined){
 }
 
 export function sourceNeedsReplacement(code:string|null|undefined){
- return code==='incomplete_statement_pages'||code==='conflicting_source_balances';
+ return code==='incomplete_statement_pages'||code==='conflicting_source_balances'||code==='recovery_window_expired';
 }
 
 const EXTRACTION_HINTS:Record<string,string>={
+ recovery_window_expired:'The recovery window has ended. Upload a new copy of the original statement to process it.',
  partial_dates_required:"Complete every missing source date in the private draft, then resume validation.",
  partial_source_mismatch:"The source no longer matches the saved draft. Upload the original file as a new statement.",
  ambiguous_date_order:'Upload an export with an explicit date format or an unambiguous transaction date.',

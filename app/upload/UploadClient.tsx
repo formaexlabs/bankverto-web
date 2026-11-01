@@ -7,6 +7,8 @@ import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
 import {sourceChecksum,transferSource,uploadMime} from '@/lib/upload-source';
 import {prepareStatementUpload,uploadFailureMessage} from '@/lib/upload-preparation';
+import {uploadRequest,withUploadSignal} from '@/lib/upload-request';
+import {UPLOAD_SESSION_ENDED,uploadResumeReference,rememberUploadResume,forgetUploadResume} from '@/lib/upload-resume';
 import {createClient} from '@/lib/supabase/browser';
 import {Upload as UploadIcon,FileText,FileSpreadsheet,Code2,Image as ImageIcon,ArrowRight} from 'lucide-react';
 
@@ -22,6 +24,13 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setProcessingReady(b.ready===true)}}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setReadinessChecked(true)});return()=>controller.abort()},[]);
  const [workspaceId,setWorkspaceId]=useState(caContext?.workspaceId||'');
  const running=useRef(false);
+ const batchController=useRef<AbortController|null>(null);
+ const expiredResumeIds=useRef(new Set<string>());
+ useEffect(()=>{
+  const logout=()=>{batchController.current?.abort();setEntries([])};
+  window.addEventListener(UPLOAD_SESSION_ENDED,logout);
+  return()=>{batchController.current?.abort();window.removeEventListener(UPLOAD_SESSION_ENDED,logout)};
+ },[]);
  useEffect(()=>{if(!busy)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[busy]);
  const isCA=!!caContext||typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
  useEffect(()=>{if(isCA)return;const controller=new AbortController();fetch('/api/accounts',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setAccounts(b.accounts||[])}}).catch(()=>{});return()=>controller.abort()},[isCA]);
@@ -47,65 +56,67 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  async function submit(){
   if(running.current||!processingReady||!entries.some(e=>e.stage!=='queued'))return;
   running.current=true;setBusy(true);setError('');
+  const controller=new AbortController();batchController.current=controller;const signal=controller.signal;
   try{
-   const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();
+   const supabase=createClient();const {data:{user}}=await withUploadSignal(supabase.auth.getUser(),signal);
    if(!user){setError('Sign in again to upload these files.');return;}
    const params=new URLSearchParams(window.location.search),clientId=caContext?.clientId||params.get('clientId');
    let workspace:Workspace|null=null;
    if(isCA){
     const selectedWorkspaceId=caContext?.workspaceId||params.get('workspaceId')||workspaceCookieValue(document.cookie);
-    const {data,error:workspaceError}=await supabase.rpc('get_user_ca_workspaces');
+    const {data,error:workspaceError}=await withUploadSignal(supabase.rpc('get_user_ca_workspaces').abortSignal(signal),signal);
     const selected=(data as CAWorkspace[]|null)?.find(w=>w.workspace_id===selectedWorkspaceId);
     if(workspaceError||!selected||!clientId)throw Error('Select a CA workspace and client before uploading.');
-    const {data:client}=await supabase.from('ca_clients').select('id').eq('id',clientId).eq('workspace_id',selected.workspace_id).eq('status','active').maybeSingle();
+    const {data:client}=await withUploadSignal(supabase.from('ca_clients').select('id').eq('id',clientId).eq('workspace_id',selected.workspace_id).eq('status','active').abortSignal(signal).maybeSingle(),signal);
     if(!client)throw Error('This client is unavailable in the selected practice.');
     workspace={id:selected.workspace_id,workspace_type:'ca'};
    }else{
-    const {data,error:repairError}=await supabase.rpc('ensure_personal_workspace');
+    const {data,error:repairError}=await withUploadSignal(supabase.rpc('ensure_personal_workspace').abortSignal(signal),signal);
     if(repairError||!data)throw Error('Personal workspace could not be opened. Please try again.');
     workspace={id:data,workspace_type:'personal'};
    }
    setWorkspaceId(workspace.id);
    for(const entry of entries.filter(e=>e.stage!=='queued')){
+    signal.throwIfAborted();
     const file=entry.file,mime=uploadMime(file.name)!;let key='';let savedId=entry.id;let sourceUploaded=false;
     try{
      patch(entry.key,{stage:'preparing',error:undefined});
-     const sha256=await sourceChecksum(file);
-     key=`bankverto-upload:${user.id}:${workspace.id}:${isCA?clientId||'':''}::${sha256}:${file.name}`;
-     // This is a resume reference, not a stored password or statement payload.
-     let id=entries.length===1?params.get('resumeId')||entry.id||'':entry.id||'';
-     try{id=id||localStorage.getItem(key)||''}catch{}
+     const sha256=await sourceChecksum(file,signal);
+     const reference=await withUploadSignal(uploadResumeReference({userId:user.id,workspaceId:workspace.id,clientId:isCA?clientId:null,checksum:sha256,filename:file.name}),signal);
+     key=reference.key;
+     const requestedId=params.get('resumeId');
+     let id=entries.length===1&&requestedId&&!expiredResumeIds.current.has(requestedId)?requestedId:entry.id||reference.id;
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
-     try{localStorage.setItem(key,id)}catch{}
+     signal.throwIfAborted();rememberUploadResume(key,id);
      savedId=id;
-     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:PROCESSING_NOTICE_VERSION}),()=>patch(entry.key,{stage:'preparing_retry'}));
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:PROCESSING_NOTICE_VERSION}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
      const prepared=await response.json();
      if(!response.ok){
-      if(prepared.code==='upload_session_expired'){try{localStorage.removeItem(key)}catch{};savedId=undefined;patch(entry.key,{id:undefined});}
+      if(prepared.code==='upload_session_expired'){expiredResumeIds.current.add(id);forgetUploadResume(key);savedId=undefined;patch(entry.key,{id:undefined});}
       if(response.status===429){patch(entry.key,{stage:'error',error:prepared.error||'Upload allowance reached.'});setError('The batch paused at your upload allowance. Files already uploaded remain saved.');break;}
       throw Error(prepared.error||'The upload could not be prepared.');
      }
      patch(entry.key,{id});
-     if(!prepared.uploaded){patch(entry.key,{stage:'uploading',percent:0});await transferSource(supabase,file,prepared.storagePath,mime,percent=>patch(entry.key,{percent}));}
+     if(!prepared.uploaded){patch(entry.key,{stage:'uploading',percent:0});await transferSource(supabase,file,prepared.storagePath,mime,percent=>patch(entry.key,{percent}),{signal,resumeKey:key});}
      sourceUploaded=true;
      if(!isCA&&entry.accountId){
-      const assigned=await fetch('/api/documents/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({financialAccountId:entry.accountId})});
+      const assigned=await uploadRequest('/api/documents/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({financialAccountId:entry.accountId})},signal,30000);
       if(!assigned.ok)throw Error('The file was saved, but account assignment failed. Retry this file.');
      }
      patch(entry.key,{stage:'starting'});
-     const dispatch=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId,...(mime==='application/pdf'&&entry.password?{password:entry.password}:{})}),signal:AbortSignal.timeout(60000)});
+     const dispatch=await uploadRequest('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId,...(mime==='application/pdf'&&entry.password?{password:entry.password}:{})})},signal,60000);
      const body=await dispatch.json().catch(()=>({}));
      if(dispatch.status===429){patch(entry.key,{id,stage:'error',password:'',error:body.error||'Processing is busy. Retry this saved file shortly.'});setError('Processing is busy. The batch paused; saved files remain available. Retry the remaining files shortly.');break;}
      if(!dispatch.ok)throw Error(body.error||'The file was saved. Open it to retry processing.');
-     try{localStorage.removeItem(key)}catch{}
+     forgetUploadResume(key);
      patch(entry.key,{stage:'queued',password:'',percent:100});
      // One document has one obvious next step: its live processing page.
      // A batch stays visible so the user can review each file's result.
      if(entries.length===1){router.push(href(id));return;}
-    }catch(reason){patch(entry.key,{id:savedId,stage:'error',password:'',error:uploadFailureMessage(reason,sourceUploaded)});}
+    }catch(reason){patch(entry.key,{id:savedId,stage:signal.aborted?'cancelled':'error',password:'',error:uploadFailureMessage(reason,sourceUploaded)});if(signal.aborted)break;}
    }
   }catch(reason){setError(reason instanceof Error?reason.message:'Could not start the batch.');}
-  finally{running.current=false;setBusy(false);}
+  finally{running.current=false;setBusy(false);if(batchController.current===controller)batchController.current=null;}
  }
  const form=<section className='upload-surface'>
   {!caContext?<PageHeader><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Import statements, identify names and review transactions before exporting.</p></div></PageHeader>:<p className='muted'>Add statements for this client, then review the extracted records.</p>}
@@ -121,7 +132,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   {error&&<p role='alert' className='status warn'>{error}</p>}
   {entries.length>0&&<p className='batch-summary' role='status'><span>{entries.length} selected</span><span>{entries.filter(entry=>entry.stage==='queued').length} saved</span><span>{entries.filter(entry=>entry.stage==='error').length} need attention</span></p>}
   {entries.length>0&&<ol className='batch-files'>{entries.map(entry=><li key={entry.key}>
-   <div className='batch-file-heading'><strong>{entry.file.name}</strong><span role='status'>{entry.stage==='queued'?'Saved; processing in background':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing':entry.stage==='preparing_retry'?'Reconnecting to resume preparation':entry.stage==='preparing'?'Preparing':'Ready'}</span></div>
+   <div className='batch-file-heading'><strong>{entry.file.name}</strong><span role='status'>{entry.stage==='queued'?'Saved; processing in background':entry.stage==='cancelled'?'Transfer stopped':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing':entry.stage==='preparing_retry'?'Reconnecting to resume preparation':entry.stage==='preparing'?'Preparing':'Ready'}</span></div>
    {entry.stage!=='queued'&&<div className='batch-file-controls'>
     {!isCA&&accounts.length>0&&<label>Account<select disabled={busy} value={entry.accountId} onChange={e=>patch(entry.key,{accountId:e.target.value})}><option value=''>Assign later</option>{accounts.filter(a=>a.active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
     {uploadMime(entry.file.name)==='application/pdf'&&<label>PDF password (if needed)<input type='password' autoComplete='off' maxLength={512} disabled={busy} value={entry.password} onChange={e=>patch(entry.key,{password:e.target.value})}/></label>}
@@ -134,7 +145,8 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   {entries.some(e=>e.stage==='queued')&&<p role='status' className='status'>File transfer complete. Processing continues on each statement page. Select <strong>Track processing</strong> to follow extraction and review the results when ready.</p>}
   {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
   {!processingReady&&<p role='status' className='status warn'>{readinessChecked?'Statement processing is awaiting service configuration or is temporarily unavailable. Existing records remain available for review, export and deletion. No file will be transferred or allowance used.':'Checking processing availability…'}</p>}
-  <div className='upload-actions'><button type='button' className='btn primary' disabled={busy||!processingReady||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry & process remaining':entries.length===1?'Upload & process':'Upload & process batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
+  <div className='upload-actions'>{busy&&<button type='button' className='btn' onClick={()=>{batchController.current?.abort();setEntries(current=>current.map(entry=>({...entry,password:''})))}}>Stop transfer</button>}<button type='button' className='btn primary' disabled={busy||!processingReady||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry & process remaining':entries.length===1?'Upload & process':'Upload & process batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div>
  </section>;
  return caContext?form:<main className='shell dashboard'>{form}</main>;
 }
+

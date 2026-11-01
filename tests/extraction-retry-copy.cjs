@@ -19,4 +19,7 @@ for(const code of ['empty_transaction_table','no_transactions_detected','incompl
 const passwordHtml=renderToStaticMarkup(React.createElement(component,{job:{id:'test-job',status:'awaiting_input',stage:'awaiting_input',attempts:5,error_code:'password_required'},documentStatus:'awaiting_input',canProcess:true,uploadHref:'/upload'}));
 assert(passwordHtml.includes('PDF password')&&passwordHtml.includes('Unlock and resume'),'the password prompt remains usable at the worker retry boundary');
 assert(!passwordHtml.includes('The retry limit has been reached'),'password input is not a failed extraction attempt');
+const expiredHtml=renderToStaticMarkup(React.createElement(component,{job:{id:'test-job',status:'failed',stage:'recovery_expired',attempts:5,error_code:'recovery_window_expired'},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
+assert(expiredHtml.includes('Recovery window expired')&&expiredHtml.includes('Start a new upload'));
+assert(!expiredHtml.includes('saved progress remain available')&&!expiredHtml.includes('Resume processing'),'expired recovery does not promise saved recovery progress or offer resume');
 console.log('PASS extraction retry actions and password recovery at the worker retry boundary');

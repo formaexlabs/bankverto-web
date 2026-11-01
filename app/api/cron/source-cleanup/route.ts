@@ -22,16 +22,26 @@ export async function GET(request:Request){
       cache:'no-store',signal:AbortSignal.timeout(45000),
     });
     if(!response.ok)throw Error('source_cleanup_pending');
-    const result=await response.json() as {removed?:number;expiredExportsRemoved?:number;formatSupportRemoved?:number};
-    if(typeof result.removed!=='number'||!Number.isInteger(result.removed)||result.removed < 0||result.removed > 20)
+    const result=await response.json() as {removed?:number;expiredExportsRemoved?:number;formatSupportRemoved?:number;failed?:number;queueErrors?:number;recoveryExpired?:number;cleanupHealth?:{pending_count:number;oldest_pending_age_seconds:number;backlog_alert:boolean;retry_pending_count:number}};
+    if(typeof result.removed!=='number'||!Number.isInteger(result.removed)||result.removed < 0||result.removed > 200)
       throw Error('source_cleanup_invalid_response');
     const expiredExportsRemoved=result.expiredExportsRemoved??0;
-    if(!Number.isInteger(expiredExportsRemoved)||expiredExportsRemoved<0||expiredExportsRemoved>20)
+    if(!Number.isInteger(expiredExportsRemoved)||expiredExportsRemoved<0||expiredExportsRemoved>200)
       throw Error('export_cleanup_invalid_response');
     const formatSupportRemoved=result.formatSupportRemoved??0;
-    if(!Number.isInteger(formatSupportRemoved)||formatSupportRemoved<0||formatSupportRemoved>20)throw Error('support_cleanup_invalid_response');
-    return Response.json({ok:true,removed:result.removed,expiredExportsRemoved,...(result.formatSupportRemoved!==undefined?{formatSupportRemoved}:{})},{headers});
+    if(!Number.isInteger(formatSupportRemoved)||formatSupportRemoved<0||formatSupportRemoved>200)throw Error('support_cleanup_invalid_response');
+    for(const value of [result.failed??0,result.queueErrors??0,result.recoveryExpired??0])if(!Number.isInteger(value)||value<0||value>1000)throw Error('cleanup_invalid_response');
+    let cleanupHealth;
+    if(result.cleanupHealth){
+      const health=result.cleanupHealth;
+      for(const value of [health.pending_count,health.oldest_pending_age_seconds,health.retry_pending_count])if(!Number.isSafeInteger(value)||value<0)throw Error('cleanup_health_invalid_response');
+      if(typeof health.backlog_alert!=='boolean')throw Error('cleanup_health_invalid_response');
+      cleanupHealth={pending_count:health.pending_count,oldest_pending_age_seconds:health.oldest_pending_age_seconds,retry_pending_count:health.retry_pending_count,backlog_alert:health.backlog_alert};
+    }
+    return Response.json({ok:!(result.failed||result.queueErrors),removed:result.removed,expiredExportsRemoved,formatSupportRemoved,
+      failed:result.failed??0,queueErrors:result.queueErrors??0,recoveryExpired:result.recoveryExpired??0,...(cleanupHealth?{cleanupHealth}:{})},{headers});
   }catch{
     return Response.json({error:'Source cleanup needs retry.'},{status:503,headers});
   }
 }
+
