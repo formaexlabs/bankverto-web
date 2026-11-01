@@ -4,7 +4,7 @@ export default function Terms() {
   return (
     <LegalLayout
       title="Terms of service & software licence"
-      version="October 23, 2026"
+      version="November 1, 2026"
       reviewed="October 23, 2026"
       summary="Your records remain yours. Use Bankverto only for statements you are authorized to process, and check extracted transactions against the source. These terms cover account access, usage, billing and legal rights."
     >

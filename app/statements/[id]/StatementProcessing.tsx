@@ -70,6 +70,7 @@ export default function StatementProcessing({
   const needsPassword = status === 'awaiting_input';
   const waitingForUpload = job?.stage === 'awaiting_upload';
   const errorCode = job?.error_code;
+  const recoveryExpired = errorCode === 'recovery_window_expired';
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = EXTRACTION_FAILURES.has(errorCode || '');
   const sourceNeedsReplacement = needsReplacementSource(errorCode);
@@ -133,14 +134,16 @@ export default function StatementProcessing({
     void startProcessing();
   }
 
-  const title = needsPassword
+  const title = recoveryExpired ? 'Recovery window expired' : needsPassword
     ? 'This PDF needs its password'
     : status === 'failed'
       ? extractionBlocked ? 'Statement extraction could not finish'
         : 'Resume statement processing'
       : 'Ready for processing';
 
-  const explanation = sourceNeedsReplacement
+  const explanation = recoveryExpired
+    ? 'The recovery window has ended. Upload a new copy of the original statement to process it.'
+    : sourceNeedsReplacement
     ? 'No incomplete transactions were saved. This source needs a complete, internally consistent replacement from the bank. Retrying the same file cannot recover missing or conflicting financial evidence.'
     : exhausted
     ? 'The retry limit has been reached. Your original file and saved progress remain available. Contact support to investigate without uploading again.'
@@ -188,7 +191,7 @@ export default function StatementProcessing({
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
           {extractionErrorHint(errorCode)&&<p className="status warn" role="note"><code>{errorCode}</code>: {extractionErrorHint(errorCode)}</p>}
-          {errorCode === 'upload_incomplete'
+          {errorCode === 'upload_incomplete' || (recoveryExpired && canProcess)
             ? <Link className="btn" href={uploadHref}>Start a new upload</Link>
             : !canProcess
               ? <p className="muted">

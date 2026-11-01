@@ -124,3 +124,50 @@ entries. Preflight checked the live schema and pending list; no baseline migrati
 was replayed. All new tables have RLS; service-only RPC ACLs were verified afterward.
 This is a documented deployment fallback, not a migration-history repair. Continue
 to prefer the linked CLI dry-run/push path when its credentials are available.
+
+
+## Phase 3 recovery and cleanup release
+
+`20261101094753_phase3_cleanup_recovery.sql` is applied in production.
+Apply it before releasing the matching Phase 3 processing worker and web cron.
+It adds a fixed seven-day recovery expiry, with seven days of rollout grace for
+existing jobs, and a service-managed retention hold. Active leases protect live
+work; expired held jobs cannot resume but retain their source and checkpoints.
+Releasing a hold lets a subsequent sweep queue deletion. Expiry clears recovery
+data without deleting canonical transactions or changing usage accounting.
+
+Deletion failures back off independently in the RLS-protected, service-only
+`source_cleanup_retries` table. A verified absence receipt clears retry metadata.
+Each scheduled invocation drains multiple pages within bounded time/item budgets;
+the existing daily fallback remains unchanged. Aggregate queue age and a 24-hour
+backlog flag are exposed only to the authenticated internal cleanup endpoint.
+The isolated PostgreSQL regression is `tests/db/phase3-cleanup-recovery.mjs`.
+The full disposable Supabase reconstruction above remains a release check.
+
+Browser upload resume references expire after 24 hours. Lookup keys use a random
+browser seed and HMAC; values contain only opaque document IDs and expiry.
+Custom TUS storage encrypts its resumable URL and excludes object-name metadata.
+The browser seed lives alongside these records: this minimizes identifying
+metadata in storage and does not provide protection against same-origin script
+compromise. Logout/account change clears legacy and current resume/TUS records
+and cancels active transfers. Stop transfer uses TUS `abort(false)`, preserving
+saved statements for retry; deleting a statement remains a separate action.
+Preparation, account assignment and dispatch have 60/30/60-second request
+bounds, including response bodies. Transfers have a ten-minute overall bound
+and retain the existing two-minute HTTP timeout. Cancellation also applies on
+component unmount. Run `npm run test:source-retention` for these regressions.
+
+The public retention notice and acceptance versions are updated for 1 November
+2026, with seven days of previous-version signup compatibility. Statutory
+recordkeeping and provider backup policies are unchanged.
+
+## 1 November 2026 architecture audit release
+
+The three reviewed migrations were applied through the connected Supabase migration
+tool, which assigned versions `20261101094630` (precision), `20261101094753`
+(recovery/cleanup) and `20261101094800` (retention notice). Their previously proposed,
+unapplied filenames are aligned to these recorded versions with identical SQL.
+No applied database version ID or pinned historical SQL was edited or repaired.
+Post-apply checks confirmed numeric(20,4), seven-day rollout grace, retry-table RLS
+and service-only worker RPC access. Mandatory external AI enrichment remains
+enforced. Apply/list future migrations using these actual recorded filenames.

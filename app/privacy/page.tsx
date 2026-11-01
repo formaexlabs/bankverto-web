@@ -9,7 +9,7 @@ const contents=[
 ].map(([id,label])=>({id,label}));
 
 export default function Privacy(){
- return <LegalLayout title="Privacy policy" version="October 23, 2026" reviewed="October 23, 2026" contents={contents}
+ return <LegalLayout title="Privacy policy" version="November 1, 2026" reviewed="October 23, 2026" contents={contents}
   summary="We use your information to run your account and process the records you choose. Original statements are removed after successful processing. You can review, export or delete extracted records and contact us about your privacy rights.">
   <h2 id="responsibility">Who handles your information</h2>
   <p>Bankverto is an independently operated software service using Formaexlabs as its trading name. Our <Link href="/contact#privacy">public privacy contact</Link> is available without signing in. Bankverto determines how account, billing, security and support information is used. For client records in a CA workspace, the practice determines the processing purposes and Bankverto provides the processing it requests. The practice must establish its authority to supply the records and grant access.</p>
@@ -43,7 +43,8 @@ export default function Privacy(){
   <h2 id="retention">Retention and deletion</h2>
   <dl className="policy-facts">
    <div><dt>Original statements</dt><dd>After extracted transactions are saved successfully, we delete originals from active file storage and remove OCR/AI recovery checkpoints. Worker temporary files are cleared when extraction ends, including errors and timeouts. Source previews and downloads are then unavailable; keep your own original.</dd></div>
-   <div><dt>Interrupted or failed work</dt><dd>Inputs and checkpoints remain for recovery until you delete the statement or request removal. A failed deletion is retried; a saved transaction does not guarantee that a storage outage has already allowed cleanup to finish.</dd></div>
+   <div><dt>Interrupted or failed work</dt><dd>Failed or interrupted inputs and checkpoints have a seven-day recovery window from job creation. Existing recovery jobs receive seven days from rollout. After expiry, processing cannot resume and cleanup is queued. Active processing leases and applicable retention holds can delay erasure; holds do not extend the recovery window. You can delete a statement or request removal earlier. Failed deletions are retried; a saved transaction does not guarantee that a storage outage has already allowed cleanup to finish.</dd></div>
+   <div><dt>Browser upload recovery</dt><dd>Opaque upload-resume references and encrypted transfer metadata expire after 24 hours and are cleared on sign-out or account change. Stopping a transfer preserves any saved statement; deletion is a separate action.</dd></div>
    <div><dt>Extracted records</dt><dd>Transactions and review evidence remain until you or an authorized manager delete them. Separately entered invoices remain until the manager removes them or deletes the related client/workspace. Deleting a transaction removes its invoice-match association.</dd></div>
    <div><dt>Exports</dt><dd>Background export download links expire after seven days. Keep any downloaded copy securely; deleting an account cannot recall copies already downloaded by you or another authorized recipient.</dd></div>
    <div><dt>Account and service records</dt><dd>Account details support your active account. Usage counters prevent repeat quota claims; statement deletion does not restore allowance. Acceptance records preserve the version agreed. Payment, support and audit records may remain for reconciliation, complaints, legal obligations or unresolved disputes.</dd></div>

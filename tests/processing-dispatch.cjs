@@ -12,7 +12,7 @@ const gate=compile('lib/processing-priority.ts');
 const response={NextResponse:{json:(body,init={})=>({body,status:init.status||200})}};
 const workspace='22222222-2222-4222-8222-222222222222';
 const jobId='11111111-1111-4111-8111-111111111111';
-let user={id:'owner'},priority=false,queries=[],sent=[],personalOwner=true,caRole=null,ownsDocument=false;
+let user={id:'owner'},priority=false,queries=[],sent=[],personalOwner=true,caRole=null,ownsDocument=false,recoveryExpiry=null,recoveryExpired=null;
 const db={
  auth:{getUser:async()=>({data:{user}})},
  rpc:async(name,args)=>{
@@ -29,7 +29,7 @@ const db={
    select:()=>q,eq:(k,v)=>{predicates.push([k,v]);return q},
    single:async()=>({data:table==='processing_jobs'?{
     id:jobId,document_id:jobId,status:'queued',workspace_id:workspace,
-    attempts:0,error_code:null,updated_at:'2026-10-10T18:00:00Z'
+    attempts:0,error_code:null,updated_at:'2026-10-10T18:00:00Z',recovery_expires_at:recoveryExpiry,recovery_expired_at:recoveryExpired
    }:null,error:null}),
    maybeSingle:async()=>({data:table==='documents'&&ownsDocument?{id:jobId}:table==='workspaces'&&personalOwner&&
     predicates.some(([k,v])=>k==='id'&&v===workspace)&&
@@ -73,5 +73,11 @@ const req=body=>new Request('https://example.test/api/process',{
  assert.equal((await route.POST(req({jobId}))).status,200);
  assert.equal(sent[0].topic,'bankverto-processing-priority');
  assert(queries.some(([kind,name,args])=>kind==='rpc'&&name==='has_plan_feature'&&args.p_workspace_id===workspace));
+ for(const expiry of ['2000-01-01T00:00:00Z',null]){
+  recoveryExpiry=expiry;recoveryExpired=expiry?null:'2000-01-01T00:00:00Z';queries=[];sent=[];
+  const expired=await route.POST(req({jobId}));assert.equal(expired.status,409);assert.equal(expired.body.code,'recovery_window_expired');
+  assert(!queries.some(([kind,name])=>kind==='rpc'&&['consume_api_quota','prepare_processing_dispatch'].includes(name)));
+  assert.equal(sent.length,0,'expired recovery never publishes to the queue');
+ }
  console.log('PASS processing auth, job-id validation, ownership, priority spoof denial and queue dispatch');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,9 +1,12 @@
 import {createBrowserClient} from '@supabase/ssr';
 import {AUTH_COOKIE_OPTIONS} from './cookie-options';
 import {serviceFetch} from './service-fetch';
+import {clearUploadResumeState,pruneUploadResumeState} from '../upload-resume';
+const observed=new WeakSet<object>();
+let resumeOwner:string|null|undefined;
 
 export function createClient(){
- return createBrowserClient(
+ const client=createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
   {
@@ -16,4 +19,14 @@ export function createClient(){
    },
   }
  );
+ if(typeof window!=='undefined'&&!observed.has(client)){
+  observed.add(client);pruneUploadResumeState();
+  client.auth.onAuthStateChange((event,session)=>{
+   const owner=session?.user.id??null;
+   if(event==='SIGNED_OUT'||(event==='INITIAL_SESSION'&&owner===null)||(resumeOwner!==undefined&&resumeOwner!==owner))clearUploadResumeState();
+   resumeOwner=owner;
+  });
+ }
+ return client;
 }
+

@@ -1,4 +1,5 @@
 'use client';
+import {clearUploadResumeState} from '@/lib/upload-resume';
 import {useRouter} from 'next/navigation';
 
 import PageHeader from '@/app/components/PageHeader';
@@ -32,6 +33,7 @@ export default function SettingsClient({email,emailConfirmed,createdAt}:{email:s
  }
 
  async function signOut(scope:'local'|'global'){
+  clearUploadResumeState();
   setSigningOut(true);setError('');
   try{
    const {error}=await createClient().auth.signOut({scope});
@@ -59,3 +61,4 @@ export default function SettingsClient({email,emailConfirmed,createdAt}:{email:s
   </div></div></section>
  </div></div>;
 }
+

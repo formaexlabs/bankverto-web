@@ -11,7 +11,7 @@ export default function Refunds() {
   return (
     <LegalLayout
       title="Refunds & cancellation"
-      version="October 23, 2026"
+      version="November 1, 2026"
       summary="Subscription renewals are limited to the billing cycles configured with the payment provider and may be cancelled early. CA page packs are one-time purchases. Consumer remedies remain available."
     >
       <h2>Before you pay</h2>

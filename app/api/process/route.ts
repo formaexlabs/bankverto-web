@@ -20,7 +20,7 @@ export async function POST(req: Request) {
 
   const { data: job, error } = await supabase
     .from("processing_jobs")
-    .select("id,document_id,status,workspace_id,attempts,error_code,updated_at")
+    .select("id,document_id,status,workspace_id,attempts,error_code,updated_at,recovery_expires_at,recovery_expired_at")
     .eq("id", jobId)
     .single();
 
@@ -38,6 +38,9 @@ export async function POST(req: Request) {
     if (!personal) return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
 
+  if (job.recovery_expired_at || (job.recovery_expires_at && Date.parse(job.recovery_expires_at)<=Date.now())) {
+    return NextResponse.json({error:'The recovery window expired. Upload a new copy to process this statement.',code:'recovery_window_expired'},{status:409});
+  }
   if (!["queued", "failed", "awaiting_input"].includes(job.status)) {
     return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
   }

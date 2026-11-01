@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
-import {prepareStatementUpload,uploadFailureMessage} from '../lib/upload-preparation.ts';
+import {createRequire} from 'node:module';
+import fs from 'node:fs';
+const require=createRequire(import.meta.url),Module=require('node:module'),ts=require('typescript');
+function compile(file){const m=new Module(file);m.paths=modulePaths;const original=m.require.bind(m);m.require=name=>name==='./upload-request'?compile('lib/upload-request.ts'):original(name);m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return m.exports}
+const modulePaths=require.resolve.paths('typescript');
+const {prepareStatementUpload,uploadFailureMessage}=compile('lib/upload-preparation.ts');
 
 const originalFetch=globalThis.fetch;
-const originalTimeout=AbortSignal.timeout;
+const originalTimeout=globalThis.setTimeout;
 const body=JSON.stringify({documentId:'same-document',sha256:'same-file'});
 try{
  const timeouts=[];
- AbortSignal.timeout=ms=>{timeouts.push(ms);return new AbortController().signal};
+ globalThis.setTimeout=(callback,ms,...args)=>{timeouts.push(ms);return originalTimeout(callback,ms,...args)};
  for(const firstFailure of [new DOMException('signal timed out','TimeoutError'),new TypeError('Failed to fetch'),502,503,504]){
   let calls=0,retries=0,quotaUses=0;
   const records=new Map();
@@ -41,5 +46,5 @@ try{
  assert.equal(uploadFailureMessage(new Error('Upload allowance reached.'),false),'Upload allowance reached.');
  console.log('PASS lost-response recovery, one quota use, rejected uploads, bounded retries and accurate transfer messages');
 }finally{
- globalThis.fetch=originalFetch;AbortSignal.timeout=originalTimeout;
+ globalThis.fetch=originalFetch;globalThis.setTimeout=originalTimeout;
 }
