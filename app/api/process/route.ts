@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isRecoverableAIProviderError } from "@/lib/processing-errors";
 import { processingTopic } from "@/lib/processing-priority";
+import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
 
 export async function POST(req: Request) {
   const supabase = await createClient();
@@ -14,9 +15,18 @@ export async function POST(req: Request) {
   const jobId = body?.jobId;
   const validJobId = typeof jobId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(jobId);
   const password = body?.password;
+  const decimalSeparator=body?.decimal_separator;
+  const statementLocale=body?.statement_locale;
+  const amountConvention=body?.amount_convention;
   if (!validJobId) return NextResponse.json({ error: "Valid jobId is required" }, { status: 400 });
   if (password !== undefined && typeof password !== "string") return NextResponse.json({ error: "password must be a string" }, { status: 400 });
   if (typeof password === "string" && password.length > 512) return NextResponse.json({ error: "password is too long" }, { status: 400 });
+  if(decimalSeparator!==undefined&&!['.',','].includes(decimalSeparator))return NextResponse.json({error:'Choose a dot or comma decimal separator.'},{status:400});
+  if(statementLocale!==undefined&&(typeof statementLocale!=='string'||!STATEMENT_LANGUAGES.includes(statementLocale)))return NextResponse.json({error:'Choose a supported statement language.'},{status:400});
+  if(amountConvention!==undefined&&!['positive_credit','positive_debit'].includes(amountConvention))return NextResponse.json({error:'Choose a valid amount convention.'},{status:400});
+  const interpretation={...(decimalSeparator!==undefined?{decimal_separator:decimalSeparator}:{}),
+    ...(statementLocale!==undefined?{statement_locale:statementLocale}:{}),
+    ...(amountConvention!==undefined?{amount_convention:amountConvention}:{})};
 
   const { data: job, error } = await supabase
     .from("processing_jobs")
@@ -51,8 +61,11 @@ export async function POST(req: Request) {
     if(draftError||!draft||!Array.isArray(draft.draft?.missing_positions)||draft.draft.missing_positions.some((position:number)=>!draft.manual_dates?.[String(position)]))return NextResponse.json({error:'Complete every missing source date before resuming.',code:'partial_dates_required'},{status:409});
   }
   const passwordRecovery=job.status==='awaiting_input'&&typeof password==='string'&&password.length>0;
+  const interpretationRecovery=job.error_code==='ambiguous_amount_format'&&decimalSeparator!==undefined
+    ||job.error_code==='ambiguous_date_locale'&&statementLocale!==undefined
+    ||job.error_code==='amount_direction_requires_review'&&amountConvention!==undefined;
   if(job.status==='awaiting_input'&&!passwordRecovery)return NextResponse.json({error:'Enter the PDF password to resume this statement.',code:'password_required'},{status:400});
-  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery) {
+  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery && !interpretationRecovery) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 
@@ -73,7 +86,7 @@ export async function POST(req: Request) {
   let payload: Record<string, unknown> = { status: "queued", job_id: job.id };
   // A fresh upload is already queued atomically in Supabase. The processing API
   // is only needed here when a retry/password must reset or enrich that job.
-  if (password !== undefined || job.status !== "queued") {
+  if (password !== undefined || Object.keys(interpretation).length>0 || job.status !== "queued") {
     const processingSecret = process.env.PROCESSING_SHARED_SECRET;
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (processingSecret) headers["X-Processing-Secret"] = processingSecret;
@@ -81,7 +94,7 @@ export async function POST(req: Request) {
     const response = await fetch(`${processingUrl}/v1/jobs/${job.id}/submit`, {
       method: "POST",
       headers,
-      body: JSON.stringify({ ...(password !== undefined ? { password } : {}), dispatch_token: dispatchToken }),
+      body: JSON.stringify({ ...(password !== undefined ? { password } : {}), ...interpretation, dispatch_token: dispatchToken }),
       cache: "no-store",signal:AbortSignal.timeout(20000),
     });
     payload = await response.json().catch(() => ({ error: "Invalid processing response" }));

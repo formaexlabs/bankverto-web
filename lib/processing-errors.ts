@@ -21,6 +21,12 @@ export function sourceNeedsReplacement(code:string|null|undefined){
 }
 
 const EXTRACTION_HINTS:Record<string,string>={
+ ambiguous_amount_format:'Confirm the decimal separator printed in the statement.',
+ ambiguous_date_locale:'A printed month means different months in different languages. Confirm the statement language.',
+ amount_direction_requires_review:'Confirm whether positive amounts are money received or money paid, using the original statement.',
+ statement_year_requires_review:'Dates without a year need an unambiguous printed statement period or manual source review.',
+ unsupported_ocr_language:'The scan needs an OCR language pack that is unavailable. Use a text PDF or contact support.',
+ unsupported_statement_calendar:'The printed year needs calendar review before it can be used as a transaction date.',
  recovery_window_expired:'The recovery window has ended. Upload a new copy of the original statement to process it.',
  partial_dates_required:"Complete every missing source date in the private draft, then resume validation.",
  partial_source_mismatch:"The source no longer matches the saved draft. Upload the original file as a new statement.",

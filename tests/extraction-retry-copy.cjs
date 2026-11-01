@@ -3,6 +3,7 @@ const fs=require('node:fs'),Module=require('node:module'),ts=require('typescript
 const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
 function compile(file,mocks={}){const m=new Module(file,module);m.filename=file;m.paths=module.paths;const original=m.require.bind(m);m.require=name=>Object.hasOwn(mocks,name)?mocks[name]:original(name);m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return m.exports;}
 const component=compile('app/statements/[id]/StatementProcessing.tsx',{
+ '@/lib/statement-languages':compile('lib/statement-languages.ts'),
  'next/link':{default:'a'},'next/navigation':{useRouter:()=>({refresh(){}})},
  '../../components/ProcessingStatus':{default:()=>null},
  '../../components/PartialDateCompletion':{__esModule:true,default:()=>null},'../../components/FormatSupportUpload':{default:()=>null},
@@ -22,4 +23,12 @@ assert(!passwordHtml.includes('The retry limit has been reached'),'password inpu
 const expiredHtml=renderToStaticMarkup(React.createElement(component,{job:{id:'test-job',status:'failed',stage:'recovery_expired',attempts:5,error_code:'recovery_window_expired'},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
 assert(expiredHtml.includes('Recovery window expired')&&expiredHtml.includes('Start a new upload'));
 assert(!expiredHtml.includes('saved progress remain available')&&!expiredHtml.includes('Resume processing'),'expired recovery does not promise saved recovery progress or offer resume');
+for(const code of ['ambiguous_date_locale','ambiguous_amount_format','amount_direction_requires_review']){
+ const html=renderToStaticMarkup(React.createElement(component,{job:{id:'test-job',status:'failed',stage:'review_required',attempts:5,error_code:code},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
+ assert(html.includes('Confirm how to read this statement'),code+' has an actionable confirmation form');
+ assert(html.includes('Statement language')&&html.includes('Decimal separator')&&html.includes('Meaning of positive amounts'));
+ assert(html.includes('Polish')&&html.includes('positive_debit'));
+ assert(!html.includes('The retry limit has been reached'),'a human confirmation can reuse the final bounded attempt');
+ assert(html.includes('PDF password (if encrypted)'),'language confirmation can include an encrypted PDF password');
+}
 console.log('PASS extraction retry actions and password recovery at the worker retry boundary');

@@ -1,5 +1,6 @@
 'use client';
 import {extractionErrorHint} from '@/lib/processing-errors';
+import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -52,6 +53,7 @@ const EXTRACTION_FAILURES = new Set([
   'ocr_balance_mismatch',
   'ocr_financial_consensus_failed',
 ]);
+const languageNames=new Intl.DisplayNames(['en'],{type:'language'});
 
 export default function StatementProcessing({
   job, documentStatus, documentId, canProcess, resumeUploadHref, uploadHref,
@@ -59,6 +61,9 @@ export default function StatementProcessing({
 }: Props) {
   const router = useRouter();
   const [password, setPassword] = useState('');
+  const [decimalSeparator,setDecimalSeparator]=useState('');
+  const [statementLocale,setStatementLocale]=useState('');
+  const [amountConvention,setAmountConvention]=useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const requestInFlight = useRef(false);
@@ -70,11 +75,12 @@ export default function StatementProcessing({
   const needsPassword = status === 'awaiting_input';
   const waitingForUpload = job?.stage === 'awaiting_upload';
   const errorCode = job?.error_code;
+  const needsInterpretation=['ambiguous_amount_format','ambiguous_date_locale','amount_direction_requires_review'].includes(errorCode||'');
   const recoveryExpired = errorCode === 'recovery_window_expired';
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = EXTRACTION_FAILURES.has(errorCode || '');
   const sourceNeedsReplacement = needsReplacementSource(errorCode);
-  const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword;
+  const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword && !needsInterpretation;
 
   // Failed jobs must NOT poll forever or burn the user's API quota.
   // Explicitly resumed jobs will enter queued/processing and start polling.
@@ -93,7 +99,10 @@ export default function StatementProcessing({
         signal: AbortSignal.timeout(30000),
         body: JSON.stringify({
           jobId,
-          ...(needsPassword ? { password } : {}),
+          ...(needsPassword||needsInterpretation&&password ? { password } : {}),
+          ...((needsInterpretation||needsPassword)&&decimalSeparator?{decimal_separator:decimalSeparator}:{}),
+          ...((needsInterpretation||needsPassword)&&statementLocale?{statement_locale:statementLocale}:{}),
+          ...((needsInterpretation||needsPassword)&&amountConvention?{amount_convention:amountConvention}:{}),
         }),
       }).then(async response=>{
       const payload = await response.json().catch(() => null);
@@ -111,7 +120,7 @@ export default function StatementProcessing({
       requestInFlight.current = false;
       setBusy(false);
     });
-  }, [jobId, needsPassword, password, router]);
+  }, [jobId, needsPassword, password, router,needsInterpretation,decimalSeparator,statementLocale,amountConvention]);
 
   useEffect(() => {
     if (!canAutoResumeJob(job, canProcess) || recoveryStarted.current) return;
@@ -134,7 +143,7 @@ export default function StatementProcessing({
     void startProcessing();
   }
 
-  const title = recoveryExpired ? 'Recovery window expired' : needsPassword
+  const title = recoveryExpired ? 'Recovery window expired' : needsInterpretation ? 'Confirm how to read this statement' : needsPassword
     ? 'This PDF needs its password'
     : status === 'failed'
       ? extractionBlocked ? 'Statement extraction could not finish'
@@ -145,6 +154,8 @@ export default function StatementProcessing({
     ? 'The recovery window has ended. Upload a new copy of the original statement to process it.'
     : sourceNeedsReplacement
     ? 'No incomplete transactions were saved. This source needs a complete, internally consistent replacement from the bank. Retrying the same file cannot recover missing or conflicting financial evidence.'
+    : needsInterpretation
+    ? 'Check the original statement and confirm the requested setting. Processing will validate the source again before completing.'
     : exhausted
     ? 'The retry limit has been reached. Your original file and saved progress remain available. Contact support to investigate without uploading again.'
     : needsPassword
@@ -203,14 +214,32 @@ export default function StatementProcessing({
                   ? <Link className="btn" href={uploadHref}>Upload a complete, consistent statement</Link>
                 : (
                   <form onSubmit={resume} className="statement-resume">
-                    {needsPassword && (
+                    {(needsInterpretation||needsPassword)&&<>
+                      <label>Statement language
+                        <select value={statementLocale} onChange={event=>setStatementLocale(event.target.value)} required={errorCode==='ambiguous_date_locale'}>
+                          <option value="">Use printed evidence</option>
+                          {STATEMENT_LANGUAGES.map(code=><option key={code} value={code}>{languageNames.of(code)||code}</option>)}
+                        </select>
+                      </label>
+                      <label>Decimal separator
+                        <select value={decimalSeparator} onChange={event=>setDecimalSeparator(event.target.value)} required={errorCode==='ambiguous_amount_format'}>
+                          <option value="">Use printed evidence</option><option value=".">Dot — 1234.56</option><option value=",">Comma — 1234,56</option>
+                        </select>
+                      </label>
+                      <label>Meaning of positive amounts
+                        <select value={amountConvention} onChange={event=>setAmountConvention(event.target.value)} required={errorCode==='amount_direction_requires_review'}>
+                          <option value="">Use printed evidence</option><option value="positive_credit">Money received / credit</option><option value="positive_debit">Money paid / debit (including card purchases)</option>
+                        </select>
+                      </label>
+                    </>}
+                    {(needsPassword||needsInterpretation) && (
                       <label>
-                        PDF password
+                        {needsPassword?'PDF password':'PDF password (if encrypted)'}
                         <input
                           type="password"
                           autoComplete="off"
-                          autoFocus
-                          required
+                          autoFocus={needsPassword}
+                          required={needsPassword}
                           maxLength={512}
                           value={password}
                           onChange={event => setPassword(event.target.value)}
