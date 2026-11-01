@@ -128,7 +128,7 @@ to prefer the linked CLI dry-run/push path when its credentials are available.
 
 ## Phase 3 recovery and cleanup release
 
-`20261101044519_phase3_cleanup_recovery.sql` is a proposed forward migration.
+`20261101094753_phase3_cleanup_recovery.sql` is applied in production.
 Apply it before releasing the matching Phase 3 processing worker and web cron.
 It adds a fixed seven-day recovery expiry, with seven days of rollout grace for
 existing jobs, and a service-managed retention hold. Active leases protect live
@@ -157,7 +157,17 @@ bounds, including response bodies. Transfers have a ten-minute overall bound
 and retain the existing two-minute HTTP timeout. Cancellation also applies on
 component unmount. Run `npm run test:source-retention` for these regressions.
 
-The reviewed production rollout must also align and version the public retention
-notice: its current recovery-until-deletion wording predates this proposed
-seven-day window. This draft does not change statutory recordkeeping or provider
-backup policies.
+The public retention notice and acceptance versions are updated for 1 November
+2026, with seven days of previous-version signup compatibility. Statutory
+recordkeeping and provider backup policies are unchanged.
+
+## 1 November 2026 architecture audit release
+
+The three reviewed migrations were applied through the connected Supabase migration
+tool, which assigned versions `20261101094630` (precision), `20261101094753`
+(recovery/cleanup) and `20261101094800` (retention notice). Their previously proposed,
+unapplied filenames are aligned to these recorded versions with identical SQL.
+No applied database version ID or pinned historical SQL was edited or repaired.
+Post-apply checks confirmed numeric(20,4), seven-day rollout grace, retry-table RLS
+and service-only worker RPC access. Mandatory external AI enrichment remains
+enforced. Apply/list future migrations using these actual recorded filenames.
