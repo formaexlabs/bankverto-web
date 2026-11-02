@@ -1,7 +1,7 @@
 # Graded statement evidence release
 
-Apply `20261101183829_graded_statement_review.sql` before deploying the web and
-processing drafts. The migration is new and has not been applied to production.
+Apply `20261102072825_graded_statement_review.sql` before deploying the web and
+processing drafts. The migration was applied to production on 2026-11-02. Its filename matches the version assigned by Supabase.
 No historical migration is edited or replayed.
 
 Complete source rows finalize normally. Rows missing a date, direction or exact
