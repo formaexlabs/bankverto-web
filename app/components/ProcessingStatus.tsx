@@ -121,7 +121,7 @@ export default function ProcessingStatus({
  const queued=(stage==="queued"||!stage&&status==="queued")&&safeProgress<=10;
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
  const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;
- const extractionError=['incomplete_statement_pages','conflicting_source_balances','ambiguous_ocr_table','incomplete_ocr_table','incomplete_extraction','ocr_balance_mismatch'].includes(errorCode||'');
+ const extractionError=['incomplete_statement_pages','conflicting_source_balances','ambiguous_ocr_table','incomplete_ocr_table','incomplete_structured_extraction','incomplete_extraction','ocr_balance_mismatch'].includes(errorCode||'');
  const label=queued?'Waiting for processing':current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
