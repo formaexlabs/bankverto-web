@@ -1,5 +1,6 @@
 /* Editorial expression outside the ledger, clear typography within it. */
 .brand-lockup{font-family:var(--sans)}
+.brand-word{font-weight:500;letter-spacing:0}
 .auth-story h2,.workspace-picker-heading h1,.legal-card h1{
  font-family:var(--display);font-weight:750;letter-spacing:-.04em;line-height:1.08;
  text-wrap:balance;font-synthesis:none;
