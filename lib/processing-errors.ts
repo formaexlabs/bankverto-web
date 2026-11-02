@@ -21,6 +21,7 @@ export function sourceNeedsReplacement(code:string|null|undefined){
 }
 
 const EXTRACTION_HINTS:Record<string,string>={
+ layout_inference_disabled:'This layout needs experimental column inference. The workspace operator can enable it after reviewing the exact-arithmetic tests.',
  ambiguous_amount_format:'Confirm the decimal separator printed in the statement.',
  ambiguous_date_locale:'A printed month means different months in different languages. Confirm the statement language.',
  amount_direction_requires_review:'Confirm whether positive amounts are money received or money paid, using the original statement.',
