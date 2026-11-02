@@ -1,7 +1,7 @@
 .home{background:var(--paper);color:var(--ink);--home-width:1280px}
 .container,.navInner,.heroInner,.split{width:min(var(--home-width),calc(100% - 64px));margin-inline:auto}
 .home h1,.home h2,.home h3,.home p{margin-top:0}
-.home h1,.home h2{text-wrap:balance;letter-spacing:-.045em;font-weight:500}
+.home h1,.home h2{text-wrap:balance;letter-spacing:-.025em;font-weight:500}
 .home h2{font-size:42px;line-height:1.14;margin-bottom:20px}
 .home h3{font-weight:600;letter-spacing:-.02em}
 .home p{color:var(--steel);font-size:17px;line-height:1.65}
@@ -10,7 +10,7 @@
 .nav{background:var(--cream)}
 .navInner{width:min(1200px,calc(100% - 2 * var(--page-gutter)));min-height:88px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;border-bottom:1px solid var(--line)}
 .nav :global(.brand-lockup){justify-self:start;gap:11px}
-.nav :global(.brand-word){font-size:22px;font-weight:600;letter-spacing:-.035em}
+.nav :global(.brand-word){font-size:22px;font-weight:500;letter-spacing:0}
 .links{display:flex;gap:32px;font-size:13px;font-weight:550;align-items:center}
 .links a,.signin{min-height:44px;display:flex;align-items:center}
 .links a:hover,.signin:hover{color:var(--orange-deep)}
@@ -46,7 +46,7 @@
 .converterHeading strong{font-weight:600}.converterHeading>span{flex:none}
 .uploadEntry{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:28px;min-height:500px;padding:40px 28px;background:var(--cream);border:1px dashed #a7a597;border-radius:8px;text-align:center;transition:background var(--motion-feedback)}
 .uploadEntry>svg{color:var(--orange-deep)}
-.uploadEntry>strong{font-size:28px;line-height:1.3;letter-spacing:-.035em;font-weight:500;max-width:16ch}
+.uploadEntry>strong{font-size:28px;line-height:1.3;letter-spacing:-.025em;font-weight:500;max-width:16ch}
 .uploadEntry>small{font-size:12px;color:var(--muted)}
 .uploadEntry:hover{background:var(--cream-panel)}
 .converter>p{margin:14px 0 0;font-size:11px;text-align:center;line-height:1.6}
@@ -113,7 +113,7 @@
  .container,.heroInner,.split{width:calc(100% - 40px)}
  .heroInner{padding-block:44px 48px;gap:32px}.heroCopy h1{font-size:36px;line-height:1.12;margin-bottom:24px}.heroCopy .lede{font-size:17px;line-height:1.6;margin-bottom:24px}.capabilities{display:grid;gap:8px;margin-bottom:24px}.capabilities>span{font-size:12px;padding:9px 12px}.practiceNote{padding:18px}.practiceNote>div{gap:8px}.practiceNote :is(.primary,.secondary){font-size:12px}
  .converter{padding:14px}.converterHeading{font-size:10px;gap:12px;padding-bottom:14px;letter-spacing:.02em}.uploadEntry{min-height:330px;padding:32px 16px;gap:24px}.uploadEntry>strong{font-size:25px}.converter>p{font-size:10px;padding-inline:4px}
- .section{padding-block:56px;scroll-margin-top:66px}.split{gap:32px}.home h2,.centerHeading h2{font-size:32px;line-height:1.18;letter-spacing:-.035em}.home p{font-size:15px;line-height:1.7}.sectionCopy>p{margin-bottom:20px}
+ .section{padding-block:56px;scroll-margin-top:66px}.split{gap:32px}.home h2,.centerHeading h2{font-size:32px;line-height:1.18;letter-spacing:-.025em}.home p{font-size:15px;line-height:1.7}.sectionCopy>p{margin-bottom:20px}
  .workflowBody{padding:20px}.fileName{padding:14px;gap:12px}.fileName strong{font-size:12px}.fileName span{font-size:11px}.miniSteps{gap:8px}.exampleFacts>div{padding:13px 12px}.exampleFacts dt{font-size:12px}.exampleFacts dd{font-size:13px}.stepList{margin-top:24px}.stepList>li{padding:15px;gap:12px}.stepList h3{font-size:15px}.stepList p{font-size:13px}
  .checks{gap:14px}.checks li{font-size:13px}.outputHeading{padding:16px;gap:10px}.outputHeading strong{font-size:12px}.outputHeading>span{font-size:10px}.outputHeading>svg{width:18px}
  .previewRows{padding:8px}.previewRows>button{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:14px 10px}.previewRows>button>span:first-child{grid-column:1/-1;font-size:11px}.previewRows>button>span:nth-child(2){grid-column:1}.previewRows strong{font-size:13px}.previewRows small{font-size:11px}.previewRows b{font-size:12px}.evidence{padding:18px}.evidence code{font-size:11px}.evidence dl{grid-template-columns:1fr 1fr;gap:14px}.evidence dl>div:last-child{grid-column:1/-1}.evidence dd{font-size:12px}.evidence dt{font-size:11px}

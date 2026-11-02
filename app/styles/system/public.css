@@ -429,3 +429,10 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
  .legal-page>article.card.legal-card{padding:24px 20px}
  .legal-page .legal-card h1{font-size:28px}
 }
+
+/* Neue Corp: readable pricing controls and consistent outlined/live wordmarks. */
+.pricing-switches button{font-size:14px;line-height:1.4;min-height:44px;letter-spacing:0}
+:is(.pricing-shell,.workspace-upgrade) .plan-card>.muted{font-size:13px;line-height:1.65}
+:is(.pricing-content,.workspace-picker-heading) h1{letter-spacing:-.025em}
+.brand-lockup .brand-word,.footer-brand .brand-word{font-weight:500;letter-spacing:0}
+@media(max-width:660px){.marketing-nav .btn{font-size:13px;line-height:1.4}}

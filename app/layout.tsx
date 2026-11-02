@@ -28,11 +28,11 @@ import "./styles/system/responsive.css";
 import "./styles/india.css";
 import "./styles/mobile-ledger.css";
 
-// Map the supplied static faces to the UI's existing text and emphasis weights.
+// Keep ordinary UI weights on Medium; reserve Ultrabold for explicit display emphasis.
 const neueCorp=localFont({
  src:[
-  {path:"./fonts/pp-neue-corp-normal-medium.woff2",weight:"100 600",style:"normal"},
-  {path:"./fonts/pp-neue-corp-normal-ultrabold.woff2",weight:"601 900",style:"normal"},
+  {path:"./fonts/pp-neue-corp-normal-medium.woff2",weight:"100 749",style:"normal"},
+  {path:"./fonts/pp-neue-corp-normal-ultrabold.woff2",weight:"750 900",style:"normal"},
  ],
  display:"swap",variable:"--font-neue-corp",adjustFontFallback:"Arial",
 });

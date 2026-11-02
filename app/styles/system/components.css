@@ -10,7 +10,7 @@
 :is(.has-persistent-nav,.support-page) .page-header>div:first-child {display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:20px;align-content:start;flex:1;min-width:0
 }
 :is(.has-persistent-nav,.support-page) .page-header h1 {
- font-family:var(--sans);margin:0;text-wrap:balance;overflow-wrap:break-word;font-size:32px;font-weight:650;line-height:1.2;letter-spacing:-.035em
+ font-family:var(--sans);margin:0;text-wrap:balance;overflow-wrap:break-word;font-size:32px;font-weight:650;line-height:1.25;letter-spacing:-.025em
 }
 :is(.has-persistent-nav,.support-page) .page-header h1.filename-heading {font-size:28px;max-width:42ch
 }
