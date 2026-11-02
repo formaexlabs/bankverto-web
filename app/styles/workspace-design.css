@@ -26,7 +26,7 @@
 .workspace-navigation .workspace-change{margin:0}
 .workspace-navigation :is(a,button):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .has-persistent-nav :is(.topline,.ca-overview-header,.ca-page>.section-head,.workspace-upgrade>.section-head){padding:0 0 28px;align-items:flex-start;gap:24px}
-.has-persistent-nav :is(.topline h1,.page h1,.settings-heading h1,.section-head h1){font-size:clamp(36px,4vw,48px);line-height:1.06;font-weight:750;letter-spacing:-.035em;margin:0}
+.has-persistent-nav :is(.topline h1,.page h1,.settings-heading h1,.section-head h1){font-size:clamp(36px,4vw,48px);line-height:1.2;font-weight:650;letter-spacing:-.025em;margin:0}
 .has-persistent-nav :is(.topline p,.ca-overview-header p,.page>.section-head p){font-size:14px;line-height:1.65;margin-top:10px;max-width:66ch}
 .has-persistent-nav .card{border-radius:20px;padding:28px;border-color:var(--line-soft);box-shadow:none}
 .has-persistent-nav .card h2{font-size:20px;line-height:1.35;font-weight:600}
