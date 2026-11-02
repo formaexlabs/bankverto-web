@@ -28,7 +28,14 @@ import "./styles/system/responsive.css";
 import "./styles/india.css";
 import "./styles/mobile-ledger.css";
 
-const jakarta=localFont({src:"./fonts/plus-jakarta-sans.woff2",weight:"200 800",display:"swap",variable:"--font-jakarta",adjustFontFallback:"Arial"});
+// Map the supplied static faces to the UI's existing text and emphasis weights.
+const neueCorp=localFont({
+ src:[
+  {path:"./fonts/pp-neue-corp-normal-medium.woff2",weight:"100 600",style:"normal"},
+  {path:"./fonts/pp-neue-corp-normal-ultrabold.woff2",weight:"601 900",style:"normal"},
+ ],
+ display:"swap",variable:"--font-neue-corp",adjustFontFallback:"Arial",
+});
 
 
 export const metadata:Metadata={
@@ -50,5 +57,5 @@ export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:
 export const dynamic="force-dynamic";
 
 export default function RootLayout({children}:{children:React.ReactNode}){
- return <html lang="en-IN" className={jakarta.variable}><body><PersistentShell>{children}</PersistentShell></body></html>;
+ return <html lang="en-IN" className={neueCorp.variable}><body><PersistentShell>{children}</PersistentShell></body></html>;
 }
