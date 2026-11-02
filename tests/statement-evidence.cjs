@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require(
 function load(file,client){const m=new Module(file,module);m.filename=file;m.paths=module.paths;const native=m.require.bind(m);m.require=name=>name==='@/lib/supabase/server'?{createClient:async()=>client}:name==='@/lib/delete-statement'?{deleteStatement:async()=>({ok:true})}:name==='@/lib/transaction-filters'?{validCalendarDate:s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&new Date(s).toISOString().slice(0,10)===s}:native(name);m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,file);return m.exports}
 (async()=>{
  const evidence=load('lib/statement-evidence.ts');
- assert.deepEqual(evidence.inferredColumnNames({column_resolution:{inferred_fields:['date','description','amount','amount','evil']}}),['date','description','amount']);
+ assert.deepEqual(evidence.inferredColumnNames({column_resolution:{inferred_fields:['date','description','amount','amount','evil','constructor','__proto__']}}),['date','description','amount']);
  assert.deepEqual(evidence.inferredColumnNames(null),[]);
  assert.deepEqual(evidence.pendingStatementRows({review_pending_rows:[null,{}, {statement_sequence:1,review_pending_fields:['direction']}]}).length,1);
  assert.deepEqual(evidence.missingCheckLabels({review_pending_rows:[],extraction_quality:{missing_checks:['transaction_year','direction','running_balance_chain','evil']}}),['The running balance chain is unavailable or incomplete.']);

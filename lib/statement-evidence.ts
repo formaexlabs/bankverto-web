@@ -4,7 +4,7 @@ export function inferredColumnNames(evidence:unknown):string[]{
  const decision=(evidence as Record<string,unknown>).column_resolution;
  if(!decision||typeof decision!=='object')return [];
  const fields=(decision as Record<string,unknown>).inferred_fields;
- return Array.isArray(fields)?[...new Set(fields.filter((field):field is string=>typeof field==='string'&&field in columns).map(field=>columns[field]))]:[];
+ return Array.isArray(fields)?[...new Set(fields.filter((field):field is string=>typeof field==='string'&&Object.hasOwn(columns,field)).map(field=>columns[field]))]:[];
 }
 export type PendingStatementRow={statement_sequence:number;source_page?:number;source_row?:number;description:string;
  merchant_raw?:string;amount:string;currency:string;direction:'debit'|'credit'|null;transaction_date:string|null;
@@ -18,5 +18,5 @@ const checkLabels:Record<string,string>={running_balance_chain:'The running bala
 export function missingCheckLabels(metadata:Record<string,any>):string[]{
  const pending=pendingStatementRows(metadata);
  const checks=metadata?.extraction_quality?.missing_checks; 
- return Array.isArray(checks)?checks.filter((item):item is string=>typeof item==='string'&&item in checkLabels&&(item!=='transaction_year'||pending.some(row=>row.review_pending_fields.includes('transaction_date')))&&(item!=='direction'||pending.some(row=>row.review_pending_fields.includes('direction')))).map(item=>checkLabels[item]):[];
+ return Array.isArray(checks)?checks.filter((item):item is string=>typeof item==='string'&&Object.hasOwn(checkLabels,item)&&(item!=='transaction_year'||pending.some(row=>row.review_pending_fields.includes('transaction_date')))&&(item!=='direction'||pending.some(row=>row.review_pending_fields.includes('direction')))).map(item=>checkLabels[item]):[];
 }

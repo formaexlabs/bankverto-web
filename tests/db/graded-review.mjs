@@ -99,8 +99,8 @@ try {
   const doc2='66666666-6666-4666-8666-666666666666',job2='77777777-7777-4777-8777-777777777777';
   await db.query("insert into documents(id,workspace_id,status,storage_path,uploaded_by) values($1,$2,'processing','private/all-pending.csv',$3)",[doc2,workspace,owner]);
   await db.query("insert into processing_jobs(id,document_id,workspace_id,status,worker_id,lease_until) values($1,$2,$3,'processing','worker',now()+interval '1 hour')",[job2,doc2,workspace]);
-  const draft={...pending,document_id:doc2,statement_sequence:1,transaction_date:null,direction:null,amount:'1.2345',currency:'CLF',running_balance:null,review_pending_fields:['transaction_date','direction'],extraction_evidence:{missing_fields:['transaction_date','direction']}};
-  const allMetadata={statement:{source_row_count:1,review_pending_rows:[draft],ai_enrichment:{status:'completed'}}};
+  const draft={...pending,document_id:doc2,statement_sequence:1,transaction_date:null,direction:null,amount:'1.2345',currency:'CLF',running_balance:'98.7655',review_pending_fields:['transaction_date','direction'],extraction_evidence:{missing_fields:['transaction_date','direction']}};
+  const allMetadata={statement:{opening_balance:'100.0000',source_row_count:1,review_pending_rows:[draft],ai_enrichment:{status:'completed'}}};
   await db.exec('set role service_role');
   assert.equal((await db.query('select finalize_processing_job_with_review($1,$2,1,$3,$4) n',[job2,'worker',[],allMetadata])).rows[0].n,0);
   await db.exec('reset role');
@@ -113,6 +113,7 @@ try {
   await db.query('update documents set source_retention_hold=true where id=$1',[doc2]);
   assert.equal((await db.query("select count(*)::int n from pending_statement_source_cleanup($1)",[job2])).rows[0].n,0);
   assert.equal((await db.query("select source_cleanup_health()->>'pending_count' n")).rows[0].n,'1','held sources do not raise backlog alerts');
+  await assert.rejects(()=>db.query('select complete_statement_review_row($1,1,$2,$3,false,$4)',[doc2,'2026-10-13','credit','Checked original direction']),/ledger_reconciliation_failed/,'a lone printed opening balance constrains human direction');
   const completed=await db.query('select complete_statement_review_row($1,1,$2,$3,false,$4) id',[doc2,'2026-10-13','debit','Confirmed printed year and debit section']);
   assert(completed.rows[0].id);
   assert.equal((await db.query('select amount::text amount,direction from transactions where document_id=$1',[doc2])).rows[0].amount,'1.2345');

@@ -172,7 +172,13 @@ BEGIN
  FOR orientation IN 0..1 LOOP
   v_ok:=true;v_previous:=NULL;
   FOR r IN SELECT value FROM jsonb_array_elements(v_all) WITH ORDINALITY ORDER BY CASE WHEN orientation=0 THEN ordinality ELSE -ordinality END LOOP
-   IF v_previous IS NOT NULL THEN
+   IF v_previous IS NULL AND NOT(coalesce(r->'review_pending_fields','[]'::jsonb) ? 'column_roles')
+    AND d.statement_metadata->>'opening_balance' IS NOT NULL AND r->>'running_balance' IS NOT NULL AND r->>'direction' IS NOT NULL
+    AND (d.statement_metadata->>'opening_balance')::numeric+
+      (CASE WHEN r->>'direction'='credit' THEN (r->>'amount')::numeric ELSE -(r->>'amount')::numeric END)
+       <>(r->>'running_balance')::numeric THEN v_ok:=false; END IF;
+   IF v_previous IS NOT NULL AND NOT(coalesce(r->'review_pending_fields','[]'::jsonb) ? 'column_roles')
+     AND NOT(coalesce(v_previous->'review_pending_fields','[]'::jsonb) ? 'column_roles') THEN
     IF EXISTS(SELECT 1 FROM jsonb_array_elements(v_all) x WHERE x->>'running_balance' IS NOT NULL)
      AND r->>'transaction_date' IS NOT NULL AND v_previous->>'transaction_date' IS NOT NULL
      AND (r->>'transaction_date')::date<(v_previous->>'transaction_date')::date THEN v_ok:=false;END IF;
@@ -182,6 +188,9 @@ BEGIN
    END IF;
    v_previous:=r;
   END LOOP;
+  IF d.statement_metadata->>'closing_balance' IS NOT NULL AND v_previous->>'running_balance' IS NOT NULL
+   AND NOT(coalesce(v_previous->'review_pending_fields','[]'::jsonb) ? 'column_roles')
+   AND (d.statement_metadata->>'closing_balance')::numeric<>(v_previous->>'running_balance')::numeric THEN v_ok:=false;END IF;
   v_any:=v_any OR v_ok;
  END LOOP;
  IF NOT v_any THEN RAISE EXCEPTION 'ledger_reconciliation_failed';END IF;
