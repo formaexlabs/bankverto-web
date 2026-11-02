@@ -28,7 +28,7 @@
   --sans:var(--font-neue-corp),ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
   --display:var(--sans);
   --editorial:var(--sans);
-  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+  --mono:var(--sans);
   --max:1280px;
   --page-gutter:32px;
   --layout-gap:24px;
@@ -51,6 +51,7 @@ body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--sans);
 a{color:inherit;text-decoration:none;text-underline-offset:3px}
 a:hover{text-decoration-color:currentColor}
 button,input,select,textarea{font:inherit}
+code,kbd,samp,pre{font-family:var(--sans)}
 button{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:1}
 img,svg{display:block;max-width:100%}
