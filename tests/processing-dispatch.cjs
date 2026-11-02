@@ -13,6 +13,8 @@ const response={NextResponse:{json:(body,init={})=>({body,status:init.status||20
 const workspace='22222222-2222-4222-8222-222222222222';
 const jobId='11111111-1111-4111-8111-111111111111';
 let user={id:'owner'},priority=false,queries=[],sent=[],personalOwner=true,caRole=null,ownsDocument=false,recoveryExpiry=null,recoveryExpired=null;
+let jobStatus='queued',attempts=0,errorCode=null;
+let interpretationVersion=1;
 const db={
  auth:{getUser:async()=>({data:{user}})},
  rpc:async(name,args)=>{
@@ -28,8 +30,8 @@ const db={
   const q={
    select:()=>q,eq:(k,v)=>{predicates.push([k,v]);return q},
    single:async()=>({data:table==='processing_jobs'?{
-    id:jobId,document_id:jobId,status:'queued',workspace_id:workspace,
-    attempts:0,error_code:null,updated_at:'2026-10-10T18:00:00Z',recovery_expires_at:recoveryExpiry,recovery_expired_at:recoveryExpired
+    id:jobId,document_id:jobId,status:jobStatus,workspace_id:workspace,
+    attempts,error_code:errorCode,updated_at:'2026-10-10T18:00:00Z',recovery_expires_at:recoveryExpiry,recovery_expired_at:recoveryExpired
    }:null,error:null}),
    maybeSingle:async()=>({data:table==='documents'&&ownsDocument?{id:jobId}:table==='workspaces'&&personalOwner&&
     predicates.some(([k,v])=>k==='id'&&v===workspace)&&
@@ -38,10 +40,11 @@ const db={
  }
 };
 const route=compile('app/api/process/route.ts',{
+ '@/lib/statement-languages':compile('lib/statement-languages.ts'),
  'next/server':response,
  '@/lib/supabase/server':{createClient:async()=>db},
  '@/lib/processing-errors':{isRecoverableAIProviderError:()=>false},
- '@/lib/processing-readiness':{processingReadiness:async()=>({ready:true})},
+ '@/lib/processing-readiness':{processingReadiness:async()=>({ready:true,statementInterpretationVersion:interpretationVersion})},
  '@/lib/processing-priority':gate,
  '@vercel/queue':{send:async(topic,message,options)=>{sent.push({topic,message,options})}},
 });
@@ -79,5 +82,25 @@ const req=body=>new Request('https://example.test/api/process',{
   assert(!queries.some(([kind,name])=>kind==='rpc'&&['consume_api_quota','prepare_processing_dispatch'].includes(name)));
   assert.equal(sent.length,0,'expired recovery never publishes to the queue');
  }
- console.log('PASS processing auth, job-id validation, ownership, priority spoof denial and queue dispatch');
+ recoveryExpiry=null;recoveryExpired=null;
+ for(const fields of [{statement_locale:'../../secret'},{decimal_separator:';'},{amount_convention:'guess'}]){
+  queries=[];sent=[];
+  assert.equal((await route.POST(req({jobId,...fields}))).status,400);
+  assert.equal(queries.length,0);assert.equal(sent.length,0);
+ }
+ const originalFetch=global.fetch;let submitted;
+ global.fetch=async(url,options)=>{submitted=JSON.parse(options.body);return Response.json({status:'queued'})};
+ try{
+  jobStatus='failed';attempts=5;errorCode='ambiguous_date_locale';sent=[];
+  assert.equal((await route.POST(req({jobId}))).status,409,'retry budget requires the missing confirmation');
+  interpretationVersion=0;queries=[];
+  assert.equal((await route.POST(req({jobId,statement_locale:'pl'}))).status,503,'old workers cannot silently ignore interpretation fields');
+  assert(!queries.some(([kind,name])=>kind==='rpc'&&['consume_api_quota','prepare_processing_dispatch'].includes(name)));
+  interpretationVersion=1;
+  assert.equal((await route.POST(req({jobId,statement_locale:'pl',decimal_separator:',',amount_convention:'positive_debit'}))).status,200);
+  assert.equal(submitted.statement_locale,'pl');assert.equal(submitted.decimal_separator,',');assert.equal(submitted.amount_convention,'positive_debit');
+  assert.equal(submitted.dispatch_token,'abcdefgh12345678QWERTY');
+  assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId'],'interpretations stay out of the queue');
+ }finally{global.fetch=originalFetch}
+ console.log('PASS processing auth, ownership, dispatch, validated interpretation forwarding and bounded confirmation recovery');
 })().catch(e=>{console.error(e);process.exitCode=1});

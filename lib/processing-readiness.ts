@@ -7,6 +7,7 @@ export async function processingReadiness(){
   const data=await response.json();
   const ai=data?.ai_enrichment;
   if(data?.service!=='bankverto-processing'||ai?.provider!=='cloudflare_workers_ai')return {ready:false,reason:'processing_unavailable'};
-  return ai?.configured===true?{ready:true,reason:null}:{ready:false,reason:'processing_setup_pending'};
+  return ai?.configured===true?{ready:true,reason:null,
+   statementInterpretationVersion:data?.statement_interpretation?.version===1?1:0}:{ready:false,reason:'processing_setup_pending'};
  }catch{return {ready:false,reason:'processing_unavailable'}}
 }

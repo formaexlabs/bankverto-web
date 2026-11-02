@@ -1,4 +1,5 @@
 'use client';
+import {inferredColumnNames} from '@/lib/statement-evidence';
 import {financialFaultLabel,reviewFieldLabel} from '@/lib/extraction-evidence';
 import {balanceDeltas} from '@/lib/balance-deltas';
 import FilterPanel from '@/app/components/FilterPanel';
@@ -318,6 +319,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   {row.category_review_required&&row.category_rationale&&<small className='muted phone-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
                   <div className='transaction-audit-meta'>
                     {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {row.currency} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
+                    {inferredColumnNames(row.extraction_evidence).length>0&&<p><b>Inferred columns</b>{inferredColumnNames(row.extraction_evidence).join(', ')}</p>}
                     {row.review_fields?.map(field=><p key={field}>{reviewFieldLabel(field)}</p>)}
                     {financialFaultLabel(row.extraction_evidence)&&<p className='status warn'>{financialFaultLabel(row.extraction_evidence)}. No financial value was changed.</p>}
                     {row.bank_reference&&<p><b>Bank reference</b>{row.bank_reference}</p>}

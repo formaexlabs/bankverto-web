@@ -3,12 +3,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require(
 const {renderToStaticMarkup}=require('react-dom/server');
 function compile(file,mocks={}){const mod=new Module(file,module);mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=name=>mocks[name]||original(name);mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return mod.exports}
 const Table=compile('app/transactions/TransactionTable.tsx',{
+ '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
  '@/lib/extraction-evidence':{financialFaultLabel:()=>null,reviewFieldLabel:x=>x},'@/lib/balance-deltas':{balanceDeltas:()=>new Map()},
  '@/app/components/FilterPanel':{default:({children})=>children},'@/app/components/TableFrame':{default:({children})=>children},
  '@/lib/transaction-identity':Object.fromEntries(['directionLabel','extractionConfidenceLabel','identityRole','merchantQualityLabel','railLabel','typeLabel'].map(key=>[key,x=>x||'Unknown'])),
  '@/lib/display-date':{formatDate:x=>x},'../components/ConfirmAction':{default:()=>null},'../components/TransactionAccounting':{default:()=>React.createElement('details',null,React.createElement('summary',null,'Match or split'))},'../components/SourceReview':{default:()=>null},'@/lib/decimal-format':{formatCurrencyDecimal:x=>x,formatTransactionDecimal:x=>x},
 }).default;
-const row={id:'synthetic',transaction_date:'2026-10-13',value_date:'2026-10-14',merchant_name:'Synthetic payee',merchant_raw:'SYNTHETIC'+ 'X'.repeat(240),amount:'25.00',currency:'INR',direction:'credit',transaction_label:'Synthetic credit',category_review_required:true,category_rationale:'Synthetic review reason',merchant_name_incomplete:true};
+const row={extraction_evidence:{column_resolution:{inferred_fields:['date','balance']}},review_required:false,id:'synthetic',transaction_date:'2026-10-13',value_date:'2026-10-14',merchant_name:'Synthetic payee',merchant_raw:'SYNTHETIC'+ 'X'.repeat(240),amount:'25.00',currency:'INR',direction:'credit',transaction_label:'Synthetic credit',category_review_required:true,category_rationale:'Synthetic review reason',merchant_name_incomplete:true};
 for(const readOnly of [false,true]){
  const html=renderToStaticMarkup(React.createElement(Table,{initialRows:[row],hideFilters:true,readOnly}));
  const headers=[...html.matchAll(/<th id="([^"]+)" scope="col"/g)].map(x=>x[1]);
@@ -17,6 +18,7 @@ for(const readOnly of [false,true]){
  assert.match(html,/>Action<\/th>/);assert(!html.includes('>Actions</th>'));
  assert.match(html,/class="ledger-narration-disclosure"><summary title="Original bank narration/);
  assert.match(html,/<details class="bank-narration transaction-review-details">/);
+ assert.match(html,/Inferred columns<\/b>date, running balance/);
  assert.match(html,/Check payee name/);assert.match(html,/Synthetic review reason/);
  assert.equal(html.includes('type="checkbox"'),!readOnly);assert.equal(html.includes('View only'),readOnly);
 }
