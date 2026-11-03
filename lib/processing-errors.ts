@@ -34,7 +34,7 @@ const EXTRACTION_HINTS:Record<string,string>={
  ambiguous_date_order:'Upload an export with an explicit date format or an unambiguous transaction date.',
  incomplete_ocr_table:'Upload a clearer scan or the original bank PDF with every transaction row visible.',
  ambiguous_ocr_table:'Use the original bank PDF or CSV so debit, credit and balance columns stay separate.',
- incomplete_structured_extraction:'Use the complete original PDF or a bank CSV export with all rows.',
+ incomplete_structured_extraction:'The transaction rows could not be verified. Your original file remains available for retry or format support.',
  no_transactions_detected:'Check that this file contains a transaction table, then upload the bank export.',
  conflicting_source_balances:'Ask the bank for a statement with consistent opening and closing balances.',
  incomplete_statement_pages:'Upload every page of the original statement in the printed order.',
