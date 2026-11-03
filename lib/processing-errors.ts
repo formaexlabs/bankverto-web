@@ -2,6 +2,7 @@ export function isRecoverableAIProviderError(code:string|null|undefined){
   const value=String(code||'');
   if([
     'ai_provider_network_error',
+    'ai_provider_unavailable',
     'ai_provider_timeout',
     'ai_rate_limit_backend_error',
     'ai_rate_limit_unavailable',
@@ -21,6 +22,10 @@ export function sourceNeedsReplacement(code:string|null|undefined){
 }
 
 const EXTRACTION_HINTS:Record<string,string>={
+ layout_inference_rejected:'The layout model could not account for all source fields consistently. Your original and saved reading remain available for review.',
+ semantic_layout_word_limit:'This page exceeds the current layout interpretation capacity. Your original remains available for format review.',
+ layout_provider_configuration_error:'The processing service could not access its layout provider. Your statement is saved; this needs a service-side fix.',
+ layout_provider_request_rejected:'The layout provider rejected the processing request. Your statement is saved; this needs a service-side fix.',
  layout_inference_disabled:'This layout needs experimental column inference. The workspace operator can enable it after reviewing the exact-arithmetic tests.',
  ambiguous_amount_format:'Confirm the decimal separator printed in the statement.',
  ambiguous_date_locale:'A printed month means different months in different languages. Confirm the statement language.',
@@ -42,3 +47,15 @@ const EXTRACTION_HINTS:Record<string,string>={
  statement_columns_not_detected:'Use a bank export with date, description and amount or debit/credit headers.',
 };
 export function extractionErrorHint(code:string|null|undefined){return EXTRACTION_HINTS[code||'']||null;}
+
+
+const EXTRACTION_FAILURES = new Set([
+ 'empty_transaction_table', 'no_transactions_detected', 'incomplete_table_row',
+ 'incomplete_structured_extraction', 'incomplete_statement_pages',
+ 'conflicting_source_balances', 'ambiguous_ocr_table', 'incomplete_ocr_table',
+ 'incomplete_extraction', 'ocr_balance_mismatch', 'ocr_financial_consensus_failed',
+ 'layout_inference_rejected', 'semantic_layout_word_limit',
+]);
+export function isExtractionFailure(code:string|null|undefined){
+ return EXTRACTION_FAILURES.has(code||'');
+}

@@ -13,3 +13,14 @@ const active=renderToStaticMarkup(React.createElement(status.default,{status:'pr
 assert.match(active,/42 percent complete/);assert.match(active,/processing-track/);
 const invalid=renderToStaticMarkup(React.createElement(status.default,{status:'processing',stage:'extracting',progress:NaN}));assert.doesNotMatch(invalid,/NaN/);
 console.log('PASS terminal status wins over stale stages, has no progress bar/percentage, and active processing remains determinate');
+for(const errorCode of ['ai_provider_unavailable','ai_provider_timeout','ai_provider_http_503','ai_provider_http_429']){
+ const queued=renderToStaticMarkup(React.createElement(status.default,{status:'queued',stage:'retrying',progress:35,errorCode,attempts:3}));
+ assert.match(queued,/Waiting for processing capacity/);
+ assert.doesNotMatch(queued,/35%|percent complete|Estimating time|processing-stages/);
+ assert.match(queued,/continue automatically/);
+}
+const rejected=renderToStaticMarkup(React.createElement(status.default,{status:'failed',stage:'extracting',progress:35,errorCode:'layout_inference_rejected'}));
+assert.match(rejected,/Statement extraction failed/);
+assert.doesNotMatch(rejected,/35%|processing-track/);
+assert(errors.isRecoverableAIProviderError('ai_provider_unavailable'));
+console.log('PASS queued provider retries are waiting states at 35%, and model rejection is an extraction failure');

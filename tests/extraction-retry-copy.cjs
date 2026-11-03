@@ -32,3 +32,13 @@ for(const code of ['ambiguous_date_locale','ambiguous_amount_format','amount_dir
  assert(html.includes('PDF password (if encrypted)'),'language confirmation can include an encrypted PDF password');
 }
 console.log('PASS extraction retry actions and password recovery at the worker retry boundary');
+for(const status of ['queued','processing']){
+ const html=renderToStaticMarkup(React.createElement(component,{job:{id:'queued-job',status,stage:'retrying',progress:35,attempts:3,error_code:'ai_provider_unavailable'},documentStatus:status,canProcess:true,uploadHref:'/upload'}));
+ assert(!html.includes('Start processing')&&!html.includes('Ready for processing'),'automatic work must not offer a competing manual submission');
+}
+for(const code of ['ai_provider_unavailable','ai_provider_timeout','ai_provider_network_error']){
+ const html=renderToStaticMarkup(React.createElement(component,{job:{id:'failed-provider',status:'failed',stage:'failed',progress:35,attempts:5,error_code:code},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
+ assert(html.includes('Resume processing')&&!html.includes('The retry limit has been reached'));
+ assert(!html.includes('names and categories could not be completed'),'provider failures can occur before enrichment');
+}
+console.log('PASS automatic queue work has no competing manual start; provider failures remain resumable');
