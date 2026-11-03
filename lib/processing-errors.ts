@@ -36,7 +36,10 @@ const EXTRACTION_HINTS:Record<string,string>={
  recovery_window_expired:'The recovery window has ended. Upload a new copy of the original statement to process it.',
  partial_dates_required:"Complete every missing source date in the private draft, then resume validation.",
  partial_source_mismatch:"The source no longer matches the saved draft. Upload the original file as a new statement.",
- ambiguous_date_order:'Upload an export with an explicit date format or an unambiguous transaction date.',
+ ambiguous_date_order:'Check the printed dates and confirm whether the day or month appears first.',
+ local_currency_review_required:'Confirm the currency printed for this statement. An ambiguous currency symbol is not enough to select a currency automatically.',
+ local_financial_review_required:'Some source fields still need format review. Your original and saved progress remain available; no unverified rows were finalized.',
+ contradictory_amount_currency:'The selected currency conflicts with printed source evidence. Check the original statement before confirming again.',
  incomplete_ocr_table:'Upload a clearer scan or the original bank PDF with every transaction row visible.',
  ambiguous_ocr_table:'Use the original bank PDF or CSV so debit, credit and balance columns stay separate.',
  incomplete_structured_extraction:'The transaction rows could not be verified. Your original file remains available for retry or format support.',
@@ -58,4 +61,12 @@ const EXTRACTION_FAILURES = new Set([
 ]);
 export function isExtractionFailure(code:string|null|undefined){
  return EXTRACTION_FAILURES.has(code||'');
+}
+
+/** These fields can be confirmed explicitly; they never change source money. */
+export function needsSourceConfirmation(code:string|null|undefined){
+ return ['ambiguous_date_order','inconsistent_date_order','local_currency_review_required','contradictory_amount_currency'].includes(code||'');
+}
+export function needsPrivateSourceReview(code:string|null|undefined){
+ return ['local_financial_review_required','statement_year_requires_review','unsupported_statement_calendar'].includes(code||'');
 }

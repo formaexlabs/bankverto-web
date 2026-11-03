@@ -1,5 +1,6 @@
 'use client';
-import {extractionErrorHint,isExtractionFailure} from '@/lib/processing-errors';
+import {extractionErrorHint,isExtractionFailure,needsSourceConfirmation,needsPrivateSourceReview} from '@/lib/processing-errors';
+import {STATEMENT_CURRENCIES} from '@/lib/statement-currencies';
 import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
 
 import Link from 'next/link';
@@ -41,6 +42,7 @@ type Props = {
 };
 
 const languageNames=new Intl.DisplayNames(['en'],{type:'language'});
+const currencyNames=new Intl.DisplayNames(['en'],{type:'currency'});
 
 export default function StatementProcessing({
   job, documentStatus, documentId, canProcess, resumeUploadHref, uploadHref,
@@ -51,6 +53,8 @@ export default function StatementProcessing({
   const [decimalSeparator,setDecimalSeparator]=useState('');
   const [statementLocale,setStatementLocale]=useState('');
   const [amountConvention,setAmountConvention]=useState('');
+  const [statementDateOrder,setStatementDateOrder]=useState('');
+  const [statementCurrency,setStatementCurrency]=useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const requestInFlight = useRef(false);
@@ -62,7 +66,8 @@ export default function StatementProcessing({
   const needsPassword = status === 'awaiting_input';
   const waitingForUpload = job?.stage === 'awaiting_upload';
   const errorCode = job?.error_code;
-  const needsInterpretation=['ambiguous_amount_format','ambiguous_date_locale','amount_direction_requires_review'].includes(errorCode||'');
+  const needsInterpretation=['ambiguous_amount_format','ambiguous_date_locale','amount_direction_requires_review'].includes(errorCode||'')||needsSourceConfirmation(errorCode);
+  const sourceReview=needsPrivateSourceReview(errorCode);
   const recoveryExpired = errorCode === 'recovery_window_expired';
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = isExtractionFailure(errorCode);
@@ -90,6 +95,8 @@ export default function StatementProcessing({
           ...((needsInterpretation||needsPassword)&&decimalSeparator?{decimal_separator:decimalSeparator}:{}),
           ...((needsInterpretation||needsPassword)&&statementLocale?{statement_locale:statementLocale}:{}),
           ...((needsInterpretation||needsPassword)&&amountConvention?{amount_convention:amountConvention}:{}),
+          ...((needsInterpretation||needsPassword)&&statementDateOrder?{statement_date_order:statementDateOrder}:{}),
+          ...((needsInterpretation||needsPassword)&&statementCurrency?{statement_currency:statementCurrency}:{}),
         }),
       }).then(async response=>{
       const payload = await response.json().catch(() => null);
@@ -107,7 +114,7 @@ export default function StatementProcessing({
       requestInFlight.current = false;
       setBusy(false);
     });
-  }, [jobId, needsPassword, password, router,needsInterpretation,decimalSeparator,statementLocale,amountConvention]);
+  }, [jobId, needsPassword, password, router,needsInterpretation,decimalSeparator,statementLocale,amountConvention,statementDateOrder,statementCurrency]);
 
   useEffect(() => {
     if (!canAutoResumeJob(job, canProcess) || recoveryStarted.current) return;
@@ -130,14 +137,16 @@ export default function StatementProcessing({
     void startProcessing();
   }
 
-  const title = recoveryExpired ? 'Recovery window expired' : needsInterpretation ? 'Confirm how to read this statement' : needsPassword
+  const title = sourceReview ? 'Source review needed' : recoveryExpired ? 'Recovery window expired' : needsInterpretation ? 'Confirm how to read this statement' : needsPassword
     ? 'This PDF needs its password'
     : status === 'failed'
       ? extractionBlocked ? 'Statement extraction could not finish'
         : 'Resume statement processing'
       : 'Ready for processing';
 
-  const explanation = recoveryExpired
+  const explanation = sourceReview
+    ? 'The remaining source fields cannot be confirmed safely from this reading. Your original and saved progress are retained for format support. No unverified transactions were finalized.'
+    : recoveryExpired
     ? 'The recovery window has ended. Upload a new copy of the original statement to process it.'
     : sourceNeedsReplacement
     ? 'No incomplete transactions were saved. This source needs a complete, internally consistent replacement from the bank. Retrying the same file cannot recover missing or conflicting financial evidence.'
@@ -195,6 +204,8 @@ export default function StatementProcessing({
               ? <p className="muted">
                   Ask the uploader or a practice administrator to resume this statement.
                 </p>
+              : sourceReview
+                ? <Link className="btn" href={supportHref}>Get format support</Link>
               : exhausted
                 ? <Link className="btn" href={supportHref}>Contact support</Link>
                 : sourceNeedsReplacement
@@ -202,6 +213,17 @@ export default function StatementProcessing({
                 : (
                   <form onSubmit={resume} className="statement-resume">
                     {(needsInterpretation||needsPassword)&&<>
+                      <label>Date order
+                        <select value={statementDateOrder} onChange={event=>setStatementDateOrder(event.target.value)} required={['ambiguous_date_order','inconsistent_date_order'].includes(errorCode||'')}>
+                          <option value="">Use printed evidence</option><option value="DMY">Day / month / year</option><option value="MDY">Month / day / year</option>
+                        </select>
+                      </label>
+                      <label>Statement currency
+                        <select value={statementCurrency} onChange={event=>setStatementCurrency(event.target.value)} required={['local_currency_review_required','contradictory_amount_currency'].includes(errorCode||'')}>
+                          <option value="">Confirm from the original</option>
+                          {STATEMENT_CURRENCIES.map(code=><option key={code} value={code}>{code} — {currencyNames.of(code)||code}</option>)}
+                        </select>
+                      </label>
                       <label>Statement language
                         <select value={statementLocale} onChange={event=>setStatementLocale(event.target.value)} required={errorCode==='ambiguous_date_locale'}>
                           <option value="">Use printed evidence</option>
@@ -235,6 +257,7 @@ export default function StatementProcessing({
                     )}
                     <button className="btn" disabled={busy}>
                       {busy ? 'Starting…' : needsPassword ? 'Unlock and resume'
+                        : needsInterpretation ? 'Confirm and resume'
                         : recoverableAI ? 'Resume processing'
                           : extractionBlocked ? 'Retry extraction' : 'Start processing'}
                     </button>
