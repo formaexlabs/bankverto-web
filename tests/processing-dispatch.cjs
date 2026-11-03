@@ -44,7 +44,7 @@ const route=compile('app/api/process/route.ts',{
  '@/lib/statement-currencies':compile('lib/statement-currencies.ts'),
  'next/server':response,
  '@/lib/supabase/server':{createClient:async()=>db},
- '@/lib/processing-errors':{isRecoverableAIProviderError:()=>false},
+ '@/lib/processing-errors':compile('lib/processing-errors.ts'),
  '@/lib/processing-readiness':{processingReadiness:async()=>({ready:true,statementInterpretationVersion:interpretationVersion,sourceConfirmationVersion})},
  '@/lib/processing-priority':gate,
  '@vercel/queue':{send:async(topic,message,options)=>{sent.push({topic,message,options})}},
@@ -110,6 +110,14 @@ const req=body=>new Request('https://example.test/api/process',{
    sourceConfirmationVersion=1;
    assert.equal((await route.POST(req({jobId,...fields}))).status,200);
    for(const key of Object.keys(fields))assert.equal(submitted[key],fields[key]);
+   assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId']);
+  }
+  for(const code of ['layout_inference_rejected','layout_provider_request_rejected','layout_provider_configuration_error']){
+   jobStatus='failed';attempts=5;errorCode=code;sourceConfirmationVersion=0;queries=[];sent=[];
+   assert.equal((await route.POST(req({jobId}))).status,503,'legacy retries require the updated local worker');
+   assert(!queries.some(([kind,name])=>kind==='rpc'&&['consume_api_quota','prepare_processing_dispatch'].includes(name)));
+   sourceConfirmationVersion=1;
+   assert.equal((await route.POST(req({jobId}))).status,200);
    assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId']);
   }
  }finally{global.fetch=originalFetch}

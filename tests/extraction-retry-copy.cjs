@@ -51,3 +51,7 @@ for(const code of ['ambiguous_date_order','local_currency_review_required']){
 }
 const held=renderToStaticMarkup(React.createElement(component,{job:{id:'review',status:'failed',stage:'review_required',progress:35,attempts:1,error_code:'local_financial_review_required'},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
 assert(held.includes('Source review needed')&&!held.includes('Start processing')&&!held.includes('Retry extraction'));
+for(const code of ['layout_inference_rejected','layout_provider_request_rejected','layout_provider_configuration_error']){
+ const html=renderToStaticMarkup(React.createElement(component,{job:{id:'old-layout',status:'failed',stage:'failed',progress:35,attempts:5,error_code:code},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
+ assert(html.includes('Retry extraction')&&!html.includes('The retry limit has been reached'));
+}

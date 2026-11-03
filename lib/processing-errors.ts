@@ -1,3 +1,7 @@
+export function isLegacyLayoutProviderError(code:string|null|undefined){
+ return ['layout_inference_rejected','layout_provider_request_rejected','layout_provider_configuration_error'].includes(code||'');
+}
+
 export function isRecoverableAIProviderError(code:string|null|undefined){
   const value=String(code||'');
   if([
@@ -22,10 +26,10 @@ export function sourceNeedsReplacement(code:string|null|undefined){
 }
 
 const EXTRACTION_HINTS:Record<string,string>={
- layout_inference_rejected:'The layout model could not account for all source fields consistently. Your original and saved reading remain available for review.',
+ layout_inference_rejected:'This statement stopped on the previous layout reader. Retry once with the updated local reader; your original remains saved.',
  semantic_layout_word_limit:'This page exceeds the current layout interpretation capacity. Your original remains available for format review.',
- layout_provider_configuration_error:'The processing service could not access its layout provider. Your statement is saved; this needs a service-side fix.',
- layout_provider_request_rejected:'The layout provider rejected the processing request. Your statement is saved; this needs a service-side fix.',
+ layout_provider_configuration_error:'This statement stopped on the previous layout reader. Retry once with the updated local reader; your original remains saved.',
+ layout_provider_request_rejected:'This statement stopped on the previous layout reader. Retry once with the updated local reader; your original remains saved.',
  layout_inference_disabled:'This layout needs experimental column inference. The workspace operator can enable it after reviewing the exact-arithmetic tests.',
  ambiguous_amount_format:'Confirm the decimal separator printed in the statement.',
  ambiguous_date_locale:'A printed month means different months in different languages. Confirm the statement language.',
@@ -57,7 +61,7 @@ const EXTRACTION_FAILURES = new Set([
  'incomplete_structured_extraction', 'incomplete_statement_pages',
  'conflicting_source_balances', 'ambiguous_ocr_table', 'incomplete_ocr_table',
  'incomplete_extraction', 'ocr_balance_mismatch', 'ocr_financial_consensus_failed',
- 'layout_inference_rejected', 'semantic_layout_word_limit',
+ 'layout_inference_rejected', 'layout_provider_request_rejected', 'layout_provider_configuration_error', 'semantic_layout_word_limit',
 ]);
 export function isExtractionFailure(code:string|null|undefined){
  return EXTRACTION_FAILURES.has(code||'');

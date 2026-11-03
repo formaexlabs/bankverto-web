@@ -12,6 +12,8 @@ they do not accept transaction rows, money or balances from the browser.
 - The worker encrypts inputs in the existing job/workspace-bound envelope,
   validates closed enums, rejects source contradictions/precision violations and
   saves confirmation provenance after successful verification. No SQL migration.
+- Retired layout-provider failures can reuse one final bounded attempt on the local
+  reader, including exhausted old jobs. The new worker capability is required first.
 - Unresolvable financial proof uses existing private format support instead of
   repeated ineffective extraction. Existing partial-date completion remains.
 

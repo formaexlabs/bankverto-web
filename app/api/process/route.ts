@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import {processingReadiness} from '@/lib/processing-readiness';
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { isRecoverableAIProviderError } from "@/lib/processing-errors";
+import { isRecoverableAIProviderError,isLegacyLayoutProviderError } from "@/lib/processing-errors";
 import { processingTopic } from "@/lib/processing-priority";
 import {STATEMENT_CURRENCIES} from '@/lib/statement-currencies';
 import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
@@ -67,6 +67,7 @@ export async function POST(req: Request) {
     const {data:draft,error:draftError}=await supabase.from('processing_partial_drafts').select('draft,manual_dates').eq('document_id',job.document_id).maybeSingle();
     if(draftError||!draft||!Array.isArray(draft.draft?.missing_positions)||draft.draft.missing_positions.some((position:number)=>!draft.manual_dates?.[String(position)]))return NextResponse.json({error:'Complete every missing source date before resuming.',code:'partial_dates_required'},{status:409});
   }
+  const legacyLayoutRecovery=job.status==='failed'&&isLegacyLayoutProviderError(job.error_code);
   const passwordRecovery=job.status==='awaiting_input'&&typeof password==='string'&&password.length>0;
   const interpretationRecovery=job.error_code==='ambiguous_amount_format'&&decimalSeparator!==undefined
     ||job.error_code==='ambiguous_date_locale'&&statementLocale!==undefined
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
     ||['ambiguous_date_order','inconsistent_date_order'].includes(job.error_code||'')&&statementDateOrder!==undefined
     ||['local_currency_review_required','contradictory_amount_currency'].includes(job.error_code||'')&&statementCurrency!==undefined;
   if(job.status==='awaiting_input'&&!passwordRecovery)return NextResponse.json({error:'Enter the PDF password to resume this statement.',code:'password_required'},{status:400});
-  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery && !interpretationRecovery) {
+  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery && !interpretationRecovery && !legacyLayoutRecovery) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 
@@ -85,7 +86,7 @@ export async function POST(req: Request) {
     return NextResponse.json({error:'Statement language and amount confirmation are being updated. Your statement is saved; retry shortly.',code:'processing_interpretation_unavailable'},{status:503});
   }
 
-  if((statementDateOrder!==undefined||statementCurrency!==undefined)&&(!('sourceConfirmationVersion' in readiness)||readiness.sourceConfirmationVersion!==1))return NextResponse.json({error:'Source confirmation is being updated. Your statement is saved; retry shortly.',code:'processing_interpretation_unavailable'},{status:503});
+  if((legacyLayoutRecovery||statementDateOrder!==undefined||statementCurrency!==undefined)&&(!('sourceConfirmationVersion' in readiness)||readiness.sourceConfirmationVersion!==1))return NextResponse.json({error:'Source confirmation is being updated. Your statement is saved; retry shortly.',code:'processing_interpretation_unavailable'},{status:503});
 
   const rate=await supabase.rpc("consume_api_quota",{p_bucket:"processing"});
   if(rate.error)return NextResponse.json({error:"Could not verify processing capacity. Please retry."},{status:503});

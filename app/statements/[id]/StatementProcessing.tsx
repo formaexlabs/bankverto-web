@@ -1,5 +1,5 @@
 'use client';
-import {extractionErrorHint,isExtractionFailure,needsSourceConfirmation,needsPrivateSourceReview} from '@/lib/processing-errors';
+import {extractionErrorHint,isExtractionFailure,isLegacyLayoutProviderError,needsSourceConfirmation,needsPrivateSourceReview} from '@/lib/processing-errors';
 import {STATEMENT_CURRENCIES} from '@/lib/statement-currencies';
 import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
 
@@ -72,7 +72,7 @@ export default function StatementProcessing({
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = isExtractionFailure(errorCode);
   const sourceNeedsReplacement = needsReplacementSource(errorCode);
-  const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword && !needsInterpretation;
+  const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword && !needsInterpretation && !isLegacyLayoutProviderError(errorCode);
 
   // Failed jobs must NOT poll forever or burn the user's API quota.
   // Explicitly resumed jobs will enter queued/processing and start polling.
