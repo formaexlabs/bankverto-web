@@ -2,7 +2,7 @@
 
 ## Direction and reference lock
 
-A financial workspace should make records, exceptions and source evidence easy to find. Use a cream working canvas, a cream navigation rail, graphite typography and Ember only for selection and useful emphasis. Keep the existing licensed Plus Jakarta Sans; use Instrument Serif only for the account-entry narrative. Do not use the supplied personal-use-only Neue Corp font commercially.
+A financial workspace should make records, exceptions and source evidence easy to find. Use a cream working canvas, a cream navigation rail, graphite typography and Ember only for selection and useful emphasis. Use the current Neue Corp family throughout: Medium for ordinary UI and Ultrabold for deliberate display emphasis. The project owner confirmed direct creator permission on 2 November 2026. Preserve the current logo and favicon assets. WOFF2 files serve the UI; OTF files remain required by the Open Graph image renderer.
 
 Primary reference: [Linear, Behind the latest design refresh](https://linear.app/now/behind-the-latest-design-refresh), March 2026. Apply its separation of location, navigation and task controls, and its restrained borders. Do not copy its product or visual identity.
 

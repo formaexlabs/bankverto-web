@@ -2,6 +2,9 @@
 
 Production Next.js frontend for Bankverto.
 
+See [current source ownership and cleanup](docs/codebase-maintenance.md) before
+removing routes, dynamic assets, font files or migration history.
+
 ## Environment variables
 
 Supabase and processing settings are required for normal operation. Razorpay
