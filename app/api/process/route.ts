@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto';
 import {processingReadiness} from '@/lib/processing-readiness';
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { isRecoverableAIProviderError } from "@/lib/processing-errors";
+import { isRecoverableAIProviderError,isLegacyLayoutProviderError } from "@/lib/processing-errors";
 import { processingTopic } from "@/lib/processing-priority";
+import {STATEMENT_CURRENCIES} from '@/lib/statement-currencies';
 import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
 
 export async function POST(req: Request) {
@@ -18,15 +19,21 @@ export async function POST(req: Request) {
   const decimalSeparator=body?.decimal_separator;
   const statementLocale=body?.statement_locale;
   const amountConvention=body?.amount_convention;
+  const statementDateOrder=body?.statement_date_order;
+  const statementCurrency=body?.statement_currency;
   if (!validJobId) return NextResponse.json({ error: "Valid jobId is required" }, { status: 400 });
   if (password !== undefined && typeof password !== "string") return NextResponse.json({ error: "password must be a string" }, { status: 400 });
   if (typeof password === "string" && password.length > 512) return NextResponse.json({ error: "password is too long" }, { status: 400 });
   if(decimalSeparator!==undefined&&!['.',','].includes(decimalSeparator))return NextResponse.json({error:'Choose a dot or comma decimal separator.'},{status:400});
   if(statementLocale!==undefined&&(typeof statementLocale!=='string'||!STATEMENT_LANGUAGES.includes(statementLocale)))return NextResponse.json({error:'Choose a supported statement language.'},{status:400});
   if(amountConvention!==undefined&&!['positive_credit','positive_debit'].includes(amountConvention))return NextResponse.json({error:'Choose a valid amount convention.'},{status:400});
+  if(statementDateOrder!==undefined&&!['DMY','MDY'].includes(statementDateOrder))return NextResponse.json({error:'Choose a valid printed date order.'},{status:400});
+  if(statementCurrency!==undefined&&(typeof statementCurrency!=='string'||!STATEMENT_CURRENCIES.includes(statementCurrency)))return NextResponse.json({error:'Choose a supported statement currency.'},{status:400});
   const interpretation={...(decimalSeparator!==undefined?{decimal_separator:decimalSeparator}:{}),
     ...(statementLocale!==undefined?{statement_locale:statementLocale}:{}),
-    ...(amountConvention!==undefined?{amount_convention:amountConvention}:{})};
+    ...(amountConvention!==undefined?{amount_convention:amountConvention}:{}),
+    ...(statementDateOrder!==undefined?{statement_date_order:statementDateOrder}:{}),
+    ...(statementCurrency!==undefined?{statement_currency:statementCurrency}:{})};
 
   const { data: job, error } = await supabase
     .from("processing_jobs")
@@ -60,12 +67,15 @@ export async function POST(req: Request) {
     const {data:draft,error:draftError}=await supabase.from('processing_partial_drafts').select('draft,manual_dates').eq('document_id',job.document_id).maybeSingle();
     if(draftError||!draft||!Array.isArray(draft.draft?.missing_positions)||draft.draft.missing_positions.some((position:number)=>!draft.manual_dates?.[String(position)]))return NextResponse.json({error:'Complete every missing source date before resuming.',code:'partial_dates_required'},{status:409});
   }
+  const legacyLayoutRecovery=job.status==='failed'&&isLegacyLayoutProviderError(job.error_code);
   const passwordRecovery=job.status==='awaiting_input'&&typeof password==='string'&&password.length>0;
   const interpretationRecovery=job.error_code==='ambiguous_amount_format'&&decimalSeparator!==undefined
     ||job.error_code==='ambiguous_date_locale'&&statementLocale!==undefined
-    ||job.error_code==='amount_direction_requires_review'&&amountConvention!==undefined;
+    ||job.error_code==='amount_direction_requires_review'&&amountConvention!==undefined
+    ||['ambiguous_date_order','inconsistent_date_order'].includes(job.error_code||'')&&statementDateOrder!==undefined
+    ||['local_currency_review_required','contradictory_amount_currency'].includes(job.error_code||'')&&statementCurrency!==undefined;
   if(job.status==='awaiting_input'&&!passwordRecovery)return NextResponse.json({error:'Enter the PDF password to resume this statement.',code:'password_required'},{status:400});
-  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery && !interpretationRecovery) {
+  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery && !interpretationRecovery && !legacyLayoutRecovery) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 
@@ -75,6 +85,8 @@ export async function POST(req: Request) {
     (!('statementInterpretationVersion' in readiness)||readiness.statementInterpretationVersion!==1)){
     return NextResponse.json({error:'Statement language and amount confirmation are being updated. Your statement is saved; retry shortly.',code:'processing_interpretation_unavailable'},{status:503});
   }
+
+  if((legacyLayoutRecovery||statementDateOrder!==undefined||statementCurrency!==undefined)&&(!('sourceConfirmationVersion' in readiness)||readiness.sourceConfirmationVersion!==1))return NextResponse.json({error:'Source confirmation is being updated. Your statement is saved; retry shortly.',code:'processing_interpretation_unavailable'},{status:503});
 
   const rate=await supabase.rpc("consume_api_quota",{p_bucket:"processing"});
   if(rate.error)return NextResponse.json({error:"Could not verify processing capacity. Please retry."},{status:503});

@@ -14,7 +14,7 @@ const workspace='22222222-2222-4222-8222-222222222222';
 const jobId='11111111-1111-4111-8111-111111111111';
 let user={id:'owner'},priority=false,queries=[],sent=[],personalOwner=true,caRole=null,ownsDocument=false,recoveryExpiry=null,recoveryExpired=null;
 let jobStatus='queued',attempts=0,errorCode=null;
-let interpretationVersion=1;
+let interpretationVersion=1;let sourceConfirmationVersion=1;
 const db={
  auth:{getUser:async()=>({data:{user}})},
  rpc:async(name,args)=>{
@@ -41,10 +41,11 @@ const db={
 };
 const route=compile('app/api/process/route.ts',{
  '@/lib/statement-languages':compile('lib/statement-languages.ts'),
+ '@/lib/statement-currencies':compile('lib/statement-currencies.ts'),
  'next/server':response,
  '@/lib/supabase/server':{createClient:async()=>db},
- '@/lib/processing-errors':{isRecoverableAIProviderError:()=>false},
- '@/lib/processing-readiness':{processingReadiness:async()=>({ready:true,statementInterpretationVersion:interpretationVersion})},
+ '@/lib/processing-errors':compile('lib/processing-errors.ts'),
+ '@/lib/processing-readiness':{processingReadiness:async()=>({ready:true,statementInterpretationVersion:interpretationVersion,sourceConfirmationVersion})},
  '@/lib/processing-priority':gate,
  '@vercel/queue':{send:async(topic,message,options)=>{sent.push({topic,message,options})}},
 });
@@ -83,7 +84,7 @@ const req=body=>new Request('https://example.test/api/process',{
   assert.equal(sent.length,0,'expired recovery never publishes to the queue');
  }
  recoveryExpiry=null;recoveryExpired=null;
- for(const fields of [{statement_locale:'../../secret'},{decimal_separator:';'},{amount_convention:'guess'}]){
+ for(const fields of [{statement_locale:'../../secret'},{decimal_separator:';'},{amount_convention:'guess'},{statement_date_order:'guess'},{statement_currency:'XXX'},{statement_currency:'usd'}]){
   queries=[];sent=[];
   assert.equal((await route.POST(req({jobId,...fields}))).status,400);
   assert.equal(queries.length,0);assert.equal(sent.length,0);
@@ -101,6 +102,24 @@ const req=body=>new Request('https://example.test/api/process',{
   assert.equal(submitted.statement_locale,'pl');assert.equal(submitted.decimal_separator,',');assert.equal(submitted.amount_convention,'positive_debit');
   assert.equal(submitted.dispatch_token,'abcdefgh12345678QWERTY');
   assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId'],'interpretations stay out of the queue');
+
+  for(const [code,fields] of [['ambiguous_date_order',{statement_date_order:'MDY'}],['local_currency_review_required',{statement_currency:'USD'}]]){
+   jobStatus='failed';attempts=5;errorCode=code;sourceConfirmationVersion=0;queries=[];sent=[];
+   assert.equal((await route.POST(req({jobId,...fields}))).status,503);
+   assert(!queries.some(([kind,name])=>kind==='rpc'&&['consume_api_quota','prepare_processing_dispatch'].includes(name)));
+   sourceConfirmationVersion=1;
+   assert.equal((await route.POST(req({jobId,...fields}))).status,200);
+   for(const key of Object.keys(fields))assert.equal(submitted[key],fields[key]);
+   assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId']);
+  }
+  for(const code of ['layout_inference_rejected','layout_provider_request_rejected','layout_provider_configuration_error']){
+   jobStatus='failed';attempts=5;errorCode=code;sourceConfirmationVersion=0;queries=[];sent=[];
+   assert.equal((await route.POST(req({jobId}))).status,503,'legacy retries require the updated local worker');
+   assert(!queries.some(([kind,name])=>kind==='rpc'&&['consume_api_quota','prepare_processing_dispatch'].includes(name)));
+   sourceConfirmationVersion=1;
+   assert.equal((await route.POST(req({jobId}))).status,200);
+   assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId']);
+  }
  }finally{global.fetch=originalFetch}
  console.log('PASS processing auth, ownership, dispatch, validated interpretation forwarding and bounded confirmation recovery');
 })().catch(e=>{console.error(e);process.exitCode=1});
