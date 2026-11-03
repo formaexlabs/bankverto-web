@@ -2,7 +2,7 @@
 
 import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '@/lib/enrichment-progress';
 import {useMemo,useState} from 'react';
-import {extractionErrorHint,isRecoverableAIProviderError} from '@/lib/processing-errors';
+import {extractionErrorHint,isRecoverableAIProviderError,isExtractionFailure} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
 
 const PIPELINE=[
@@ -22,7 +22,7 @@ const STAGE_ALIASES:Record<string,string>={
  extracting:'extracting',normalizing:'cleaning',cleaning:'cleaning',
  enriching:'enriching',validating_transactions:'validating',validating:'validating',
  partial:'partial',finalizing:'finalizing',completed:'completed',failed:'failed',awaiting_input:'awaiting_input',
- worker_claimed:'resume',continuing:'resume',retrying:'resume',
+ worker_claimed:'resume',continuing:'resume',retrying:'resume',provider_backoff:'resume',
 };
 
 const STATUS_COPY:Record<string,string>={
@@ -76,7 +76,7 @@ function supportingCopy(current:string,attempts:number,errorCode?:string|null){
   if(errorCode==='processing_contract_error')return 'The results could not be saved. Try again after the service is updated.';
   if(errorCode==='platform_schema_recovered')return 'The service issue is fixed. Retry to continue from saved progress.';
   if(errorCode==='enrichment_upgrade_available')return 'Transaction names and descriptions can now be updated. Retry to apply the update.';
-  if(isRecoverableAIProviderError(errorCode))return 'Extraction progress is saved. Retry to finish organising the transactions before they become available.';
+  if(isRecoverableAIProviderError(errorCode))return 'The processing provider is temporarily unavailable. Your file and saved progress remain available for retry.';
   return 'Your file and saved progress are still available. Retry when you are ready.';
  }
  if(current==='awaiting_input')return 'Enter the statement password to continue from the saved document.';
@@ -118,11 +118,11 @@ export default function ProcessingStatus({
  const coverageLabel=enrichmentCoverageLabel(completedRows,totalRows);
  const index=PIPELINE.findIndex(item=>item.key===current);
  const terminal=['completed','failed','partial','awaiting_input'].includes(current);
- const queued=(stage==="queued"||!stage&&status==="queued")&&safeProgress<=10;
+ const queued=status==='queued'&&current!=='awaiting_upload';
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
  const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;
- const extractionError=['incomplete_statement_pages','conflicting_source_balances','ambiguous_ocr_table','incomplete_ocr_table','incomplete_structured_extraction','incomplete_extraction','ocr_balance_mismatch'].includes(errorCode||'');
- const label=queued?'Waiting for processing':current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
+ const extractionError=isExtractionFailure(errorCode);
+ const label=queued?(isRecoverableAIProviderError(errorCode)?'Waiting for processing capacity':'Waiting to resume processing'):current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
  const step=queued?0:index>=0?index+1:current==='completed'?PIPELINE.length:0;
@@ -180,7 +180,7 @@ export default function ProcessingStatus({
     <div className='processing-copy'>
      {!compact&&<span className='processing-kicker'>Statement processing</span>}
      <strong>{label}</strong>
-     {!compact&&<small>{queued?'Your file is saved. Processing will start when capacity is available. You can leave this page.':supportingCopy(current,attemptCount,errorCode)}</small>}
+     {!compact&&<small>{queued?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.':supportingCopy(current,attemptCount,errorCode)}</small>}
      {coverageLabel&&<small>{coverageLabel}</small>}
     </div>
     <div className='processing-meta'>

@@ -1,5 +1,5 @@
 'use client';
-import {extractionErrorHint} from '@/lib/processing-errors';
+import {extractionErrorHint,isExtractionFailure} from '@/lib/processing-errors';
 import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
 
 import Link from 'next/link';
@@ -40,19 +40,6 @@ type Props = {
   supportHref?: string;
 };
 
-const EXTRACTION_FAILURES = new Set([
-  'empty_transaction_table',
-  'no_transactions_detected',
-  'incomplete_table_row',
-  'incomplete_structured_extraction',
-  'incomplete_statement_pages',
-  'conflicting_source_balances',
-  'ambiguous_ocr_table',
-  'incomplete_ocr_table',
-  'incomplete_extraction',
-  'ocr_balance_mismatch',
-  'ocr_financial_consensus_failed',
-]);
 const languageNames=new Intl.DisplayNames(['en'],{type:'language'});
 
 export default function StatementProcessing({
@@ -78,7 +65,7 @@ export default function StatementProcessing({
   const needsInterpretation=['ambiguous_amount_format','ambiguous_date_locale','amount_direction_requires_review'].includes(errorCode||'');
   const recoveryExpired = errorCode === 'recovery_window_expired';
   const recoverableAI = isRecoverableAIProviderError(errorCode);
-  const extractionBlocked = EXTRACTION_FAILURES.has(errorCode || '');
+  const extractionBlocked = isExtractionFailure(errorCode);
   const sourceNeedsReplacement = needsReplacementSource(errorCode);
   const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword && !needsInterpretation;
 
@@ -163,7 +150,7 @@ export default function StatementProcessing({
         ? 'That password did not unlock the PDF. Check it and try again.'
         : 'Enter the password provided by your bank to read this PDF.'
       : recoverableAI
-        ? 'Extraction progress is saved, but names and categories could not be completed. Resume without uploading the statement again.'
+        ? 'The processing provider is temporarily unavailable. Your file and saved progress remain available; resume without uploading it again.'
         : extractionBlocked
           ? 'The financial rows could not be verified safely. No incomplete transactions were saved. Your source file remains available; retrying does not use additional page allowance.'
           : 'Your statement is saved. Retry processing without uploading it again or using more of your page allowance.';
@@ -197,7 +184,7 @@ export default function StatementProcessing({
             : <p className="muted">Ask the uploader to finish the file transfer.</p>}
         </div>
       )}
-      {job && !waitingForUpload && ['failed', 'awaiting_input', 'queued'].includes(status) && (
+      {job && !waitingForUpload && ['failed', 'awaiting_input'].includes(status) && (
         <div className="card">
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
