@@ -1,9 +1,17 @@
 const assert=require('node:assert/strict');const fs=require('node:fs');
-const nav=fs.readFileSync('app/components/AppNav.tsx','utf8'),status=fs.readFileSync('app/components/ProcessingStatus.tsx','utf8');
+const Module=require('node:module');const ts=require('typescript');const React=require('react');const {renderToStaticMarkup}=require('react-dom/server');
+const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
 assert(!nav.includes('setCaUpload('),'CA upload navigation must derive exclusively from route, not stale local state');
 assert(nav.includes('pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1"'));
-assert(status.includes("queued?'Waiting for processing'"),'queued state must not be called uploading once transfer completes');
-assert(status.includes('Your file is saved. Processing will start when capacity is available.'),'queue notice must set correct user expectations');
-assert(status.includes("const step=queued?0"),'queued status must not imply in-progress extraction steps');
-assert(status.includes("&&!queued&&<ol className='processing-stages'"),'queue must hide fictitious active pipeline stages');
+function compile(file,overrides={}){const mod=new Module(file,module);mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=name=>overrides[name]||original(name);mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return mod.exports;}
+const Status=compile('app/components/ProcessingStatus.tsx',{'@/lib/enrichment-progress':compile('lib/enrichment-progress.ts'),'@/lib/processing-errors':compile('lib/processing-errors.ts'),'@/lib/browser-clock':{useBrowserClock:()=>0}}).default;
+for(const progress of [0,5,35])for(const stage of ['queued','retrying','extracting']){
+ const html=renderToStaticMarkup(React.createElement(Status,{status:'queued',stage,progress}));
+ assert.match(html,/Waiting to resume processing/);
+ assert.match(html,/continue automatically when capacity is available/);
+ assert.doesNotMatch(html,/Uploading|percent complete|processing-stages|Estimating time/,'queued jobs cannot imply an active transfer or extraction');
+}
+const uploading=renderToStaticMarkup(React.createElement(Status,{status:'queued',stage:'awaiting_upload',progress:0}));
+assert.match(uploading,/Waiting for the source file/,'an actual unfinished upload retains its own state');
+assert.doesNotMatch(uploading,/Waiting to resume processing/);
 console.log('PASS queued statement status and CA upload route active-state consistency');
