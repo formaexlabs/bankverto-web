@@ -36,11 +36,9 @@
     "test:statement-evidence": "node tests/statement-evidence.cjs && node tests/db/graded-review.mjs"
   },
   "dependencies": {
-    "@gsap/react": "^2.1.2",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.0",
     "@vercel/queue": "^0.5.1",
-    "gsap": "^3.13.0",
     "lucide-react": "^0.468.0",
     "next": "16.4.1",
     "react": "^19.2.0",
