@@ -96,6 +96,25 @@ that target's own history first. The Razorpay test project has its own history.
 New changes needed by the processing service must land here before the worker
 release that depends on them. The processing repository must not deploy SQL.
 
+## 4 November 2026 upload allowance display
+
+`20261104141412_statement_upload_allowance.sql` is applied in production through
+the connected migration tool. Its proposed CLI-created version was aligned to
+the recorded version before committing, with unchanged SQL. This adds only an
+authenticated, read-only balance RPC; it does not change plans or quota rules.
+It checks workspace membership and Personal ownership, and matches the existing
+upload trigger's shared Free scopes, UTC month, reset waivers, and owner admin
+exemption. The upload page refreshes this balance on focus and after a batch,
+rechecks it before transfer, and retains server-authorized saved-upload retries.
+The new RPC intentionally exposes only scoped aggregate allowance to members;
+anonymous and service-role execution are revoked. Its security-definer advisor
+finding is expected, as for the other authenticated workspace RPCs.
+Run `npm run test:upload-allowance` and `npm run test:source-retention` for the
+balance, access, selection and saved-upload regressions. Typecheck, targeted
+lint, migration-integrity checks, the complete prebuild suite and production
+build passed. The local reconstruction recipe was generated, but a full Docker
+replay was unavailable in this environment; the new SQL was exercised in PGlite.
+
 
 ## Intentional service-only tables
 
