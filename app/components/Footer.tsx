@@ -9,15 +9,16 @@ import {ArrowRight,ArrowUpRight,Plus} from "lucide-react";
 const product=[
  ["Pricing","/pricing"],
  ["Statement to Excel","/bank-statement-to-excel"],
- ["Upload & process","/upload"],
- ["Transactions","/transactions"],
- ["Analytics","/analytics"],
+ ["All statement conversions","/bank-statement-converter"],
+ ["Personal Finance","/personal-finance"],
+ ["Budget tracker","/budget-tracker"],
+ ["Net worth tracker","/net-worth-tracker"],
 ];
 const practice=[
- ["Practice overview","/ca"],
- ["Clients","/ca/clients"],
- ["Reconciliation","/ca/reconciliation"],
- ["Review queue","/ca/review"],
+ ["CA Workspace","/accountant-workspace"],
+ ["PDF to Excel","/pdf-to-excel"],
+ ["PDF to CSV","/pdf-to-csv"],
+ ["PDF to JSON","/pdf-to-json"],
 ];
 const trust=[
  ["Policies","/policies"],

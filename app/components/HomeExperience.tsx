@@ -29,7 +29,7 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
  return <main className={styles.home} data-home-page>
   <header className={styles.nav}>
    <div className={styles.navInner}><Brand/>
-    <nav className={styles.links} aria-label="Main navigation"><a href="#workflow">How it works</a><a href="#built-for">Workspaces</a><Link href="/pricing">Pricing</Link></nav>
+    <nav className={styles.links} aria-label="Main navigation"><a href="#workflow">How it works</a><Link href="/bank-statement-converter">Converter</Link><Link href="/personal-finance">Personal Finance</Link><Link href="/accountant-workspace">CA Workspace</Link><Link href="/pricing">Pricing</Link></nav>
     <div className={styles.navActions}><Link className={styles.signin} href="/login">Sign in</Link><Link className="btn primary" href="/signup">Create account <ActionIcon name="external"/></Link></div>
     <details className={styles.mobileNav} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus()}}}>
      <summary>Menu <ActionIcon name="menu"/></summary>
