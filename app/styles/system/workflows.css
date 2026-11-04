@@ -303,6 +303,7 @@
 @media(prefers-reduced-motion:reduce){.account-create>summary>.ui-icon,.mapping-editor>summary>.ui-icon{transition:none}}
 
 .upload-intake{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);gap:24px;align-items:stretch}
+.upload-surface>.upload-allowance-note{margin:16px 0 0}
 :is(.has-persistent-nav,.support-page) .upload-drop{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;min-height:350px;padding:40px 24px;background:var(--paper);border:2px dashed #bdc9b8;border-radius:18px;outline-offset:5px;text-align:center;margin:0}
 :is(.has-persistent-nav,.support-page) .upload-drop::before{content:none}
 :is(.has-persistent-nav,.support-page) .upload-drop>.upload-file-art{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--orange-deep);margin:0}
