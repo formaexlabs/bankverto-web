@@ -116,6 +116,30 @@ build passed. The local reconstruction recipe was generated, but a full Docker
 replay was unavailable in this environment; the new SQL was exercised in PGlite.
 
 
+## 4 November 2026 account-specific Analytics
+
+`20261104165715_account_scoped_analytics.sql` is applied in production through
+the connected migration tool. The CLI-created proposed version was aligned to
+the recorded version before committing, with unchanged SQL. The new guarded
+`personal_analytics_for_account` RPC restricts all inputs to the account's
+assigned statements in the caller's Personal workspace. Currency discovery,
+gross cash flow, spending events, rankings, monthly charts and estimates share
+that scope. Refund events follow the account receiving the source credit.
+Archived accounts retain history; foreign, CA and missing accounts are denied.
+The existing three-argument `personal_analytics` RPC delegates to this same
+implementation with no account filter, preserving consolidated analytics and
+unassigned statements. Plan gates and history limits remain enforced.
+The new authenticated security-definer RPC is intentionally exposed with explicit
+owner/account checks; anonymous and service-role execution are revoked.
+
+`npm run test:account-analytics` covers financial isolation, exact amounts,
+currency/date filtering, refunds, archived and empty accounts, reassignment,
+tenant access, legacy parity, selector navigation and FY/reset links. The full
+prebuild suite, production build, typecheck, targeted lint and migration checks
+passed. Production scoped counts and anonymous ACLs were verified without writing
+customer records. A local reconstruction recipe was generated; Docker replay was
+unavailable, so the affected SQL was exercised in PGlite.
+
 ## Intentional service-only tables
 
 The six no-policy RLS advisor findings are intentional: `bankverto_internal.platform_admin_owner`,

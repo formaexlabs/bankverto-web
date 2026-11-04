@@ -6,12 +6,13 @@ function compile(path,imports){const m=new Module(path,module);m.paths=module.pa
 const filters=compile('lib/transaction-filters.ts',{});
 function text(node){if(Array.isArray(node))return node.map(text).join(' ');if(node&&typeof node==='object')return text(node.props?.children);return node==null?'':String(node)}
 async function verify(path,params,expectedError){
- const calls=[];const qb={count:0,select(){return this},eq(){return this},in(){return this}};
+ const calls=[];const qb={count:0,data:[],select(){return this},eq(){return this},in(){return this},order(){return this}};
  const client={auth:{getUser:async()=>({data:{user:{id:'owner'}}})},from:()=>qb,rpc:async(name,args)=>{if(name==='ensure_personal_workspace')return{data:'workspace'};if(name==='has_plan_feature')return{data:true};calls.push(args);return{data:{currency:'XXX',currencies:[],count:0,credits:0,debits:0,months:[],categories:[],merchants:[]}}}};
  const component=()=>null;const imports={
   '@/lib/transaction-filters':filters,'@/lib/supabase/server':{createClient:async()=>client},'@/lib/decimal-format':{formatCurrencyDecimal:()=>'',formatCurrencyDisplay:()=>'',sumDecimals:()=>''},
   '@/app/components/FilterPanel':{default:component},'@/app/components/TableFrame':{default:component},'@/app/components/PageHeader':{default:component},'@/app/components/IndiaPeriodLinks':{default:component},'next/link':{default:component},
-  '../components/AppNav':{default:component},'../components/AccessPanel':{PersonalReportAccess:component},'../components/ExportControls':{default:component}
+  '../components/AppNav':{default:component},'../components/AccessPanel':{PersonalReportAccess:component},'../components/ExportControls':{default:component},
+  './AnalyticsAccountSelect':{default:component}
  };
  const page=compile(path,imports).default;
  const result=await page({searchParams:Promise.resolve(params)});
