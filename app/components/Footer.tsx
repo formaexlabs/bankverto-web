@@ -10,15 +10,15 @@ const product=[
  ["Pricing","/pricing"],
  ["Statement to Excel","/bank-statement-to-excel"],
  ["All statement conversions","/bank-statement-converter"],
- ["Personal Finance","/personal-finance"],
- ["Budget tracker","/budget-tracker"],
- ["Net worth tracker","/net-worth-tracker"],
-];
-const practice=[
- ["CA Workspace","/accountant-workspace"],
  ["PDF to Excel","/pdf-to-excel"],
  ["PDF to CSV","/pdf-to-csv"],
  ["PDF to JSON","/pdf-to-json"],
+];
+const practice=[
+ ["Personal Finance","/personal-finance"],
+ ["Budget tracker","/budget-tracker"],
+ ["Net worth tracker","/net-worth-tracker"],
+ ["CA Workspace","/accountant-workspace"],
 ];
 const trust=[
  ["Policies","/policies"],
@@ -34,7 +34,7 @@ const legal=[
 ];
 const groups=[
  {title:"Product",label:"Product and pricing",links:product},
- {title:"CA practice",label:"CA practice",links:practice},
+ {title:"Workspaces",label:"Finance and accounting workspaces",links:practice},
  {title:"Help and policies",label:"Trust and support",links:trust},
 ];
 
