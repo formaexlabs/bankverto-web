@@ -9,15 +9,16 @@ import {ArrowRight,ArrowUpRight,Plus} from "lucide-react";
 const product=[
  ["Pricing","/pricing"],
  ["Statement to Excel","/bank-statement-to-excel"],
- ["Upload & process","/upload"],
- ["Transactions","/transactions"],
- ["Analytics","/analytics"],
+ ["All statement conversions","/bank-statement-converter"],
+ ["PDF to Excel","/pdf-to-excel"],
+ ["PDF to CSV","/pdf-to-csv"],
+ ["PDF to JSON","/pdf-to-json"],
 ];
 const practice=[
- ["Practice overview","/ca"],
- ["Clients","/ca/clients"],
- ["Reconciliation","/ca/reconciliation"],
- ["Review queue","/ca/review"],
+ ["Personal Finance","/personal-finance"],
+ ["Budget tracker","/budget-tracker"],
+ ["Net worth tracker","/net-worth-tracker"],
+ ["CA Workspace","/accountant-workspace"],
 ];
 const trust=[
  ["Policies","/policies"],
@@ -33,7 +34,7 @@ const legal=[
 ];
 const groups=[
  {title:"Product",label:"Product and pricing",links:product},
- {title:"CA practice",label:"CA practice",links:practice},
+ {title:"Workspaces",label:"Finance and accounting workspaces",links:practice},
  {title:"Help and policies",label:"Trust and support",links:trust},
 ];
 

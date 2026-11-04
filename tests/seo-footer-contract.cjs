@@ -28,9 +28,10 @@ for(const route of ['/privacy','/terms','/refunds','/cookies'])assert(footer.inc
 
 const seo=compile('lib/seo.ts');
 assert.equal(seo.PUBLIC_SITE_ORIGIN,'https://bankverto.com');
-const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo}).default();
+const catalog=compile('lib/public-product-pages.ts');
+const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog}).default();
 const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
-const routes=['/','/bank-statement-to-excel','/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
+const routes=['/','/bank-statement-to-excel',...catalog.publicProductPages.map(page=>'/'+page.slug),'/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
 assert.deepEqual(sitemap.map(item=>new URL(item.url).pathname),routes);
 assert(sitemap.every(item=>new URL(item.url).origin===seo.PUBLIC_SITE_ORIGIN));
 assert.equal(sitemap[0].url,seo.homeMetadata.alternates.canonical,'sitemap homepage must exactly match canonical');
@@ -102,3 +103,17 @@ assert(image.includes('M32 31H16L5 20l11-11h9L14 20l5 5h13v6Z'),'share mark must
 assert(!image.includes('>↗</div>'),'generic arrow placeholder must not return');
 assert(!image.includes('customer'));
 console.log('PASS footer aligned, 11 canonical/unique public pages, safe structured data, OG image, sitemap & private robots');
+
+for(const page of catalog.publicProductPages){
+ const path='/'+page.slug;
+ assert(!robots.rules.disallow.some(rule=>path.startsWith(rule)),'public guide must be crawlable: '+path);
+ const metadata=compile('app/'+page.slug+'/page.tsx',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'../components/PublicProductGuide':()=>null}).metadata;
+ assert.equal(metadata.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+path);
+ assert(!titles.has(metadata.title),'duplicate guide title');titles.add(metadata.title);
+ assert(!descriptions.has(metadata.description),'duplicate guide description');descriptions.add(metadata.description);
+ assert(metadata.description.length>85&&metadata.description.length<170);
+ assert(page.sections.length>=3);
+}
+assert.equal(new Set(sitemap.map(item=>item.url)).size,sitemap.length,'sitemap URLs must be unique');
+assert(read('app/components/PublicProductGuide.tsx').includes('nonce={nonce}'),'guide schema must honor CSP');
+console.log('PASS public product guides have unique canonical metadata and crawlable sitemap routes');
