@@ -7,13 +7,14 @@ import type {CSSProperties} from 'react';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import {formatCurrencyDisplay,sumDecimals} from '@/lib/decimal-format';
+import AnalyticsAccountSelect,{type AnalyticsAccount} from './AnalyticsAccountSelect';
 
 type Ranking={name:string;amount:string;count:number};
 type Month={key:string;label:string;inflow:string;outflow:string;spending:string;count:number};
 const barStyle=(value:number|string,max:number|string)=>({'--bar-scale':Number(max)>0?Math.max(0,Math.min(1,Number(value)/Number(max))):0} as CSSProperties);
 const heightPct=(value:string,max:number)=>Number(value)>0&&max>0?`${(Number(value)/max)*100}%`:'0%';
 
-export default async function Analytics({searchParams}:{searchParams:Promise<{from?:string;to?:string;currency?:string}>}){
+export default async function Analytics({searchParams}:{searchParams:Promise<{from?:string;to?:string;currency?:string;accountId?:string}>}){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
@@ -23,7 +24,15 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const from=params.from||'',to=params.to||'';
  const rangeError=filterRangeError({from,to,min:'',max:''});
  if(rangeError)return <main className='shell dashboard'><section className='analytics-empty'><h1>Check your date range</h1><p role='alert'>{rangeError}</p><Link className='btn' href='/analytics'>Reset filters</Link></section></main>;
- const [{data,error},{data:canAccessReports}]=await Promise.all([supabase.rpc('personal_analytics',{p_from:from||null,p_to:to||null,p_currency:params.currency||null}),supabase.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:'advanced_reports'})]);
+ const accountId=params.accountId||'';
+ if(accountId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(accountId))return <main className='shell dashboard'><section className='analytics-empty'><h1>Account unavailable</h1><p>Choose one of your Personal accounts.</p><Link className='btn' href='/analytics'>Choose an account</Link></section></main>;
+ const accountResult=await supabase.from('financial_accounts').select('id,name,active').eq('workspace_id',workspaceId).order('active',{ascending:false}).order('name');
+ const accounts=(accountResult.data||[]) as AnalyticsAccount[];
+ const selectedAccount=accounts.find(account=>account.id===accountId);
+ if(accountResult.error||accountId&&!selectedAccount)return <main className='shell dashboard'><section className='analytics-empty'><h1>Account unavailable</h1><p>Your account list could not be verified. Retry or choose another account.</p><Link className='btn' href='/analytics'>Choose an account</Link></section></main>;
+ const scopeHref=accountId?'/analytics?'+new URLSearchParams({accountId}):'/analytics';
+ const analyticsArgs={p_from:from||null,p_to:to||null,p_currency:params.currency||null};
+ const [{data,error},{data:canAccessReports}]=await Promise.all([accountId?supabase.rpc('personal_analytics_for_account',{...analyticsArgs,p_account_id:accountId}):supabase.rpc('personal_analytics',analyticsArgs),supabase.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:'advanced_reports'})]);
  if(error||!data)return <main className='shell dashboard'><section className='analytics-empty'><h1>Analytics could not load.</h1><p>Check your date range, then try again.</p><Link className='btn' href='/analytics'>Reset filters</Link></section></main>;
 
  const {currency,currencies,count,credits,debits}=data;
@@ -49,15 +58,16 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
 
  return <main className='shell dashboard analytics-page'>
   
-  <PageHeader><div><h1>Analytics</h1><p className='muted'>{dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>Financial report</Link>}</PageHeader>
-  <IndiaPeriodLinks path="/analytics" currency={currencies.length?currency:undefined}/>
-  <FilterPanel active={Boolean(from||to||params.currency)}><form className='analytics-filters' method='get'>
+  <PageHeader><div><h1>Analytics</h1><p className='muted'>{selectedAccount?.name||'All accounts'} · {dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>{accountId?'Workspace financial report':'Financial report'}</Link>}</PageHeader>
+  <IndiaPeriodLinks path="/analytics" currency={currencies.length?currency:undefined} accountId={accountId||undefined}/>
+  <FilterPanel active={Boolean(from||to||params.currency||accountId)}><form className='analytics-filters analytics-account-filters' method='get'>
+   <AnalyticsAccountSelect accounts={accounts} accountId={accountId} from={from} to={to}/>
    <label>From<input type='date' name='from' defaultValue={from}/></label>
    <label>To<input type='date' name='to' defaultValue={to}/></label>
    <label>Currency<select name='currency' defaultValue={currencies.length?currency:''} disabled={!currencies.length}>{!currencies.length&&<option value=''>No currencies yet</option>}{(currencies as string[]).map(c=><option key={c} value={c}>{c==='XXX'?'Unidentified currency':c}</option>)}</select></label>
-   <div><button className='btn primary' type='submit'>Apply range</button><Link className='btn' href='/analytics'>Reset</Link></div>
+   <div><button className='btn primary' type='submit'>Apply range</button><Link className='btn' href={scopeHref}>Reset range</Link></div>
   </form></FilterPanel>
-  {!count?<section className='analytics-empty'><h2>No transactions in this range.</h2><p>Try a wider date range or upload a statement.</p><Link className='btn primary' href='/upload'>Upload statement</Link></section>:<>
+  {!count?<section className='analytics-empty'><h2>{selectedAccount?'No transactions for this account in this range.':'No transactions in this range.'}</h2><p>{selectedAccount?'Try a wider date range or assign processed statements to this account.':'Try a wider date range or upload a statement.'}</p><Link className='btn primary' href={selectedAccount?'/accounts/'+selectedAccount.id:'/upload'}>{selectedAccount?'View account':'Upload statement'}</Link></section>:<>
    <section className='analytics-bento' aria-label='Cash flow summary'>
     <article className='card analytics-stat analytics-stat-net'><span>Net account movement</span><strong className={Number(netMovement)<0?'negative':''}>{money(netMovement)}</strong><small>Money in minus all money out</small></article>
     <article className='card analytics-stat'><span>Money in</span><strong>{money(inflow)}</strong><small>{credits} credits</small></article>
