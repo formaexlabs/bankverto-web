@@ -11,28 +11,48 @@ import {uploadRequest,withUploadSignal} from '@/lib/upload-request';
 import {UPLOAD_SESSION_ENDED,uploadResumeReference,rememberUploadResume,forgetUploadResume} from '@/lib/upload-resume';
 import {createClient} from '@/lib/supabase/browser';
 import {Upload as UploadIcon,FileText,FileSpreadsheet,Code2,Image as ImageIcon,ArrowRight} from 'lucide-react';
+import {MAX_UPLOAD_BATCH_FILES,MAX_UPLOAD_FILE_BYTES,newUploadBatchLimit,parseUploadAllowance,uploadAllowanceLabel,type UploadAllowance} from '@/lib/upload-allowance';
 
 type Entry={key:string;file:File;password:string;accountId:string;stage:string;percent:number;id?:string;error?:string};
 type Account={id:string;name:string;active:boolean};
 type Workspace={id:string;workspace_type:string};
 type CAWorkspace={workspace_id:string;role:string};
-const MAX_FILES=30;
+async function fetchAllowance(url:string,signal?:AbortSignal):Promise<UploadAllowance>{
+ const response=await uploadRequest(url,{cache:'no-store'},signal,15000);
+ const body:unknown=await response.json();
+ const allowance=parseUploadAllowance(body);
+ if(!response.ok||!allowance)throw Error('Your upload allowance could not be loaded. Retry shortly.');
+ return allowance;
+}
 export default function Upload({caContext}:{caContext?:{workspaceId:string;clientId:string}}){
  const router=useRouter();
  const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]);
  const [processingReady,setProcessingReady]=useState(false),[readinessChecked,setReadinessChecked]=useState(false);
+ const [allowanceResult,setAllowanceResult]=useState<{url:string;value:UploadAllowance}|null>(null),[allowanceError,setAllowanceError]=useState(''),[allowanceVersion,setAllowanceVersion]=useState(0);
  useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setProcessingReady(b.ready===true)}}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setReadinessChecked(true)});return()=>controller.abort()},[]);
  const [workspaceId,setWorkspaceId]=useState(caContext?.workspaceId||'');
  const running=useRef(false);
  const batchController=useRef<AbortController|null>(null);
  const expiredResumeIds=useRef(new Set<string>());
  useEffect(()=>{
-  const logout=()=>{batchController.current?.abort();setEntries([])};
+  const logout=()=>{batchController.current?.abort();setEntries([]);setAllowanceResult(null)};
   window.addEventListener(UPLOAD_SESSION_ENDED,logout);
   return()=>{batchController.current?.abort();window.removeEventListener(UPLOAD_SESSION_ENDED,logout)};
  },[]);
  useEffect(()=>{if(!busy)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[busy]);
  const isCA=!!caContext||typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
+ const selectedCAWorkspace=caContext?.workspaceId||(isCA&&typeof window!=='undefined'?new URLSearchParams(window.location.search).get('workspaceId')||workspaceCookieValue(document.cookie):'');
+ const allowanceUrl='/api/upload/allowance'+(isCA?'?'+new URLSearchParams({scope:'ca',workspaceId:selectedCAWorkspace}):'');
+ const allowance=allowanceResult?.url===allowanceUrl?allowanceResult.value:null;
+ const resuming=typeof window!=='undefined'&&!!new URLSearchParams(window.location.search).get('resumeId');
+ useEffect(()=>{
+  const controller=new AbortController();
+  fetchAllowance(allowanceUrl,controller.signal).then(value=>{if(!controller.signal.aborted){setAllowanceResult({url:allowanceUrl,value});setAllowanceError('')}}).catch(()=>{if(!controller.signal.aborted){setAllowanceResult(null);setAllowanceError('Your upload allowance could not be loaded. Retry shortly.')}});
+  const refresh=()=>setAllowanceVersion(version=>version+1);
+  const logout=()=>controller.abort();
+  window.addEventListener('focus',refresh);window.addEventListener(UPLOAD_SESSION_ENDED,logout);
+  return()=>{controller.abort();window.removeEventListener('focus',refresh);window.removeEventListener(UPLOAD_SESSION_ENDED,logout)};
+ },[allowanceUrl,allowanceVersion]);
  useEffect(()=>{if(isCA)return;const controller=new AbortController();fetch('/api/accounts',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setAccounts(b.accounts||[])}}).catch(()=>{});return()=>controller.abort()},[isCA]);
  const patch=(key:string,value:Partial<Entry>)=>setEntries(current=>{
   const index=current.findIndex(entry=>entry.key===key);
@@ -42,14 +62,21 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  });
  function choose(files:FileList|File[]|null){
   if(!files||busy)return;
+  if(!allowance){setError('Wait for your upload allowance to load, or retry the allowance check.');return;}
   const selected=Array.from(files);setError('');
-  if(entries.length+selected.length>MAX_FILES){setError('Choose up to 30 files per batch.');return;}
   const next:Entry[]=[];
   for(const file of selected){
-   if(file.size===0||file.size>25*1024*1024||!uploadMime(file.name)){setError('Choose a non-empty supported statement file, up to 25 MB.');return;}
+   if(file.size===0||file.size>MAX_UPLOAD_FILE_BYTES||!uploadMime(file.name)){setError('Choose a non-empty supported statement file, up to 25 MB.');return;}
    if([...entries,...next].some(e=>e.file.name===file.name&&e.file.size===file.size&&e.file.lastModified===file.lastModified))continue;
    next.push({key:crypto.randomUUID(),file,password:'',accountId:'',stage:'ready',percent:0});
   }
+  if(entries.length+next.length>MAX_UPLOAD_BATCH_FILES){setError(`Choose up to ${MAX_UPLOAD_BATCH_FILES} files per batch.`);return;}
+  // One file may still be selected at zero balance to recover an existing upload.
+  // The idempotent preparation RPC decides whether it already reserved allowance.
+  const limit=newUploadBatchLimit(allowance);
+  const newFiles=entries.filter(entry=>entry.stage!=='queued'&&!entry.id).length+next.length;
+  if(newFiles>Math.max(1,limit)&&!resuming){setError(`Your plan has ${allowance.uploadsRemaining} uploads remaining this month. Choose up to ${limit} new files.`);return;}
+  if(resuming&&entries.length+next.length>1){setError('Choose the original saved file to resume this upload.');return;}
   setEntries(current=>[...current,...next]);
  }
  const href=(id:string)=>isCA?'/ca/documents/'+id+'?'+new URLSearchParams({workspaceId}):'/statements/'+id;
@@ -76,6 +103,9 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
     workspace={id:data,workspace_type:'personal'};
    }
    setWorkspaceId(workspace.id);
+   // Recheck on submission; another tab, payment or month rollover can change usage.
+   const currentAllowance=await fetchAllowance(allowanceUrl,signal);
+   setAllowanceResult({url:allowanceUrl,value:currentAllowance});
    for(const entry of entries.filter(e=>e.stage!=='queued')){
     signal.throwIfAborted();
     const file=entry.file,mime=uploadMime(file.name)!;let key='';let savedId=entry.id;let sourceUploaded=false;
@@ -116,18 +146,20 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
     }catch(reason){patch(entry.key,{id:savedId,stage:signal.aborted?'cancelled':'error',password:'',error:uploadFailureMessage(reason,sourceUploaded)});if(signal.aborted)break;}
    }
   }catch(reason){setError(reason instanceof Error?reason.message:'Could not start the batch.');}
-  finally{running.current=false;setBusy(false);if(batchController.current===controller)batchController.current=null;}
+  finally{running.current=false;setBusy(false);if(batchController.current===controller)batchController.current=null;setAllowanceVersion(version=>version+1);}
  }
  const form=<section className='upload-surface'>
   {!caContext?<PageHeader><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Import statements, identify names and review transactions before exporting.</p></div></PageHeader>:<p className='muted'>Add statements for this client, then review the extracted records.</p>}
   <div className='upload-intake'>
   <label className='drop upload-drop' onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(e.dataTransfer.files)}}>
-   <input type='file' aria-label='Choose statement files' multiple disabled={busy} accept='.pdf,.csv,.jpg,.jpeg,.png,.ofx,.qfx,.xml,.mt940,.sta,.xlsx,.xls' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
+   <input type='file' aria-label='Choose statement files' aria-describedby='upload-allowance' multiple disabled={busy||!allowance} accept='.pdf,.csv,.jpg,.jpeg,.png,.ofx,.qfx,.xml,.mt940,.sta,.xlsx,.xls' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
    <span className='upload-file-art' aria-hidden='true'><FileText size={38}/><FileSpreadsheet size={38}/></span>
-   <strong>Drop your statements here</strong><span className='upload-choose'><UploadIcon size={18} aria-hidden='true'/>Choose files</span><span className='muted'>Up to 30 files · 25 MB per file</span>
+   <strong>Drop your statements here</strong><span className='upload-choose'><UploadIcon size={18} aria-hidden='true'/>Choose files</span><span className='muted' id='upload-allowance' role='status'>{allowance?uploadAllowanceLabel(allowance):allowanceError?'Upload allowance unavailable · 25 MB per file':'Checking your upload allowance…'}</span>
   </label>
   <aside className='upload-format-guide' aria-label='Supported statement formats'><h2>Made for your statements</h2><p>Indian and international records, in the currency printed on the statement.</p><div className='upload-format-grid'>{[[FileText,'PDF','Statements'],[FileSpreadsheet,'CSV & Excel','Spreadsheets'],[Code2,'OFX / QFX','Bank exports'],[Code2,'camt.053 XML','ISO statements'],[FileText,'MT940','Bank exports'],[ImageIcon,'JPG & PNG','Statement images']].map(([Icon,label,detail])=>{const FormatIcon=Icon as typeof FileText;return <div key={String(label)}><FormatIcon size={22} aria-hidden='true'/><span><strong>{String(label)}</strong><small>{String(detail)}</small></span></div>})}</div></aside>
   </div>
+  {allowance&&<p className='field-hint'>{allowance.uploadsRemaining===0?'Your monthly upload allowance is used. You can still choose an original file to resume a saved upload.':`Up to ${newUploadBatchLimit(allowance)} new files per batch. Monthly allowances reset at the start of each UTC month.`} <Link href={isCA?'/ca/billing?'+new URLSearchParams({workspaceId:selectedCAWorkspace}):'/billing'}>View plan &amp; usage</Link></p>}
+  {allowanceError&&<p className='status warn' role='alert'>{allowanceError} <button type='button' className='btn small' onClick={()=>setAllowanceVersion(version=>version+1)}>Retry allowance check</button></p>}
   <div className='upload-route' aria-label='Statement workflow'><span><b>Upload</b> your files</span><ArrowRight size={16} aria-hidden='true'/><span><b>Review</b> names and amounts</span><ArrowRight size={16} aria-hidden='true'/><span><b>Export</b> checked records</span></div>
   {error&&<p role='alert' className='status warn'>{error}</p>}
   {entries.length>0&&<p className='batch-summary' role='status'><span>{entries.length} selected</span><span>{entries.filter(entry=>entry.stage==='queued').length} saved</span><span>{entries.filter(entry=>entry.stage==='error').length} need attention</span></p>}

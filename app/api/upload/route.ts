@@ -3,6 +3,7 @@ import {PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
 import {processingReadiness} from '@/lib/processing-readiness';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
+import {MAX_UPLOAD_FILE_BYTES} from '@/lib/upload-allowance';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   if (!body || !UUID.test(body.documentId || '') || !UUID.test(body.workspaceId || '') ||
       (body.clientId != null && !UUID.test(body.clientId)) || (body.requestId != null && !UUID.test(body.requestId)) ||
       typeof body.filename !== 'string' || body.filename.length > 240 || typeof body.mimeType !== 'string' || uploadMime(body.filename) !== body.mimeType ||
-      !Number.isSafeInteger(body.byteSize) || body.byteSize < 1 || body.byteSize > 25 * 1024 * 1024 ||
+      !Number.isSafeInteger(body.byteSize) || body.byteSize < 1 || body.byteSize > MAX_UPLOAD_FILE_BYTES ||
       typeof body.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(body.sha256)) {
     return NextResponse.json({error: 'Invalid upload details'}, {status: 400});
   }

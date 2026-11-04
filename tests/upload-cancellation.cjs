@@ -9,13 +9,14 @@ function compile(file,mocks={}){
 const request=compile('lib/upload-request.ts');
 const preparation=compile('lib/upload-preparation.ts',{'./upload-request':request});
 const documentId='00000000-0000-4000-8000-000000000001';
-async function scenario({timeout=false,unmount=false,expired=false}={}){
+async function scenario({timeout=false,unmount=false,expired=false,remaining=2}={}){
  const states=[],refs=[],effects=[];let index=0,refIndex=0,mounted=false,assignmentSignal,dispatches=0,preparations=0;
  const react={...require('react'),useState(initial){const n=index++;if(!(n in states))states[n]=initial;return [states[n],value=>{states[n]=typeof value==='function'?value(states[n]):value}]},useRef(initial){const n=refIndex++;return refs[n]??=( {current:initial})},useEffect(effect){if(!mounted)effects.push(effect)}};
  global.window=new EventTarget();window.location={search:expired?'?resumeId=00000000-0000-4000-8000-000000000099':''};
  global.fetch=async(url,init={})=>{
   if(url==='/api/processing-readiness')return Response.json({ready:true});
   if(url==='/api/accounts')return Response.json({accounts:[{id:'account',name:'Everyday',active:true}]});
+  if(url==='/api/upload/allowance')return Response.json({workspaceId:'workspace',planName:'Free',planCode:'personal_free',uploadLimit:2,uploadsUsed:2-remaining,uploadsRemaining:remaining});
   if(url==='/api/upload'){
    preparations++;
    if(expired&&preparations===1)return Response.json({code:'upload_session_expired',error:'Expired'},{status:409});
@@ -36,6 +37,7 @@ async function scenario({timeout=false,unmount=false,expired=false}={}){
   '@/lib/upload-source':{sourceChecksum:async()=> 'a'.repeat(64),uploadMime:()=> 'application/pdf',transferSource:async()=>{throw Error('Existing saved source should be reused')}},
   '@/lib/upload-resume':{UPLOAD_SESSION_ENDED:'session-ended',uploadResumeReference:async()=>({key:'opaque-key',id:documentId}),rememberUploadResume(){},forgetUploadResume(){}},
   '@/lib/upload-preparation':preparation,
+  '@/lib/upload-allowance':compile('lib/upload-allowance.ts'),
   '@/lib/upload-request':{...request,uploadRequest:(url,init,signal,ms)=>request.uploadRequest(url,init,signal,timeout&&url.startsWith('/api/documents/')?5:ms)},
  }).default;
  let tree;const render=()=>{index=0;refIndex=0;tree=component({});return tree};
@@ -43,6 +45,11 @@ async function scenario({timeout=false,unmount=false,expired=false}={}){
  const find=predicate=>{const node=nodes().find(predicate);assert(node,'expected control is rendered');return node};
  const turn=()=>new Promise(setImmediate);
  render();const cleanups=effects.map(effect=>effect());mounted=true;await turn();render();
+ assert(nodes().some(n=>n.props?.id==='upload-allowance'&&n.props.children.includes(`${remaining} uploads remaining`)));
+ if(!expired){
+  find(n=>n.type==='input'&&n.props.type==='file').props.onChange({target:{files:[new File(['a'],'a.pdf'),new File(['b'],'b.pdf'),new File(['c'],'c.pdf')],value:''}});render();
+  assert.equal(states[0].length,0,'selection cannot exceed the current remaining allowance');
+ }
  find(n=>n.type==='input'&&n.props.type==='file').props.onChange({target:{files:[new File(['synthetic'],'private.pdf')],value:''}});render();
  find(n=>n.type==='select').props.onChange({target:{value:'account'}});
  find(n=>n.type==='input'&&n.props.type==='password').props.onChange({target:{value:'private-password'}});render();
@@ -61,6 +68,6 @@ async function scenario({timeout=false,unmount=false,expired=false}={}){
  if(!unmount)cleanups.forEach(cleanup=>cleanup?.());
 }
 (async()=>{
- await scenario();await scenario({timeout:true});await scenario({unmount:true});await scenario({expired:true});
+ await scenario();await scenario({timeout:true});await scenario({unmount:true});await scenario({expired:true});await scenario({remaining:0});
  console.log('PASS component: stop, unmount and assignment timeout preserve saved IDs, clear passwords and prevent dispatch; expired resume URL recovers');
 })().catch(error=>{console.error(error);process.exitCode=1});
