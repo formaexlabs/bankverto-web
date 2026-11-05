@@ -85,6 +85,7 @@ for(const [path,route] of publicFiles){
   'next/link':()=>null,
   '../components/LegalLayout':()=>null,'../components/Brand':()=>null,
   '../components/BusinessDisclosure':()=>null,
+  '../components/PublicProductGuide':()=>null,
   '@/lib/contact':{},
  }).metadata;
  assert(value,'page metadata must be exported: '+path);
@@ -137,4 +138,14 @@ for(const page of catalog.publicProductPages){
 }
 assert.equal(new Set(sitemap.map(item=>item.url)).size,sitemap.length,'sitemap URLs must be unique');
 assert(read('app/components/PublicProductGuide.tsx').includes('nonce={nonce}'),'guide schema must honor CSP');
+const guidePage=read('app/components/PublicProductGuide.tsx');
+const guideCss=read('app/components/PublicProductGuide.module.css');
+assert(guidePage.includes('data-seo-landing={page.slug}')&&guidePage.includes('page.sections.map'),'every specialist guide renders an identifiable, crawlable page with its unique supporting content');
+assert(guidePage.includes('function ConversionPreview')&&guidePage.includes('function BudgetPreview')&&guidePage.includes('function NetWorthPreview'),'secondary pages feature source-aware previews and separate planning visuals');
+assert(guidePage.includes('Illustrative interface and values')&&guidePage.includes('Manually entered snapshot'),'example visuals cannot masquerade as actual customer data');
+assert(guidePage.includes('safeJsonLd(schema)')&&guidePage.includes('BreadcrumbList'),'redesign retains metadata structured data and breadcrumbs');
+assert(guideCss.includes('.hero{display:grid')&&guideCss.includes('@media(max-width:540px)'),'SEO guides have a visual hero and mobile layouts');
+const standaloneGuide=read('app/bank-statement-to-excel/page.tsx');
+assert(standaloneGuide.includes('<PublicProductGuide page={guide}/>'),'long-form bank statement to Excel page uses the same polished public guide template');
+assert(standaloneGuide.includes("slug:'bank-statement-to-excel'")&&standaloneGuide.includes('publicPageMetadata'),'long-form guide retains its canonical route and metadata');
 console.log('PASS public product guides have unique canonical metadata and crawlable sitemap routes');
