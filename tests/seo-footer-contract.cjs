@@ -145,6 +145,12 @@ assert(guidePage.includes('function ConversionPreview')&&guidePage.includes('fun
 assert(guidePage.includes('Illustrative interface and values')&&guidePage.includes('Manually entered snapshot'),'example visuals cannot masquerade as actual customer data');
 assert(guidePage.includes('safeJsonLd(schema)')&&guidePage.includes('BreadcrumbList'),'redesign retains metadata structured data and breadcrumbs');
 assert(guideCss.includes('.hero{display:grid')&&guideCss.includes('@media(max-width:540px)'),'SEO guides have a visual hero and mobile layouts');
+assert(guidePage.includes('className={styles.guide}')&&guidePage.includes('className={styles.guideEntry}'),'secondary pages present their unique details as a focused editorial guide');
+assert(guidePage.includes('className={styles.heroHighlights}')&&guidePage.includes('className={styles.related}'),'specialist pages retain useful benefits and modest contextual navigation');
+assert(!guidePage.includes('className={styles.workflow}')&&!guidePage.includes('className={styles.finalCta}')&&!guidePage.includes('className={styles.proofStrip}'),'secondary SEO pages must not repeat full flagship marketing sections');
+assert(guideCss.includes('.guide{display:grid')&&guideCss.includes('.guideEntry{display:grid'),'focused guide content remains readable on desktop and mobile');
+assert(guidePage.includes('className={styles.endLine}'),'visitors have one lightweight closing action');
+
 const standaloneGuide=read('app/bank-statement-to-excel/page.tsx');
 assert(standaloneGuide.includes('<PublicProductGuide page={guide}/>'),'long-form bank statement to Excel page uses the same polished public guide template');
 assert(standaloneGuide.includes("slug:'bank-statement-to-excel'")&&standaloneGuide.includes('publicPageMetadata'),'long-form guide retains its canonical route and metadata');
