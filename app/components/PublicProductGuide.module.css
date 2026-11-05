@@ -141,7 +141,7 @@
 .trust>a{display:inline-flex;align-items:center;gap:8px;min-height:44px;white-space:nowrap;color:var(--orange-deep);font-size:13px;font-weight:700}
 .trust>a:hover{text-decoration:underline}
 .related{padding:95px 0 94px}
-.relatedLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.relatedLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
 .relatedLinks>a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:67px;padding:17px 20px;background:var(--paper);border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:650;transition:background-color .15s ease,border-color .15s ease}
 .relatedLinks>a:hover{background:var(--cream-panel);border-color:var(--control-border)}
 .relatedLinks svg{flex:none;color:var(--orange-deep)}
