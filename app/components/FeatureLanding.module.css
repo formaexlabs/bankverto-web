@@ -95,6 +95,9 @@
 .categoryRow strong{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .barTrack{height:7px;margin-top:8px;border-radius:4px;background:var(--cream-panel);overflow:hidden}
 .barTrack>span{display:block;height:100%;background:var(--orange-deep);border-radius:4px}
+.barTrack>span[data-band="full"]{width:100%}
+.barTrack>span[data-band="medium"]{width:35.3%}
+.barTrack>span[data-band="small"]{width:6.2%}
 .categoryRow:nth-child(2) .barTrack>span{background:var(--orange)}
 .categoryRow:nth-child(3) .barTrack>span{background:#d6a08c}
 .personalFoot{display:flex;align-items:center;gap:9px;padding-top:16px;color:var(--steel);font-size:11px}
