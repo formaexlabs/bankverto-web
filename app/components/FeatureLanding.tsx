@@ -109,49 +109,12 @@ const content:Record<FeatureLandingKind,LandingCopy>={
 };
 const nav=[
  {label:'Converter',href:'/bank-statement-converter'},
+ {label:'Features',href:'/features'},
  {label:'Personal Finance',href:'/personal-finance'},
  {label:'CA Workspace',href:'/accountant-workspace'},
  {label:'Pricing',href:'/pricing'},
 ];
 
-type ResourceDirectory={
- title:string;
- intro:string;
- groups:{title:string;description:string;Icon:LucideIcon;links:{label:string;href:string}[]}[];
- guide?:{label:string;href:string};
-};
-const resourceDirectories:Record<FeatureLandingKind,ResourceDirectory|null>={
- converter:{
-  title:'Find the right conversion guide.',
-  intro:'Choose the source format and the export you need. These are conversion guides, not separate products or workspaces.',
-  groups:[
-   {title:'PDF bank statements',description:'For digital and scanned PDF statement files.',Icon:FileText,links:[
-    {label:'PDF to Excel',href:'/pdf-to-excel'},
-    {label:'PDF to CSV',href:'/pdf-to-csv'},
-    {label:'PDF to JSON',href:'/pdf-to-json'},
-   ]},
-   {title:'Statement images',description:'For readable JPG and PNG bank statement images.',Icon:ScanLine,links:[
-    {label:'Image to Excel',href:'/image-to-excel'},
-    {label:'Image to CSV',href:'/image-to-csv'},
-    {label:'Image to JSON',href:'/image-to-json'},
-   ]},
-  ],
-  guide:{label:'Read the bank statement to Excel guide',href:'/bank-statement-to-excel'},
- },
- personal:{
-  title:'Two tools. One Personal workspace.',
-  intro:'Budgeting and net worth planning are features within Personal Finance, not additional workspaces.',
-  groups:[
-   {title:'Budget tracker',description:'Set monthly spending limits and compare them with reviewed transaction categories.',Icon:WalletCards,links:[
-    {label:'Explore budget tracking',href:'/budget-tracker'},
-   ]},
-   {title:'Net worth tracker',description:'Keep dated snapshots of assets and liabilities that you enter yourself.',Icon:Landmark,links:[
-    {label:'Explore net worth tracking',href:'/net-worth-tracker'},
-   ]},
-  ],
- },
- ca:null,
-};
 const sample=[
  {date:'02 Sep',description:'Swiggy',amount:'− ₹684.00'},
  {date:'04 Sep',description:'Salary credit',amount:'+ ₹62,400.00'},
@@ -230,7 +193,6 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
  const nonce=(await headers()).get('x-nonce')||undefined;
  const url=PUBLIC_SITE_ORIGIN+'/'+page.slug;
  const copy=content[kind];
- const directory=resourceDirectories[kind];
  const schema={'@context':'https://schema.org','@graph':[
   {'@type':'WebPage','@id':url+'#webpage',url,name:page.title,description:page.description,isPartOf:{'@id':PUBLIC_SITE_ORIGIN+'/#website'},breadcrumb:{'@id':url+'#breadcrumb'},about:{'@id':PUBLIC_SITE_ORIGIN+'/#application'}},
   {'@type':'BreadcrumbList','@id':url+'#breadcrumb',itemListElement:[
@@ -242,7 +204,7 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
   <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(schema)}}/>
   <header className={styles.siteHeader}><div className={styles.headerInner}>
    <Brand/>
-   <nav className={styles.topNav} aria-label="Product navigation"><Link href="/bank-statement-converter" aria-current={kind==='converter'?'page':undefined}>Converter</Link><PublicWorkspacesMenu activeHref={kind==='personal'?'/personal-finance':kind==='ca'?'/accountant-workspace':undefined}/><Link href="/pricing">Pricing</Link></nav>
+   <nav className={styles.topNav} aria-label="Product navigation"><Link href="/bank-statement-converter" aria-current={kind==='converter'?'page':undefined}>Converter</Link><Link href="/features">Features</Link><PublicWorkspacesMenu activeHref={kind==='personal'?'/personal-finance':kind==='ca'?'/accountant-workspace':undefined}/><Link href="/pricing">Pricing</Link></nav>
    <div className={styles.headerActions}><Link href="/login" className={styles.loginLink}>Sign in</Link><Link href={copy.primaryHref} className={styles.headerAction}>Get started <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
   </div></header>
   <div className={styles.wrap}>
@@ -274,15 +236,6 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
      <div className={styles.questionIntro}><p className={styles.sectionKicker}>GOOD TO KNOW</p><h2 id="questions-heading">A few things worth knowing.</h2><p>Use your source statement to confirm dates, amounts and balances. Features and allowances depend on your plan.</p></div>
      <div className={styles.questionList}>{page.sections.map((item,index)=><details key={item[0]}><summary><span>{copy.questions[index]||item[0]}</span><ChevronDown size={19} aria-hidden="true"/></summary><p>{item[1]}</p></details>)}</div>
     </section>
-    {directory&&<section className={styles.resources} aria-labelledby="resources-heading">
-     <div className={styles.resourcesHeading}><div><p className={styles.sectionKicker}>EXPLORE RELEVANT TOOLS</p><h2 id="resources-heading">{directory.title}</h2></div><p>{directory.intro}</p></div>
-     <div className={styles.resourcesGrid}>{directory.groups.map(group=><article className={styles.resourceCard} key={group.title}>
-      <div className={styles.resourceCardTitle}><span className={styles.resourceIcon}><group.Icon size={22} strokeWidth={1.5} aria-hidden="true"/></span><h3>{group.title}</h3></div>
-      <p>{group.description}</p>
-      <div className={styles.resourceLinks}>{group.links.map(link=><Link href={link.href} key={link.href}>{link.label}<ArrowUpRight size={15} aria-hidden="true"/></Link>)}</div>
-     </article>)}</div>
-     {directory.guide&&<p className={styles.resourceFoot}>New to statement conversion? <Link href={directory.guide.href}>{directory.guide.label}<ArrowUpRight size={15} aria-hidden="true"/></Link></p>}
-    </section>}
     <section className={styles.finalCta} aria-labelledby="next-step-heading"><div><p className={styles.sectionKicker}>READY WHEN YOU ARE</p><h2 id="next-step-heading">{copy.finalTitle}</h2><p>{copy.finalBody}</p></div><Link href={copy.primaryHref} className={styles.primaryAction}>{copy.primary}<ArrowUpRight size={18} aria-hidden="true"/></Link></section>
    </article>
    <nav className={styles.related} aria-label="Other Bankverto workspaces"><span>Explore Bankverto</span><div>{nav.filter(item=>item.href!='/pricing'&&item.href!=='/'+page.slug).map(item=><Link href={item.href} key={item.href}>{item.label}<ArrowUpRight size={16} aria-hidden="true"/></Link>)}</div></nav>
