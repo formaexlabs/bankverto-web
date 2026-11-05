@@ -43,7 +43,7 @@ assert(pricing.includes('Tally XML Payment/Receipt vouchers in INR'),'Tally XML 
 assert(pricing.includes('No Tally ledger-mapping exports on Free'),'CA Free Tally limitation needs to be explicit');
 assert(pricing.toLowerCase().includes('professional client processing needs a ca workspace'),'Personal is not a cheap CA replacement');
 assert(pricing.includes('paymentReady')&&pricing.includes('purchasable')&&pricing.includes(':null}'),'paid checkout must remain disabled until ready');
-assert(pricing.includes("useState(true)"),'buyers should see paid plan prices by default');
+assert(pricing.includes('visible.map')&&!pricing.includes('comparePlans'),'buyers should see all eligible plans without a collapse control');
 assert(exportRoute.includes("p_feature_key:'ledger_mapping'")&&exportRoute.includes("if(!ctx.ca||!ctx.clientId)"),
  'actual Tally route must enforce CA entitlement and client scope');
 assert(accounts.includes('multiple_accounts_plan_required'),'personal financial-account limits must be clear in API');

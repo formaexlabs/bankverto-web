@@ -51,7 +51,6 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
  },[]);
  const keys=useRef<Record<string,string>>({});
  const checkoutInFlight=useRef(false);
- const [comparePlans,setComparePlans]=useState(true);
  useEffect(()=>{if(lockedFamily)return;const controller=new AbortController();fetch('/api/ca/workspaces',{signal:controller.signal}).then(r=>r.ok?r.json():null).then(d=>{if(d&&!controller.signal.aborted)setWorkspaces((d.workspaces||[]).filter((w:any)=>w.is_owner===true))}).catch(()=>{});return()=>controller.abort()},[lockedFamily]);
  async function checkout(code:string,pack=false){
   if(checkoutInFlight.current||!canPurchase||!paymentReady||!currenciesReady)return;
@@ -107,8 +106,6 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   }
  }
  const visible=plans.filter(p=>(p.active||p.code===currentPlanCode)&&p.family===family&&p.code!=='ca_enterprise'&&p.billing_interval!=='custom'&&(p.amount_inr_paise===0||p.billing_interval===(annual?'yearly':'monthly')));
- const paidVisible=visible.filter(p=>p.amount_inr_paise!==0);
- const displayed=comparePlans?visible:visible.filter(p=>p.amount_inr_paise===0);
  return <section className="plan-comparison">
   <p className="pricing-purchase-notice">
    {family==='personal'
@@ -131,7 +128,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   <p className="muted billing-currency" role="status">{!currenciesReady?'Checking local billing currency…':suggestion&&suggestion!==currency
    ?`Billing in ${suggestion} is not available yet. Prices and checkout are in ${currency}.`
    :suggestion?`Prices and checkout are in ${currency}, selected automatically for your location.`:`Prices and checkout are in ${currency}. Local billing currency could not be determined.`}</p>
-  {family==='ca'&&!lockedWorkspaceId&&comparePlans&&paymentReady&&<label className="client-pick">
+  {family==='ca'&&!lockedWorkspaceId&&paymentReady&&<label className="client-pick">
    Workspace for billing
    <select value={workspace} onChange={e=>setWorkspace(e.target.value)}>
     <option value="">Choose a workspace you own</option>
@@ -145,7 +142,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    <p>Paid plan prices are shown for comparison only. Purchases are unavailable while payment setup or service availability is being checked. Your current plan and records remain available.</p>
   </aside>}
   <div className={`pricing-grid pricing-grid-${family}`}>
-   {displayed.map(p=>{
+   {visible.map(p=>{
     const code=p.code.replace('_annual','');
     const isCurrent=currentPlanCode?.replace('_annual','')===code;
     const localPrice=priceFor(currencyCatalog,'plans',p.code,currency,p.amount_inr_paise,p.razorpay_plan_id);
@@ -177,9 +174,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     </article>;
    })}
   </div>
-  {paidVisible.length>0&&<button type="button" className="btn pricing-compare-toggle" aria-expanded={comparePlans}
-   onClick={()=>setComparePlans(value=>!value)}>{comparePlans?'Show free only':`Compare all ${paidVisible.length+1} plans`}</button>}
-  {family==='ca'&&comparePlans&&packs.length>0&&paymentReady&&<section className="card" style={{marginTop:24}}>
+  {family==='ca'&&packs.length>0&&paymentReady&&<section className="card" style={{marginTop:24}}>
    <h2>Extra processing pages</h2>
    <p className="muted">Available for an active paid CA workspace. Purchased credits are workspace-specific and do not expire. They are used after the monthly page allowance; an active paid CA plan is required.</p>
    <div className="pricing-grid">{packs.filter(p=>p.active).map(p=>{const localPrice=priceFor(currencyCatalog,'packs',p.code,currency,p.amount_inr_paise);return <article key={p.code}>
