@@ -29,13 +29,13 @@ assert.match(render({paymentReady:false}),/href="\/signup">Start free/,'public f
 const personal=render({lockedFamily:'personal',currentPlanCode:'personal_free',paymentReady:false});
 assert.match(personal,/Free plans are available. Paid checkout is temporarily unavailable/);
 assert.match(personal,/Paid plan prices are shown for comparison only/);
-assert.match(personal,/Show free only/,'all currently published plans are visible for comparison by default');
+assert.doesNotMatch(personal,/Show free only/,'eligible plans remain visible without a free-only toggle');
 assert.match(personal,/personal_plus/,'comparison includes actual catalog prices without enabling purchase');
 assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
 assert.match(personal,/href="\/billing">Open workspace/);
 assert.doesNotMatch(personal,/>Choose plan<|Subscriptions opening after payment setup/,'deferred paid cards have no false checkout controls');
 const practice=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_free',paymentReady:false});
-assert.match(practice,/Show free only/);
+assert.doesNotMatch(practice,/Show free only/);
 assert.match(practice,/ca_solo/,'comparison includes active paid plans');
 assert.doesNotMatch(practice,/ca_practice/,'inactive plans are not offered to new subscribers');
 assert.doesNotMatch(practice,/personal_plus|Workspace for billing|aria-label="Product"/);
@@ -45,7 +45,7 @@ const admin=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',canPurchase
 assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Choose plan/,'admins cannot start a purchase');
 assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Buy pages/,'admins cannot buy page packs');
 const subscribed=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_solo',paymentReady:true});
-assert.match(subscribed,/Show free only/);
+assert.doesNotMatch(subscribed,/Show free only/);
 assert.doesNotMatch(subscribed,/>Choose plan</,'existing subscribers manage their subscription instead of creating a second one');
 console.log('PASS rendered product/workspace isolation, deferred catalog, purchase permissions and subscription management');
 
