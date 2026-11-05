@@ -86,7 +86,7 @@ const content:Record<FeatureLandingKind,LandingCopy>={
   note:'Built for client work · Workspace plans and limits apply',
   chips:[{label:'Client-scoped records',Icon:Users},{label:'Source-level review',Icon:ScanLine},{label:'Accounting-ready exports',Icon:BookOpen}],
   featuresTitle:'A deliberate place for every client.',
-  featuresIntro:'From statement intake to review and handoff, keep each client's bank records inside the right practice context.',
+  featuresIntro:"From statement intake to review and handoff, keep each client's bank records inside the right practice context.",
   features:[
    {title:'Separate each client',body:'Choose the right client before uploading, and keep their statement periods and records together.',Icon:FolderOpen},
    {title:'Review with evidence',body:'Check uncertain amounts, dates and transaction descriptions against original bank narration.',Icon:ScanLine},
