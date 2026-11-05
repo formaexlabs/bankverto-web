@@ -7,17 +7,11 @@ import {isProtectedPage} from "@/lib/navigation";
 import {ArrowRight,ArrowUpRight,Plus} from "lucide-react";
 
 const product=[
+ ["Bank Statement Converter","/bank-statement-converter"],
  ["Pricing","/pricing"],
- ["Statement to Excel","/bank-statement-to-excel"],
- ["All statement conversions","/bank-statement-converter"],
- ["PDF to Excel","/pdf-to-excel"],
- ["PDF to CSV","/pdf-to-csv"],
- ["PDF to JSON","/pdf-to-json"],
 ];
 const practice=[
  ["Personal Finance","/personal-finance"],
- ["Budget tracker","/budget-tracker"],
- ["Net worth tracker","/net-worth-tracker"],
  ["CA Workspace","/accountant-workspace"],
 ];
 const trust=[

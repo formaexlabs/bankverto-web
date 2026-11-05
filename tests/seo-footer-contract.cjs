@@ -20,6 +20,27 @@ assert(bottom,'footer copyright row must exist');
 assert(!bottom[1].includes('/pricing'),'Pricing must not float in copyright row');
 assert(footer.includes('["Pricing","/pricing"]'),'Pricing must be in primary Product links');
 assert(footer.includes('label:"Product and pricing"'));
+function footerLinks(group){
+ const prefix='const '+group+'=';
+ const start=footer.indexOf(prefix);
+ assert(start>=0,'missing footer section '+group);
+ const end=footer.indexOf(';',start);
+ return JSON.parse(footer.slice(start+prefix.length,end).replace(/,\s*\]/g,']'));
+}
+assert.deepEqual(footerLinks('product'),[
+ ['Bank Statement Converter','/bank-statement-converter'],
+ ['Pricing','/pricing'],
+],'Product navigation should contain only the converter and pricing');
+assert.deepEqual(footerLinks('practice'),[
+ ['Personal Finance','/personal-finance'],
+ ['CA Workspace','/accountant-workspace'],
+],'Only Personal and CA are workspaces');
+const landing=read('app/components/FeatureLanding.tsx');
+for(const route of ['/pdf-to-excel','/pdf-to-csv','/pdf-to-json','/image-to-excel','/image-to-csv','/image-to-json','/bank-statement-to-excel','/budget-tracker','/net-worth-tracker']){
+ assert(landing.includes("href:'"+route+"'"),'specialised guide must remain contextually linked: '+route);
+}
+assert(landing.includes('directory&&<section className={styles.resources}'),'contextual guide cards render only on relevant product landings');
+assert(read('app/components/FeatureLanding.module.css').includes('.resourcesGrid'),'contextual guide grid must be styled');
 const publicCss=read('app/styles/system/public.css');
 assert.match(publicCss,/\.reference-footer \.global-footer-bottom\{display:flex;grid-template-columns:none;justify-content:space-between/);
 assert.match(publicCss,/\.reference-footer \.footer-links-desktop\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
