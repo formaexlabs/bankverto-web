@@ -29,18 +29,16 @@ function footerLinks(group){
 }
 assert.deepEqual(footerLinks('product'),[
  ['Bank Statement Converter','/bank-statement-converter'],
+ ['Features','/features'],
  ['Pricing','/pricing'],
-],'Product navigation should contain only the converter and pricing');
+],'Product navigation should contain converter, features and pricing');
 assert.deepEqual(footerLinks('practice'),[
  ['Personal Finance','/personal-finance'],
  ['CA Workspace','/accountant-workspace'],
 ],'Only Personal and CA are workspaces');
 const landing=read('app/components/FeatureLanding.tsx');
-for(const route of ['/pdf-to-excel','/pdf-to-csv','/pdf-to-json','/image-to-excel','/image-to-csv','/image-to-json','/bank-statement-to-excel','/budget-tracker','/net-worth-tracker']){
- assert(landing.includes("href:'"+route+"'"),'specialised guide must remain contextually linked: '+route);
-}
-assert(landing.includes('directory&&<section className={styles.resources}'),'contextual guide cards render only on relevant product landings');
-assert(read('app/components/FeatureLanding.module.css').includes('.resourcesGrid'),'contextual guide grid must be styled');
+assert(landing.includes('<Link href="/features">Features</Link>'),'flagship headers link to the Features hub');
+assert(!landing.includes('resourceDirectories'),'retired format listings must not clutter flagship pages');
 const publicCss=read('app/styles/system/public.css');
 assert.match(publicCss,/\.reference-footer \.global-footer-bottom\{display:flex;grid-template-columns:none;justify-content:space-between/);
 assert.match(publicCss,/\.reference-footer \.footer-links-desktop\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
@@ -52,7 +50,7 @@ assert.equal(seo.PUBLIC_SITE_ORIGIN,'https://bankverto.com');
 const catalog=compile('lib/public-product-pages.ts');
 const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog}).default();
 const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
-const routes=['/','/bank-statement-to-excel',...catalog.publicProductPages.map(page=>'/'+page.slug),'/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
+const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),'/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
 assert.deepEqual(sitemap.map(item=>new URL(item.url).pathname),routes);
 assert(sitemap.every(item=>new URL(item.url).origin===seo.PUBLIC_SITE_ORIGIN));
 assert.equal(sitemap[0].url,seo.homeMetadata.alternates.canonical,'sitemap homepage must exactly match canonical');
@@ -64,7 +62,7 @@ for(const path of ['/api/','/auth/','/login','/signup','/dashboard','/ca','/work
 }
 const publicFiles=[
  ['app/page.tsx','/'],
- ['app/bank-statement-to-excel/page.tsx','/bank-statement-to-excel'],
+ ['app/features/page.tsx','/features'],
  ['app/pricing/layout.tsx','/pricing'],
  ['app/terms/layout.tsx','/terms'],
  ['app/privacy/layout.tsx','/privacy'],
@@ -85,7 +83,10 @@ for(const [path,route] of publicFiles){
   'next/link':()=>null,
   '../components/LegalLayout':()=>null,'../components/Brand':()=>null,
   '../components/BusinessDisclosure':()=>null,
-  '../components/PublicProductGuide':()=>null,
+  '../components/PublicWorkspacesMenu':()=>null,
+  './FeaturesPage.module.css':{},
+  'next/headers':{headers:async()=>({get:()=>null})},
+  'lucide-react':{},
   '@/lib/contact':{},
  }).metadata;
  assert(value,'page metadata must be exported: '+path);
@@ -129,7 +130,10 @@ console.log('PASS footer aligned, 11 canonical/unique public pages, safe structu
 for(const page of catalog.publicProductPages){
  const path='/'+page.slug;
  assert(!robots.rules.disallow.some(rule=>path.startsWith(rule)),'public guide must be crawlable: '+path);
- const metadata=compile('app/'+page.slug+'/page.tsx',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'../components/PublicProductGuide':()=>null,'../components/FeatureLanding':()=>null}).metadata;
+ const metadata=compile('app/'+page.slug+'/page.tsx',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'../components/PublicWorkspacesMenu':()=>null,
+  './FeaturesPage.module.css':{},
+  'next/headers':{headers:async()=>({get:()=>null})},
+  'lucide-react':{},'../components/FeatureLanding':()=>null}).metadata;
  assert.equal(metadata.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+path);
  assert(!titles.has(metadata.title),'duplicate guide title');titles.add(metadata.title);
  assert(!descriptions.has(metadata.description),'duplicate guide description');descriptions.add(metadata.description);
@@ -137,21 +141,32 @@ for(const page of catalog.publicProductPages){
  assert(page.sections.length>=3);
 }
 assert.equal(new Set(sitemap.map(item=>item.url)).size,sitemap.length,'sitemap URLs must be unique');
-assert(read('app/components/PublicProductGuide.tsx').includes('nonce={nonce}'),'guide schema must honor CSP');
-const guidePage=read('app/components/PublicProductGuide.tsx');
-const guideCss=read('app/components/PublicProductGuide.module.css');
-assert(guidePage.includes('data-seo-landing={page.slug}')&&guidePage.includes('page.sections.map'),'every specialist guide renders an identifiable, crawlable page with its unique supporting content');
-assert(guidePage.includes('function ConversionPreview')&&guidePage.includes('function BudgetPreview')&&guidePage.includes('function NetWorthPreview'),'secondary pages feature source-aware previews and separate planning visuals');
-assert(guidePage.includes('Illustrative interface and values')&&guidePage.includes('Manually entered snapshot'),'example visuals cannot masquerade as actual customer data');
-assert(guidePage.includes('safeJsonLd(schema)')&&guidePage.includes('BreadcrumbList'),'redesign retains metadata structured data and breadcrumbs');
-assert(guideCss.includes('.hero{display:grid')&&guideCss.includes('@media(max-width:540px)'),'SEO guides have a visual hero and mobile layouts');
-assert(guidePage.includes('className={styles.guide}')&&guidePage.includes('className={styles.guideEntry}'),'secondary pages present their unique details as a focused editorial guide');
-assert(guidePage.includes('className={styles.heroHighlights}')&&guidePage.includes('className={styles.related}'),'specialist pages retain useful benefits and modest contextual navigation');
-assert(!guidePage.includes('className={styles.workflow}')&&!guidePage.includes('className={styles.finalCta}')&&!guidePage.includes('className={styles.proofStrip}'),'secondary SEO pages must not repeat full flagship marketing sections');
-assert(guideCss.includes('.guide{display:grid')&&guideCss.includes('.guideEntry{display:grid'),'focused guide content remains readable on desktop and mobile');
-assert(guidePage.includes('className={styles.endLine}'),'visitors have one lightweight closing action');
-
-const standaloneGuide=read('app/bank-statement-to-excel/page.tsx');
-assert(standaloneGuide.includes('<PublicProductGuide page={guide}/>'),'long-form bank statement to Excel page uses the same polished public guide template');
-assert(standaloneGuide.includes("slug:'bank-statement-to-excel'")&&standaloneGuide.includes('publicPageMetadata'),'long-form guide retains its canonical route and metadata');
-console.log('PASS public product guides have unique canonical metadata and crawlable sitemap routes');
+const features=read('app/features/page.tsx');
+const featureStyles=read('app/features/FeaturesPage.module.css');
+const config=read('next.config.ts');
+assert(features.includes("path:'/features'")&&features.includes('data-features-page'),'the Features hub must have canonical metadata and a public page');
+assert(features.includes('safeJsonLd(schema)')&&features.includes('nonce={nonce}')&&features.includes('BreadcrumbList'),'Features structured data must be secure and crawlable');
+for(const anchor of ['convert','photos-and-scans','save-as-spreadsheet','other-file-formats','personal','budgets','net-worth','clients'])assert(features.includes('id="'+anchor+'"'),'missing contextual Features section '+anchor);
+assert(features.includes('everydayFeatures.map')&&features.includes('clientFeatures.map')&&features.includes('questions.map'),'Features covers converter, Personal and CA work');
+assert(featureStyles.includes('.hero{display:grid')&&featureStyles.includes('@media(max-width:520px)'),'Features must be responsive');
+const retired={
+ '/pdf-to-excel':'/features#save-as-spreadsheet',
+ '/pdf-to-csv':'/features#save-as-spreadsheet',
+ '/pdf-to-json':'/features#other-file-formats',
+ '/image-to-excel':'/features#photos-and-scans',
+ '/image-to-csv':'/features#photos-and-scans',
+ '/image-to-json':'/features#photos-and-scans',
+ '/budget-tracker':'/features#budgets',
+ '/net-worth-tracker':'/features#net-worth',
+ '/bank-statement-to-excel':'/features#save-as-spreadsheet',
+};
+for(const [route,destination] of Object.entries(retired)){
+ assert(!fs.existsSync('app'+route+'/page.tsx'),'retired route should have no independent page: '+route);
+ assert(!sitemap.some(item=>new URL(item.url).pathname===route),'sitemap must not list retired page '+route);
+ assert(config.includes('source: "'+route+'", destination: "'+destination+'", permanent: true'),'permanent redirect must target relevant Features content: '+route);
+}
+assert.deepEqual(catalog.publicProductPages.map(page=>page.slug),['bank-statement-converter','personal-finance','accountant-workspace'],'only three flagship public pages should remain');
+assert(!fs.existsSync('app/components/PublicProductGuide.tsx'),'the unused repeated SEO template should be removed');
+assert(!fs.existsSync('app/components/PublicProductGuide.module.css'),'unused guide styling should be removed');
+assert(!read('app/components/HomeExperience.tsx').includes('<a href="#workflow">How it works</a>'),'homepage header should not repeat its existing workflow section');
+console.log('PASS central Features hub, permanent redirects, canonical public site structure and removed duplication');
