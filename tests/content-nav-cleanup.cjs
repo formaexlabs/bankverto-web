@@ -40,7 +40,7 @@ const home=read('app/components/HomeExperience.tsx');
 const homeStyles=read('app/components/HomeExperience.module.css');
 const guideStyles=read('app/components/PublicProductGuide.module.css');
 assert(home.includes('aria-label="Main navigation"')&&home.includes('aria-label="Mobile main navigation"'),'public navigation remains semantic and accessible');
-assert(homeStyles.includes('.links>a:focus-visible::after')&&guideStyles.includes('.header nav>a:focus-visible::after'),'top-level public links keep consistent keyboard-focus and hover treatments');
+assert(homeStyles.includes('.links>a:focus-visible::after')&&guideStyles.includes('.topNav>a:hover,.topNav>a:focus-visible'),'top-level public links keep consistent keyboard-focus and hover treatments');
 const productLanding=read('app/components/FeatureLanding.tsx');
 const sharedMenu=read('app/components/PublicWorkspacesMenu.tsx');
 const sharedMenuStyles=read('app/components/PublicWorkspacesMenu.module.css');
