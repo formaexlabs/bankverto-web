@@ -1,11 +1,10 @@
 import {headers} from 'next/headers';
 import Link from 'next/link';
 import {
- ArrowRight,ArrowUpRight,BarChart3,BookOpen,Building2,CalendarDays,
- Check,CheckCircle2,ChevronDown,ChevronRight,CircleHelp,CloudUpload,
+ ArrowRight,ArrowUpRight,BarChart3,BookOpen,Building2, Check,CheckCircle2,ChevronDown,ChevronRight,CircleHelp,CloudUpload,
  CreditCard,Download,FileCheck2,FileSpreadsheet,FileText,FolderOpen,
  Landmark,LayoutDashboard,ListChecks,LockKeyhole,MessageCircle,
- ReceiptText,ScanLine,Search,ShieldCheck,Users,WalletCards
+ ReceiptText,ScanLine,ShieldCheck,Users,WalletCards
 } from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
 import Brand from '../components/Brand';
