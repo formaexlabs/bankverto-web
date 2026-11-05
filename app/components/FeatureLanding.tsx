@@ -143,9 +143,9 @@ function ConverterPreview(){
  </div>;
 }
 const categories=[
- {label:'Insurance',amount:'₹1,940',width:'100%'},
- {label:'Food & dining',amount:'₹684',width:'35.3%'},
- {label:'Transport',amount:'₹120',width:'6.2%'},
+ {label:'Insurance',amount:'₹1,940',band:'full'},
+ {label:'Food & dining',amount:'₹684',band:'medium'},
+ {label:'Transport',amount:'₹120',band:'small'},
 ];
 function PersonalPreview(){
  return <div className={styles.previewPanel} aria-label="Illustrative personal finance overview">
@@ -154,7 +154,7 @@ function PersonalPreview(){
    <div className={styles.previewHeading}><div><small>FINANCIAL ACTIVITY</small><h3>September overview</h3></div><span className={styles.smallPeriod}>Sep 2026</span></div>
    <div className={styles.metricGrid}><div><span>Money in</span><strong>₹62,400</strong><small>Sample credits</small></div><div><span>Money out</span><strong>₹2,744</strong><small>Sample debits</small></div></div>
    <div className={styles.spendingCard}><div className={styles.cardTop}><div><small>WHERE MONEY WENT</small><h4>Category spending</h4></div><BarChart3 size={18} aria-hidden="true"/></div>
-    <div className={styles.categoryList}>{categories.map(row=><div key={row.label} className={styles.categoryRow}><div><span>{row.label}</span><strong>{row.amount}</strong></div><div className={styles.barTrack}><span style={{width:row.width}}/></div></div>)}</div>
+    <div className={styles.categoryList}>{categories.map(row=><div key={row.label} className={styles.categoryRow}><div><span>{row.label}</span><strong>{row.amount}</strong></div><div className={styles.barTrack}><span data-band={row.band}/></div></div>)}</div>
    </div>
    <div className={styles.personalFoot}><CreditCard size={17} aria-hidden="true"/><span>Choose an individual account or a combined view</span><ArrowUpRight size={15} aria-hidden="true"/></div>
   </div>
