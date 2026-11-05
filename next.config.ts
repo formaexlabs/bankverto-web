@@ -3,6 +3,19 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  async redirects() {
+    return [
+      {source: "/pdf-to-excel", destination: "/features#save-as-spreadsheet", permanent: true},
+      {source: "/pdf-to-csv", destination: "/features#save-as-spreadsheet", permanent: true},
+      {source: "/pdf-to-json", destination: "/features#other-file-formats", permanent: true},
+      {source: "/image-to-excel", destination: "/features#photos-and-scans", permanent: true},
+      {source: "/image-to-csv", destination: "/features#photos-and-scans", permanent: true},
+      {source: "/image-to-json", destination: "/features#photos-and-scans", permanent: true},
+      {source: "/budget-tracker", destination: "/features#budgets", permanent: true},
+      {source: "/net-worth-tracker", destination: "/features#net-worth", permanent: true},
+      {source: "/bank-statement-to-excel", destination: "/features#save-as-spreadsheet", permanent: true},
+    ];
+  },
   async headers() {
     return [{
       source: "/(.*)",
