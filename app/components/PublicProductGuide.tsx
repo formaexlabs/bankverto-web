@@ -1,11 +1,6 @@
 import {headers} from 'next/headers';
 import Link from 'next/link';
-import {
- ArrowRight,ArrowUpRight,BarChart3,CalendarDays,Check,CheckCircle2,
- ChevronRight,Download,FileCode2,FileSpreadsheet,FileText,Image as ImageIcon,
- Landmark,ListChecks,ScanLine,ShieldCheck,WalletCards
-} from 'lucide-react';
-import type {LucideIcon} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,CalendarDays,Check,CheckCircle2,ChevronRight,FileText,Image as ImageIcon,Landmark,ShieldCheck,WalletCards} from 'lucide-react';
 import Brand from './Brand';
 import PublicWorkspacesMenu from './PublicWorkspacesMenu';
 import {PUBLIC_SITE_ORIGIN,safeJsonLd} from '@/lib/seo';
@@ -17,89 +12,61 @@ type Presentation={
  kicker:string;headline:string;accent:string;source:'PDF'|'IMAGE'|'PERSONAL';
  destination:Destination;primaryLabel:string;primaryHref:string;note:string;
  highlights:[string,string,string];
- steps:[{title:string;body:string},{title:string;body:string},{title:string;body:string}];
 };
-const convertSteps:Presentation['steps']=[
- {title:'Bring your statement',body:'Upload a supported statement to the appropriate workspace.'},
- {title:'Review the extracted rows',body:'Check dates, debit and credit direction, amounts and original narration.'},
- {title:'Export reviewed records',body:'Choose an available format and check the result before using it.'},
-];
-const imageSteps:Presentation['steps']=[
- {title:'Add clear statement images',body:'Include column headings, complete rows and all relevant pages.'},
- {title:'Check the OCR results',body:'Inspect dates, decimal places and debit/credit amounts against the image.'},
- {title:'Download your records',body:'Export reviewed transactions in the format included in your plan.'},
-];
 const presentations:Record<string,Presentation>={
  'bank-statement-to-excel':{
   kicker:'BANK STATEMENT CONVERSION GUIDE',headline:'Bank statement to Excel,',accent:'with a review step.',
   source:'PDF',destination:'XLSX',primaryLabel:'Convert a statement',primaryHref:'/upload',
   note:'Bank statements only · Review all financial values before relying on exports',
   highlights:['PDFs and scanned statements','Review transaction details','Excel and CSV downloads'],
-  steps:convertSteps,
  },
  'pdf-to-excel':{
   kicker:'PDF BANK STATEMENT CONVERTER',headline:'Bank statement PDF',accent:'to Excel.',
   source:'PDF',destination:'XLSX',primaryLabel:'Convert PDF to Excel',primaryHref:'/upload',
   note:'For bank statements, not arbitrary PDFs · Eligible plan required for export',
   highlights:['Digital and scanned PDFs','Original narration available','Excel workbook output'],
-  steps:convertSteps,
  },
  'pdf-to-csv':{
   kicker:'PDF BANK STATEMENT CONVERTER',headline:'Bank statement PDF',accent:'to CSV.',
   source:'PDF',destination:'CSV',primaryLabel:'Convert PDF to CSV',primaryHref:'/upload',
   note:'For bank statements, not arbitrary PDFs · Export options depend on your plan',
   highlights:['Date and amount columns','Review before download','Plain CSV table'],
-  steps:convertSteps,
  },
  'pdf-to-json':{
   kicker:'PDF BANK STATEMENT CONVERTER',headline:'Bank statement PDF',accent:'to JSON.',
   source:'PDF',destination:'JSON',primaryLabel:'Convert PDF to JSON',primaryHref:'/upload',
   note:'JSON export is plan-dependent · No public document conversion API',
   highlights:['Transaction record structure','Source-level review','Plan-enabled JSON export'],
-  steps:convertSteps,
  },
  'image-to-excel':{
   kicker:'IMAGE BANK STATEMENT CONVERTER',headline:'Bank statement image',accent:'to Excel.',
   source:'IMAGE',destination:'XLSX',primaryLabel:'Convert image to Excel',primaryHref:'/upload',
   note:'For JPG or PNG bank statement images · OCR accuracy depends on readability',
   highlights:['JPG and PNG statements','OCR with transaction review','Excel workbook output'],
-  steps:imageSteps,
  },
  'image-to-csv':{
   kicker:'IMAGE BANK STATEMENT CONVERTER',headline:'Bank statement image',accent:'to CSV.',
   source:'IMAGE',destination:'CSV',primaryLabel:'Convert image to CSV',primaryHref:'/upload',
   note:'For JPG or PNG bank statement images · Check OCR before exporting',
   highlights:['Readable JPG and PNG','Review dates and amounts','CSV rows for imports'],
-  steps:imageSteps,
  },
  'image-to-json':{
   kicker:'IMAGE BANK STATEMENT CONVERTER',headline:'Bank statement image',accent:'to JSON.',
   source:'IMAGE',destination:'JSON',primaryLabel:'Convert image to JSON',primaryHref:'/upload',
   note:'JPG or PNG statements only · JSON export requires an eligible plan',
   highlights:['OCR source recognition','Check uncertain amounts','Structured JSON records'],
-  steps:imageSteps,
  },
  'budget-tracker':{
   kicker:'PERSONAL FINANCE TOOL',headline:'Budget tracking',accent:'grounded in spending.',
   source:'PERSONAL',destination:'BUDGET',primaryLabel:'Start tracking budgets',primaryHref:'/signup',
   note:'Within Personal Finance · Budget features and active limits depend on your plan',
   highlights:['Monthly spending limits','Reviewed categories','Currency-aware budgets'],
-  steps:[
-   {title:'Review your transactions',body:'Bring statement activity into the right Personal financial account.'},
-   {title:'Set a monthly budget',body:'Pick a currency, category and monthly spending limit.'},
-   {title:'Track spending in context',body:'Check eligible expenses, transfers and refunds before changing your budget.'},
-  ],
  },
  'net-worth-tracker':{
   kicker:'PERSONAL FINANCE TOOL',headline:'Net worth tracking',accent:'with dated snapshots.',
   source:'PERSONAL',destination:'NETWORTH',primaryLabel:'Start net worth planning',primaryHref:'/signup',
   note:'Manual assets and liabilities · Not a live bank or investment valuation feed',
   highlights:['Dated balance snapshots','Assets and liabilities','Totals kept by currency'],
-  steps:[
-   {title:'Enter what you own',body:'Add manual asset records with a value, currency and valuation date.'},
-   {title:'Record what you owe',body:'Add outstanding liability balances without mixing currencies.'},
-   {title:'Review your snapshot',body:'Use your entered values to understand the net position at a point in time.'},
-  ],
  },
 };
 const related:Record<string,{label:string;href:string}[]>={
@@ -178,13 +145,8 @@ function Preview({config}:{config:Presentation}){
  return config.destination==='BUDGET'?<BudgetPreview/>:config.destination==='NETWORTH'?<NetWorthPreview/>:<ConversionPreview config={config}/>;
 }
 const isPersonal=(p:Presentation)=>p.source==='PERSONAL';
-function PrimaryLink({config,footer=false}:{config:Presentation;footer?:boolean}){
- return <Link href={config.primaryHref} className={footer?styles.primaryAction+' '+styles.footerAction:styles.primaryAction}>{config.primaryLabel}<ArrowUpRight size={18} aria-hidden="true"/></Link>;
-}
-function SectionIcon({index,config}:{index:number;config:Presentation}){
- const icons:LucideIcon[]=isPersonal(config)?[WalletCards,BarChart3,Landmark]:[ScanLine,ListChecks,Download];
- const Icon=icons[index%icons.length];
- return <Icon size={23} strokeWidth={1.55} aria-hidden="true"/>;
+function PrimaryLink({config}:{config:Presentation}){
+ return <Link href={config.primaryHref} className={styles.primaryAction}>{config.primaryLabel}<ArrowUpRight size={18} aria-hidden="true"/></Link>;
 }
 export default async function PublicProductGuide({page}:{page:PublicProductPage}){
  const nonce=(await headers()).get('x-nonce')||undefined;
@@ -214,26 +176,30 @@ export default async function PublicProductGuide({page}:{page:PublicProductPage}
       <p className={styles.kicker}><span aria-hidden="true"/>{config.kicker}</p>
       <h1 id="seo-hero-heading">{config.headline} <em>{config.accent}</em></h1>
       <p className={styles.intro}>{page.intro}</p>
-      <div className={styles.heroActions}><PrimaryLink config={config}/><a href="#how-it-works" className={styles.secondaryAction}>How it works <ArrowRight size={17} aria-hidden="true"/></a></div>
+      <div className={styles.heroActions}><PrimaryLink config={config}/><a href="#guide" className={styles.secondaryAction}>Explore the guide <ArrowRight size={17} aria-hidden="true"/></a></div>
       <p className={styles.heroNote}><CheckCircle2 size={16} aria-hidden="true"/>{config.note}</p>
+      <div className={styles.heroHighlights} aria-label="Key capabilities">{config.highlights.map(point=><span key={point}><Check size={14} aria-hidden="true"/>{point}</span>)}</div>
      </div>
      <div className={styles.previewFrame}><Preview config={config}/></div>
     </section>
-    <div className={styles.proofStrip} aria-label="Key features">{config.highlights.map((point,index)=>{const icons=[ScanLine,CheckCircle2,FileSpreadsheet];const Icon=icons[index];return <div key={point}><Icon size={18} strokeWidth={1.7} aria-hidden="true"/><span>{point}</span></div>})}</div>
-    <section className={styles.features} id="details" aria-labelledby="details-heading">
-     <div className={styles.sectionLead}><div><p className={styles.sectionKicker}>MADE FOR THE JOB</p><h2 id="details-heading">{isPersonal(config)?'Your money, with more context.':'Useful records. Clearer next steps.'}</h2></div><p>{isPersonal(config)?'These tools belong inside Personal Finance. They are designed to help you plan from reviewed data or balances you enter yourself.':'Different files and export formats need different checks. Understand the details before you use an extracted statement.'}</p></div>
-     <div className={styles.featureGrid}>{page.sections.map(([heading,body],index)=><section className={styles.featureCard} key={heading}>
-      <div className={styles.cardHead}><span className={styles.featureIcon}><SectionIcon index={index} config={config}/></span><span className={styles.cardNumber}>{String(index+1).padStart(2,'0')}</span></div>
-      <h3>{heading}</h3><p>{body}</p>
+    <section className={styles.guide} id="guide" aria-labelledby="guide-heading">
+     <aside className={styles.guideSidebar}>
+      <p className={styles.sectionKicker}>{page.slug==='bank-statement-to-excel'?'DETAILED WALKTHROUGH':isPersonal(config)?'THE FEATURE, EXPLAINED':config.source==='IMAGE'?'IMAGE CONVERSION GUIDE':'FORMAT-SPECIFIC GUIDE'}</p>
+      <h2 id="guide-heading">{page.slug==='bank-statement-to-excel'?'A careful way to convert bank statements.':config.destination==='BUDGET'?'Plan a budget around real spending.':config.destination==='NETWORTH'?'Understand your financial snapshot.':config.source==='IMAGE'?'Make every scanned detail count.':'Get the format right.'}</h2>
+      <p>{isPersonal(config)?'Use these practical details to understand what the tool includes, how it calculates values and which records need checking.':'Understand what happens to your source statement, which details matter and how to use your chosen export format.'}</p>
+      <div className={styles.guideTrust}><ShieldCheck size={19} aria-hidden="true"/><span>{isPersonal(config)?'Planning depends on the balances or reviewed transactions you provide.':'Always compare extracted values against the original bank statement.'}</span></div>
+      <Link href={parent} className={styles.parentLink}>Explore {parentLabel} <ArrowUpRight size={17} aria-hidden="true"/></Link>
+     </aside>
+     <div className={styles.guideSections}>{page.sections.map(([heading,body],index)=><section className={styles.guideEntry} key={heading}>
+      <span className={styles.guideIndex}>{String(index+1).padStart(2,'0')}</span>
+      <div><h3>{heading}</h3><p>{body}</p></div>
      </section>)}</div>
     </section>
-    <section className={styles.workflow} id="how-it-works" aria-labelledby="workflow-heading">
-     <div className={styles.workflowIntro}><p className={styles.sectionKicker}>HOW IT WORKS</p><h2 id="workflow-heading">{isPersonal(config)?'Make each decision with context.':'From statement to reviewed records.'}</h2><p>{isPersonal(config)?'Use the appropriate Personal Finance tools with financial information you have verified.':'A simple workflow, with a deliberate review stage before you rely on extracted values.'}</p></div>
-     <div className={styles.steps}>{config.steps.map((step,index)=><div className={styles.step} key={step.title}><div className={styles.stepIcon}><span>0{index+1}</span></div><div><h3>{step.title}</h3><p>{step.body}</p></div></div>)}</div>
-    </section>
-    <section className={styles.trust} aria-labelledby="trust-heading"><span className={styles.trustIcon}><ShieldCheck size={24} strokeWidth={1.6} aria-hidden="true"/></span><div><h2 id="trust-heading">{isPersonal(config)?'Keep your financial context accurate.':'Review the original before relying on an export.'}</h2><p>{isPersonal(config)?'Statement-derived spending and manually entered planning balances are different sources. Check currencies, dates and records before drawing conclusions.':'Conversion is a starting point, not a guarantee of perfect extraction. Check source dates, amounts and debit or credit direction before accounting or sharing.'}</p></div><Link href="/privacy">Privacy &amp; retention <ArrowUpRight size={17} aria-hidden="true"/></Link></section>
-    <section className={styles.related} aria-labelledby="related-heading"><div className={styles.sectionLead}><div><p className={styles.sectionKicker}>KEEP EXPLORING</p><h2 id="related-heading">{isPersonal(config)?'More from Personal Finance.':'Choose the format that fits.'}</h2></div><p>Browse relevant tools and formats without leaving the Bankverto experience.</p></div><nav aria-label="Related Bankverto guides" className={styles.relatedLinks}>{(related[page.slug]||related['pdf-to-excel']).map(item=><Link href={item.href} key={item.href}>{item.label}<ArrowUpRight size={17} aria-hidden="true"/></Link>)}</nav></section>
-    <section className={styles.finalCta} aria-labelledby="next-heading"><div><p className={styles.sectionKicker}>START WITH BANKVERTO</p><h2 id="next-heading">{isPersonal(config)?'Bring more clarity to your finances.':'Make your statement usable.'}</h2><p>{isPersonal(config)?'Create a Personal Finance workspace to explore the tools available on your plan.':'Upload a supported statement, review the extracted rows and export in an eligible format.'}</p></div><PrimaryLink config={config} footer/></section>
+    <nav className={styles.related} aria-label="Related Bankverto guides">
+     <span>{isPersonal(config)?'Explore Personal Finance':'Other useful formats'}</span>
+     <div>{(related[page.slug]||related['pdf-to-excel']).map(item=><Link href={item.href} key={item.href}>{item.label}<ArrowUpRight size={15} aria-hidden="true"/></Link>)}</div>
+    </nav>
+    <div className={styles.endLine}><p>{isPersonal(config)?'Ready to organise your finances?':'Ready to work with your bank statement?'}</p><PrimaryLink config={config}/></div>
    </article>
   </div>
  </main>;
