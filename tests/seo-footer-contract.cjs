@@ -25,7 +25,7 @@ function footerLinks(group){
  const start=footer.indexOf(prefix);
  assert(start>=0,'missing footer section '+group);
  const end=footer.indexOf(';',start);
- return JSON.parse(footer.slice(start+prefix.length,end));
+ return JSON.parse(footer.slice(start+prefix.length,end).replace(/,\s*\]/g,']'));
 }
 assert.deepEqual(footerLinks('product'),[
  ['Bank Statement Converter','/bank-statement-converter'],
