@@ -8,6 +8,7 @@ import {ArrowRight,ArrowUpRight,Plus} from "lucide-react";
 
 const product=[
  ["Bank Statement Converter","/bank-statement-converter"],
+ ["Features","/features"],
  ["Pricing","/pricing"],
 ];
 const practice=[
