@@ -86,18 +86,18 @@ export const publicProductPages:PublicProductPage[]=[
   },
   {
     "slug": "image-to-excel",
-    "name": "Image to EXCEL",
+    "name": "Image to Excel",
     "title": "Bank Statement Image to Excel Converter",
     "description": "Convert JPG and PNG bank statement images to Excel. Review OCR results, transaction dates and amounts before exporting on an eligible Bankverto plan.",
-    "intro": "Extract transaction rows from a JPG or PNG bank statement and export an Excel workbook after review. Clear statement images give OCR the best chance of capturing the complete table.",
+    "intro": "Use a clear JPG or PNG bank statement image to prepare an Excel workbook for sorting and review. Check the OCR results against every source image before exporting.",
     "sections": [
       [
-        "Capture the whole transaction table",
-        "Use a straight, well-lit image with readable text. Include column headings, dates and page order; avoid glare, shadows, tilted photos and cropped amounts. Upload an original bank PDF instead when one is available."
+        "Prepare an image that can become a worksheet",
+        "Capture a straight, well-lit image that includes bank column headings, complete dates, amounts and the statement period. Avoid glare, clipped rows or tilted pages. Where possible, prefer the bank's original digital PDF to reduce OCR errors."
       ],
       [
-        "Check OCR results against your image",
-        "Pay special attention to decimal points, minus signs, similar digits and debit or credit columns. Review transaction references and repeated rows across images. Correct uncertain entries before using the export."
+        "Review spreadsheet values against the image",
+        "Compare extracted spreadsheet cells with the original statement image, especially dates, decimal points, negative amounts and debit or credit direction. Check for repeated rows across images and confirm totals before using the Excel workbook."
       ],
       [
         "Work with an Excel workbook",
@@ -110,15 +110,15 @@ export const publicProductPages:PublicProductPage[]=[
     "name": "Image to CSV",
     "title": "Bank Statement Image to CSV Converter",
     "description": "Convert JPG and PNG bank statement images to CSV. Review OCR results, transaction dates and amounts before exporting on an eligible Bankverto plan.",
-    "intro": "Extract transaction rows from a JPG or PNG bank statement and export a CSV table after review. Clear statement images give OCR the best chance of capturing the complete table.",
+    "intro": "Turn a readable JPG or PNG statement into a CSV table for spreadsheets or accounting imports. Verify the OCR rows, date formats and amount direction before using the file.",
     "sections": [
       [
-        "Capture the whole transaction table",
-        "Use a straight, well-lit image with readable text. Include column headings, dates and page order; avoid glare, shadows, tilted photos and cropped amounts. Upload an original bank PDF instead when one is available."
+        "Prepare a complete statement image for CSV",
+        "Include the full bank transaction table, date range, column labels and any running balances in readable JPG or PNG images. Keep the page sequence intact. Cropped headings, missing pages or poor contrast can produce incomplete CSV rows."
       ],
       [
-        "Check OCR results against your image",
-        "Pay special attention to decimal points, minus signs, similar digits and debit or credit columns. Review transaction references and repeated rows across images. Correct uncertain entries before using the export."
+        "Protect CSV accuracy after OCR",
+        "Check extracted dates, signs and decimal separators before importing your CSV. Compare credits and debits with the image and look for duplicate rows from overlapping photos. CSV is plain text, so the receiving application may interpret dates or amounts differently."
       ],
       [
         "Import a CSV table",
@@ -131,15 +131,15 @@ export const publicProductPages:PublicProductPage[]=[
     "name": "Image to JSON",
     "title": "Bank Statement Image to JSON Converter",
     "description": "Convert JPG and PNG bank statement images to JSON. Review OCR results, transaction dates and amounts before exporting on an eligible Bankverto plan.",
-    "intro": "Extract transaction rows from a JPG or PNG bank statement and export structured JSON after review. Clear statement images give OCR the best chance of capturing the complete table.",
+    "intro": "Review bank statement rows extracted from readable JPG or PNG images, then export structured JSON on an eligible plan. Validate the source values before building data transformations.",
     "sections": [
       [
-        "Capture the whole transaction table",
-        "Use a straight, well-lit image with readable text. Include column headings, dates and page order; avoid glare, shadows, tilted photos and cropped amounts. Upload an original bank PDF instead when one is available."
+        "Capture source details for structured records",
+        "Provide legible JPG or PNG images with the original bank headings, date range and complete transaction lines. Preserve page order and statement references so the extracted fields can be checked against their source. A digital PDF is preferable when available."
       ],
       [
-        "Check OCR results against your image",
-        "Pay special attention to decimal points, minus signs, similar digits and debit or credit columns. Review transaction references and repeated rows across images. Correct uncertain entries before using the export."
+        "Verify OCR values before mapping JSON",
+        "Inspect OCR-extracted dates, numeric signs, transaction references and original narration before exporting JSON. A valid JSON file does not prove the scanned statement was read correctly; verify amounts and keys with a sample before using them in code."
       ],
       [
         "Use JSON in your data workflow",
