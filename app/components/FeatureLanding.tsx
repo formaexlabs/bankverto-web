@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
 import Brand from './Brand';
+import PublicWorkspacesMenu from './PublicWorkspacesMenu';
 import {PUBLIC_SITE_ORIGIN,safeJsonLd} from '@/lib/seo';
 import type {PublicProductPage} from '@/lib/public-product-pages';
 import styles from './FeatureLanding.module.css';
@@ -241,7 +242,7 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
   <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(schema)}}/>
   <header className={styles.siteHeader}><div className={styles.headerInner}>
    <Brand/>
-   <nav className={styles.topNav} aria-label="Product navigation">{nav.map(item=><Link key={item.href} href={item.href} aria-current={item.href==='/'+page.slug?'page':undefined}>{item.label}</Link>)}</nav>
+   <nav className={styles.topNav} aria-label="Product navigation"><Link href="/bank-statement-converter" aria-current={kind==='converter'?'page':undefined}>Converter</Link><PublicWorkspacesMenu activeHref={kind==='personal'?'/personal-finance':kind==='ca'?'/accountant-workspace':undefined}/><Link href="/pricing">Pricing</Link></nav>
    <div className={styles.headerActions}><Link href="/login" className={styles.loginLink}>Sign in</Link><Link href={copy.primaryHref} className={styles.headerAction}>Get started <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
   </div></header>
   <div className={styles.wrap}>

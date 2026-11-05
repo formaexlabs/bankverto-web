@@ -4,6 +4,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {ArrowRight,ArrowUpRight,Check,ChevronDown,FileText,FileUp,FileSpreadsheet,Files,ScanLine,Download,Users,Building2,UserRound,Globe2} from 'lucide-react';
 import Brand from './Brand';
+import PublicWorkspacesMenu from './PublicWorkspacesMenu';
 import ActionIcon from './ActionIcon';
 import ProcessingAvailability from './ProcessingAvailability';
 import {freePlanAllowance,type PublicFreePlan} from '@/lib/public-plan-copy';
@@ -29,11 +30,11 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
  return <main className={styles.home} data-home-page>
   <header className={styles.nav}>
    <div className={styles.navInner}><Brand/>
-    <nav className={styles.links} aria-label="Main navigation"><a href="#workflow">How it works</a><Link href="/bank-statement-converter">Converter</Link><Link href="/personal-finance">Personal Finance</Link><Link href="/accountant-workspace">CA Workspace</Link><Link href="/pricing">Pricing</Link></nav>
+    <nav className={styles.links} aria-label="Main navigation"><a href="#workflow">How it works</a><Link href="/bank-statement-converter">Converter</Link><PublicWorkspacesMenu/><Link href="/pricing">Pricing</Link></nav>
     <div className={styles.navActions}><Link className={styles.signin} href="/login">Sign in</Link><Link className="btn primary" href="/signup">Create account <ActionIcon name="external"/></Link></div>
     <details className={styles.mobileNav} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus()}}}>
      <summary>Menu <ActionIcon name="menu"/></summary>
-     <nav aria-label="Mobile main navigation" onClick={event=>{if(event.target instanceof Element&&event.target.closest('a'))event.currentTarget.closest('details')?.removeAttribute('open')}}><a href="#workflow">How it works</a><Link href="/bank-statement-converter">Converter</Link><Link href="/personal-finance">Personal Finance</Link><Link href="/accountant-workspace">CA Workspace</Link><Link href="/pricing">Pricing</Link><Link href="/login">Sign in</Link><Link href="/signup">Create account</Link></nav>
+     <nav aria-label="Mobile main navigation" onClick={event=>{if(event.target instanceof Element&&event.target.closest('a'))event.currentTarget.closest('details')?.removeAttribute('open')}}><a href="#workflow">How it works</a><Link href="/bank-statement-converter">Converter</Link><PublicWorkspacesMenu mobile/><Link href="/pricing">Pricing</Link><Link href="/login">Sign in</Link><Link href="/signup">Create account</Link></nav>
     </details>
    </div>
   </header>

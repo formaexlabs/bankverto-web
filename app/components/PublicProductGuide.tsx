@@ -1,6 +1,7 @@
 import {headers} from 'next/headers';
 import Link from 'next/link';
 import Brand from './Brand';
+import PublicWorkspacesMenu from './PublicWorkspacesMenu';
 import {publicProductPages,type PublicProductPage} from '@/lib/public-product-pages';
 import {PUBLIC_SITE_ORIGIN,safeJsonLd} from '@/lib/seo';
 import styles from './PublicProductGuide.module.css';
@@ -17,7 +18,7 @@ export default async function PublicProductGuide({page}:{page:PublicProductPage}
  ]};
  return <main className={styles.page}>
   <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(schema)}}/>
-  <header className={styles.header}><Brand/><nav aria-label="Product navigation"><Link href="/bank-statement-converter">Converter</Link><Link href="/personal-finance">Personal Finance</Link><Link href="/accountant-workspace">CA Workspace</Link><Link href="/pricing">Pricing</Link></nav></header>
+  <header className={styles.header}><Brand/><nav aria-label="Product navigation"><Link href="/bank-statement-converter">Converter</Link><PublicWorkspacesMenu/><Link href="/pricing">Pricing</Link></nav></header>
   <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Bankverto</Link><span aria-hidden="true">/</span><span aria-current="page">{page.name}</span></nav>
   <article>
    <header className={styles.hero}><p className={styles.eyebrow}>BANKVERTO · {page.name}</p><h1>{page.title}</h1><p>{page.intro}</p><div className={styles.actions}><Link className="btn primary" href="/upload">Start with a statement</Link><Link className="btn" href="/pricing">Compare plans</Link></div></header>
