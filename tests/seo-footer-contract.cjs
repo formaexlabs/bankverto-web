@@ -107,7 +107,7 @@ console.log('PASS footer aligned, 11 canonical/unique public pages, safe structu
 for(const page of catalog.publicProductPages){
  const path='/'+page.slug;
  assert(!robots.rules.disallow.some(rule=>path.startsWith(rule)),'public guide must be crawlable: '+path);
- const metadata=compile('app/'+page.slug+'/page.tsx',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'../components/PublicProductGuide':()=>null}).metadata;
+ const metadata=compile('app/'+page.slug+'/page.tsx',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'../components/PublicProductGuide':()=>null,'../components/FeatureLanding':()=>null}).metadata;
  assert.equal(metadata.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+path);
  assert(!titles.has(metadata.title),'duplicate guide title');titles.add(metadata.title);
  assert(!descriptions.has(metadata.description),'duplicate guide description');descriptions.add(metadata.description);
