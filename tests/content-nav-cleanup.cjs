@@ -46,7 +46,7 @@ const sharedMenu=read('app/components/PublicWorkspacesMenu.tsx');
 const sharedMenuStyles=read('app/components/PublicWorkspacesMenu.module.css');
 const genericGuide=read('app/components/PublicProductGuide.tsx');
 assert(home.includes('<PublicWorkspacesMenu/>')&&home.includes('<PublicWorkspacesMenu mobile/>'),'homepage desktop and mobile headers use one Workspaces menu');
-assert(productLanding.includes('<PublicWorkspacesMenu activeHref=')&&genericGuide.includes('<PublicWorkspacesMenu/>'),'other public product headers also share Workspaces navigation');
+assert(productLanding.includes('<PublicWorkspacesMenu activeHref=')&&genericGuide.includes('<PublicWorkspacesMenu activeHref='),'other public product headers also share Workspaces navigation');
 assert(sharedMenu.includes('<details')&&sharedMenu.includes('<summary')&&sharedMenu.includes('Workspaces'),'Workspaces expands natively by click or keyboard');
 assert(sharedMenu.includes('href="/personal-finance"')&&sharedMenu.includes('href="/accountant-workspace"'),'both real workspace destinations remain in the dropdown');
 assert(sharedMenu.includes('aria-current=')&&sharedMenuStyles.includes('.trigger:focus-visible')&&sharedMenuStyles.includes('.mobile>.panel'),'Workspaces menu has accessible current state, focus and mobile stacking');
