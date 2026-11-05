@@ -113,11 +113,11 @@
 .personalDetails p{margin-top:11px!important;color:var(--steel);font-size:13px;line-height:1.75}
 .sectionLink{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin-top:20px;font-size:14px;font-weight:700;color:var(--orange-deep)}
 .sectionLink:hover{text-decoration:underline}
-#clients .featuresGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-#clients .featureCard{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start;column-gap:13px;min-height:135px;padding:21px}
-#clients .featureIcon{grid-column:1;grid-row:1/3}
-#clients .featureCard h3{grid-column:2;grid-row:1;margin-top:0!important;font-size:17px}
-#clients .featureCard p{grid-column:2;grid-row:2;margin-top:7px!important}
+.page [id="clients"] .featuresGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.page [id="clients"] .featureCard{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start;column-gap:13px;min-height:135px;padding:21px}
+.page [id="clients"] .featureIcon{grid-column:1;grid-row:1/3}
+.page [id="clients"] .featureCard h3{grid-column:2;grid-row:1;margin-top:0!important;font-size:17px}
+.page [id="clients"] .featureCard p{grid-column:2;grid-row:2;margin-top:7px!important}
 .clientNote{display:flex;align-items:center;gap:17px;margin-top:20px;padding:22px;background:var(--cream-panel);border:1px solid var(--line);border-radius:11px}
 .clientNoteIcon{display:grid;place-items:center;flex:none;width:49px;height:49px;background:var(--paper);border-radius:9px;color:var(--orange-deep)}
 .clientNote>div{min-width:0;flex:1}
@@ -217,14 +217,14 @@
  .formatRows strong{font-size:13px}
  .formatRows p{font-size:11px}
  .sectionSoft{padding:24px 17px}
- .featuresGrid,#clients .featuresGrid{grid-template-columns:1fr;gap:9px}
+ .featuresGrid,.page [id="clients"] .featuresGrid{grid-template-columns:1fr;gap:9px}
  .featureCard{min-height:0;padding:18px}
  .featureCard h3{margin-top:15px!important;font-size:17px}
  .featureCard p{font-size:12px}
  .personalDetails>div{padding:19px}
  .personalDetails h3{font-size:18px}
- #clients .featureCard{padding:18px}
- #clients .featureCard h3{font-size:16px}
+ .page [id="clients"] .featureCard{padding:18px}
+ .page [id="clients"] .featureCard h3{font-size:16px}
  .clientNote{padding:17px;gap:11px}
  .clientNoteIcon{width:43px;height:43px}
  .clientNote>a{margin-left:54px;white-space:normal}
