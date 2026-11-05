@@ -307,3 +307,33 @@
  .related{padding-bottom:50px}
 }
 @media(prefers-reduced-motion:reduce){.page a,.questionList summary svg{transition:none!important}}
+
+/* Context-specific guides belong on their product page, not in the global footer. */
+.resources{padding:0 0 85px}
+.resourcesHeading{display:grid;grid-template-columns:1fr .9fr;align-items:end;gap:32px;margin-bottom:24px}
+.resourcesHeading h2{font-size:clamp(27px,3vw,38px);line-height:1.18;font-weight:600}
+.resourcesHeading>p{max-width:48ch;color:var(--steel);font-size:14px;line-height:1.7}
+.resourcesGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.resourceCard{display:flex;flex-direction:column;gap:16px;min-width:0;padding:25px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.resourceCardTitle{display:flex;align-items:center;gap:14px}
+.resourceCardTitle h3{font-size:19px;font-weight:600;line-height:1.3}
+.resourceIcon{display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:9px;color:var(--orange-deep);background:var(--orange-soft)}
+.resourceCard>p{color:var(--steel);font-size:14px;line-height:1.6}
+.resourceLinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:15px;border-top:1px solid var(--line-soft)}
+.resourceLinks a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 11px;border:1px solid var(--line);border-radius:7px;font-size:12px;font-weight:600;line-height:1.35;color:var(--ink)}
+.resourceLinks a:hover,.resourceLinks a:focus-visible{background:var(--cream);border-color:var(--control-border)}
+.resourceLinks svg,.resourceFoot svg{flex:none;color:var(--orange-deep)}
+.resourceFoot{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px!important;font-size:13px;line-height:1.6;color:var(--steel)}
+.resourceFoot a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;color:var(--orange-deep)}
+.resourceFoot a:hover{text-decoration:underline}
+@media(max-width:760px){
+ .resources{padding-bottom:67px}
+ .resourcesHeading{grid-template-columns:1fr;gap:12px}
+ .resourcesGrid{grid-template-columns:1fr}
+ .resourceCard{padding:21px}
+}
+@media(max-width:520px){
+ .resourcesHeading h2{font-size:30px}
+ .resourceCardTitle h3{font-size:17px}
+ .resourceLinks a{font-size:12px}
+}
