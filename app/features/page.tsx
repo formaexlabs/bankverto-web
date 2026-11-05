@@ -20,8 +20,8 @@ export const metadata=publicPageMetadata({
 
 type Feature={title:string;body:string;Icon:LucideIcon};
 const everydayFeatures:Feature[]=[
- {title:'See where your money goes',body:'Browse spending by category, date and account, or combine accounts when the currencies make sense.',Icon:BarChart3},
- {title:'Plan a monthly budget',body:'Set a spending limit and see what is left. Account transfers and linked refunds are handled separately from ordinary spending.',Icon:WalletCards},
+ {title:'See where your money goes',body:'Browse spending by category, date and account. Review recurring payments and subscriptions, or combine accounts when the currencies make sense.',Icon:BarChart3},
+ {title:'Plan a monthly budget',body:'Set a spending limit and see what is left. Plan savings goals and yearly bills too. Account transfers and linked refunds are handled separately.',Icon:WalletCards},
  {title:'See what you own and owe',body:'Enter dated values for savings, property, loans and other items. See your net worth without treating estimates as live balances.',Icon:Landmark},
  {title:'Keep accounts in order',body:'Store your bank, card and wallet statements under the right account. Find past records without mixing everything together.',Icon:CreditCard},
  {title:'Get a clearer summary',body:'Explore money in, money out, spending patterns and financial reports for the dates you choose.',Icon:LayoutDashboard},
@@ -31,13 +31,13 @@ const clientFeatures:Feature[]=[
  {title:'A place for each client',body:'Keep a client’s statements, periods and transactions together in the correct practice workspace.',Icon:FolderOpen},
  {title:'Review work before the books',body:'Check uncertain rows and original bank descriptions before reconciliation or bookkeeping.',Icon:ListChecks},
  {title:'Track invoices and payments',body:'Enter invoice information, review outstanding amounts and match eligible payments to transactions.',Icon:ReceiptText},
- {title:'Make repeat work easier',body:'Use saved rules and name corrections to keep reviewed transactions more consistent.',Icon:CheckCircle2},
- {title:'Work with your team',body:'Use workspace roles and access controls to give people the right level of access.',Icon:Users},
- {title:'Prepare reports and exports',body:'Review practice activity and download checked records for your accounting workflow, where included in your plan.',Icon:BookOpen},
+ {title:'Make repeat work easier',body:'Save recurring name corrections and choose the accounting account for a transaction category before exporting.',Icon:CheckCircle2},
+ {title:'Work with your team',body:'Choose workspace access levels for your team and review a history of important changes where your plan allows it.',Icon:Users},
+ {title:'Prepare reports and exports',body:'Review practice activity, prepare reports and download checked records for your accounting workflow where included in your plan.',Icon:BookOpen},
 ];
 const questions=[
  {question:'Which kinds of files can I use?',answer:'Bankverto works with supported bank statement PDFs, readable JPG or PNG images, spreadsheets and some native bank export files. Use the original statement from your bank when possible. This is for bank statements rather than every kind of document.'},
- {question:'Do I need to understand Excel, CSV or JSON?',answer:'No. If you simply want to review or share a table of transactions, start with a spreadsheet. Excel is a formatted workbook; CSV is a simpler table for compatible imports. JSON is mainly for structured data work and is available only on eligible plans.'},
+ {question:'Do I need to understand file formats?',answer:'No. If you simply want to review or share a table of transactions, start with a spreadsheet. Excel is a formatted workbook; CSV is a simpler table for compatible imports. JSON is mainly for structured data work and is available only on eligible plans.'},
  {question:'Can I scan a printed bank statement?',answer:'A clear photo or scan can be processed when the format is supported. Include the full page, column headings and dates, and check every important amount against the original. Blurry images, missing rows and cropped balances can lead to errors.'},
  {question:'Does Bankverto automatically connect to my bank?',answer:'Bankverto starts with the statement files you upload. Budgets and insights use reviewed records, while net worth planning uses balances you enter manually. It is not a live bank-account or investment-price feed.'},
  {question:'Can a CA use it for different clients?',answer:'Yes. The CA Workspace groups client records and includes review and accounting preparation tools. Permissions, allowances and some features depend on the practice plan. It does not replace professional judgement or automatically submit tax returns.'},
