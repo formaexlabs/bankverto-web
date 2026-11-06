@@ -26,11 +26,16 @@ export default function BenefitReveal({text,tone="paper",scale="section",align="
   setEnhanced(true);
   return()=>observer.disconnect();
  },[]);
- const words=text.trim().split(/\s+/);
+ const fragments=text.trim().split(". ");
+ // Copy has two thoughts. Keep the break intentional, including when it wraps on phones.
+ const lines=fragments.length===2?[fragments[0]+".",fragments[1]]:[text];
+ let wordIndex=0;
  return <div className={[styles.reveal,styles[tone],styles[scale],styles[align]].join(" ")} data-enhanced={enhanced} data-revealed={revealed}>
   {label&&<span className={styles.kicker}><span className={styles.rule} aria-hidden="true"/>{label}</span>}
   <h2 id={id} ref={headingRef} className={styles.heading} aria-label={text}>
-   {words.map((word,index)=><span key={index} className={styles.word} aria-hidden="true" style={{transitionDelay:revealed?Math.min(index*55,660)+"ms":"0ms"}}>{word}</span>)}
+   {lines.map((line,lineIndex)=><span className={styles.line} key={lineIndex}>
+    {line.trim().split(/\s+/).map(word=>{const index=wordIndex++;return <span key={index} className={styles.word} aria-hidden="true" style={{transitionDelay:revealed?Math.min(index*55,660)+"ms":"0ms"}}>{word}</span>})}
+   </span>)}
   </h2>
  </div>;
 }
