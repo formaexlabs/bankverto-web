@@ -33,3 +33,9 @@
  .menu:not(.mobile) .choice{gap:9px;min-height:60px;padding:9px}
  .menu:not(.mobile) .icon{width:35px;height:35px}
 }
+
+/* V2: calm contextual disclosure. Opacity animation preserves centered mobile positioning. */
+.menu[open]>.panel{animation:bvMenuReveal 180ms var(--ease-out-quart,cubic-bezier(.165,.84,.44,1)) both;box-shadow:0 17px 30px -22px rgba(32,37,31,.35)}
+.choice:active{background:#edf3e9}
+@keyframes bvMenuReveal{from{opacity:0;filter:blur(2px)}to{opacity:1;filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){.menu[open]>.panel{animation:bvMenuFade 120ms linear both}@keyframes bvMenuFade{from{opacity:0}to{opacity:1}}}
