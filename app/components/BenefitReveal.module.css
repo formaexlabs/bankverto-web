@@ -1,0 +1,13 @@
+/* A quiet one-time benefit statement, not a looping animation.
+   All content renders at full opacity without JavaScript. */
+.section{width:min(1200px,calc(100% - 32px));margin:48px auto;max-width:1200px;padding:64px 40px;border-radius:16px}
+.paper{background:var(--cream-panel);color:var(--ink)}
+.warm{background:#f0e8dd;color:var(--ink)}
+.dark{background:#263733;color:#f7f6ef}
+.heading{max-width:680px;margin:0!important;font-family:var(--sans);font-size:48px!important;font-weight:600;line-height:1;letter-spacing:-.035em;text-wrap:balance}
+.word{display:inline-block;opacity:1;margin-right:8px;transform:none}
+.section[data-enhanced="true"]:not([data-revealed="true"]) .word{opacity:.32;transform:translateY(12px)}
+.section[data-enhanced="true"] .word{transition:opacity 600ms cubic-bezier(.22,1,.36,1),transform 600ms cubic-bezier(.22,1,.36,1)}
+.section[data-revealed="true"] .word{opacity:1;transform:none}
+@media(max-width:660px){.section{margin:32px auto;padding:40px 24px;border-radius:12px}.heading{font-size:30px!important;line-height:1.2}}
+@media(prefers-reduced-motion:reduce){.section .word{opacity:1!important;transform:none!important;transition:none!important}}

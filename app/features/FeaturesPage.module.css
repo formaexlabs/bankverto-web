@@ -49,7 +49,7 @@
 .storyFrame:nth-child(3){background:#e8dfd3}
 .storyNumber{font-size:10px;font-weight:750;letter-spacing:.07em;color:#8c6e50}
 .storyArtwork{position:relative;display:grid;place-items:center;min-height:155px;flex:1}
-.storyPaper,.storyScanner,.storyWallet{display:grid;place-items:center;width:90px;height:96px;border:1px solid #d4c1b0;border-radius:11px;background:#fffaf4;color:#b46636;box-shadow:7px 9px 0 #d7b9a2;animation:storyFloat 5.8s ease-in-out infinite}
+.storyPaper,.storyScanner,.storyWallet{display:grid;place-items:center;width:90px;height:96px;border:1px solid #d4c1b0;border-radius:11px;background:#fffaf4;color:#b46636;box-shadow:7px 9px 0 #d7b9a2;animation:none}
 .storyScanner{width:98px;height:98px;border-radius:50%;background:#f4fbf2;box-shadow:0 0 0 14px #c8dbbc;color:#477864;animation-delay:-1.5s}
 .storyWallet{width:100px;height:82px;background:#fff4e7;color:#a26740;box-shadow:-8px 9px 0 #d1c1ae;animation-delay:-3s}
 .storySpark{position:absolute;width:11px;height:11px;top:20%;right:15%;background:#d07d4e;transform:rotate(25deg);border-radius:3px;opacity:.75}
@@ -57,7 +57,10 @@
 .storyFrame>p{margin-top:5px!important;font-size:11px;line-height:1.5;color:#55665c}
 .storyboardBottom{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 17px;border-top:1px solid #ffffff27;color:#cbd9d0;font-size:10px;line-height:1.5}
 .storyboardBottom svg{flex:none;color:#f1ad7f}
-@keyframes storyFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes storyEnter{from{opacity:.7;transform:translateY(12px)}to{opacity:1;transform:none}}
+.storyFrame{animation:storyEnter 650ms cubic-bezier(.22,1,.36,1) both}
+.storyFrame:nth-child(2){animation-delay:70ms}
+.storyFrame:nth-child(3){animation-delay:140ms}
 .sectionNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:40px;background:var(--paper);border:1px solid var(--line);border-radius:11px}
 .sectionNav a{display:flex;align-items:center;gap:12px;min-height:73px;padding:16px 20px;font-size:13px;font-weight:700;color:var(--ink)}
 .sectionNav a+a{border-left:1px solid var(--line-soft)}
@@ -249,9 +252,9 @@
  .storyFrame>p{grid-column:2;grid-row:4}
  .storyboardBottom{padding:10px 13px}
 }
-@media(prefers-reduced-motion:reduce){.storyPaper,.storyScanner,.storyWallet{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.storyFrame,.storyPaper,.storyScanner,.storyWallet{animation:none!important}}
 
-@media (pointer:coarse){.storyPaper,.storyScanner,.storyWallet{animation:none!important}}
+@media (pointer:coarse){.storyFrame,.storyPaper,.storyScanner,.storyWallet{animation:none!important}}
 
 /* The final editorial hero overrides the original mobile hero declarations
    above; restore compact sizing after that override for narrow screens. */

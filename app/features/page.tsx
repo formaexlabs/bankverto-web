@@ -11,6 +11,7 @@ import Brand from '../components/Brand';
 import PublicWorkspacesMenu from '../components/PublicWorkspacesMenu';
 import {PUBLIC_SITE_ORIGIN,publicPageMetadata,safeJsonLd} from '@/lib/seo';
 import styles from './FeaturesPage.module.css';
+import BenefitReveal from '../components/BenefitReveal';
 
 export const metadata=publicPageMetadata({
  path:'/features',
@@ -78,7 +79,7 @@ export default async function FeaturesPage(){
   <header className={styles.header}><div className={styles.headerInner}>
    <Brand/>
    <nav className={styles.topNav} aria-label="Product navigation"><Link href="/features" aria-current="page">Features</Link><PublicWorkspacesMenu/><Link href="/pricing">Pricing</Link></nav>
-   <div className={styles.headerActions}><Link href="/login" className={styles.signIn}>Sign in</Link><Link href="/signup" className={styles.headerCta}>Get started <ArrowUpRight size={15} aria-hidden="true"/></Link></div>
+   <div className={styles.headerActions}><Link href="/login" className={styles.signIn}>Sign in</Link><Link href="/signup" className={styles.headerCta}>Create account <ArrowUpRight size={15} aria-hidden="true"/></Link></div>
   </div></header>
   <div className={styles.wrap}>
    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">Features</span></nav>
@@ -86,7 +87,7 @@ export default async function FeaturesPage(){
     <div className={styles.heroCopy}><p className={styles.eyebrow}><span/> EVERYTHING IN ONE PLACE</p>
      <h1 id="features-heading">One place to explore. <em>Many ways to work.</em></h1>
      <p className={styles.heroIntro}>Find the right tool for your task. Turn statements into useful records, make plans for your own money, or organise client work—explained without jargon.</p>
-     <div className={styles.heroActions}><Link href="/signup" className={styles.primaryCta}>Explore Bankverto <ArrowUpRight size={18} aria-hidden="true"/></Link><a href="#explore" className={styles.secondaryCta}>Browse the features <ArrowRight size={17} aria-hidden="true"/></a></div>
+     <div className={styles.heroActions}><Link href="/signup" className={styles.primaryCta}>Create free account <ArrowUpRight size={18} aria-hidden="true"/></Link><a href="#explore" className={styles.secondaryCta}>Browse the features <ArrowRight size={17} aria-hidden="true"/></a></div>
      <p className={styles.heroNote}>What’s available depends on your workspace and plan. All examples below use sample figures.</p>
     </div>
     <div className={styles.heroVisual}><Illustration/></div>
@@ -113,6 +114,7 @@ export default async function FeaturesPage(){
     </div>
     <p className={styles.smallNote}>*JSON export and some other options are available only on eligible plans. This is a bank-statement workflow, not a converter for unrelated documents. Photos and scans require careful checking.</p>
    </section>
+   <BenefitReveal tone="paper" text="Your money and your client work need different tools, with clear records at the centre."/>
    <section id="personal" className={styles.section+' '+styles.sectionSoft} aria-labelledby="personal-heading">
     <div className={styles.sectionLead}><div><p className={styles.eyebrow}>02 / YOUR FINANCES</p><h2 id="personal-heading">Know your money. <em>Plan what comes next.</em></h2></div><p>Everything here lives in the Personal Finance workspace. Your financial accounts and currencies stay in context.</p></div>
     <div className={styles.featuresGrid}>{everydayFeatures.map(item=><DetailCard item={item} key={item.title}/>)}</div>
