@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feat/complete-ui-motion-revamp
+      - feat/device-microcopy-refinement
     paths:
       - 'app/**'
       - 'tests/revamp-v2-browser.cjs'
+      - 'tests/device-refinement-browser.cjs'
       - '.github/workflows/revamp-v2-browser.yml'
   workflow_dispatch:
 
@@ -57,13 +59,15 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: browser-test-placeholder-anon-key
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
           BV_TEST_BASE_URL: http://127.0.0.1:3100
-        run: node tests/revamp-v2-browser.cjs
+        run: node tests/revamp-v2-browser.cjs && node tests/device-refinement-browser.cjs
       - name: Preserve responsive hero captures
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: bankverto-v2-home-screenshots
-          path: /tmp/bankverto-home-*.png
+          path: |
+            /tmp/bankverto-home-*.png
+            /tmp/bv-refined-*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Diagnostics on failure
