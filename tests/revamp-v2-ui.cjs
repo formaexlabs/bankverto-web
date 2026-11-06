@@ -45,7 +45,7 @@ assert.match(hero,/Bank statements\.<span>Ready to review\.<\/span>/,'Hero headl
 assert.doesNotMatch(hero,/THE CONVERSION VIEW/,'Retired toolbar must not return');
 assert.match(hero,/styles\.sampleNote/,'Synthetic disclosure must remain visible');
 assert.doesNotMatch(heroCss,/\.stageTop\s*\{/,'Remove unused toolbar styling');
-assert.match(heroCss,/line-height:1\.14!important/,'Hero has safer display type leading');
+assert.match(heroCss,/line-height:1\.28!important/,'Hero has safer display type leading');
 assert.match(heroCss,/font-weight:700!important/,'Avoid ultra-bold colliding glyphs');
 assert.match(deviceCss,/max-width:360px/,'Device layer must cover narrow phones');
 assert.match(deviceCss,/max-height:500px/,'Device layer must cover short landscape');
