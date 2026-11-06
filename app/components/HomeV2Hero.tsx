@@ -34,7 +34,7 @@ export default function HomeV2Hero(){
     <p className={styles.description}>Turn bank statements into structured records you can inspect. Keep the original narration, review the numbers, then export in the format your work needs.</p>
     <div className={styles.actions}>
      <Link className={styles.primary} href="/upload">Convert a statement <ArrowUpRight size={18} aria-hidden="true"/></Link>
-     <Link className={styles.secondary} href="#sample">Explore a sample <ArrowRight size={17} aria-hidden="true"/></Link>
+     <a className={styles.secondary} href="#sample">Explore a sample <ArrowRight size={17} aria-hidden="true"/></a>
     </div>
     <div className={styles.availability}><ProcessingAvailability/></div>
     <p className={styles.foot}><Check size={16} aria-hidden="true"/> PDF, image and supported bank exports · Sign-in required for conversion</p>
