@@ -149,3 +149,6 @@
 @media(min-width:900px) and (horizontal-viewport-segments:2){
  .heroInner,.split{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;column-gap:max(44px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px))}
 }
+
+/* The two-workspace heading stays centered above the stacked choices. */
+@media(max-width:660px){.centerHeading{text-align:center}.centerHeading>p{text-align:center}}
