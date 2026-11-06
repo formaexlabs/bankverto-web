@@ -43,6 +43,7 @@ assert.match(layout,/import "\.\/styles\/device-refinement.css";/,'Device refine
 assert.ok(layout.lastIndexOf('device-refinement.css')>layout.lastIndexOf('revamp-v2.css'),'Device refinements must come after V2 CSS');
 assert.match(hero,/Bank statements\.<span>Ready to review\.<\/span>/,'Hero headline must remain short and deliberate');
 assert.doesNotMatch(hero,/THE CONVERSION VIEW/,'Retired toolbar must not return');
+assert.doesNotMatch(hero,/styles\.proofArrow/,'Decorative arrow must not cover transaction review rows');
 assert.match(hero,/styles\.sampleNote/,'Synthetic disclosure must remain visible');
 assert.doesNotMatch(heroCss,/\.stageTop\s*\{/,'Remove unused toolbar styling');
 assert.match(heroCss,/line-height:1\.28!important/,'Hero has safer display type leading');
