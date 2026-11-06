@@ -34,81 +34,81 @@ The middle column records what was inspected in source, not a successful live UI
 
 | Route | Reviewed area | Applied change or decision |
 | --- | --- | --- |
-| \`/\` | Homepage, upload entry and mobile navigation | New benefit statement and shared motion |
-| \`/features\` | Feature explanation and route to signup | Clear CTA, storyboard entrance and benefit statement |
-| \`/pricing\` | Catalog explanation and checkout clarity | Contrast, static illustrations and benefit statement |
-| \`/bank-statement-converter\` | Upload, review and source evidence copy | One-time scene entrance and distinct benefit statement |
-| \`/personal-finance\` | Budget and account planning samples | Caption contrast and a separate planning statement |
-| \`/accountant-workspace\` | Client review and workflow examples | One-time workbench entrance and practice statement |
-| \`/contact\` | Contact information and privacy expectations | Shared focus and response timing |
-| \`/support\` | Help and support navigation | Shared focus and response timing |
-| \`/privacy\` | Privacy and processing disclosures | Shared focus and readable type |
-| \`/terms\` | Contract language and legal links | Shared focus, no policy changes |
-| \`/refunds\` | Cancellation and refund terms | Shared focus, no payment terms changed |
-| \`/cookies\` | Cookie storage explanation | Shared focus and interaction timing |
-| \`/subprocessors\` | Provider disclosures | Shared focus, no vendor claims changed |
-| \`/policies\` | Recorded agreements and policy links | Shared focus, legal acceptance unchanged |
-| \`/eula\` | Legacy licence redirect | Redirect preserved, no page UI |
-| \`/login\` | Account entry and recovery access | Shared focus and responsive forms |
-| \`/signup\` | Consent, validation and account creation | Shared focus, consent logic unchanged |
-| \`/forgot-password\` | Recovery instructions and form | Shared focus and copy review |
-| \`/reset-password\` | New password form and confirmation | Shared focus, auth rules unchanged |
+| `/` | Homepage, upload entry and mobile navigation | New benefit statement and shared motion |
+| `/features` | Feature explanation and route to signup | Clear CTA, storyboard entrance and benefit statement |
+| `/pricing` | Catalog explanation and checkout clarity | Contrast, static illustrations and benefit statement |
+| `/bank-statement-converter` | Upload, review and source evidence copy | One-time scene entrance and distinct benefit statement |
+| `/personal-finance` | Budget and account planning samples | Caption contrast and a separate planning statement |
+| `/accountant-workspace` | Client review and workflow examples | One-time workbench entrance and practice statement |
+| `/contact` | Contact information and privacy expectations | Shared focus and response timing |
+| `/support` | Help and support navigation | Shared focus and response timing |
+| `/privacy` | Privacy and processing disclosures | Shared focus and readable type |
+| `/terms` | Contract language and legal links | Shared focus, no policy changes |
+| `/refunds` | Cancellation and refund terms | Shared focus, no payment terms changed |
+| `/cookies` | Cookie storage explanation | Shared focus and interaction timing |
+| `/subprocessors` | Provider disclosures | Shared focus, no vendor claims changed |
+| `/policies` | Recorded agreements and policy links | Shared focus, legal acceptance unchanged |
+| `/eula` | Legacy licence redirect | Redirect preserved, no page UI |
+| `/login` | Account entry and recovery access | Shared focus and responsive forms |
+| `/signup` | Consent, validation and account creation | Shared focus, consent logic unchanged |
+| `/forgot-password` | Recovery instructions and form | Shared focus and copy review |
+| `/reset-password` | New password form and confirmation | Shared focus, auth rules unchanged |
 
 ### Personal and account pages
 
 | Route | Reviewed area | Applied change or decision |
 | --- | --- | --- |
-| \`/workspaces\` | Personal or CA workspace choice | Shared focus and navigation feedback |
-| \`/workspaces/new\` | Practice name setup | Shared focus, field validation retained |
-| \`/upload\` | Upload intake and processing notices | Shared focus, upload dispatch untouched |
-| \`/dashboard\` | Account overview and next actions | Shared focus and reduced motion |
-| \`/statements\` | Statements, pagination and empty states | Shared focus, financial records untouched |
-| \`/statements/[id]\` | Statement detail and transaction review | Shared focus, source evidence retained |
-| \`/transactions\` | Ledger filters, card tables and review state | Shared focus, table semantics retained |
-| \`/analytics\` | Period, account selector and charts | Shared focus and loading behaviour |
-| \`/accounts\` | Account creation, search and archive | Shared focus and inline errors |
-| \`/accounts/[id]\` | Account analytics and missing data | Actionable unavailable state added |
-| \`/budgets\` | Budget form and monthly status | Shared focus, calculations untouched |
-| \`/subscriptions\` | Recurring payment summary | Shared focus, estimates still qualified |
-| \`/reports\` | Filtered personal reports | Shared focus, totals untouched |
-| \`/assistant\` | Money Assistant consent and answers | Shared focus, AI opt in unchanged |
-| \`/merchant-memory\` | Stored transaction naming rules | Shared focus, persistence untouched |
-| \`/settings\` | Personal settings and account controls | Shared focus and action timing |
-| \`/billing\` | Personal usage and billing history | Shared focus, payments untouched |
-| \`/billing/upgrade\` | Upgrade route | Route preserved, plan gates unchanged |
+| `/workspaces` | Personal or CA workspace choice | Shared focus and navigation feedback |
+| `/workspaces/new` | Practice name setup | Shared focus, field validation retained |
+| `/upload` | Upload intake and processing notices | Shared focus, upload dispatch untouched |
+| `/dashboard` | Account overview and next actions | Shared focus and reduced motion |
+| `/statements` | Statements, pagination and empty states | Shared focus, financial records untouched |
+| `/statements/[id]` | Statement detail and transaction review | Shared focus, source evidence retained |
+| `/transactions` | Ledger filters, card tables and review state | Shared focus, table semantics retained |
+| `/analytics` | Period, account selector and charts | Shared focus and loading behaviour |
+| `/accounts` | Account creation, search and archive | Shared focus and inline errors |
+| `/accounts/[id]` | Account analytics and missing data | Actionable unavailable state added |
+| `/budgets` | Budget form and monthly status | Shared focus, calculations untouched |
+| `/subscriptions` | Recurring payment summary | Shared focus, estimates still qualified |
+| `/reports` | Filtered personal reports | Shared focus, totals untouched |
+| `/assistant` | Money Assistant consent and answers | Shared focus, AI opt in unchanged |
+| `/merchant-memory` | Stored transaction naming rules | Shared focus, persistence untouched |
+| `/settings` | Personal settings and account controls | Shared focus and action timing |
+| `/billing` | Personal usage and billing history | Shared focus, payments untouched |
+| `/billing/upgrade` | Upgrade route | Route preserved, plan gates unchanged |
 
 ### CA practice pages
 
 | Route | Reviewed area | Applied change or decision |
 | --- | --- | --- |
-| \`/ca\` | Practice overview | Shared focus and navigation feedback |
-| \`/ca/clients\` | Client list and creation | Shared focus, permissions untouched |
-| \`/ca/documents\` | Client statement list and retry | Specific 'Reload client statements' action |
-| \`/ca/documents/[id]\` | Client statement detail delegation | Shared focus and review controls |
-| \`/ca/upload\` | Practice statement upload | Shared focus, entitlements untouched |
-| \`/ca/review\` | Flagged transaction review queue | Shared focus, original evidence retained |
-| \`/ca/reconciliation\` | Unmatched items and resolution state | Shared focus, decisions untouched |
-| \`/ca/invoices\` | Register, match and reconcile invoices | Shared focus, matching rules untouched |
-| \`/ca/ledger\` | Accounting category mapping | Shared focus, export data untouched |
-| \`/ca/rules\` | Saved matching rules and preview | Shared focus, validation untouched |
-| \`/ca/reports\` | Practice reports and account scope | Shared focus, permissions untouched |
-| \`/ca/audit\` | Activity history and search | Shared focus, audit events untouched |
-| \`/ca/portal\` | Client portal view | Shared focus, role checks unchanged |
-| \`/ca/settings\` | Practice settings | Shared focus, membership unchanged |
-| \`/ca/billing\` | CA usage and payment records | Shared focus, billing untouched |
-| \`/ca/billing/upgrade\` | Upgrade route | Route preserved |
-| \`/ca/support\` | Scoped practice support link | Route preserved |
-| \`/ca/invites\` | Retired route shim | No feature reintroduced |
-| \`/ca/requests\` | Retired route shim | No feature reintroduced |
-| \`/ca/invite/accept\` | Retired route shim | No feature reintroduced |
+| `/ca` | Practice overview | Shared focus and navigation feedback |
+| `/ca/clients` | Client list and creation | Shared focus, permissions untouched |
+| `/ca/documents` | Client statement list and retry | Specific 'Reload client statements' action |
+| `/ca/documents/[id]` | Client statement detail delegation | Shared focus and review controls |
+| `/ca/upload` | Practice statement upload | Shared focus, entitlements untouched |
+| `/ca/review` | Flagged transaction review queue | Shared focus, original evidence retained |
+| `/ca/reconciliation` | Unmatched items and resolution state | Shared focus, decisions untouched |
+| `/ca/invoices` | Register, match and reconcile invoices | Shared focus, matching rules untouched |
+| `/ca/ledger` | Accounting category mapping | Shared focus, export data untouched |
+| `/ca/rules` | Saved matching rules and preview | Shared focus, validation untouched |
+| `/ca/reports` | Practice reports and account scope | Shared focus, permissions untouched |
+| `/ca/audit` | Activity history and search | Shared focus, audit events untouched |
+| `/ca/portal` | Client portal view | Shared focus, role checks unchanged |
+| `/ca/settings` | Practice settings | Shared focus, membership unchanged |
+| `/ca/billing` | CA usage and payment records | Shared focus, billing untouched |
+| `/ca/billing/upgrade` | Upgrade route | Route preserved |
+| `/ca/support` | Scoped practice support link | Route preserved |
+| `/ca/invites` | Retired route shim | No feature reintroduced |
+| `/ca/requests` | Retired route shim | No feature reintroduced |
+| `/ca/invite/accept` | Retired route shim | No feature reintroduced |
 
 ### Owner pages
 
 | Route | Reviewed area | Applied change or decision |
 | --- | --- | --- |
-| \`/admin\` | Owner home | Shared focus, owner gating unchanged |
-| \`/admin/coverage\` | Bank format and model coverage | Shared focus, owner gating unchanged |
-| \`/admin/diagnostics\` | Service health and diagnostics | Shared focus, diagnostics unchanged |
+| `/admin` | Owner home | Shared focus, owner gating unchanged |
+| `/admin/coverage` | Bank format and model coverage | Shared focus, owner gating unchanged |
+| `/admin/diagnostics` | Service health and diagnostics | Shared focus, diagnostics unchanged |
 
 ## Shipping and verification checklist
 
