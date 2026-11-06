@@ -1,0 +1,115 @@
+/* Shared product composition across Personal, CA, owner and support pages.
+   Preserve route-specific controls, financial tables and permissions. */
+:root{
+ --ui-section-space:48px;
+ --ui-content-gap:24px;
+ --ui-soft-radius:12px;
+ --ui-reading-width:68ch;
+}
+:is(.has-persistent-nav,.support-page) :is(.page-header,.section-head,.card,.empty-state,.status){min-width:0}
+:is(.has-persistent-nav,.support-page) .page-header{
+ align-items:center;
+ gap:24px;
+ padding:0 0 24px;
+ margin-bottom:32px;
+ border-bottom:1px solid var(--line-soft);
+ background:transparent;
+}
+:is(.has-persistent-nav,.support-page) .page-header>div:first-child{
+ grid-template-columns:56px minmax(0,1fr);
+ column-gap:16px;
+ align-items:start;
+}
+:is(.has-persistent-nav,.support-page) .page-header-copy>h1{
+ max-width:25ch;
+ font-weight:600;
+ letter-spacing:-.035em;
+ text-wrap:balance;
+}
+:is(.has-persistent-nav,.support-page) .page-header-copy>p{
+ max-width:var(--ui-reading-width);
+ color:var(--steel);
+ text-wrap:pretty;
+ line-height:1.6;
+}
+:is(.has-persistent-nav,.support-page) .page-symbol{
+ width:56px;height:56px;
+ border:1px solid var(--line-soft);
+ border-radius:12px;
+ background:var(--orange-soft);
+ color:var(--orange-deep);
+}
+:is(.has-persistent-nav,.support-page) :is(.page-header .section-actions,.page-header .statement-actions){
+ gap:8px;
+ align-items:center;
+ flex-wrap:wrap;
+}
+:is(.has-persistent-nav,.support-page) .section-head{gap:16px;align-items:flex-end}
+:is(.has-persistent-nav,.support-page) .section-head :is(h2,h3){font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+:is(.has-persistent-nav,.support-page) .section-head p{max-width:var(--ui-reading-width);text-wrap:pretty}
+:is(.has-persistent-nav,.support-page) :is(.card,.analytics-flow,.ranking-panel,.ledger-shell,.practice-attention){
+ background:var(--paper);
+ border-color:var(--line-soft);
+ box-shadow:none;
+ border-radius:var(--ui-soft-radius);
+}
+:is(.has-persistent-nav,.support-page) :is(.card,.analytics-flow,.ranking-panel,.ledger-shell,.practice-attention) :is(h2,h3){text-wrap:balance}
+:is(.has-persistent-nav,.support-page) :is(.card,.analytics-flow,.ranking-panel,.ledger-shell,.practice-attention) p{overflow-wrap:anywhere;text-wrap:pretty}
+:is(.has-persistent-nav,.support-page) :is(.empty-state,.analytics-empty){
+ max-width:100%;
+ padding:32px;
+ background:var(--surface-2);
+ border:1px solid var(--line-soft);
+ border-radius:var(--ui-soft-radius);
+}
+:is(.has-persistent-nav,.support-page) :is(.empty-state,.analytics-empty) :is(h2,h3){
+ max-width:28ch;
+ font-weight:600;
+ font-size:20px;
+ line-height:28px;
+ letter-spacing:-.025em;
+}
+:is(.has-persistent-nav,.support-page) :is(.empty-state,.analytics-empty) p{
+ max-width:55ch;
+ margin-top:8px;
+ color:var(--steel);
+ font-size:14px;
+ line-height:20px;
+}
+:is(.has-persistent-nav,.support-page) :is(.empty-state,.analytics-empty) :is(a.btn,button.btn){margin-top:24px;max-width:100%}
+:is(.has-persistent-nav,.support-page) .table-wrap{
+ max-width:100%;
+ min-width:0;
+ border-radius:var(--ui-soft-radius);
+ border:1px solid var(--line-soft);
+ background:var(--paper);
+}
+:is(.has-persistent-nav,.support-page) .table-wrap table th{background:var(--surface-2)}
+@media(hover:hover){
+ :is(.has-persistent-nav,.support-page) .table-wrap table tbody tr:hover{background:var(--surface-2)}
+}
+:is(.has-persistent-nav,.support-page) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea):focus-visible{
+ border-color:var(--orange-deep);
+ box-shadow:0 0 0 2px var(--orange-soft);
+ outline:2px solid var(--orange-deep);
+ outline-offset:2px;
+}
+:is(.has-persistent-nav,.support-page) .form-stack{min-width:0}
+:is(.has-persistent-nav,.support-page) .form-stack>label{min-width:0}
+:is(.has-persistent-nav,.support-page) .status{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:760px){
+ :root{--ui-section-space:32px;--ui-content-gap:16px}
+ :is(.has-persistent-nav,.support-page) .page-header{align-items:stretch;gap:16px;margin-bottom:24px;padding-bottom:20px}
+ :is(.has-persistent-nav,.support-page) .page-header>div:first-child{grid-template-columns:48px minmax(0,1fr);column-gap:12px}
+ :is(.has-persistent-nav,.support-page) .page-symbol{width:48px;height:48px;border-radius:12px}
+ :is(.has-persistent-nav,.support-page) .page-header-copy>h1{font-size:28px;line-height:36px}
+ :is(.has-persistent-nav,.support-page) .page-header-copy>p{margin-top:12px;max-width:none;font-size:14px;line-height:20px}
+ :is(.has-persistent-nav,.support-page) .section-head{align-items:flex-start}
+ :is(.has-persistent-nav,.support-page) :is(.empty-state,.analytics-empty){padding:24px}
+}
+@media(max-width:390px){
+ :is(.has-persistent-nav,.support-page) .page-header>div:first-child{grid-template-columns:44px minmax(0,1fr);column-gap:12px}
+ :is(.has-persistent-nav,.support-page) .page-symbol{width:44px;height:44px}
+ :is(.has-persistent-nav,.support-page) .page-header-copy>h1{font-size:24px;line-height:32px;overflow-wrap:anywhere}
+ :is(.has-persistent-nav,.support-page) :is(.empty-state,.analytics-empty){padding:16px}
+}
