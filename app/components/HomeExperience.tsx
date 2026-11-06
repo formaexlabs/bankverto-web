@@ -6,7 +6,7 @@ import {ArrowRight,ArrowUpRight,Check,ChevronDown,FileText,FileUp,FileSpreadshee
 import Brand from './Brand';
 import PublicWorkspacesMenu from './PublicWorkspacesMenu';
 import ActionIcon from './ActionIcon';
-import ProcessingAvailability from './ProcessingAvailability';
+import HomeV2Hero from './HomeV2Hero';
 import {freePlanAllowance,type PublicFreePlan} from '@/lib/public-plan-copy';
 import styles from './HomeExperience.module.css';
 import BenefitReveal from './BenefitReveal';
@@ -40,20 +40,7 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
    </div>
   </header>
 
-  <section className={styles.hero} data-home-hero><div className={styles.heroInner}>
-   <div className={styles.heroCopy}>
-    <h1>Convert bank statements to Excel or CSV.</h1>
-    <p className={styles.lede}>Upload your statements, check the transactions and take your records with you.</p>
-    <ProcessingAvailability/>
-    <div className={styles.capabilities} aria-label="Supported capabilities"><span><Files size={17} aria-hidden="true"/>PDF, images & bank exports</span><span><Download size={17} aria-hidden="true"/>Excel & CSV output</span><span><Globe2 size={17} aria-hidden="true"/>Source currencies preserved</span></div>
-    <aside className={styles.practiceNote}><strong>Working with client statements?</strong><p>Keep each client’s files and reviews together in a dedicated CA workspace.</p><div><Link className={styles.primary} href="/signup?next=%2Fworkspaces%2Fnew">Set up your practice <ArrowUpRight size={16} aria-hidden="true"/></Link><Link className={styles.secondary} href="/pricing">Compare plans</Link></div></aside>
-   </div>
-   <div className={styles.converter}>
-    <div className={styles.converterHeading}><strong>Bank statement converter</strong><span>Excel / CSV</span></div>
-    <Link className={styles.uploadEntry} href="/upload"><FileUp size={42} strokeWidth={1.5} aria-hidden="true"/><strong>Start with your statement</strong><span className={styles.primary}>Upload a statement <ArrowRight size={18} aria-hidden="true"/></span><small>Sign in or create an account to continue</small></Link>
-    <p>PDF · CSV · Excel · OFX / QFX · camt.053 XML · MT940 · JPG / PNG</p>
-   </div>
-  </div></section>
+  <HomeV2Hero/>
 
   <section id="workflow" className={styles.section}><div className={styles.split}>
    <div className={styles.workflowPreview} aria-label="Example statement workflow"><div className={styles.windowBar}><i/><i/><i/><span>Sample data</span></div><div className={styles.workflowBody}><div className={styles.fileName}><FileText size={28} aria-hidden="true"/><div><strong>September_statement.pdf</strong><span>Four example transactions</span></div></div><div className={styles.miniSteps}><span>Upload</span><ArrowRight size={14} aria-hidden="true"/><span>Review</span><ArrowRight size={14} aria-hidden="true"/><span>Export</span></div><dl className={styles.exampleFacts}><div><dt>Statement currency</dt><dd>INR</dd></div><div><dt>Money in</dt><dd>₹62,400.00</dd></div><div><dt>Money out</dt><dd>₹2,744.00</dd></div></dl><a className={styles.previewLink} href="#sample">Explore the sample <ArrowRight size={16} aria-hidden="true"/></a></div></div>
