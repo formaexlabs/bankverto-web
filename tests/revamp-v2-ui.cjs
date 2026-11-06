@@ -32,4 +32,10 @@ assert.ok(heroCss.includes('min-height:44px'),'format toggles should meet touch 
 assert.match(css,/100dvh|\.app-root/, 'viewport styles should be compatible with dynamic viewport height');
 assert.ok(design.includes('Visual Direction 02'),'design contract not updated');
 assert.ok(product.includes('Financial truth')||product.includes('Product invariants'),'product boundaries missing');
+const warmFiles=['app/components/HomeV2Hero.module.css','app/components/FeatureJourneys.module.css','app/features/FeaturesPage.module.css','app/pricing/PricingExperience.module.css','app/styles/revamp-v2.css'];
+for(const path of warmFiles){
+ const src=read(path);
+ assert.doesNotMatch(src,/#(?:26382d|243d3b|253b38|22312e|253632)\\b/i,path+' contains retired blue-teal');
+}
+assert.ok(read('DESIGN.md').includes('Cool blue, navy and blue-green are deliberately excluded'),'warm branding contract missing');
 console.log('BankVerto V2 static UI regression contract: PASS');
