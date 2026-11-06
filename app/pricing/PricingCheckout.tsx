@@ -174,12 +174,15 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     </article>;
    })}
   </div>
-  {family==='ca'&&packs.length>0&&paymentReady&&<section className="card" style={{marginTop:24}}>
-   <h2>Extra processing pages</h2>
-   <p className="muted">Available for an active paid CA workspace. Purchased credits are workspace-specific and do not expire. They are used after the monthly page allowance; an active paid CA plan is required.</p>
-   <div className="pricing-grid">{packs.filter(p=>p.active).map(p=>{const localPrice=priceFor(currencyCatalog,'packs',p.code,currency,p.amount_inr_paise);return <article key={p.code}>
-    <h3>{p.name}</h3><p>{p.pages.toLocaleString('en-IN')} pages · {localPrice?formatMinor(localPrice.amount_minor,currency):`Unavailable in ${currency}`}</p>
-    <button className="btn" disabled={!!busy||!canPurchase||!p.active||!currenciesReady||!localPrice} onClick={()=>checkout(p.code,true)}>
+  {family==='ca'&&packs.length>0&&paymentReady&&<section className="card extra-page-section">
+   <div className="extra-page-intro">
+    <h2>Extra processing pages</h2>
+    <p className="muted">For active paid CA workspaces. Credits stay with the purchasing workspace, never expire, and are used after the monthly page allowance.</p>
+   </div>
+   <div className="page-pack-grid" aria-label="Extra processing page packs">{packs.filter(p=>p.active).map(p=>{const localPrice=priceFor(currencyCatalog,'packs',p.code,currency,p.amount_inr_paise);return <article className="page-pack-card" key={p.code} aria-label={p.name}>
+    <h3 className="page-pack-title"><span className="page-pack-count">{p.pages.toLocaleString('en-IN')}</span><span className="page-pack-unit">pages</span></h3>
+    <div className="page-pack-purchase"><p className="page-pack-price">{localPrice?formatMinor(localPrice.amount_minor,currency):`Unavailable in ${currency}`}</p><p className="page-pack-note">One-time credit pack</p></div>
+    <button type="button" className="btn page-pack-action" disabled={!!busy||!canPurchase||!p.active||!currenciesReady||!localPrice} onClick={()=>checkout(p.code,true)}>
      {busy===p.code?'Opening checkout…':'Buy pages'}
     </button>
    </article>})}</div>

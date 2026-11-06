@@ -1,0 +1,37 @@
+name: CA Billing Layout QA
+
+on:
+  push:
+    branches:
+      - fix/ca-billing-card-and-page-packs
+    paths:
+      - 'app/ca/billing/page.tsx'
+      - 'app/pricing/PricingCheckout.tsx'
+      - 'app/styles/ca-billing-refinement.css'
+      - 'app/layout.tsx'
+      - 'tests/ca-billing-layout.cjs'
+      - '.github/workflows/ca-billing-layout.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify layout structure, currencies and checkout gates
+        run: node tests/ca-billing-layout.cjs
+      - name: TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Next.js build
+        run: npm run build
