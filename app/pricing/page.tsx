@@ -18,7 +18,7 @@ export default async function Pricing(){
  ]);
  const paymentReady=liveBillingReadiness().ready;
  return <main className={"marketing-shell pricing-shell "+styles.page}>
-  <header className={styles.header}><div className={styles.headerInside}><Brand/><nav className={styles.publicNav} aria-label="Product navigation"><Link href="/bank-statement-converter">Converter</Link><Link href="/features">Features</Link><PublicWorkspacesMenu/><Link href="/pricing" aria-current="page">Pricing</Link></nav><div className={styles.headerActions}><Link href="/login">Sign in</Link><Link href="/workspaces" className={styles.workspaceLink}>Open workspace <ArrowUpRight size={15} aria-hidden="true"/></Link></div></div></header>
+  <header className={styles.header}><div className={styles.headerInside}><Brand/><nav className={styles.publicNav} aria-label="Product navigation"><Link href="/features">Features</Link><PublicWorkspacesMenu/><Link href="/pricing" aria-current="page">Pricing</Link></nav><div className={styles.headerActions}><Link href="/login">Sign in</Link><Link href="/workspaces" className={styles.workspaceLink}>Open workspace <ArrowUpRight size={15} aria-hidden="true"/></Link></div></div></header>
   <div className={styles.wrap}>
    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">Pricing</span></nav>
    <ProcessingAvailability/>
