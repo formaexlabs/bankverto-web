@@ -36,6 +36,11 @@ assert.deepEqual(footerLinks('practice'),[
  ['Personal Finance','/personal-finance'],
  ['CA Workspace','/accountant-workspace'],
 ],'Only Personal and CA are workspaces');
+assert.deepEqual(footerLinks('trust'),[['Help','/support'],['Contact','/contact']],'Support footer should not repeat policy directories or provider disclosures');
+assert.deepEqual(footerLinks('legal'),[['Privacy policy','/privacy'],['Terms & software licence','/terms'],['Refunds & cancellation','/refunds']],'Public legal bar should stay concise and clear');
+assert(footer.includes('{title:"Support",label:"Help and contact",links:trust}'),'public support section uses a focused name');
+assert(read('app/privacy/page.tsx').includes('<Link href="/cookies">Cookie Policy</Link>'),'Cookie Policy must remain discoverable from Privacy');
+assert(read('app/privacy/page.tsx').includes('href="/subprocessors"'),'provider disclosures remain discoverable from Privacy');
 const landing=read('app/components/FeatureLanding.tsx');
 assert(landing.includes('<Link href="/features">Features</Link>'),'flagship headers link to the Features hub');
 assert(!landing.includes('resourceDirectories'),'retired format listings must not clutter flagship pages');
@@ -43,7 +48,7 @@ const publicCss=read('app/styles/system/public.css');
 assert.match(publicCss,/\.reference-footer \.global-footer-bottom\{display:flex;grid-template-columns:none;justify-content:space-between/);
 assert.match(publicCss,/\.reference-footer \.footer-links-desktop\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 assert.match(footer,/<details key=\{group.title\}><summary>/);
-for(const route of ['/privacy','/terms','/refunds','/cookies'])assert(footer.includes('"'+route+'"'),'legal destination must remain available: '+route);
+for(const route of ['/privacy','/terms','/refunds'])assert(footerLinks('legal').some(([,href])=>href===route),'essential legal destination must be present in public footer: '+route);
 
 const seo=compile('lib/seo.ts');
 assert.equal(seo.PUBLIC_SITE_ORIGIN,'https://bankverto.com');

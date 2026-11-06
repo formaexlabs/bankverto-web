@@ -16,8 +16,6 @@ const practice=[
  ["CA Workspace","/accountant-workspace"],
 ];
 const trust=[
- ["Policies","/policies"],
- ["Service providers","/subprocessors"],
  ["Help","/support"],
  ["Contact","/contact"],
 ];
@@ -25,12 +23,11 @@ const legal=[
  ["Privacy policy","/privacy"],
  ["Terms & software licence","/terms"],
  ["Refunds & cancellation","/refunds"],
- ["Cookies","/cookies"],
 ];
 const groups=[
  {title:"Product",label:"Product and pricing",links:product},
  {title:"Workspaces",label:"Finance and accounting workspaces",links:practice},
- {title:"Help and policies",label:"Trust and support",links:trust},
+ {title:"Support",label:"Help and contact",links:trust},
 ];
 
 function FooterContent(){

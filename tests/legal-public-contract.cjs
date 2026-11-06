@@ -22,8 +22,8 @@ for(const doc of [terms,privacy]){
 }
 assert(!layout.includes("version='October 10, 2026'"),
  'future legal routes cannot inherit obsolete version dates');
-for(const href of ['/terms','/privacy','/refunds','/cookies','/support','/contact']){
-  assert(footer.includes('"' + href + '"'),'the public footer must retain '+href);
+for(const href of ['/terms','/privacy','/refunds','/support','/contact']){
+  assert(footer.includes('"' + href + '"'),'public legal and customer-care links must remain available: '+href);
 }
 assert(terms.includes('fixed number of billing cycles'));
 assert(refunds.includes('configured billing cycles'));
@@ -41,6 +41,8 @@ assert(refunds.includes('does not impose a seven-day limit on complaints'),
  'voluntary unused-purchase window must not limit statutory remedies');
 assert(contact.includes('48 hours')&&contact.includes('one month')&&contact.includes('reopen'),
  'complaint deadlines and follow-up must be discoverable without sign-in');
+assert(privacy.includes('<Link href="/cookies">Cookie Policy</Link>'),'Cookie Policy stays visible through Privacy');
+assert(privacy.includes('href="/subprocessors"'),'service provider disclosures remain linked through Privacy');
 assert(privacy.includes('href="/contact#privacy"'),
  'privacy requests must remain available without sign-in');
 assert(privacy.includes('Cloudflare Workers AI as an external processor'));
