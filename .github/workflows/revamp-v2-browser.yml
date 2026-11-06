@@ -36,7 +36,7 @@ jobs:
       - name: Boot the public application with placeholder values only
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: browser-test-placeholder-anon-key
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: browser-test-placeholder-anon-key
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
           CI: '1'
         run: |
@@ -54,7 +54,7 @@ jobs:
       - name: Browser QA at phone and desktop widths
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: browser-test-placeholder-anon-key
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: browser-test-placeholder-anon-key
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
           BV_TEST_BASE_URL: http://127.0.0.1:3100
         run: node tests/revamp-v2-browser.cjs
