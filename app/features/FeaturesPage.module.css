@@ -252,3 +252,31 @@
 @media(prefers-reduced-motion:reduce){.storyPaper,.storyScanner,.storyWallet{animation:none!important}}
 
 @media (pointer:coarse){.storyPaper,.storyScanner,.storyWallet{animation:none!important}}
+
+/* The final editorial hero overrides the original mobile hero declarations
+   above; restore compact sizing after that override for narrow screens. */
+@media(max-width:560px){
+ .hero{min-height:0;padding:26px 0 36px;gap:18px}
+ .hero h1{font-size:clamp(34px,9vw,47px);max-width:17ch}
+}
+@media(max-width:360px){
+ .wrap,.headerInner{width:calc(100% - 24px)}
+ .headerInner :global(.brand-word){font-size:18px}
+ .topNav{flex-wrap:nowrap;gap:2px;min-width:0}
+ .topNav>a{font-size:12px;padding-inline:7px;white-space:nowrap}
+ .hero h1{font-size:clamp(32px,9vw,37px)}
+ .storyFrames{padding:9px}
+ .storyFrame{grid-template-columns:75px minmax(0,1fr);gap:4px 8px;padding:10px}
+ .storyArtwork{min-height:80px}
+ .storyPaper,.storyScanner,.storyWallet{width:55px;height:61px}
+ .formatRows>div{grid-template-columns:34px minmax(0,1fr);gap:8px;padding:12px}
+ .formatRows small{grid-column:2;justify-self:start}
+ .sectionSoft{padding:18px 12px}
+ .related,.faq,.bottomCta{min-width:0}
+ .clientNote{flex-direction:column;align-items:flex-start}
+ .clientNote>a{margin-left:0}
+}
+
+@media(min-width:900px) and (horizontal-viewport-segments:2){
+ .hero,.detailSplit{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;column-gap:max(44px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px))}
+}

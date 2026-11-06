@@ -170,3 +170,23 @@
 
 /* On touch devices, retain every illustrated element but avoid continuous paint/composite work. */
 @media (pointer:coarse){.converterMotion span,.planningOrbit:before,.orbitIncome,.orbitBudget,.orbitWorth{animation:none!important}}
+
+/* At cover-screen widths, labels become a neat row instead of colliding with
+   the illustration. Keep every explanation and CTA visible. */
+@media(max-width:390px){
+ .converterIntro h1,.practiceTitle h1,.personalTitle h1{font-size:clamp(32px,9vw,38px)}
+ .converterHero,.practiceHero{padding-inline:12px}
+ .personalHero{padding-inline:13px}
+ .planningOrbit{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;min-height:0;padding:12px 0}
+ .planningOrbit:before{content:none}
+ .orbitCenter{width:100%;height:93px;flex:0 0 100%;border:0;box-shadow:none;background:transparent}
+ .orbitIncome,.orbitBudget,.orbitWorth{position:static;animation:none!important;box-shadow:none;font-size:9px;padding:8px}
+ .personalPlan,.practiceCapabilities{padding-inline:14px}
+ .converterTrack{padding:10px}
+ .practiceFooter{gap:9px}
+ .practiceFooter span{font-size:11px}
+}
+
+@media(min-width:900px) and (horizontal-viewport-segments:2){
+ .converterWorktop,.personalCanvas,.practiceHeroGrid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;column-gap:max(44px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px))}
+}

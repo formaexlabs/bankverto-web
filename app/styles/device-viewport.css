@@ -1,0 +1,73 @@
+/* Narrow foldable cover displays, compact phones and short landscape windows.
+   Loaded last so these rules refine rather than replace the established desktop
+   and tablet design systems. Never hide overflow to mask layout defects. */
+@media(max-width:390px){
+ :is(.has-persistent-nav,.support-page){--page-gutter:12px;--workspace-gutter:12px}
+ :is(.has-persistent-nav,.support-page) .shell,
+ :is(.has-persistent-nav,.support-page) .page{width:calc(100% - 24px);max-width:100%;min-width:0}
+ .persistent-nav{width:calc(100% - 20px)}
+ .workspace-navigation.app-nav{padding:10px 12px}
+ .workspace-navigation .mobile-menu-button{min-width:44px;min-height:44px}
+ .workspace-navigation .mobile-dock{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
+ .workspace-navigation .mobile-dock :is(a,button){font-size:10px;gap:4px;padding-inline:2px;overflow-wrap:anywhere}
+ .workspace-navigation .mobile-dock svg{width:19px;height:19px}
+ :is(.has-persistent-nav,.support-page) .page-header-copy>h1{font-size:clamp(23px,7vw,27px)}
+ :is(.has-persistent-nav,.support-page) :is(.card,.ledger-shell,.analytics-flow,.ranking-panel){min-width:0;padding:14px}
+ .has-persistent-nav .workspace-footer{min-width:0}
+ .has-persistent-nav .workspace-footer nav{display:flex;flex-wrap:wrap;gap:4px 14px}
+ .ca-page .card{padding:14px}
+ .ca-page .section-actions{min-width:0}
+ .ca-page .section-actions :is(a,button,select,input){max-width:100%;white-space:normal}
+ .ca-invoices-page .ca-invoices-aging-filters{grid-template-columns:minmax(0,1fr)}
+ .ca-invoices-page .ca-invoices-list-money{min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .ca-invoices-page .ca-invoices-list>button{gap:9px;padding:13px}
+ .ca-invoices-page .ca-invoices-detail{padding:13px}
+ .ca-invoices-page .ca-invoices-facts div{gap:8px;min-width:0}
+ .ca-invoices-page .ca-invoices-facts :is(dt,dd){min-width:0;overflow-wrap:anywhere}
+ .transaction-ledger.mobile-card-table tr{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-areas:
+   "date amount"
+   "desc desc"
+   "narr narr"
+   "cat cat"
+   "acct acct"
+   "sel act";
+  column-gap:9px;
+  row-gap:7px;
+  padding:12px;
+ }
+ .transaction-ledger.mobile-card-table .transaction-accounting{grid-area:acct;width:100%;min-width:0}
+ .transaction-ledger.mobile-card-table .transaction-accounting>summary{max-width:100%;min-height:44px;overflow-wrap:anywhere}
+ .transaction-ledger.mobile-card-table .ledger-amount-values{min-width:0;max-width:100%;justify-items:end}
+ .transaction-ledger.mobile-card-table .ledger-amount-values strong{font-size:clamp(12px,4vw,16px);white-space:normal;overflow-wrap:anywhere;text-align:right}
+ .transaction-ledger.mobile-card-table .review-action{width:100%;min-width:0;max-width:none}
+ .transaction-ledger.mobile-card-table td[data-label="Action"]{min-width:0;width:100%!important}
+ .transaction-ledger.mobile-card-table .record-selection{margin-left:0}
+ .ledger-segments>div{min-width:0}
+ .settings-form-grid,.settings-link-grid{min-width:0}
+ .settings-row,.settings-danger-row{min-width:0}
+ .auth-card,.auth-fields{min-width:0}
+ .cookie-consent{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));padding:14px}
+ .cookie-consent-actions{grid-template-columns:minmax(0,1fr)}
+ .confirm-backdrop{padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ .confirm-dialog{width:100%;max-width:100%;padding:17px;max-height:calc(100dvh - 16px - env(safe-area-inset-bottom));overflow-y:auto}
+}
+/* Small landscape phones and foldable browsers with a short visible viewport:
+   keep actions reachable without trapping scroll under a fixed overlay. */
+@media(max-height:500px) and (orientation:landscape){
+ .workspace-navigation .app-nav-panel{max-height:calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+ .cookie-consent{max-height:calc(100dvh - 16px - env(safe-area-inset-bottom));overflow-y:auto}
+ .confirm-dialog{max-height:calc(100dvh - 16px - env(safe-area-inset-bottom));overflow-y:auto}
+}
+/* Respect split-screen and floating window resizing, not just device names. */
+@media(min-width:391px) and (max-width:760px){
+ .mobile-card-table{max-width:100%}
+ .table-wrap{min-width:0;max-width:100%}
+ .workspace-navigation .app-nav-panel{overscroll-behavior:contain}
+}
+/* Prevent iOS Safari's automatic focus zoom on small-text inputs while
+   leaving checkbox/radio affordances and larger desktop control sizes intact. */
+@media(max-width:760px){
+ .app-root :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){font-size:16px}
+}
