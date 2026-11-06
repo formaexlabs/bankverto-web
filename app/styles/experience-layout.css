@@ -113,3 +113,29 @@
  :is(.has-persistent-nav,.support-page) .page-header-copy>h1{font-size:24px;line-height:32px;overflow-wrap:anywhere}
  :is(.has-persistent-nav,.support-page) :is(.empty-state,.analytics-empty){padding:16px}
 }
+
+
+/* Public account entry and policy pages share a calm layout without a
+   promotional reveal in forms, agreements or error states. */
+.auth-shell{border-radius:16px;box-shadow:none}
+.auth-card{min-width:0}
+.auth-card h1{max-width:22ch;line-height:1.1;text-wrap:balance}
+.auth-card .auth-fields{gap:16px}
+.auth-card .field-hint{max-width:54ch;line-height:20px;text-wrap:pretty}
+.auth-card .auth-legal{flex-wrap:wrap;gap:12px 24px}
+.legal-page .legal-card{max-width:960px;border:1px solid var(--line-soft);border-radius:12px;box-shadow:none}
+.legal-page .policy-body{min-width:0}
+.legal-page .policy-body :is(h2,h3){scroll-margin-top:96px;text-wrap:balance}
+.legal-page .policy-body p{max-width:68ch;line-height:1.75;text-wrap:pretty}
+.legal-page .policy-index a{min-height:32px}
+.recovery-page .recovery-panel{max-width:760px}
+.recovery-page .recovery-panel h1{max-width:19ch;text-wrap:balance}
+.recovery-page .recovery-panel p{max-width:56ch;text-wrap:pretty}
+.recovery-page .recovery-actions{display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:660px){
+ .auth-shell{border-radius:12px}
+ .auth-card h1{font-size:30px;line-height:36px}
+ .legal-page .legal-card{border-radius:12px}
+ .recovery-page .recovery-actions{align-items:stretch}
+ .recovery-page .recovery-actions>.btn{min-width:0}
+}
