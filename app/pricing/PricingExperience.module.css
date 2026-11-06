@@ -36,6 +36,7 @@
 .artCards{display:grid;gap:14px;padding:26px 19px;background:radial-gradient(circle at 50% 55%,#e6eee3,#f4f2e9 63%)}
 .artCards>div{display:flex;align-items:center;gap:13px;min-height:118px;padding:17px;background:#fffdf8;border:1px solid #dae4d8;border-radius:12px;animation:artFloat 7s ease-in-out infinite}
 .artCards>.artCa{margin-left:29px;animation-delay:-3.5s}
+.artCards>.artPersonal{margin-right:29px}
 .artCards>div>span{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:13px;background:#e6f0e0;color:#567857}
 .artCards>.artCa>span{background:#f4e7da;color:#b36e44}
 .artCards>div>div{display:grid;gap:5px;min-width:0}
