@@ -25,6 +25,8 @@ async function check(){
     const hero=page.locator('[data-revamp-hero]');
     await hero.waitFor({state:'visible',timeout:30000});
     if(!(await hero.getByText('SYNTHETIC SAMPLE').isVisible()))failures.push(width+'px synthetic label missing');
+    await hero.getByRole('link',{name:'Explore a sample'}).click();
+    if(new URL(page.url()).hash!=='#sample'||await page.locator('#sample').count()!==1)failures.push(width+'px sample CTA has no matching destination');
     for(const fmt of ['TABLE','CSV','XLSX','JSON']){
       const button=hero.getByRole('button',{name:fmt,exact:true});
       await button.click();
