@@ -92,6 +92,7 @@ for(const [path,route] of publicFiles){
   '../components/LegalLayout':()=>null,'../components/Brand':()=>null,
   '../components/BusinessDisclosure':()=>null,
   '../components/PublicWorkspacesMenu':()=>null,
+  '../components/BenefitReveal':()=>null,
   './FeaturesPage.module.css':{},
   'next/headers':{headers:async()=>({get:()=>null})},
   'lucide-react':{},
