@@ -128,3 +128,19 @@
 }
 @media(max-width:360px){.heroCopy h1{font-size:32px}.practiceNote>div{display:grid}.practiceNote :is(.primary,.secondary){width:100%}.previewRows b{font-size:11px}.miniNav{gap:9px}.practiceValues strong{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.home :is(a,button,summary),.faq summary>svg{transition:none}.primary:active,.secondary:active{transform:none}}
+
+/* Foldable cover screen and compact iPhone Safari widths. Desktop unchanged. */
+@media(max-width:360px){
+ .container,.heroInner,.split{width:calc(100% - 28px)}
+ .navInner{width:calc(100% - 24px);gap:8px}
+ .nav :global(.brand-word){font-size:18px}
+ .mobileNav nav{min-width:0;width:min(232px,calc(100vw - 24px));max-height:calc(100dvh - 95px - env(safe-area-inset-bottom));overflow-y:auto}
+ .heroCopy h1{font-size:clamp(30px,9vw,34px)}
+ .heroCopy .lede{font-size:15px}
+ .uploadEntry,.practicePreview,.workflowPreview,.outputPreview{min-width:0}
+ .practicePreviewBody{padding:12px}
+ .practiceValues strong{font-size:13px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .mobileNav nav{max-height:calc(100dvh - 84px - env(safe-area-inset-bottom));overflow-y:auto}
+}
