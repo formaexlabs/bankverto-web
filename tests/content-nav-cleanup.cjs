@@ -73,12 +73,19 @@ assert(journeyCss.includes('prefers-reduced-motion:reduce')&&featuresTourCss.inc
 assert(!journeys.includes('<video')&&!featuresPage.includes('<video')&&!pricingExperience.includes('<video'),'no heavy autoplay videos added to public routes');
 assert(home.includes('<PublicWorkspacesMenu/>')&&home.includes('<PublicWorkspacesMenu mobile/>'),'homepage desktop and mobile headers use one Workspaces menu');
 assert(home.includes('<Link href="/features">Features</Link>')&&featuresPage.includes('aria-current="page">Features</Link>'),'Features is a clear public navigation destination with current-page indication');
+function headerPart(source,opening){
+ const i=source.indexOf(opening);
+ assert(i>=0,'missing public navigation '+opening);
+ const end=source.indexOf('</nav>',i);
+ assert(end>i,'missing closing public navigation');
+ return source.slice(i,end);
+}
 const headerStarts=[
- home.match(/<nav className=\{styles.links\} aria-label="Main navigation">([^<]+|<(?!\/nav>)[^>]+>)*?<\/nav>/)?.[0]||'',
- home.match(/<nav aria-label="Mobile main navigation"[^>]*>([\s\S]*?)<\/nav>/)?.[1]||'',
- productLanding.match(/<nav className=\{styles.topNav\} aria-label="Product navigation">([\s\S]*?)<\/nav>/)?.[1]||'',
- featuresPage.match(/<nav className=\{styles.topNav\} aria-label="Product navigation">([\s\S]*?)<\/nav>/)?.[1]||'',
- pricingExperience.match(/<nav className=\{styles.publicNav\} aria-label="Product navigation">([\s\S]*?)<\/nav>/)?.[1]||'',
+ headerPart(home,'<nav className={styles.links} aria-label="Main navigation">'),
+ headerPart(home,'<nav aria-label="Mobile main navigation"'),
+ headerPart(productLanding,'<nav className={styles.topNav} aria-label="Product navigation">'),
+ headerPart(featuresPage,'<nav className={styles.topNav} aria-label="Product navigation">'),
+ headerPart(pricingExperience,'<nav className={styles.publicNav} aria-label="Product navigation">'),
 ];
 assert(headerStarts.every(nav=>nav.includes('href="/features"')&&nav.includes('<PublicWorkspacesMenu')&&nav.includes('href="/pricing"')),'every public header should show Features, Workspaces and Pricing');
 assert(headerStarts.every(nav=>!nav.includes('>Converter</Link>')),'no public header should duplicate Converter as a top-level tab');
