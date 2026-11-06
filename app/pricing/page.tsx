@@ -38,10 +38,9 @@ export default async function Pricing(){
     </div>
    </section>
    <section id="compare-plans" className={styles.checkout} aria-labelledby="compare-heading">
-    <div className={styles.checkoutHeading}><p className={styles.overline}>THE DETAILS, WITHOUT THE GUESSWORK</p><h2 id="compare-heading">Find a plan that works for you.</h2><p>Switch between Personal Finance and CA plans below. Prices and eligible features come from Bankverto’s current billing catalog.</p></div>
+    <div className={styles.checkoutHeading}><p className={styles.overline}>THE DETAILS, WITHOUT THE GUESSWORK</p><BenefitReveal id="compare-heading" text="Choose the plan that fits your work. Check the limits before you pay." tone="paper" align="center"/><p>Switch between Personal Finance and CA plans below. Prices and eligible features come from Bankverto’s current billing catalog.</p></div>
     {plans.error?<p role="alert" className="status warn">Plans could not load. Please refresh before making a purchase.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} paymentReady={paymentReady}/>}
    </section>
-   <BenefitReveal tone="warm" text="Choose what you need today. See the limits before you pay."/>
    <div className={styles.bottomNote}><CheckCircle2 size={19} aria-hidden="true"/><p>Review the upload limits, page capacity, plan period and final checkout currency before authorising payment. Paid features are offered only when payment readiness is confirmed.</p><Link href="/refunds">Refunds & cancellation <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
   </div>
  </main>;
