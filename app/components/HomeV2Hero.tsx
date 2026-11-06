@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import Link from 'next/link';
-import {ArrowRight,ArrowUpRight,Check,FileText,Table2} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,Check,Table2} from 'lucide-react';
 import ProcessingAvailability from './ProcessingAvailability';
 import styles from './HomeV2Hero.module.css';
 
@@ -30,8 +30,8 @@ export default function HomeV2Hero(){
   <div className={styles.inner}>
    <div className={styles.copy}>
     <p className={styles.eyebrow}>BANK STATEMENTS, FINALLY UNDER CONTROL</p>
-    <h1 id="bv-hero-heading" className={styles.headline}>From bank PDF to <span>ready-to-review rows.</span></h1>
-    <p className={styles.description}>Turn bank statements into structured records you can inspect. Keep the original narration, review the numbers, then export in the format your work needs.</p>
+    <h1 id="bv-hero-heading" className={styles.headline}>Bank statements.<span>Ready to review.</span></h1>
+    <p className={styles.description}>Turn bank statements into rows you can check. Compare each transaction with the original bank narration, review the amounts, then export your records.</p>
     <div className={styles.actions}>
      <Link className={styles.primary} href="/upload">Convert a statement <ArrowUpRight size={18} aria-hidden="true"/></Link>
      <a className={styles.secondary} href="#conversion-preview">Explore a sample <ArrowRight size={17} aria-hidden="true"/></a>
@@ -39,8 +39,8 @@ export default function HomeV2Hero(){
     <div className={styles.availability}><ProcessingAvailability/></div>
     <p className={styles.foot}><Check size={16} aria-hidden="true"/> PDF, image and supported bank exports · Sign-in required for conversion</p>
    </div>
-   <div id="conversion-preview" className={styles.stage} aria-label="Interactive sample bank statement alongside structured transactions">
-    <div className={styles.stageTop}><span>BANKVERTO / THE CONVERSION VIEW</span><span className={styles.demoLabel}><i aria-hidden="true"/>SYNTHETIC SAMPLE</span></div>
+   <div id="conversion-preview" className={styles.stage} aria-label="Interactive synthetic example of a bank statement and reviewable transactions">
+    <span className={styles.sampleNote}><span className={styles.sampleDot} aria-hidden="true"/>SYNTHETIC SAMPLE</span>
     <div className={styles.paper} aria-hidden="true">
      <span className={styles.paperKicker}>STATEMENT / EXAMPLE ONLY</span>
      <strong className={styles.paperBank}>Northstar Bank</strong>
@@ -50,7 +50,6 @@ export default function HomeV2Hero(){
      <div className={styles.paperRows}>{transactions.map((row,index)=><p key={row.iso} className={index===selected?styles.paperCurrent:''}><span>{row.iso}</span><span>{row.narration}</span><strong>{signedRupees(row.amount)}</strong></p>)}</div>
      <div className={styles.paperMeta}><span>Closing balance</span><b>₹1,02,331.00</b></div>
     </div>
-    <div className={styles.proofArrow} aria-hidden="true"><ArrowRight size={24}/></div>
     <div className={styles.result}>
      <div className={styles.resultHeading}>
       <div><Table2 size={20} aria-hidden="true"/><strong>Verified view</strong></div><span>3 TRANSACTIONS</span>

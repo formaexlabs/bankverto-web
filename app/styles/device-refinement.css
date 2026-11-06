@@ -1,0 +1,81 @@
+/* BankVerto · device and microcopy refinement (Nov 2026).
+   Adapt the shared surfaces; do not replace financial calculations or authority.
+   Use intrinsic reflow, never global overflow:hidden to hide broken children. */
+:root{
+ --bv-reading-width:68ch;
+ --bv-touch-min:44px;
+ --bv-inline-safe:max(12px,env(safe-area-inset-left));
+ --bv-inline-safe-end:max(12px,env(safe-area-inset-right));
+}
+/* Financial work is dense; keep its numbers aligned and its prose readable. */
+:where(.app-root) :is(.shell,.page,.card,.ledger-shell,.table-wrap,.auth-card,.legal-card,.account-panel,.section-head,.page-header){min-inline-size:0}
+:where(.app-root) :is(.card,.status,.empty-state,.practice-attention,.legal-card) :is(p,li,dd,code){overflow-wrap:anywhere}
+:where(.app-root) :is(.page-header,.section-head,.card,.auth-card,.legal-card) :is(h1,h2,h3){
+ overflow-wrap:break-word;
+ text-wrap:balance;
+}
+:where(.app-root) :is(.page-header,.section-head,.card,.legal-card) h2{line-height:1.2}
+:where(.app-root) :is(.page-header,.section-head) h1{line-height:1.16}
+:where(.app-root) :is(.legal-card,.auth-card,.recovery-panel) p{max-inline-size:var(--bv-reading-width);line-height:1.65}
+:where(.app-root) :is(.statement-amount,.ledger-amount,.metric,.practice-totals dd,.account-balance,.plan-price){font-variant-numeric:tabular-nums}
+:where(.app-root) :is(.ledger-amount,.statement-amount,.account-balance){font-feature-settings:'tnum' 1}
+:where(.app-root) :is(.section-actions,.statement-actions,.row-actions,.ledger-filter-actions){min-inline-size:0}
+:where(.app-root) :is(.section-actions,.statement-actions,.row-actions,.ledger-filter-actions)>*{max-inline-size:100%;min-inline-size:0}
+:where(.app-root) :is(.upload-drop,.upload-surface,.statement-progress,.recon-detail,.auth-form,.legal-card){min-inline-size:0}
+:where(.app-root) :is(input,select,textarea){max-inline-size:100%}
+:where(.app-root) :is(.btn,.button,.upload-choose):focus-visible{outline:3px solid var(--orange-deep,#a73500);outline-offset:3px}
+:where(.app-root) :is(.btn,.button):disabled{cursor:not-allowed}
+/* Tables with real column structure may scroll inside their own reading surface.
+   Mobile-card ledgers stay as rows; no document-wide horizontal scrolling. */
+:where(.app-root) .table-wrap:not(:has(.mobile-card-table)){max-inline-size:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+:where(.app-root) :is(.ledger-description-cell,.ledger-narration-cell,.source-description,.filename-heading){overflow-wrap:anywhere}
+:where(.app-root) :is(.processing-status,.practice-recent,.overview-summary,.analytics-flow){min-inline-size:0}
+/* Avoid hard heights in sensitive forms and dialogs on mobile landscape. */
+@media (pointer:coarse){
+ :where(.app-root) :is(button.btn,a.btn,button.button,a.button,.upload-choose){min-block-size:var(--bv-touch-min)}
+ :where(.app-root) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
+}
+@media (max-width:1024px){
+ :where(.app-root) :is(.page-header,.section-head) :is(h1,h2){max-inline-size:100%;text-wrap:balance}
+ :where(.app-root) :is(.form-stack,.auth-fields,.ledger-filters){min-inline-size:0}
+}
+@media (max-width:760px){
+ :where(.app-root) :is(.page-header,.section-head){row-gap:16px}
+ :where(.app-root) :is(.page-header,.section-head) p{max-inline-size:65ch;line-height:1.55}
+ :where(.app-root) :is(.section-actions,.statement-actions){flex-wrap:wrap}
+ :where(.app-root) :is(.auth-card,.legal-card,.settings-section,.practice-recent){max-inline-size:100%}
+}
+@media (max-width:660px){
+ :root{--bv-touch-min:44px}
+ .has-persistent-nav :is(.page-header,.section-head) h1{line-height:1.2;font-weight:700;letter-spacing:-.035em}
+ :where(.app-root) :is(.btn,.button){white-space:normal;overflow-wrap:break-word}
+ :where(.app-root) :is(.page-header,.section-head) :is(a.btn,button.btn){min-block-size:44px}
+ :where(.app-root) :is(.ledger-filter-actions,.section-actions,.statement-actions)>:is(a,button){min-inline-size:0}
+ :where(.app-root) :is(.auth-form,.legal-card,.recovery-panel){padding-inline:clamp(14px,4vw,26px)}
+ .identity-ledger .ledger-amount{text-align:end;font-variant-numeric:tabular-nums}
+ .mobile-card-table :is(code,.original-bank-narration,.transaction-meaning){overflow-wrap:anywhere}
+ .mobile-card-table :is(button,a,select){max-inline-size:100%}
+ .cookie-consent,.confirm-dialog,.app-nav-panel{max-block-size:calc(100dvh - 24px - env(safe-area-inset-bottom));overscroll-behavior:contain;overflow-y:auto}
+}
+@media (max-width:360px){
+ :root{--page-gutter:12px}
+ :where(.app-root) :is(.page-header,.section-head) h1{font-size:clamp(23px,7.4vw,27px)}
+ :where(.app-root) :is(.legal-card,.auth-card,.recovery-panel,.account-panel){border-radius:12px}
+ :where(.app-root) :is(.btn,.button){padding-inline:10px}
+ :where(.app-root) :is(.amount-range,.row-actions){grid-template-columns:minmax(0,1fr)}
+ :where(.app-root) :is(.section-actions,.statement-actions){gap:8px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ :where(.app-root) :is(.confirm-dialog,.cookie-consent,.app-nav-panel,[role=dialog]){max-block-size:calc(100dvh - 12px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+}
+@media(min-width:1600px){
+ :where(.app-root) .legal-card .policy-body{max-inline-size:100ch}
+ :where(.app-root) .auth-form{min-inline-size:0}
+}
+@media(prefers-contrast:more){
+ :where(.app-root) :is(.btn,.button,input,select,textarea):focus-visible{outline:3px solid currentColor;outline-offset:3px}
+ :where(.app-root) :is(.card,.auth-card,.legal-card,.ledger-shell){border-width:1px}
+}
+@media(prefers-reduced-motion:reduce){
+ :where(.app-root) :is(.bv-tap-feedback,.bv-state-enter,.bv-overlay-enter,.bv-sheet-enter){animation-duration:.12s;transition-duration:.12s;filter:none;transform:none}
+}

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/complete-ui-motion-revamp
+      - feat/device-microcopy-refinement
     paths:
       - 'app/**'
       - 'tests/revamp-v2-ui.cjs'

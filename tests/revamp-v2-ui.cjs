@@ -38,4 +38,17 @@ for(const path of warmFiles){
  assert.doesNotMatch(src,/#(?:26382d|243d3b|253b38|22312e|253632)\\b/i,path+' contains retired blue-teal');
 }
 assert.ok(read('DESIGN.md').includes('Cool blue, navy and blue-green are deliberately excluded'),'warm branding contract missing');
+const deviceCss=read('app/styles/device-refinement.css');
+assert.match(layout,/import "\.\/styles\/device-refinement.css";/,'Device refinements must load');
+assert.ok(layout.lastIndexOf('device-refinement.css')>layout.lastIndexOf('revamp-v2.css'),'Device refinements must come after V2 CSS');
+assert.match(hero,/Bank statements\.<span>Ready to review\.<\/span>/,'Hero headline must remain short and deliberate');
+assert.doesNotMatch(hero,/THE CONVERSION VIEW/,'Retired toolbar must not return');
+assert.doesNotMatch(hero,/styles\.proofArrow/,'Decorative arrow must not cover transaction review rows');
+assert.match(hero,/styles\.sampleNote/,'Synthetic disclosure must remain visible');
+assert.doesNotMatch(heroCss,/\.stageTop\s*\{/,'Remove unused toolbar styling');
+assert.match(heroCss,/line-height:1\.28!important/,'Hero has safer display type leading');
+assert.match(heroCss,/font-weight:700!important/,'Avoid ultra-bold colliding glyphs');
+assert.match(deviceCss,/max-width:360px/,'Device layer must cover narrow phones');
+assert.match(deviceCss,/max-height:500px/,'Device layer must cover short landscape');
+assert.match(deviceCss,/prefers-reduced-motion/,'Device layer must respect reduced motion');
 console.log('BankVerto V2 static UI regression contract: PASS');
