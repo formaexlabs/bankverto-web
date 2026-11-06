@@ -2,7 +2,7 @@
 
 The product's visual test is *jo dikhta hai, woh bikta hai*: show evidence of the conversion before promising benefits. The public hero uses a real-looking **explicitly synthetic** statement with matching dates, amounts, balance arithmetic and original narrations beside an interactive Table / CSV / XLSX / JSON preview. The sample is not connected to extraction services and cannot be described as real customer data or a live conversion.
 
-**Physical mood:** Swiss archival ledger clarity × warm tactile financial instrument. Creamy paper (#f8f7f3), ink (#20251f), disciplined deep forest (#26382d) and existing Ember (#fc5000). No dark navy with purple glow, generic three-column icon cards, decorative glass overlays, new logo or new font package. Use the existing licensed Neue Corp files and immutable logo/favicons.
+**Physical mood:** Swiss archival ledger clarity × warm tactile financial instrument. Warm ivory paper (#fbf7f0), near-black ink (#28231f), restrained espresso (#403029) and existing Ember orange (#fc5000). Cool blue, navy and blue-green are deliberately excluded from decorative surfaces; true green is reserved for positive financial and success states. No dark navy with purple glow, generic three-column icon cards, decorative glass overlays, new logo or new font package. Use the existing licensed Neue Corp files and immutable logo/favicons.
 
 **Liveliness dials:**
 - Public / pricing / feature landings: ENERGY Poised · RHYTHM Editorial · MOTION Choreographed.
