@@ -43,7 +43,7 @@ jobs:
           npm run dev -- --hostname 127.0.0.1 -p 3100 > /tmp/bankverto-v2-server.log 2>&1 &
           echo $! > /tmp/bankverto-v2-server.pid
           for i in $(seq 1 90); do
-            if curl --silent --max-time 2 -o /dev/null http://127.0.0.1:3100/; then
+            if curl --silent --max-time 2 -o /dev/null http://127.0.0.1:3100/favicon.ico; then
               echo "Public app has started"
               exit 0
             fi
