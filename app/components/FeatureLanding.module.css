@@ -22,7 +22,7 @@
 .breadcrumb{display:flex;align-items:center;gap:10px;min-height:50px;color:var(--muted);font-size:12px}
 .breadcrumb a:hover{color:var(--ink);text-decoration:underline}
 .breadcrumb span[aria-current="page"]{color:var(--steel)}
-.previewPanel{position:relative;z-index:1;min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.previewPanel{position:relative;z-index:1;min-width:0;background:var(--paper);color:#28231f;border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .windowTop{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:11px 18px;border-bottom:1px solid var(--line-soft)}
 .windowIdentity{display:flex;align-items:center;gap:10px;min-width:0}
 .windowIdentity strong{font-size:13px;font-weight:700}
@@ -214,4 +214,42 @@
  .metricGrid{gap:7px}
  .metricGrid>div{padding:10px}
  .metricGrid strong{font-size:clamp(18px,6vw,22px)}
+}
+
+/* Financial preview contrast: light work surfaces must not inherit pale text
+   from the dark practice hero. Keep this typography consistent for all previews. */
+.previewPanel{--preview-ink:#28231f;--preview-secondary:#5a544d;--preview-muted:#625b53;color:var(--preview-ink)}
+.windowIdentity strong{color:var(--preview-ink);font-size:14px;line-height:1.35}
+.windowTop>span{color:var(--preview-secondary);font-size:11px;font-weight:700}
+.windowTop{background:#fffdf9}
+.caSurface{color:var(--preview-ink)}
+.caSidebar{background:#f6f3ed}
+.sidebarLabel,.caTitle small,.caStats small,.caTableHeader{color:var(--preview-secondary);font-size:11.5px;letter-spacing:.035em;font-weight:700}
+.sidebarClient{color:#4d4841;font-size:12.5px;font-weight:600}
+.selectedClient{color:var(--preview-ink);font-size:12.5px;font-weight:750;border-color:#dfd8cf;background:#fff}
+.caRecords{background:#faf9f6;color:var(--preview-ink)}
+.caTitle h3{color:var(--preview-ink);font-size:21px;line-height:1.25;font-weight:750;letter-spacing:-.025em;overflow-wrap:anywhere}
+.caTitle>span{color:#47423a;border-color:#dad5cc;background:#fffdf9;font-size:11px;font-weight:650}
+.caStats>div{background:#fff;border-color:#d9d7d1;gap:8px}
+.caStats strong{color:var(--preview-ink);font-size:30px;font-weight:750;line-height:1.12;font-variant-numeric:tabular-nums}
+.caTableHeader{font-size:11.5px}
+.caTableRow>span{color:var(--preview-ink);font-size:13px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+.caTableRow svg{color:#57514a}
+.caReviewNote{color:#4d4841;font-size:12.5px;line-height:1.6;font-weight:550}
+.reviewBadge,.checkedBadge{font-size:11px;font-weight:750;padding:6px 9px;white-space:nowrap}
+.reviewBadge{color:#704807;background:#fff0d8}
+.checkedBadge{color:#235536;background:#e5efe5}
+@media(max-width:520px){
+ .windowIdentity strong{font-size:13px}
+ .windowTop>span{font-size:10px}
+ .caTitle h3{font-size:19px}
+ .caStats strong{font-size:27px}
+ .caTableRow>span{font-size:12px}
+ .caReviewNote{font-size:12px}
+}
+@media(prefers-contrast:more){
+ .previewPanel,.caRecords{background:#fff;color:#191713}
+ .caSidebar{background:#f7f5f0}
+ .caStats>div,.selectedClient{border-color:#79716a}
+ .caTableRow{border-bottom-color:#8e867c}
 }
