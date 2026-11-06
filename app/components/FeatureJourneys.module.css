@@ -45,7 +45,7 @@
 .converterDetailsList svg,.personalList article>svg,.practiceSteps article svg{color:var(--orange-deep)}
 .converterDetailsList h3,.personalList h3,.practiceSteps h3{font-size:19px;font-weight:600}
 .converterDetailsList p,.personalList p,.practiceSteps p{margin-top:9px;color:var(--steel);font-size:13px;line-height:1.7}
-.personalHero{margin-top:8px;padding:54px clamp(22px,5vw,62px) 31px;border:1px solid #e4d8cc;border-radius:20px;background:linear-gradient(145deg,#faeee3,#f8f5ee 65%,#f1e7da)}
+.personalHero{margin-top:8px;padding:54px clamp(22px,5vw,62px) 31px;border:1px solid #e4d8cc;border-radius:20px;background:#f7f0e8}
 .personalTitle{max-width:720px}
 .personalTitle h1{max-width:15ch;margin-top:15px;font-size:clamp(42px,5.6vw,75px);line-height:1.05;font-weight:600}
 .personalTitle h1 em{font-style:normal;color:#b66d42}
