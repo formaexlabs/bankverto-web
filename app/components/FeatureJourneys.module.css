@@ -31,8 +31,8 @@
 .converterMotion{position:absolute;inset:0;pointer-events:none}
 .converterMotion span{position:absolute;width:8px;height:8px;background:#ed9b65;border-radius:3px;animation:none}
 .converterMotion span:nth-child(1){top:18%;right:8%}
-.converterMotion span:nth-child(2){left:8%;bottom:18%;animation-delay:-2s}
-.converterMotion span:nth-child(3){right:7%;bottom:12%;animation-delay:-4s}
+.converterMotion span:nth-child(2){left:8%;bottom:18%;animation-delay:0ms}
+.converterMotion span:nth-child(3){right:7%;bottom:12%;animation-delay:0ms}
 .converterBottom{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:58px}
 .converterBottom span{font-size:9px;font-weight:700;letter-spacing:.08em;color:#cbd9d0}
 .converterBottom b{font-size:11px}
@@ -59,8 +59,8 @@
 .orbitCenter{display:grid;place-items:center;width:138px;height:138px;border:1px solid #dfbda6;border-radius:50%;background:#f0d8c5;box-shadow:0 0 0 18px #f5e4d3;color:#b36a44}
 .orbitIncome,.orbitBudget,.orbitWorth{position:absolute;padding:8px 11px;border:1px solid #e1c8b7;border-radius:7px;background:#fffaf4;color:#8b5437;font-size:10px;font-weight:750;letter-spacing:.07em;animation:none}
 .orbitIncome{top:34px;left:0}
-.orbitBudget{top:78px;right:0;animation-delay:-2s}
-.orbitWorth{bottom:28px;left:25px;animation-delay:-4s}
+.orbitBudget{top:78px;right:0;animation-delay:0ms}
+.orbitWorth{bottom:28px;left:25px;animation-delay:0ms}
 .personalDashboard{min-width:0;transform:rotate(-1deg);box-shadow:0 13px 25px #8c60301d;border-radius:16px}
 .sampleLine{margin-top:12px;color:#5b5149;font-size:12px;line-height:1.5;text-align:right}
 .personalList article{display:grid;grid-template-columns:30px 1fr 24px;gap:14px;align-items:start;padding:26px 0;border-bottom:1px solid var(--line)}
@@ -113,8 +113,8 @@
 .end .primary{flex:none}
 @keyframes journeyEnter{from{opacity:.68;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes personalEnter{from{opacity:.68;transform:translateY(12px) rotate(-1deg)}to{opacity:1;transform:rotate(-1deg)}}
-.converterPreview>div:first-child,.practiceDashboard{animation:journeyEnter 650ms cubic-bezier(.22,1,.36,1) both}
-.personalDashboard{animation:personalEnter 650ms cubic-bezier(.22,1,.36,1) both}
+.converterPreview>div:first-child,.practiceDashboard{animation:journeyEnter 260ms var(--ease-out-expo,cubic-bezier(.19,1,.22,1)) both}
+.personalDashboard{animation:personalEnter 260ms var(--ease-out-expo,cubic-bezier(.19,1,.22,1)) both}
 @media(max-width:900px){.converterIntro,.converterDetails,.evidenceSection,.personalEditorial,.practiceFlow,.faq{grid-template-columns:1fr;gap:23px}
  .converterWorktop,.personalCanvas,.practiceHeroGrid{grid-template-columns:1fr}
  .converterTrack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-radius:11px}
@@ -192,3 +192,16 @@
 @media(min-width:900px) and (horizontal-viewport-segments:2){
  .converterWorktop,.personalCanvas,.practiceHeroGrid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;column-gap:max(44px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px))}
 }
+
+/* Revamp V2: authored editorial headings and flat financial instruments. */
+.converterHero,.practiceHero{background:#26382d;border-radius:18px}
+.converterHero:before{box-shadow:none;border-color:rgba(255,255,255,.09)}
+.converterIntro h1,.practiceTitle h1,.personalTitle h1{font-weight:820;letter-spacing:-.065em;line-height:1.015}
+.converterIntro h1 em,.practiceTitle h1 em{color:#ffad71}
+.personalHero{background:#f2efe6;border-color:#dfe2d8}
+.personalTitle h1 em{color:#df4a05}
+.converterPreview{background:#e8ebe3}
+.previewPanel,.converterTrack,.converterPreview{box-shadow:none}
+.primary,.secondary{transition:background-color 140ms var(--ease-out-quart),border-color 140ms var(--ease-out-quart),color 140ms var(--ease-out-quart),transform 140ms var(--ease-out-quart)}
+.primary:active,.secondary:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.primary,.secondary{transition:background-color 120ms linear,color 120ms linear}.primary:active,.secondary:active{transform:none}}
