@@ -1,0 +1,71 @@
+name: BankVerto V2 browser QA
+
+on:
+  push:
+    branches:
+      - feat/complete-ui-motion-revamp
+    paths:
+      - 'app/**'
+      - 'tests/revamp-v2-browser.cjs'
+      - '.github/workflows/revamp-v2-browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bankverto-v2-browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual-browser:
+    name: Real browser reflow and functional sample checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies and browser testing utility
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Boot the public application with placeholder values only
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: browser-test-placeholder-anon-key
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+          CI: '1'
+        run: |
+          npm run dev -- --hostname 127.0.0.1 -p 3100 > /tmp/bankverto-v2-server.log 2>&1 &
+          echo $! > /tmp/bankverto-v2-server.pid
+          for i in $(seq 1 90); do
+            if curl --silent --max-time 2 -o /dev/null http://127.0.0.1:3100/favicon.ico; then
+              echo "Public app has started"
+              exit 0
+            fi
+            sleep 2
+          done
+          tail -n 80 /tmp/bankverto-v2-server.log
+          exit 1
+      - name: Browser QA at phone and desktop widths
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: browser-test-placeholder-anon-key
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+          BV_TEST_BASE_URL: http://127.0.0.1:3100
+        run: node tests/revamp-v2-browser.cjs
+      - name: Preserve responsive hero captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bankverto-v2-home-screenshots
+          path: /tmp/bankverto-home-*.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Diagnostics on failure
+        if: failure()
+        run: tail -n 120 /tmp/bankverto-v2-server.log || true

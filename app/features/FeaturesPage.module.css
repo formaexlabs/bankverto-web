@@ -39,26 +39,26 @@
 .heroVisual{position:relative;min-width:0;padding:10px 14px 22px 0}
 .heroVisual::before{content:"";position:absolute;inset:23px 0 0 25px;border:1px solid var(--line-soft);border-radius:22px;background:var(--cream-panel)}
 
-.storyboard{position:relative;z-index:1;min-width:0;background:#243d3b;color:#f7f3e8;border:1px solid #527167;border-radius:16px;overflow:hidden}
+.storyboard{position:relative;z-index:1;min-width:0;background:#403029;color:#fff5e9;border:1px solid #806d5d;border-radius:16px;overflow:hidden}
 .storyboardTop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:53px;padding:12px 17px;border-bottom:1px solid #ffffff27}
 .storyboardTop strong{font-size:10px;font-weight:750;letter-spacing:.09em}
-.storyboardTop span{font-size:9px;line-height:1.4;color:#c8d7d0;font-weight:700;letter-spacing:.05em}
+.storyboardTop span{font-size:9px;line-height:1.4;color:#e1d1c2;font-weight:700;letter-spacing:.05em}
 .storyFrames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:13px;gap:9px}
-.storyFrame{display:flex;flex-direction:column;min-width:0;min-height:310px;padding:15px 12px;background:#f4efe6;color:#21322e;border-radius:10px}
-.storyFrame:nth-child(2){background:#e4efdf}
+.storyFrame{display:flex;flex-direction:column;min-width:0;min-height:310px;padding:15px 12px;background:#f4efe6;color:#302923;border-radius:10px}
+.storyFrame:nth-child(2){background:#f7ead9}
 .storyFrame:nth-child(3){background:#e8dfd3}
 .storyNumber{font-size:10px;font-weight:750;letter-spacing:.07em;color:#8c6e50}
 .storyArtwork{position:relative;display:grid;place-items:center;min-height:155px;flex:1}
 .storyPaper,.storyScanner,.storyWallet{display:grid;place-items:center;width:90px;height:96px;border:1px solid #d4c1b0;border-radius:11px;background:#fffaf4;color:#b46636;box-shadow:7px 9px 0 #d7b9a2;animation:none}
-.storyScanner{width:98px;height:98px;border-radius:50%;background:#f4fbf2;box-shadow:0 0 0 14px #c8dbbc;color:#477864;animation-delay:-1.5s}
+.storyScanner{width:98px;height:98px;border-radius:50%;background:#fff7ea;box-shadow:0 0 0 14px #c8dbbc;color:#477864;animation-delay:-1.5s}
 .storyWallet{width:100px;height:82px;background:#fff4e7;color:#a26740;box-shadow:-8px 9px 0 #d1c1ae;animation-delay:-3s}
 .storySpark{position:absolute;width:11px;height:11px;top:20%;right:15%;background:#d07d4e;transform:rotate(25deg);border-radius:3px;opacity:.75}
 .storyFrame>strong{font-size:14px;line-height:1.35;font-weight:700}
 .storyFrame>p{margin-top:5px!important;font-size:11px;line-height:1.5;color:#55665c}
-.storyboardBottom{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 17px;border-top:1px solid #ffffff27;color:#cbd9d0;font-size:10px;line-height:1.5}
+.storyboardBottom{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 17px;border-top:1px solid #ffffff27;color:#e1d5c9;font-size:10px;line-height:1.5}
 .storyboardBottom svg{flex:none;color:#f1ad7f}
 @keyframes storyEnter{from{opacity:.7;transform:translateY(12px)}to{opacity:1;transform:none}}
-.storyFrame{animation:storyEnter 650ms cubic-bezier(.22,1,.36,1) both}
+.storyFrame{animation:storyEnter 260ms var(--ease-out-expo,cubic-bezier(.19,1,.22,1)) both}
 .storyFrame:nth-child(2){animation-delay:70ms}
 .storyFrame:nth-child(3){animation-delay:140ms}
 .sectionNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:40px;background:var(--paper);border:1px solid var(--line);border-radius:11px}
@@ -239,7 +239,7 @@
 .heroVisual:before{display:none}
 .sectionNav{border-radius:14px}
 #personal .featureCard{border-color:#ded5c7}
-#clients .featureCard{background:#f0f4ef}
+#clients .featureCard{background:#f8f0e6}
 @media(max-width:960px){.hero{grid-template-columns:1fr;gap:25px}}
 @media(max-width:560px){
  .storyboardTop{flex-wrap:wrap}
@@ -283,3 +283,19 @@
 @media(min-width:900px) and (horizontal-viewport-segments:2){
  .hero,.detailSplit{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;column-gap:max(44px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px))}
 }
+
+/* Revamp V2: make the three-step process read like a sequence, not a card template. */
+.hero h1{font-size:clamp(49px,5.5vw,78px);line-height:1.005;font-weight:825;letter-spacing:-.067em}
+.hero h1 em{color:#e94c0b}
+.storyboard{background:#403029;border-color:rgba(32,37,31,.13);box-shadow:none}
+.storyPaper,.storyScanner,.storyWallet{box-shadow:none}
+.threeSteps{grid-template-columns:minmax(0,1fr)}
+.threeSteps>article{display:grid;grid-template-columns:80px minmax(0,1fr) minmax(0,.7fr);align-items:start;column-gap:24px;min-height:0;border:0;border-top:1px solid var(--line);border-radius:0;padding:26px 10px;background:transparent}
+.threeSteps>article:last-child{border-bottom:1px solid var(--line)}
+.threeSteps .stepBadge{grid-column:1;grid-row:1 / span 3}
+.threeSteps .stepNumber{grid-column:2;grid-row:1}
+.threeSteps h3{grid-column:2;grid-row:2;font-size:24px;line-height:1.1;letter-spacing:-.035em}
+.threeSteps p{grid-column:3;grid-row:1 / span 2;max-width:60ch}
+.threeSteps .stepTag{grid-column:3;grid-row:3;justify-self:start}
+@media(max-width:760px){.threeSteps>article{grid-template-columns:54px minmax(0,1fr);column-gap:14px}.threeSteps .stepBadge{grid-column:1;grid-row:1 / span 4}.threeSteps .stepNumber,.threeSteps h3,.threeSteps p,.threeSteps .stepTag{grid-column:2;grid-row:auto}}
+@media(prefers-reduced-motion:reduce){.storyFrame{animation:none!important}}

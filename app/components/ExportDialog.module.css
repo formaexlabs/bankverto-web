@@ -20,3 +20,14 @@
 .body :global(.voucher-preview) ul{padding-left:20px}
 .dialog :is(a,button,input,select):focus-visible{outline:2px solid var(--orange-deep);outline-offset:3px}
 @media(max-width:480px){.dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:0 auto;width:calc(100% - 24px);border-radius:16px;max-height:calc(100dvh - 32px - env(safe-area-inset-bottom))}.heading{padding:16px 20px;gap:16px}.heading h2{font-size:18px}.body{padding:20px}.body form{grid-template-columns:minmax(0,1fr)}.body form>button{width:100%;justify-self:stretch}}
+
+/* V2: anchored dialog entrance; native showModal and focus restoration remain intact. */
+.dialog[open]{animation:bvDialogEnter 180ms var(--ease-out-quart,cubic-bezier(.165,.84,.44,1)) both}
+.dialog[open]::backdrop{animation:bvBackdropEnter 180ms linear both}
+.dialog .heading{background:#fbfcf8;border-color:rgba(32,37,31,.1)}
+.dialog .heading h2{font-weight:780;letter-spacing:-.035em}
+.dialog .body{background:#fffefa}
+@keyframes bvDialogEnter{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes bvBackdropEnter{from{opacity:0}to{opacity:1}}
+@media(max-width:480px){.dialog[open]{animation:bvSheetEnter 260ms var(--ease-ios-sheet,cubic-bezier(.32,.72,0,1)) both}@keyframes bvSheetEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}}
+@media(prefers-reduced-motion:reduce){.dialog[open],.dialog[open]::backdrop{animation:bvBackdropEnter 120ms linear both}}

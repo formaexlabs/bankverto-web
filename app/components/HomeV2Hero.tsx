@@ -1,0 +1,78 @@
+'use client';
+
+import {useState} from 'react';
+import Link from 'next/link';
+import {ArrowRight,ArrowUpRight,Check,FileText,Table2} from 'lucide-react';
+import ProcessingAvailability from './ProcessingAvailability';
+import styles from './HomeV2Hero.module.css';
+
+type Format='TABLE'|'CSV'|'XLSX'|'JSON';
+const transactions=[
+ {date:'02 Nov',iso:'2026-11-02',description:'Salary credit',narration:'SALARY CREDIT / REF 0172026 / IMPS',amount:42000,balance:112000},
+ {date:'03 Nov',iso:'2026-11-03',description:'UPI payment',narration:'UPI/QR/12089 / REF 8841X21 / MERCH',amount:-8420,balance:103580},
+ {date:'04 Nov',iso:'2026-11-04',description:'Card purchase',narration:'POS 8213 CARD / REF 7801 / RETAIL',amount:-1249,balance:102331},
+] as const;
+const formatRupees=(value:number)=>'₹'+Math.abs(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const signedRupees=(value:number)=>(value>=0?'+':'−')+formatRupees(value);
+const csvRows=[
+ 'Date,Transaction Description,Original Bank Narration,Amount,Running Balance',
+ ...transactions.map(row=>[row.iso,row.description,'"'+row.narration+'"',row.amount.toFixed(2),row.balance.toFixed(2)].join(',')),
+].join('\n');
+const jsonRows=JSON.stringify(transactions.map(({iso,description,narration,amount,balance})=>({
+ date:iso,transactionDescription:description,originalBankNarration:narration,
+ amount:amount.toFixed(2),runningBalance:balance.toFixed(2),
+})),null,2);
+
+export default function HomeV2Hero(){
+ const [format,setFormat]=useState<Format>('TABLE');
+ const [selected,setSelected]=useState(0);
+ return <section className={styles.hero} data-revamp-hero aria-labelledby="bv-hero-heading">
+  <div className={styles.inner}>
+   <div className={styles.copy}>
+    <p className={styles.eyebrow}>BANK STATEMENTS, FINALLY UNDER CONTROL</p>
+    <h1 id="bv-hero-heading" className={styles.headline}>From bank PDF to <span>ready-to-review rows.</span></h1>
+    <p className={styles.description}>Turn bank statements into structured records you can inspect. Keep the original narration, review the numbers, then export in the format your work needs.</p>
+    <div className={styles.actions}>
+     <Link className={styles.primary} href="/upload">Convert a statement <ArrowUpRight size={18} aria-hidden="true"/></Link>
+     <a className={styles.secondary} href="#conversion-preview">Explore a sample <ArrowRight size={17} aria-hidden="true"/></a>
+    </div>
+    <div className={styles.availability}><ProcessingAvailability/></div>
+    <p className={styles.foot}><Check size={16} aria-hidden="true"/> PDF, image and supported bank exports · Sign-in required for conversion</p>
+   </div>
+   <div id="conversion-preview" className={styles.stage} aria-label="Interactive sample bank statement alongside structured transactions">
+    <div className={styles.stageTop}><span>BANKVERTO / THE CONVERSION VIEW</span><span className={styles.demoLabel}><i aria-hidden="true"/>SYNTHETIC SAMPLE</span></div>
+    <div className={styles.paper} aria-hidden="true">
+     <span className={styles.paperKicker}>STATEMENT / EXAMPLE ONLY</span>
+     <strong className={styles.paperBank}>Northstar Bank</strong>
+     <span className={styles.paperAccount}>ACCOUNT ACTIVITY · NOV 2026</span>
+     <div className={styles.paperMeta}><span>Opening balance</span><b>₹70,000.00</b></div>
+     <div className={styles.paperDivider}/>
+     <div className={styles.paperRows}>{transactions.map((row,index)=><p key={row.iso} className={index===selected?styles.paperCurrent:''}><span>{row.iso}</span><span>{row.narration}</span><strong>{signedRupees(row.amount)}</strong></p>)}</div>
+     <div className={styles.paperMeta}><span>Closing balance</span><b>₹1,02,331.00</b></div>
+    </div>
+    <div className={styles.proofArrow} aria-hidden="true"><ArrowRight size={24}/></div>
+    <div className={styles.result}>
+     <div className={styles.resultHeading}>
+      <div><Table2 size={20} aria-hidden="true"/><strong>Verified view</strong></div><span>3 TRANSACTIONS</span>
+     </div>
+     <div className={styles.formatNav}>
+      <span>PREVIEW AS</span>
+      <div className={styles.formatTabs} aria-label="Choose sample output format">{(['TABLE','CSV','XLSX','JSON'] as const).map(item=><button key={item} type="button" aria-pressed={format===item} onClick={()=>setFormat(item)}>{item}</button>)}</div>
+     </div>
+     <div className={styles.output} aria-live="polite" aria-label={format+' output sample'}>
+      {format==='TABLE'||format==='XLSX'?<div className={styles.outputTable}>
+       {format==='XLSX'&&<div className={styles.sheetLabel}>Sheet 1 · Statement transactions (illustrative preview)</div>}
+       <div className={styles.rowHead}><span>Date</span><span>Transaction</span><span>Amount</span></div>
+       {transactions.map((row,index)=><button key={row.iso} type="button" className={index===selected?styles.selectedRow:undefined} aria-pressed={index===selected} onClick={()=>setSelected(index)}>
+        <span className={styles.rowDate}>{row.date}</span><span className={styles.rowDescription}><strong>{row.description}</strong><small>Source row {index+1}</small></span><b className={row.amount>=0?styles.positive:undefined}>{signedRupees(row.amount)}</b>
+       </button>)}
+      </div>:<pre className={styles.codePreview}>{format==='CSV'?csvRows:jsonRows}</pre>}
+     </div>
+     <div className={styles.sourceDetail}><span>ORIGINAL BANK NARRATION · ROW {selected+1}</span><code>{transactions[selected].narration}</code></div>
+     <div className={styles.resultFooter}><span>Opening ₹70,000.00</span><strong>Closing ₹1,02,331.00</strong></div>
+    </div>
+    <div className={styles.stageSteps} aria-hidden="true"><span><b>01</b> Read the file</span><span><b>02</b> Check each row</span><span><b>03</b> Export records</span></div>
+   </div>
+  </div>
+ </section>;
+}

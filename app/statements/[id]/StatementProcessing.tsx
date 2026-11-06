@@ -165,7 +165,7 @@ export default function StatementProcessing({
           : 'Your statement is saved. Retry processing without uploading it again or using more of your page allowance.';
 
   return (
-    <section className="statement-progress">
+    <section className="statement-progress bv-operate-journey">
       {partial&&canProcess&&documentId&&job&&<PartialDateCompletion key={documentId} documentId={documentId} jobId={job.id}/>}
       {partial&&!canProcess&&<p className="status warn">This statement is partial. Ask the uploader or a practice administrator to complete missing dates.</p>}
       <ProcessingStatus
