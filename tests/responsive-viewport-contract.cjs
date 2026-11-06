@@ -15,6 +15,7 @@ const modules=Object.fromEntries(modulePaths.map(path=>[path,read(path)]));
 assert(layout.includes('width:"device-width",initialScale:1,viewportFit:"cover"'),'iOS and Android viewport size and safe-area support must be preserved');
 assert(layout.indexOf('import "./styles/device-viewport.css";')>layout.indexOf('import "./styles/mobile-ledger.css";'),'viewport fixes must load after existing mobile table composition');
 assert(global.includes('@media(max-width:390px)'),'very narrow authenticated layouts must get a dedicated refinement');
+assert(global.includes('input:not([type="checkbox"]):not([type="radio"]),select,textarea){font-size:16px}'),'iPhone inputs must not use font sizes that trigger focus auto-zoom');
 assert(global.includes('@media(max-height:500px) and (orientation:landscape)'),'short landscape windows must have scrollable overlays');
 assert(global.includes('env(safe-area-inset-bottom)')&&global.includes('env(safe-area-inset-left)')&&global.includes('env(safe-area-inset-right)'),'notched, rounded and folded displays need safe-area room');
 assert(global.includes('grid-template-areas:')&&global.includes('"date amount"')&&global.includes('"sel act"'),'narrow transaction cards must preserve date/amount priority and accessible actions');
