@@ -98,7 +98,7 @@ const footer=read('app/components/Footer.tsx');
 const cookies=read('app/cookies/page.tsx');
 assert(!shell.includes('CookieConsent'),'do not interrupt for nonoptional cookies');
 assert(!footer.includes('bankverto:cookie-preferences'),'remove inert cookie settings action');
-assert(footer.includes('href="/cookies"'),'cookie disclosures remain linked');
+assert(read('app/privacy/page.tsx').includes('<Link href="/cookies">Cookie Policy</Link>'),'cookie disclosures remain accessible from Privacy');
 assert(cookies.includes('Only necessary cookies'));
 assert(cookies.includes('Legacy notice preference'),'document historical cookie storage');
 assert(cookies.includes('If optional tracking is introduced'),'disclose future optional choices');
