@@ -44,7 +44,7 @@ const landing=read('app/components/FeatureLanding.tsx');
 assert(landing.includes('<Link href="/features">Features</Link>'),'flagship headers link to the Features hub');
 assert(!landing.includes('>Converter</Link>'),'converter must not appear as a duplicate top-level header tab');
 assert(read('app/features/page.tsx').includes('href="/bank-statement-converter"'),'single Features page must retain a contextual link to the working Converter');
-assert(catalog.publicProductPages.some(page=>page.slug==='bank-statement-converter'),'keep Converter as its existing canonical search and working destination');
+assert(read('lib/public-product-pages.ts').includes('"slug": "bank-statement-converter"'),'keep Converter as its existing canonical search and working destination');
 
 assert(!landing.includes('resourceDirectories'),'retired format listings must not clutter flagship pages');
 const publicCss=read('app/styles/system/public.css');
