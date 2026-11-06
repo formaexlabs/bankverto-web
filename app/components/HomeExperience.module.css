@@ -144,3 +144,8 @@
 @media(max-height:480px) and (orientation:landscape){
  .mobileNav nav{max-height:calc(100dvh - 84px - env(safe-area-inset-bottom));overflow-y:auto}
 }
+
+/* Spanned dual-screen browsers can put the hinge between the two hero panels. */
+@media(min-width:900px) and (horizontal-viewport-segments:2){
+ .heroInner,.split{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;column-gap:max(44px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px))}
+}
