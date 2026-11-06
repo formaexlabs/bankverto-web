@@ -34,8 +34,9 @@ async function check(){
     }
     await hero.getByRole('button',{name:'TABLE',exact:true}).click();
     const row=hero.getByRole('button',{name:/Card purchase/});
-    if(await row.count()){await row.click();if(!await hero.getByText('POS 8213 CARD / REF 7801 / RETAIL').isVisible())failures.push(width+'px row/source linkage failed')}
+    if(await row.count()){await row.click();if(!await hero.locator('code').filter({hasText:'POS 8213 CARD / REF 7801 / RETAIL'}).isVisible())failures.push(width+'px row/source linkage failed')}
     if((await hero.locator('h1').count())!==1)failures.push(width+'px ambiguous hero headline');
+    await page.screenshot({path:`/tmp/bankverto-home-${width}.png`,fullPage:true,animations:'disabled'});
     console.log('HERO',width,'sample formats and source evidence checked');
    }catch(e){failures.push(width+'px '+String(e.message||e))}
    finally{await page.close()}
