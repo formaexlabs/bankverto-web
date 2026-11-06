@@ -109,7 +109,6 @@ const content:Record<FeatureLandingKind,LandingCopy>={
  },
 };
 const nav=[
- {label:'Converter',href:'/bank-statement-converter'},
  {label:'Features',href:'/features'},
  {label:'Personal Finance',href:'/personal-finance'},
  {label:'CA Workspace',href:'/accountant-workspace'},
@@ -205,7 +204,7 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
   <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(schema)}}/>
   <header className={styles.siteHeader}><div className={styles.headerInner}>
    <Brand/>
-   <nav className={styles.topNav} aria-label="Product navigation"><Link href="/bank-statement-converter" aria-current={kind==='converter'?'page':undefined}>Converter</Link><Link href="/features">Features</Link><PublicWorkspacesMenu activeHref={kind==='personal'?'/personal-finance':kind==='ca'?'/accountant-workspace':undefined}/><Link href="/pricing">Pricing</Link></nav>
+   <nav className={styles.topNav} aria-label="Product navigation"><Link href="/features">Features</Link><PublicWorkspacesMenu activeHref={kind==='personal'?'/personal-finance':kind==='ca'?'/accountant-workspace':undefined}/><Link href="/pricing">Pricing</Link></nav>
    <div className={styles.headerActions}><Link href="/login" className={styles.loginLink}>Sign in</Link><Link href={copy.primaryHref} className={styles.headerAction}>Get started <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
   </div></header>
   <div className={styles.wrap}>

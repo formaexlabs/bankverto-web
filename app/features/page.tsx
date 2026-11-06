@@ -20,20 +20,26 @@ export const metadata=publicPageMetadata({
 
 type Feature={title:string;body:string;Icon:LucideIcon};
 const everydayFeatures:Feature[]=[
- {title:'See where your money goes',body:'Browse spending by category, date and account. Review recurring payments and subscriptions, or combine accounts when the currencies make sense.',Icon:BarChart3},
- {title:'Plan a monthly budget',body:'Set a spending limit and see what is left. Plan savings goals and yearly bills too. Account transfers and linked refunds are handled separately.',Icon:WalletCards},
- {title:'See what you own and owe',body:'Enter dated values for savings, property, loans and other items. See your net worth without treating estimates as live balances.',Icon:Landmark},
- {title:'Keep accounts in order',body:'Store your bank, card and wallet statements under the right account. Find past records without mixing everything together.',Icon:CreditCard},
- {title:'Get a clearer summary',body:'Explore money in, money out, spending patterns and financial reports for the dates you choose.',Icon:LayoutDashboard},
- {title:'Ask a question about your records',body:'Use Money Assistant to ask about processed financial activity when your plan offers it. AI answers should still be checked.',Icon:MessageCircle},
+ {title:'See where your money goes',body:'Browse reviewed spending by category, date, and account, with meaningful money-in and money-out summaries.',Icon:BarChart3},
+ {title:'Plan a monthly budget',body:'Set a spending limit and see what remains. Treat refunds and transfers separately from everyday expenses.',Icon:WalletCards},
+ {title:'See what you own and owe',body:'Enter dated values for savings, property, loans, and other balances to view a manual net worth snapshot by currency.',Icon:Landmark},
+ {title:'Keep accounts in order',body:'Organise bank, card, and wallet statements by financial account without mixing their transactions together.',Icon:CreditCard},
+ {title:'Understand your financial trends',body:'Explore account summaries, spending patterns, money received, and reports for the dates you choose.',Icon:LayoutDashboard},
+ {title:'Ask questions about your records',body:'Use Money Assistant for summaries of processed transactions when your plan offers it. Optional AI answers require your consent.',Icon:MessageCircle},
+ {title:'Keep an eye on subscriptions',body:'Find recurring payments and review regular charges to see which subscriptions affect your spending.',Icon:ReceiptText},
+ {title:'Remember familiar names',body:'Keep confirmed merchant names and transaction descriptions consistent instead of correcting the same names repeatedly.',Icon:CheckCircle2},
+ {title:'Plan goals and loan repayments',body:'Record savings goals, due dates, or loan details and review estimates using the values you provide.',Icon:ListChecks},
 ];
 const clientFeatures:Feature[]=[
- {title:'A place for each client',body:'Keep a client’s statements, periods and transactions together in the correct practice workspace.',Icon:FolderOpen},
- {title:'Review work before the books',body:'Check uncertain rows and original bank descriptions before reconciliation or bookkeeping.',Icon:ListChecks},
- {title:'Track invoices and payments',body:'Enter invoice information, review outstanding amounts and match eligible payments to transactions.',Icon:ReceiptText},
- {title:'Make repeat work easier',body:'Save recurring name corrections and choose the accounting account for a transaction category before exporting.',Icon:CheckCircle2},
- {title:'Work with your team',body:'Choose workspace access levels for your team and review a history of important changes where your plan allows it.',Icon:Users},
- {title:'Prepare reports and exports',body:'Review practice activity, prepare reports and download checked records for your accounting workflow where included in your plan.',Icon:BookOpen},
+ {title:'A place for each client',body:'Keep each client’s statements, transaction reviews, and periods in the right practice workspace.',Icon:FolderOpen},
+ {title:'Check transactions before the books',body:'Inspect unclear amounts and descriptions against the original statement before accounting work.',Icon:ListChecks},
+ {title:'Track invoices and payments',body:'Record invoice details, see what remains outstanding, and confirm eligible matches to statement transactions.',Icon:ReceiptText},
+ {title:'Reuse corrections with saved rules',body:'Save confirmed transaction names and categories to apply to future matching statement records.',Icon:CheckCircle2},
+ {title:'Choose the right account in your books',body:'Map transaction categories to accounting accounts and optional tax codes before preparing an export.',Icon:BookOpen},
+ {title:'Follow up on unmatched items',body:'Review statement exceptions, save decisions, and keep the bank evidence alongside each check.',Icon:ScanLine},
+ {title:'Work with your team and clients',body:'Manage practice access by role and use the client-facing workspace view where permitted.',Icon:Users},
+ {title:'Prepare reports and downloads',body:'Review practice activity and export checked records for your accounting workflow, where your plan allows.',Icon:BarChart3},
+ {title:'See what changed',body:'Look back at important review decisions and activity records for accountability where available.',Icon:ShieldCheck},
 ];
 const questions=[
  {question:'Which kinds of files can I use?',answer:'Bankverto works with supported bank statement PDFs, readable JPG or PNG images, spreadsheets and some native bank export files. Use the original statement from your bank when possible. This is for bank statements rather than every kind of document.'},
@@ -71,7 +77,7 @@ export default async function FeaturesPage(){
   <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(schema)}}/>
   <header className={styles.header}><div className={styles.headerInner}>
    <Brand/>
-   <nav className={styles.topNav} aria-label="Product navigation"><Link href="/bank-statement-converter">Converter</Link><Link href="/features" aria-current="page">Features</Link><PublicWorkspacesMenu/><Link href="/pricing">Pricing</Link></nav>
+   <nav className={styles.topNav} aria-label="Product navigation"><Link href="/features" aria-current="page">Features</Link><PublicWorkspacesMenu/><Link href="/pricing">Pricing</Link></nav>
    <div className={styles.headerActions}><Link href="/login" className={styles.signIn}>Sign in</Link><Link href="/signup" className={styles.headerCta}>Get started <ArrowUpRight size={15} aria-hidden="true"/></Link></div>
   </div></header>
   <div className={styles.wrap}>
@@ -98,7 +104,7 @@ export default async function FeaturesPage(){
      <article id="save-as-spreadsheet"><span className={styles.stepBadge}><Download size={22} aria-hidden="true"/></span><span className={styles.stepNumber}>STEP 03</span><h3>Save your records</h3><p>Download a spreadsheet to sort and share, a simple table for compatible imports, or structured data when your plan includes it.</p><span className={styles.stepTag}>Excel · CSV · JSON*</span></article>
     </div>
     <div className={styles.detailSplit} id="other-file-formats">
-     <div><p className={styles.eyebrow}>CHOOSE WHAT SUITS YOU</p><h3>Don't worry about file formats.</h3><p>For everyday use, a spreadsheet is often enough. If you’re moving records into another program, check which kind of file it accepts.</p><Link href="/bank-statement-converter" className={styles.textLink}>Explore the converter <ArrowUpRight size={17} aria-hidden="true"/></Link></div>
+     <div><p className={styles.eyebrow}>CHOOSE WHAT SUITS YOU</p><h3>Don't worry about file formats.</h3><p>For everyday use, a spreadsheet is often enough. If you’re moving records into another program, check which kind of file it accepts.</p><Link href="/bank-statement-converter" className={styles.textLink}>Open the statement converter <ArrowUpRight size={17} aria-hidden="true"/></Link></div>
      <div className={styles.formatRows}>
       <div><span className={styles.formatIcon}><FileSpreadsheet size={20} aria-hidden="true"/></span><div><strong>A spreadsheet you can read</strong><p>Excel makes it easy to sort, filter and work through transactions.</p></div><small>Excel</small></div>
       <div><span className={styles.formatIcon}><ListChecks size={20} aria-hidden="true"/></span><div><strong>A simple table for other software</strong><p>CSV keeps the values in rows and columns without workbook formatting.</p></div><small>CSV</small></div>

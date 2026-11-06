@@ -73,6 +73,27 @@ assert(journeyCss.includes('prefers-reduced-motion:reduce')&&featuresTourCss.inc
 assert(!journeys.includes('<video')&&!featuresPage.includes('<video')&&!pricingExperience.includes('<video'),'no heavy autoplay videos added to public routes');
 assert(home.includes('<PublicWorkspacesMenu/>')&&home.includes('<PublicWorkspacesMenu mobile/>'),'homepage desktop and mobile headers use one Workspaces menu');
 assert(home.includes('<Link href="/features">Features</Link>')&&featuresPage.includes('aria-current="page">Features</Link>'),'Features is a clear public navigation destination with current-page indication');
+function headerPart(source,opening){
+ const i=source.indexOf(opening);
+ assert(i>=0,'missing public navigation '+opening);
+ const end=source.indexOf('</nav>',i);
+ assert(end>i,'missing closing public navigation');
+ return source.slice(i,end);
+}
+const headerStarts=[
+ headerPart(home,'<nav className={styles.links} aria-label="Main navigation">'),
+ headerPart(home,'<nav aria-label="Mobile main navigation"'),
+ headerPart(productLanding,'<nav className={styles.topNav} aria-label="Product navigation">'),
+ headerPart(featuresPage,'<nav className={styles.topNav} aria-label="Product navigation">'),
+ headerPart(pricingExperience,'<nav className={styles.publicNav} aria-label="Product navigation">'),
+];
+assert(headerStarts.every(nav=>nav.includes('href="/features"')&&nav.includes('<PublicWorkspacesMenu')&&nav.includes('href="/pricing"')),'every public header should show Features, Workspaces and Pricing');
+assert(headerStarts.every(nav=>!nav.includes('>Converter</Link>')),'no public header should duplicate Converter as a top-level tab');
+assert(headerStarts.every(nav=>!nav.includes('Features</summary>')),'Features must be a direct link, never a dropdown');
+for(const feature of ['Keep an eye on subscriptions','Remember familiar names','Plan goals and loan repayments','Choose the right account in your books','Follow up on unmatched items','Work with your team and clients','See what changed']){
+ assert(featuresPage.includes(feature),'the single Features page should represent the supported tool: '+feature);
+}
+
 assert(!home.includes('<a href="#workflow">How it works</a>')&&home.includes('id="workflow"'),'How It Works is removed from header but stays on homepage');
 
 assert(productLanding.includes('<PublicWorkspacesMenu activeHref=')&&featuresPage.includes('<PublicWorkspacesMenu/>'),'other public product headers also share Workspaces navigation');
