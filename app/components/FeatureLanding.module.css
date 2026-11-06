@@ -198,3 +198,20 @@
  .related{padding-bottom:50px}
 }
 @media(prefers-reduced-motion:reduce){.page a,.questionList summary svg{transition:none!important}}
+
+/* Ensure the regular Features / Workspaces / Pricing row fits 280–360 CSS px. */
+@media(max-width:360px){
+ .headerInner{width:calc(100% - 24px)}
+ .headerInner :global(.brand-word){font-size:18px}
+ .topNav{flex-wrap:nowrap;gap:2px;min-width:0}
+ .topNav>a{font-size:12px;padding-inline:7px;white-space:nowrap}
+ .previewPanel{max-width:100%}
+ .converterSurface{padding:8px}
+ .documentCard{padding:11px}
+ .ledgerCard{padding:10px}
+ .ledgerRow>span{font-size:10px}
+ .caRecords{padding:11px}
+ .metricGrid{gap:7px}
+ .metricGrid>div{padding:10px}
+ .metricGrid strong{font-size:clamp(18px,6vw,22px)}
+}
