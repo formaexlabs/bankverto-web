@@ -66,3 +66,8 @@
  .table-wrap{min-width:0;max-width:100%}
  .workspace-navigation .app-nav-panel{overscroll-behavior:contain}
 }
+/* Prevent iOS Safari's automatic focus zoom on small-text inputs while
+   leaving checkbox/radio affordances and larger desktop control sizes intact. */
+@media(max-width:760px){
+ .app-root :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){font-size:16px}
+}
