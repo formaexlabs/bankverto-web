@@ -1,6 +1,6 @@
 /* A quiet one-time benefit statement, not a looping animation.
    All content renders at full opacity without JavaScript. */
-.section{margin:48px auto;max-width:1200px;padding:64px clamp(24px,5vw,64px);border-radius:16px}
+.section{width:min(1200px,calc(100% - 32px));margin:48px auto;max-width:1200px;padding:64px clamp(24px,5vw,64px);border-radius:16px}
 .paper{background:var(--cream-panel);color:var(--ink)}
 .warm{background:#f0e8dd;color:var(--ink)}
 .dark{background:#263733;color:#f7f6ef}
