@@ -23,9 +23,10 @@ async function run(){
    const height=heights[width]||800;
    const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1});
    try{
-    const selected=detailWidths.has(width)?core.concat(additional):core;
+    // Visit the public homepage last so the hero can be inspected without
+    // another database-backed catalog request at each device width.
+    const selected=(detailWidths.has(width)?core.concat(additional):core).filter(route=>route!=='/').concat('/');
     for(const route of selected)await visit(page,route,width);
-    await visit(page,'/',width);
     const hero=page.locator('[data-revamp-hero]');
     await hero.waitFor({state:'visible',timeout:30000});
     await page.evaluate(()=>document.fonts.ready);
