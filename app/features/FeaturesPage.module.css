@@ -58,7 +58,7 @@
 .storyboardBottom{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 17px;border-top:1px solid #ffffff27;color:#cbd9d0;font-size:10px;line-height:1.5}
 .storyboardBottom svg{flex:none;color:#f1ad7f}
 @keyframes storyEnter{from{opacity:.7;transform:translateY(12px)}to{opacity:1;transform:none}}
-.storyFrame{animation:storyEnter 650ms cubic-bezier(.22,1,.36,1) both}
+.storyFrame{animation:storyEnter 260ms var(--ease-out-expo,cubic-bezier(.19,1,.22,1)) both}
 .storyFrame:nth-child(2){animation-delay:70ms}
 .storyFrame:nth-child(3){animation-delay:140ms}
 .sectionNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:40px;background:var(--paper);border:1px solid var(--line);border-radius:11px}
@@ -283,3 +283,19 @@
 @media(min-width:900px) and (horizontal-viewport-segments:2){
  .hero,.detailSplit{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;column-gap:max(44px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px))}
 }
+
+/* Revamp V2: make the three-step process read like a sequence, not a card template. */
+.hero h1{font-size:clamp(49px,5.5vw,78px);line-height:1.005;font-weight:825;letter-spacing:-.067em}
+.hero h1 em{color:#e94c0b}
+.storyboard{background:#26382d;border-color:rgba(32,37,31,.13);box-shadow:none}
+.storyPaper,.storyScanner,.storyWallet{box-shadow:none}
+.threeSteps{grid-template-columns:minmax(0,1fr)}
+.threeSteps>article{display:grid;grid-template-columns:80px minmax(0,1fr) minmax(0,.7fr);align-items:start;column-gap:24px;min-height:0;border:0;border-top:1px solid var(--line);border-radius:0;padding:26px 10px;background:transparent}
+.threeSteps>article:last-child{border-bottom:1px solid var(--line)}
+.threeSteps .stepBadge{grid-column:1;grid-row:1 / span 3}
+.threeSteps .stepNumber{grid-column:2;grid-row:1}
+.threeSteps h3{grid-column:2;grid-row:2;font-size:24px;line-height:1.1;letter-spacing:-.035em}
+.threeSteps p{grid-column:3;grid-row:1 / span 2;max-width:60ch}
+.threeSteps .stepTag{grid-column:3;grid-row:3;justify-self:start}
+@media(max-width:760px){.threeSteps>article{grid-template-columns:54px minmax(0,1fr);column-gap:14px}.threeSteps .stepBadge{grid-column:1;grid-row:1 / span 4}.threeSteps .stepNumber,.threeSteps h3,.threeSteps p,.threeSteps .stepTag{grid-column:2;grid-row:auto}}
+@media(prefers-reduced-motion:reduce){.storyFrame{animation:none!important}}
