@@ -276,3 +276,7 @@
  .clientNote{flex-direction:column;align-items:flex-start}
  .clientNote>a{margin-left:0}
 }
+
+@media(min-width:900px) and (horizontal-viewport-segments:2){
+ .hero,.detailSplit{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;column-gap:max(44px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px))}
+}
