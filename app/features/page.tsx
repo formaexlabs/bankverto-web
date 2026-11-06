@@ -71,7 +71,7 @@ export default async function FeaturesPage(){
   <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(schema)}}/>
   <header className={styles.header}><div className={styles.headerInner}>
    <Brand/>
-   <nav className={styles.topNav} aria-label="Product navigation"><Link href="/bank-statement-converter">Converter</Link><Link href="/features" aria-current="page">Features</Link><PublicWorkspacesMenu/><Link href="/pricing">Pricing</Link></nav>
+   <nav className={styles.topNav} aria-label="Product navigation"><Link href="/features" aria-current="page">Features</Link><PublicWorkspacesMenu/><Link href="/pricing">Pricing</Link></nav>
    <div className={styles.headerActions}><Link href="/login" className={styles.signIn}>Sign in</Link><Link href="/signup" className={styles.headerCta}>Get started <ArrowUpRight size={15} aria-hidden="true"/></Link></div>
   </div></header>
   <div className={styles.wrap}>
