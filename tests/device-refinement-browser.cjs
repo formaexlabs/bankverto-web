@@ -37,8 +37,11 @@ async function run(){
       const stage=document.getElementById('conversion-preview');
       const note=stage?.querySelector('[class*="sampleNote"]');
       if(!h||!orange||!lead||!stage||!note)return null;
-      const range=document.createRange();range.selectNodeContents(lead);
-      const first=range.getBoundingClientRect(),second=orange.getBoundingClientRect(),heading=h.getBoundingClientRect();
+      // Compare text-ink ranges on both lines. An element's border box and a
+      // text range have different font-metric leading and cannot be compared.
+      const firstRange=document.createRange();firstRange.selectNodeContents(lead);
+      const secondRange=document.createRange();secondRange.selectNodeContents(orange);
+      const first=firstRange.getBoundingClientRect(),second=secondRange.getBoundingClientRect(),heading=h.getBoundingClientRect();
       const st=getComputedStyle(h),badge=note.getBoundingClientRect(),card=stage.getBoundingClientRect();
       return {weight:st.fontWeight,font:parseFloat(st.fontSize),leading:parseFloat(st.lineHeight),firstBottom:first.bottom,secondTop:second.top,
        headingScroll:h.scrollWidth,headingWidth:h.clientWidth,headlineHeight:heading.height,
