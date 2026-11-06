@@ -22,7 +22,7 @@ assert(global.includes('.transaction-ledger.mobile-card-table .transaction-accou
 assert(!global.includes('overflow-x:hidden')&&!global.includes('overflow-x:clip'),'never hide accidental horizontal overflow instead of fixing it');
 const menu=modules['app/components/PublicWorkspacesMenu.module.css'];
 assert(menu.includes('.menu:not(.mobile)>.panel{left:50%')&&menu.includes('translateX(-50%)'),'public workspace dropdown must fit inside narrow browser widths');
-assert(menu.includes('width:min(272px,calc(100vw - 24px))'),'foldable cover display popup must remain within the viewport');
+assert(menu.includes('width:min(232px,calc(100vw - 24px))'),'foldable cover display popup must remain within the viewport');
 for(const path of [
  'app/components/HomeExperience.module.css','app/components/FeatureLanding.module.css',
  'app/features/FeaturesPage.module.css','app/pricing/PricingExperience.module.css',
