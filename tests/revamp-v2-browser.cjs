@@ -29,11 +29,11 @@ async function check(){
     const sampleHref=await sampleLink.getAttribute('href');
     await sampleLink.click();
     await page.waitForTimeout(350);
-    const sampleElement=page.locator('#sample');
+    const sampleElement=page.locator('#conversion-preview');
     const targetCount=await sampleElement.count();
     const samplePosition=targetCount===1?await sampleElement.evaluate(el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,scrollY:window.scrollY,height:innerHeight,visible:r.top<innerHeight&&r.bottom>0}}):null;
     console.log('SAMPLE-ANCHOR',width,JSON.stringify({href:sampleHref,hash:new URL(page.url()).hash,targetCount,position:samplePosition}));
-    if(sampleHref!=='#sample'||targetCount!==1||!samplePosition?.visible||(width<700&&samplePosition.scrollY<80))failures.push(width+'px sample CTA does not reach its visible destination');
+    if(sampleHref!=='#conversion-preview'||targetCount!==1||!samplePosition?.visible||(width<700&&samplePosition.scrollY<80))failures.push(width+'px sample CTA does not reach its visible destination');
     for(const fmt of ['TABLE','CSV','XLSX','JSON']){
       const button=hero.getByRole('button',{name:fmt,exact:true});
       await button.click();
