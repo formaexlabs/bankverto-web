@@ -79,7 +79,7 @@ export default async function FeaturesPage(){
   <header className={styles.header}><div className={styles.headerInner}>
    <Brand/>
    <nav className={styles.topNav} aria-label="Product navigation"><Link href="/features" aria-current="page">Features</Link><PublicWorkspacesMenu/><Link href="/pricing">Pricing</Link></nav>
-   <div className={styles.headerActions}><Link href="/login" className={styles.signIn}>Sign in</Link><Link href="/signup" className={styles.headerCta}>Get started <ArrowUpRight size={15} aria-hidden="true"/></Link></div>
+   <div className={styles.headerActions}><Link href="/login" className={styles.signIn}>Sign in</Link><Link href="/signup" className={styles.headerCta}>Create account <ArrowUpRight size={15} aria-hidden="true"/></Link></div>
   </div></header>
   <div className={styles.wrap}>
    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">Features</span></nav>
@@ -87,7 +87,7 @@ export default async function FeaturesPage(){
     <div className={styles.heroCopy}><p className={styles.eyebrow}><span/> EVERYTHING IN ONE PLACE</p>
      <h1 id="features-heading">One place to explore. <em>Many ways to work.</em></h1>
      <p className={styles.heroIntro}>Find the right tool for your task. Turn statements into useful records, make plans for your own money, or organise client work—explained without jargon.</p>
-     <div className={styles.heroActions}><Link href="/signup" className={styles.primaryCta}>Explore Bankverto <ArrowUpRight size={18} aria-hidden="true"/></Link><a href="#explore" className={styles.secondaryCta}>Browse the features <ArrowRight size={17} aria-hidden="true"/></a></div>
+     <div className={styles.heroActions}><Link href="/signup" className={styles.primaryCta}>Create free account <ArrowUpRight size={18} aria-hidden="true"/></Link><a href="#explore" className={styles.secondaryCta}>Browse the features <ArrowRight size={17} aria-hidden="true"/></a></div>
      <p className={styles.heroNote}>What’s available depends on your workspace and plan. All examples below use sample figures.</p>
     </div>
     <div className={styles.heroVisual}><Illustration/></div>
