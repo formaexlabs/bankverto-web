@@ -33,7 +33,7 @@
 .artTop{display:flex;justify-content:space-between;gap:11px;align-items:center;min-height:51px;padding:11px 16px;border-bottom:1px solid #dfe3d9}
 .artTop span{font-size:11px;letter-spacing:.07em;font-weight:750}
 .artTop small{font-size:9px;color:#6e7a72}
-.artCards{display:grid;gap:14px;padding:26px 19px;background:radial-gradient(circle at 50% 55%,#e6eee3,#f4f2e9 63%)}
+.artCards{display:grid;gap:14px;padding:26px 19px;background:#f1f3eb}
 .artCards>div{display:flex;align-items:center;gap:13px;min-height:118px;padding:17px;background:#fffdf8;border:1px solid #dae4d8;border-radius:12px;animation:none}
 .artCards>.artCa{margin-left:29px;animation-delay:-3.5s}
 .artCards>.artPersonal{margin-right:29px}
