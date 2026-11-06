@@ -30,6 +30,7 @@ import "./styles/mobile-ledger.css";
 import "./styles/device-viewport.css";
 import "./styles/experience-polish.css";
 import "./styles/experience-layout.css";
+import "./styles/revamp-v2.css";
 
 // Keep ordinary UI weights on Medium; reserve Ultrabold for explicit display emphasis.
 const neueCorp=localFont({
