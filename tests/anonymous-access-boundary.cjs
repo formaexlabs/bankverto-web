@@ -13,10 +13,11 @@ const policyModule=new Module('policy',module);policyModule._compile(ts.transpil
 const priorSupabase=process.env.NEXT_PUBLIC_SUPABASE_URL;process.env.NEXT_PUBLIC_SUPABASE_URL='https://synthetic.supabase.co';
 const path='proxy.ts',mod=new Module(path,module);
 mod.filename=path;mod.paths=module.paths;
+let sessionLookups=0;
 const imports={
   'next/server':{NextResponse:ResponseMock},
   '@/lib/security-policy':policyModule.exports,
-  '@supabase/ssr':{createServerClient:()=>({auth:{getUser:async()=>({data:{user:null}})}})},
+  '@supabase/ssr':{createServerClient:()=>({auth:{getUser:async()=>{sessionLookups++;return {data:{user:null}}}}})},
   '@/lib/supabase/cookie-options':{AUTH_COOKIE_OPTIONS:{}},
   '@/lib/supabase/service-fetch':{serviceFetch:fetch},
   '@/lib/machine-routes':{isMachineRoute:()=>false},
@@ -53,6 +54,28 @@ function request(route){
   assert.equal(location.pathname,'/login');
   assert.equal(location.searchParams.get('next'),pathname);
  }
+ // All allowlisted public pages must return without a network-backed Supabase
+ // session lookup. Private routes, API requests and login still retain that check.
+ const beforePublic=sessionLookups;
+ for(const publicPath of [
+  '/','/features','/bank-statement-converter','/personal-finance',
+  '/accountant-workspace','/pricing','/terms','/privacy','/refunds',
+  '/cookies','/contact','/subprocessors',
+ ]){
+  const fastPage=await mod.exports.proxy(request(publicPath));
+  assert.equal(fastPage.status,200,'public page stays accessible: '+publicPath);
+  assert.match(fastPage.headers.get('Cache-Control'),/no-store/,'nonce HTML remains private');
+  assert(fastPage.headers.get('Content-Security-Policy')?.includes("'strict-dynamic'"),'nonce CSP still applies');
+ }
+ const headRequest=request('/features');headRequest.method='HEAD';
+ assert.equal((await mod.exports.proxy(headRequest)).status,200);
+ assert.equal(sessionLookups,beforePublic,'public GET and HEAD requests must bypass Supabase auth network calls');
+ const login=await mod.exports.proxy(request('/login'));
+ assert.equal(login.status,200);
+ assert.equal(sessionLookups,beforePublic+1,'login keeps session lookup for signed-in redirects');
+ const api=await mod.exports.proxy(request('/api/check'));
+ assert.equal(api.status,200);
+ assert.equal(sessionLookups,beforePublic+2,'ordinary APIs keep the existing user and quota gate');
  const publicRequest=request('/pricing');publicRequest.headers.set('x-nonce','attacker-supplied-nonce');
  const publicPage=await mod.exports.proxy(publicRequest);
  assert.equal(publicPage.status,200,'public pages stay accessible without login');

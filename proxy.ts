@@ -6,6 +6,16 @@ import {serviceFetch} from "@/lib/supabase/service-fetch";
 import {isMachineRoute} from "@/lib/machine-routes";
 import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 
+// These public GET/HEAD pages don't use a visitor's session in proxy routing.
+// Avoid a remote Supabase auth.getUser() call for every public navigation.
+// Login, signup, APIs, workspace pages and policy/support account workflows
+// deliberately keep the existing authenticated path.
+const publicFastPaths=new Set([
+ '/', '/features', '/bank-statement-converter', '/personal-finance',
+ '/accountant-workspace', '/pricing', '/terms', '/privacy', '/refunds',
+ '/cookies', '/contact', '/subprocessors',
+]);
+
 function privateResponse(response:NextResponse){
  response.headers.set('Cache-Control','private, no-store, max-age=0');
  response.headers.set('CDN-Cache-Control','no-store');
@@ -47,6 +57,9 @@ async function handleRequest(request:NextRequest,headers:Headers){
  }
  let response=NextResponse.next({request:{headers}});
  if(machineRoute)return privateResponse(response);
+ // Preserve nonce CSP, private cache policy, domain redirects and API protections
+ // while eliminating unneeded authentication network traffic on public pages.
+ if((request.method==='GET'||request.method==='HEAD')&&publicFastPaths.has(path))return response;
  const pendingCookies=new Map<string,{name:string;value:string;options:any}>();
  const supabase=createServerClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
