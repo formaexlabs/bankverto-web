@@ -196,7 +196,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 /* Shared interaction and reading rules for every route. */
 .skip-link{position:fixed;left:20px;top:12px;z-index:2000;padding:12px 18px;background:var(--ink);color:var(--paper);border-radius:8px;transform:translateY(-160%)}
-.skip-link:focus{transform:none}
+.skip-link:focus-visible{transform:none}
 .grid>*{min-width:0}
 input,select,textarea{caret-color:var(--orange-deep)}
 input:is([type="checkbox"],[type="radio"]){width:18px;min-height:18px;height:18px;accent-color:var(--orange-deep);flex-shrink:0}
