@@ -29,7 +29,7 @@
 .converterPreview{position:relative;display:grid;align-items:center;min-width:0;min-height:430px;padding:17px;background:#f4f1e9;border-radius:12px 12px 0 0;overflow:hidden}
 .converterPreview>div:first-child{position:relative;z-index:1}
 .converterMotion{position:absolute;inset:0;pointer-events:none}
-.converterMotion span{position:absolute;width:8px;height:8px;background:#ed9b65;border-radius:3px;animation:drift 7s ease-in-out infinite}
+.converterMotion span{position:absolute;width:8px;height:8px;background:#ed9b65;border-radius:3px;animation:none}
 .converterMotion span:nth-child(1){top:18%;right:8%}
 .converterMotion span:nth-child(2){left:8%;bottom:18%;animation-delay:-2s}
 .converterMotion span:nth-child(3){right:7%;bottom:12%;animation-delay:-4s}
@@ -55,9 +55,9 @@
 .personalTitle small,.practiceTitle small{display:block;margin-top:16px;color:var(--steel);font-size:11px;line-height:1.6}
 .personalCanvas{display:grid;grid-template-columns:.3fr .7fr;align-items:center;gap:20px;margin-top:33px;min-width:0}
 .planningOrbit{position:relative;display:grid;place-items:center;min-height:300px}
-.planningOrbit:before{position:absolute;content:"";inset:28px 0;border:1px dashed #cda98d;border-radius:50%;animation:spin 48s linear infinite}
+.planningOrbit:before{position:absolute;content:"";inset:28px 0;border:1px dashed #cda98d;border-radius:50%;animation:none}
 .orbitCenter{display:grid;place-items:center;width:138px;height:138px;border:1px solid #dfbda6;border-radius:50%;background:#f0d8c5;box-shadow:0 0 0 18px #f5e4d3;color:#b36a44}
-.orbitIncome,.orbitBudget,.orbitWorth{position:absolute;padding:8px 11px;border:1px solid #e1c8b7;border-radius:7px;background:#fffaf4;color:#8b5437;font-size:10px;font-weight:750;letter-spacing:.07em;animation:drift 7s ease-in-out infinite}
+.orbitIncome,.orbitBudget,.orbitWorth{position:absolute;padding:8px 11px;border:1px solid #e1c8b7;border-radius:7px;background:#fffaf4;color:#8b5437;font-size:10px;font-weight:750;letter-spacing:.07em;animation:none}
 .orbitIncome{top:34px;left:0}
 .orbitBudget{top:78px;right:0;animation-delay:-2s}
 .orbitWorth{bottom:28px;left:25px;animation-delay:-4s}
@@ -111,8 +111,10 @@
 .end h2{margin-top:11px;font-size:clamp(25px,2.7vw,35px);font-weight:600}
 .end p:last-child{margin-top:10px;color:var(--steel);font-size:13px;line-height:1.7}
 .end .primary{flex:none}
-@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes journeyEnter{from{opacity:.68;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes personalEnter{from{opacity:.68;transform:translateY(12px) rotate(-1deg)}to{opacity:1;transform:rotate(-1deg)}}
+.converterPreview>div:first-child,.practiceDashboard{animation:journeyEnter 650ms cubic-bezier(.22,1,.36,1) both}
+.personalDashboard{animation:personalEnter 650ms cubic-bezier(.22,1,.36,1) both}
 @media(max-width:900px){.converterIntro,.converterDetails,.evidenceSection,.personalEditorial,.practiceFlow,.faq{grid-template-columns:1fr;gap:23px}
  .converterWorktop,.personalCanvas,.practiceHeroGrid{grid-template-columns:1fr}
  .converterTrack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-radius:11px}
