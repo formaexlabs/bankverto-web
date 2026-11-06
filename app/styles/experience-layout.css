@@ -1,8 +1,6 @@
 /* Shared product composition across Personal, CA, owner and support pages.
    Preserve route-specific controls, financial tables and permissions. */
 :root{
- --ui-section-space:48px;
- --ui-content-gap:24px;
  --ui-soft-radius:12px;
  --ui-reading-width:68ch;
 }
@@ -98,7 +96,6 @@
 :is(.has-persistent-nav,.support-page) .form-stack>label{min-width:0}
 :is(.has-persistent-nav,.support-page) .status{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:760px){
- :root{--ui-section-space:32px;--ui-content-gap:16px}
  :is(.has-persistent-nav,.support-page) .page-header{align-items:stretch;gap:16px;margin-bottom:24px;padding-bottom:20px}
  :is(.has-persistent-nav,.support-page) .page-header>div:first-child{grid-template-columns:48px minmax(0,1fr);column-gap:12px}
  :is(.has-persistent-nav,.support-page) .page-symbol{width:48px;height:48px;border-radius:12px}
