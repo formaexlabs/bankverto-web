@@ -39,7 +39,7 @@ export default function HomeV2Hero(){
     <div className={styles.availability}><ProcessingAvailability/></div>
     <p className={styles.foot}><Check size={16} aria-hidden="true"/> PDF, image and supported bank exports · Sign-in required for conversion</p>
    </div>
-   <div className={styles.stage} aria-label="Interactive sample bank statement alongside structured transactions">
+   <div id="sample" className={styles.stage} aria-label="Interactive sample bank statement alongside structured transactions">
     <div className={styles.stageTop}><span>BANKVERTO / THE CONVERSION VIEW</span><span className={styles.demoLabel}><i aria-hidden="true"/>SYNTHETIC SAMPLE</span></div>
     <div className={styles.paper} aria-hidden="true">
      <span className={styles.paperKicker}>STATEMENT / EXAMPLE ONLY</span>
