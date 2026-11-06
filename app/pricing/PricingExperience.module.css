@@ -35,7 +35,7 @@
 .artTop small{font-size:9px;color:#6e7a72}
 .artCards{display:grid;gap:14px;padding:26px 19px;background:#f1f3eb}
 .artCards>div{display:flex;align-items:center;gap:13px;min-height:118px;padding:17px;background:#fffdf8;border:1px solid #dae4d8;border-radius:12px;animation:none}
-.artCards>.artCa{margin-left:29px;animation-delay:-3.5s}
+.artCards>.artCa{margin-left:29px;animation-delay:0ms}
 .artCards>.artPersonal{margin-right:29px}
 .artCards>div>span{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:13px;background:#e6f0e0;color:#567857}
 .artCards>.artCa>span{background:#f4e7da;color:#b36e44}
@@ -57,7 +57,7 @@
 .bottomNote>p{flex:1;max-width:80ch;font-size:12px;line-height:1.7;color:var(--steel)}
 .bottomNote>a{display:inline-flex;align-items:center;gap:7px;min-height:44px;white-space:nowrap;font-size:12px;font-weight:700;color:var(--orange-deep)}
 @keyframes pricingEnter{from{opacity:.7;transform:translateY(12px)}to{opacity:1;transform:none}}
-.artCards>div{animation:pricingEnter 650ms cubic-bezier(.22,1,.36,1) both}
+.artCards>div{animation:pricingEnter 260ms var(--ease-out-expo,cubic-bezier(.19,1,.22,1)) both}
 .artCards>.artCa{animation-delay:110ms}
 @media(max-width:1050px){.headerInside{grid-template-columns:auto 1fr auto}.publicNav{justify-self:center}.publicNav>a{font-size:13px;padding-inline:8px}.headerActions{gap:8px}.headerActions .workspaceLink{display:none}}
 @media(max-width:850px){.cover{grid-template-columns:1fr;gap:27px}.coverText h1{max-width:18ch}.coverArt{max-width:700px;width:100%;justify-self:center}.checkout{padding:63px 0}.bottomNote{flex-wrap:wrap}.bottomNote>a{margin-left:32px}}
@@ -87,3 +87,16 @@
 @media(min-width:900px) and (horizontal-viewport-segments:2){
  .cover{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;column-gap:max(44px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px))}
 }
+
+/* Revamp V2: clear plan differentiation without faux floating cards. */
+.cover{background:#26382d;border-radius:19px}
+.coverText h1{font-weight:825;letter-spacing:-.065em;line-height:1.02}
+.coverText h1 em{color:#ffb17b}
+.coverArt{background:#f0f3ec;border-color:#dce3d9}
+.artCards{background:#edf2e9}
+.artCards>div{border:1px solid rgba(32,37,31,.10);box-shadow:none}
+.artCards>div>span{border:1px solid rgba(32,37,31,.08);background:#e6eee3}
+.checkoutHeading h2{font-weight:800;letter-spacing:-.055em;line-height:1.085}
+.primaryAction{transition:background-color 140ms var(--ease-out-quart),border-color 140ms var(--ease-out-quart),transform 140ms var(--ease-out-quart)}
+.primaryAction:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.artCards>div{animation:none!important}.primaryAction{transition:background-color 120ms linear}.primaryAction:active{transform:none}}
