@@ -58,6 +58,14 @@ jobs:
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
           BV_TEST_BASE_URL: http://127.0.0.1:3100
         run: node tests/revamp-v2-browser.cjs
+      - name: Preserve responsive hero captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bankverto-v2-home-screenshots
+          path: /tmp/bankverto-home-*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Diagnostics on failure
         if: failure()
         run: tail -n 120 /tmp/bankverto-v2-server.log || true
