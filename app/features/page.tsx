@@ -15,7 +15,7 @@ import styles from './FeaturesPage.module.css';
 export const metadata=publicPageMetadata({
  path:'/features',
  title:'All Features | Bank Statements, Spending, Budgets & CA Tools | Bankverto',
- description:'Explore Bankverto features in plain language: turn bank statements into spreadsheets, check transactions, track spending and budgets, and organise client accounting.',
+ description:'Get started features in plain language: turn bank statements into spreadsheets, check transactions, track spending and budgets, and organise client accounting.',
 });
 
 type Feature={title:string;body:string;Icon:LucideIcon};
@@ -47,19 +47,14 @@ function DetailCard({item}:{item:Feature}){
  return <article className={styles.featureCard}><span className={styles.featureIcon}><Icon size={22} strokeWidth={1.6} aria-hidden="true"/></span><h3>{item.title}</h3><p>{item.body}</p></article>;
 }
 function Illustration(){
- return <div className={styles.illustration} aria-label="Illustrative overview of a bank statement with reviewed transaction rows">
-  <div className={styles.illustrationTop}><span className={styles.fakeBrand}><span aria-hidden="true"/> Your statement overview</span><span className={styles.demoLabel}>ILLUSTRATIVE DATA</span></div>
-  <div className={styles.illustrationBody}>
-   <div className={styles.illustrationFile}><span className={styles.fileIcon}><FileText size={26} aria-hidden="true"/></span><div><small>STATEMENT ADDED</small><strong>September statement</strong><span>Ready for review</span></div><CheckCircle2 size={19} aria-hidden="true"/></div>
-   <div className={styles.illustrationMetricRow}><div><small>Money received</small><strong>₹62,400</strong></div><div><small>Money spent</small><strong>₹2,744</strong></div></div>
-   <div className={styles.illustrationLedger}>
-    <div className={styles.ledgerHeading}><strong>Transactions to review</strong><span>Example</span></div>
-    <div><span><b>Salary received</b><small>04 Sep</small></span><strong>+ ₹62,400</strong></div>
-    <div><span><b>Food & dining</b><small>02 Sep</small></span><strong>− ₹684</strong></div>
-    <div><span><b>Insurance</b><small>08 Sep</small></span><strong>− ₹1,940</strong></div>
-   </div>
+ return <div className={styles.storyboard} aria-label="Three illustrated steps showing what Bankverto helps you do">
+  <div className={styles.storyboardTop}><strong>YOUR BANKVERTO JOURNEY</strong><span>ILLUSTRATED GUIDE · NO REAL ACCOUNT DATA</span></div>
+  <div className={styles.storyFrames}>
+   <div className={styles.storyFrame}><span className={styles.storyNumber}>01 / ADD</span><div className={styles.storyArtwork}><span className={styles.storyPaper}><FileText size={40} strokeWidth={1.3} aria-hidden="true"/></span><span className={styles.storySpark} aria-hidden="true"/></div><strong>Bring the records</strong><p>Start with your bank statement.</p></div>
+   <div className={styles.storyFrame}><span className={styles.storyNumber}>02 / REVIEW</span><div className={styles.storyArtwork}><span className={styles.storyScanner}><ScanLine size={43} strokeWidth={1.3} aria-hidden="true"/></span><span className={styles.storySpark} aria-hidden="true"/></div><strong>Make sense of it</strong><p>Check the important details.</p></div>
+   <div className={styles.storyFrame}><span className={styles.storyNumber}>03 / USE</span><div className={styles.storyArtwork}><span className={styles.storyWallet}><WalletCards size={43} strokeWidth={1.3} aria-hidden="true"/></span><span className={styles.storySpark} aria-hidden="true"/></div><strong>Put it to work</strong><p>Review, plan or prepare.</p></div>
   </div>
-  <div className={styles.illustrationFoot}><ShieldCheck size={16} aria-hidden="true"/> Check your figures against the original statement</div>
+  <div className={styles.storyboardBottom}><CheckCircle2 size={15} aria-hidden="true"/><span>Three simple starting points. Different tools for different needs.</span></div>
  </div>;
 }
 export default async function FeaturesPage(){
@@ -83,8 +78,8 @@ export default async function FeaturesPage(){
    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">Features</span></nav>
    <section className={styles.hero} aria-labelledby="features-heading">
     <div className={styles.heroCopy}><p className={styles.eyebrow}><span/> EVERYTHING IN ONE PLACE</p>
-     <h1 id="features-heading">More clarity. <em>Less financial clutter.</em></h1>
-     <p className={styles.heroIntro}>Turn bank statements into useful records, understand your money and keep client work organised. Here’s what you can do with Bankverto—without the complicated language.</p>
+     <h1 id="features-heading">One place to explore. <em>Many ways to work.</em></h1>
+     <p className={styles.heroIntro}>Find the right tool for your task. Turn statements into useful records, make plans for your own money, or organise client work—explained without jargon.</p>
      <div className={styles.heroActions}><Link href="/signup" className={styles.primaryCta}>Explore Bankverto <ArrowUpRight size={18} aria-hidden="true"/></Link><a href="#explore" className={styles.secondaryCta}>Browse the features <ArrowRight size={17} aria-hidden="true"/></a></div>
      <p className={styles.heroNote}>What’s available depends on your workspace and plan. All examples below use sample figures.</p>
     </div>
