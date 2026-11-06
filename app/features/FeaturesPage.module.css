@@ -250,3 +250,5 @@
  .storyboardBottom{padding:10px 13px}
 }
 @media(prefers-reduced-motion:reduce){.storyPaper,.storyScanner,.storyWallet{animation:none!important}}
+
+@media (pointer:coarse){.storyPaper,.storyScanner,.storyWallet{animation:none!important}}
