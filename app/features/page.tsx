@@ -114,9 +114,8 @@ export default async function FeaturesPage(){
     </div>
     <p className={styles.smallNote}>*JSON export and some other options are available only on eligible plans. This is a bank-statement workflow, not a converter for unrelated documents. Photos and scans require careful checking.</p>
    </section>
-   <BenefitReveal tone="paper" text="Your money and your client work need different tools, with clear records at the centre."/>
    <section id="personal" className={styles.section+' '+styles.sectionSoft} aria-labelledby="personal-heading">
-    <div className={styles.sectionLead}><div><p className={styles.eyebrow}>02 / YOUR FINANCES</p><h2 id="personal-heading">Know your money. <em>Plan what comes next.</em></h2></div><p>Everything here lives in the Personal Finance workspace. Your financial accounts and currencies stay in context.</p></div>
+    <div className={styles.sectionLead}><div><p className={styles.eyebrow}>02 / YOUR FINANCES</p><BenefitReveal id="personal-heading" text="Know your money. Plan what comes next." tone="paper"/></div><p>Everything here lives in the Personal Finance workspace. Your financial accounts and currencies stay in context.</p></div>
     <div className={styles.featuresGrid}>{everydayFeatures.map(item=><DetailCard item={item} key={item.title}/>)}</div>
     <div className={styles.personalDetails}>
      <div id="budgets"><span className={styles.miniLabel}>YOUR MONTHLY PLAN</span><h3>Budgets you can actually follow.</h3><p>Choose a spending limit for a category or for all everyday spending. See how much remains, check linked refunds and account transfers, and review earlier months as available on your plan.</p></div>
