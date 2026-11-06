@@ -36,6 +36,19 @@ const readinessNotice=read('app/components/ProcessingAvailability.tsx');
 assert(readinessNotice.includes('useState<boolean|null>(null)')&&readinessNotice.includes('if(ready!==false)return null')&&!readinessNotice.includes('Checking statement-processing availability'),'public pages never show a yellow banner during readiness loading');
 const analytics=read('app/analytics/page.tsx');
 assert(analytics.includes('canAccessReports===true')&&analytics.includes('href={reportHref}')&&analytics.includes('Financial report'),'analytics offers reports only to workspaces with the actual report entitlement');
+const publicShell=read('app/components/PersistentShell.tsx');
+assert(publicShell.includes('dynamic(()=>import("./AppNav"))')&&publicShell.includes('dynamic(()=>import("./WorkspaceContextBar"))'),'public routes must not eagerly ship authenticated workspace navigation');
+assert(!publicShell.includes('import AppNav from "./AppNav"')&&!publicShell.includes("import WorkspaceContextBar from './WorkspaceContextBar'"),'private navigation modules stay split from the public client bundle');
+const fastProxy=read('proxy.ts');
+assert(fastProxy.includes('const publicFastPaths=new Set([')&&fastProxy.includes('publicFastPaths.has(path)'),'only explicit public GET/HEAD routes can skip session lookup');
+const journeyMotion=read('app/components/FeatureJourneys.module.css');
+const featuresMotion=read('app/features/FeaturesPage.module.css');
+const pricingMotion=read('app/pricing/PricingExperience.module.css');
+for(const stylesheet of [journeyMotion,featuresMotion,pricingMotion]){
+ assert(stylesheet.includes('@media (pointer:coarse)')&&stylesheet.includes('animation:none!important'),'continuous decor should not slow touch devices');
+ assert(stylesheet.includes('prefers-reduced-motion:reduce'),'accessible reduced motion must remain');
+}
+assert(!journeyMotion.includes('filter:drop-shadow(')&&!journeyMotion.includes('animation:drift 9s'),'large sample dashboards should not animate under expensive raster filters');
 const home=read('app/components/HomeExperience.tsx');
 const homeStyles=read('app/components/HomeExperience.module.css');
 const featuresStyles=read('app/features/FeaturesPage.module.css');
