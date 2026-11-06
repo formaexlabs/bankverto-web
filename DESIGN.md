@@ -1,3 +1,26 @@
+# Visual Direction 02 — 6 November 2026 (active revamp)
+
+The product's visual test is *jo dikhta hai, woh bikta hai*: show evidence of the conversion before promising benefits. The public hero uses a real-looking **explicitly synthetic** statement with matching dates, amounts, balance arithmetic and original narrations beside an interactive Table / CSV / XLSX / JSON preview. The sample is not connected to extraction services and cannot be described as real customer data or a live conversion.
+
+**Physical mood:** Swiss archival ledger clarity × warm tactile financial instrument. Creamy paper (#f8f7f3), ink (#20251f), disciplined deep forest (#26382d) and existing Ember (#fc5000). No dark navy with purple glow, generic three-column icon cards, decorative glass overlays, new logo or new font package. Use the existing licensed Neue Corp files and immutable logo/favicons.
+
+**Liveliness dials:**
+- Public / pricing / feature landings: ENERGY Poised · RHYTHM Editorial · MOTION Choreographed.
+- Converter / Personal / CA / auth / settings / billing / admin: ENERGY Calm · RHYTHM Uniform · MOTION Tactile.
+- Legal and support reading surfaces: ENERGY Calm · RHYTHM Editorial · MOTION Minimal.
+
+**Motion contract:** CSS tokens `--ease-out-cubic`, `--ease-out-quart`, `--ease-out-expo`, `--ease-ios-sheet`; maximum 300ms for UI interactions. Hero has 0ms headline, 60ms supporting copy, 130ms interactive stage with 420ms overlapping entrances and 550ms total cascade. High-frequency keyboard navigation does not animate. Buttons 140ms with 0.97 pressed scale; popovers 180ms anchored to trigger, sheet entrance 260ms / exit 180ms, upload state changes 200ms with 6px / 4px blur triad. Reduced-motion removes spatial movement, retaining only 120ms opacity. No transition: all, scale(0), cartoony bounce or unverified animated progress.
+
+**Financial truth:** Never let a UI animation, sample state, or decorative financial metric impersonate backend data. Keep original bank narration and exact arithmetic visible. Keep authorization, plan limits, billing/currency decisions and processing state under authoritative server control. For empty/error/password-required states use clear copy and controls, not fabricated completion.
+
+**Optical & mobile contract:** 1px alpha hairline outlines, 16px minimum mobile inputs, 44×44px targets, 100dvh panels, mobile reflow at 375px and desktop 1440px. Numeric values use tabular digits and numeric columns align with headers. True overlays may have elevation shadows, static work surfaces must not. Retain the shared PageHeader, TableFrame, routing and existing source-evidence affordances.
+
+**Change boundary:** V2 hero is in `app/components/HomeV2Hero.tsx` / `.module.css`; shared tokens in `app/styles/revamp-v2.css`, imported last from `app/layout.tsx`. All other routes receive measured cross-cutting presentation without changes to data authority. This is a staged implementation; visual QA and functional CI must pass before production promotion.
+
+**Rollback:** Annotated tag `v-backup-pre-revamp` and immutable-intent branch `backup/pre-ui-motion-revamp` point to `7766d4b3c6f779f10b466f18e1ae1c23bc198191`. Never change either ref. Local rollback: `git checkout main && git reset --hard v-backup-pre-revamp`. Production redeployment requires separate Vercel action.
+
+---
+
 # Bankverto interface system
 
 ## Direction and reference lock
