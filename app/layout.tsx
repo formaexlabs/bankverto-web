@@ -28,6 +28,7 @@ import "./styles/system/responsive.css";
 import "./styles/india.css";
 import "./styles/mobile-ledger.css";
 import "./styles/device-viewport.css";
+import "./styles/experience-polish.css";
 
 // Keep ordinary UI weights on Medium; reserve Ultrabold for explicit display emphasis.
 const neueCorp=localFont({
