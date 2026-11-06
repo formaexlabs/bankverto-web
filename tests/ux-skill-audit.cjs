@@ -29,6 +29,7 @@ assert(layout.indexOf('experience-polish.css')>layout.indexOf('device-viewport.c
 assert(layout.indexOf('experience-layout.css')>layout.indexOf('experience-polish.css'),"responsive layout composition overrides must load after interaction styles");
 assert(composition.includes('.page-header-copy>h1')&&composition.includes('.empty-state,.analytics-empty')&&composition.includes('.table-wrap'),"shared layout standard must cover headings, empty states and tabular data");
 assert(composition.includes('@media(max-width:390px)'),"shared design must remain readable on narrow phone and foldable covers");
+assert(composition.includes('.legal-page .legal-card')&&composition.includes('.auth-shell{border-radius:16px'),"legal, account entry and signed-in pages share deliberate layout rules");
 assert(polish.includes("--ease:cubic-bezier(.22,1,.36,1)")&&polish.includes("--motion-feedback:250ms"),"weighted deceleration and deliberate feedback");
 assert(polish.includes(":focus-visible")&&polish.includes("outline:2px solid var(--orange-deep)"),"visible keyboard focus");
 assert(polish.includes("prefers-reduced-motion:reduce")&&polish.includes("transition:none!important"),"reduced motion keeps every control usable");
@@ -42,6 +43,7 @@ assert(component.includes('aria-label={text}')&&component.includes('aria-hidden=
 assert(css.includes('.word{display:inline-block;opacity:1'),"content must remain visible when JavaScript fails");
 assert(css.includes('.reveal{min-width:0;width:100%')&&!css.includes('.section{width:min(1200px'),"animated text must live inside its own parent layout, not another floating card");
 assert(component.includes('id={id}')&&component.includes('className={styles.heading}'),"section-native reveal must preserve the parent heading anchor");
+assert(component.includes('const lines=fragments.length===2')&&css.includes('.line{display:block'),"paired benefit sentences should have intentional line breaks on all widths");
 assert(css.includes('prefers-reduced-motion:reduce')&&css.includes('opacity:1!important'),"reduced-motion users receive plain legible text");
 assert(css.includes("cubic-bezier(.22,1,.36,1)"),"word animation uses the approved motion curve");
 const publicPages=["app/components/HomeExperience.tsx","app/features/page.tsx","app/pricing/page.tsx"];
