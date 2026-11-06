@@ -24,6 +24,7 @@ export default function Privacy(){
    <div><dt>Support and security</dt><dd>Messages, replies, request references and service/security events help us resolve requests and investigate misuse.</dd></div>
   </dl>
   <p>Most information comes from you or the practice that supplies your records. Payment providers supply payment status and references; service providers generate operational events. Statements can include other people’s information and reveal sensitive details through payment descriptions. Supply only records you have authority to process. Never include bank passwords, card PINs or OTPs in support messages.</p>
+  <p>Bankverto uses necessary cookies and browser storage for sign-in, selected workspaces and interrupted uploads or exports. We do not currently use optional advertising or audience-analytics cookies. See the <Link href="/cookies">Cookie Policy</Link> for the types of storage, purposes and retention details.</p>
 
   <h2 id="your-choices">Your processing choices</h2>
   <p>The statement-processing notice below explains how uploads are handled. Choosing “Upload &amp; process” requests the processing described here; we record the notice version, document, account and time. Necessary browser storage and acceptance of general terms do not replace this processing notice. You can decline by not uploading, or stop further work through statement deletion where your role permits. Export needed records first, or contact us for help.</p>
