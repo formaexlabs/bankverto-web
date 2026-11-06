@@ -148,7 +148,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   }catch(reason){setError(reason instanceof Error?reason.message:'Could not start the batch.');}
   finally{running.current=false;setBusy(false);if(batchController.current===controller)batchController.current=null;setAllowanceVersion(version=>version+1);}
  }
- const form=<section className='upload-surface'>
+ const form=<section className='upload-surface bv-operate-journey'>
   {!caContext?<PageHeader><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Import statements, identify names and review transactions before exporting.</p></div></PageHeader>:<p className='muted'>Add statements for this client, then review the extracted records.</p>}
   <div className='upload-intake'>
   <label className='drop upload-drop' onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(e.dataTransfer.files)}}>
@@ -163,7 +163,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   <div className='upload-route' aria-label='Statement workflow'><span><b>Upload</b> your files</span><ArrowRight size={16} aria-hidden='true'/><span><b>Review</b> names and amounts</span><ArrowRight size={16} aria-hidden='true'/><span><b>Export</b> checked records</span></div>
   {error&&<p role='alert' className='status warn'>{error}</p>}
   {entries.length>0&&<p className='batch-summary' role='status'><span>{entries.length} selected</span><span>{entries.filter(entry=>entry.stage==='queued').length} saved</span><span>{entries.filter(entry=>entry.stage==='error').length} need attention</span></p>}
-  {entries.length>0&&<ol className='batch-files'>{entries.map(entry=><li key={entry.key}>
+  {entries.length>0&&<ol className='batch-files'>{entries.map(entry=><li key={entry.key} data-stage={entry.stage}>
    <div className='batch-file-heading'><strong>{entry.file.name}</strong><span role='status'>{entry.stage==='queued'?'Saved; processing in background':entry.stage==='cancelled'?'Transfer stopped':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing':entry.stage==='preparing_retry'?'Reconnecting to resume preparation':entry.stage==='preparing'?'Preparing':'Ready'}</span></div>
    {entry.stage!=='queued'&&<div className='batch-file-controls'>
     {!isCA&&accounts.length>0&&<label>Account<select disabled={busy} value={entry.accountId} onChange={e=>patch(entry.key,{accountId:e.target.value})}><option value=''>Assign later</option>{accounts.filter(a=>a.active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
