@@ -17,7 +17,7 @@
 .availability{margin-top:16px}
 .foot{display:flex;align-items:flex-start;gap:10px;margin:10px 0 0!important;font-size:12px!important;line-height:1.5!important;color:#687168!important}
 .foot svg{color:#277850;flex:0 0 auto;margin-top:1px}
-.stage{min-width:0;height:568px;position:relative;background:#e6e9e3;border:1px solid rgba(32,37,31,.14);border-radius:22px;overflow:hidden;isolation:isolate}
+.stage{scroll-margin-top:96px;min-width:0;height:568px;position:relative;background:#e6e9e3;border:1px solid rgba(32,37,31,.14);border-radius:22px;overflow:hidden;isolation:isolate}
 .stage:before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(32,37,31,.063) 1px,transparent 1px),linear-gradient(90deg,rgba(32,37,31,.063) 1px,transparent 1px);background-size:28px 28px;opacity:.7;pointer-events:none}
 .stageTop{position:absolute;z-index:4;top:0;left:0;right:0;height:48px;padding:0 22px;background:#26382d;color:#eaf0e8;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:10px;letter-spacing:.13em;font-weight:800}
 .demoLabel{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:9px}
