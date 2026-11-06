@@ -1,0 +1,66 @@
+const fs=require("node:fs");
+const path=require("node:path");
+const assert=require("node:assert/strict");
+const read=file=>fs.readFileSync(file,"utf8");
+const pages=[];
+function visit(directory){
+ for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
+  const file=path.join(directory,entry.name);
+  if(entry.isDirectory())visit(file);
+  else if(entry.name==="page.tsx")pages.push(file.replaceAll(path.sep,"/"));
+ }
+}
+visit("app");
+assert(pages.length>=60,"audit inventory must include every current route family");
+const groups={
+ public:["app/page.tsx","app/features/page.tsx","app/pricing/page.tsx","app/login/page.tsx","app/signup/page.tsx","app/privacy/page.tsx"],
+ personal:["app/dashboard/page.tsx","app/transactions/page.tsx","app/analytics/page.tsx","app/accounts/page.tsx","app/budgets/page.tsx","app/statements/page.tsx"],
+ practice:["app/ca/page.tsx","app/ca/clients/page.tsx","app/ca/invoices/page.tsx","app/ca/review/page.tsx","app/ca/reconciliation/page.tsx"],
+ owner:["app/admin/page.tsx","app/admin/coverage/page.tsx","app/admin/diagnostics/page.tsx"],
+};
+for(const [group,required] of Object.entries(groups))for(const route of required)assert(pages.includes(route),group+" route absent from audit "+route);
+const app=read("app/components/PersistentShell.tsx");
+const layout=read("app/layout.tsx");
+const polish=read("app/styles/experience-polish.css");
+assert(app.includes('className="skip-link" href="#main-content"'),"keyboard users need a skip link");
+assert(layout.includes('import "./styles/experience-polish.css";'),"shared motion and focus styles must load across all route families");
+assert(layout.indexOf('experience-polish.css')>layout.indexOf('device-viewport.css'),"shared interaction polish must follow legacy rules");
+assert(polish.includes("--ease:cubic-bezier(.22,1,.36,1)")&&polish.includes("--motion-feedback:250ms"),"weighted deceleration and deliberate feedback");
+assert(polish.includes(":focus-visible")&&polish.includes("outline:2px solid var(--orange-deep)"),"visible keyboard focus");
+assert(polish.includes("prefers-reduced-motion:reduce")&&polish.includes("transition:none!important"),"reduced motion keeps every control usable");
+assert(polish.includes("touch-action:manipulation"),"touch controls should respond without unnecessary gestural delay");
+const component=read("app/components/BenefitReveal.tsx");
+const css=read("app/components/BenefitReveal.module.css");
+assert(component.includes('"use client"')&&component.includes("IntersectionObserver")&&component.includes("observer.disconnect()"),"reveal activates once and releases its observer");
+assert(!component.includes("addEventListener(\"scroll\"")&&!component.includes("window.scrollY"),"no unthrottled scroll work");
+assert(component.includes('matchMedia("(prefers-reduced-motion: reduce)")'),"animation must honour device preference");
+assert(component.includes('aria-label={text}')&&component.includes('aria-hidden="true"'),"animated words must expose one readable heading");
+assert(css.includes('.word{display:inline-block;opacity:1'),"content must remain visible when JavaScript fails");
+assert(css.includes('prefers-reduced-motion:reduce')&&css.includes('opacity:1!important'),"reduced-motion users receive plain legible text");
+assert(css.includes("cubic-bezier(.22,1,.36,1)"),"word animation uses the approved motion curve");
+const publicPages=["app/components/HomeExperience.tsx","app/features/page.tsx","app/pricing/page.tsx"];
+for(const file of publicPages)assert(read(file).includes("<BenefitReveal"),"distinct public landing needs a benefit statement "+file);
+const journeys=read("app/components/FeatureJourneys.tsx");
+assert((journeys.match(/<BenefitReveal/g)||[]).length===3,"Converter, Personal and CA pages need distinct statement copy");
+const distinctive=["A useful export","Understand the transactions","Client records belong"];
+for(const text of distinctive)assert(journeys.includes(text),"each product should have an original benefit line "+text);
+const details=read("app/components/FeatureJourneys.module.css"),features=read("app/features/FeaturesPage.module.css"),pricing=read("app/pricing/PricingExperience.module.css");
+for(const source of [details,features,pricing])assert(!source.includes("linear-gradient(")&&!source.includes("radial-gradient("),"public redesigns should use solid brand surfaces");
+assert(!details.includes("animation:drift 7s ease-in-out infinite")&&!details.includes("animation:spin 48s linear infinite"),"perpetual decorative motion must be removed");
+assert(!features.includes("storyFloat 5.8s")&&!pricing.includes("artFloat 7s"),"page illustrations should make one deliberate entrance");
+for(const source of [details,features,pricing])assert(source.includes("prefers-reduced-motion:reduce"),"responsive reduced motion remains available");
+function luminance(hex){
+ const channels=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+ return channels[0]*.2126+channels[1]*.7152+channels[2]*.0722;
+}
+function contrast(a,b){const [hi,lo]=[luminance(a),luminance(b)].sort((a,b)=>b-a);return(hi+.05)/(lo+.05)}
+assert(contrast("#5b5149","#f7f0e8")>=4.5&&details.includes("color:#5b5149"),"personal sample caption must meet AA text contrast");
+assert(contrast("#4f6254","#f1f3eb")>=4.5&&pricing.includes("color:#4f6254"),"pricing illustration labels must meet AA text contrast");
+const error=read("app/error.tsx"),missing=read("app/not-found.tsx"),docs=read("app/ca/documents/page.tsx");
+assert(error.includes("Reload this page")&&error.includes('href="/features"'),"error recovery must work for anonymous public visitors");
+assert(missing.includes("We couldn’t find that page.")&&missing.includes('href="/features"'),"404 state must direct visitors to the correct product destination");
+assert(docs.includes("Reload client statements"),"retry labels should identify the action");
+assert(read("app/accounts/[id]/page.tsx").includes("Back to accounts"),"account detail load failures need a concrete recovery action");
+assert(read("app/features/page.tsx").includes("Create free account"),"CTA must describe what signup does");
+assert(read("app/pricing/page.tsx").includes("<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} paymentReady={paymentReady}/>"),"payment calculations and permissions stay in the original checkout");
+console.log("PASS source-level UI audit for "+pages.length+" route files; shared states, focus, microcopy, contrast, checkout and one-time motion");
