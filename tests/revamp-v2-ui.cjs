@@ -18,7 +18,7 @@ assert.match(layout,/import "\.\/styles\/revamp-v2.css";/);
 assert.ok(layout.lastIndexOf('revamp-v2.css')>layout.lastIndexOf('experience-layout.css'),'V2 stylesheet loads last');
 for(const format of ['TABLE','CSV','XLSX','JSON'])assert.ok(hero.includes("'"+format+"'"),'missing format '+format);
 
-assert.ok(hero.includes('href="#sample"')&&hero.includes('id="sample"'),'Explore a sample must link to a real target');assert.ok(hero.includes('SYNTHETIC SAMPLE'),'demonstration must declare synthetic data');
+assert.ok(hero.includes('href="#conversion-preview"')&&hero.includes('id="conversion-preview"'),'Explore a sample must link to a real target');assert.ok(hero.includes('SYNTHETIC SAMPLE'),'demonstration must declare synthetic data');
 assert.ok(hero.includes('originalBankNarration'),'sample must preserve source narration');
 assert.equal(70000+42000-8420-1249,102331,'sample balance arithmetic');
 for(const [name,source] of [['hero',heroCss],['foundation',css]]){
