@@ -50,7 +50,6 @@ export default function HomeV2Hero(){
      <div className={styles.paperRows}>{transactions.map((row,index)=><p key={row.iso} className={index===selected?styles.paperCurrent:''}><span>{row.iso}</span><span>{row.narration}</span><strong>{signedRupees(row.amount)}</strong></p>)}</div>
      <div className={styles.paperMeta}><span>Closing balance</span><b>₹1,02,331.00</b></div>
     </div>
-    <div className={styles.proofArrow} aria-hidden="true"><ArrowRight size={24}/></div>
     <div className={styles.result}>
      <div className={styles.resultHeading}>
       <div><Table2 size={20} aria-hidden="true"/><strong>Verified view</strong></div><span>3 TRANSACTIONS</span>
