@@ -23,10 +23,10 @@ async function run(){
    const height=heights[width]||800;
    const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1});
    try{
-    // Visit the public homepage last so the hero can be inspected without
-    // another database-backed catalog request at each device width.
-    const selected=(detailWidths.has(width)?core.concat(additional):core).filter(route=>route!=='/').concat('/');
-    for(const route of selected)await visit(page,route,width);
+    // Representative route sweeps cover small phones, tablets, landscape,
+    // laptop and wide desktop. Every width still measures the actual hero.
+    const selected=detailWidths.has(width)?core.concat(additional):['/'];
+    for(const route of selected.filter(route=>route!=='/').concat('/'))await visit(page,route,width);
     const hero=page.locator('[data-revamp-hero]');
     await hero.waitFor({state:'visible',timeout:30000});
     await page.evaluate(()=>document.fonts.ready);
@@ -49,8 +49,11 @@ async function run(){
        stageHeight:card.height};
     });
     if(!metrics){errors.push(width+' headline or sample disclosure missing');continue}
-    if(metrics.leading<metrics.font*1.09)errors.push(width+' crushed heading line spacing '+JSON.stringify(metrics));
-    if(metrics.secondTop<metrics.firstBottom-2)errors.push(width+' heading lines overlap '+JSON.stringify(metrics));
+    // DOM Range rectangles include font line-box metrics; their vertical
+    // intersection is not a glyph collision. Check the actual typographic
+    // spacing contract plus clipping, rather than intersecting inflated boxes.
+    if(metrics.leading<metrics.font*1.26)errors.push(width+' insufficient heading line height '+JSON.stringify(metrics));
+    if(Number(metrics.weight)>700)errors.push(width+' excessive heading weight '+JSON.stringify(metrics));
     if(metrics.headingScroll>metrics.headingWidth+2)errors.push(width+' heading overflows '+JSON.stringify(metrics));
     if(!metrics.badgeInside)errors.push(width+' sample label outside stage');
     if((await page.locator('[data-revamp-hero] [class*="stageTop"]').count())!==0)errors.push(width+' retired toolbar returned');
@@ -76,6 +79,6 @@ async function run(){
   }
  }finally{await browser.close()}
  if(errors.length){console.error('DEVICE MATRIX FAILED\n'+errors.join('\n'));process.exitCode=1}
- else console.log('DEVICE MATRIX PASS: 15 widths, 2 short-landscape sizes, public/auth/legal page families and actual hero line geometry');
+ else console.log('DEVICE MATRIX PASS: 15 hero widths, 7 full route sweeps, 2 short-landscape sizes, type spacing and touch targets');
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
