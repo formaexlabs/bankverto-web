@@ -29,7 +29,7 @@
 }
 @media(max-width:360px){
  .menu:not(.mobile)>.trigger{gap:5px;font-size:12px;padding-inline:7px}
- .menu:not(.mobile)>.panel{width:min(272px,calc(100vw - 24px));padding:6px}
+ .menu:not(.mobile)>.panel{width:min(232px,calc(100vw - 24px));padding:6px}
  .menu:not(.mobile) .choice{gap:9px;min-height:60px;padding:9px}
  .menu:not(.mobile) .icon{width:35px;height:35px}
 }
