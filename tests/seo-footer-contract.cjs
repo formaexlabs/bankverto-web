@@ -28,10 +28,9 @@ function footerLinks(group){
  return JSON.parse(footer.slice(start+prefix.length,end).replace(/,\s*\]/g,']'));
 }
 assert.deepEqual(footerLinks('product'),[
- ['Bank Statement Converter','/bank-statement-converter'],
  ['Features','/features'],
  ['Pricing','/pricing'],
-],'Product navigation should contain converter, features and pricing');
+],'Product footer should only expose the Features overview and Pricing');
 assert.deepEqual(footerLinks('practice'),[
  ['Personal Finance','/personal-finance'],
  ['CA Workspace','/accountant-workspace'],
@@ -43,6 +42,10 @@ assert(read('app/privacy/page.tsx').includes('<Link href="/cookies">Cookie Polic
 assert(read('app/privacy/page.tsx').includes('href="/subprocessors"'),'provider disclosures remain discoverable from Privacy');
 const landing=read('app/components/FeatureLanding.tsx');
 assert(landing.includes('<Link href="/features">Features</Link>'),'flagship headers link to the Features hub');
+assert(!landing.includes('>Converter</Link>'),'converter must not appear as a duplicate top-level header tab');
+assert(read('app/features/page.tsx').includes('href="/bank-statement-converter"'),'single Features page must retain a contextual link to the working Converter');
+assert(catalog.publicProductPages.some(page=>page.slug==='bank-statement-converter'),'keep Converter as its existing canonical search and working destination');
+
 assert(!landing.includes('resourceDirectories'),'retired format listings must not clutter flagship pages');
 const publicCss=read('app/styles/system/public.css');
 assert.match(publicCss,/\.reference-footer \.global-footer-bottom\{display:flex;grid-template-columns:none;justify-content:space-between/);
