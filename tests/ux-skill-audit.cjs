@@ -58,7 +58,7 @@ assert(contrast("#5b5149","#f7f0e8")>=4.5&&details.includes("color:#5b5149"),"pe
 assert(contrast("#4f6254","#f1f3eb")>=4.5&&pricing.includes("color:#4f6254"),"pricing illustration labels must meet AA text contrast");
 const error=read("app/error.tsx"),missing=read("app/not-found.tsx"),docs=read("app/ca/documents/page.tsx");
 assert(error.includes("Reload this page")&&error.includes('href="/features"'),"error recovery must work for anonymous public visitors");
-assert(missing.includes("We couldn’t find that page.")&&missing.includes('href="/features"'),"404 state must direct visitors to the correct product destination");
+assert(missing.includes("We couldn't find that page.")&&missing.includes('href="/features"'),"404 state must direct visitors to the correct product destination");
 assert(docs.includes("Reload client statements"),"retry labels should identify the action");
 assert(read("app/accounts/[id]/page.tsx").includes("Back to accounts"),"account detail load failures need a concrete recovery action");
 assert(read("app/features/page.tsx").includes("Create free account"),"CTA must describe what signup does");
