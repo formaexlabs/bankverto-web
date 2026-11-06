@@ -11,6 +11,7 @@
 .center{margin-inline:auto;text-align:center}
 .center .heading{margin-inline:auto!important}
 .center .kicker{justify-content:center}
+.line{display:block;max-width:100%;text-wrap:balance}
 .word{display:inline-block;opacity:1;margin-right:8px;transform:none}
 .reveal[data-enhanced="true"]:not([data-revealed="true"]) .word{opacity:.32;transform:translateY(12px)}
 .reveal[data-enhanced="true"] .word{transition:opacity 600ms cubic-bezier(.22,1,.36,1),transform 600ms cubic-bezier(.22,1,.36,1)}
