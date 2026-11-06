@@ -12,6 +12,7 @@ import PublicWorkspacesMenu from './PublicWorkspacesMenu';
 import {PUBLIC_SITE_ORIGIN,safeJsonLd} from '@/lib/seo';
 import type {PublicProductPage} from '@/lib/public-product-pages';
 import styles from './FeatureLanding.module.css';
+import FeatureJourneys from './FeatureJourneys';
 
 export type FeatureLandingKind='converter'|'personal'|'ca';
 
@@ -209,35 +210,7 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
   </div></header>
   <div className={styles.wrap}>
    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{page.name}</span></nav>
-   <article>
-    <section className={styles.hero} aria-labelledby="feature-headline">
-     <div className={styles.heroText}><p className={styles.kicker}><span aria-hidden="true"/> {copy.label}</p>
-      <h1 id="feature-headline">{copy.title} <em>{copy.accent}</em></h1>
-      <p className={styles.heroIntro}>{page.intro}</p>
-      <div className={styles.heroActions}><Link href={copy.primaryHref} className={styles.primaryAction}>{copy.primary} <ArrowUpRight size={18} aria-hidden="true"/></Link><Link href="#how-it-works" className={styles.quietAction}>See how it works <ArrowRight size={17} aria-hidden="true"/></Link></div>
-      <p className={styles.actionNote}><CheckCircle2 size={15} aria-hidden="true"/>{copy.note}</p>
-     </div>
-     <div className={styles.heroVisual}><Preview kind={kind}/></div>
-    </section>
-    <div className={styles.chipRow} aria-label="Workspace capabilities">{copy.chips.map(item=><div key={item.label}><item.Icon size={18} strokeWidth={1.7} aria-hidden="true"/><span>{item.label}</span></div>)}</div>
-    <section className={styles.features} id="capabilities" aria-labelledby="features-heading">
-     <div className={styles.sectionHead}><div><p className={styles.sectionKicker}>WHAT'S INSIDE</p><h2 id="features-heading">{copy.featuresTitle}</h2></div><p>{copy.featuresIntro}</p></div>
-     <div className={styles.featureGrid}>{copy.features.map((item,index)=><article key={item.title} className={styles.featureCard}><div className={styles.featureCardHead}><span className={styles.iconSurface}><item.Icon size={23} strokeWidth={1.5} aria-hidden="true"/></span><span className={styles.featureNumber}>0{index+1}</span></div><h3>{item.title}</h3><p>{item.body}</p></article>)}</div>
-    </section>
-    <section className={styles.workflow} id="how-it-works" aria-labelledby="workflow-heading">
-     <div className={styles.workflowLead}><p className={styles.sectionKicker}>A STRAIGHTFORWARD PROCESS</p><h2 id="workflow-heading">{copy.stepsTitle}</h2><p>Simple steps, with the original financial records available for checking.</p></div>
-     <div className={styles.stepList}>{copy.steps.map((item,index)=><div className={styles.step} key={item.title}><span className={styles.stepIcon}><item.Icon size={23} strokeWidth={1.5} aria-hidden="true"/></span><span className={styles.stepIndex}>STEP 0{index+1}</span><h3>{item.title}</h3><p>{item.body}</p></div>)}</div>
-    </section>
-    <section className={styles.focusSection} aria-labelledby="focus-heading">
-     <div className={styles.focusCopy}><p className={styles.sectionKicker}>{copy.focusLabel}</p><h2 id="focus-heading">{copy.focusTitle}</h2><p>{copy.focusBody}</p><Link href="/privacy" className={styles.inlineLink}>How we handle source records <ArrowUpRight size={17} aria-hidden="true"/></Link></div>
-     <EvidencePreview kind={kind}/>
-    </section>
-    <section className={styles.questions} aria-labelledby="questions-heading">
-     <div className={styles.questionIntro}><p className={styles.sectionKicker}>GOOD TO KNOW</p><h2 id="questions-heading">A few things worth knowing.</h2><p>Use your source statement to confirm dates, amounts and balances. Features and allowances depend on your plan.</p></div>
-     <div className={styles.questionList}>{page.sections.map((item,index)=><details key={item[0]}><summary><span>{copy.questions[index]||item[0]}</span><ChevronDown size={19} aria-hidden="true"/></summary><p>{item[1]}</p></details>)}</div>
-    </section>
-    <section className={styles.finalCta} aria-labelledby="next-step-heading"><div><p className={styles.sectionKicker}>READY WHEN YOU ARE</p><h2 id="next-step-heading">{copy.finalTitle}</h2><p>{copy.finalBody}</p></div><Link href={copy.primaryHref} className={styles.primaryAction}>{copy.primary}<ArrowUpRight size={18} aria-hidden="true"/></Link></section>
-   </article>
+   <FeatureJourneys kind={kind} copy={copy} page={page} preview={<Preview kind={kind}/>} evidence={<EvidencePreview kind={kind}/>}/>
    <nav className={styles.related} aria-label="Other Bankverto workspaces"><span>Explore Bankverto</span><div>{nav.filter(item=>item.href!='/pricing'&&item.href!=='/'+page.slug).map(item=><Link href={item.href} key={item.href}>{item.label}<ArrowUpRight size={16} aria-hidden="true"/></Link>)}</div></nav>
   </div>
  </main>;
