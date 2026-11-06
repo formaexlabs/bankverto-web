@@ -8,6 +8,7 @@ import {ArrowRight,ArrowUpRight,CheckCircle2,ChevronRight,Landmark,Users,WalletC
 import {createPublicCatalogClient} from '@/lib/supabase/public-catalog';
 import PricingCheckout from './PricingCheckout';
 import styles from './PricingExperience.module.css';
+import BenefitReveal from '../components/BenefitReveal';
 
 const CATALOG_CODES=['personal_free','personal_plus','personal_pro','personal_plus_annual','personal_pro_annual','ca_free','ca_solo','ca_practice','ca_firm','ca_solo_annual','ca_practice_annual','ca_firm_annual'];
 export default async function Pricing(){
@@ -40,6 +41,7 @@ export default async function Pricing(){
     <div className={styles.checkoutHeading}><p className={styles.overline}>THE DETAILS, WITHOUT THE GUESSWORK</p><h2 id="compare-heading">Find a plan that works for you.</h2><p>Switch between Personal Finance and CA plans below. Prices and eligible features come from Bankverto’s current billing catalog.</p></div>
     {plans.error?<p role="alert" className="status warn">Plans could not load. Please refresh before making a purchase.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} paymentReady={paymentReady}/>}
    </section>
+   <BenefitReveal tone="warm" text="Choose what you need today. See the limits before you pay."/>
    <div className={styles.bottomNote}><CheckCircle2 size={19} aria-hidden="true"/><p>Review the upload limits, page capacity, plan period and final checkout currency before authorising payment. Paid features are offered only when payment readiness is confirmed.</p><Link href="/refunds">Refunds & cancellation <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
   </div>
  </main>;
