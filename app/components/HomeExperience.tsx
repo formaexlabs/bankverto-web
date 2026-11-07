@@ -2,10 +2,11 @@
 
 import {useState} from 'react';
 import Link from 'next/link';
-import {ArrowRight,ArrowUpRight,Check,ChevronDown,FileText,FileUp,FileSpreadsheet,Files,ScanLine,Download,Users,Building2,UserRound,Globe2} from 'lucide-react';
+import {ArrowRight,Check,ChevronDown,FileText,FileUp,FileSpreadsheet,Files,ScanLine,Download,Users,Building2,UserRound,Globe2} from 'lucide-react';
 import Brand from './Brand';
 import PublicWorkspacesMenu from './PublicWorkspacesMenu';
 import ActionIcon from './ActionIcon';
+import {statementFormatIcons} from './icons/iconRegistry';
 import HomeV2Hero from './HomeV2Hero';
 import {freePlanAllowance,type PublicFreePlan} from '@/lib/public-plan-copy';
 import styles from './HomeExperience.module.css';
@@ -32,7 +33,7 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
   <header className={styles.nav}>
    <div className={styles.navInner}><Brand/>
     <nav className={styles.links} aria-label="Main navigation"><Link href="/features">Features</Link><PublicWorkspacesMenu/><Link href="/pricing">Pricing</Link></nav>
-    <div className={styles.navActions}><Link className={styles.signin} href="/login">Sign in</Link><Link className="btn primary" href="/signup">Create account <ActionIcon name="external"/></Link></div>
+    <div className={styles.navActions}><Link className={styles.signin} href="/login">Sign in</Link><Link className="btn primary" href="/signup">Create account <ActionIcon name="forward"/></Link></div>
     <details className={styles.mobileNav} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus()}}}>
      <summary>Menu <ActionIcon name="menu"/></summary>
      <nav aria-label="Mobile main navigation" onClick={event=>{if(event.target instanceof Element&&event.target.closest('a'))event.currentTarget.closest('details')?.removeAttribute('open')}}><Link href="/features">Features</Link><PublicWorkspacesMenu mobile/><Link href="/pricing">Pricing</Link><Link href="/login">Sign in</Link><Link href="/signup">Create account</Link></nav>
@@ -53,18 +54,18 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
   </div></section>
 
   <section className={styles.section+' '+styles.tinted}><div className={styles.split}>
-   <div className={styles.sectionCopy}><h2>One client at a time. One place for the work.</h2><p>Organise client statements, review the rows that need attention and prepare records for your books.</p><ul className={styles.featureRows}><li><Users size={21} aria-hidden="true"/>Keep statements with the right client</li><li><ScanLine size={21} aria-hidden="true"/>Review uncertain names and transactions</li><li><FileSpreadsheet size={21} aria-hidden="true"/>Export checked records on eligible plans</li></ul><Link className={styles.textLink} href="/signup?next=%2Fworkspaces%2Fnew">Open a CA workspace <ArrowUpRight size={17} aria-hidden="true"/></Link></div>
+   <div className={styles.sectionCopy}><h2>One client at a time. One place for the work.</h2><p>Organise client statements, review the rows that need attention and prepare records for your books.</p><ul className={styles.featureRows}><li><Users size={21} aria-hidden="true"/>Keep statements with the right client</li><li><ScanLine size={21} aria-hidden="true"/>Review uncertain names and transactions</li><li><FileSpreadsheet size={21} aria-hidden="true"/>Export checked records on eligible plans</li></ul><Link className={styles.textLink} href="/signup?next=%2Fworkspaces%2Fnew">Open a CA workspace <ArrowRight size={17} aria-hidden="true"/></Link></div>
    <div className={styles.practicePreview} aria-label="Example practice workspace"><div className={styles.windowBar}><i/><i/><i/><span>Example workspace</span></div><div className={styles.practicePreviewBody}><div className={styles.miniNav}><Brand/><span>Clients</span><span>Statements</span><span>Review</span></div><div className={styles.practicePreviewHeading}><h3>Client statements</h3><span>Sample data</span></div><div className={styles.fileName}><FileText size={26} aria-hidden="true"/><div><strong>September_statement.pdf</strong><span>4 transactions · INR</span></div><span className={styles.ready}>For review</span></div><div className={styles.practiceValues}><span>Money in<strong>₹62,400.00</strong></span><span>Money out<strong>₹2,744.00</strong></span></div><div className={styles.reviewNote}><ScanLine size={22} aria-hidden="true"/><p>Compare names and categories with the original description.</p></div></div></div>
   </div></section>
 
   <section className={styles.section}><div className={styles.split}>
-   <div className={styles.formatsPreview}><div className={styles.formatTitle}><Files size={26} aria-hidden="true"/><span>Your statement, your format</span></div><div className={styles.formatGrid}>{['PDF','CSV','XLS / XLSX','OFX / QFX','camt.053','MT940','JPG / PNG'].map(format=><span key={format}><FileText size={21} aria-hidden="true"/>{format}</span>)}</div><p><Globe2 size={19} aria-hidden="true"/>Indian and international statements</p></div>
-   <div className={styles.sectionCopy}><h2>Different formats. Familiar records.</h2><p>Import supported PDFs, images, spreadsheets and native bank exports. The currency comes from your statement, with separate totals for different currencies.</p><p>Bank-specific layouts can need review or fail validation. Check the extracted rows against your own original before relying on them.</p><Link className={styles.textLink} href="/upload">Start with a statement <ArrowUpRight size={17} aria-hidden="true"/></Link></div>
+   <div className={styles.formatsPreview}><div className={styles.formatTitle}><Files size={26} aria-hidden="true"/><span>Your statement, your format</span></div><div className={styles.formatGrid}>{(['PDF','CSV','XLS / XLSX','OFX / QFX','camt.053','MT940','JPG / PNG'] as const).map(format=>{const Icon=statementFormatIcons[format];return <span key={format}><Icon size={21} aria-hidden="true"/>{format}</span>})}</div><p><Globe2 size={19} aria-hidden="true"/>Indian and international statements</p></div>
+   <div className={styles.sectionCopy}><h2>Different formats. Familiar records.</h2><p>Import supported PDFs, images, spreadsheets and native bank exports. The currency comes from your statement, with separate totals for different currencies.</p><p>Bank-specific layouts can need review or fail validation. Check the extracted rows against your own original before relying on them.</p><Link className={styles.textLink} href="/upload">Start with a statement <ArrowRight size={17} aria-hidden="true"/></Link></div>
   </div></section>
 
   <section id="built-for" className={styles.section+' '+styles.tinted}><div className={styles.container}>
    <div className={styles.centerHeading}><BenefitReveal tone="warm" scale="display" align="center" label="TWO WORKSPACES" text="For your own finances. For your practice."/><p>Choose the workspace that fits the records you are working with.</p></div>
-   <div className={styles.audiences}><article><UserRound size={28} strokeWidth={1.5} aria-hidden="true"/><h3>Personal finances</h3><p>Review your statements, understand spending and keep your financial records together.</p><small>{personalAllowance?'Personal Free · '+personalAllowance:'Start with Personal Free.'}</small><Link href="/signup">Create a personal workspace <ArrowUpRight size={17} aria-hidden="true"/></Link></article><article><Building2 size={28} strokeWidth={1.5} aria-hidden="true"/><h3>CA practice</h3><p>Keep clients separate, check statement transactions and prepare accounting exports on eligible plans.</p><small>{caAllowance?'CA Free · '+caAllowance:'Start with CA Free.'}</small><Link href="/signup?next=%2Fworkspaces%2Fnew">Set up your practice <ArrowUpRight size={17} aria-hidden="true"/></Link></article></div>
+   <div className={styles.audiences}><article><UserRound size={28} strokeWidth={1.5} aria-hidden="true"/><h3>Personal finances</h3><p>Review your statements, understand spending and keep your financial records together.</p><small>{personalAllowance?'Personal Free · '+personalAllowance:'Start with Personal Free.'}</small><Link href="/signup">Create a personal workspace <ArrowRight size={17} aria-hidden="true"/></Link></article><article><Building2 size={28} strokeWidth={1.5} aria-hidden="true"/><h3>CA practice</h3><p>Keep clients separate, check statement transactions and prepare accounting exports on eligible plans.</p><small>{caAllowance?'CA Free · '+caAllowance:'Start with CA Free.'}</small><Link href="/signup?next=%2Fworkspaces%2Fnew">Set up your practice <ArrowRight size={17} aria-hidden="true"/></Link></article></div>
   </div></section>
 
   <section className={styles.section}><div className={styles.container+' '+styles.questions}><h2>Before you start.</h2><div className={styles.faq}>
@@ -75,6 +76,6 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
    <details><summary>What happens to the original file?<ChevronDown size={20} aria-hidden="true"/></summary><p>Originals are deleted after successful processing. Keep your own copy. Interrupted or failed uploads may remain for recovery. Read the <Link href="/privacy#statement-processing">Privacy Policy</Link> for processing and retention details.</p></details>
   </div></div></section>
 
-  <section className={styles.closing}><div className={styles.container}><h2>Put your statements to work.</h2><p>Start with the records you have. Review them at your own pace.</p><Link className={styles.primary} href="/signup">Create free account <ArrowUpRight size={18} aria-hidden="true"/></Link><Link href="/pricing">Compare plans <ArrowRight size={17} aria-hidden="true"/></Link></div></section>
+  <section className={styles.closing}><div className={styles.container}><h2>Put your statements to work.</h2><p>Start with the records you have. Review them at your own pace.</p><Link className={styles.primary} href="/signup">Create free account <ArrowRight size={18} aria-hidden="true"/></Link><Link href="/pricing">Compare plans <ArrowRight size={17} aria-hidden="true"/></Link></div></section>
  </main>;
 }
