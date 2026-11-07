@@ -109,6 +109,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
  const currentPlan=plans.find(p=>p.code===currentPlanCode);
  const annualAvailable=plans.some(p=>p.family===family&&p.active&&p.billing_interval==='yearly');
  const workspaceIsPaid=lockedFamily==='ca'&&!!currentPlanCode&&currentPlanCode!=='ca_free';
+ const hasPaidPlan=Boolean(currentPlanCode&&currentPlanCode!==(family==='ca'?'ca_free':'personal_free'));
  return <section className="plan-comparison pricing-system" data-pricing-family={family} data-pricing-context={lockedFamily?'workspace':'public'}>
   {!lockedFamily&&<div className="pricing-step pricing-family-step">
    <div className="pricing-step-heading"><span className="pricing-step-number">01</span><div><h3>What are you working on?</h3><p>Choose the workspace whose allowances will apply.</p></div></div>
@@ -188,7 +189,9 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
      </div>
      <div className="pricing-plan-action">
       {isFree
-       ?<Link className="btn primary" href={lockedFamily?billingDestination(family==='ca'?'ca':'personal',workspace):family==='ca'?'/signup?next=%2Fworkspaces%2Fnew':'/signup'}>{isCurrent?'Open workspace':'Start free'}</Link>
+       ?hasPaidPlan
+        ?<span className="pricing-action-note">Included in your current plan</span>
+        :<Link className="btn primary" href={lockedFamily?billingDestination(family==='ca'?'ca':'personal',workspace):family==='ca'?'/signup?next=%2Fworkspaces%2Fnew':'/signup'}>{isCurrent?'Open workspace':'Start free'}</Link>
        :isCurrentTier
         ?<Link className="btn primary" href={billingDestination(family==='ca'?'ca':'personal',workspace)}>Manage plan</Link>
         :family==='ca'&&!lockedFamily&&!workspace&&paymentReady
