@@ -46,6 +46,12 @@ assert.doesNotMatch(hero,/THE CONVERSION VIEW/,'Retired toolbar must not return'
 assert.doesNotMatch(hero,/styles\.proofArrow/,'Decorative arrow must not cover transaction review rows');
 assert.match(hero,/styles\.sampleNote/,'Synthetic disclosure must remain visible');
 assert.doesNotMatch(heroCss,/\.stageTop\s*\{/,'Remove unused toolbar styling');
+assert.match(heroCss,/\.stage\{[^}]*display:grid;grid-template-columns:/,'Preview uses a real grid instead of overlapping absolute positioning');
+assert.match(heroCss,/\.paper\{[^}]*grid-column:1;grid-row:2/,'Source document occupies the first grid column');
+assert.match(heroCss,/\.result\{[^}]*grid-column:2;grid-row:2/,'Verified output occupies the second grid column');
+assert.doesNotMatch(heroCss,/\.paper\{[^}]*transform:rotate/,'Do not tilt and obscure the document behind the result');
+assert.match(heroCss,/@media\(max-width:700px\)/,'Source and result stack on mobile');
+assert.match(heroCss,/\.output\{[^}]*min-height:218px/,'Output rows cannot be clipped by the old fixed 202px region');
 assert.match(heroCss,/line-height:1\.28!important/,'Hero has safer display type leading');
 assert.match(heroCss,/font-weight:700!important/,'Avoid ultra-bold colliding glyphs');
 assert.match(deviceCss,/max-width:360px/,'Device layer must cover narrow phones');
