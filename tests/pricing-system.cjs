@@ -63,7 +63,7 @@ assert.doesNotMatch(publicPersonal,/CA Workspace plans|Extra processing pages|10
 assert.match(publicPersonal,/href="\/signup">Start free/);
 const publicCa=render({},'family=ca');
 assert.match(publicCa,/data-pricing-family="ca"/);
-assert.match(publicCa,/client statements, reconciliation, ledger mapping/);
+assert.match(publicCa,/Tally XML INR vouchers/,'CA pricing must still show accounting-specific capabilities');
 assert.match(publicCa,/Set up a CA workspace/,'Public CA checkout must require a workspace first');
 assert.equal((publicCa.match(/<li>/g)||[]).length,12,'Three concise highlights per CA tier');
 assert.doesNotMatch(publicCa,/page-pack-grid|Extra processing pages/,'Public view should not show an unusable extra-credit catalog');
