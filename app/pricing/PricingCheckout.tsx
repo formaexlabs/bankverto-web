@@ -116,7 +116,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     <button type="button" className={`pricing-family-option ${family==='personal'?'selected':''}`} aria-pressed={family==='personal'} onClick={()=>{setFamily('personal');setAnnual(false);setError('')}}>
      <strong>Personal Finance</strong><small>Your own accounts, budgets and reporting</small>
     </button>
-    <button type="button" className={`pricing-family-option ${family==='ca'?'selected':''}`} aria-pressed={family==='ca'} onClick={()=>{setFamily('ca');setError('')}}>
+    <button type="button" className={`pricing-family-option ${family==='ca'?'selected':''}`} aria-pressed={family==='ca'} onClick={()=>{setFamily('ca');setAnnual(false);setError('')}}>
      <strong>CA Workspace</strong><small>Client processing and practice workflows</small>
     </button>
    </div>
