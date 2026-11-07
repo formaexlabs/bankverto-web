@@ -20,14 +20,14 @@ const currency=compile('lib/currencies.ts',{'./currency-data.json':{default:JSON
 const {billingDestination}=compile('lib/upgrade-routing.ts');
 const nextLink={default:({href,children,...props})=>React.createElement('a',{...props,href},children)};
 function checkoutForSearch(query=''){
- const module=compile('app/pricing/PricingCheckout.tsx',{
+ const checkoutModule=compile('app/pricing/PricingCheckout.tsx',{
   '@/lib/currencies':currency,
   '@/lib/upgrade-routing':{billingDestination},
   '@/lib/razorpay-checkout':compile('lib/razorpay-checkout.ts'),
   'next/link':nextLink,
   'next/navigation':{useRouter:()=>({push(){},replace(){},refresh(){}}),useSearchParams:()=>new URLSearchParams(query)}
  });
- return module.default;
+ return checkoutModule.default;
 }
 const base=(code,family,amount,uploads,pages,clients)=>({
  code,name:code.split('_').slice(1).join(' ').replace('_annual',''),family,amount_inr_paise:amount,
