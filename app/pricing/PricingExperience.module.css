@@ -111,4 +111,7 @@
  .path{gap:9px}
 }
 @media (pointer:coarse){.mainAction,.path{animation:none!important}}
+@media(min-width:900px) and (horizontal-viewport-segments:2){
+ .intro{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:max(44px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px))}
+}
 @media(prefers-reduced-motion:reduce){.mainAction,.path{transition:none}.mainAction:active{transform:none}}
