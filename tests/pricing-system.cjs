@@ -16,7 +16,7 @@ function compile(p,overrides={}){
  mod.require=name=>overrides[name]||original(name);
  mod._compile(compiled,file);return mod.exports;
 }
-const currency=compile('lib/currencies.ts');
+const currency=compile('lib/currencies.ts',{'./currency-data.json':{default:JSON.parse(read('lib/currency-data.json'))}});
 const {billingDestination}=compile('lib/upgrade-routing.ts');
 const nextLink={default:({href,children,...props})=>React.createElement('a',{...props,href},children)};
 function checkoutForSearch(query=''){
