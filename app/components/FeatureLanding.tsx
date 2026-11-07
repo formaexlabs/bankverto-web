@@ -1,10 +1,10 @@
 import {headers} from 'next/headers';
 import Link from 'next/link';
 import {
- ArrowRight, ArrowUpRight, BarChart3, BookOpen, Building2, Check,
+ ArrowRight, ChartNoAxesCombined, BookOpen, Building2, Check,
  CheckCircle2, ChevronDown, CreditCard, Download, FileCheck2, FileSpreadsheet,
  FileText, FileUp, FolderOpen, Landmark, ListChecks, ScanLine, ShieldCheck,
- Users, WalletCards
+ Users, PiggyBank
 } from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
 import Brand from './Brand';
@@ -59,19 +59,19 @@ const content:Record<FeatureLandingKind,LandingCopy>={
   accent:'your spending.',
   primary:'Create personal workspace',primaryHref:'/signup',
   note:'Start with your own statements · Plan limits apply',
-  chips:[{label:'Account-level insights',Icon:BarChart3},{label:'Budget tracking',Icon:WalletCards},{label:'Dated net worth planning',Icon:Landmark}],
+  chips:[{label:'Account-level insights',Icon:ChartNoAxesCombined},{label:'Budget tracking',Icon:PiggyBank},{label:'Dated net worth planning',Icon:Landmark}],
   featuresTitle:'One place for your everyday money.',
   featuresIntro:'Work from the statements you have reviewed, with each financial account and source currency kept in context.',
   features:[
-   {title:'Know where it went',body:'Review categorised expenses and switch between individual-account and combined analytics.',Icon:BarChart3},
-   {title:'Give spending a plan',body:'Create monthly budgets and compare them with categorised statement spending, with transfer and refund handling.',Icon:WalletCards},
+   {title:'Know where it went',body:'Review categorised expenses and switch between individual-account and combined analytics.',Icon:ChartNoAxesCombined},
+   {title:'Give spending a plan',body:'Create monthly budgets and compare them with categorised statement spending, with transfer and refund handling.',Icon:PiggyBank},
    {title:'Track the bigger picture',body:'Record dated snapshots of your assets and liabilities for manual net worth planning.',Icon:Landmark},
   ],
   stepsTitle:'From transactions to better visibility.',
   steps:[
    {title:'Add statements',body:'Bring bank activity into your personal workspace.',Icon:FileUp},
-   {title:'Understand activity',body:'Review categories, accounts and date ranges.',Icon:BarChart3},
-   {title:'Plan ahead',body:'Set budgets and maintain net worth snapshots.',Icon:WalletCards},
+   {title:'Understand activity',body:'Review categories, accounts and date ranges.',Icon:ChartNoAxesCombined},
+   {title:'Plan ahead',body:'Set budgets and maintain net worth snapshots.',Icon:PiggyBank},
   ],
   focusLabel:'ACCOUNT-LEVEL CONTEXT',
   focusTitle:'Your numbers should have a source.',
@@ -156,10 +156,10 @@ function PersonalPreview(){
   <div className={styles.personalSurface}>
    <div className={styles.previewHeading}><div><small>FINANCIAL ACTIVITY</small><h3>September overview</h3></div><span className={styles.smallPeriod}>Sep 2026</span></div>
    <div className={styles.metricGrid}><div><span>Money in</span><strong>₹62,400</strong><small>Sample credits</small></div><div><span>Money out</span><strong>₹2,744</strong><small>Sample debits</small></div></div>
-   <div className={styles.spendingCard}><div className={styles.cardTop}><div><small>WHERE MONEY WENT</small><h4>Category spending</h4></div><BarChart3 size={18} aria-hidden="true"/></div>
+   <div className={styles.spendingCard}><div className={styles.cardTop}><div><small>WHERE MONEY WENT</small><h4>Category spending</h4></div><ChartNoAxesCombined size={18} aria-hidden="true"/></div>
     <div className={styles.categoryList}>{categories.map(row=><div key={row.label} className={styles.categoryRow}><div><span>{row.label}</span><strong>{row.amount}</strong></div><div className={styles.barTrack}><span data-band={row.band}/></div></div>)}</div>
    </div>
-   <div className={styles.personalFoot}><CreditCard size={17} aria-hidden="true"/><span>Choose an individual account or a combined view</span><ArrowUpRight size={15} aria-hidden="true"/></div>
+   <div className={styles.personalFoot}><CreditCard size={17} aria-hidden="true"/><span>Choose an individual account or a combined view</span><ArrowRight size={15} aria-hidden="true"/></div>
   </div>
  </div>;
 }
@@ -205,12 +205,12 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
   <header className={styles.siteHeader}><div className={styles.headerInner}>
    <Brand/>
    <nav className={styles.topNav} aria-label="Product navigation"><Link href="/features">Features</Link><PublicWorkspacesMenu activeHref={kind==='personal'?'/personal-finance':kind==='ca'?'/accountant-workspace':undefined}/><Link href="/pricing">Pricing</Link></nav>
-   <div className={styles.headerActions}><Link href="/login" className={styles.loginLink}>Sign in</Link><Link href={copy.primaryHref} className={styles.headerAction}>Get started <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
+   <div className={styles.headerActions}><Link href="/login" className={styles.loginLink}>Sign in</Link><Link href={copy.primaryHref} className={styles.headerAction}>Get started <ArrowRight size={16} aria-hidden="true"/></Link></div>
   </div></header>
   <div className={styles.wrap}>
    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{page.name}</span></nav>
    <FeatureJourneys kind={kind} copy={copy} page={page} preview={<Preview kind={kind}/>} evidence={<EvidencePreview kind={kind}/>}/>
-   <nav className={styles.related} aria-label="Other Bankverto workspaces"><span>Explore Bankverto</span><div>{nav.filter(item=>item.href!='/pricing'&&item.href!=='/'+page.slug).map(item=><Link href={item.href} key={item.href}>{item.label}<ArrowUpRight size={16} aria-hidden="true"/></Link>)}</div></nav>
+   <nav className={styles.related} aria-label="Other Bankverto workspaces"><span>Explore Bankverto</span><div>{nav.filter(item=>item.href!='/pricing'&&item.href!=='/'+page.slug).map(item=><Link href={item.href} key={item.href}>{item.label}<ArrowRight size={16} aria-hidden="true"/></Link>)}</div></nav>
   </div>
  </main>;
 }
