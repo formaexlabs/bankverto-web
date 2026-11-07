@@ -77,7 +77,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
 
  return <main className='shell dashboard transactions-page'>
   
-  <PageHeader>
+  <PageHeader iconKey="transactions">
    <div><h1>Transactions</h1><p className='muted'>Search your transactions and correct names or categories. Original bank descriptions stay available.</p></div>
    <Link className='btn' href='/merchant-memory'>Merchant memory <ActionIcon name="external"/></Link>
   </PageHeader>
