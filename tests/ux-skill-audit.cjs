@@ -46,11 +46,12 @@ assert(component.includes('id={id}')&&component.includes('className={styles.head
 assert(component.includes('const lines=fragments.length===2')&&css.includes('.line{display:block'),"paired benefit sentences should have intentional line breaks on all widths");
 assert(css.includes('prefers-reduced-motion:reduce')&&css.includes('opacity:1!important'),"reduced-motion users receive plain legible text");
 assert(css.includes("cubic-bezier(.22,1,.36,1)"),"word animation uses the approved motion curve");
-const publicPages=["app/components/HomeExperience.tsx","app/features/page.tsx","app/pricing/page.tsx"];
-for(const file of publicPages)assert(read(file).includes("<BenefitReveal"),"distinct public landing needs a benefit statement "+file);
+const publicPages=["app/components/HomeExperience.tsx","app/features/page.tsx"];
+for(const file of publicPages)assert(read(file).includes("<BenefitReveal"),"existing benefit reveal belongs to its flagship editorial layout "+file);
 assert(read("app/components/HomeExperience.tsx").includes('className={styles.centerHeading}><BenefitReveal'),"homepage word reveal belongs to the workspace choice, not a separate section");
 assert(read("app/features/page.tsx").includes('id="personal-heading" text="Know your money.'),"Features reveal replaces the personal section heading");
-assert(read("app/pricing/page.tsx").includes('id="compare-heading" text="Choose the plan'),"Pricing reveal introduces plan comparison, not a detached afterthought");
+const pricingPage=read("app/pricing/page.tsx");
+assert(pricingPage.includes('id="compare-heading"')&&pricingPage.includes('className={styles.checkoutHeading}')&&pricingPage.includes('href="/pricing?family=ca#compare-plans"'),"Pricing comparison must have a plain accessible heading and direct CA workspace choice");
 const journeys=read("app/components/FeatureJourneys.tsx");
 assert((journeys.match(/<BenefitReveal/g)||[]).length===3,"Converter, Personal and CA pages need distinct statement copy");
 assert(journeys.includes('<section className={styles.converterDetails}')&&journeys.includes('<section className={styles.practiceCapabilities}'),"feature reveals belong to existing sections");
