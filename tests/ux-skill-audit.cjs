@@ -51,7 +51,7 @@ for(const file of publicPages)assert(read(file).includes("<BenefitReveal"),"exis
 assert(read("app/components/HomeExperience.tsx").includes('className={styles.centerHeading}><BenefitReveal'),"homepage word reveal belongs to the workspace choice, not a separate section");
 assert(read("app/features/page.tsx").includes('id="personal-heading" text="Know your money.'),"Features reveal replaces the personal section heading");
 const pricingPage=read("app/pricing/page.tsx");
-assert(pricingPage.includes('id="compare-heading"')&&pricingPage.includes('className={styles.checkoutHeading}')&&pricingPage.includes('href="/pricing?family=ca#compare-plans"'),"Pricing comparison must have a plain accessible heading and direct CA workspace choice");
+assert(pricingPage.includes('id="compare-heading"')&&pricingPage.includes('id="pricing-heading"')&&pricingPage.includes('<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} paymentReady={paymentReady}/>'),"Pricing comparison has one visible page heading and an accessible functional workspace switch");
 const journeys=read("app/components/FeatureJourneys.tsx");
 assert((journeys.match(/<BenefitReveal/g)||[]).length===3,"Converter, Personal and CA pages need distinct statement copy");
 assert(journeys.includes('<section className={styles.converterDetails}')&&journeys.includes('<section className={styles.practiceCapabilities}'),"feature reveals belong to existing sections");
