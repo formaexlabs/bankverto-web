@@ -17,7 +17,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
  if(!membership||!["owner","admin"].includes(membership.role))return <main className="page ca-page"><section className="card"><h1>Manager access required</h1><p className="muted">Practice-wide reports are limited to CA workspace owners and administrators.</p><Link className="btn" href="/workspaces">Choose workspace</Link></section></main>;
  const workspaceId=membership.workspace_id;
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
- if(allowed!==true)return <main className="page ca-page"><PageHeader><div><h1>Practice reports</h1><p className="muted">Statement activity and review work across your practice.</p></div></PageHeader><FeatureAccess feature="Practice reports" plan="CA Practice" description="Review statement volumes, reconciliation work and transactions that still need checking."/></main>;
+ if(allowed!==true)return <main className="page ca-page"><PageHeader iconKey="reports"><div><h1>Practice reports</h1><p className="muted">Statement activity and review work across your practice.</p></div></PageHeader><FeatureAccess feature="Practice reports" plan="CA Practice" description="Review statement volumes, reconciliation work and transactions that still need checking."/></main>;
 
  const results=await Promise.all([
   s.from("ca_clients").select("id",{count:"exact",head:true}).eq("workspace_id",workspaceId).eq("status","active"),
@@ -33,7 +33,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
  const completed=(recentDocs||[]).filter(d=>d.status==="completed").length;
  const attention=(recentDocs||[]).filter(d=>["failed","awaiting_input","partial"].includes(d.status)).length;
  return <main className="page ca-page">
-  <PageHeader><div><h1>Practice reports</h1><p className="muted">Review activity for this practice and the clients you can access.</p></div><div className="section-actions"><ExportControls workspaceId={workspaceId}/><Link className="btn" href={`/ca/review?workspaceId=${encodeURIComponent(workspaceId)}`}>Review queue</Link></div></PageHeader>
+  <PageHeader iconKey="reports"><div><h1>Practice reports</h1><p className="muted">Review activity for this practice and the clients you can access.</p></div><div className="section-actions"><ExportControls workspaceId={workspaceId}/><Link className="btn" href={`/ca/review?workspaceId=${encodeURIComponent(workspaceId)}`}>Review queue</Link></div></PageHeader>
   {summaryError&&<p className="status warn" role="alert">Some report data could not load. Refresh to retry; unavailable counts are not shown as zero.</p>}
   <section className="summary-strip" aria-label="Practice report totals">
    <div className="card"><div className="eyebrow">Active clients</div><div className="metric">{count(0,clients)}</div><p className="muted">Current client records.</p></div>
