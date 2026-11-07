@@ -195,7 +195,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
          ?<Link className="btn pricing-plan-setup" href="/workspaces/new">Set up a CA workspace</Link>
          :purchasable
           ?<button className="btn primary" disabled={!!busy} onClick={()=>checkout(p.code)}>{busy===p.code?'Opening checkout…':'Choose plan'}</button>
-          :null}
+          :<span className="pricing-action-note">{!paymentReady?'Checkout temporarily unavailable':!canPurchase?'Practice owner manages purchases':!currenciesReady?'Checking price availability…':'Not available for this currency'}</span>}
      </div>
     </article>;
    })}
