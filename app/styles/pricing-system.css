@@ -43,7 +43,7 @@
   padding:17px 21px;margin-bottom:25px;background:#fff8ee;border:1px solid #e7d7c7;border-radius:11px;
 }
 .pricing-system .pricing-locked-context>div{display:grid;gap:4px;min-width:0}
-.pricing-system .pricing-context-eyebrow{font-size:10px;line-height:1.5;letter-spacing:.09em;font-weight:800;color:#98694e}
+.pricing-system .pricing-context-eyebrow{font-size:10px;line-height:1.5;letter-spacing:.09em;font-weight:800;color:#875b40}
 .pricing-system .pricing-locked-context strong{font-size:15px;line-height:1.4;overflow-wrap:anywhere;color:var(--pricing-ink);font-weight:770}
 .pricing-system .pricing-context-current{min-width:0}
 .pricing-system .pricing-context-current>span{font-size:12px;color:var(--pricing-muted);line-height:1.4}
