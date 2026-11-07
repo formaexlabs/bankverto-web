@@ -17,7 +17,7 @@ export default async function Diagnostics(){
  const securityValue=(name:string)=>typeof monitoring?.[name]==='number'?Number(monitoring[name]):null;
 
  return <main className="shell dashboard admin-page admin-diagnostics-page">
-  <PageHeader><div><h1>Service diagnostics</h1><p className="muted">Security monitoring, processing checks and payment configuration.</p></div><Link className="btn" href="/admin">Back to Admin</Link></PageHeader>
+  <PageHeader iconKey="admin"><div><h1>Service diagnostics</h1><p className="muted">Security monitoring, processing checks and payment configuration.</p></div><Link className="btn" href="/admin">Back to Admin</Link></PageHeader>
  <section className="card" aria-labelledby="security-health-title">
   <div className="section-head"><div><h2 id="security-health-title">Security event monitoring</h2><p className="muted">Metadata-only activity in the India-region database. This is not a complete copy of infrastructure-provider logs.</p></div></div>
   {securitySummaryError||!monitoring?<p role="alert" className="status warn">Security event summary is unavailable. Check database monitoring and scheduled retention.</p>:
