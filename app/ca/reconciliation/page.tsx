@@ -87,7 +87,7 @@ setSelectedId(previous=>next.some(item=>item.id===previous)?previous:(next[0]?.i
 
   return <main className="page ca-reconciliation-page">
     
-    <PageHeader>
+    <PageHeader iconKey="reconciliation">
       <div>
 
         <h1>Statement checks</h1>
