@@ -68,7 +68,7 @@ for(const area of ['converterWorktop','personalCanvas','practiceHeroGrid'])asser
 assert(productLanding.includes('FeatureJourneys kind={kind}')&&journeys.includes('page.sections.map'),'three flagship routes retain crawlable, plan-aware FAQ copy');
 assert(featuresPage.includes('className={styles.storyboard}')&&featuresTourCss.includes('.storyFrames'),'Features has a unique illustrated tour, not a copied transaction preview');
 assert(pricingExperience.includes('PricingExperience.module.css')&&pricingExperience.includes('<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} paymentReady={paymentReady}/>'),'pricing design preserves the complete verified checkout component');
-assert(pricingCss.includes('.artCards')&&pricingExperience.includes('ILLUSTRATED GUIDE'),'Pricing uses its own decision-led story, not the homepage hero');
+assert(pricingCss.includes('.paths')&&pricingExperience.includes('href="/pricing?family=personal#compare-plans"')&&pricingExperience.includes('href="/pricing?family=ca#compare-plans"'),'Pricing has distinct Personal and CA choice paths instead of a decorative tour');
 assert(journeyCss.includes('prefers-reduced-motion:reduce')&&featuresTourCss.includes('prefers-reduced-motion:reduce')&&pricingCss.includes('prefers-reduced-motion:reduce'),'all original illustrations respect reduced motion');
 assert(!journeys.includes('<video')&&!featuresPage.includes('<video')&&!pricingExperience.includes('<video'),'no heavy autoplay videos added to public routes');
 assert(home.includes('<PublicWorkspacesMenu/>')&&home.includes('<PublicWorkspacesMenu mobile/>'),'homepage desktop and mobile headers use one Workspaces menu');

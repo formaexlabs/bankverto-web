@@ -34,7 +34,7 @@ const fullEditorial=features.indexOf('/* Editorial catalogue, not a repeated das
 assert(lastHero>fullEditorial,'mobile editorial hero must override the final desktop hero, not vice versa');
 assert(features.includes('.storyFrame{grid-template-columns:75px minmax(0,1fr)'),'illustration cards need a narrower layout without hiding artwork');
 assert(modules['app/components/FeatureJourneys.module.css'].includes('.orbitIncome,.orbitBudget,.orbitWorth{position:static'),'planning illustration labels must not overlap on narrow covers');
-assert(modules['app/pricing/PricingExperience.module.css'].includes('.artCards>.artPersonal,.artCards>.artCa{margin-inline:0}'),'pricing illustration cards must not shift off a 280px screen');
+assert(modules['app/pricing/PricingExperience.module.css'].includes('.paths{padding:13px}')&&read('app/styles/pricing-system.css').includes('@container(max-width:300px)'),'pricing workspace choices and plan cards must reflow on 280px screens');
 for(const path of ['app/components/HomeExperience.module.css','app/features/FeaturesPage.module.css','app/components/FeatureJourneys.module.css','app/pricing/PricingExperience.module.css']){
  assert(modules[path].includes('horizontal-viewport-segments:2'),'supported spanned dual displays should avoid a central hinge: '+path);
  assert(modules[path].includes('viewport-segment-left 1 0')&&modules[path].includes('viewport-segment-right 0 0'),'dual-display hinge gap should be used when exposed by the browser: '+path);
