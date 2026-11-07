@@ -34,6 +34,7 @@ import "./styles/revamp-v2.css";
 import "./styles/device-refinement.css";
 import "./styles/ca-billing-refinement.css";
 import "./styles/pricing-system.css";
+import "./styles/icon-system.css";
 
 // Keep ordinary UI weights on Medium; reserve Ultrabold for explicit display emphasis.
 const neueCorp=localFont({
