@@ -15,6 +15,7 @@ m.require=name=>{
  if(name==='./WorkspaceNavLink')return {default:'a'};
  if(name==='./Brand'||name==='./ActionIcon'||name==='./WorkspaceCommand')return {default:icon};
  if(name==='next/navigation')return {usePathname:()=>pathname,useSearchParams:()=>new URLSearchParams({workspaceId:workspace})};
+ if(name==='./icons/iconRegistry')return {iconForRoute:()=>icon,productIcons:new Proxy({},{get:()=>icon})};
  if(name==='lucide-react')return new Proxy({},{get:()=>icon});
  if(name==='./NavigationContext')return {NavigationContext:{}};
  if(name==='@/lib/supabase/browser')return {createClient:()=>{throw Error('No network expected')}};
