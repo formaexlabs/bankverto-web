@@ -204,7 +204,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
       <div><span>Pages / month</span><strong>{p.page_limit==null?'—':Number(p.page_limit).toLocaleString('en-IN')}</strong></div>
       {family==='ca'&&<div><span>Clients</span><strong>{p.client_limit==null?'—':Number(p.client_limit).toLocaleString('en-IN')}</strong></div>}
      </div>
-     <div className="pricing-feature-group"><h4>What&apos;s included</h4>
+     <div className="pricing-feature-group"><h4>{lockedFamily?"What's included":"Highlights"}</h4>
       <ul>{(lockedFamily?planBullets(p):publicHighlights(p)).map(item=><li key={item}><Check size={16} aria-hidden="true"/><span>{item}</span></li>)}</ul>
      </div>
      <div className="pricing-plan-action">
