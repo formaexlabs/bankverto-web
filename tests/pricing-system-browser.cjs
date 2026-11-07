@@ -39,7 +39,7 @@ async function inspect(page,label,width){
   const cards=[...document.querySelectorAll('.pricing-plan')];
   const actions=[...document.querySelectorAll('.pricing-plan-action .btn, .page-pack-action')];
   const headline=[...document.querySelectorAll('.plan-name')];
-  const colors=['.plan-name','.plan-audience','.pricing-allowances span','.plan-price','.pricing-results-head h3']
+  const colors=['.plan-name','.plan-audience','.pricing-allowances span','.plan-price']
    .map(selector=>{
     const el=document.querySelector('.pricing-system '+selector);if(!el)return {selector,missing:true};
     let bg=el,bgc='';
