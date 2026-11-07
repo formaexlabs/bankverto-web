@@ -59,7 +59,7 @@ assert.doesNotMatch(publicPersonal,/CA Workspace plans|Extra processing pages|10
 assert.match(publicPersonal,/href="\/signup">Start free/);
 const publicCa=render({},'family=ca');
 assert.match(publicCa,/CA Workspace plans/);
-assert.match(publicCa,/professional client processing needs a ca workspace/i===null?/^$/i:/client statements, reconciliation, ledger mapping/);
+assert.match(publicCa,/client statements, reconciliation, ledger mapping/);
 assert.match(publicCa,/Set up a CA workspace/,'Public CA checkout must require a workspace first');
 assert.match(publicCa,/Paid CA plan required/,'Public view must not pretend packs can be purchased immediately');
 assert.doesNotMatch(publicCa,/>Buy pages</,'Public users cannot buy extra credits without verified paid workspace');
