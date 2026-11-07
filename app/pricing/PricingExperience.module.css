@@ -61,5 +61,6 @@
 @media (pointer:coarse){.intro{animation:none!important}}
 @media(min-width:900px) and (horizontal-viewport-segments:2){
  .intro{max-width:min(100%,calc(env(viewport-segment-right 0 0) - env(viewport-segment-left 0 0) - 28px))}
+ .checkout :global(.pricing-plan-grid){column-gap:max(20px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 20px))}
 }
 @media(prefers-reduced-motion:reduce){.intro{animation:none!important}}
