@@ -113,7 +113,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   {!lockedFamily&&<div className="pricing-step pricing-family-step">
    <div className="pricing-step-heading"><span className="pricing-step-number">01</span><div><h3>What are you working on?</h3><p>Choose the workspace whose allowances will apply.</p></div></div>
    <div className="pricing-family-options" role="group" aria-label="Product">
-    <button type="button" className={`pricing-family-option ${family==='personal'?'selected':''}`} aria-pressed={family==='personal'} onClick={()=>{setFamily('personal');setError('')}}>
+    <button type="button" className={`pricing-family-option ${family==='personal'?'selected':''}`} aria-pressed={family==='personal'} onClick={()=>{setFamily('personal');setAnnual(false);setError('')}}>
      <strong>Personal Finance</strong><small>Your own accounts, budgets and reporting</small>
     </button>
     <button type="button" className={`pricing-family-option ${family==='ca'?'selected':''}`} aria-pressed={family==='ca'} onClick={()=>{setFamily('ca');setError('')}}>
