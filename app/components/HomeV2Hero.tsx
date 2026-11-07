@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import Link from 'next/link';
-import {ArrowRight,ArrowUpRight,Check,Table2} from 'lucide-react';
+import {ArrowRight,Check,Table2} from 'lucide-react';
 import ProcessingAvailability from './ProcessingAvailability';
 import styles from './HomeV2Hero.module.css';
 
@@ -33,7 +33,7 @@ export default function HomeV2Hero(){
     <h1 id="bv-hero-heading" className={styles.headline}>Bank statements.<span>Ready to review.</span></h1>
     <p className={styles.description}>Turn bank statements into rows you can check. Compare each transaction with the original bank narration, review the amounts, then export your records.</p>
     <div className={styles.actions}>
-     <Link className={styles.primary} href="/upload">Convert a statement <ArrowUpRight size={18} aria-hidden="true"/></Link>
+     <Link className={styles.primary} href="/upload">Convert a statement <ArrowRight size={18} aria-hidden="true"/></Link>
      <a className={styles.secondary} href="#conversion-preview">Explore a sample <ArrowRight size={17} aria-hidden="true"/></a>
     </div>
     <div className={styles.availability}><ProcessingAvailability/></div>
