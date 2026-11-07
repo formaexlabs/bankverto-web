@@ -110,4 +110,5 @@
  .paths{padding:13px}
  .path{gap:9px}
 }
+@media (pointer:coarse){.mainAction,.path{animation:none!important}}
 @media(prefers-reduced-motion:reduce){.mainAction,.path{transition:none}.mainAction:active{transform:none}}
