@@ -22,6 +22,20 @@ function planBullets(plan:Plan){
  };
  return features[code]||['Extract and review transactions','Export verified records'];
 }
+/* Public comparisons are intentionally scannable; signed-in workspaces keep
+ * the full feature detail shown by planBullets. All capabilities are catalog-backed. */
+function publicHighlights(plan:Plan){
+ const highlights:Record<string,string[]>={
+  personal_free:['PDF, CSV & image imports','Transaction review & up to 3 budgets','CSV & Excel exports'],
+  personal_plus:['Everything in Personal Free','Advanced budgets & subscriptions','Analytics & Money Assistant (2 years/question)'],
+  personal_pro:['Everything in Personal Plus','Cash-flow & financial reports','Scheduled exports, JSON & Money Assistant (10 years/question)'],
+  ca_free:['PDF, CSV & image imports','Transaction review & reconciliation','CSV & Excel exports; no Tally ledger mapping'],
+  ca_solo:['Everything in CA Free','Ledger mapping & Tally XML INR vouchers','Category rules & practice audit trail'],
+  ca_practice:['Everything in CA Solo','Client review, invoice matching & reports','Higher monthly processing capacity'],
+  ca_firm:['Everything in CA Practice','Scheduled exports & practice reviews','Higher monthly processing capacity'],
+ };
+ return highlights[plan.code.replace('_annual','')]||planBullets(plan).slice(0,3);
+}
 const planAudience:Record<string,string>={
  personal_free:'Personal essentials',personal_plus:'Everyday money management',
  personal_pro:'More history and analysis',ca_free:'Evaluate with one client',
@@ -111,40 +125,46 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
  const workspaceIsPaid=lockedFamily==='ca'&&!!currentPlanCode&&currentPlanCode!=='ca_free';
  const hasPaidPlan=Boolean(currentPlanCode&&currentPlanCode!==(family==='ca'?'ca_free':'personal_free'));
  return <section className="plan-comparison pricing-system" data-pricing-family={family} data-pricing-context={lockedFamily?'workspace':'public'}>
-  {!lockedFamily&&<div className="pricing-step pricing-family-step">
-   <div className="pricing-step-heading"><span className="pricing-step-number">01</span><div><h3>What are you working on?</h3><p>Choose the workspace whose allowances will apply.</p></div></div>
-   <div className="pricing-family-options" role="group" aria-label="Product">
-    <button type="button" className={`pricing-family-option ${family==='personal'?'selected':''}`} aria-pressed={family==='personal'} onClick={()=>{setFamily('personal');setAnnual(false);setError('')}}>
-     <strong>Personal Finance</strong><small>Your own accounts, budgets and reporting</small>
-    </button>
-    <button type="button" className={`pricing-family-option ${family==='ca'?'selected':''}`} aria-pressed={family==='ca'} onClick={()=>{setFamily('ca');setAnnual(false);setError('')}}>
-     <strong>CA Workspace</strong><small>Client processing and practice workflows</small>
-    </button>
+  {!lockedFamily&&<div className="pricing-public-toolbar">
+   <div className="pricing-public-field">
+    <span className="pricing-public-label">Workspace</span>
+    <div className="pricing-family-options" role="group" aria-label="Product">
+     <button type="button" className={`pricing-family-option ${family==='personal'?'selected':''}`} aria-pressed={family==='personal'} onClick={()=>{setFamily('personal');setAnnual(false);setError('')}}><strong>Personal Finance</strong></button>
+     <button type="button" className={`pricing-family-option ${family==='ca'?'selected':''}`} aria-pressed={family==='ca'} onClick={()=>{setFamily('ca');setAnnual(false);setError('')}}><strong>CA Workspace</strong></button>
+    </div>
+   </div>
+   <div className="pricing-public-field">
+    <span className="pricing-public-label">Billing</span>
+    <div className="pricing-period" role="group" aria-label="Billing interval">
+     <button type="button" className={`pricing-period-option ${!annual?'selected':''}`} aria-pressed={!annual} onClick={()=>setAnnual(false)}>Monthly</button>
+     <button type="button" className={`pricing-period-option ${annual?'selected':''}`} aria-pressed={annual} disabled={!annualAvailable} onClick={()=>setAnnual(true)}>Yearly</button>
+    </div>
    </div>
   </div>}
   {lockedFamily&&<div className="pricing-locked-context">
    <div><span className="pricing-context-eyebrow">COMPARING FOR</span><strong>{family==='ca'?'CA Workspace':'Personal Finance'}</strong></div>
    <div className="pricing-context-current"><span>Current plan</span><strong>{currentPlan?.name||'Plan details unavailable'}</strong></div>
   </div>}
-  <div className="pricing-step pricing-billing-step">
+  {lockedFamily&&<div className="pricing-step pricing-billing-step">
    <div className="pricing-step-heading">
-    <span className="pricing-step-number">{lockedFamily?'01':'02'}</span>
+    <span className="pricing-step-number">01</span>
     <div><h3>Choose your billing interval</h3><p>Processing and upload limits reset monthly, even on yearly plans.</p></div>
    </div>
    <div className="pricing-period" role="group" aria-label="Billing interval">
     <button type="button" className={`pricing-period-option ${!annual?'selected':''}`} aria-pressed={!annual} onClick={()=>setAnnual(false)}>Monthly</button>
     <button type="button" className={`pricing-period-option ${annual?'selected':''}`} aria-pressed={annual} disabled={!annualAvailable} onClick={()=>setAnnual(true)}>Yearly <span>Billed annually</span></button>
    </div>
-  </div>
-  <p className="pricing-purchase-notice">
+  </div>}
+  {lockedFamily&&<p className="pricing-purchase-notice">
    {family==='personal'
     ?'Personal plans organise your own financial accounts. Professional client processing needs a CA workspace.'
     :'CA plans cover client statements, reconciliation, ledger mapping and accounting exports. Client records are distinct from personal bank accounts.'}
-  </p>
-  <p className="muted billing-currency" role="status">{!currenciesReady?'Checking billing currency…':suggestion&&suggestion!==currency
-   ?`Billing in ${suggestion} is not available yet. Prices and checkout are in ${currency}.`
-   :suggestion?`Prices and checkout are in ${currency}, selected automatically for your location.`:`Prices and checkout are in ${currency}. Local billing currency could not be determined.`}</p>
-  {family==='ca'&&!lockedWorkspaceId&&paymentReady&&<label className="client-pick pricing-workspace-pick">
+  </p>}
+  <p className="muted billing-currency" role="status">{!currenciesReady?'Checking currency…':suggestion&&suggestion!==currency
+   ?`Local billing in ${suggestion} is unavailable; prices are shown in ${currency}.`
+   :lockedFamily?(suggestion?`Prices and checkout are in ${currency}, selected for your location.`:`Prices and checkout are in ${currency}.`)
+   :`Prices shown in ${currency}. Final total confirmed at checkout.`}</p>
+  {family==='ca'&&lockedFamily==='ca'&&!lockedWorkspaceId&&paymentReady&&<label className="client-pick pricing-workspace-pick">
    Workspace for billing
    <select value={workspace} onChange={e=>setWorkspace(e.target.value)}>
     <option value="">Choose a workspace you own</option>
@@ -157,7 +177,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    <strong>Free plans are available. Paid checkout is temporarily unavailable.</strong>
    <p>Paid plan prices are shown for comparison only. Purchases are unavailable while payment setup or service availability is being checked. Your current plan and records remain available.</p>
   </aside>}
-  <div className="pricing-results-head"><div><span className="pricing-context-eyebrow">{lockedFamily?'02':'03'} / YOUR OPTIONS</span><h3>{family==='personal'?'Personal Finance plans':'CA Workspace plans'}</h3></div><p>Compare price, monthly allowances and what each tier includes.</p></div>
+  {lockedFamily&&<div className="pricing-results-head"><div><span className="pricing-context-eyebrow">02 / YOUR OPTIONS</span><h3>{family==='personal'?'Personal Finance plans':'CA Workspace plans'}</h3></div><p>Compare price, monthly allowances and what each tier includes.</p></div>}
   <div className={`pricing-grid pricing-grid-${family} pricing-plan-grid`}>
    {visible.map(p=>{
     const code=p.code.replace('_annual','');
@@ -177,15 +197,15 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
       <div className="pricing-price-line"><p className="plan-price">{isFree?'Free':localPrice?formatMinor(localPrice.amount_minor,currency):`Unavailable in ${currency}`}</p>
        {!isFree&&localPrice&&<span className="pricing-period-suffix">/{annual?'year':'month'}</span>}
       </div>
-      <p className="pricing-price-context">{isFree?'No subscription payment':annual?'Billed once yearly; allowances renew monthly':'Billed monthly'}</p>
+      {lockedFamily&&<p className="pricing-price-context">{isFree?'No subscription payment':annual?'Billed once yearly; allowances renew monthly':'Billed monthly'}</p>}
      </div>
      <div className="pricing-allowances" aria-label={`${p.name} processing limits`}>
       <div><span>Uploads / month</span><strong>{p.upload_limit==null?'—':Number(p.upload_limit).toLocaleString('en-IN')}</strong></div>
       <div><span>Pages / month</span><strong>{p.page_limit==null?'—':Number(p.page_limit).toLocaleString('en-IN')}</strong></div>
       {family==='ca'&&<div><span>Clients</span><strong>{p.client_limit==null?'—':Number(p.client_limit).toLocaleString('en-IN')}</strong></div>}
      </div>
-     <div className="pricing-feature-group"><h4>What&apos;s included</h4>
-      <ul>{planBullets(p).map(item=><li key={item}><Check size={16} aria-hidden="true"/><span>{item}</span></li>)}</ul>
+     <div className="pricing-feature-group"><h4>{lockedFamily?"What's included":"Highlights"}</h4>
+      <ul>{(lockedFamily?planBullets(p):publicHighlights(p)).map(item=><li key={item}><Check size={16} aria-hidden="true"/><span>{item}</span></li>)}</ul>
      </div>
      <div className="pricing-plan-action">
       {isFree
@@ -204,7 +224,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    })}
   </div>
   {visible.length===0&&<p className="status" role="status">No plans are currently available for this selection.</p>}
-  {family==='ca'&&packs.length>0&&paymentReady&&<section className="card extra-page-section">
+  {family==='ca'&&lockedFamily==='ca'&&packs.length>0&&paymentReady&&<section className="card extra-page-section">
    <div className="extra-page-intro">
     <h2>Extra processing pages</h2>
     <p className="muted">For active paid CA workspaces. Credits stay with the purchasing workspace, never expire, and are used after the monthly page allowance.</p>
@@ -217,7 +237,8 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     :<span className="page-pack-requirement">Paid CA plan required</span>}
    </article>})}</div>
   </section>}
-  <p className="muted plan-terms-footnote">Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.</p>
+  {family==='ca'&&!lockedFamily&&packs.some(p=>p.active)&&paymentReady&&<p className="pricing-public-pack-note">Need more pages? Extra credits are available with an active paid CA workspace.</p>}
+  <p className="muted plan-terms-footnote">{lockedFamily?'Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.':'Monthly allowances reset each UTC month, including on yearly plans. Unused pages do not roll over.'}</p>
   <nav className="plan-policy-links" aria-label="Purchase policies"><Link href="/terms">Plan terms</Link><Link href="/refunds">Refunds &amp; cancellation</Link></nav>
  </section>;
 }

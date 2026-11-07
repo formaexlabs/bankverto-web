@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/pricing-system-revamp
+      - feat/public-pricing-simplification
     paths:
       - 'app/pricing/**'
       - 'app/components/WorkspaceUpgrade.tsx'
