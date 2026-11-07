@@ -83,7 +83,7 @@ setActiveBudgetLimit(data.activeBudgetLimit??null);
  },[budgets]);
 
  return <main className="shell dashboard budgets-page">
-  <PageHeader><div><h1>Budgets</h1><p className="muted">Set a monthly budget and compare it with categorised spending. Transaction amounts stay unchanged.</p></div><Link className="btn" href="/analytics">Open analytics</Link></PageHeader>
+  <PageHeader iconKey="budgets"><div><h1>Budgets</h1><p className="muted">Set a monthly budget and compare it with categorised spending. Transaction amounts stay unchanged.</p></div><Link className="btn" href="/analytics">Open analytics</Link></PageHeader>
 
   <section className="card">
    <div className="section-head"><div><h2>Month</h2><p className="muted">Spending is calculated in each budget&apos;s currency; currencies are never combined.</p></div><label>Budget month<input type="month" value={month} onChange={e=>setMonth(e.target.value)} max={monthKey()}/></label></div>
