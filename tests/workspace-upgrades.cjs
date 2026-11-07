@@ -7,7 +7,7 @@ const {renderToStaticMarkup}=require('react-dom/server');
 function compile(path,overrides={}){
  const compiled=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  const mod=new Module(path,module);mod.filename=path;mod.paths=module.paths;
- const original=mod.require.bind(mod);mod.require=(name)=>overrides[name]||(name==='next/navigation'?{useRouter:()=>({push(){},replace(){},refresh(){}}),useSearchParams:()=>new URLSearchParams()}:null)||(/^@\/app\/components\/(PageHeader|TableFrame|ActionIcon)$/.test(name)?compile(name.replace('@/','')+'.tsx'):original(name));
+ const original=mod.require.bind(mod);mod.require=(name)=>overrides[name]||(name==='./icons/iconRegistry'?compile('app/components/icons/iconRegistry.ts'):null)||(name==='next/navigation'?{useRouter:()=>({push(){},replace(){},refresh(){}}),useSearchParams:()=>new URLSearchParams()}:null)||(/^@\/app\/components\/(PageHeader|TableFrame|ActionIcon)$/.test(name)?compile(name.replace('@/','')+'.tsx'):original(name));
  mod._compile(compiled,path);return mod.exports;
 }
 const {billingDestination}=compile('lib/upgrade-routing.ts');
