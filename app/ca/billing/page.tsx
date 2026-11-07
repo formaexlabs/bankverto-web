@@ -46,7 +46,7 @@ setData(payload);
  const credit=Number(usage?.payg_balance||0);
 
  return <main className="page ca-page">
-  <PageHeader>
+  <PageHeader iconKey="billing">
    <div><h1>Billing and usage</h1><p className="muted">Check this practice&apos;s plan, page allowance and payment history.</p></div>
    <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/billing/upgrade">Compare plans</Link></div>
   </PageHeader>

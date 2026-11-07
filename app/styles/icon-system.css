@@ -1,0 +1,57 @@
+/* Better Icons · BankVerto's semantic, optical icon system.
+   This only targets Lucide's class; the brand SVG, charts and financial
+   evidence graphics are intentionally not modified. */
+.app-root{
+ --bv-icon-stroke:1.85;
+ --bv-icon-nav:18px;
+ --bv-icon-heading:22px;
+ --bv-icon-action:16px;
+}
+.app-root svg.lucide{
+ stroke-width:var(--bv-icon-stroke);
+ stroke-linecap:round;
+ stroke-linejoin:round;
+ flex-shrink:0;
+ vertical-align:middle;
+}
+/* Same route semantics and visual weight in desktop sidebar and phone dock. */
+.app-root .workspace-navigation :is(.app-nav-main,.app-nav-actions,.mobile-dock) svg.lucide{
+ width:var(--bv-icon-nav);height:var(--bv-icon-nav);
+ stroke-width:1.8;
+}
+.app-root .workspace-navigation .app-upload svg.lucide{
+ width:var(--bv-icon-action);height:var(--bv-icon-action);
+}
+.app-root .workspace-navigation .mobile-dock button svg.lucide{
+ width:20px;height:20px;
+}
+/* The page identity marker must support the heading rather than dominate it. */
+:is(.has-persistent-nav,.support-page) .page-header>div:first-child{
+ grid-template-columns:52px minmax(0,1fr);
+ column-gap:16px;
+}
+.app-root .page-symbol{
+ width:52px;height:52px;
+ border-radius:13px;
+ border:1px solid #ebd3bf;
+ background:#fbefe4;
+ color:#b44912;
+}
+.app-root .page-symbol svg.lucide{
+ width:var(--bv-icon-heading);height:var(--bv-icon-heading);
+ stroke-width:1.8;
+}
+/* Dense, accessible icons: preserve the parent control's touch target. */
+.app-root .ui-icon{stroke-width:1.85}
+.app-root :is(.row-more>summary,.filter-toggle)>.ui-icon{width:16px;height:16px}
+.app-root :is(a,button,summary):focus-visible svg.lucide{opacity:1}
+@media(max-width:660px){
+ .app-root .page-symbol{width:46px;height:46px;border-radius:12px}
+ :is(.has-persistent-nav,.support-page) .page-header>div:first-child{
+  grid-template-columns:46px minmax(0,1fr);column-gap:12px;
+ }
+ .app-root .page-symbol svg.lucide{width:21px;height:21px}
+}
+@media(prefers-reduced-motion:reduce){
+ .app-root svg.lucide{transition:none}
+}

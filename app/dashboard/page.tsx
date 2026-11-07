@@ -41,7 +41,7 @@ export default async function Dashboard(){
 
  return <main className='shell dashboard dashboard-brutalist'>
   
-  <PageHeader>
+  <PageHeader iconKey="overview">
    <div><h1>Overview</h1><p className='muted'>Your statements, processing progress and monthly allowance.</p></div>
    
   </PageHeader>

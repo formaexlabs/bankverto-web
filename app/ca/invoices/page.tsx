@@ -122,7 +122,7 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
  const dueSoon=invoices.filter(i=>statusOf(i)==='due_soon').length;
  return <main className="page ca-page ca-invoices-page">
   
-  <PageHeader>
+  <PageHeader iconKey="invoices">
    <div><h1>Invoice matching</h1><p className="muted">Match manually entered invoices to individual bank transactions, then review the evidence.</p></div>
    <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/clients">Clients</Link></div>
   </PageHeader>

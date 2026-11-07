@@ -58,7 +58,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
 
  return <main className='shell dashboard analytics-page'>
   
-  <PageHeader><div><h1>Analytics</h1><p className='muted'>{selectedAccount?.name||'All accounts'} · {dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>{accountId?'Workspace financial report':'Financial report'}</Link>}</PageHeader>
+  <PageHeader iconKey="analytics"><div><h1>Analytics</h1><p className='muted'>{selectedAccount?.name||'All accounts'} · {dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>{accountId?'Workspace financial report':'Financial report'}</Link>}</PageHeader>
   <IndiaPeriodLinks path="/analytics" currency={currencies.length?currency:undefined} accountId={accountId||undefined}/>
   <FilterPanel active={Boolean(from||to||params.currency||accountId)}><form className='analytics-filters analytics-account-filters' method='get'>
    <AnalyticsAccountSelect accounts={accounts} accountId={accountId} from={from} to={to}/>
