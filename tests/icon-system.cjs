@@ -30,7 +30,7 @@ const expectedFormats={
  'camt.053':'bankExport',MT940:'bankExport','JPG / PNG':'image',
 };
 for(const [label,key] of Object.entries(expectedFormats)){
- assert(registry.includes((label.match(/^[A-Za-z]+$/)?label:"'"+label+"'")+':productIcons.'+key),
+ assert(registry.includes((label.match(/^[A-Za-z_$][A-Za-z0-9_$]*$/)?label:"'"+label+"'")+':productIcons.'+key),
   'incorrect icon for '+label);
 }
 assert(homepage.includes('statementFormatIcons[format]'),
