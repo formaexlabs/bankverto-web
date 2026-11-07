@@ -49,7 +49,7 @@ const plans=[
 const packs=[{code:'pages100',name:'100 pages',pages:100,amount_inr_paise:9900,active:true}];
 function render(props={},query=''){const Checkout=checkoutForSearch(query);return renderToStaticMarkup(React.createElement(Checkout,{plans,packs,paymentReady:true,...props}));}
 const publicPersonal=render();
-assert.match(publicPersonal,/Personal Finance plans/);
+assert.match(publicPersonal,/data-pricing-family="personal"/);
 assert.match(publicPersonal,/role="group" aria-label="Product"/);
 assert.match(publicPersonal,/role="group" aria-label="Billing interval"/);
 assert.match(publicPersonal,/199\.00/,'Actual catalog amount must render');
@@ -58,10 +58,11 @@ assert.match(publicPersonal,/Pages \/ month/);
 assert.doesNotMatch(publicPersonal,/CA Workspace plans|Extra processing pages|100 pages/);
 assert.match(publicPersonal,/href="\/signup">Start free/);
 const publicCa=render({},'family=ca');
-assert.match(publicCa,/CA Workspace plans/);
+assert.match(publicCa,/data-pricing-family="ca"/);
 assert.match(publicCa,/client statements, reconciliation, ledger mapping/);
 assert.match(publicCa,/Set up a CA workspace/,'Public CA checkout must require a workspace first');
-assert.match(publicCa,/Paid CA plan required/,'Public view must not pretend packs can be purchased immediately');
+assert.doesNotMatch(publicCa,/page-pack-grid|Extra processing pages/,'Public view should not show an unusable extra-credit catalog');
+assert.match(publicCa,/Extra credits are available with an active paid CA workspace/);
 assert.doesNotMatch(publicCa,/>Buy pages</,'Public users cannot buy extra credits without verified paid workspace');
 const lockedPersonal=render({lockedFamily:'personal',currentPlanCode:'personal_free',paymentReady:false});
 assert.match(lockedPersonal,/Current plan/);
@@ -88,8 +89,9 @@ const currentAnnual=render({lockedFamily:'personal',currentPlanCode:'personal_pl
 assert.match(currentAnnual,/Your tier/);
 assert.match(currentAnnual,/Manage plan/);
 const src=read('app/pricing/PricingCheckout.tsx'),page=read('app/pricing/page.tsx'),workspace=read('app/components/WorkspaceUpgrade.tsx'),css=read('app/styles/pricing-system.css'),layout=read('app/layout.tsx');
-assert.match(page,/href="\/pricing\?family=personal#compare-plans"/);
-assert.match(page,/href="\/pricing\?family=ca#compare-plans"/);
+assert.match(page,/id="pricing-heading"/);
+assert.match(page,/id="compare-plans"/);
+assert.doesNotMatch(page,/href="\/pricing\?family=(?:personal|ca)#compare-plans"/,'Public pricing has one workspace selector, not two');
 assert.match(page,/createPublicCatalogClient/,'Use live public catalog data');
 assert.match(workspace,/currentPlanCode=\{currentCode\}/);
 assert.match(src,/paymentReady&&canPurchase&&p\.active&&Boolean\(localPrice\)/,'Do not bypass authoritative purchase eligibility');
@@ -98,6 +100,7 @@ assert.match(src,/priceFor\(currencyCatalog,'plans',p\.code,currency,p\.amount_i
 assert.match(src,/onClick=\{\(\)=>checkout\(p\.code,true\)\}/,'Keep PAYG checkout handler');
 assert.match(src,/setAnnual\(false\)/,'Reset annual selection when switching workspace');
 assert.match(css,/grid-template-columns:repeat\(auto-fit/,'Cards must reflow intrinsically');
+assert.match(css,/pricing-public-toolbar/,'Compact public selectors must share one toolbar');
 assert.match(css,/@container\(max-width:660px\)/,'Responsive workspace widths required');
 assert.match(css,/min-height:45px/,'Plan purchase targets must be comfortably tappable');
 assert.match(css,/prefers-reduced-motion/);
