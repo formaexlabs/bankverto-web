@@ -52,7 +52,7 @@ export default async function Pricing(){
    </section>
    <section id="compare-plans" className={styles.checkout} aria-labelledby="compare-heading">
     <div className={styles.checkoutHeading}>
-     <p className={styles.eyebrow}>02 / COMPARE PLANS</p>
+     <p className={styles.eyebrow}>COMPARE THE OPTIONS</p>
      <h2 id="compare-heading">Know what’s included before you choose.</h2>
      <p>Each plan shows its real upload and processing-page allowance. Switch between monthly and yearly billing to see the available prices.</p>
     </div>
