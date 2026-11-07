@@ -159,6 +159,13 @@
 .pricing-system .plan-terms-footnote{font-size:12px;line-height:1.6;margin:25px 0 12px;color:#6c6256}
 .pricing-system .plan-policy-links{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
 .pricing-system .plan-policy-links a{color:#a3420c;font-size:12px;font-weight:690;text-decoration:underline;text-underline-offset:3px}
+/* Four CA tiers must form balanced 2×2 cards inside narrower workspaces. */
+@container(min-width:661px) and (max-width:1120px){
+ .pricing-system[data-pricing-family="ca"] .pricing-plan-grid,
+ .has-persistent-nav .pricing-system[data-pricing-family="ca"] .pricing-plan-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}
 @container(max-width:660px){
  .pricing-system .pricing-family-options{grid-template-columns:minmax(0,1fr)}
  .pricing-system .pricing-family-option{min-height:75px;padding:16px 19px}
