@@ -193,3 +193,93 @@
 @media(prefers-reduced-motion:reduce){
  .pricing-system .pricing-family-option{transition:none}
 }
+
+/* Public /pricing: the workspace switch and billing interval are one compact
+   control bar. Detailed explanatory steps stay on authenticated upgrade pages. */
+.pricing-system[data-pricing-context="public"] .pricing-public-toolbar{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:18px 28px;
+ padding:0 0 18px;margin:0 0 10px;border-bottom:1px solid var(--pricing-border);
+}
+.pricing-system[data-pricing-context="public"] .pricing-public-field{
+ display:grid;gap:7px;min-width:0;align-content:end;
+}
+.pricing-system[data-pricing-context="public"] .pricing-public-label{
+ color:#75675a;font-size:11px;line-height:1.4;font-weight:730;
+}
+.pricing-system[data-pricing-context="public"] .pricing-family-options{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-width:480px;width:100%;
+ padding:4px;border:1px solid var(--pricing-border);border-radius:11px;background:#f3ebe0;
+}
+.pricing-system[data-pricing-context="public"] .pricing-family-option{
+ min-width:0;min-height:44px;padding:9px 12px;border:1px solid transparent;
+ border-radius:8px;display:flex;align-items:center;justify-content:center;
+ text-align:center;box-shadow:none;background:transparent;
+}
+.pricing-system[data-pricing-context="public"] .pricing-family-option strong{
+ font-size:13px;line-height:1.3;letter-spacing:-.01em;font-weight:740;
+}
+.pricing-system[data-pricing-context="public"] .pricing-family-option.selected{
+ border-color:#e3cabc;background:#fffdfa;box-shadow:none;color:#a63e09;
+}
+.pricing-system[data-pricing-context="public"] .pricing-period{
+ width:220px;min-height:53px;
+}
+.pricing-system[data-pricing-context="public"] .pricing-period-option{
+ min-height:44px;padding:9px;font-size:13px;
+}
+.pricing-system[data-pricing-context="public"] .billing-currency{
+ margin:0 0 15px;padding:0;border:0;color:#62594f;
+ font-size:12px;line-height:1.55;
+}
+.pricing-system[data-pricing-context="public"] .pricing-plan-top{padding:18px 19px 13px}
+.pricing-system[data-pricing-context="public"] .pricing-plan-family{display:none}
+.pricing-system[data-pricing-context="public"] .pricing-plan .plan-name{
+ font-size:clamp(24px,2vw,29px)!important;margin-bottom:5px!important;
+}
+.pricing-system[data-pricing-context="public"] .pricing-plan .plan-audience{font-size:12px}
+.pricing-system[data-pricing-context="public"] .pricing-price-line{margin-top:15px}
+.pricing-system[data-pricing-context="public"] .pricing-plan .plan-price{
+ font-size:clamp(27px,2.5vw,34px)!important;
+}
+.pricing-system[data-pricing-context="public"] .pricing-allowances{margin:0 19px}
+.pricing-system[data-pricing-context="public"] .pricing-allowances>div{padding:10px 11px;gap:3px}
+.pricing-system[data-pricing-context="public"] .pricing-allowances strong{font-size:19px}
+.pricing-system[data-pricing-context="public"] .pricing-feature-group{padding:14px 19px 0}
+.pricing-system[data-pricing-context="public"] .pricing-feature-group h4{
+ font-size:10.5px;margin-bottom:8px;
+}
+.pricing-system[data-pricing-context="public"] .pricing-plan ul{
+ gap:7px!important;font-size:12px!important;line-height:1.43!important;
+}
+.pricing-system[data-pricing-context="public"] .pricing-plan li>svg{width:14px;height:14px;margin-top:2px}
+.pricing-system[data-pricing-context="public"] .pricing-plan-action{padding:17px 19px 18px}
+.pricing-system[data-pricing-context="public"] .pricing-plan-action>.btn{min-height:44px}
+.pricing-system[data-pricing-context="public"] .plan-terms-footnote{
+ margin:15px 0 8px;max-width:85ch;font-size:11.5px;line-height:1.55;
+}
+.pricing-system[data-pricing-context="public"] .pricing-public-pack-note{
+ margin:20px 0 0;padding:13px 16px;border:1px solid #eadbca;
+ border-radius:9px;background:#fff9f1;color:#62544a;font-size:12px;line-height:1.5;
+}
+.pricing-system[data-pricing-context="public"] .plan-policy-links{padding-bottom:4px}
+@container(max-width:760px){
+ .pricing-system[data-pricing-context="public"] .pricing-public-toolbar{
+  grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:15px;
+ }
+ .pricing-system[data-pricing-context="public"] .pricing-family-options{max-width:none}
+ .pricing-system[data-pricing-context="public"] .pricing-period{width:min(100%,260px)}
+}
+@container(max-width:430px){
+ .pricing-system[data-pricing-context="public"] .pricing-public-toolbar{gap:11px;margin-bottom:8px}
+ .pricing-system[data-pricing-context="public"] .pricing-family-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pricing-system[data-pricing-context="public"] .pricing-family-option{min-height:48px;padding:8px 7px}
+ .pricing-system[data-pricing-context="public"] .pricing-family-option strong{font-size:12px}
+ .pricing-system[data-pricing-context="public"] .pricing-period{width:100%}
+ .pricing-system[data-pricing-context="public"] .pricing-plan-top{padding:17px 17px 12px}
+ .pricing-system[data-pricing-context="public"] .pricing-allowances{margin-inline:17px}
+ .pricing-system[data-pricing-context="public"] .pricing-feature-group{padding:13px 17px 0}
+ .pricing-system[data-pricing-context="public"] .pricing-plan-action{padding:15px 17px 17px}
+}
+@media(prefers-reduced-motion:reduce){
+ .pricing-system[data-pricing-context="public"] .pricing-family-option{transition:none}
+}
