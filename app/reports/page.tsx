@@ -17,7 +17,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
  const {data:workspaceId}=await s.rpc("ensure_personal_workspace");
  if(!workspaceId)return <main className="shell dashboard reports-page"><section className="card"><h1>Workspace unavailable</h1><Link className="btn" href="/workspaces">View workspaces</Link></section></main>;
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
- if(allowed!==true)return <main className="shell dashboard reports-page"><PageHeader><div><h1>Reports</h1><p className="muted">Cash flow, spending and source quality for a period you choose.</p></div></PageHeader><PersonalReportAccess/></main>;
+ if(allowed!==true)return <main className="shell dashboard reports-page"><PageHeader iconKey="reports"><div><h1>Reports</h1><p className="muted">Cash flow, spending and source quality for a period you choose.</p></div></PageHeader><PersonalReportAccess/></main>;
 
  const params=await searchParams;const from=params.from||"",to=params.to||"";
  const rangeError=filterRangeError({from,to,min:'',max:''});
@@ -34,7 +34,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
  if(analyticsError||!analytics)return <main className="shell dashboard"><section className="analytics-empty"><h1>Report could not load.</h1><p>Try a shorter date range or reset the filters.</p><Link className="btn" href="/reports">Reset report</Link></section></main>;
  const code=analytics.currency||"XXX";const money=(value:string|number)=>formatCurrencyDisplay(value,code);
  return <main className="shell dashboard">
-  <PageHeader><div><h1>Financial review report</h1><p className="muted">A summary of your processed transactions for review. It is not an audited financial statement.</p></div><ExportControls/></PageHeader>
+  <PageHeader iconKey="reports"><div><h1>Financial review report</h1><p className="muted">A summary of your processed transactions for review. It is not an audited financial statement.</p></div><ExportControls/></PageHeader>
   <IndiaPeriodLinks path="/reports" currency={analytics.currencies?.length?code:undefined}/>
   <FilterPanel active={Boolean(from||to||params.currency)}><form className="analytics-filters" method="get"><label>From<input type="date" name="from" defaultValue={from}/></label><label>To<input type="date" name="to" defaultValue={to}/></label><label>Currency<select name="currency" defaultValue={analytics.currencies?.length?code:""} disabled={!analytics.currencies?.length}>{!analytics.currencies?.length&&<option value="">No currencies yet</option>}{(analytics.currencies||[]).map((c:string)=><option key={c} value={c}>{c==="XXX"?"Unidentified currency":c}</option>)}</select></label><div><button className="btn primary">Run report</button><Link className="btn" href="/reports">Reset</Link></div></form></FilterPanel>
 
