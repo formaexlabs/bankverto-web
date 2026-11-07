@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type {ReactNode} from 'react';
 import type {LucideIcon} from 'lucide-react';
-import {ArrowRight,BookOpen,CheckCircle2,ChevronDown,Landmark,ScanLine,ShieldCheck,Users,PiggyBank} from 'lucide-react';
+import {ArrowRight,BookOpen,CheckCircle2,ChevronDown,Landmark,ScanLine,ShieldCheck,Users,WalletCards} from 'lucide-react';
 import type {PublicProductPage} from '@/lib/public-product-pages';
 import styles from './FeatureJourneys.module.css';
 import BenefitReveal from './BenefitReveal';
@@ -55,7 +55,7 @@ function Personal({copy,page,preview}:Props){
    <div className={styles.personalTitle}><p className={styles.overline}>A SPACE FOR EVERYDAY MONEY</p><h1 id="feature-headline">Make sense of <em>your money.</em></h1>
     <p>{page.intro}</p><div className={styles.personalActions}><Action copy={copy}/><a href="#your-tools" className={styles.secondary}>Discover your tools <ArrowRight size={17} aria-hidden="true"/></a></div><small>{copy.note}</small>
    </div>
-   <div className={styles.personalCanvas} aria-label="Illustrative money planning scene"><div className={styles.planningOrbit}><span className={styles.orbitCenter}><PiggyBank size={42} strokeWidth={1.5} aria-hidden="true"/></span><span className={styles.orbitIncome}>YOUR ACCOUNTS</span><span className={styles.orbitBudget}>BUDGETS</span><span className={styles.orbitWorth}>NET WORTH</span></div>
+   <div className={styles.personalCanvas} aria-label="Illustrative money planning scene"><div className={styles.planningOrbit}><span className={styles.orbitCenter}><WalletCards size={42} strokeWidth={1.5} aria-hidden="true"/></span><span className={styles.orbitIncome}>YOUR ACCOUNTS</span><span className={styles.orbitBudget}>BUDGETS</span><span className={styles.orbitWorth}>NET WORTH</span></div>
     <div className={styles.personalDashboard}>{preview}</div>
    </div>
    <p className={styles.sampleLine}>Illustrative data · Net worth uses balances you enter, not a live bank feed</p>
