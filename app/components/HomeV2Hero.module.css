@@ -28,7 +28,7 @@
 /* A flat, neat original statement on the same baseline as its converted result. */
 .paper{grid-column:1;grid-row:2;min-width:0;min-height:0;display:flex;flex-direction:column;gap:0;padding:18px 14px 14px;background:#fffcf8;border:1px solid #ddcfc2;border-top:4px solid #fc5000;border-radius:12px;box-shadow:none;overflow:hidden}
 .paperKicker{display:block;color:#978879;font-size:9px;font-weight:800;letter-spacing:.085em;line-height:1.35}
-.paperBank{display:block;font-family:Georgia,'Times New Roman',serif;font-size:clamp(17px,1.6vw,23px);line-height:1.15;letter-spacing:-.03em;margin:12px 0 5px;color:#29231f}
+.paperBank{display:block;font-family:var(--display);font-weight:740;font-size:clamp(17px,1.6vw,23px);line-height:1.15;letter-spacing:-.03em;margin:12px 0 5px;color:#29231f}
 .paperAccount{display:block;font-size:9px;letter-spacing:.055em;color:#766b5e;line-height:1.45}
 .paperMeta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:5px 8px;margin-top:15px;font-size:10px;line-height:1.4;color:#776a5d}
 .paperMeta b{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#332920}
