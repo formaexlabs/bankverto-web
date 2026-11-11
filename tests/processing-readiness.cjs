@@ -6,7 +6,7 @@ const mod = new Module('readiness',module);
 const originalRequire = mod.require.bind(mod);
 const configuration = {base:'https://test-worker.modal.run',headers:{'Modal-Key':'fixture'}};
 let bridge = configuration;
-mod.require = name => name === '@/lib/billing-readiness'
+mod.require = name => name === './billing-readiness.ts'
   ? {serviceBridgeConfiguration: () => bridge} : originalRequire(name);
 mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},

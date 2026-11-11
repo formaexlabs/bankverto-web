@@ -1,4 +1,4 @@
-import { serviceBridgeConfiguration } from '@/lib/billing-readiness';
+import { serviceBridgeConfiguration } from './billing-readiness.ts';
 
 /** Probe the authenticated Modal endpoint without transmitting customer data. */
 export async function processingReadiness() {
