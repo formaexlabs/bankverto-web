@@ -12,12 +12,15 @@ function compile(file) {
   const original = mod.require.bind(mod);
   mod.require = key => key === '@vercel/queue'
     ? {handleCallback: (fn, opts) => {registered.push({fn, opts});return fn;}}
-    : original(key);
+    : key === '@/lib/billing-readiness'
+      ? {serviceBridgeConfiguration: () => ({base:'https://test-worker.modal.run',headers:{Authorization:'Bearer modal-fixture','Modal-Key':'fixture'}})}
+      : original(key);
   mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
   }).outputText,file);
   return mod.exports;
 }
+const oldModalFlag = process.env.BANKVERTO_MODAL_OCR_ENABLED;
 const oldFetch = globalThis.fetch;
 const oldUrl = process.env.PROCESSING_API_URL;
 const oldSecret = process.env.QUEUE_CONSUMER_SECRET;
@@ -36,6 +39,7 @@ function serverReply(status,code=200) {
   };
 }
 (async()=>{
+  delete process.env.BANKVERTO_MODAL_OCR_ENABLED;
   process.env.PROCESSING_API_URL = 'https://processing.invalid/';
   process.env.QUEUE_CONSUMER_SECRET = 'test-only';
   const {POST} = compile('app/api/queues/process/route.ts');
@@ -76,9 +80,28 @@ function serverReply(status,code=200) {
   assert.equal(calls,concurrent);
   assert.equal(payloads.length,concurrent);
   assert(payloads.every(p=>p.url==='https://processing.invalid/v1/internal/worker'&&p.authorized==='Bearer test-only'));
+  process.env.BANKVERTO_MODAL_OCR_ENABLED = 'true';
+  calls=0; payloads=[];
+  serverReply('completed');
+  await POST(message);
+  assert.equal(calls,1);
+  assert.equal(payloads[0].url,'https://test-worker.modal.run/v1/internal/modal-worker');
+  assert.deepEqual(payloads[0].body,{job_id:job,dispatch_token:token});
+
+  const fallbackUrls=[];
+  globalThis.fetch=async(url)=>{
+    fallbackUrls.push(String(url));
+    return Response.json({status:fallbackUrls.length===1?'legacy':'completed'});
+  };
+  await POST(message);
+  assert.deepEqual(fallbackUrls,[
+    'https://test-worker.modal.run/v1/internal/modal-worker',
+    'https://processing.invalid/v1/internal/worker',
+  ]);
   console.log('PASS both lanes share consumer; status, retry, authorization, and 128-message mock burst');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
   globalThis.fetch = oldFetch;
+  if(oldModalFlag===undefined)delete process.env.BANKVERTO_MODAL_OCR_ENABLED; else process.env.BANKVERTO_MODAL_OCR_ENABLED=oldModalFlag;
   if(oldUrl===undefined)delete process.env.PROCESSING_API_URL; else process.env.PROCESSING_API_URL=oldUrl;
   if(oldSecret===undefined)delete process.env.QUEUE_CONSUMER_SECRET; else process.env.QUEUE_CONSUMER_SECRET=oldSecret;
 });
