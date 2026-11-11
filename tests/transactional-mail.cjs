@@ -1,3 +1,7 @@
+// These fixtures exercise the legacy bridge with stubbed requests.
+for (const key of ['URL', 'MODAL_KEY', 'MODAL_SECRET', 'SHARED_SECRET']) {
+ delete process.env['BANKVERTO_SERVICES_' + key];
+}
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const Module=require('node:module');
