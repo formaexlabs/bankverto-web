@@ -1,23 +1,20 @@
-/** Exact-body webhook reader: bound bytes before decoding or verifying signatures. */
-export class WebhookBodyTooLarge extends Error {
-  constructor() { super('webhook_body_too_large'); }
+export class RequestBodyTooLarge extends Error {
+  constructor() { super('request_body_too_large'); }
 }
-
-export const WEBHOOK_MAX_BYTES = 1_000_000;
 
 /**
  * Content-Length is only an early rejection hint. A missing, false or
  * inaccurate length can never bypass the streaming byte budget.
  */
-export async function readBoundedWebhookBody(
+export async function readBoundedRequestBody(
   request: Request,
-  limit = WEBHOOK_MAX_BYTES,
-): Promise<string> {
+  limit: number,
+): Promise<Buffer> {
   const declared = request.headers.get('content-length');
   if (declared && /^\d+$/.test(declared) && Number(declared) > limit) {
-    throw new WebhookBodyTooLarge();
+    throw new RequestBodyTooLarge();
   }
-  if (!request.body) return '';
+  if (!request.body) return Buffer.alloc(0);
 
   const reader = request.body.getReader();
   let total = 0;
@@ -30,12 +27,12 @@ export async function readBoundedWebhookBody(
       if (total > limit) {
         // Stop pulling; do not allocate the remaining body in memory.
         void reader.cancel().catch(() => {});
-        throw new WebhookBodyTooLarge();
+        throw new RequestBodyTooLarge();
       }
       pieces.push(Buffer.from(value));
     }
   } finally {
     reader.releaseLock();
   }
-  return Buffer.concat(pieces, total).toString('utf8');
+  return Buffer.concat(pieces, total);
 }

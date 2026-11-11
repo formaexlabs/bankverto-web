@@ -185,7 +185,7 @@ function timingSafeHex(expectedHex:string,receivedHex:string) {
   return a.length===b.length&&crypto.timingSafeEqual(a,b);
 }
 
-export function verifyRazorpayWebhook(rawBody:string,signature:string) {
+export function verifyRazorpayWebhook(rawBody:string|Uint8Array,signature:string) {
   const secret=process.env.RAZORPAY_WEBHOOK_SECRET;
   if(!secret) throw new Error("Razorpay webhook secret is missing");
   const digest=crypto.createHmac("sha256",secret).update(rawBody).digest("hex");

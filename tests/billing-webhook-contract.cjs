@@ -21,7 +21,8 @@ function compile(path, overrides = {}) {
   return mod.exports;
 }
 
-const body = compile('lib/webhook-body.ts');
+const body = compile('lib/request-body.ts');
+const webhookMaxBytes = 1_000_000;
 let verified = [];
 let applied = [];
 let notificationDrains=0;
@@ -50,7 +51,7 @@ const route = compile('app/api/billing/webhook/route.ts', {
     isRecord: value => typeof value === 'object'
       && value !== null && !Array.isArray(value),
   },
-  '@/lib/webhook-body': body,
+  '@/lib/request-body': body,
 });
 
 function request(payload, opts = {}) {
@@ -68,7 +69,11 @@ function request(payload, opts = {}) {
 const valid = {
   event: 'subscription.charged',
   created_at: 1760000000,
-  payload: { subscription: { entity: { id: 'sub_fixture' } } },
+  payload: {
+    subscription: { entity: { id: 'sub_fixture', plan_id: 'plan_fixture', notes: { source: 'fixture' } } },
+    payment: { entity: { id: 'pay_fixture', status: 'captured', amount: 100, currency: 'INR', email: 'fixture@example.test' } },
+    refund: { entity: { id: 'rfnd_fixture', payment_id: 'pay_fixture', amount: 50, currency: 'INR' } },
+  },
 };
 (async () => {
   const result = await route.POST(request(valid));
@@ -79,9 +84,13 @@ const valid = {
     event_id: 'evt_synthetic',
     event_name: valid.event,
     event_created_at: valid.created_at,
-    event_payload: valid.payload,
+    event_payload: {
+      subscription: { entity: { id: 'sub_fixture', plan_id: 'plan_fixture' } },
+      payment: { entity: { id: 'pay_fixture', status: 'captured', amount: 100, currency: 'INR' } },
+      refund: valid.payload.refund,
+    },
   });
-  assert.equal(verified[0], JSON.stringify(valid),
+  assert.deepEqual(verified[0], Buffer.from(JSON.stringify(valid)),
     'signature must cover unmodified raw body');
 
   for (const malformed of [
@@ -107,15 +116,15 @@ const valid = {
 
   assert.equal((await route.POST(request('{'))).status, 400);
   assert.equal((await route.POST(request(valid, {
-    headers: { 'content-length': String(body.WEBHOOK_MAX_BYTES + 1) },
+    headers: { 'content-length': String(webhookMaxBytes + 1) },
   }))).status, 413);
 
   // UTF-8 bytes, not characters, determine the security limit.
   const largeUnicode = JSON.stringify({
     ...valid, padding: 'é'.repeat(550_000),
   });
-  assert.ok(largeUnicode.length < body.WEBHOOK_MAX_BYTES);
-  assert.ok(Buffer.byteLength(largeUnicode) > body.WEBHOOK_MAX_BYTES);
+  assert.ok(largeUnicode.length < webhookMaxBytes);
+  assert.ok(Buffer.byteLength(largeUnicode) > webhookMaxBytes);
   const before = verified.length;
   assert.equal((await route.POST(request(largeUnicode))).status, 413);
   assert.equal(verified.length, before,
