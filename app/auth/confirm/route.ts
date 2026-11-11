@@ -14,7 +14,7 @@ const privateHeaders = {
   'X-Robots-Tag': 'noindex, nofollow',
 };
 
-function linkParameters(params: URLSearchParams) {
+function linkParameters(params: URLSearchParams): {hash: string; type: LinkType; next: string} | null {
   const hash = params.get('token_hash');
   const type = params.get('type');
   if (!hash || !/^[A-Za-z0-9_-]{1,1024}$/.test(hash)) return null;
