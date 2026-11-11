@@ -14,6 +14,27 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async (
     throw new Error("invalid_queue_message");
   }
 
+  const deadline = AbortSignal.timeout(280000);
+  if (process.env.BANKVERTO_MODAL_OCR_ENABLED === "true") {
+    const { serviceBridgeConfiguration } = await import("@/lib/billing-readiness");
+    const bridge = serviceBridgeConfiguration();
+    if (!bridge?.headers["Modal-Key"]) throw new Error("modal_worker_not_configured");
+    try {
+      const attempt = await fetch(bridge.base + "/v1/internal/modal-worker", {
+        method: "POST",
+        headers: { ...bridge.headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ job_id: message.jobId, dispatch_token: message.dispatchToken }),
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.any([deadline, AbortSignal.timeout(140000)]),
+      });
+      if (attempt.ok && (await attempt.json()).status === "completed") return;
+    } catch {
+      // The legacy consumer validates the token and claims the same job.
+      // A held Modal lease prevents a second worker from writing results.
+    }
+  }
+
   const processingUrl = process.env.PROCESSING_API_URL || "https://bankverto-processing.vercel.app";
   const queueSecret = process.env.QUEUE_CONSUMER_SECRET || process.env.PROCESSING_SHARED_SECRET;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -24,7 +45,7 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async (
     headers,
     body: JSON.stringify({ job_id: message.jobId, dispatch_token: message.dispatchToken }),
     cache: "no-store",
-    signal: AbortSignal.timeout(280000),
+    signal: deadline,
   });
 
   if (!response.ok) {
