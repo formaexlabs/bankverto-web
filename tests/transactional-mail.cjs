@@ -2,9 +2,15 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const Module=require('node:module');
 const ts=require('typescript');
+const bridge=new Module('billing-readiness',module);
+bridge._compile(ts.transpileModule(fs.readFileSync('lib/billing-readiness.ts','utf8'),{
+ compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText,'billing-readiness');
+
 const tasks=[];
 const m=new Module('lib/transactional-mail.ts',module);
 m.require=name=>{
+ if(name==='@/lib/billing-readiness')return bridge.exports;
  if(name==='server-only')return {};
  if(name==='next/server')return {after:fn=>tasks.push(fn)};
  throw Error('Unexpected import '+name);

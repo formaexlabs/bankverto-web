@@ -2,10 +2,16 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const Module=require('node:module');
 const ts=require('typescript');
+const bridge=new Module('billing-readiness',module);
+bridge._compile(ts.transpileModule(fs.readFileSync('lib/billing-readiness.ts','utf8'),{
+ compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText,'billing-readiness');
+
 function load(file,client){
  const m=new Module(file,module);m.filename=file;m.paths=module.paths;
  const native=m.require.bind(m);
- m.require=name=>name==='@/lib/transactional-mail'?{scheduleTransactionalMail:()=>{}}:
+ m.require=name=>name==='@/lib/billing-readiness'?bridge.exports:
+ name==='@/lib/transactional-mail'?{scheduleTransactionalMail:()=>{}}:
  name==='@/lib/supabase/server'?{createClient:async()=>client}:
   name==='@/lib/delete-statement'?{deleteStatement:async()=>({ok:true})}:
   name==='@/lib/transaction-filters'?{validCalendarDate:()=>true}:native(name);

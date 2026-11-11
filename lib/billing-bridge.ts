@@ -1,4 +1,5 @@
 import 'server-only';
+import {serviceBridgeConfiguration} from '@/lib/billing-readiness';
 
 export type BillingBridgeAction =
  | 'catalog_status' | 'sync_plan' | 'activate_catalog' | 'currency_catalog' | 'resolve_price'
@@ -31,26 +32,20 @@ export class BillingBridgeError extends Error {
  constructor(message:string,status:number){super(message);this.name='BillingBridgeError';this.status=status}
 }
 
-function configuration(){
- const base=process.env.PROCESSING_API_URL?.trim().replace(/\/+$/,'');
- const secret=process.env.PROCESSING_SHARED_SECRET?.trim();
- if(!base||!secret)throw new BillingBridgeError('Trusted billing bridge is not configured.',503);
- return {base,secret};
-}
-
 export function billingBridgeConfigured(){
- return Boolean(process.env.PROCESSING_API_URL?.trim()&&process.env.PROCESSING_SHARED_SECRET?.trim());
+ return Boolean(serviceBridgeConfiguration());
 }
 
 export async function billingBridge<T=Record<string,unknown>>(payload:BillingBridgePayload,timeoutMs=25000):Promise<T>{
- const {base,secret}=configuration();
+ const service=serviceBridgeConfiguration();
+ if(!service)throw new BillingBridgeError('Trusted billing bridge is not configured.',503);
  let response:Response;
  try{
-  response=await fetch(base+'/v1/internal/billing',{
+  response=await fetch(service.base+'/v1/internal/billing',{
    method:'POST',
-   headers:{'Authorization':`Bearer ${secret}`,'Content-Type':'application/json'},
+   headers:{...service.headers,'Content-Type':'application/json'},
    body:JSON.stringify(payload),
-   cache:'no-store',
+   redirect:'error',cache:'no-store',
    signal:AbortSignal.timeout(timeoutMs),
   });
  }catch{

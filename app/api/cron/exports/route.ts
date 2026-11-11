@@ -1,3 +1,4 @@
+import {serviceBridgeConfiguration} from '@/lib/billing-readiness';
 import crypto from 'node:crypto';
 import {send} from '@vercel/queue';
 
@@ -15,9 +16,7 @@ export async function GET(request:Request){
     !crypto.timingSafeEqual(Buffer.from(actual),Buffer.from(expected))){
   return Response.json({error:'Unauthorized'},{status:401,headers:NO_CACHE});
  }
- const endpoint=process.env.PROCESSING_API_URL?.replace(/\/$/,'');
- const internalSecret=process.env.PROCESSING_SHARED_SECRET;
- if(!endpoint||!internalSecret)return Response.json({error:'Processing bridge is unavailable.'},{status:503,headers:NO_CACHE});
+ if(!serviceBridgeConfiguration())return Response.json({error:'Processing bridge is unavailable.'},{status:503,headers:NO_CACHE});
  try{
   const day=new Date().toISOString().slice(0,10);
   await send('bankverto-export-schedules',{version:1},{idempotencyKey:'export-sweep:root:'+day});

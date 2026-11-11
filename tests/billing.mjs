@@ -176,7 +176,7 @@ const createPaygRoute=fs.readFileSync('app/api/billing/create-payg-order/route.t
 const verifyCheckoutRoute=fs.readFileSync('app/api/billing/verify-checkout/route.ts','utf8');
 const webhookRoute=fs.readFileSync('app/api/billing/webhook/route.ts','utf8');
 const billingRouteSources=[syncRoute,cancelRoute,changePlanRoute,createSubscriptionRoute,createPaygRoute,verifyCheckoutRoute,webhookRoute,statusRoute].join('\n');
-assert.match(billingBridge,/PROCESSING_API_URL[\s\S]*PROCESSING_SHARED_SECRET[\s\S]*Authorization/,'billing mutations must cross the authenticated processing bridge');
+assert.match(billingBridge,/serviceBridgeConfiguration[\s\S]*service\.headers/,'billing mutations must cross the authenticated service bridge');
 assert.doesNotMatch(billingRouteSources,/createAdminClient|adminClientConfigured|SUPABASE_SERVICE_ROLE_KEY/,'web billing routes must not import a Supabase service-role client');
 assert.match(createSubscriptionRoute,/action:["']reserve_subscription["'][\s\S]*action:["']set_subscription_provider["']/,'subscription checkout must reserve and reconcile through the trusted bridge');
 assert.match(createPaygRoute,/action:["']reserve_payg["'][\s\S]*action:["']set_payg_order["']/,'PAYG checkout must reserve and reconcile through the trusted bridge');

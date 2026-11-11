@@ -1,3 +1,4 @@
+import {serviceBridgeConfiguration} from '@/lib/billing-readiness';
 import {handleCallback,send} from '@vercel/queue';
 
 export const dynamic='force-dynamic';
@@ -11,14 +12,13 @@ export const POST:(request:Request)=>Promise<Response>=handleCallback(async(mess
     Object.keys(message).length!==1||!('version' in message)||message.version!==1){
   throw new Error('invalid_export_sweep_message');
  }
- const endpoint=process.env.PROCESSING_API_URL?.replace(/\/$/,'');
- const secret=process.env.PROCESSING_SHARED_SECRET;
- if(!endpoint||!secret)throw new Error('schedule_bridge_unavailable');
+ const service=serviceBridgeConfiguration();
+ if(!service)throw new Error('schedule_bridge_unavailable');
  const op=async(operation:'claim'|'ack',exportId?:string)=>{
-  const response=await fetch(endpoint+'/v1/internal/export-schedules',{
-   method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},
+  const response=await fetch(service.base+'/v1/internal/export-schedules',{
+   method:'POST',headers:{...service.headers,'Content-Type':'application/json'},
    body:JSON.stringify({operation,...(exportId?{export_id:exportId}:{})}),
-   signal:AbortSignal.timeout(25000),cache:'no-store',
+   signal:AbortSignal.timeout(25000),redirect:'error',cache:'no-store',
   });
   if(!response.ok)throw new Error('schedule_bridge_unavailable');
   return await response.json() as {status:string;exportId?:string};

@@ -1,3 +1,4 @@
+import {serviceBridgeConfiguration} from '@/lib/billing-readiness';
 import {scheduleTransactionalMail} from '@/lib/transactional-mail';
 import {timingSafeEqual} from 'node:crypto';
 
@@ -12,14 +13,13 @@ export async function GET(request:Request){
   if(!secret||secret.length<16||Buffer.byteLength(actual)!==Buffer.byteLength(expected)||
      !timingSafeEqual(Buffer.from(actual),Buffer.from(expected)))
     return Response.json({error:'Unauthorized'},{status:401,headers});
-  const endpoint=process.env.PROCESSING_API_URL?.replace(/\/$/,'');
-  const bridgeSecret=process.env.PROCESSING_SHARED_SECRET;
-  if(!endpoint||!bridgeSecret)return Response.json({error:'Source cleanup is unavailable.'},{status:503,headers});
+  const service=serviceBridgeConfiguration();
+  if(!service)return Response.json({error:'Source cleanup is unavailable.'},{status:503,headers});
   scheduleTransactionalMail();
   try{
-    const response=await fetch(endpoint+'/v1/internal/source-cleanup',{
-      method:'POST',headers:{Authorization:'Bearer '+bridgeSecret},
-      cache:'no-store',signal:AbortSignal.timeout(45000),
+    const response=await fetch(service.base+'/v1/internal/source-cleanup',{
+      method:'POST',headers:service.headers,
+      redirect:'error',cache:'no-store',signal:AbortSignal.timeout(45000),
     });
     if(!response.ok)throw Error('source_cleanup_pending');
     const result=await response.json() as {removed?:number;expiredExportsRemoved?:number;formatSupportRemoved?:number;failed?:number;queueErrors?:number;recoveryExpired?:number;cleanupHealth?:{pending_count:number;oldest_pending_age_seconds:number;backlog_alert:boolean;retry_pending_count:number}};

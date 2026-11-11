@@ -2,6 +2,11 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const Module=require('node:module');
 const ts=require('typescript');
+const bridge=new Module('billing-readiness',module);
+bridge._compile(ts.transpileModule(fs.readFileSync('lib/billing-readiness.ts','utf8'),{
+ compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText,'billing-readiness');
+
 let handler,retry;
 let sends=[],requests=[],pending=[],accepted=new Set(),scheduled=[],exported=[];
 let failTopic='',failAck=false,ackReply='acknowledged',malformed=false;
@@ -18,7 +23,7 @@ const queue={
 };
 function load(path){
  const mod=new Module(path,module);mod.filename=path;mod.paths=module.paths;
- const native=mod.require.bind(mod);mod.require=name=>name==='@vercel/queue'?queue:native(name);
+ const native=mod.require.bind(mod);mod.require=name=>name==='@/lib/billing-readiness'?bridge.exports:name==='@vercel/queue'?queue:native(name);
  mod._compile(ts.transpileModule(fs.readFileSync(path,'utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}
  }).outputText,path);return mod.exports;
