@@ -1,26 +1,23 @@
 type Configuration=Record<string,string|undefined>;
 
-/** Keep the existing bridge available until a complete Modal configuration is set. */
-export function serviceBridgeConfiguration(env:Configuration=process.env){
- const modalUrl=env.BANKVERTO_SERVICES_URL?.trim();
- const modalKey=env.BANKVERTO_SERVICES_MODAL_KEY?.trim();
- const modalSecret=env.BANKVERTO_SERVICES_MODAL_SECRET?.trim();
- const serviceSecret=env.BANKVERTO_SERVICES_SHARED_SECRET?.trim();
- const useModal=[modalUrl,modalKey,modalSecret,serviceSecret].some(Boolean);
- const base=useModal?modalUrl:env.PROCESSING_API_URL?.trim();
- const secret=useModal?serviceSecret:env.PROCESSING_SHARED_SECRET?.trim();
- if(!base||!secret||(useModal&&(!modalKey||!modalSecret)))return null;
- try{
-  const url=new URL(base);
-  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)return null;
-  if(useModal&&(url.pathname!=='/'||!url.hostname.endsWith('.modal.run')))return null;
-  const headers:Record<string,string>={Authorization:`Bearer ${secret}`};
-  if(useModal&&modalKey&&modalSecret){
-   headers['Modal-Key']=modalKey;
-   headers['Modal-Secret']=modalSecret;
+/** All private service calls use the authenticated Modal endpoint. */
+export function serviceBridgeConfiguration(env: Configuration = process.env) {
+  const base = env.BANKVERTO_SERVICES_URL?.trim();
+  const proxyKey = env.BANKVERTO_SERVICES_MODAL_KEY?.trim();
+  const proxySecret = env.BANKVERTO_SERVICES_MODAL_SECRET?.trim();
+  const serviceSecret = env.BANKVERTO_SERVICES_SHARED_SECRET?.trim();
+  if (!base || !proxyKey || !proxySecret || !serviceSecret) return null;
+  try {
+    const url = new URL(base);
+    if (url.protocol !== 'https:' || !url.hostname.endsWith('.modal.run') ||
+        url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null;
+    return {
+      base: url.origin,
+      headers: { Authorization: `Bearer ${serviceSecret}`, 'Modal-Key': proxyKey, 'Modal-Secret': proxySecret },
+    };
+  } catch {
+    return null;
   }
-  return {base:url.href.replace(/\/+$/,''),headers};
- }catch{return null}
 }
 
 /** Technical checkout controls only. This does not attest supplier or legal facts. */

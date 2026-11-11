@@ -1,14 +1,19 @@
-/** Configuration availability only; this makes no provider request containing customer data. */
-export async function processingReadiness(){
- const url=(process.env.PROCESSING_API_URL||'https://bankverto-processing.vercel.app').replace(/\/$/,'');
- try{
-  const response=await fetch(`${url}/health`,{cache:'no-store',signal:AbortSignal.timeout(8000)});
-  if(!response.ok)return {ready:false,reason:'processing_unavailable'};
-  const data=await response.json();
-  const ai=data?.ai_enrichment;
-  if(data?.service!=='bankverto-processing'||ai?.provider!=='cloudflare_workers_ai')return {ready:false,reason:'processing_unavailable'};
-  return ai?.configured===true?{ready:true,reason:null,
-   statementInterpretationVersion:data?.statement_interpretation?.version===1?1:0,
-   sourceConfirmationVersion:data?.statement_interpretation?.source_confirmation_version===1?1:0}:{ready:false,reason:'processing_setup_pending'};
- }catch{return {ready:false,reason:'processing_unavailable'}}
+import { serviceBridgeConfiguration } from './billing-readiness.ts';
+
+/** Probe the authenticated Modal endpoint without transmitting customer data. */
+export async function processingReadiness() {
+  const bridge = serviceBridgeConfiguration();
+  if (!bridge?.headers['Modal-Key']) return { ready: false, reason: 'processing_setup_pending' };
+  try {
+    const response = await fetch(bridge.base + '/v1/internal/processing-readiness', {
+      headers: bridge.headers, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+    });
+    const result = response.ok ? await response.json() : null;
+    if (result?.processor === 'modal' && result.version === 1) {
+      return { ready: true, reason: null, statementInterpretationVersion: 0, sourceConfirmationVersion: 0 };
+    }
+  } catch {
+    // Return a stable status without including provider or request details.
+  }
+  return { ready: false, reason: 'processing_unavailable' };
 }

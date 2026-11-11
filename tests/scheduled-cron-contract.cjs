@@ -34,13 +34,15 @@ function load(path){
 }
 const {GET}=load('app/api/cron/exports/route.ts');
 load('app/api/queues/export-schedules/route.ts');
-const old={fetch:global.fetch,secret:process.env.CRON_SECRET,backend:process.env.PROCESSING_API_URL,bridge:process.env.PROCESSING_SHARED_SECRET};
+const old={fetch:global.fetch,secret:process.env.CRON_SECRET,backend:process.env.BANKVERTO_SERVICES_URL,bridge:process.env.BANKVERTO_SERVICES_SHARED_SECRET};
 process.env.CRON_SECRET='a-secret-of-at-least-32-characters';
-process.env.PROCESSING_API_URL='https://processing.test';
-process.env.PROCESSING_SHARED_SECRET='internal-only-token';
+process.env.BANKVERTO_SERVICES_MODAL_KEY='synthetic-key';
+  process.env.BANKVERTO_SERVICES_MODAL_SECRET='synthetic-secret';
+  process.env.BANKVERTO_SERVICES_URL='https://processing-fixture.modal.run';
+process.env.BANKVERTO_SERVICES_SHARED_SECRET='internal-only-token';
 const id=n=>'11111111-1111-4111-8111-'+String(n).padStart(12,'0');
 global.fetch=async(url,options)=>{
- assert.equal(url,'https://processing.test/v1/internal/export-schedules');
+ assert.equal(url,'https://processing-fixture.modal.run/v1/internal/export-schedules');
  assert.equal(options.headers.Authorization,'Bearer internal-only-token');
  assert(options.signal instanceof AbortSignal);
  const body=JSON.parse(options.body);requests.push(body);
@@ -90,7 +92,7 @@ function reset(){sends=[];requests=[];pending=[];accepted=new Set();scheduled=[]
  console.log('PASS schedule sweep drains >3 jobs, cron auth/dedupe, bounded deliveries, send/ack/continuation failures and retries');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
  global.fetch=old.fetch;
- for(const [k,v] of [['CRON_SECRET',old.secret],['PROCESSING_API_URL',old.backend],['PROCESSING_SHARED_SECRET',old.bridge]]){
+ for(const [k,v] of [['CRON_SECRET',old.secret],['BANKVERTO_SERVICES_URL',old.backend],['BANKVERTO_SERVICES_SHARED_SECRET',old.bridge]]){
   if(v===undefined)delete process.env[k];else process.env[k]=v;
  }
 });

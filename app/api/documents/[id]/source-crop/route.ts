@@ -1,3 +1,4 @@
+import {serviceBridgeConfiguration} from '@/lib/billing-readiness';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 
@@ -30,14 +31,14 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
   if(!transaction)return NextResponse.json({error:'Transaction not found.'},{status:404});
   if(!transaction.source_page||!transaction.source_bbox)return NextResponse.json({error:'Precise source crop is unavailable for this row.'},{status:404});
 
-  const processingUrl=(process.env.PROCESSING_API_URL||'https://bankverto-processing.vercel.app').replace(/\/$/,'');
-  const secret=process.env.PROCESSING_SHARED_SECRET;
-  if(!secret)return NextResponse.json({error:'Source crop service is not configured.'},{status:503});
+  const bridge=serviceBridgeConfiguration();
+  if(!bridge)return NextResponse.json({error:'Source crop service is not configured.'},{status:503});
 
   try{
-    const response=await fetch(processingUrl+'/v1/internal/source-crop',{
+    const response=await fetch(bridge.base+'/v1/internal/source-crop',{
       method:'POST',
-      headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},
+      headers:{...bridge.headers,'Content-Type':'application/json'},
+      redirect:'error',
       body:JSON.stringify({document_id:document.id,transaction_id:transaction.id}),
       cache:'no-store',
       signal:AbortSignal.timeout(30000),

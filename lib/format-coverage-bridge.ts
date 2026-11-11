@@ -1,4 +1,5 @@
 import 'server-only';
+import {serviceBridgeConfiguration} from '@/lib/billing-readiness';
 
 export type FormatCoverage={
   summary:{
@@ -43,11 +44,11 @@ export type FormatCoverage={
 };
 
 export async function getFormatCoverage():Promise<FormatCoverage>{
-  const base=(process.env.PROCESSING_API_URL||'https://bankverto-processing.vercel.app').replace(/\/$/,'');
-  const secret=process.env.PROCESSING_SHARED_SECRET;
-  if(!secret)throw new Error('format_coverage_unavailable');
-  const response=await fetch(base+'/v1/internal/format-coverage',{
-    headers:{Authorization:'Bearer '+secret},
+  const bridge=serviceBridgeConfiguration();
+  if(!bridge)throw new Error('format_coverage_unavailable');
+  const response=await fetch(bridge.base+'/v1/internal/format-coverage',{
+    headers:bridge.headers,
+    redirect:'error',
     cache:'no-store',
     signal:AbortSignal.timeout(15000),
   });

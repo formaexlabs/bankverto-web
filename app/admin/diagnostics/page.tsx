@@ -1,6 +1,5 @@
 import PageHeader from '@/app/components/PageHeader';
 import RazorpayActivation from '../RazorpayActivation';
-import AiBenchmark from '../AiBenchmark';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import {notFound} from 'next/navigation';
@@ -31,7 +30,7 @@ export default async function Diagnostics(){
    <p className="status warn" role="alert">Retention cleanup needs attention. Check the database job: it may be missing, disabled, failing or overdue.</p>)}
   <p className="muted">Application events are retained for 190 days. This check covers the database cleanup job; provider log collection and retention must be verified separately.</p>
  </section>
- <AiBenchmark/><RazorpayActivation/>
+ <RazorpayActivation/>
 
  </main>;
 }

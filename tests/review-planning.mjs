@@ -50,7 +50,7 @@ try{
  assert.match(sourceReview,/Fields to verify/,'source review must expose field-level review reasons');
  assert.match(sourceReview,/Open full source page/,'precise crops must retain a full-page fallback');
  assert.match(sourceCropRoute,/auth\.getUser\(\)[\s\S]*transactions[\s\S]*document_id/,'source crop bridge must authorize both document and transaction through user RLS');
- assert.match(sourceCropRoute,/PROCESSING_SHARED_SECRET[\s\S]*\/v1\/internal\/source-crop/,'source crop rendering must stay behind the server-only processing secret');
+ assert.match(sourceCropRoute,/serviceBridgeConfiguration[\s\S]*\/v1\/internal\/source-crop/,'source crop rendering must stay behind the server-only processing secret');
  assert.doesNotMatch(sourceCropRoute,/source_bbox[\s\S]*JSON\.stringify\(\{[^}]*source_bbox/,'browser route must not forward client-controlled crop coordinates');
  assert.match(caReviewRoute,/source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields/,'CA review API must load extraction evidence fields');
  assert.match(statementDetail,/source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields/,'statement detail must load extraction evidence fields');
@@ -58,7 +58,7 @@ try{
  const formatBridge=await fs.readFile('lib/format-coverage-bridge.ts','utf8');
  const coveragePage=await fs.readFile('app/admin/coverage/page.tsx','utf8');
  assert.match(formatBridge,/import 'server-only'/,'format coverage bridge must be server-only');
- assert.match(formatBridge,/PROCESSING_SHARED_SECRET[\s\S]*\/v1\/internal\/format-coverage/,'coverage bridge must use the processing shared secret');
+ assert.match(formatBridge,/serviceBridgeConfiguration[\s\S]*\/v1\/internal\/format-coverage/,'coverage bridge must use the processing shared secret');
  assert.doesNotMatch(formatBridge,/NEXT_PUBLIC_/,'coverage bridge must not expose its credential through a public env variable');
  assert.match(coveragePage,/supabase\.rpc\('is_admin'\)/,'coverage dashboard must consult the sole-owner RPC');
  assert.match(coveragePage,/adminError\|\|adminAllowed!==true/,'coverage dashboard must deny access unless the sole-owner RPC is true');

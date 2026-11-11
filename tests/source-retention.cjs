@@ -49,13 +49,15 @@ function client(user,document){
  const pending={id:'export',status:'processing',storage_path:null,format:'json',expires_at:'2999-01-01T00:00:00Z'};
  assert.equal((await load(download,client({id:'owner'},pending)).GET(exportRequest,params)).status,409);
  const cron=load('app/api/cron/source-cleanup/route.ts',{});
- const prior={secret:process.env.CRON_SECRET,url:process.env.PROCESSING_API_URL,bridge:process.env.PROCESSING_SHARED_SECRET,fetch:global.fetch};
+ const prior={secret:process.env.CRON_SECRET,url:process.env.BANKVERTO_SERVICES_URL,bridge:process.env.BANKVERTO_SERVICES_SHARED_SECRET,fetch:global.fetch};
  try{
   process.env.CRON_SECRET='synthetic-secret-32-characters-only';
-  process.env.PROCESSING_API_URL='https://processing.test/';
-  process.env.PROCESSING_SHARED_SECRET='synthetic-bridge-secret';
+  process.env.BANKVERTO_SERVICES_MODAL_KEY='synthetic-key';
+  process.env.BANKVERTO_SERVICES_MODAL_SECRET='synthetic-secret';
+  process.env.BANKVERTO_SERVICES_URL='https://processing-fixture.modal.run/';
+  process.env.BANKVERTO_SERVICES_SHARED_SECRET='synthetic-bridge-secret';
   let called=0;
-  global.fetch=async(url,options)=>{called++;assert.equal(url,'https://processing.test/v1/internal/source-cleanup');assert.equal(options.headers.Authorization,'Bearer synthetic-bridge-secret');return Response.json({removed:1})};
+  global.fetch=async(url,options)=>{called++;assert.equal(url,'https://processing-fixture.modal.run/v1/internal/source-cleanup');assert.equal(options.headers.Authorization,'Bearer synthetic-bridge-secret');return Response.json({removed:1})};
   assert.equal((await cron.GET(new Request('https://bankverto.test/api/cron/source-cleanup'))).status,401);
   assert.equal(called,0);
   const request=()=>new Request('https://bankverto.test/api/cron/source-cleanup',{headers:{authorization:'Bearer '+process.env.CRON_SECRET}});
@@ -77,7 +79,7 @@ function client(user,document){
   global.fetch=async()=>{throw Error('synthetic outage')};
   assert.equal((await cron.GET(request())).status,503);
  }finally{
-  for(const [key,value] of Object.entries({CRON_SECRET:prior.secret,PROCESSING_API_URL:prior.url,PROCESSING_SHARED_SECRET:prior.bridge})){
+  for(const [key,value] of Object.entries({CRON_SECRET:prior.secret,BANKVERTO_SERVICES_URL:prior.url,BANKVERTO_SERVICES_SHARED_SECRET:prior.bridge})){
    if(value===undefined)delete process.env[key];else process.env[key]=value;
   }
   global.fetch=prior.fetch;

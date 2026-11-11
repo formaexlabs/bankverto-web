@@ -47,6 +47,7 @@ const route=compile('app/api/process/route.ts',{
  '@/lib/processing-errors':compile('lib/processing-errors.ts'),
  '@/lib/processing-readiness':{processingReadiness:async()=>({ready:true,statementInterpretationVersion:interpretationVersion,sourceConfirmationVersion})},
  '@/lib/processing-priority':gate,
+ '@/lib/billing-readiness':{serviceBridgeConfiguration:()=>({base:'https://fixture.modal.run',headers:{'Modal-Key':'synthetic'}})},
  '@vercel/queue':{send:async(topic,message,options)=>{sent.push({topic,message,options})}},
 });
 const req=body=>new Request('https://example.test/api/process',{
@@ -90,36 +91,21 @@ const req=body=>new Request('https://example.test/api/process',{
   assert.equal(queries.length,0);assert.equal(sent.length,0);
  }
  const originalFetch=global.fetch;let submitted;
- global.fetch=async(url,options)=>{submitted=JSON.parse(options.body);return Response.json({status:'queued'})};
+ global.fetch=async(url,options)=>{submitted=JSON.parse(options.body);return Response.json({status:'queued',job_id:jobId})};
  try{
   jobStatus='failed';attempts=5;errorCode='ambiguous_date_locale';sent=[];
   assert.equal((await route.POST(req({jobId}))).status,409,'retry budget requires the missing confirmation');
-  interpretationVersion=0;queries=[];
-  assert.equal((await route.POST(req({jobId,statement_locale:'pl'}))).status,503,'old workers cannot silently ignore interpretation fields');
-  assert(!queries.some(([kind,name])=>kind==='rpc'&&['consume_api_quota','prepare_processing_dispatch'].includes(name)));
-  interpretationVersion=1;
-  assert.equal((await route.POST(req({jobId,statement_locale:'pl',decimal_separator:',',amount_convention:'positive_debit'}))).status,200);
-  assert.equal(submitted.statement_locale,'pl');assert.equal(submitted.decimal_separator,',');assert.equal(submitted.amount_convention,'positive_debit');
+  for(const fields of [{statement_locale:'pl'},{amount_convention:'positive_debit'},{statement_currency:'USD'}]){
+   queries=[];sent=[];
+   errorCode=fields.statement_currency?'local_currency_review_required':fields.amount_convention?'amount_direction_requires_review':'ambiguous_date_locale';
+   assert.equal((await route.POST(req({jobId,...fields}))).status,422);
+   assert.equal(sent.length,0);
+  }
+  errorCode='ambiguous_date_order';
+  assert.equal((await route.POST(req({jobId,statement_date_order:'MDY'}))).status,200);
+  assert.equal(submitted.statement_date_order,'MDY');
   assert.equal(submitted.dispatch_token,'abcdefgh12345678QWERTY');
-  assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId'],'interpretations stay out of the queue');
-
-  for(const [code,fields] of [['ambiguous_date_order',{statement_date_order:'MDY'}],['local_currency_review_required',{statement_currency:'USD'}]]){
-   jobStatus='failed';attempts=5;errorCode=code;sourceConfirmationVersion=0;queries=[];sent=[];
-   assert.equal((await route.POST(req({jobId,...fields}))).status,503);
-   assert(!queries.some(([kind,name])=>kind==='rpc'&&['consume_api_quota','prepare_processing_dispatch'].includes(name)));
-   sourceConfirmationVersion=1;
-   assert.equal((await route.POST(req({jobId,...fields}))).status,200);
-   for(const key of Object.keys(fields))assert.equal(submitted[key],fields[key]);
-   assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId']);
-  }
-  for(const code of ['layout_inference_rejected','layout_provider_request_rejected','layout_provider_configuration_error']){
-   jobStatus='failed';attempts=5;errorCode=code;sourceConfirmationVersion=0;queries=[];sent=[];
-   assert.equal((await route.POST(req({jobId}))).status,503,'legacy retries require the updated local worker');
-   assert(!queries.some(([kind,name])=>kind==='rpc'&&['consume_api_quota','prepare_processing_dispatch'].includes(name)));
-   sourceConfirmationVersion=1;
-   assert.equal((await route.POST(req({jobId}))).status,200);
-   assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId']);
-  }
+  assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId']);
  }finally{global.fetch=originalFetch}
  console.log('PASS processing auth, ownership, dispatch, validated interpretation forwarding and bounded confirmation recovery');
 })().catch(e=>{console.error(e);process.exitCode=1});
