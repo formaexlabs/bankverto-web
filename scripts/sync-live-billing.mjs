@@ -2,16 +2,17 @@
 // subscriptions, orders, charges or refunds are created by this command.
 import {PRODUCTION_SUPABASE_HOST} from '../config/production.mjs';
 import {createClient} from '@supabase/supabase-js';
-import {liveBillingReadiness} from '../lib/billing-readiness.ts';
+import {liveBillingReadiness,serviceBridgeConfiguration} from '../lib/billing-readiness.ts';
 import {processingReadiness} from '../lib/processing-readiness.ts';
 import {createRazorpayPlan,findRazorpayPlanByCode,razorpayReadinessStatus,verifyRazorpayWebhook} from '../lib/razorpay.ts';
 import crypto from 'node:crypto';
 
 const codes=['personal_plus','personal_pro','personal_plus_annual','personal_pro_annual','ca_solo','ca_practice','ca_firm','ca_solo_annual','ca_practice_annual','ca_firm_annual'];
 const actor=process.env.BANKVERTO_BILLING_SYNC_ACTOR_ID?.trim();
+const bridge=serviceBridgeConfiguration();
 async function billingBridge(payload){
- const response=await fetch(process.env.PROCESSING_API_URL.replace(/\/+$/,'')+'/v1/internal/billing',{
-  method:'POST',headers:{Authorization:`Bearer ${process.env.PROCESSING_SHARED_SECRET}`,'Content-Type':'application/json'},
+ const response=await fetch(bridge.base+'/v1/internal/billing',{
+  method:'POST',headers:{...bridge.headers,'Content-Type':'application/json'},redirect:'error',
   body:JSON.stringify(payload),signal:AbortSignal.timeout(25000),
  });
  const data=await response.json().catch(()=>null);
@@ -22,7 +23,7 @@ if(!process.argv.includes('--activate'))throw Error('Explicit --activate is requ
 if(!actor||!/^\w{8}-\w{4}-\w{4}-\w{4}-\w{12}$/.test(actor))throw Error('Verified billing operator ID is required');
 if(!liveBillingReadiness().ready)throw Error('Live production billing configuration is incomplete');
 if(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname!==PRODUCTION_SUPABASE_HOST)throw Error('Expected Bankverto production database');
-if(new URL(process.env.PROCESSING_API_URL).hostname!=='bankverto-processing.vercel.app')throw Error('Expected Bankverto production processing bridge');
+if(bridge?.base!=='https://business-formaexlabs--bankverto-services-api.us-east.modal.run')throw Error('Expected Bankverto production processing bridge');
 const provider=await razorpayReadinessStatus();
 if(!provider.providerReachable||provider.mode!=='live')throw Error('Live Razorpay authentication failed');
 if(!(await processingReadiness()).ready)throw Error('Production statement processing is unavailable');

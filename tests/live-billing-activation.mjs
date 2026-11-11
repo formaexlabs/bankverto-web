@@ -15,7 +15,7 @@ try{
   VERCEL_ENV:'production',BANKVERTO_LIVE_CHECKOUT_ENABLED:'true',BANKVERTO_BILLING_SYNC_ACTOR_ID:actor,
   RAZORPAY_KEY_ID:'rzp_live_synthetic',RAZORPAY_KEY_SECRET:'synthetic-server-secret',RAZORPAY_WEBHOOK_SECRET:'synthetic-webhook-secret',
   NEXT_PUBLIC_SUPABASE_URL:PRODUCTION_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-public-key',
-  BANKVERTO_SERVICES_MODAL_KEY:'synthetic-key',BANKVERTO_SERVICES_MODAL_SECRET:'synthetic-secret',BANKVERTO_SERVICES_URL:'https://processing-fixture.modal.run',BANKVERTO_SERVICES_SHARED_SECRET:'synthetic-bridge-secret',
+  BANKVERTO_SERVICES_MODAL_KEY:'synthetic-key',BANKVERTO_SERVICES_MODAL_SECRET:'synthetic-secret',BANKVERTO_SERVICES_URL:'https://business-formaexlabs--bankverto-services-api.us-east.modal.run',BANKVERTO_SERVICES_SHARED_SECRET:'synthetic-bridge-secret',
  });
  process.argv.push('--activate');
  globalThis.fetch=async(input,init={})=>{
@@ -24,13 +24,13 @@ try{
   if(url==='https://api.razorpay.com/v1/plans'&&init.method==='POST'){
    const plan={...JSON.parse(init.body),id:'plan_synthetic_'+remote.length};remote.push(plan);writes.push('plan');return json(plan);
   }
-  if(url==='https://processing-fixture.modal.run/v1/internal/processing-readiness')return json({processor:'modal',version:1});
+  if(url==='https://business-formaexlabs--bankverto-services-api.us-east.modal.run/v1/internal/processing-readiness')return json({processor:'modal',version:1});
   if(url==='https://bankverto.com/api/billing/webhook'){
    const signature=crypto.createHmac('sha256',process.env.RAZORPAY_WEBHOOK_SECRET).update(init.body).digest('hex');
    return json({},init.headers['X-Razorpay-Signature']===signature?400:401);
   }
   if(url.startsWith(PRODUCTION_SUPABASE_URL+'/rest/v1/billing_plans?'))return json(plans);
-  if(url==='https://processing-fixture.modal.run/v1/internal/billing'){
+  if(url==='https://business-formaexlabs--bankverto-services-api.us-east.modal.run/v1/internal/billing'){
    assert.equal(init.headers.Authorization,'Bearer synthetic-bridge-secret');
    const b=JSON.parse(init.body);assert.equal(b.actor_id,actor);
    if(b.action==='catalog_status')return json({plans:{total:10,configured:synced.size,active:activated?10:0},payg:{total:5,active:activated?5:0}});
