@@ -1,4 +1,3 @@
-import {processingReadiness} from '@/lib/processing-readiness';
 import {ASSISTANT_NOTICE_VERSION} from '@/lib/legal-policy';
 import {indiaCalendarDate} from '@/lib/india';
 import {NextResponse} from 'next/server';
@@ -44,11 +43,9 @@ export async function POST(request:Request){
  const currencies=first.data.currencies as string[];if(currencies.length>20)return NextResponse.json({error:'Choose a smaller date range with fewer currencies.'},{status:400});
  const summaries=[first.data];for(const currency of currencies.filter(c=>c!==first.data.currency)){const r=await s.rpc('personal_analytics',{p_from:effectiveFrom,p_to:effectiveTo,p_currency:currency});if(r.error)return NextResponse.json({error:'Financial data could not load.'},{status:503});summaries.push(r.data)}
  const context={summaries,date_range:{from:effectiveFrom,to:effectiveTo},assistant_tier:tier,history_days:historyDays,scope:'This answer uses processed personal transactions within your plan\'s history limit. Currencies are shown separately. Spending excludes transfers, cash withdrawals, investments and reversals. Money in and money out include account movements.'};
- const deterministic=fallback(question,context);const url=process.env.PROCESSING_API_URL?.replace(/\/$/,''),secret=process.env.PROCESSING_SHARED_SECRET;
- const reply=(result?:unknown,aiStatus='provider_unavailable')=>NextResponse.json({...assistantReply(result,deterministic,{from:effectiveFrom,to:effectiveTo,historyDays,tier}),aiStatus});
- // A summary stays local to Bankverto unless this request explicitly opts into AI.
- if(body?.useAI!==true)return reply(undefined,'not_requested');
- if(!(await processingReadiness()).ready)return reply(undefined,'setup_pending');
- if(!url||!secret)return reply();
- try{const r=await fetch(`${url}/v1/assistant`,{method:'POST',headers:{'Content-Type':'application/json','x-processing-secret':secret},body:JSON.stringify({question,context}),cache:'no-store',signal:AbortSignal.timeout(45000)});const d:unknown=await r.json();return reply(r.ok?d:undefined,r.ok&&d&&typeof d==='object'&&'provider' in d&&d.provider==='cloudflare_workers_ai'?'used':'provider_unavailable')}catch{return reply()}
+ const deterministic=fallback(question,context);
+ return NextResponse.json({
+  ...assistantReply(undefined,deterministic,{from:effectiveFrom,to:effectiveTo,historyDays,tier}),
+  aiStatus:body?.useAI===true?'provider_unavailable':'not_requested',
+ });
 }

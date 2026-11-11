@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {processingReadiness} from '@/lib/processing-readiness';
+import {serviceBridgeConfiguration} from '@/lib/billing-readiness';
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isRecoverableAIProviderError,isLegacyLayoutProviderError } from "@/lib/processing-errors";
@@ -81,12 +82,9 @@ export async function POST(req: Request) {
 
   const readiness=await processingReadiness();
   if(!readiness.ready)return NextResponse.json({error:'Statement processing is not available yet. Saved records remain available.',code:'processing_setup_pending'},{status:503});
-  if((statementLocale!==undefined||amountConvention!==undefined)&&
-    (!('statementInterpretationVersion' in readiness)||readiness.statementInterpretationVersion!==1)){
-    return NextResponse.json({error:'Statement language and amount confirmation are being updated. Your statement is saved; retry shortly.',code:'processing_interpretation_unavailable'},{status:503});
+  if(statementLocale!==undefined||amountConvention!==undefined||statementCurrency!==undefined){
+    return NextResponse.json({error:'This interpretation option is unavailable for the current processor.',code:'processing_interpretation_unavailable'},{status:422});
   }
-
-  if((legacyLayoutRecovery||statementDateOrder!==undefined||statementCurrency!==undefined)&&(!('sourceConfirmationVersion' in readiness)||readiness.sourceConfirmationVersion!==1))return NextResponse.json({error:'Source confirmation is being updated. Your statement is saved; retry shortly.',code:'processing_interpretation_unavailable'},{status:503});
 
   const rate=await supabase.rpc("consume_api_quota",{p_bucket:"processing"});
   if(rate.error)return NextResponse.json({error:"Could not verify processing capacity. Please retry."},{status:503});
@@ -99,23 +97,25 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Processing could not be started yet. Please try again.", code: "dispatch_token_unavailable", jobId: job.id }, { status: 503 });
   }
 
-  const processingUrl = (process.env.PROCESSING_API_URL || "https://bankverto-processing.vercel.app").replace(/\/$/, "");
   let payload: Record<string, unknown> = { status: "queued", job_id: job.id };
-  // A fresh upload is already queued atomically in Supabase. The processing API
-  // is only needed here when a retry/password must reset or enrich that job.
-  if (password !== undefined || Object.keys(interpretation).length>0 || job.status !== "queued") {
-    const processingSecret = process.env.PROCESSING_SHARED_SECRET;
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (processingSecret) headers["X-Processing-Secret"] = processingSecret;
+  if (password !== undefined || Object.keys(interpretation).length > 0 || job.status !== "queued") {
+    const bridge = serviceBridgeConfiguration();
+    if (!bridge?.headers["Modal-Key"]) return NextResponse.json({ error: "Processing is unavailable" }, { status: 503 });
     try {
-    const response = await fetch(`${processingUrl}/v1/jobs/${job.id}/submit`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ ...(password !== undefined ? { password } : {}), ...interpretation, dispatch_token: dispatchToken }),
-      cache: "no-store",signal:AbortSignal.timeout(20000),
-    });
-    payload = await response.json().catch(() => ({ error: "Invalid processing response" }));
-    if (!response.ok) return NextResponse.json({ error: "Processing service rejected the job", code: "processing_submit_failed", jobId: job.id }, { status: 502 });
+      const response = await fetch(bridge.base + `/v1/jobs/${job.id}/submit`, {
+        method: "POST",
+        headers: { ...bridge.headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ ...(password !== undefined ? { password } : {}), ...interpretation, dispatch_token: dispatchToken }),
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) {
+        const status = response.status === 409 ? 409 : 502;
+        return NextResponse.json({ error: "Processing service rejected the job", code: "processing_submit_failed", jobId: job.id }, { status });
+      }
+      payload = await response.json();
+      if (payload.status !== "queued" || payload.job_id !== job.id) throw new Error("invalid_submit_response");
     } catch {
       return NextResponse.json({error:"The processing service could not be reached. Your statement is saved; try again shortly.",code:"processing_submit_unavailable",jobId:job.id},{status:503});
     }
