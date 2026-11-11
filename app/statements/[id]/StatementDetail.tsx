@@ -20,7 +20,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const {id}=await params;const query=await searchParams;const page=Math.max(1,Math.min(10000,parseInt((await searchParams).page||'1',10)||1));const size=250;
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)notFound();
  // Document RLS authorizes the exact personal owner or linked CA client.
- const {data:initialDoc,error:docError}=await s.from('documents').select('id,workspace_id,uploaded_by,original_filename,byte_size,status,source_deleted_at,page_count,created_at,error_code,error_message,statement_metadata,source_sha256,upload_request_id,financial_account_id,review_account_label,review_period_start,review_period_end,client_documents(client_id)').eq('id',id).maybeSingle();
+ const {data:initialDoc,error:docError}=await s.from('documents').select('id,workspace_id,uploaded_by,original_filename,byte_size,storage_path,status,source_deleted_at,page_count,created_at,error_code,error_message,statement_metadata,source_sha256,upload_request_id,financial_account_id,review_account_label,review_period_start,review_period_end,client_documents(client_id)').eq('id',id).maybeSingle();
  if(docError||!initialDoc)notFound();
  let doc=initialDoc;
  const {data:workspace}=await s.from('workspaces').select('workspace_type').eq('id',doc.workspace_id).single();if(!workspace)notFound();
@@ -48,6 +48,11 @@ export default async function StatementDetail({params,searchParams,expectedFamil
   const {data:completedDocument}=await s.from('documents').select('status,page_count,statement_metadata').eq('id',id).maybeSingle();
   if(completedDocument)doc={...doc,...completedDocument};
  }
+ // Upload completion and worker claim are separate events.
+ const sourceStored=job?.stage==='awaiting_upload'&&doc.storage_path&&!doc.source_deleted_at
+  ? (await s.storage.from('bank-statements').exists(doc.storage_path).catch(()=>null))?.data===true
+  : false;
+ const displayJob=sourceStored&&job?{...job,stage:'queued'}:job;
  const evidence=doc.statement_metadata||{};
  const pendingRows=pendingStatementRows(evidence),missingChecks=missingCheckLabels(evidence);
  const reviewPage=Math.max(1,Math.min(Math.max(1,Math.ceil(pendingRows.length/50)),parseInt(query.reviewPage||'1',10)||1));
@@ -67,7 +72,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  {doc.status==='completed'&&pendingRows.length===0&&canEditTransactions&&!reviewStateError&&<StatementReviewActions documentId={doc.id} workspaceId={ca?doc.workspace_id:undefined} signedAt={signedAt} periodLocked={periodLocked} accountLabel={doc.review_account_label||''} start={doc.review_period_start||evidence.period_start||''} end={doc.review_period_end||evidence.period_end||''}/>}
  {reviewStateError&&<p role='alert' className='status warn'>Could not check review locks. Refresh before making corrections.</p>}
  {!ca&&!locked&&<AccountAssignment documentId={doc.id} value={doc.financial_account_id||null} accounts={(accounts||[]) as any[]}/>}
- <StatementProcessing documentId={doc.id} job={job} documentStatus={doc.status} canProcess={canProcess&&!locked} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>
+ <StatementProcessing documentId={doc.id} job={displayJob} documentStatus={doc.status} canProcess={canProcess&&!locked} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>
  {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div><TransactionTable key={page} documentId={doc.id} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions||locked}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></>}
  </main>
 }
