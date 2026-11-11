@@ -17,7 +17,7 @@ function compile(file,overrides={}){const mod=new Module(file,module);mod.filena
   const local=await route.POST(req({}));assert.equal(local.body.provider,'deterministic');assert.equal(local.body.aiStatus,'not_requested');assert.equal(calls,0,'default summary never sends financial information to provider');
   for(const body of [{useAI:true},{useAI:true,aiNoticeVersion:'old'},{useAI:'true'}]){const before=rpcs;assert.equal((await route.POST(req(body))).status,400);assert.equal(rpcs,before,'invalid choice is rejected before reading financial records');assert.equal(calls,0)}
   processingReady=false;
-  const pending=await route.POST(req({useAI:true,aiNoticeVersion:'2026-10-10-cloudflare-1'}));assert.equal(pending.body.provider,'deterministic');assert.equal(pending.body.aiStatus,'setup_pending');assert.equal(calls,0,'explicit AI choice cannot send data before provider configuration');
+  const pending=await route.POST(req({useAI:true,aiNoticeVersion:'2026-10-10-cloudflare-1'}));assert.equal(pending.body.provider,'deterministic');assert.equal(pending.body.aiStatus,'provider_unavailable');assert.equal(calls,0,'explicit AI choice cannot send data before provider configuration');
   processingReady=true;
   const ai=await route.POST(req({useAI:true,aiNoticeVersion:'2026-10-10-cloudflare-1'}));assert.equal(ai.body.provider,'cloudflare_workers_ai');assert.equal(calls,1,'explicit choice and configured Cloudflare allow one AI request');
   global.fetch=async()=>{calls++;throw Error('unavailable')};assert.equal((await route.POST(req({useAI:true,aiNoticeVersion:'2026-10-10-cloudflare-1'}))).body.provider,'deterministic','provider failures preserve calculated summary');
