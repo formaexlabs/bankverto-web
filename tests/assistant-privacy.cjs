@@ -19,9 +19,9 @@ function compile(file,overrides={}){const mod=new Module(file,module);mod.filena
   processingReady=false;
   const pending=await route.POST(req({useAI:true,aiNoticeVersion:'2026-10-10-cloudflare-1'}));assert.equal(pending.body.provider,'deterministic');assert.equal(pending.body.aiStatus,'provider_unavailable');assert.equal(calls,0,'explicit AI choice cannot send data before provider configuration');
   processingReady=true;
-  const ai=await route.POST(req({useAI:true,aiNoticeVersion:'2026-10-10-cloudflare-1'}));assert.equal(ai.body.provider,'cloudflare_workers_ai');assert.equal(calls,1,'explicit choice and configured Cloudflare allow one AI request');
+  const ai=await route.POST(req({useAI:true,aiNoticeVersion:'2026-10-10-cloudflare-1'}));assert.equal(ai.body.provider,'deterministic');assert.equal(calls,0,'summary never calls the retired assistant endpoint');
   global.fetch=async()=>{calls++;throw Error('unavailable')};assert.equal((await route.POST(req({useAI:true,aiNoticeVersion:'2026-10-10-cloudflare-1'}))).body.provider,'deterministic','provider failures preserve calculated summary');
-  signedIn=false;assert.equal((await route.POST(req({useAI:true,aiNoticeVersion:'2026-10-10-cloudflare-1'}))).status,401);assert.equal(calls,2);
+  signedIn=false;assert.equal((await route.POST(req({useAI:true,aiNoticeVersion:'2026-10-10-cloudflare-1'}))).status,401);assert.equal(calls,0);
   const availability=compile('app/api/processing-readiness/route.ts',{'next/server':{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}},'@/lib/processing-readiness':{processingReadiness:async()=>({ready:processingReady})}});
   processingReady=false;assert.equal((await availability.GET()).body.ready,false);processingReady=true;assert.equal((await availability.GET()).body.ready,true);signedIn=true;
   console.log('PASS default local summaries, specific consent, provider configuration, authentication and recovery');
