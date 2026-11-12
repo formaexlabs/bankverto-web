@@ -12,8 +12,10 @@ settings are required only when enabling paid checkout and webhooks.
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `PROCESSING_API_URL`
-- `PROCESSING_SHARED_SECRET`
+- `BANKVERTO_SERVICES_URL` (private Modal service gateway URL)
+- `BANKVERTO_SERVICES_MODAL_KEY`
+- `BANKVERTO_SERVICES_MODAL_SECRET`
+- `BANKVERTO_SERVICES_SHARED_SECRET`
 - `CRON_SECRET` (at least 16 characters; authenticates export and source-cleanup sweeps)
 - `NEXT_PUBLIC_APP_URL`
 - `RAZORPAY_KEY_ID` (required only to activate live payments)
@@ -22,7 +24,7 @@ settings are required only when enabling paid checkout and webhooks.
 - `RAZORPAY_MONTHLY_TOTAL_COUNT` (optional override; default 120 monthly cycles / 10 years)
 - `RAZORPAY_YEARLY_TOTAL_COUNT` (optional override; default 10 yearly cycles / 10 years)
 
-The processing API URL, shared secret, Razorpay secrets, and subscription-cycle settings are server-side values. Never prefix secrets with `NEXT_PUBLIC_`.
+The Modal gateway credentials, Razorpay secrets, and subscription-cycle settings are server-side values. Never prefix secrets with `NEXT_PUBLIC_`.
 
 Razorpay requires an explicit total billing-cycle count when a subscription is created and supports subscriptions for a maximum of 10 years. Bankverto therefore defaults to the maximum supported horizon (120 monthly cycles or 10 yearly cycles). The two total-count environment variables are optional overrides for a shorter commercial term.
 
@@ -35,9 +37,9 @@ See [migration recovery and deployment instructions](database/README.md). Run
 
 ## Production deployment
 
-Deploy this repository as a Next.js project. Configure the Supabase public URL/key and the server-only processing variables in the deployment environment.
+Deploy this repository as a Next.js project. Configure the Supabase public URL/key and the server-only Modal gateway variables in the deployment environment.
 
-The processing repository must be deployed separately as a private FastAPI service. Its `PROCESSING_SHARED_SECRET` must exactly match the web deployment's value.
+Deploy `bankverto-standalone-ocr` from the standalone OCR repository before deploying its `bankverto-services` gateway. The website dispatches through the private Modal gateway. `BANKVERTO_SERVICES_SHARED_SECRET` on Vercel must match the gateway's bearer credential.
 
 Do not commit `.env` files or service-role keys.
 
