@@ -69,14 +69,14 @@ const req=body=>new Request('https://example.test/api/process',{
  assert(queries.some(([kind,name])=>kind==='rpc'&&name==='prepare_processing_dispatch'));
  caRole=null;ownsDocument=false;
  personalOwner=true;priority=false;queries=[];sent=[];
- assert.equal((await route.POST(req({jobId,priority:'priority',topic:'bankverto-processing-priority'}))).status,200);
- assert.equal(sent[0].topic,'bankverto-processing','client supplied priority is ignored');
+ assert.equal((await route.POST(req({jobId,priority:'priority',topic:'bankverto-ocr-standalone-priority'}))).status,200);
+ assert.equal(sent[0].topic,'bankverto-ocr-standalone','client supplied priority is ignored');
  assert.equal(sent[0].message.jobId,jobId);
  assert(sent[0].options.idempotencyKey.includes(jobId));
  assert(!sent[0].options.idempotencyKey.includes('abcdefgh12345678'),'queue metadata must not expose dispatch tokens');
  priority=true;queries=[];sent=[];
  assert.equal((await route.POST(req({jobId}))).status,200);
- assert.equal(sent[0].topic,'bankverto-processing-priority');
+ assert.equal(sent[0].topic,'bankverto-ocr-standalone-priority');
  assert(queries.some(([kind,name,args])=>kind==='rpc'&&name==='has_plan_feature'&&args.p_workspace_id===workspace));
  for(const expiry of ['2000-01-01T00:00:00Z',null]){
   recoveryExpiry=expiry;recoveryExpired=expiry?null:'2000-01-01T00:00:00Z';queries=[];sent=[];

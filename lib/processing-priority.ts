@@ -8,13 +8,13 @@ export async function processingTopic(
  supabase:SupabaseClient,
  userId:string,
  workspaceId:string,
-):Promise<'bankverto-processing'|'bankverto-processing-priority'>{
- if(!userId||!workspaceId)return 'bankverto-processing';
+):Promise<'bankverto-ocr-standalone'|'bankverto-ocr-standalone-priority'>{
+ if(!userId||!workspaceId)return 'bankverto-ocr-standalone';
  try{
   const {data,error}=await supabase.rpc('has_plan_feature',{
    p_user_id:userId,p_workspace_id:workspaceId,p_feature_key:'priority_processing',
   });
-  if(!error&&data===true)return 'bankverto-processing-priority';
+  if(!error&&data===true)return 'bankverto-ocr-standalone-priority';
  }catch{}
- return 'bankverto-processing';
+ return 'bankverto-ocr-standalone';
 }
