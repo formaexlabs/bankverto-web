@@ -193,18 +193,6 @@
  .primaryCta,.secondaryCta{width:100%;min-height:48px}
  .heroVisual{padding:4px 5px 14px 0}
  .heroVisual::before{inset:18px 0 0 16px}
- .illustrationTop{padding-inline:11px;min-height:47px}
- .fakeBrand{font-size:11px}
- .illustrationBody{padding:10px;gap:8px}
- .illustrationFile{padding:11px;gap:9px}
- .fileIcon{width:39px;height:42px}
- .illustrationFile strong{font-size:13px}
- .illustrationMetricRow{gap:7px}
- .illustrationMetricRow>div{padding:12px}
- .illustrationMetricRow strong{font-size:23px}
- .illustrationLedger{padding:10px 12px}
- .illustrationLedger>div>strong{font-size:11px}
- .illustrationFoot{padding-inline:11px;font-size:10px}
  .sectionLead h2{font-size:30px}
  .sectionLead>p{font-size:14px}
  .formatRows>div{grid-template-columns:38px minmax(0,1fr) auto;gap:10px;padding:15px 12px}
@@ -275,7 +263,7 @@
  .formatRows>div{grid-template-columns:34px minmax(0,1fr);gap:8px;padding:12px}
  .formatRows small{grid-column:2;justify-self:start}
  .sectionSoft{padding:18px 12px}
- .related,.faq,.bottomCta{min-width:0}
+ .faq,.bottomCta{min-width:0}
  .clientNote{flex-direction:column;align-items:flex-start}
  .clientNote>a{margin-left:0}
 }

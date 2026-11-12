@@ -197,7 +197,7 @@
  .originalField{margin-inline:14px;padding:12px}
  .related{padding-bottom:50px}
 }
-@media(prefers-reduced-motion:reduce){.page a,.questionList summary svg{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.page a{transition:none!important}}
 
 /* Ensure the regular Features / Workspaces / Pricing row fits 280–360 CSS px. */
 @media(max-width:360px){

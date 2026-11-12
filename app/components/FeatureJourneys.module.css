@@ -201,7 +201,7 @@
 .personalHero{background:#f2efe6;border-color:#dfe2d8}
 .personalTitle h1 em{color:#df4a05}
 .converterPreview{background:#e8ebe3}
-.previewPanel,.converterTrack,.converterPreview{box-shadow:none}
+.converterTrack,.converterPreview{box-shadow:none}
 .primary,.secondary{transition:background-color 140ms var(--ease-out-quart),border-color 140ms var(--ease-out-quart),color 140ms var(--ease-out-quart),transform 140ms var(--ease-out-quart)}
 .primary:active,.secondary:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){.primary,.secondary{transition:background-color 120ms linear,color 120ms linear}.primary:active,.secondary:active{transform:none}}
