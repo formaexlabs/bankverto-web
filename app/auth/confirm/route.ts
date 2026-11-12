@@ -1,37 +1,120 @@
-import {scheduleTransactionalMail} from '@/lib/transactional-mail';
+import {createServerClient, type CookieOptions} from '@supabase/ssr';
+import {isAuthSessionMissingError} from '@supabase/supabase-js';
 import {NextResponse, type NextRequest} from 'next/server';
-import {createServerClient} from '@supabase/ssr';
-import {AUTH_COOKIE_OPTIONS} from '@/lib/supabase/cookie-options';
 import {safeReturnTo} from '@/lib/navigation';
+import {readBoundedRequestBody} from '@/lib/request-body';
+import {AUTH_COOKIE_OPTIONS} from '@/lib/supabase/cookie-options';
+import {serviceFetch} from '@/lib/supabase/service-fetch';
+import {scheduleTransactionalMail} from '@/lib/transactional-mail';
 
-/** Token-hash email links also work when opened on a different browser/device.
- * The existing callback remains the PKCE path for links requested on this device.
- */
-export async function GET(request:NextRequest){
- const url=new URL(request.url);
- const hash=url.searchParams.get('token_hash');
- const type=url.searchParams.get('type');
- const destination=type==='recovery'?'/reset-password':safeReturnTo(url.searchParams.get('next'));
- const response=NextResponse.redirect(new URL(destination,url.origin));
- response.headers.set('Cache-Control','private, no-store');
- response.headers.set('Referrer-Policy','no-referrer');
- response.headers.set('X-Robots-Tag','noindex, nofollow');
- const failure=(reason:string)=>{
-  const target=NextResponse.redirect(new URL('/login?error='+reason,url.origin));
-  target.headers.set('Cache-Control','private, no-store');
-  target.headers.set('Referrer-Policy','no-referrer');
-  target.headers.set('X-Robots-Tag','noindex, nofollow');
-  return target;
- };
- if(!hash||!/^[A-Za-z0-9_-]{1,1024}$/.test(hash)||!['email','signup','recovery','email_change'].includes(type||''))return failure('invalid-link');
- const supabase=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{
-  cookieOptions:AUTH_COOKIE_OPTIONS,
-  cookies:{getAll(){return request.cookies.getAll()},setAll(items){items.forEach(({name,value,options})=>response.cookies.set(name,value,options))}},
- });
- try{
-  // Supabase remains the authority for one-time use, expiry and email ownership.
-  const {data,error}=await supabase.auth.verifyOtp({token_hash:hash,type:type as 'email'|'signup'|'recovery'|'email_change'});
-  if(!error&&data?.user?.email_confirmed_at)scheduleTransactionalMail(data.user.id);
-  return error?failure('expired-link'):response;
- }catch{return failure('verification-unavailable')}
+type LinkType = 'email' | 'signup' | 'recovery' | 'email_change';
+const privateHeaders = {
+  'Cache-Control': 'private, no-store',
+  'Referrer-Policy': 'no-referrer',
+  'X-Robots-Tag': 'noindex, nofollow',
+};
+
+function linkParameters(params: URLSearchParams): {hash: string; type: LinkType; next: string} | null {
+  const hash = params.get('token_hash');
+  const type = params.get('type');
+  if (!hash || !/^[A-Za-z0-9_-]{1,1024}$/.test(hash)) return null;
+  if (type !== 'email' && type !== 'signup' && type !== 'recovery' && type !== 'email_change') return null;
+  return {hash, type, next: safeReturnTo(params.get('next'))};
+}
+
+function redirect(origin: string, path: string) {
+  return NextResponse.redirect(new URL(path, origin), {status: 303, headers: privateHeaders});
+}
+
+function html(body: string, status = 200, referrerPolicy = 'no-referrer') {
+  return new Response(`<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="${referrerPolicy}"><title>BankVerto account confirmation</title></head>
+<body><main>${body}</main></body>
+</html>`, {
+    status,
+    headers: {...privateHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': referrerPolicy},
+  });
+}
+
+function escapeAttribute(value: string) {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+const headings: Record<LinkType, string> = {
+  email: 'Continue signing in',
+  signup: 'Confirm your email address',
+  recovery: 'Continue resetting your password',
+  email_change: 'Confirm your email change',
+};
+
+export function GET(request: NextRequest) {
+  const url = new URL(request.url);
+  const link = linkParameters(url.searchParams);
+  if (!link) return redirect(url.origin, '/login?error=invalid-link');
+
+  // The initial email link is safe to open without spending its one-time token.
+  // Strict-origin sends only the origin and preserves the native POST Origin header.
+  return html(`<h1>${headings[link.type]}</h1>
+<p>Continue only if you requested this email from BankVerto.</p>
+<form method="post" action="/auth/confirm">
+  <input type="hidden" name="token_hash" value="${link.hash}">
+  <input type="hidden" name="type" value="${link.type}">
+  <input type="hidden" name="next" value="${escapeAttribute(link.next)}">
+  <button type="submit">Continue</button>
+</form>`, 200, 'strict-origin');
+}
+
+export async function POST(request: NextRequest) {
+  const {origin} = new URL(request.url);
+  if (request.headers.get('origin') !== origin) return new Response(null, {status: 403, headers: privateHeaders});
+  if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded') {
+    return new Response(null, {status: 415, headers: privateHeaders});
+  }
+  let link;
+  try {
+    const body = await readBoundedRequestBody(request, 16 * 1024);
+    link = linkParameters(new URLSearchParams(body.toString('utf8')));
+  } catch {
+    return redirect(origin, '/login?error=invalid-link');
+  }
+  if (!link) return redirect(origin, '/login?error=invalid-link');
+
+  const pendingCookies = new Map<string, {value: string; options: CookieOptions}>();
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookieOptions: AUTH_COOKIE_OPTIONS,
+      global: {fetch: serviceFetch},
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: items => items.forEach(({name, value, options}) => pendingCookies.set(name, {value, options})),
+      },
+    },
+  );
+  try {
+    const {data: {user: existingUser}, error: sessionError} = await supabase.auth.getUser();
+    if (sessionError && !isAuthSessionMissingError(sessionError)
+        && sessionError.code !== 'session_not_found' && sessionError.code !== 'refresh_token_not_found') {
+      return redirect(origin, '/login?error=verification-unavailable');
+    }
+
+    const {data, error} = await supabase.auth.verifyOtp({token_hash: link.hash, type: link.type});
+    if (error) return redirect(origin, '/login?error=expired-link');
+    if (existingUser && data.user && existingUser.id !== data.user.id) {
+      return html('<h1>This link is for a different account</h1><p>Sign out and request a new link for the account you want to use.</p>', 409);
+    }
+    if (link.type === 'email_change' && !data.session) {
+      return html('<h1>Email confirmation received</h1><p>Confirm the email sent to your other address if prompted.</p><a href="/settings">Back to settings</a>');
+    }
+    if (!data.session || !data.user) return redirect(origin, '/login?error=verification-unavailable');
+
+    const response = redirect(origin, link.type === 'recovery' ? '/reset-password' : link.next);
+    pendingCookies.forEach(({value, options}, name) => response.cookies.set(name, value, options));
+    if (data.user.email_confirmed_at) scheduleTransactionalMail(data.user.id);
+    return response;
+  } catch {
+    return redirect(origin, '/login?error=verification-unavailable');
+  }
 }

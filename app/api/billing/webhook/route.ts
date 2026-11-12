@@ -4,15 +4,43 @@ import { billingBridge, billingBridgeConfigured } from '@/lib/billing-bridge';
 import { verifyRazorpayWebhook } from '@/lib/razorpay';
 import { isRecord } from '@/lib/request-validation';
 import {
-  readBoundedWebhookBody,
-  WebhookBodyTooLarge,
-} from '@/lib/webhook-body';
+  readBoundedRequestBody,
+  RequestBodyTooLarge,
+} from '@/lib/request-body';
+
+const WEBHOOK_MAX_BYTES = 1_000_000;
 
 type RazorpayEvent = {
   event: string;
   created_at: number;
   payload: Record<string, unknown>;
 };
+
+// Keep only the fields used by the billing bridge and the reconciliation RPC.
+// Provider contact, card and bank metadata should not enter durable receipts.
+const reconciliationFields = {
+  subscription: ['id', 'plan_id', 'current_start', 'current_end', 'cancel_at_cycle_end', 'customer_id'],
+  payment: ['id', 'order_id', 'status', 'amount', 'currency', 'amount_refunded'],
+  order: ['id', 'currency', 'amount_paid'],
+  refund: ['id', 'payment_id', 'amount', 'currency'],
+} as const;
+
+function reconciliationPayload(payload: RazorpayEvent['payload']) {
+  const result: Record<string, {entity: Record<string, string | number | boolean | null>}> = {};
+  for (const [kind, fields] of Object.entries(reconciliationFields)) {
+    const wrapper = payload[kind];
+    if (!isRecord(wrapper) || !isRecord(wrapper.entity)) continue;
+    const entity: Record<string, string | number | boolean | null> = {};
+    for (const field of fields) {
+      const value = wrapper.entity[field];
+      if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        entity[field] = value;
+      }
+    }
+    result[kind] = {entity};
+  }
+  return result;
+}
 
 function validEvent(value: unknown): value is RazorpayEvent {
   return isRecord(value)
@@ -25,20 +53,19 @@ function validEvent(value: unknown): value is RazorpayEvent {
 }
 
 export async function POST(request: Request) {
-  let raw: string;
+  let raw: Buffer;
   try {
-    raw = await readBoundedWebhookBody(request);
+    raw = await readBoundedRequestBody(request, WEBHOOK_MAX_BYTES);
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof WebhookBodyTooLarge
+      { error: error instanceof RequestBodyTooLarge
         ? 'Payload too large.'
         : 'Could not read webhook payload.' },
-      { status: error instanceof WebhookBodyTooLarge ? 413 : 400 },
+      { status: error instanceof RequestBodyTooLarge ? 413 : 400 },
     );
   }
 
-  // Signature verification must use the exact original bytes decoded as UTF-8.
-  // Do not parse or trust event fields before authentication.
+  // Authenticate the original bytes before decoding or parsing the body.
   const signature = request.headers.get('x-razorpay-signature');
   try {
     if (!signature || !verifyRazorpayWebhook(raw, signature)) {
@@ -52,7 +79,7 @@ export async function POST(request: Request) {
 
   let event: unknown;
   try {
-    event = JSON.parse(raw);
+    event = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
   } catch {
     return NextResponse.json({ error: 'Invalid payload.' }, { status: 400 });
   }
@@ -72,7 +99,7 @@ export async function POST(request: Request) {
       event_id: eventId,
       event_name: event.event,
       event_created_at: event.created_at,
-      event_payload: event.payload,
+      event_payload: reconciliationPayload(event.payload),
     });
     scheduleTransactionalMail();
     return NextResponse.json(result);
