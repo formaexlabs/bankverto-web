@@ -4,12 +4,12 @@ import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import {usePathname,useSearchParams,useRouter} from 'next/navigation';
 import Link from 'next/link';
 import {caNavigationMembership} from '@/lib/ca-navigation';
-import {caPageAccess} from '@/lib/ca-page-access';
+import {caPageAccess,isRetiredCaPage} from '@/lib/ca-page-access';
 import RouteSkeleton from '../components/RouteSkeleton';
 
 export default function CAWorkspaceGate({children}:{children:React.ReactNode}){
  const path=usePathname(),query=useSearchParams(),router=useRouter();
- const invitation=['/ca/invite/accept','/ca/invites','/ca/requests'].includes(path);
+ const retired=isRetiredCaPage(path);
  const [items,setItems]=useState<{workspace_id:string;role:string;client_id?:string|null}[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[saved,setSaved]=useState('');
  const loadData=useCallback((signal?:AbortSignal)=>{const timeout=AbortSignal.timeout(15000);
 return fetch('/api/ca/workspaces',{cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout}).then(async (r)=>{
@@ -19,15 +19,15 @@ if(!r.ok||!Array.isArray(d.workspaces))throw Error('Workspace access could not l
 if(!signal?.aborted)setItems(d.workspaces);
 }).catch(e=>{if(!signal?.aborted)setError(e instanceof Error&&e.name!=='TimeoutError'?e.message:'Workspace access could not load. Please retry.')}).finally(()=>{if(!signal?.aborted)setLoading(false)});},[]);
  const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError('');return loadData(...args)};
- useEffect(()=>{if(invitation)return;const controller=new AbortController();void loadData(controller.signal);return()=>controller.abort()},[invitation,loadData]);
+ useEffect(()=>{if(retired)return;const controller=new AbortController();void loadData(controller.signal);return()=>controller.abort()},[retired,loadData]);
  useEffect(()=>{
-  if(invitation||loading||error||query.get('workspaceId'))return;
+  if(retired||loading||error||query.get('workspaceId'))return;
   const selected=caNavigationMembership(items,saved,path==='/ca/portal');
   if(!selected)return;
   const next=new URLSearchParams(query.toString());next.set('workspaceId',selected.workspace_id);
   router.replace(path+'?'+next.toString(),{scroll:false});
- },[invitation,loading,error,query,items,saved,path,router]);
- if(invitation)return <>{children}</>;
+ },[retired,loading,error,query,items,saved,path,router]);
+ if(retired)return <>{children}</>;
  if(loading)return <RouteSkeleton variant="ca"/>;
  if(error)return <main className="page ca-page"><section className="card"><h1>Workspace access unavailable</h1><p className="status warn" role="alert">{error}</p><button className="btn" onClick={()=>void load()}>Retry</button><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
  const access=caPageAccess(path,query.get('workspaceId')||saved,items);

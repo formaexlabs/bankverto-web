@@ -1,1 +1,1 @@
-import RouteSkeleton from "../components/RouteSkeleton";export default function Loading(){return <RouteSkeleton variant="analytics"/>}
+export {AnalyticsRouteSkeleton as default} from "../components/RouteSkeleton";

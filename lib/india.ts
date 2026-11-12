@@ -1,4 +1,3 @@
-export const INDIA_LOCALE='en-IN';
 export const INDIA_TIME_ZONE='Asia/Kolkata';
 
 /** Calendar boundaries use India time; canonical transaction dates stay unchanged. */

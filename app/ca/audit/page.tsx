@@ -4,7 +4,6 @@ import PageHeader from '@/app/components/PageHeader';
 import {formatDateTime} from "@/lib/display-date";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import FeatureAccess from "../../components/FeatureAccess";
-import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type AuditEvent={id:number|string;actor_id:string|null;actor:string;action:string;entity_type:string|null;entity_id:string|null;metadata:Record<string,unknown>|null;created_at:string};

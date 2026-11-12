@@ -1,18 +1,10 @@
 import {NextResponse} from "next/server";
-import {createClient} from "@/lib/supabase/server";
+import {personalWorkspaceContext} from "@/lib/personal-workspace-context";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-async function context(){
- const s=await createClient();const {data:{user}}=await s.auth.getUser();
- if(!user)return {error:NextResponse.json({error:"Authentication required"},{status:401})} as const;
- const {data:workspaceId,error}=await s.rpc("ensure_personal_workspace");
- if(error||!workspaceId)return {error:NextResponse.json({error:"Personal workspace unavailable"},{status:503})} as const;
- return {s,user,workspaceId} as const;
-}
-
 export async function PATCH(request:Request){
- const ctx=await context();if("error" in ctx)return ctx.error;
+ const ctx=await personalWorkspaceContext();if("error" in ctx)return ctx.error;
  const body=await request.json().catch(()=>null) as {id?:unknown;canonicalName?:unknown;categoryId?:unknown}|null;
  const id=typeof body?.id==="string"?body.id:"";
  const canonicalName=typeof body?.canonicalName==="string"?body.canonicalName.trim():"";
@@ -31,7 +23,7 @@ export async function PATCH(request:Request){
 }
 
 export async function DELETE(request:Request){
- const ctx=await context();if("error" in ctx)return ctx.error;
+ const ctx=await personalWorkspaceContext();if("error" in ctx)return ctx.error;
  const id=new URL(request.url).searchParams.get("id")||"";
  if(!UUID.test(id))return NextResponse.json({error:"Invalid merchant rule."},{status:400});
  const {data,error}=await ctx.s.from("merchant_memory").delete().eq("id",id).eq("workspace_id",ctx.workspaceId).select("id").maybeSingle();
