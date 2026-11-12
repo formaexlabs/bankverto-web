@@ -152,8 +152,11 @@ assert.match(collaborationMigration,/ca_document_requests_select_scoped[\s\S]*ha
 assert.match(collaborationMigration,/workspace_invites_manager_insert[\s\S]*has_plan_feature\(\(select auth\.uid\(\)\),workspace_id,'team_roles'\)/i,'team invites must be plan-gated in RLS');
 const requestRoute=fs.readFileSync('app/api/ca/requests/route.ts','utf8');
 const inviteRoute=fs.readFileSync('app/api/ca/invites/route.ts','utf8');
-assert.match(requestRoute,/status:410/,'document request API must reject the retired feature');
-assert.match(inviteRoute,/status:410/,'invitation API must reject the retired feature');
+assert.match(requestRoute,/GET=retiredFeatureResponse/,'document request API must use the retired handler');
+assert.match(inviteRoute,/GET=retiredFeatureResponse/,'invitation API must use the retired handler');
+const inviteAcceptanceRoute=fs.readFileSync('app/api/ca/invites/accept/route.ts','utf8');
+assert.match(inviteAcceptanceRoute,/POST=retiredFeatureResponse/,'invitation acceptance must use the retired handler');
+assert.match(fs.readFileSync('lib/retired-feature-response.ts','utf8'),/status:410/,'the shared retired handler returns HTTP 410');
 
 const featureTierMigration=fs.readFileSync('supabase/migrations/20261003133000_feature_tier_enforcement.sql','utf8');
 const pricingSource=fs.readFileSync('app/pricing/PricingCheckout.tsx','utf8');

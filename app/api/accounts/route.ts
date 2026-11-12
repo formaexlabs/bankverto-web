@@ -1,19 +1,11 @@
 import {NextResponse} from "next/server";
-import {createClient} from "@/lib/supabase/server";
+import {personalWorkspaceContext} from "@/lib/personal-workspace-context";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TYPES=new Set(["bank","credit_card","cash","wallet","investment","other"]);
 
-async function context(){
- const s=await createClient();const {data:{user}}=await s.auth.getUser();
- if(!user)return {error:NextResponse.json({error:"Authentication required"},{status:401})} as const;
- const {data:workspaceId,error}=await s.rpc("ensure_personal_workspace");
- if(error||!workspaceId)return {error:NextResponse.json({error:"Personal workspace unavailable"},{status:503})} as const;
- return {s,user,workspaceId} as const;
-}
-
 export async function GET(){
- const ctx=await context();if("error" in ctx)return ctx.error;
+ const ctx=await personalWorkspaceContext();if("error" in ctx)return ctx.error;
  const [{data:accounts,error},{data:documents},{data:entitlements,error:planError},{data:isAdmin,error:adminError}]=await Promise.all([
   ctx.s.from("financial_accounts").select("id,name,institution,account_type,currency,last4,active,created_at,updated_at").eq("workspace_id",ctx.workspaceId).order("active",{ascending:false}).order("created_at"),
   ctx.s.from("documents").select("financial_account_id").eq("workspace_id",ctx.workspaceId),
@@ -34,7 +26,7 @@ export async function GET(){
 }
 
 export async function POST(request:Request){
- const ctx=await context();if("error" in ctx)return ctx.error;
+ const ctx=await personalWorkspaceContext();if("error" in ctx)return ctx.error;
  const body=await request.json().catch(()=>null) as {name?:unknown;institution?:unknown;accountType?:unknown;currency?:unknown;last4?:unknown}|null;
  const name=typeof body?.name==="string"?body.name.trim():"";
  const institution=typeof body?.institution==="string"?body.institution.trim():null;
@@ -55,7 +47,7 @@ export async function POST(request:Request){
 }
 
 export async function PATCH(request:Request){
- const ctx=await context();if("error" in ctx)return ctx.error;
+ const ctx=await personalWorkspaceContext();if("error" in ctx)return ctx.error;
  const body=await request.json().catch(()=>null) as {id?:unknown;name?:unknown;institution?:unknown;accountType?:unknown;currency?:unknown;last4?:unknown;active?:unknown}|null;
  const id=typeof body?.id==="string"?body.id:"";const name=typeof body?.name==="string"?body.name.trim():"";
  const institution=typeof body?.institution==="string"?body.institution.trim():null;const accountType=typeof body?.accountType==="string"?body.accountType:"bank";

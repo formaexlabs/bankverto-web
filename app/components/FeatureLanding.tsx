@@ -2,7 +2,7 @@ import {headers} from 'next/headers';
 import Link from 'next/link';
 import {
  ArrowRight, ChartNoAxesCombined, BookOpen, Building2, Check,
- CheckCircle2, ChevronDown, CreditCard, Download, FileCheck2, FileSpreadsheet,
+ CheckCircle2, CreditCard, Download, FileCheck2, FileSpreadsheet,
  FileText, FileUp, FolderOpen, Landmark, ListChecks, ScanLine, ShieldCheck,
  Users, PiggyBank
 } from 'lucide-react';

@@ -1,9 +1,9 @@
 import {headers} from 'next/headers';
 import Link from 'next/link';
 import {
- ArrowRight,ArrowUpRight,BarChart3,BookOpen,Building2, Check,CheckCircle2,ChevronDown,ChevronRight,CircleHelp,CloudUpload,
+ ArrowRight,ArrowUpRight,BarChart3,BookOpen,Building2,CheckCircle2,ChevronDown,ChevronRight,CloudUpload,
  CreditCard,Download,FileCheck2,FileSpreadsheet,FileText,FolderOpen,
- Landmark,LayoutDashboard,ListChecks,LockKeyhole,MessageCircle,
+ Landmark,LayoutDashboard,ListChecks,MessageCircle,
  ReceiptText,ScanLine,ShieldCheck,Users,WalletCards
 } from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';

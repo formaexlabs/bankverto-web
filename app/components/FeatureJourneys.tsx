@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type {ReactNode} from 'react';
 import type {LucideIcon} from 'lucide-react';
-import {ArrowRight,BookOpen,CheckCircle2,ChevronDown,Landmark,ScanLine,ShieldCheck,Users,WalletCards} from 'lucide-react';
+import {ArrowRight,BookOpen,ChevronDown,Landmark,ScanLine,Users,WalletCards} from 'lucide-react';
 import type {PublicProductPage} from '@/lib/public-product-pages';
 import styles from './FeatureJourneys.module.css';
 import BenefitReveal from './BenefitReveal';
