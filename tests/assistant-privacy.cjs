@@ -8,11 +8,10 @@ function compile(file,overrides={}){const mod=new Module(file,module);mod.filena
  const summary={currency:'INR',currencies:['INR'],count:2,inflow:'100.00',outflow:'20.00',spending:'20.00',net_movement:'80.00',categories:[]};
  const db={auth:{getUser:async()=>({data:{user:signedIn?{id:'user'}:null}})},from:table=>{const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>({data:table==='workspaces'?{id:'own-workspace'}:{transaction_date:'2026-10-10'}})};return q},rpc:async(name)=>{rpcs++;return {data:name==='personal_analytics'?summary:name==='has_plan_feature'?true:true,error:null}}};
  const route=compile('app/api/assistant/route.ts',{'next/server':{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}},'@/lib/supabase/server':{createClient:async()=>db},'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/india':compile('lib/india.ts'),'@/lib/assistant-reply':compile('lib/assistant-reply.ts'),'@/lib/processing-readiness':{processingReadiness:async()=>({ready:processingReady})}});
- const saved={fetch:global.fetch,env:{}};for(const key of ['BANKVERTO_AI_PROCESSING_PERMISSION_CONFIRMED','PROCESSING_API_URL','PROCESSING_SHARED_SECRET'])saved.env[key]=process.env[key];
+ const savedFetch=global.fetch;
  const req=body=>new Request('https://example.test/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:'What is my cash flow?',...body})});
  try{
   global.fetch=async()=>{calls++;return {ok:true,json:async()=>({provider:'cloudflare_workers_ai',answer:'AI summary'})}};
-  process.env.PROCESSING_API_URL='https://processing.example.test';process.env.PROCESSING_SHARED_SECRET='synthetic-test-secret';
   processingReady=true;
   const local=await route.POST(req({}));assert.equal(local.body.provider,'deterministic');assert.equal(local.body.aiStatus,'not_requested');assert.equal(calls,0,'default summary never sends financial information to provider');
   for(const body of [{useAI:true},{useAI:true,aiNoticeVersion:'old'},{useAI:'true'}]){const before=rpcs;assert.equal((await route.POST(req(body))).status,400);assert.equal(rpcs,before,'invalid choice is rejected before reading financial records');assert.equal(calls,0)}
@@ -25,5 +24,5 @@ function compile(file,overrides={}){const mod=new Module(file,module);mod.filena
   const availability=compile('app/api/processing-readiness/route.ts',{'next/server':{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}},'@/lib/processing-readiness':{processingReadiness:async()=>({ready:processingReady})}});
   processingReady=false;assert.equal((await availability.GET()).body.ready,false);processingReady=true;assert.equal((await availability.GET()).body.ready,true);signedIn=true;
   console.log('PASS default local summaries, specific consent, provider configuration, authentication and recovery');
- }finally{global.fetch=saved.fetch;for(const [key,value] of Object.entries(saved.env)){if(value===undefined)delete process.env[key];else process.env[key]=value}}
+ }finally{global.fetch=savedFetch}
 })().catch(e=>{console.error(e);process.exitCode=1});

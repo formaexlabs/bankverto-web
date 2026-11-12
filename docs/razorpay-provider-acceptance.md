@@ -34,11 +34,11 @@ Live activation controls and the operator workflow are documented in `docs/live-
 7. Review test webhook delivery logs and test payment IDs; redact any credentials.
 8. Record actual payment/refund IDs, provider mode, expected amount, processed webhook IDs and resulting ledger/entitlement state. Report test acceptance and live acceptance separately. Never infer a real charge, bank credit, settlement or recurring renewal from a sandbox result.
 
-## Ready test environment
+## Historical test environment
 
 - Preview: https://bankverto-web-git-codex-razorpay-ch-24a64c-formaexlabs-projects.vercel.app
 - Separate database: `jqxxewugoesmeovcycti`; production is `efauuvcfhevoqwzuwhvo`.
-- Test-only processing bridge: `bankverto-processing-test-formaexlabs-projects.vercel.app`.
+- The historical test checkout used a separate processing bridge. Any new test checkout requires its own isolated Modal gateway.
 - Preview `/api/billing/test-readiness` returned `testMode: true`, `keyMode: test`, API/webhook configured, provider reachable and bridge configured. This does not prove webhook delivery or catalog synchronization.
 - The operator-provided test account now exists in the isolated database and was used as a normal customer. It was not promoted to admin. Production customer data and sessions were not copied into the test database.
 - The isolated branch now includes the current unpaid-checkout recovery fix and refund-ordering database logic. Its test exception remains restricted to the exact Preview branch, project, database, processing host and test-key prefix. Do not merge sandbox configuration over production.
