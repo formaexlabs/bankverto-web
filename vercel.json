@@ -10,7 +10,7 @@
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
-          "topic": "bankverto-processing"
+          "topic": "bankverto-ocr-standalone"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
-          "topic": "bankverto-processing-priority"
+          "topic": "bankverto-ocr-standalone-priority"
         }
       ]
     },

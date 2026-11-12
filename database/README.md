@@ -7,7 +7,7 @@ is retained in [replay-acceptance-2026-10-22.md](replay-acceptance-2026-10-22.md
 The superseding result is in [final-audit-2026-10-22.md](final-audit-2026-10-22.md).
 
 Bankverto Web owns schema deployment for the database shared with
-`formaexlabs/bankverto-processing`. The canonical Supabase CLI workdir is
+`formaexlabs/bankverto-ocr-standalone`. The canonical Supabase CLI workdir is
 `bankverto-web/database`; its migrations are in `database/supabase/migrations`.
 The old top-level `supabase/migrations` directories in both repositories are
 immutable historical source files. Do not deploy, rename, delete or extend them.
