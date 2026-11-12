@@ -1,0 +1,75 @@
+create function public.save_modal_ca_transaction_labels(
+  p_job_id uuid, p_source_sha256 text, p_labels jsonb
+)
+returns integer
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  job public.processing_jobs%rowtype;
+  document public.documents%rowtype;
+  saved integer;
+begin
+  if jsonb_typeof(p_labels) is distinct from 'array' then
+    raise exception 'invalid_ca_labels';
+  end if;
+  if jsonb_array_length(p_labels) not between 1 and 4000 then
+    raise exception 'invalid_ca_labels';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements(p_labels) as item(label)
+    where jsonb_typeof(label) is distinct from 'object'
+       or coalesce(label->>'sequence','') !~ '^[1-9][0-9]{0,3}$'
+       or coalesce(label->>'cue','') not in
+         ('bank_fee','interest','payroll','tax','cash_withdrawal','refund','transfer')
+  ) then
+    raise exception 'invalid_ca_labels';
+  end if;
+  if (select count(distinct (label->>'sequence')::integer)
+      from jsonb_array_elements(p_labels) as item(label)) <> jsonb_array_length(p_labels) then
+    raise exception 'invalid_ca_labels';
+  end if;
+
+  select * into job from public.processing_jobs where id = p_job_id for update;
+  if not found or job.status <> 'completed' or job.completed_at is null then
+    return 0;
+  end if;
+
+  select * into document from public.documents
+  where id = job.document_id and workspace_id = job.workspace_id for update;
+  if not found or document.status <> 'completed'
+     or document.source_sha256 is null or document.source_sha256 is distinct from p_source_sha256
+     or document.extracted_at is distinct from job.completed_at
+     or document.processing_version is distinct from 'bankverto-standalone-v1'
+     or coalesce(document.statement_metadata->>'review_pending_count', '0') <> '0'
+     or not exists (select 1 from public.workspaces where id = job.workspace_id and workspace_type = 'ca')
+  then
+    return 0;
+  end if;
+
+  update public.transactions as t set transaction_label = case item.label->>'cue'
+    when 'bank_fee' then 'Bank charges'
+    when 'interest' then 'Bank interest'
+    when 'payroll' then 'Payroll'
+    when 'tax' then 'Tax transaction'
+    when 'cash_withdrawal' then 'Cash withdrawal'
+    when 'refund' then 'Refund'
+    when 'transfer' then 'Bank transfer'
+  end,
+  ai_provider = 'cloudflare_workers_ai',
+  ai_model = '@cf/qwen/qwen3.8-27b'
+  from jsonb_array_elements(p_labels) as item(label)
+  where t.document_id = document.id and t.workspace_id = document.workspace_id
+    and t.statement_sequence = (item.label->>'sequence')::integer
+    and t.processing_version = 'bankverto-standalone-v1'
+    and t.transaction_label is null;
+  get diagnostics saved = row_count;
+  return saved;
+end;
+$$;
+
+revoke all on function public.save_modal_ca_transaction_labels(uuid, text, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.save_modal_ca_transaction_labels(uuid, text, jsonb)
+  to service_role;
