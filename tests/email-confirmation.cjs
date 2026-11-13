@@ -116,6 +116,8 @@ const location=response=>new URL(response.headers.get('location'));
  let resendError=null,resendCalls=[];
  const resend=compile('app/api/auth/resend/route.ts',{
   'next/server':{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}},
+  '@/lib/request-body':bodyReader,
+  '@/lib/request-validation':compile('lib/request-validation.ts'),
   '@/lib/supabase/server':{createClient:async()=>({auth:{resend:async value=>{resendCalls.push(value);return {error:resendError}}}})},
  });
  const postResend=email=>resend.POST(new Request('https://bankverto.vercel.app/api/auth/resend',{method:'POST',body:JSON.stringify({email})}));
