@@ -52,21 +52,44 @@ function compile(path,overrides={}){
  return mod.exports;
 }
 const terms=compile('lib/legal-policy.ts');
+const requestBody=compile('lib/request-body.ts');
+const requestValidation=compile('lib/request-validation.ts');
 let signups=[];
+let resends=[];
 const db={auth:{signUp:async input=>{
  signups.push(input);
  return {data:{session:null},error:null};
+},resend:async input=>{
+ resends.push(input);
+ return {error:null};
 }}};
-const route=compile('app/api/auth/signup/route.ts',{
+const authModules={
  'next/server':{NextResponse:{json:(value,init={})=>({value,status:init.status||200})}},
  '@/lib/supabase/server':{createClient:async()=>db},
  '@/lib/legal-policy':terms,
-});
+ '@/lib/request-body':requestBody,
+ '@/lib/request-validation':requestValidation,
+};
+const route=compile('app/api/auth/signup/route.ts',authModules);
+const resend=compile('app/api/auth/resend/route.ts',authModules);
 const prior=process.env.NEXT_PUBLIC_APP_URL;
 process.env.NEXT_PUBLIC_APP_URL='https://bankverto.vercel.app';
 (async()=>{
  const input={email:'security-test@example.test',password:'not-a-real-password',
   acceptTerms:true,confirmAdult:true,termsVersion:terms.TERMS_VERSION,privacyVersion:terms.PRIVACY_VERSION};
+ for(const [handler,path] of [[route,'signup'],[resend,'resend']]){
+  const url='https://bankverto.test/api/auth/'+path;
+  const oversized=JSON.stringify({...input,padding:'é'.repeat(2100)});
+  assert.equal((await handler.POST(new Request(url,{method:'POST',body:oversized}))).status,413);
+  assert.equal((await handler.POST(new Request(url,{method:'POST',headers:{'content-length':'9999'},body:'{}'}))).status,413);
+  assert.equal((await handler.POST(new Request(url,{method:'POST',body:'['}))).status,400);
+ }
+ assert.equal(signups.length,0);
+ assert.equal(resends.length,0);
+ assert.equal((await resend.POST(new Request('https://bankverto.test/api/auth/resend',{
+  method:'POST',body:JSON.stringify({email:input.email}),
+ }))).status,200);
+ assert.equal(resends[0].email,input.email);
  const hostile=new Request('https://evil.example/api/auth/signup',{
   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input),
  });

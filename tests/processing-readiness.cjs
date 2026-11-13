@@ -2,6 +2,23 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const Module = require('node:module');
 const ts = require('typescript');
+const {NextResponse} = require('next/server');
+const route = new Module('readiness-route',module);
+const requireRoute = route.require.bind(route);
+let authResult = {data:{user:null},error:null};
+let probeCalls = 0;
+const routeImports = {
+  'next/server': {NextResponse},
+  '@/lib/supabase/server': {createClient: async()=>({auth:{getUser:async()=>authResult}})},
+  '@/lib/processing-readiness': {processingReadiness:async()=>{
+    probeCalls++;
+    return {ready:true};
+  }},
+};
+route.require = name => routeImports[name] ?? requireRoute(name);
+route._compile(ts.transpileModule(fs.readFileSync('app/api/processing-readiness/route.ts','utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText,'readiness-route');
 const mod = new Module('readiness',module);
 const originalRequire = mod.require.bind(mod);
 const configuration = {base:'https://test-worker.modal.run',headers:{'Modal-Key':'fixture'}};
@@ -13,6 +30,17 @@ mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','u
 }).outputText,'readiness');
 
 (async()=>{
+  const anonymous = await route.exports.GET();
+  assert.equal(anonymous.status,401);
+  assert.equal(anonymous.headers.get('cache-control'),'private, no-store');
+  authResult = {data:{user:{id:'fixture'}},error:new Error('unverified session')};
+  assert.equal((await route.exports.GET()).status,401);
+  assert.equal(probeCalls,0);
+  authResult = {data:{user:{id:'fixture'}},error:null};
+  const authenticated = await route.exports.GET();
+  assert.equal(authenticated.status,200);
+  assert.deepEqual(await authenticated.json(),{ready:true});
+  assert.equal(probeCalls,1);
   const originalFetch=global.fetch;
   try {
     for (const [data,expected] of [

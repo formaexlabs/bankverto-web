@@ -2,6 +2,18 @@ export class RequestBodyTooLarge extends Error {
   constructor() { super('request_body_too_large'); }
 }
 
+const AUTH_REQUEST_MAX_BYTES = 4096;
+
+export async function readAuthRequestBody(request: Request): Promise<unknown> {
+  try {
+    const body = await readBoundedRequestBody(request, AUTH_REQUEST_MAX_BYTES);
+    return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(body));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLarge) throw error;
+    return null;
+  }
+}
+
 /**
  * Content-Length is only an early rejection hint. A missing, false or
  * inaccurate length can never bypass the streaming byte budget.
