@@ -1,9 +1,17 @@
 import {TERMS_VERSION,PRIVACY_VERSION,validPolicyAcceptance} from '@/lib/legal-policy';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
+import {readAuthRequestBody,RequestBodyTooLarge} from '@/lib/request-body';
+import {isRecord} from '@/lib/request-validation';
 export async function POST(request:Request){
- const body=await request.json().catch(()=>null);
- if(!body || typeof body.email!=='string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email) || body.email.length>254 || typeof body.password!=='string' || body.password.length<8 || body.password.length>128)
+ let body: unknown;
+ try{
+  body=await readAuthRequestBody(request);
+ }catch(error){
+  if(!(error instanceof RequestBodyTooLarge))throw error;
+  return NextResponse.json({error:'Request body is too large.'},{status:413});
+ }
+ if(!isRecord(body) || typeof body.email!=='string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email) || body.email.length>254 || typeof body.password!=='string' || body.password.length<8 || body.password.length>128)
    return NextResponse.json({error:'Enter a valid email and a password between 8 and 128 characters.'},{status:400});
  if(!validPolicyAcceptance(body))return NextResponse.json({error:'Accept the current policies and confirm you are at least 18 to create an account.'},{status:400});
  try{

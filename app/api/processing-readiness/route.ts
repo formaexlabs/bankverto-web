@@ -1,5 +1,11 @@
 import {NextResponse} from 'next/server';
 import {processingReadiness} from '@/lib/processing-readiness';
+import {createClient} from '@/lib/supabase/server';
 export async function GET(){
- return NextResponse.json(await processingReadiness(),{headers:{'Cache-Control':'no-store'}});
+ const headers={'Cache-Control':'private, no-store'};
+ const supabase=await createClient();
+ const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user)return NextResponse.json({error:'Authentication required'},{status:401,headers});
+ return NextResponse.json(await processingReadiness(),{headers});
 }
+
