@@ -1,4 +1,5 @@
-import {NextResponse} from 'next/server';
+import {after, NextResponse} from 'next/server';
+import {serviceBridgeConfiguration} from '@/lib/billing-readiness';
 import {createClient} from '@/lib/supabase/server';
 import {validCalendarDate} from '@/lib/transaction-filters';
 
@@ -24,5 +25,17 @@ export async function POST(req:Request){
    :code.includes('already_completed')?'This source row has already been completed. Refresh the statement.'
    :'The source row could not be completed. Refresh and check your access and the original statement.'},{status:409});
  }
+ const bridge=serviceBridgeConfiguration();
+ const documentId=body.documentId as string;
+ if(bridge)after(async()=>{
+  try{
+   const response=await fetch(bridge.base+'/v1/internal/ca-enrichment/'+documentId,{
+    method:'POST',headers:bridge.headers,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000),
+   });
+   if(!response.ok)console.warn('CA enrichment dispatch failed',response.status);
+  }catch{
+   console.warn('CA enrichment dispatch unavailable');
+  }
+ });
  return NextResponse.json({ok:true,transactionId:result.data},{headers:{'Cache-Control':'private, no-store'}});
 }
