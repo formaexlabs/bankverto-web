@@ -58,23 +58,30 @@ function normalized(value?: string|null){
 
 /** Presentation only. A narration match never assigns a ledger category. */
 export function transactionMeaning(row:TransactionMeaningInput){
-  const source=normalized(row.merchant_raw)||normalized(row.description);
+  const narration=normalized(row.merchant_raw);
+  const description=normalized(row.description);
+  const source=narration||description;
   const saved=normalized(row.transaction_label);
+  const payee=normalized(row.merchant_name);
+  const normalizeForComparison=(value:string)=>value.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const sourceKey=normalizeForComparison(source);
+  const savedMeaning=saved&&normalizeForComparison(saved)!==sourceKey?saved:null;
+  const distinctDescription=narration&&description&&normalizeForComparison(description)!==sourceKey?description:null;
   const event=events.find(({pattern})=>pattern.test(source));
   const isAdjustment=adjustment.test(source);
   const eventIsAdjustment=event&&[event.credit,event.debit].some(label=>label&&adjustment.test(label));
   const meaning=event&&(!isAdjustment||eventIsAdjustment)
     ?row.direction==='credit'?event.credit:row.direction==='debit'?event.debit:undefined
     :undefined;
-  const fallback=(event||isAdjustment?source:normalized(row.merchant_name))||normalized(row.description)||source;
-  const title=saved||meaning||fallback||'Description unavailable';
-  const payee=normalized(row.merchant_name);
+  const directionTitle=row.direction==='credit'?'Credit received':row.direction==='debit'?'Debit posted':'Transaction';
+  const title=savedMeaning||meaning||distinctDescription||directionTitle;
   const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
   const maskedIdentifier=meaning==='Bill payment'?source.match(maskedSuffix)?.[1]:undefined;
   const conflict=Boolean(event&&(!isAdjustment||eventIsAdjustment)&&!meaning);
   return {
     title,
-    payee:payee&&![title,source].some(value=>value.toLowerCase()===payee.toLowerCase())?payee:null,
+    purposeUnconfirmed:!savedMeaning&&!meaning&&!distinctDescription,
+    payee:payee&&![title,source].some(value=>normalizeForComparison(value)===normalizeForComparison(payee))?payee:null,
     reference:reference&&reference!==title?reference:null,
     maskedIdentifier:maskedIdentifier&&maskedIdentifier!==reference?maskedIdentifier:null,
     conflict,

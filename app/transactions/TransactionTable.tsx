@@ -290,7 +290,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     {meaning.payee&&<i>{meaning.payee}</i>}
                     {caWorkspaceId&&meaning.reference&&<i>Ref {meaning.reference}</i>}
                     {caWorkspaceId&&meaning.maskedIdentifier&&<i>{meaning.maskedIdentifier}</i>}
-                    {meaning.conflict&&<i>Check transaction direction</i>}
+                    {meaning.conflict?<i>Check transaction direction</i>:meaning.purposeUnconfirmed&&<i>Purpose unconfirmed</i>}
                     {row.payment_rail&&<i>{railLabel(row.payment_rail)}</i>}
                     {row.transaction_type&&<i>{typeLabel(row.transaction_type)}</i>}
                   </span>
