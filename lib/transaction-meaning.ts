@@ -15,7 +15,43 @@ type NarrationEvent = {
   debit?: string;
 };
 
+const explicitNarrationEvents: NarrationEvent[] = [
+  {pattern:/^(?:(?:RUPAY )?NCMC (?:AUTO[- ]?)?(?:RECHARGE|TOP[ -]?UP|REPLENISHMENT))\b/i,debit:'NCMC balance top-up'},
+  {pattern:/^(?:(?:RUPAY )?NCMC (?:BALANCE )?REFUND)\b/i,credit:'NCMC balance refunded'},
+  {pattern:/^(?:AEPS (?:CASH )?(?:DEP|DEPOSIT))\b/i,credit:'AePS cash deposit'},
+  {pattern:/^(?:AEPS (?:FUND )?TRANSFER (?:CR|CREDIT|RECEIVED))\b/i,credit:'AePS transfer received'},
+  {pattern:/^(?:AEPS (?:FUND )?TRANSFER (?:DR|DEBIT|SENT))\b/i,debit:'AePS transfer sent'},
+  {pattern:/^(?:UPI CREDIT LINE (?:DISBURSEMENT|PROCEEDS (?:CREDIT|RECEIVED)))\b/i,credit:'UPI credit line proceeds received'},
+  {pattern:/^(?:UPI CREDIT LINE (?:REPAYMENT|PAYMENT))\b/i,debit:'UPI credit line repayment'},
+  {pattern:/^(?:(?:DBT|DIRECT BENEFIT TRANSFER) (?:CR|CREDIT|RECEIVED))\b/i,credit:'Direct Benefit Transfer received'},
+  {pattern:/^(?:(?:CDM|CASH DEPOSIT MACHINE|MICRO[ -]?ATM) CASH (?:DEP|DEPOSIT))\b/i,credit:'Cash deposited at a terminal'},
+  {pattern:/^(?:DELAYED (?:PAYMENT )?REVERSAL COMPENSATION (?:CREDIT|RECEIVED))\b/i,credit:'Compensation for delayed reversal received'},
+  {pattern:/^(?:GST (?:CHALLAN )?PMT[ -]?0?6(?: (?:CHALLAN|DEPOSIT|PAYMENT))?)\b/i,debit:'GST cash ledger deposit'},
+  {pattern:/^(?:GST (?:TDS|TCS) (?:REMITTANCE|PAYMENT|CHALLAN))\b/i,debit:'GST withholding remittance'},
+  {pattern:/^(?:(?:INCOME TAX )?ITNS[ -]?280N? (?:PAYMENT|CHALLAN))\b/i,debit:'Income tax challan payment'},
+  {pattern:/^(?:(?:INCOME TAX )?ITNS[ -]?281N? (?:PAYMENT|CHALLAN))\b/i,debit:'Income tax withholding challan paid'},
+  {pattern:/^(?:GST APPEAL (?:PRE[ -]?DEPOSIT|DEPOSIT))\b/i,debit:'GST appeal deposit paid'},
+  {pattern:/^(?:CTS (?:CHEQUE |CHQ )?(?:DEPOSIT|LODGEMENT))\b/i,credit:'Cheque deposited through CTS'},
+  {pattern:/^(?:BY (?:CLG|CLEARING) (?:INST|CHQ|CHEQUE)\b)\b/i,credit:'Cheque clearing credit'},
+  {pattern:/^(?:TO (?:CLG|CLEARING) (?:INST|CHQ|CHEQUE)\b)\b/i,debit:'Cheque clearing debit'},
+  {pattern:/^(?:(?:PENNY[ -]?DROP|ACCOUNT VERIFICATION) (?:CR|CREDIT))\b/i,credit:'Account verification credit'},
+  {pattern:/^(?:(?:NRE|NRO|FCNR) (?:ACCOUNT )?TRANSFER (?:CR|CREDIT|RECEIVED))\b/i,credit:'Non-resident account transfer received'},
+  {pattern:/^(?:(?:NRE|NRO|FCNR) (?:ACCOUNT )?TRANSFER (?:DR|DEBIT|SENT))\b/i,debit:'Non-resident account transfer sent'},
+  {pattern:/^(?:(?:POS|ECOM) [0-9][0-9X*]{5,}(?=\s|$))\b/i,debit:'Card purchase'},
+  {pattern:/^(?:QUARTERLY|MONTHLY|HALF[- ]YEARLY|SEMI[- ]ANNUAL|ANNUAL) (?:INT\.?|INTEREST) (?:CR|CREDIT(?:ED)?|PAID)\b/i,credit:'Bank interest credited'},
+  {pattern:/^(?:CLOSED (?:CC|CREDIT CARD) EXCESS|(?:CC|CREDIT CARD) (?:EXCESS PAYMENT|OVERPAYMENT|EXCESS BALANCE)) REFUND\b/i,credit:'Credit card excess balance refunded'},
+  {pattern:/^(?:FD|FIXED DEPOSIT|TERM DEPOSIT) (?:THROUGH|VIA) (?:NET(?:[ -]?BANKING)?|ONLINE)(?=[ -:#/]+\d{6,}\b)/i,debit:'Fixed deposit opened online'},
+  {pattern:/^(?:PRIN\.?|PRINCIPAL) (?:AND|&) (?:INT\.?|INTEREST) AUTO[ _-]+(?:REDEEM(?:ED)?|REDEMPTION)\b/i,credit:'Deposit principal and interest redeemed'},
+  {pattern:/^(?:INT\.?|INTEREST) AUTO[ _-]+(?:REDEEM(?:ED)?|REDEMPTION)\b/i,credit:'Deposit interest credited on redemption'},
+];
+
 const events: NarrationEvent[] = [
+  {pattern:/^(NEFT|RTGS)[ /:-]+(?:PAYMENT |TRANSFER )?RETURN(?:ED)?\b(?![ /:-]+(?:FEE|CHARGE)S?\b)/i,credit:'Bank transfer returned'},
+  {pattern:/^(?:IMPS[ /:-]+(?:RETURN(?:ED)?|REVERSAL)\b(?![ /:-]+(?:FEE|CHARGE)S?\b)|REV(?:ERSAL)?[ /:-]+IMPS(?=[ /:-]+\d{10,18}\b))/i,credit:'IMPS transfer reversed'},
+  {pattern:/^(?:NACH|ECS|ACH)[ /:-]+(?:DR|DEBIT|D(?=[ /:-]))\b/i,debit:'Automated debit'},
+  {pattern:/^(?:NACH|ECS|ACH)[ /:-]+(?:CR|CREDIT|C(?=[ /:-]))\b/i,credit:'Automated credit'},
+  {pattern:/^(?:LOAN EMI|EMI (?:LOAN|REPAYMENT)|EMI \d{5,} (?:CHQ|CHEQUE))\b/i,debit:'Loan EMI payment'},
+  {pattern:/^UPI AUTO[- ]?PAY (?:DEBIT|PAYMENT)\b/i,debit:'UPI AutoPay debit'},
   {pattern:/^(?:PRINCIPAL (?:AUTO )?(?:REDEEM(?:ED|PTION)?|REPAID)|(?:TERM|FIXED) DEPOSIT PRINCIPAL (?:REPAID|REDEEMED))\b/i,credit:'Principal redeemed'},
   {pattern:/^(?:(?:TERM|FIXED) DEPOSIT (?:MATURITY|REDEMPTION)|(?:BOND|MUTUAL FUND) REDEMPTION)\b/i,credit:'Redemption proceeds received'},
   {pattern:/^(?:LOAN (?:DISBURSEMENT|PROCEEDS)|MORTGAGE ADVANCE)\b/i,credit:'Loan proceeds received'},
@@ -37,7 +73,7 @@ const events: NarrationEvent[] = [
   {pattern:/^(?:SEPA (?:DIRECT DEBIT|DD)|DIRECT DEBIT|PRE[- ]AUTHORI[ZS]ED DEBIT)\b/i,debit:'Direct debit payment'},
   {pattern:/^(?:POS PURCHASE|(?:DEBIT |CREDIT )?CARD PURCHASE|CONTACTLESS PAYMENT)\b/i,debit:'Card purchase'},
   {pattern:/^(?:ATM|CASH) (?:WITHDRAWAL|WITHDRAWN|WDL)\b/i,debit:'Cash withdrawal'},
-  {pattern:/^(?:CASH|CHEQUE|CHECK) DEPOSIT\b/i,credit:'Deposit received'},
+  {pattern:/^(?:CASH DEP(?:OSIT)?|(?:CHEQUE|CHECK) DEPOSIT)\b/i,credit:'Deposit received'},
   {pattern:/^ZELLE (?:PAYMENT|TRANSFER) FROM\b/i,credit:'Zelle payment received'},
   {pattern:/^ZELLE (?:PAYMENT|TRANSFER) TO\b/i,debit:'Zelle payment sent'},
   {pattern:/^VIREMENT RE[ÇC]U\b/i,credit:'Bank transfer received'},
@@ -50,13 +86,17 @@ const events: NarrationEvent[] = [
 
 const referenceField=/\b(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR)\s*[:#=]\s*([\p{L}\p{N}*×•-]{4,40})(?=$|[\s/|;,])/iu;
 const maskedSuffix=/(?:^|[\s-])(?=[0-9xX*×•-]*\d)([0-9xX*×•-]*[xX*×•]{2,}[0-9xX*×•-]*)$/;
-const adjustment= /\b(?:REFUND|REVERS(?:AL|ED)|CHARGEBACK|RETURNED|REJECTED|CANCELLED|FAILED)\b/i;
+const adjustment= /\b(?:REFUND(?:ED)?|REVERS(?:AL|ED)|CHARGEBACK|RETURN(?:ED)?|REJECTED|CANCELLED|FAILED)\b/i;
 
 function normalized(value?: string|null){
   return value?.trim().replace(/\s+/g,' ')||'';
 }
 
-const upiPrefix=/^UPI(?=$|[\s/|:_-])/i;
+function evidenceKey(value:string){
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+}
+
+const upiPrefix=/^(?:(?:TO|BY) TRANSFER[- :]+)?UPI(?:AB|AR)?(?=$|[\s/|:_-])/i;
 const upiReference=/^\d{10,18}$/;
 const upiDirection=/^(CR|CREDIT|DR|DEBIT)$/i;
 const failedUpi=/\b(?:REJECTED|CANCELLED|FAILED|PENDING|REQUESTED)\b/i;
@@ -75,11 +115,15 @@ function usableUpiName(value:string){
 
 function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
   if(!upiPrefix.test(source)&&row.payment_rail?.toLowerCase()!=='upi')return null;
-  if(upiSpecificLabel.test(saved)||/^UPI[ /|:_-]+(?:LITE|AUTO[- ]?PAY|CASHBACK|SETTLEMENT)\b/i.test(source))return null;
+  if(upiSpecificLabel.test(saved)||/^UPI[ /|:_-]+(?:LITE|AUTO[- ]?PAY|CASHBACK|SETTLEMENT|CREDIT LINE)\b/i.test(source))return null;
   const narration=source.split(/(?:^|[\s/|;])(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i,1)[0];
-  const fields=narration.replace(/^UPI[\s/|:_-]*/i,'').split(/\s*[/|:]\s*/).filter(Boolean);
-  const marker=fields[0]?.match(upiDirection)?.[1];
-  const actionFields=marker?fields.slice(1):fields;
+  const body=narration.replace(upiPrefix,'').replace(/^[\s/|:_-]+/,'');
+  const hyphenated=/^\d{10,18}-/.test(body)&&!/[\/|:]/.test(body);
+  // A hyphen-only format can split a VPA or a name. Use it for status, without extracting a name.
+  const fields=body.split(hyphenated?/-/:/\s*[/|:]\s*/).map(normalized).filter(Boolean);
+  const marker=fields[0]?.match(upiDirection)?.[1] ||
+    (upiReference.test(fields[0]||'')?fields[1]?.match(upiDirection)?.[1]:undefined);
+  const actionFields=marker?fields.filter((_,index)=>index!==(upiReference.test(fields[0]||'')?1:0)):fields;
   const incoming=row.direction==='credit';
   const outgoing=row.direction==='debit';
   const directionTitle=incoming?'Credit received':outgoing?'Debit posted':'Transaction';
@@ -98,10 +142,13 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
     (refundMarker&&incoming!==/^(?:CREDIT(?:ED)?|RECEIVED)$/i.test(refundMarker))){
     return {title:directionTitle,conflict:true,payee:null};
   }
-  const first=actionFields[0]||'';
-  const second=actionFields[1]||'';
-  const structuredParty=upiReference.test(first)?second:upiReference.test(second)?first:'';
-  const refundParty=refundField.test(first)
+  const paymentFields=actionFields.filter((field,index)=>index>1||!/^P2[AMP]$/i.test(field));
+  const first=paymentFields[0]||'';
+  const second=paymentFields[1]||'';
+  const structuredParty=hyphenated?'':upiReference.test(first)
+    ?second.includes('@')?paymentFields[2]:second
+    :upiReference.test(second)?first:'';
+  const refundParty=!hyphenated&&refundField.test(first)
     ?upiReference.test(second)?actionFields[2]:upiReference.test(actionFields[2]||'')?second:''
     :'';
   const savedPayee=normalized(row.merchant_name);
@@ -117,24 +164,37 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
 
 /** Presentation only. A narration match never assigns a ledger category. */
 export function transactionMeaning(row:TransactionMeaningInput){
-  const source=normalized(row.merchant_raw)||normalized(row.description);
-  const saved=normalized(row.transaction_label);
+  const narration=normalized(row.merchant_raw);
+  const description=normalized(row.description);
+  const source=narration||description;
+  const sourceKeys=[evidenceKey(narration),evidenceKey(description)];
+  const label=normalized(row.transaction_label);
+  const saved=sourceKeys.includes(evidenceKey(label))?'':label;
   const upi=upiMeaning(row,source,saved);
-  const event=events.find(({pattern})=>pattern.test(source));
-  const isAdjustment=adjustment.test(source);
+  const evidence=source.split(/(?:\s|[/|;])+(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i,1)[0];
+  const specific=explicitNarrationEvents.find(({pattern})=>pattern.test(evidence));
+  const event=specific||events.find(({pattern})=>pattern.test(evidence));
+  const isAdjustment=adjustment.test(evidence);
   const eventIsAdjustment=event&&[event.credit,event.debit].some(label=>label&&adjustment.test(label));
-  const meaning=event&&(!isAdjustment||eventIsAdjustment)
+  const cancelled=/\b(?:REJECTED|CANCELLED|FAILED|PENDING|REQUESTED)\b/i.test(evidence);
+  const eligibleEvent=event&&!cancelled&&(!isAdjustment||eventIsAdjustment);
+  const meaning=eligibleEvent
     ?row.direction==='credit'?event.credit:row.direction==='debit'?event.debit:undefined
     :undefined;
-  const fallback=(event||isAdjustment?source:normalized(row.merchant_name))||normalized(row.description)||source;
-  const title=upi?.title||saved||meaning||fallback||'Description unavailable';
+  const directionTitle=row.direction==='credit'?'Credit received':row.direction==='debit'?'Debit posted':'Transaction';
+  const transferRail=evidence.match(/^(?:(?:TO|BY) TRANSFER[- :]+)?(NEFT|RTGS|IMPS)[ /:|-]+(?:P2[AMP][ /:|-]+)?(?=[A-Z0-9]{10,24}(?:[ /:|-]|$))(?=[A-Z0-9]*\d)[A-Z0-9]+/i)?.[1].toUpperCase();
+  const transferMeaning=transferRail&&!isAdjustment&&!cancelled
+    ?row.direction==='credit'?`${transferRail} transfer received`:row.direction==='debit'?`${transferRail} transfer sent`:undefined
+    :undefined;
+  const conflict=Boolean(eligibleEvent&&!meaning);
+  const title=upi?.title||(specific&&(meaning||directionTitle))||saved||meaning||transferMeaning||directionTitle;
   const payee=normalized(row.merchant_name);
   const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
   const maskedIdentifier=meaning==='Bill payment'?source.match(maskedSuffix)?.[1]:undefined;
-  const conflict=Boolean(event&&(!isAdjustment||eventIsAdjustment)&&!meaning);
   return {
     title,
-    payee:payee&&![title,source,upi?.payee||''].some(value=>value.toLowerCase()===payee.toLowerCase())?payee:null,
+    purposeUnconfirmed:!upi&&!meaning&&!transferMeaning&&(!saved||Boolean(specific)),
+    payee:payee&&![title,narration,description,upi?.payee||''].some(value=>evidenceKey(value)===evidenceKey(payee))?payee:null,
     reference:reference&&reference!==title?reference:null,
     maskedIdentifier:maskedIdentifier&&maskedIdentifier!==reference?maskedIdentifier:null,
     conflict:upi?.conflict??conflict,
