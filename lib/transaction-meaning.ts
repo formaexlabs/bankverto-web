@@ -26,13 +26,25 @@ const events: NarrationEvent[] = [
   {pattern:/^(?:BANK (?:FEES?|CHARGES?)|ACCOUNT MAINTENANCE FEES?|OVERDRAFT FEES?|WIRE FEES?)\b/i,debit:'Bank fee charged'},
   {pattern:/^(?:(?:CARD|POS) REFUND|REFUND (?:RECEIVED|CREDITED))\b/i,credit:'Refund received'},
   {pattern:/^(?:PAYMENT|CARD|ACH|SEPA|DIRECT DEBIT) (?:REVERSAL|REVERSED)\b/i,credit:'Payment reversal credited',debit:'Payment reversal debited'},
-  {pattern:/^(?:SALARY|PAYROLL|WAGES) (?:CREDIT|PAYMENT)\b/i,credit:'Payroll received',debit:'Payroll paid'},
+  {pattern:/^ACH CREDIT (?:PAYROLL|SALARY|WAGES)\b/i,credit:'Payroll received'},
+  {pattern:/^(?:SALARY|PAYROLL|WAGES) CREDIT\b/i,credit:'Payroll received'},
+  {pattern:/^(?:SALARY|PAYROLL|WAGES) PAYMENT\b/i,credit:'Payroll received',debit:'Payroll paid'},
+  {pattern:/^DIVIDEND REINVESTMENT\b/i,debit:'Dividend reinvestment'},
   {pattern:/^(?:DIVIDEND (?:CREDIT|PAYMENT))\b/i,credit:'Dividend received'},
   {pattern:/^(?:IB[ -]+)?BILL\s*PAY(?:MENT)?(?:[ -]+(?:DR|DEBIT))?\b/i,debit:'Bill payment'},
   {pattern:/^(?:SEPA (?:DIRECT DEBIT|DD)|DIRECT DEBIT|PRE[- ]AUTHORI[ZS]ED DEBIT)\b/i,debit:'Direct debit payment'},
   {pattern:/^(?:POS PURCHASE|(?:DEBIT |CREDIT )?CARD PURCHASE|CONTACTLESS PAYMENT)\b/i,debit:'Card purchase'},
   {pattern:/^(?:ATM|CASH) (?:WITHDRAWAL|WITHDRAWN|WDL)\b/i,debit:'Cash withdrawal'},
   {pattern:/^(?:CASH|CHEQUE|CHECK) DEPOSIT\b/i,credit:'Deposit received'},
+  {pattern:/^UPI\s*[/|:]\s*(?:CR|CREDIT)(?=\s*[/|:])/i,credit:'UPI payment received'},
+  {pattern:/^UPI\s*[/|:]\s*(?:DR|DEBIT)(?=\s*[/|:])/i,debit:'UPI payment sent'},
+  {pattern:/^ZELLE (?:PAYMENT|TRANSFER) FROM\b/i,credit:'Zelle payment received'},
+  {pattern:/^ZELLE (?:PAYMENT|TRANSFER) TO\b/i,debit:'Zelle payment sent'},
+  {pattern:/^VIREMENT RE[ÇC]U\b/i,credit:'Bank transfer received'},
+  {pattern:/^VIREMENT (?:ÉMIS|EMIS|ENVOYÉ|ENVOYE)\b/i,debit:'Bank transfer sent'},
+  {pattern:/^CHARGEBACK CREDIT$/i,credit:'Chargeback credited'},
+  {pattern:/^CHARGEBACK DEBIT$/i,debit:'Chargeback debited'},
+  {pattern:/^CHARGEBACK$/i,credit:'Chargeback credited',debit:'Chargeback debited'},
   {pattern:/^(?:ACH|BACS|WIRE|SEPA(?: CREDIT)?|NEFT|RTGS|IMPS|PIX|SPEI|PAYNOW|INTERAC E[- ]?TRANSFER)\s+TRANSFER\b/i,credit:'Bank transfer received',debit:'Bank transfer sent'},
 ];
 
@@ -54,7 +66,7 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const meaning=event&&(!isAdjustment||eventIsAdjustment)
     ?row.direction==='credit'?event.credit:row.direction==='debit'?event.debit:undefined
     :undefined;
-  const fallback=normalized(row.merchant_name)||normalized(row.description)||source;
+  const fallback=(event||isAdjustment?source:normalized(row.merchant_name))||normalized(row.description)||source;
   const title=saved||meaning||fallback||'Description unavailable';
   const payee=normalized(row.merchant_name);
   const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
