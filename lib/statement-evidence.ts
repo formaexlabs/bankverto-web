@@ -20,3 +20,18 @@ export function missingCheckLabels(metadata:Record<string,any>):string[]{
  const checks=metadata?.extraction_quality?.missing_checks; 
  return Array.isArray(checks)?checks.filter((item):item is string=>typeof item==='string'&&Object.hasOwn(checkLabels,item)&&(item!=='transaction_year'||pending.some(row=>row.review_pending_fields.includes('transaction_date')))&&(item!=='direction'||pending.some(row=>row.review_pending_fields.includes('direction')))).map(item=>checkLabels[item]):[];
 }
+
+/** Modal stores independently reconciled endpoints in a nested record. */
+export function statementBalanceEvidence(metadata:Record<string,any>){
+ const reconciliation=metadata.balance_reconciliation;
+ if(!reconciliation||!['ascending','descending'].includes(reconciliation.printed_order)
+   ||![reconciliation.opening,reconciliation.closing].every(value=>typeof value==='string'&&/^-?[0-9]{1,16}[.][0-9]{2}$/.test(value)))return metadata;
+ return {
+  ...metadata,
+  opening_balance:metadata.opening_balance??reconciliation.opening,
+  closing_balance:metadata.closing_balance??reconciliation.closing,
+  opening_balance_check:metadata.opening_balance_check??(metadata.opening_balance==null?'matched':undefined),
+  closing_balance_check:metadata.closing_balance_check??(metadata.closing_balance==null?'matched':undefined),
+  net_change_check:metadata.net_change_check??(metadata.opening_balance==null&&metadata.closing_balance==null?'matched':undefined),
+ };
+}

@@ -279,8 +279,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             <td headers={ledgerId+'-description'} data-label='Transaction description' className='ledger-description-cell'>
               <div className='merchant-cell'>
                 <div className='transaction-meaning'>
-                  <strong>{row.transaction_label||'—'}</strong>
-                  <span><i>{railLabel(row.payment_rail)}</i><i>{typeLabel(row.transaction_type)}</i></span>
+                  <strong>{row.transaction_label||row.merchant_name||row.description||row.merchant_raw||'Description unavailable'}</strong>
+                  <span>{row.payment_rail&&<i>{railLabel(row.payment_rail)}</i>}{row.transaction_type&&<i>{typeLabel(row.transaction_type)}</i>}</span>
                 </div>
                 {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
                 <details className='bank-narration transaction-review-details'>
@@ -349,10 +349,10 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td headers={ledgerId+'-amount'} data-label='Amount' role='cell'>
               <div className={'ledger-amount '+row.direction}>
-                <strong className='desktop-ledger-amount'>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
-                <span className='desktop-ledger-amount'>{directionLabel(row.direction)}</span>
-                <div className='ledger-amount-values'><strong>{row.direction==='debit'?'−':'+'}{row.currency} {formatTransactionDecimal(row.amount,row.currency)}</strong>
-                <span>{directionLabel(row.direction)}</span></div>
+                <strong className='desktop-ledger-amount'>{row.direction==='debit'?'−':'+'}{row.currency&&row.currency!=='XXX'?row.currency+' ':''}{formatTransactionDecimal(row.amount,row.currency)}</strong>
+                <span className='desktop-ledger-amount'>{directionLabel(row.direction)}{row.currency==='XXX'&&' · Currency unconfirmed'}</span>
+                <div className='ledger-amount-values'><strong>{row.direction==='debit'?'−':'+'}{row.currency&&row.currency!=='XXX'?row.currency+' ':''}{formatTransactionDecimal(row.amount,row.currency)}</strong>
+                <span>{directionLabel(row.direction)}{row.currency==='XXX'&&' · Currency unconfirmed'}</span></div>
                 {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
               </div>
             </td>
