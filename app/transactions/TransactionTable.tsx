@@ -15,6 +15,7 @@ import {
   typeLabel,
 } from '@/lib/transaction-identity';
 import {formatDate} from '@/lib/display-date';
+import {transactionMeaning} from '@/lib/transaction-meaning';
 import ConfirmAction from '../components/ConfirmAction';
 import TransactionAccounting from '../components/TransactionAccounting';
 import SourceReview,{type SourceSelection} from '../components/SourceReview';
@@ -113,6 +114,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   },[caWorkspaceId,categoryRetry]);
 
 
+  const meanings=useMemo(()=>new Map(rows.map(row=>[row.id,transactionMeaning(row)])),[rows]);
+
   const visible=useMemo(()=>{
     if(hideFilters)return rows;
     const normalizedQuery=query.trim().toLowerCase();
@@ -120,7 +123,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     const max=maxAmount.trim()===''?null:Number(maxAmount);
 
     return rows.filter(row=>{
-      const haystack=[row.transaction_label,row.merchant_name,row.merchant_raw,row.description]
+      const meaning=meanings.get(row.id);
+      const haystack=[meaning?.title,meaning?.reference,meaning?.maskedIdentifier,row.merchant_name,row.merchant_raw,row.description]
         .map(value=>String(value||'').toLowerCase())
         .join(' ');
       const amount=Math.abs(Number(row.amount));
@@ -133,7 +137,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         &&(min===null||Number.isNaN(min)||amount>=min)
         &&(max===null||Number.isNaN(max)||amount<=max);
     });
-  },[rows,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
+  },[rows,meanings,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
 
   async function update(id:string,patch:Record<string,unknown>){
     if(saving)return false;
@@ -267,7 +271,9 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       <table className='table identity-ledger transaction-ledger mobile-card-table'>
         <thead><tr>{!readOnly&&<th id={ledgerId+'-select'} scope='col'>Select</th>}<th id={ledgerId+'-date'} scope="col">Date</th><th id={ledgerId+'-description'} scope="col">Transaction description</th><th id={ledgerId+'-narration'} scope="col">Original bank narration</th><th id={ledgerId+'-category'} scope="col">Category</th><th id={ledgerId+'-amount'} scope="col" className="numeric">Amount</th><th id={ledgerId+'-action'} scope="col">Action</th></tr></thead>
         <tbody>
-          {visible.map(row=><tr key={row.id}>
+          {visible.map(row=>{
+            const meaning=meanings.get(row.id)!;
+            return <tr key={row.id}>
             {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
             <td headers={ledgerId+'-date'} data-label='Date'>
               <div className='statement-date'>
@@ -279,12 +285,19 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             <td headers={ledgerId+'-description'} data-label='Transaction description' className='ledger-description-cell'>
               <div className='merchant-cell'>
                 <div className='transaction-meaning'>
-                  <strong>{row.transaction_label||row.merchant_name||row.description||row.merchant_raw||'Description unavailable'}</strong>
-                  <span>{row.payment_rail&&<i>{railLabel(row.payment_rail)}</i>}{row.transaction_type&&<i>{typeLabel(row.transaction_type)}</i>}</span>
+                  <strong>{meaning.title}</strong>
+                  <span>
+                    {meaning.payee&&<i>{meaning.payee}</i>}
+                    {caWorkspaceId&&meaning.reference&&<i>Ref {meaning.reference}</i>}
+                    {caWorkspaceId&&meaning.maskedIdentifier&&<i>{meaning.maskedIdentifier}</i>}
+                    {meaning.conflict&&<i>Check transaction direction</i>}
+                    {row.payment_rail&&<i>{railLabel(row.payment_rail)}</i>}
+                    {row.transaction_type&&<i>{typeLabel(row.transaction_type)}</i>}
+                  </span>
                 </div>
                 {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
                 <details className='bank-narration transaction-review-details'>
-                  <summary>Payee and review details</summary>
+                  <summary>{caWorkspaceId?'Review evidence':'Payee and review details'}</summary>
                   <label className='transaction-payee-editor'>
                     <span className='evidence-label'>{identityRole(row.identity_type)}</span>
                     <textarea
@@ -322,7 +335,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     {inferredColumnNames(row.extraction_evidence).length>0&&<p><b>Inferred columns</b>{inferredColumnNames(row.extraction_evidence).join(', ')}</p>}
                     {row.review_fields?.map(field=><p key={field}>{reviewFieldLabel(field)}</p>)}
                     {financialFaultLabel(row.extraction_evidence)&&<p className='status warn'>{financialFaultLabel(row.extraction_evidence)}. No financial value was changed.</p>}
-                    {row.bank_reference&&<p><b>Bank reference</b>{row.bank_reference}</p>}
+                    {meaning.reference&&<p><b>Bank reference</b>{meaning.reference}</p>}
+                    {meaning.maskedIdentifier&&<p><b>Masked identifier</b>{meaning.maskedIdentifier}</p>}
                     {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,row.currency)}</p>}
                     <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?' · Page '+row.source_page:''}</p>
                   </div>
@@ -357,7 +371,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
               </div>
             </td>
             <td headers={ledgerId+'-action'} data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>Save &amp; mark reviewed</button>:<button className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>void update(row.id,{review_required:true})}>Flag for review</button>}{lastSaved===row.id&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
-          </tr>)}
+          </tr>})}
         </tbody>
       </table>
     </TableFrame>}
