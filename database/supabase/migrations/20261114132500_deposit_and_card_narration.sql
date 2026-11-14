@@ -50,6 +50,28 @@ begin
 
   with taxonomy(cue, flow, description) as (
     values
+      ('ncmc_topup', 'debit', 'NCMC balance top-up'),
+      ('ncmc_refund', 'credit', 'NCMC balance refunded'),
+      ('aeps_deposit', 'credit', 'AePS cash deposit'),
+      ('aeps_transfer_in', 'credit', 'AePS transfer received'),
+      ('aeps_transfer_out', 'debit', 'AePS transfer sent'),
+      ('upi_credit_draw', 'credit', 'UPI credit line proceeds received'),
+      ('upi_credit_payment', 'debit', 'UPI credit line repayment'),
+      ('dbt_credit', 'credit', 'Direct Benefit Transfer received'),
+      ('cdm_cash', 'credit', 'Cash deposited at a terminal'),
+      ('penalty_delayed_reversal', 'credit', 'Compensation for delayed reversal received'),
+      ('gst_pmt06', 'debit', 'GST cash ledger deposit'),
+      ('gst_withholding', 'debit', 'GST withholding remittance'),
+      ('income_tax_challan', 'debit', 'Income tax challan payment'),
+      ('income_withholding', 'debit', 'Income tax withholding challan paid'),
+      ('gst_appeal_deposit', 'debit', 'GST appeal deposit paid'),
+      ('cts_deposit', 'credit', 'Cheque deposited through CTS'),
+      ('cheque_clearing_in', 'credit', 'Cheque clearing credit'),
+      ('cheque_clearing_out', 'debit', 'Cheque clearing debit'),
+      ('penny_drop', 'credit', 'Account verification credit'),
+      ('nre_transfer_in', 'credit', 'Non-resident account transfer received'),
+      ('nre_transfer_out', 'debit', 'Non-resident account transfer sent'),
+      ('pos_debit_masked', 'debit', 'Card purchase'),
       ('periodic_interest_credit', 'credit', 'Bank interest credited'),
       ('card_excess_refund', 'credit', 'Credit card excess balance refunded'),
       ('online_deposit_opening', 'debit', 'Fixed deposit opened online'),
@@ -268,6 +290,9 @@ begin
       ('zelle_out', 'debit', 'Zelle payment sent')
   ), category_mapping(cue, name, kind) as (
     values
+      ('gst_withholding', 'Taxes & Government', 'expense'),
+      ('income_tax_challan', 'Taxes & Government', 'expense'),
+      ('income_withholding', 'Taxes & Government', 'expense'),
       ('periodic_interest_credit', 'Income', 'income'),
       ('card_excess_refund', 'Refunds & Reversals', 'transfer'),
       ('deposit_redemption_interest', 'Income', 'income'),
