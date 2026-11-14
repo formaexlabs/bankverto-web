@@ -15,7 +15,16 @@ type NarrationEvent = {
   debit?: string;
 };
 
+const depositAndCardEvents: NarrationEvent[] = [
+  {pattern:/^(?:QUARTERLY|MONTHLY|HALF[- ]YEARLY|SEMI[- ]ANNUAL|ANNUAL) (?:INT\.?|INTEREST) (?:CR|CREDIT(?:ED)?|PAID)\b/i,credit:'Bank interest credited'},
+  {pattern:/^(?:CLOSED (?:CC|CREDIT CARD) EXCESS|(?:CC|CREDIT CARD) (?:EXCESS PAYMENT|OVERPAYMENT|EXCESS BALANCE)) REFUND\b/i,credit:'Credit card excess balance refunded'},
+  {pattern:/^(?:FD|FIXED DEPOSIT|TERM DEPOSIT) (?:THROUGH|VIA) (?:NET(?:[ -]?BANKING)?|ONLINE)(?=[ -:#/]+\d{6,}\b)/i,debit:'Fixed deposit opened online'},
+  {pattern:/^(?:PRIN\.?|PRINCIPAL) (?:AND|&) (?:INT\.?|INTEREST) AUTO[ _-]+(?:REDEEM(?:ED)?|REDEMPTION)\b/i,credit:'Deposit principal and interest redeemed'},
+  {pattern:/^(?:INT\.?|INTEREST) AUTO[ _-]+(?:REDEEM(?:ED)?|REDEMPTION)\b/i,credit:'Deposit interest credited on redemption'},
+];
+
 const events: NarrationEvent[] = [
+  {pattern:/^UPI AUTO[- ]?PAY (?:DEBIT|PAYMENT)\b/i,debit:'UPI AutoPay debit'},
   {pattern:/^(?:PRINCIPAL (?:AUTO )?(?:REDEEM(?:ED|PTION)?|REPAID)|(?:TERM|FIXED) DEPOSIT PRINCIPAL (?:REPAID|REDEEMED))\b/i,credit:'Principal redeemed'},
   {pattern:/^(?:(?:TERM|FIXED) DEPOSIT (?:MATURITY|REDEMPTION)|(?:BOND|MUTUAL FUND) REDEMPTION)\b/i,credit:'Redemption proceeds received'},
   {pattern:/^(?:LOAN (?:DISBURSEMENT|PROCEEDS)|MORTGAGE ADVANCE)\b/i,credit:'Loan proceeds received'},
@@ -50,10 +59,14 @@ const events: NarrationEvent[] = [
 
 const referenceField=/\b(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR)\s*[:#=]\s*([\p{L}\p{N}*×•-]{4,40})(?=$|[\s/|;,])/iu;
 const maskedSuffix=/(?:^|[\s-])(?=[0-9xX*×•-]*\d)([0-9xX*×•-]*[xX*×•]{2,}[0-9xX*×•-]*)$/;
-const adjustment= /\b(?:REFUND|REVERS(?:AL|ED)|CHARGEBACK|RETURNED|REJECTED|CANCELLED|FAILED)\b/i;
+const adjustment= /\b(?:REFUND(?:ED)?|REVERS(?:AL|ED)|CHARGEBACK|RETURNED|REJECTED|CANCELLED|FAILED)\b/i;
 
 function normalized(value?: string|null){
   return value?.trim().replace(/\s+/g,' ')||'';
+}
+
+function evidenceKey(value:string){
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 }
 
 const upiPrefix=/^UPI(?=$|[\s/|:_-])/i;
@@ -117,24 +130,33 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
 
 /** Presentation only. A narration match never assigns a ledger category. */
 export function transactionMeaning(row:TransactionMeaningInput){
-  const source=normalized(row.merchant_raw)||normalized(row.description);
-  const saved=normalized(row.transaction_label);
+  const narration=normalized(row.merchant_raw);
+  const description=normalized(row.description);
+  const source=narration||description;
+  const sourceKeys=[evidenceKey(narration),evidenceKey(description)];
+  const label=normalized(row.transaction_label);
+  const saved=sourceKeys.includes(evidenceKey(label))?'':label;
   const upi=upiMeaning(row,source,saved);
-  const event=events.find(({pattern})=>pattern.test(source));
-  const isAdjustment=adjustment.test(source);
+  const evidence=source.split(/(?:\s|[/|;])+(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i,1)[0];
+  const specific=depositAndCardEvents.find(({pattern})=>pattern.test(evidence));
+  const event=specific||events.find(({pattern})=>pattern.test(evidence));
+  const isAdjustment=adjustment.test(evidence);
   const eventIsAdjustment=event&&[event.credit,event.debit].some(label=>label&&adjustment.test(label));
-  const meaning=event&&(!isAdjustment||eventIsAdjustment)
+  const cancelled=/\b(?:REJECTED|CANCELLED|FAILED|PENDING|REQUESTED)\b/i.test(evidence);
+  const eligibleEvent=event&&!cancelled&&(!isAdjustment||eventIsAdjustment);
+  const meaning=eligibleEvent
     ?row.direction==='credit'?event.credit:row.direction==='debit'?event.debit:undefined
     :undefined;
-  const fallback=(event||isAdjustment?source:normalized(row.merchant_name))||normalized(row.description)||source;
-  const title=upi?.title||saved||meaning||fallback||'Description unavailable';
+  const directionTitle=row.direction==='credit'?'Credit received':row.direction==='debit'?'Debit posted':'Transaction';
+  const conflict=Boolean(eligibleEvent&&!meaning);
+  const title=upi?.title||(specific&&(meaning||directionTitle))||saved||meaning||directionTitle;
   const payee=normalized(row.merchant_name);
   const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
   const maskedIdentifier=meaning==='Bill payment'?source.match(maskedSuffix)?.[1]:undefined;
-  const conflict=Boolean(event&&(!isAdjustment||eventIsAdjustment)&&!meaning);
   return {
     title,
-    payee:payee&&![title,source,upi?.payee||''].some(value=>value.toLowerCase()===payee.toLowerCase())?payee:null,
+    purposeUnconfirmed:!upi&&!meaning&&(!saved||Boolean(specific)),
+    payee:payee&&![title,narration,description,upi?.payee||''].some(value=>evidenceKey(value)===evidenceKey(payee))?payee:null,
     reference:reference&&reference!==title?reference:null,
     maskedIdentifier:maskedIdentifier&&maskedIdentifier!==reference?maskedIdentifier:null,
     conflict:upi?.conflict??conflict,
