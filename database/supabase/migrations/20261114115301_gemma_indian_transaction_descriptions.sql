@@ -182,6 +182,7 @@ begin
       ('wallet_withdrawal', 'credit', 'Wallet balance transferred to bank'),
       ('upi_autopay', 'debit', 'UPI AutoPay debit'),
       ('upi_refund', 'credit', 'UPI refund received'),
+      ('upi_refund_debit', 'debit', 'UPI refund sent'),
       ('neft_return', 'credit', 'NEFT transfer returned'),
       ('rtgs_return', 'credit', 'RTGS transfer returned'),
       ('imps_return', 'credit', 'IMPS transfer reversed'),
@@ -263,6 +264,7 @@ begin
       ('rtgs_out', 'debit', 'RTGS transfer sent'),
       ('rtgs_in', 'credit', 'RTGS transfer received'),
       ('upi_reversal', 'credit', 'UPI reversal credited'),
+      ('upi_reversal_debit', 'debit', 'UPI reversal debited'),
       ('interest_credit', 'credit', 'Bank interest credited'),
       ('interest_debit', 'debit', 'Bank interest charged'),
       ('principal_redemption', 'credit', 'Principal redemption received'),
@@ -419,7 +421,9 @@ begin
       ('travel_payment', 'Travel', 'expense'),
       ('tuition_refund', 'Refunds & Reversals', 'transfer'),
       ('upi_refund', 'Refunds & Reversals', 'transfer'),
+      ('upi_refund_debit', 'Refunds & Reversals', 'transfer'),
       ('upi_reversal', 'Refunds & Reversals', 'transfer'),
+      ('upi_reversal_debit', 'Refunds & Reversals', 'transfer'),
       ('utility_payment', 'Utilities', 'expense')
   )
   update public.transactions as t
