@@ -11,7 +11,7 @@ import TransactionTable from '../../transactions/TransactionTable';
 import StatementProcessing from './StatementProcessing';
 import {formatCurrencyDecimal} from '@/lib/decimal-format';
 import StatementEvidenceReview from '@/app/components/StatementEvidenceReview';
-import {pendingStatementRows,missingCheckLabels} from '@/lib/statement-evidence';
+import {pendingStatementRows,missingCheckLabels,statementBalanceEvidence} from '@/lib/statement-evidence';
 import StatementReviewActions from '../../components/StatementReviewActions';
 import AccountAssignment from './AccountAssignment';
 import DeleteStatementButton from '../../components/DeleteStatementButton';
@@ -54,7 +54,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
   ? (await s.storage.from('bank-statements').exists(doc.storage_path).catch(()=>null))?.data===true
   : false;
  const displayJob=sourceStored&&job?{...job,stage:'queued'}:job;
- const evidence=doc.statement_metadata||{};
+ const evidence=statementBalanceEvidence(doc.statement_metadata||{});
  const pendingRows=pendingStatementRows(evidence),missingChecks=missingCheckLabels(evidence);
  const reviewPage=Math.max(1,Math.min(Math.max(1,Math.ceil(pendingRows.length/50)),parseInt(query.reviewPage||'1',10)||1));
  const reviewHref=(n:number)=>detailHref+(ca?'&':'?')+'reviewPage='+n;
