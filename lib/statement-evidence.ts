@@ -28,6 +28,7 @@ export function statementBalanceEvidence(metadata:Record<string,any>){
    ||![reconciliation.opening,reconciliation.closing].every(value=>typeof value==='string'&&/^-?[0-9]{1,16}[.][0-9]{2}$/.test(value)))return metadata;
  return {
   ...metadata,
+  balance_verification_method:reconciliation.method==='statement_totals'?'statement_totals':'running_balance',
   opening_balance:metadata.opening_balance??reconciliation.opening,
   closing_balance:metadata.closing_balance??reconciliation.closing,
   opening_balance_check:metadata.opening_balance_check??(metadata.opening_balance==null?'matched':undefined),
