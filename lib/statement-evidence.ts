@@ -8,7 +8,8 @@ export function inferredColumnNames(evidence:unknown):string[]{
 }
 export type PendingStatementRow={statement_sequence:number;source_page?:number;source_row?:number;description:string;
  merchant_raw?:string;amount:string;currency:string;direction:'debit'|'credit'|null;transaction_date:string|null;
- running_balance?:string|null;extraction_evidence?:{printed_transaction_date?:string};review_pending_fields:string[]};
+ running_balance?:string|null;review_reason?:string;
+ extraction_evidence?:{printed_transaction_date?:string;corrections?:{amount?:{ocr_reading:string}}};review_pending_fields:string[]};
 export function pendingStatementRows(metadata:unknown):PendingStatementRow[]{
  if(!metadata||typeof metadata!=='object')return [];
  const rows=(metadata as Record<string,unknown>).review_pending_rows;
