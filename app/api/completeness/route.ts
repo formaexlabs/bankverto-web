@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {workflowContext,UUID} from '@/lib/workflow-context';
 import {coverageReport,financialYearStart,type StatementCoverage} from '@/lib/statement-completeness';
+import {statementBalanceEvidence} from '@/lib/statement-evidence';
 import {validCalendarDate} from '@/lib/transaction-filters';
 
 export async function GET(request:Request){
@@ -18,7 +19,7 @@ export async function GET(request:Request){
   type Document={id:string;original_filename:string;source_sha256:string|null;financial_account_id:string|null;review_account_label:string|null;review_period_start:string|null;review_period_end:string|null;statement_metadata:Record<string,unknown>|null};
   const documents=(data||[]) as unknown as Document[];
   const statements:StatementCoverage[]=documents.map(d=>{
-    const meta=(d.statement_metadata||{}) as Record<string,unknown>;
+    const meta=statementBalanceEvidence(d.statement_metadata||{});
     const start=d.review_period_start||meta.period_start,end=d.review_period_end||meta.period_end;
     const decimal=(value:unknown)=>typeof value==='string'&&/^-?\d+(?:\.\d+)?$/.test(value)?value:null;
     return {id:d.id,filename:d.original_filename,accountKey:ctx.ca?d.review_account_label?.trim().toLowerCase()||null:d.financial_account_id||null,currency:String(meta.currency||'XXX'),sha256:d.source_sha256,start:typeof start==='string'&&validCalendarDate(start)?start:null,end:typeof end==='string'&&validCalendarDate(end)?end:null,labelled:!!d.review_period_start||meta.period_source==='statement_label',opening:decimal(meta.opening_balance),closing:decimal(meta.closing_balance),balanceVerified:meta.net_change_check==='matched'};
