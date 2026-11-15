@@ -21,6 +21,7 @@ export async function POST(req:Request){
  if(result.error){
   const code=String(result.error.message||'');
   return NextResponse.json({error:code.includes('ledger_reconciliation_failed')?'The confirmed fields contradict the printed balance chain. Check the original statement.'
+   :code.includes('statement_source_evidence_conflict')?'The recovered rows disagree with printed balances or totals. Reprocess the original statement.'
    :code.includes('locked')?'Reopen this statement or its review period before completing rows.'
    :code.includes('already_completed')?'This source row has already been completed. Refresh the statement.'
    :'The source row could not be completed. Refresh and check your access and the original statement.'},{status:409});
