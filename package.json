@@ -39,11 +39,13 @@
     "test:account-analytics": "node tests/account-analytics.cjs && node tests/db/account-analytics.mjs"
   },
   "dependencies": {
+    "@napi-rs/canvas": "0.1.100",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.0",
     "@vercel/queue": "^0.5.1",
     "lucide-react": "^0.468.0",
     "next": "16.4.1",
+    "pdfjs-dist": "5.7.284",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tus-js-client": "4.3.1",
@@ -56,8 +58,8 @@
     "@types/react-dom": "^19.0.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.1",
-    "typescript": "^5.7.0",
-    "fast-glob": "file:tools/next-eslint-glob"
+    "fast-glob": "file:tools/next-eslint-glob",
+    "typescript": "^5.7.0"
   },
   "overrides": {
     "fast-glob": "file:tools/next-eslint-glob"
