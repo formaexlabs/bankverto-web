@@ -43,7 +43,7 @@ See [migration recovery and deployment instructions](database/README.md). Run
 
 Deploy this repository as a Next.js project. Configure the Supabase public URL/key and the server-only Modal gateway variables in the deployment environment.
 
-Deploy `bankverto-standalone-ocr` from the standalone OCR repository before deploying its `bankverto-services` gateway. The website dispatches through the private Modal gateway. `BANKVERTO_SERVICES_SHARED_SECRET` on Vercel must match the gateway's bearer credential.
+Statement dispatch and checkout still use the existing private Modal gateway. `BANKVERTO_SERVICES_SHARED_SECRET` on Vercel must match the deployed gateway's bearer credential.
 
 Do not commit `.env` files or service-role keys.
 
@@ -55,7 +55,8 @@ Bankverto sender. The webhook URL and signing secret stay the same. Its handler
 continues to verify the original request before applying the event to the same
 atomic database procedure. Email continues to use the same leased outbox,
 message templates and delivery idempotency keys. These switches are independent
-of checkout/catalog, statement processing and source cleanup.
+of checkout/catalog, statement processing and source cleanup. See the
+[transactional email rollout](docs/lifecycle-mail-rollout.md) for delivery verification.
 
 ## Local checks
 

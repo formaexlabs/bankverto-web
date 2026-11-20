@@ -20,26 +20,17 @@ jobs:
           node-version: "22"
       - run: npm run test:migrations
       - run: npm ci --no-audit --no-fund
-      - run: npm run test:ledger
       - run: npm run test:india
-      - run: npm run test:rules
       - run: npm run test:request-boundaries
-      - run: npm run test:workflow-audit
-      - run: npm run test:routing
-      - run: npm run test:exports
-      - run: npm run test:billing
       - run: npm run test:workspace-upgrades
-      - run: npm run test:review-planning
       - run: npm run test:db
       - run: npm run test:delete
-      - run: npm run test:session-settings
       - run: npm run test:quota-retention
       - run: npm run test:processing-status
       - run: node --experimental-strip-types tests/upload-preparation.mjs
-      - run: npm run test:mobile-db-audit
       - run: npm run lint
       - run: npm run typecheck
+      # The release suite runs once before the direct Next.js build.
       - run: npm run prebuild
       - run: node scripts/ci-build.mjs
       - run: npm run test:csp-runtime
-
