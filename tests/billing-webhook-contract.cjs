@@ -27,6 +27,30 @@ let verified = [];
 let applied = [];
 let notificationDrains=0;
 let configured = true;
+let directConfigured = true;
+const directMutations = [];
+const reconciler = compile('lib/billing/webhook-reconciliation.ts', {
+  'server-only': {},
+  '../supabase/service-admin': {
+    createServiceAdmin: () => ({
+      from: table => {
+        const values = {
+          subscriptions: {plan_id:'product-1',metadata:{billing_price:{
+            currency:'USD',provider_plan_id:'plan_usd',amount_minor:500,product_id:'product-1',
+          }}},
+          billing_plans: {id:'product-1',razorpay_plan_id:'plan_inr'},
+        };
+        const result = async()=>({data:values[table],error:null});
+        const query = {select:()=>query,eq:()=>query,abortSignal:()=>query,maybeSingle:result,single:result};
+        return query;
+      },
+      rpc: (name,args) => ({abortSignal:async()=>{
+        directMutations.push({name,args});
+        return {data:{ok:true},error:null};
+      }}),
+    }),
+  },
+});
 const route = compile('app/api/billing/webhook/route.ts', {
   'next/server': {
     NextResponse: {
@@ -34,6 +58,8 @@ const route = compile('app/api/billing/webhook/route.ts', {
     },
   },
   '@/lib/transactional-mail': {scheduleTransactionalMail:()=>notificationDrains++},
+  '@/lib/supabase/service-admin': {serviceAdminConfigured:()=>directConfigured},
+  '@/lib/billing/webhook-reconciliation': reconciler,
   '@/lib/billing-bridge': {
     billingBridgeConfigured: () => configured,
     billingBridge: async value => {
@@ -136,6 +162,30 @@ const valid = {
 
   assert.equal(applied.length, 1);
   assert.equal(notificationDrains,1,'Only a verified, successfully applied event schedules mail');
+  process.env.BANKVERTO_BILLING_WEBHOOK_RUNTIME='vercel';
+  configured = false;
+  const international = {...valid,payload:{
+    ...valid.payload,subscription:{entity:{id:'sub_fixture',plan_id:'plan_usd'}},
+    payment:{entity:{id:'pay_fixture',status:'captured',amount:500,currency:'USD',email:'fixture@example.test'}},
+  }};
+  assert.equal((await route.POST(request(international,{signature:'invalid'}))).status,401);
+  assert.equal(directMutations.length,0);
+  directConfigured = false;
+  assert.equal((await route.POST(request(international))).status,503);
+  directConfigured = true;
+  assert.equal((await route.POST(request(international))).status,200);
+  const [{name,args}] = directMutations;
+  assert.equal(name,'apply_billing_webhook');
+  assert.equal(args.p_event_id,'evt_synthetic');
+  assert.deepEqual(args.p_payload.subscription.entity,{
+    id:'sub_fixture',plan_id:'plan_inr',bankverto_original_provider_plan_id:'plan_usd',
+  });
+  assert.deepEqual(args.p_payload.payment.entity,{id:'pay_fixture',status:'captured',amount:500,currency:'USD'});
+  const wrongAmount = {...international,payload:{...international.payload,
+    payment:{entity:{...international.payload.payment.entity,amount:499}}}};
+  assert.equal((await route.POST(request(wrongAmount))).status,500);
+  assert.equal(directMutations.length,1);
+  assert.equal(applied.length,1,'Vercel mode never sends an event to the old bridge');
   console.log('PASS webhook byte limits, null/array handling, authentication and replay bridge');
 })().catch(error => {
   console.error(error);

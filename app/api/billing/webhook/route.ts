@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server';
 import { billingBridge, billingBridgeConfigured } from '@/lib/billing-bridge';
 import { verifyRazorpayWebhook } from '@/lib/razorpay';
 import { isRecord } from '@/lib/request-validation';
+import {serviceAdminConfigured} from '@/lib/supabase/service-admin';
+import {reconcileVerifiedBillingWebhook} from '@/lib/billing/webhook-reconciliation';
 import {
   readBoundedRequestBody,
   RequestBodyTooLarge,
@@ -87,20 +89,23 @@ export async function POST(request: Request) {
   if (!eventId || eventId.length > 200 || !validEvent(event)) {
     return NextResponse.json({ error: 'Invalid event.' }, { status: 400 });
   }
-  if (!billingBridgeConfigured()) {
+  const direct = process.env.BANKVERTO_BILLING_WEBHOOK_RUNTIME === 'vercel';
+  if (!(direct ? serviceAdminConfigured() : billingBridgeConfigured())) {
     return NextResponse.json(
       { error: 'Webhook processing unavailable; retry required.' },
       { status: 503 },
     );
   }
   try {
-    const result = await billingBridge({
-      action:'apply_webhook',
+    const verified = {
       event_id: eventId,
       event_name: event.event,
       event_created_at: event.created_at,
       event_payload: reconciliationPayload(event.payload),
-    });
+    };
+    const result = direct
+      ? await reconcileVerifiedBillingWebhook(verified)
+      : await billingBridge({action:'apply_webhook', ...verified});
     scheduleTransactionalMail();
     return NextResponse.json(result);
   } catch {
