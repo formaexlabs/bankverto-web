@@ -20,5 +20,19 @@ instruction forbidding it.
 
 New database work belongs to `database/supabase/migrations`; frozen history is
 not a duplicate deployment path to delete or replay. Deployment uses the existing
-Vercel project and production environment. No billing, entitlement or financial
-record changes are part of this cleanup.
+Vercel project and production environment.
+
+## Server service ownership
+
+| Path | Purpose |
+| --- | --- |
+| `app/api/billing/webhook` and `lib/billing/webhook-reconciliation.ts` | Verify Razorpay signatures and apply events through the existing atomic database procedure. |
+| `lib/transactional-mail.ts` and `lib/email/transactional-outbox.ts` | Schedule delivery and deliver leased welcome and subscription notifications. |
+| `lib/supabase/service-admin.ts` | Server-only client for procedures granted to the database service role. |
+| `app/api/queues/process`, `app/api/queues/process-priority`, and `app/api/process` | Live statement processing, dispatch, and retry contracts. |
+| `app/api/cron/source-cleanup` | Scheduled source and export retention backstop. |
+
+Keep the Modal service bridge while checkout, source cleanup and statement
+processing still use it. Keep `supabase/migrations` with the recorded history and
+`database/supabase/migrations` with the deployable schema. The two directories
+have different consumers.

@@ -13,9 +13,9 @@ export async function GET(request:Request){
   if(!secret||secret.length<16||Buffer.byteLength(actual)!==Buffer.byteLength(expected)||
      !timingSafeEqual(Buffer.from(actual),Buffer.from(expected)))
     return Response.json({error:'Unauthorized'},{status:401,headers});
+  scheduleTransactionalMail();
   const service=serviceBridgeConfiguration();
   if(!service)return Response.json({error:'Source cleanup is unavailable.'},{status:503,headers});
-  scheduleTransactionalMail();
   try{
     const response=await fetch(service.base+'/v1/internal/source-cleanup',{
       method:'POST',headers:service.headers,
