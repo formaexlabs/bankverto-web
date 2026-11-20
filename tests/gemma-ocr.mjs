@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import Module from 'node:module';
 import ts from 'typescript';
-import {checkGemmaRows, extractGemmaPage, GemmaError, parseGemmaRows} from '../lib/gemma-ocr.ts';
+import {checkGemmaRows, extractGemmaPage, GemmaError, gemmaPilotAvailable, parseGemmaRows} from '../lib/gemma-ocr.ts';
 import {openGemmaPdf, renderGemmaPage} from '../lib/gemma-ocr-pdf.ts';
 
 test('checks exact decimal arithmetic in both statement orders', () => {
@@ -71,6 +71,7 @@ test('renders a PDF page to JPEG', async () => {
 
 test('admin endpoint returns completed pages and does not retry a provider failure', async () => {
   let admin = false;
+  let enabled = false;
   const called = [];
   const source = await readFile(new URL('../app/api/admin/gemma-ocr/route.ts', import.meta.url), 'utf8');
   const routeModule = new Module('gemma-pilot-route');
@@ -81,6 +82,7 @@ test('admin endpoint returns completed pages and does not retry a provider failu
     })};
     if (path === '@/lib/gemma-ocr') return {
       GemmaError, MAX_PDF_BYTES: 4_000_000, MAX_PAGES_PER_RUN: 4, gemmaCredentials: () => ({}),
+      gemmaPilotAvailable: () => enabled,
       extractGemmaPage: async image => {
         called.push(image[0]);
         if (image[0] === 2) throw new GemmaError('provider_rate_limited');
@@ -105,6 +107,8 @@ test('admin endpoint returns completed pages and does not retry a provider failu
       method: 'POST', body, headers: {origin, 'content-length': '2000'},
     });
   }
+  assert.equal((await routeModule.exports.POST(request())).status, 404);
+  enabled = true;
   assert.equal((await routeModule.exports.POST(request('https://elsewhere.example'))).status, 403);
   assert.equal((await routeModule.exports.POST(request())).status, 404);
   assert.deepEqual(called, []);
@@ -114,4 +118,11 @@ test('admin endpoint returns completed pages and does not retry a provider failu
   assert.deepEqual(await response.json(), {pages: [{page: 1, rows: []}], pageCount: 3,
     failedPage: 2, error: 'provider_rate_limited'});
   assert.deepEqual(called, [1, 2]);
+});
+
+test('production credentials cannot activate the pilot', () => {
+  assert.equal(gemmaPilotAvailable({VERCEL_ENV: 'production', BANKVERTO_GEMMA_API_TOKEN: 'test'}), false);
+  assert.equal(gemmaPilotAvailable({VERCEL_ENV: 'preview', NODE_ENV: 'production'}), true);
+  assert.equal(gemmaPilotAvailable({NODE_ENV: 'development'}), true);
+  assert.equal(gemmaPilotAvailable({NODE_ENV: 'production'}), false);
 });

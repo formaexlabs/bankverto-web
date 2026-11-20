@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import {notFound} from 'next/navigation';
 import PageHeader from '@/app/components/PageHeader';
-import {gemmaCredentials, MAX_PAGES_PER_RUN} from '@/lib/gemma-ocr';
+import {gemmaCredentials, gemmaPilotAvailable, MAX_PAGES_PER_RUN} from '@/lib/gemma-ocr';
 import GemmaPilot from './GemmaPilot';
 
 export default function GemmaOcrPage() {
+  if (!gemmaPilotAvailable()) notFound();
   const configured = Boolean(gemmaCredentials());
   return <main className="shell dashboard admin-page">
     <PageHeader iconKey="admin">

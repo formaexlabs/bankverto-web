@@ -24,6 +24,10 @@ export class GemmaError extends Error {
   }
 }
 
+export function gemmaPilotAvailable(env: Record<string, string | undefined> = process.env): boolean {
+  return env.VERCEL_ENV === 'preview' || (env.VERCEL_ENV === undefined && env.NODE_ENV === 'development');
+}
+
 export function gemmaCredentials() {
   const account = process.env.BANKVERTO_GEMMA_ACCOUNT_ID?.trim();
   const token = process.env.BANKVERTO_GEMMA_API_TOKEN?.trim();

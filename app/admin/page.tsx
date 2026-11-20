@@ -3,6 +3,7 @@ import SupportInbox from './SupportInbox';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import {notFound} from 'next/navigation';
+import {gemmaPilotAvailable} from '@/lib/gemma-ocr';
 
 export default async function Admin(){
  const supabase=await createClient();
@@ -22,7 +23,7 @@ export default async function Admin(){
  const stats=[['Users',users],['Documents',documents],['Active jobs',queued],['Transactions',transactions]];
  const details=[['Completed documents',completed],['Failed documents',failed]];
  return <main className="shell dashboard admin-page">
- <PageHeader iconKey="admin"><div><h1>Admin</h1><p className="muted">Service activity and customer requests.</p></div><div className="section-actions"><Link className="btn" href="/admin/coverage">Format coverage</Link><Link className="btn" href="/admin/diagnostics">Diagnostics</Link><Link className="btn" href="/admin/gemma-ocr">Gemma OCR pilot</Link></div></PageHeader>
+ <PageHeader iconKey="admin"><div><h1>Admin</h1><p className="muted">Service activity and customer requests.</p></div><div className="section-actions"><Link className="btn" href="/admin/coverage">Format coverage</Link><Link className="btn" href="/admin/diagnostics">Diagnostics</Link>{gemmaPilotAvailable()&&<Link className="btn" href="/admin/gemma-ocr">Gemma OCR pilot</Link>}</div></PageHeader>
  {stats.some(([,value])=>value==null)&&<p className="status warn" role="alert">Some activity counts are unavailable. Refresh to try again.</p>}
  <section className="summary-strip admin-summary" aria-label="Platform activity">{stats.map(([label,value])=><div className="card" key={String(label)}><div className="eyebrow">{label}</div><div className="metric">{value??'—'}</div></div>)}</section>
  <details className="service-counts"><summary>Document outcomes</summary><dl className="report-facts">{details.map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd>{value??'Unavailable'}</dd></div>)}</dl></details>

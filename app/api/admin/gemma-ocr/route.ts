@@ -1,5 +1,5 @@
 import {createClient} from '@/lib/supabase/server';
-import {extractGemmaPage, gemmaCredentials, GemmaError, MAX_PAGES_PER_RUN, MAX_PDF_BYTES} from '@/lib/gemma-ocr';
+import {extractGemmaPage, gemmaCredentials, GemmaError, gemmaPilotAvailable, MAX_PAGES_PER_RUN, MAX_PDF_BYTES} from '@/lib/gemma-ocr';
 import {openGemmaPdf, renderGemmaPage} from '@/lib/gemma-ocr-pdf';
 
 export const runtime = 'nodejs';
@@ -14,6 +14,7 @@ function positiveInteger(value: FormDataEntryValue | null) {
 }
 
 export async function POST(request: Request) {
+  if (!gemmaPilotAvailable()) return reply({error: 'not_found'}, 404);
   if (request.headers.get('origin') !== new URL(request.url).origin) return reply({error: 'invalid_origin'}, 403);
   const supabase = await createClient();
   const {data: {user}, error: authError} = await supabase.auth.getUser();
