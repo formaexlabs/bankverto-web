@@ -68,7 +68,7 @@ Canonical styles live in `app/styles/system/`; page-specific modules may refine 
 
 Keep exact amounts, source evidence, access boundaries and payment gates. Avoid decorative numbering, blur and animated financial values. The user's zero-shadow and existing-brand requirements take precedence over optional skill prescriptions. Additional stock photography, a new font and decorative animation would not help document review.
 
-See `docs/four-skills-ui-review.md` for route coverage, findings and verification limits. Layout snapshots are an aid to responsive inspection; they do not establish device, browser or role coverage.
+See `docs/records/design/four-skills-ui-review.md` for route coverage, findings and verification limits. Layout snapshots are an aid to responsive inspection; they do not establish device, browser or role coverage.
 
 ## Composition redesign following direct user feedback
 
