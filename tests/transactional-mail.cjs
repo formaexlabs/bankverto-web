@@ -1,4 +1,6 @@
 // These fixtures exercise the legacy bridge with stubbed requests.
+delete process.env.BANKVERTO_TRANSACTIONAL_MAIL_RUNTIME;
+delete process.env.RESEND_API_KEY;
 for (const key of ['URL', 'MODAL_KEY', 'MODAL_SECRET', 'SHARED_SECRET']) {
  delete process.env['BANKVERTO_SERVICES_' + key];
 }
