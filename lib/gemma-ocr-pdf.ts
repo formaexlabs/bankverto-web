@@ -1,12 +1,9 @@
 import {createCanvas} from '@napi-rs/canvas';
-import {createRequire} from 'node:module';
-import {dirname, join, sep} from 'node:path';
+import {join, sep} from 'node:path';
 import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-const requireFromApp = createRequire(join(process.cwd(), 'package.json'));
-
 export function openGemmaPdf(data: Uint8Array) {
-  const base = dirname(requireFromApp.resolve('pdfjs-dist/package.json'));
+  const base = join(process.cwd(), 'node_modules', 'pdfjs-dist');
   return getDocument({
     data,
     cMapUrl: join(base, 'cmaps') + sep,
