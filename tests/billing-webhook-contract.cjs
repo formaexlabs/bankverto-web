@@ -1,4 +1,5 @@
 // Bounded signed webhook acceptance without Razorpay network or a database.
+delete process.env.BANKVERTO_BILLING_WEBHOOK_RUNTIME;
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const Module = require('node:module');
