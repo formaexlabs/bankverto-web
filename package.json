@@ -39,13 +39,13 @@
     "test:account-analytics": "node tests/account-analytics.cjs && node tests/db/account-analytics.mjs"
   },
   "dependencies": {
-    "@napi-rs/canvas": "0.1.100",
+    "@napi-rs/canvas": "1.1.1",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.0",
     "@vercel/queue": "^0.5.1",
     "lucide-react": "^0.468.0",
-    "next": "16.4.1",
-    "pdfjs-dist": "5.7.284",
+    "next": "16.4.6",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tus-js-client": "4.3.1",
