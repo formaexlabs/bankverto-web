@@ -45,5 +45,5 @@ regressions reject another dependency consumer or a changed Next plugin.
 
 Remove this temporary override when the upstream Next ESLint dependency tree
 no longer requires the vulnerable implementation. The adapter's
-[README](../tools/next-eslint-glob/README.md) records the maintenance contract.
+[README](../../../tools/next-eslint-glob/README.md) records the maintenance contract.
 No database, backend, billing/minutes or authentication-plan settings changed.

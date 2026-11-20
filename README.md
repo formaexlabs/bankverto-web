@@ -1,9 +1,29 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/bankverto-logo-reversed.svg">
+  <img src="public/bankverto-logo.svg" alt="Bankverto" width="220">
+</picture>
+
 # Bankverto Web
 
-Production Next.js frontend for Bankverto.
+Bankverto helps people and accounting teams turn bank statements into organized, reviewable records. This repository contains the Next.js application for Personal Finance and the CA Workspace, along with its API routes, data contracts, and release tooling.
 
-See [current source ownership and cleanup](docs/codebase-maintenance.md) before
-removing routes, dynamic assets, font files or migration history.
+[Bankverto](https://bankverto.com) · [Documentation](docs/README.md) · [Complete file index](docs/engineering/file-index.md)
+
+## Repository map
+
+| Area | Location |
+| --- | --- |
+| Pages, components, styles, and fonts | [app](app/) |
+| HTTP endpoints and workers' entry points | [app/api](app/api/) |
+| Business rules and server integrations | [lib](lib/) |
+| Supabase schema and deployment migrations | [database](database/) |
+| Auth templates and frozen migration history | [supabase](supabase/) |
+| Brand marks and public assets | [public](public/) |
+| Regression tests and data fixtures | [tests](tests/) |
+| Build and maintenance commands | [scripts](scripts/), [config](config/), [tools](tools/), [.github/workflows](.github/workflows/) |
+| Product and interface guidance | [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) |
+
+See the [source ownership guide](docs/engineering/codebase-maintenance.md) for service boundaries and paths that matter to deployment or compatibility.
 
 ## Environment variables
 
@@ -56,12 +76,12 @@ continues to verify the original request before applying the event to the same
 atomic database procedure. Email continues to use the same leased outbox,
 message templates and delivery idempotency keys. These switches are independent
 of checkout/catalog, statement processing and source cleanup. See the
-[transactional email rollout](docs/lifecycle-mail-rollout.md) for delivery verification.
+[transactional email rollout](docs/operations/lifecycle-mail-rollout.md) for delivery verification.
 
 ## Local checks
 
 ```bash
-npm install
+npm ci
 npm run typecheck
 npm run build
 ```
@@ -95,7 +115,7 @@ Do not activate paid plans manually in the database before plan synchronization 
 
 ## Cloudflare Workers AI
 
-Statement enrichment and opt-in AI Assistant answers use Cloudflare Workers AI, with no retired-provider fallback. Configure the account ID and restricted API token only on the processing project; the web project keeps its existing processing URL/shared secret. See [Cloudflare setup](docs/cloudflare-setup.md).
+Statement enrichment and opt-in AI Assistant answers use Cloudflare Workers AI, with no retired-provider fallback. Configure the account ID and restricted API token only on the processing project; the web project keeps its existing processing URL/shared secret. See [Cloudflare setup](docs/operations/cloudflare-setup.md).
 
 The cutover migration retires the prior precautionary provider-permission hold without marking that record approved. Its private history is retained. Upload preparation still requires the current explicit document-processing notice, workspace access and available quota. Availability is checked against the processing service health/configuration, not an invented provider approval. This technical check does not certify legal compliance.
 
