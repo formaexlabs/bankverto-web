@@ -178,14 +178,19 @@ const createSubscriptionRoute=fs.readFileSync('app/api/billing/create-subscripti
 const createPaygRoute=fs.readFileSync('app/api/billing/create-payg-order/route.ts','utf8');
 const verifyCheckoutRoute=fs.readFileSync('app/api/billing/verify-checkout/route.ts','utf8');
 const webhookRoute=fs.readFileSync('app/api/billing/webhook/route.ts','utf8');
-const billingRouteSources=[syncRoute,cancelRoute,changePlanRoute,createSubscriptionRoute,createPaygRoute,verifyCheckoutRoute,webhookRoute,statusRoute].join('\n');
+const billingRouteSources=[syncRoute,cancelRoute,changePlanRoute,createSubscriptionRoute,createPaygRoute,verifyCheckoutRoute,statusRoute].join('\n');
+const serviceAdmin=fs.readFileSync('lib/supabase/service-admin.ts','utf8');
+const webhookReconciliation=fs.readFileSync('lib/billing/webhook-reconciliation.ts','utf8');
 assert.match(billingBridge,/serviceBridgeConfiguration[\s\S]*service\.headers/,'billing mutations must cross the authenticated service bridge');
-assert.doesNotMatch(billingRouteSources,/createAdminClient|adminClientConfigured|SUPABASE_SERVICE_ROLE_KEY/,'web billing routes must not import a Supabase service-role client');
+assert.doesNotMatch(billingRouteSources,/createAdminClient|adminClientConfigured|service-admin|SUPABASE_SERVICE_ROLE_KEY/,'checkout and catalog routes must continue to use the trusted billing bridge');
 assert.match(createSubscriptionRoute,/action:["']reserve_subscription["'][\s\S]*action:["']set_subscription_provider["']/,'subscription checkout must reserve and reconcile through the trusted bridge');
 assert.match(createPaygRoute,/action:["']reserve_payg["'][\s\S]*action:["']set_payg_order["']/,'PAYG checkout must reserve and reconcile through the trusted bridge');
 assert.match(verifyCheckoutRoute,/verifyRazorpayOrderSignature[\s\S]*action:["']authorize_payment["']/,'verified order signatures must reconcile through the trusted bridge');
-assert.match(webhookRoute,/verifyRazorpayWebhook[\s\S]*action:['"]apply_webhook['"]/,'verified webhooks must be applied by the service-role processing bridge');
-assert.doesNotMatch(envExample,/SUPABASE_SERVICE_ROLE_KEY=/,'web deployment must not require a duplicated Supabase service-role secret');
+assert.match(webhookRoute,/verifyRazorpayWebhook\(raw, signature\)[\s\S]*await reconcileVerifiedBillingWebhook\(verified\)[\s\S]*await billingBridge\(\{action:['"]apply_webhook['"]/,'the authenticated webhook selects the direct runtime or the trusted bridge');
+assert.match(serviceAdmin,/^import ['"]server-only['"][\s\S]*process\.env\.SUPABASE_SERVICE_ROLE_KEY/,'the service-role client must remain server-only');
+assert.match(webhookReconciliation,/^import ['"]server-only['"][\s\S]*db\.rpc\('apply_billing_webhook'/,'direct reconciliation must use the existing privileged database procedure');
+assert.match(envExample,/^SUPABASE_SERVICE_ROLE_KEY=$/m,'the sample must use an empty server-only placeholder');
+assert.doesNotMatch(envExample,/^NEXT_PUBLIC_.*SUPABASE.*SERVICE_ROLE.*=/m);
 
 assert.equal(fs.existsSync('lib/supabase/admin.ts'),false,'obsolete frontend service-role helper must stay removed');
 
