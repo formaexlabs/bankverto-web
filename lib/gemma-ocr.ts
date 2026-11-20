@@ -77,7 +77,7 @@ export function parseGemmaRows(text: string): Row[] {
 
 function units(value: string): bigint {
   const [whole, fraction = ''] = value.replace(/^-/, '').split('.');
-  return (BigInt(whole) * 10_000n + BigInt(fraction.padEnd(4, '0'))) * (value.startsWith('-') ? -1n : 1n);
+  return BigInt(`${value.startsWith('-') ? '-' : ''}${whole}${fraction.padEnd(4, '0')}`);
 }
 
 export function checkGemmaRows(rows: Row[]) {
