@@ -80,9 +80,23 @@ export async function POST(req: Request) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 
-  const readiness=await processingReadiness();
-  if(!readiness.ready)return NextResponse.json({error:'Statement processing is not available yet. Saved records remain available.',code:'processing_setup_pending'},{status:503});
-  if(statementLocale!==undefined||amountConvention!==undefined||statementCurrency!==undefined){
+  let cloudflarePdf = false;
+  let mimeType: string | undefined;
+  if (process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING === 'true') {
+    const source = await supabase.from('documents').select('mime_type')
+      .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
+    if (source.error || !source.data) {
+      return NextResponse.json({error:'Could not verify the statement source.'},{status:503});
+    }
+    mimeType = source.data.mime_type;
+    cloudflarePdf = Boolean(mimeType && ['application/pdf','image/png','image/jpeg'].includes(mimeType));
+  }
+  const readiness = await processingReadiness(mimeType ?? 'application/octet-stream');
+  if (!readiness.ready) {
+    return NextResponse.json({error:'Statement processing is not available yet. Saved records remain available.',code:'processing_setup_pending'},{status:503});
+  }
+  if(statementLocale!==undefined||amountConvention!==undefined||statementCurrency!==undefined||
+    (cloudflarePdf && (decimalSeparator!==undefined || statementDateOrder!==undefined || partialRecovery))){
     return NextResponse.json({error:'This interpretation option is unavailable for the current processor.',code:'processing_interpretation_unavailable'},{status:422});
   }
 
@@ -99,25 +113,35 @@ export async function POST(req: Request) {
 
   let payload: Record<string, unknown> = { status: "queued", job_id: job.id };
   if (password !== undefined || Object.keys(interpretation).length > 0 || job.status !== "queued") {
-    const bridge = serviceBridgeConfiguration();
-    if (!bridge?.headers["Modal-Key"]) return NextResponse.json({ error: "Processing is unavailable" }, { status: 503 });
-    try {
-      const response = await fetch(bridge.base + `/v1/jobs/${job.id}/submit`, {
-        method: "POST",
-        headers: { ...bridge.headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ ...(password !== undefined ? { password } : {}), ...interpretation, dispatch_token: dispatchToken }),
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!response.ok) {
-        const status = response.status === 409 ? 409 : 502;
-        return NextResponse.json({ error: "Processing service rejected the job", code: "processing_submit_failed", jobId: job.id }, { status });
+    if (cloudflarePdf) {
+      try {
+        const {prepareCloudflarePdfRetry} = await import('@/lib/processing-cloudflare-password');
+        const changed = await prepareCloudflarePdfRetry(job, dispatchToken, password, passwordRecovery);
+        if (!changed) return NextResponse.json({error:'Processing job state changed.',code:'processing_submit_failed',jobId:job.id},{status:409});
+      } catch {
+        return NextResponse.json({error:'The PDF could not be queued. Your statement is saved; try again shortly.',code:'processing_submit_unavailable',jobId:job.id},{status:503});
       }
-      payload = await response.json();
-      if (payload.status !== "queued" || payload.job_id !== job.id) throw new Error("invalid_submit_response");
-    } catch {
-      return NextResponse.json({error:"The processing service could not be reached. Your statement is saved; try again shortly.",code:"processing_submit_unavailable",jobId:job.id},{status:503});
+    } else {
+      const bridge = serviceBridgeConfiguration();
+      if (!bridge?.headers["Modal-Key"]) return NextResponse.json({ error: "Processing is unavailable" }, { status: 503 });
+      try {
+        const response = await fetch(bridge.base + `/v1/jobs/${job.id}/submit`, {
+          method: "POST",
+          headers: { ...bridge.headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ ...(password !== undefined ? { password } : {}), ...interpretation, dispatch_token: dispatchToken }),
+          cache: "no-store",
+          redirect: "error",
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!response.ok) {
+          const status = response.status === 409 ? 409 : 502;
+          return NextResponse.json({ error: "Processing service rejected the job", code: "processing_submit_failed", jobId: job.id }, { status });
+        }
+        payload = await response.json();
+        if (payload.status !== "queued" || payload.job_id !== job.id) throw new Error("invalid_submit_response");
+      } catch {
+        return NextResponse.json({error:"The processing service could not be reached. Your statement is saved; try again shortly.",code:"processing_submit_unavailable",jobId:job.id},{status:503});
+      }
     }
   }
 
@@ -126,7 +150,7 @@ export async function POST(req: Request) {
   const topic=await processingTopic(supabase,user.id,job.workspace_id);
   try {
     const { send } = await import("@vercel/queue");
-    await send(topic, { jobId: job.id, dispatchToken }, {
+    await send(topic, cloudflarePdf ? {jobId:job.id,dispatchToken,processor:'cloudflare-pdf'} : { jobId: job.id, dispatchToken }, {
       idempotencyKey: `${job.id}:${job.attempts||0}:${job.updated_at}:${createHash('sha256').update(dispatchToken).digest('hex').slice(0, 16)}`,
     });
 

@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
-function load(file,client){const m=new Module(file,module);m.filename=file;m.paths=module.paths;const native=m.require.bind(m);m.require=name=>name==='@/lib/billing-readiness'?{serviceBridgeConfiguration:()=>null}:name==='@/lib/supabase/server'?{createClient:async()=>client}:name==='@/lib/delete-statement'?{deleteStatement:async()=>({ok:true})}:name==='@/lib/transaction-filters'?{validCalendarDate:s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&new Date(s).toISOString().slice(0,10)===s}:native(name);m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,file);return m.exports}
+const afterTasks=[];const enrichment=[];
+function load(file,client){const m=new Module(file,module);m.filename=file;m.paths=module.paths;const native=m.require.bind(m);m.require=name=>name==='next/server'?{...require('next/server'),after:callback=>afterTasks.push(callback)}:name==='@/lib/processing-cloudflare-job'?{enrichReviewedStatement:async documentId=>enrichment.push(documentId)}:name==='@/lib/supabase/server'?{createClient:async()=>client}:name==='@/lib/delete-statement'?{deleteStatement:async()=>({ok:true})}:name==='@/lib/transaction-filters'?{validCalendarDate:s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&new Date(s).toISOString().slice(0,10)===s}:native(name);m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,file);return m.exports}
 (async()=>{
  const evidence=load('lib/statement-evidence.ts');
  assert.deepEqual(evidence.inferredColumnNames({column_resolution:{inferred_fields:['date','description','amount','amount','evil','constructor','__proto__']}}),['date','description','amount']);
@@ -12,7 +13,11 @@ function load(file,client){const m=new Module(file,module);m.filename=file;m.pat
  const request=patch=>new Request('https://bankverto.test/api/statement-review-row',{method:'POST',body:JSON.stringify({...body,...patch})});
  for(const patch of [{documentId:'foreign'},{sequence:0},{sequence:1.5},{reason:'short'},{date:'2026-02-30'},{date:'1700-01-01'},{direction:'guess'},{confirmColumns:undefined}])assert.equal((await POST(request(patch))).status,400);
  assert.equal(calls.length,0);
+ assert.equal(afterTasks.length,0);
  assert.equal((await POST(request({amount:'0.01',running_balance:'999',workspaceId:'foreign'}))).status,200);
+ assert.equal(afterTasks.length,1);
+ await afterTasks.shift()();
+ assert.deepEqual(enrichment,[body.documentId]);
  assert.deepEqual(Object.keys(calls[0][1]).sort(),['p_document_id','p_sequence','p_date','p_direction','p_confirm_columns','p_reason'].sort());
  s.auth.getUser=async()=>({data:{user:null}});assert.equal((await POST(request({}))).status,401);
  // Completed sources are only accessible during bounded pending review, under document RLS.

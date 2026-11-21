@@ -1,0 +1,213 @@
+import 'server-only';
+import {randomUUID} from 'node:crypto';
+import {createServiceAdmin} from './supabase/service-admin';
+import {readStatementImage, readStatementPdf} from './processing-source-pdf';
+import {createStatementWorkersAi, verifyStatementLedger} from './processing-workers-ai.mjs';
+
+const maxUploadBytes = 25 * 1024 * 1024;
+const maxPages = 200;
+
+export type CloudflareDispatchStatus = 'completed' | 'terminal' | 'deferred';
+
+class InputRequired extends Error {
+  constructor(readonly code: 'password_required' | 'invalid_password') {super(code);}
+}
+
+// Send vocabulary terms only. Raw narration, counterparties, references and amounts stay in Bankverto.
+const descriptorWords = new Set([
+  'atm', 'bank', 'bill', 'card', 'cash', 'charge', 'charges', 'cheque', 'credit', 'debit', 'deposit',
+  'dividend', 'fee', 'interest', 'investment', 'loan', 'maturity', 'neft', 'direct', 'paid', 'payroll',
+  'principal', 'purchase', 'received', 'recovery', 'redemption', 'refund', 'repayment', 'reversal', 'salary', 'sent', 'tax',
+  'transfer', 'upi', 'withdrawal', 'zelle',
+]);
+const narrationLabels: Record<string, readonly [label: string, ...required: string[]]> = {
+  interest_credit: ['Bank interest credited','interest'], interest_debit: ['Bank interest charged','interest'],
+  principal_redemption: ['Principal redemption received','principal','redemption'],
+  deposit_maturity: ['Deposit proceeds received','deposit','maturity'],
+  investment_redemption: ['Investment redemption proceeds received','investment','redemption'],
+  dividend_reinvestment: ['Dividend reinvestment','dividend','investment'],
+  investment_purchase: ['Investment purchase','investment','purchase'], dividend: ['Dividend received','dividend'],
+  loan_proceeds: ['Loan proceeds received','loan'], loan_payment: ['Loan repayment','loan','repayment'],
+  tax_payment: ['Tax payment','tax','paid'], tax_recovery: ['Tax recovery','tax','recovery'],
+  tax_refund: ['Tax refund received','tax','refund'],
+  bank_fee: ['Bank fee charged','bank','fee'], bank_fee_refund: ['Bank fee refunded','fee','refund'],
+  refund: ['Refund received','refund'],
+  reversal_credit: ['Payment reversal credited','reversal'], reversal_debit: ['Payment reversal debited','reversal'],
+  payroll_credit: ['Payroll received','payroll'], payroll_debit: ['Payroll paid','payroll'],
+  bill_payment: ['Bill payment','bill'], direct_debit: ['Direct debit payment','direct','debit'],
+  card_purchase: ['Card purchase','card','purchase'],
+  cash_withdrawal: ['Cash withdrawal','withdrawal'], cash_deposit: ['Cash deposit','cash','deposit'],
+  cheque_deposit: ['Cheque deposit','cheque','deposit'],
+  transfer_in: ['Bank transfer received','transfer'], transfer_out: ['Bank transfer sent','transfer'],
+  upi_in: ['UPI payment received','upi'], upi_out: ['UPI payment sent','upi'],
+  zelle_in: ['Zelle payment received','zelle'], zelle_out: ['Zelle payment sent','zelle'],
+};
+type LedgerRow = ReturnType<typeof verifyStatementLedger>['rows'][number];
+
+async function descriptionCues(
+  rows: Array<Pick<LedgerRow, 'description' | 'direction'>>, provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal,
+) {
+  const labels = new Map<number, string>();
+  const candidates = rows.flatMap((row, index) => {
+    const words = row.description.toLowerCase().match(/[a-z]+/g) ?? [];
+    const minimizedNarration = words.filter(word => descriptorWords.has(word)).slice(0, 16).join(' ');
+    return minimizedNarration ? [{index, direction: row.direction, minimizedNarration}] : [];
+  });
+  const budget = AbortSignal.any([signal, AbortSignal.timeout(15_000)]);
+  try {
+    for (let i = 0; i < candidates.length; i += 40) {
+      if (budget.aborted) break;
+      const batch = candidates.slice(i,i + 40);
+      const proposals = await provider.suggestDescriptionCues(
+        batch.map(({direction, minimizedNarration}) => ({direction, minimizedNarration})), budget);
+      for (const {index, cue} of proposals) {
+        if (!Object.hasOwn(narrationLabels,cue)) continue;
+        const [, ...required] = narrationLabels[cue];
+        const observed = batch[index].minimizedNarration.split(' ');
+        if (required.every(word => observed.includes(word))) labels.set(batch[index].index,cue);
+      }
+    }
+  } catch {
+    // Financial persistence can proceed after Qwen becomes unavailable.
+  }
+  return labels;
+}
+
+/** Resume enrichment after an existing statement's final review item is confirmed. */
+export async function enrichReviewedStatement(documentId: string) {
+  const deadline = AbortSignal.timeout(25_000);
+  const db = createServiceAdmin(deadline);
+  const provider = createStatementWorkersAi();
+  const claimed = await db.rpc('claim_modal_description_enrichment',{p_document_id:documentId});
+  if (claimed.error || !claimed.data || !Array.isArray(claimed.data.rows)) return;
+  const claim = claimed.data;
+  const rows = claim.rows.filter((row: LedgerRow) => typeof row.description === 'string' && ['credit','debit'].includes(row.direction));
+  const cues = await descriptionCues(rows,provider,deadline);
+  if (!cues.size) return;
+  const result = await db.rpc('save_modal_transaction_descriptions',{
+    p_job_id:claim.job_id,p_source_sha256:claim.source_sha256,
+    p_labels:[...cues].map(([index,cue])=>({sequence:rows[index].statement_sequence,cue})),
+  });
+  if (result.error) throw Error('review_description_save_failed');
+}
+
+/** Jobs share the existing identity, retry accounting and fenced worker lease. */
+export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken: string}): Promise<CloudflareDispatchStatus> {
+  const provider = createStatementWorkersAi();
+  const deadline = AbortSignal.timeout(250_000);
+  const db = createServiceAdmin(deadline);
+  const validation = await db.rpc('validate_processing_dispatch', {p_job_id: message.jobId, p_token: message.dispatchToken});
+  if (validation.error) throw new Error('dispatch_authorization_unavailable');
+  if (validation.data !== true) return 'terminal';
+
+  const worker = 'cloudflare-vision:' + randomUUID();
+  const lease = {p_job_id: message.jobId, p_worker_id: worker};
+  const claim = await db.rpc('claim_processing_job', lease);
+  if (claim.error) throw new Error('processing_claim_unavailable');
+  const job = Array.isArray(claim.data) ? claim.data[0] : claim.data;
+  if (!job || !job.id) return 'deferred';
+  if (job.status === 'completed') return 'completed';
+  if (['failed', 'awaiting_input', 'cancelled'].includes(job.status)) return 'terminal';
+  if (job.status !== 'processing' || job.worker_id !== worker) return 'deferred';
+
+  async function update(status: string, stage: string, progress: number, errorCode: string | null, message: string | null) {
+    // A provider deadline must leave time to record the reason or stop for manual recovery.
+    const finish = createServiceAdmin(AbortSignal.timeout(8000));
+    const result = await finish.rpc('update_processing_job', {...lease, p_patch: {
+      status, stage, progress, error_code: errorCode, error_message: message,
+    }});
+    if (result.error) throw new Error('processing_status_unavailable');
+    return result.data === true;
+  }
+
+  if (job.progress >= 30) {
+    if (!await update('failed', 'failed', job.progress, 'processing_failed',
+      'Processing stopped after reading started. Start processing to retry manually.')) return 'deferred';
+    return 'terminal';
+  }
+
+  let paidReadingStarted = false;
+  try {
+    const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at')
+      .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
+    if (lookup.error) throw new Error('source_lookup_unavailable');
+    const source = lookup.data;
+    if (!source || !['application/pdf','image/png','image/jpeg'].includes(source.mime_type) || source.source_deleted_at ||
+        !source.storage_path || !source.source_sha256 || !Number.isSafeInteger(source.byte_size) ||
+        source.byte_size < 1 || source.byte_size > maxUploadBytes) {
+      return await update('failed', 'failed', 5, 'unsupported_document', 'This PDF is unavailable or could not be verified.') ? 'terminal' : 'deferred';
+    }
+
+    const downloaded = await db.storage.from('bank-statements').download(source.storage_path);
+    if (downloaded.error || !downloaded.data) throw new Error('source_download_unavailable');
+    if (downloaded.data.size !== source.byte_size) throw new Error('source_checksum_mismatch');
+    const bytes = Buffer.from(await downloaded.data.arrayBuffer());
+
+    let password: string | undefined;
+    if (job.input_secret_ciphertext) {
+      if (typeof job.input_secret_expires_at !== 'string' || !(Date.parse(job.input_secret_expires_at) > Date.now())) {
+        throw new InputRequired('password_required');
+      }
+      const {readCloudflarePdfPassword} = await import('./processing-cloudflare-password');
+      password = readCloudflarePdfPassword(job);
+    }
+    const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
+    const reader = source.mime_type === 'application/pdf' ?
+      readStatementPdf(bytes, manifest, maxPages, password) :
+      [await readStatementImage(bytes, manifest, source.mime_type)];
+    const pages: Array<{pageNumber: number; rows: Awaited<ReturnType<typeof provider.extractPage>>['rows']}> = [];
+    let first: Buffer | undefined, last: Buffer | undefined, pageCount = 0;
+    for await (const page of reader) {
+      deadline.throwIfAborted();
+      if (!paidReadingStarted) {
+        if (!await update('processing', 'cloudflare_parsing', 30, null, null)) return 'deferred';
+        paidReadingStarted = true;
+      }
+      const extracted = await provider.extractPage(page.jpeg, deadline);
+      pages.push({pageNumber: page.pageNumber, rows: extracted.rows});
+      pageCount = page.pageCount;
+      first ??= page.jpeg;
+      last = page.jpeg;
+    }
+    if (!first || !last) throw new Error('statement_evidence_mismatch');
+    const printed = await provider.readPrintedSummary(first === last ? [first] : [first, last], deadline);
+    const ledger = verifyStatementLedger(pages, pageCount, printed);
+    const cues = await descriptionCues(ledger.rows, provider, deadline);
+    const rows = ledger.rows.map((row,index)=>{
+      const cue = cues.get(index);
+      return {...row,label:cue ? narrationLabels[cue][0] : null};
+    });
+    const finalized = await db.rpc('finalize_cloudflare_statement', {
+      ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
+      p_rows: rows, p_financial: ledger.financial,
+    });
+    if (finalized.error || finalized.data !== ledger.rows.length) throw new Error('ledger_write_failed');
+    return 'completed';
+  } catch (failure) {
+    const error = failure instanceof Error ? failure : null;
+    if (error instanceof InputRequired || error?.name === 'PasswordException' ||
+        error?.message === 'processing_password_needs_resubmission') {
+      const passwordCode = error instanceof InputRequired ? error.code :
+        error && 'code' in error && error.code === 2 ? 'invalid_password' : 'password_required';
+      const changed = await update('awaiting_input', 'awaiting_input', 5, passwordCode, 'Enter the correct PDF password to continue.');
+      return changed ? 'terminal' : 'deferred';
+    }
+    if (error?.message === 'source_checksum_mismatch' || error?.message === 'invalid_pdf_source') {
+      const changed = await update('failed', 'failed', 5, 'source_checksum_mismatch',
+        'The stored source could not be verified. Upload a new copy.');
+      return changed ? 'terminal' : 'deferred';
+    }
+    if (!paidReadingStarted && job.attempts < 5 &&
+        ['source_lookup_unavailable', 'source_download_unavailable'].includes(error?.message ?? '')) {
+      await update('queued', 'retrying', 5, 'processing_retry', 'The source is temporarily unavailable. Processing will retry.');
+      return 'deferred';
+    }
+
+    const evidenceFailed = error?.message === 'statement_evidence_mismatch';
+    const changed = await update('failed', evidenceFailed ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
+      evidenceFailed ? 'local_financial_review_required' : 'processing_failed',
+      evidenceFailed ? 'The extracted ledger could not be reconciled against the printed statement totals.' :
+        'Processing stopped. Start processing to retry manually.');
+    return changed ? 'terminal' : 'deferred';
+  }
+}

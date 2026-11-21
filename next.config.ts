@@ -1,8 +1,20 @@
 import type { NextConfig } from "next";
 
+const pdfAssets = [
+  "./node_modules/pdfjs-dist/legacy/build/pdf.{mjs,worker.mjs}",
+  "./node_modules/pdfjs-dist/{cmaps,standard_fonts,wasm}/**/*",
+  "./node_modules/@napi-rs/canvas-linux-x64-gnu/*.node",
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
+  outputFileTracingIncludes: {
+    "/api/queues/process": pdfAssets,
+    "/api/queues/process-priority": pdfAssets,
+    "/api/documents/*/source-crop": pdfAssets,
+  },
   async redirects() {
     return [
       {source: "/pdf-to-excel", destination: "/features#save-as-spreadsheet", permanent: true},

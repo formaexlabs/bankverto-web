@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import test from 'node:test';
+import {createStatementWorkersAi} from '../lib/processing-workers-ai.mjs';
+import {createCanvas} from '@napi-rs/canvas';
+import {readStatementImage,readStatementPdf,renderStructuredStatementCrop} from '../lib/processing-source-pdf.ts';
+
+function fixturePdf() {
+  const contents = '0 g 10 10 50 60 re f\n';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 200] /Resources << >> /Contents 4 0 R >>',
+    `<< /Length ${contents.length} >>\nstream\n${contents}endstream`,
+  ];
+  let source = '%PDF-1.4\n';
+  const index = objects.map((object, i) => {
+    const offset = source.length;
+    source += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return String(offset).padStart(10, '0') + ' 00000 n \n';
+  });
+  return new Uint8Array(Buffer.from(source + `xref\n0 5\n0000000000 65535 f \n${index.join('')}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${source.length}\n%%EOF\n`));
+}
+
+test('renders checksum-bound PNG and JPEG inputs for vision and rejects MIME mismatch', async () => {
+  const canvas=createCanvas(120,80);
+  for(const [mime,bytes] of [
+    ['image/png',canvas.toBuffer('image/png')],['image/jpeg',canvas.toBuffer('image/jpeg')],
+  ]){
+    const manifest={byteSize:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+    const page=await readStatementImage(bytes,manifest,mime);
+    assert.equal(page.pageNumber,1);
+    assert.equal(page.pageCount,1);
+    assert.equal(page.jpeg.readUInt16BE(),0xffd8);
+    await assert.rejects(readStatementImage(bytes,manifest,mime==='image/png'?'image/jpeg':'image/png'),{message:'invalid_image_source'});
+    await assert.rejects(readStatementImage(bytes,{...manifest,sha256:'0'.repeat(64)},mime),{message:'source_checksum_mismatch'});
+  }
+});
+
+test('renders persisted PDF coordinates and rejects incompatible coordinate systems', async () => {
+  const bytes=Buffer.from(fixturePdf());
+  const manifest={byteSize:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+  const box={coordinate_system:'pdf_points_bottom_left',x0:10,y0:10,x1:60,y1:70};
+  const png=await renderStructuredStatementCrop(bytes,manifest,1,box);
+  assert.equal(png.readUInt32BE(0),0x89504e47);
+  assert.equal(await renderStructuredStatementCrop(bytes,manifest,2,box),null);
+  assert.equal(await renderStructuredStatementCrop(bytes,manifest,1,{...box,coordinate_system:'image_pixels'}),null);
+});
+
+test('checks stored source bytes before rendering and returns numbered JPEG pages', async () => {
+  const bytes = Buffer.from(fixturePdf());
+  const manifest = {byteSize: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex')};
+  await assert.rejects(readStatementPdf(bytes, {...manifest, byteSize: bytes.length + 1}, 1).next(),
+    {message: 'source_checksum_mismatch'});
+  await assert.rejects(readStatementPdf(bytes, {...manifest, sha256: '0'.repeat(64)}, 1).next(),
+    {message: 'source_checksum_mismatch'});
+  const pages = [];
+  for await (const page of readStatementPdf(bytes, manifest, 1)) pages.push(page);
+  assert.equal(pages.length, 1);
+  assert.equal(pages[0].pageCount, 1);
+  assert.equal(pages[0].pageNumber, 1);
+  assert.equal(pages[0].jpeg.readUInt16BE(), 0xffd8);
+});
+
+test('sends the rendered page to vision and stops after a provider error', async context => {
+  const bytes = Buffer.from(fixturePdf());
+  const manifest = {byteSize: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex')};
+  const fetch = context.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.match(String(url), /\/accounts\/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\/ai\/run\/@cf\/google\//);
+    const body = JSON.parse(options.body);
+    const image = body.messages[0].content[1].image_url.url;
+    assert.equal(Buffer.from(image.split(',')[1], 'base64').readUInt16BE(), 0xffd8);
+    return new Response(null, {status: 429});
+  });
+  const provider = createStatementWorkersAi({
+    BANKVERTO_GEMMA_ACCOUNT_ID: 'a'.repeat(32),
+    BANKVERTO_GEMMA_API_TOKEN: 'test-vision',
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID: 'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN: 'test-description',
+  });
+  await assert.rejects(async () => {
+    for await (const page of readStatementPdf(bytes, manifest, 1)) {
+      await provider.extractPage(page.jpeg);
+    }
+  }, {message: 'provider_rate_limited'});
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('the queue verifies the lease and stored source before paid OCR and stops after a paid failure', async () => {
+  const [{default:Module}, {readFileSync}, {default:ts}, provider] = await Promise.all([
+    import('node:module'), import('node:fs'), import('typescript'), import('../lib/processing-workers-ai.mjs'),
+  ]);
+  const bytes = Buffer.from(fixturePdf());
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  const calls = [];
+  let stage = 5, ocrFails = false, dispatchAuthorized = true, providerCalls = 0;
+  const service = {
+    rpc:async (name, args)=>{
+      calls.push(name);
+      if (name === 'validate_processing_dispatch') return {data:dispatchAuthorized};
+      if (name === 'claim_processing_job') return {data:{id:args.p_job_id,document_id:'document',workspace_id:'workspace',
+        worker_id:args.p_worker_id,status:'processing',progress:stage,attempts:1}};
+      if (name === 'update_processing_job') {
+        stage = args.p_patch.progress;
+        calls.push(args.p_patch.status);
+        return {data:true};
+      }
+      assert.equal(name,'finalize_cloudflare_statement');
+      assert.equal(args.p_source_sha256,hash);
+      assert.equal(args.p_rows[0].amount,'10.25');
+      assert.equal(args.p_rows[0].pageRow,1);
+      assert.equal(args.p_rows[0].label,'Card purchase');
+      return {data:args.p_rows.length};
+    },
+    from:()=>{
+      const q = {select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{
+        storage_path:'workspace/document.pdf',source_sha256:hash,byte_size:bytes.length,mime_type:'application/pdf',
+      }})};
+      return q;
+    },
+    storage:{from:()=>({download:async()=>({data:new Blob([bytes])})})},
+  };
+  const mod = new Module('cloudflare-processing-job');
+  mod.require = name => {
+    if (name === 'server-only') return {};
+    if (name === 'node:crypto') return {randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
+    if (name === './supabase/service-admin') return {createServiceAdmin:()=>service};
+    if (name === './processing-source-pdf') return {readStatementPdf,readStatementImage};
+    if (name === './processing-workers-ai.mjs') return {
+      ...provider,createStatementWorkersAi:()=>({
+        extractPage:async ()=>{
+          assert.equal(stage,30);
+          providerCalls++;
+          if (ocrFails) throw new Error('provider_rate_limited');
+          return {rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25','89.75']]};
+        },
+        suggestDescriptionCues:async rows=>{
+          assert.deepEqual(rows,[{direction:'debit',minimizedNarration:'card purchase'}]);
+          return [{index:0,cue:'card_purchase'}];
+        },
+        readPrintedSummary:async ()=>({opening:'100.00',closing:'89.75',debit:'10.25',credit:'0.00',
+          debitCount:1,creditCount:0,currency:'INR'}),
+      }),
+    };
+    throw Error('Unexpected dependency: '+name);
+  };
+  const path = 'lib/processing-cloudflare-job.ts';
+  mod._compile(ts.transpileModule(readFileSync(path,'utf8'),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+  }).outputText,path);
+  const message = {jobId:'job',dispatchToken:'validated-token'};
+  const run = mod.exports.runCloudflarePdfJob;
+  dispatchAuthorized = false;
+  assert.equal(await run(message),'terminal');
+  assert.deepEqual(calls,['validate_processing_dispatch']);
+  dispatchAuthorized = true;
+  assert.equal(await run(message),'completed');
+  assert.equal(providerCalls,1);
+  ocrFails = true;stage = 5;
+  assert.equal(await run(message),'terminal');
+  assert.equal(providerCalls,2);
+  assert.equal(await run(message),'terminal');
+  assert.equal(providerCalls,2,'an interrupted paid scan cannot automatically call vision again');
+});
