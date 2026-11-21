@@ -1,4 +1,4 @@
-import {serviceBridgeConfiguration} from '@/lib/billing-readiness';
+import {createServiceAdmin} from '@/lib/supabase/service-admin';
 import {handleCallback,send} from '@vercel/queue';
 
 export const dynamic='force-dynamic';
@@ -12,18 +12,11 @@ export const POST:(request:Request)=>Promise<Response>=handleCallback(async(mess
     Object.keys(message).length!==1||!('version' in message)||message.version!==1){
   throw new Error('invalid_export_sweep_message');
  }
- const service=serviceBridgeConfiguration();
- if(!service)throw new Error('schedule_bridge_unavailable');
- const op=async(operation:'claim'|'ack',exportId?:string)=>{
-  const response=await fetch(service.base+'/v1/internal/export-schedules',{
-   method:'POST',headers:{...service.headers,'Content-Type':'application/json'},
-   body:JSON.stringify({operation,...(exportId?{export_id:exportId}:{})}),
-   signal:AbortSignal.timeout(25000),redirect:'error',cache:'no-store',
-  });
-  if(!response.ok)throw new Error('schedule_bridge_unavailable');
-  return await response.json() as {status:string;exportId?:string};
- };
- const next=await op('claim');
+ const db=createServiceAdmin();
+ const deadline=AbortSignal.timeout(25_000);
+ const {data:next,error:claimError}=await db.rpc('claim_due_export_schedule').abortSignal(deadline);
+ if(claimError)throw new Error('schedule_database_unavailable');
+ if(!next||typeof next!=='object'||Array.isArray(next))throw new Error('invalid_schedule_claim');
  if(next.status==='idle'){
   console.info('bankverto_export_schedule_sweep',JSON.stringify({outcome:'idle'}));
   return;
@@ -32,13 +25,15 @@ export const POST:(request:Request)=>Promise<Response>=handleCallback(async(mess
   const exportId=next.exportId;
   if(typeof exportId!=='string'||
      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(exportId)){
-   throw new Error('schedule_bridge_invalid_reply');
+   throw new Error('invalid_schedule_claim');
   }
   await send('bankverto-exports',{exportId},{idempotencyKey:'export:'+exportId});
-  const acknowledged=await op('ack',exportId);
-  if(!['acknowledged','already_acknowledged'].includes(acknowledged.status))throw new Error('schedule_bridge_invalid_reply');
+  const {data:acknowledged,error:ackError}=await db.rpc('ack_scheduled_export_dispatch',{p_export:exportId}).abortSignal(deadline);
+  if(ackError)throw new Error('schedule_database_unavailable');
+  // False means the pending ID was already cleared by a concurrent delivery.
+  if(typeof acknowledged!=='boolean')throw new Error('invalid_schedule_acknowledgement');
  }else if(next.status!=='skipped'){
-  throw new Error('schedule_bridge_invalid_reply');
+  throw new Error('invalid_schedule_claim');
  }
  // Do not return successfully until continuation is durable. A failed send
  // retries this delivery; database snapshot/ack guards preserve correctness.

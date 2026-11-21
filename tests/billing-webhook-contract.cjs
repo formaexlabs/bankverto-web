@@ -1,5 +1,4 @@
 // Bounded signed webhook acceptance without Razorpay network or a database.
-delete process.env.BANKVERTO_BILLING_WEBHOOK_RUNTIME;
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const Module = require('node:module');
@@ -25,9 +24,7 @@ function compile(path, overrides = {}) {
 const body = compile('lib/request-body.ts');
 const webhookMaxBytes = 1_000_000;
 let verified = [];
-let applied = [];
 let notificationDrains=0;
-let configured = true;
 let directConfigured = true;
 const directMutations = [];
 const reconciler = compile('lib/billing/webhook-reconciliation.ts', {
@@ -41,8 +38,9 @@ const reconciler = compile('lib/billing/webhook-reconciliation.ts', {
           }}},
           billing_plans: {id:'product-1',razorpay_plan_id:'plan_inr'},
         };
-        const result = async()=>({data:values[table],error:null});
-        const query = {select:()=>query,eq:()=>query,abortSignal:()=>query,maybeSingle:result,single:result};
+        const result = async()=>({data:table==='subscriptions'&&lookupId!=='sub_international'?null:values[table],error:null});
+        let lookupId;
+        const query = {select:()=>query,eq:(_key,value)=>{lookupId=value;return query;},abortSignal:()=>query,maybeSingle:result,single:result};
         return query;
       },
       rpc: (name,args) => ({abortSignal:async()=>{
@@ -61,13 +59,6 @@ const route = compile('app/api/billing/webhook/route.ts', {
   '@/lib/transactional-mail': {scheduleTransactionalMail:()=>notificationDrains++},
   '@/lib/supabase/service-admin': {serviceAdminConfigured:()=>directConfigured},
   '@/lib/billing/webhook-reconciliation': reconciler,
-  '@/lib/billing-bridge': {
-    billingBridgeConfigured: () => configured,
-    billingBridge: async value => {
-      applied.push(value);
-      return { ok: true };
-    },
-  },
   '@/lib/razorpay': {
     verifyRazorpayWebhook: (raw, signature) => {
       verified.push(raw);
@@ -105,18 +96,17 @@ const valid = {
 (async () => {
   const result = await route.POST(request(valid));
   assert.equal(result.status, 200);
-  assert.equal(applied.length, 1);
-  assert.deepEqual(applied[0], {
-    action: 'apply_webhook',
-    event_id: 'evt_synthetic',
-    event_name: valid.event,
-    event_created_at: valid.created_at,
-    event_payload: {
+  assert.equal(directMutations.length, 1);
+  assert.deepEqual(directMutations[0], {name:'apply_billing_webhook',args:{
+    p_event_id: 'evt_synthetic',
+    p_event_name: valid.event,
+    p_created_at: valid.created_at,
+    p_payload: {
       subscription: { entity: { id: 'sub_fixture', plan_id: 'plan_fixture' } },
       payment: { entity: { id: 'pay_fixture', status: 'captured', amount: 100, currency: 'INR' } },
       refund: valid.payload.refund,
     },
-  });
+  }});
   assert.deepEqual(verified[0], Buffer.from(JSON.stringify(valid)),
     'signature must cover unmodified raw body');
 
@@ -133,13 +123,13 @@ const valid = {
     const response = await route.POST(request(malformed));
     assert.equal(response.status, 400);
   }
-  assert.equal(applied.length, 1, 'malformed events never mutate billing');
+  assert.equal(directMutations.length, 1, 'malformed events never mutate billing');
 
   const wrongSignature = await route.POST(request(valid, {
     signature: 'tampered',
   }));
   assert.equal(wrongSignature.status, 401);
-  assert.equal(applied.length, 1);
+  assert.equal(directMutations.length, 1);
 
   assert.equal((await route.POST(request('{'))).status, 400);
   assert.equal((await route.POST(request(valid, {
@@ -157,16 +147,11 @@ const valid = {
   assert.equal(verified.length, before,
     'oversized bodies must never reach signature verification');
 
-  configured = false;
-  assert.equal((await route.POST(request(valid))).status, 503);
-  configured = true;
-
-  assert.equal(applied.length, 1);
+  assert.equal(directMutations.length, 1);
   assert.equal(notificationDrains,1,'Only a verified, successfully applied event schedules mail');
-  process.env.BANKVERTO_BILLING_WEBHOOK_RUNTIME='vercel';
-  configured = false;
+  directMutations.length=0;
   const international = {...valid,payload:{
-    ...valid.payload,subscription:{entity:{id:'sub_fixture',plan_id:'plan_usd'}},
+    ...valid.payload,subscription:{entity:{id:'sub_international',plan_id:'plan_usd'}},
     payment:{entity:{id:'pay_fixture',status:'captured',amount:500,currency:'USD',email:'fixture@example.test'}},
   }};
   assert.equal((await route.POST(request(international,{signature:'invalid'}))).status,401);
@@ -179,15 +164,14 @@ const valid = {
   assert.equal(name,'apply_billing_webhook');
   assert.equal(args.p_event_id,'evt_synthetic');
   assert.deepEqual(args.p_payload.subscription.entity,{
-    id:'sub_fixture',plan_id:'plan_inr',bankverto_original_provider_plan_id:'plan_usd',
+    id:'sub_international',plan_id:'plan_inr',bankverto_original_provider_plan_id:'plan_usd',
   });
   assert.deepEqual(args.p_payload.payment.entity,{id:'pay_fixture',status:'captured',amount:500,currency:'USD'});
   const wrongAmount = {...international,payload:{...international.payload,
     payment:{entity:{...international.payload.payment.entity,amount:499}}}};
   assert.equal((await route.POST(request(wrongAmount))).status,500);
-  assert.equal(directMutations.length,1);
-  assert.equal(applied.length,1,'Vercel mode never sends an event to the old bridge');
-  console.log('PASS webhook byte limits, null/array handling, authentication and replay bridge');
+  assert.equal(directMutations.length,1,'A currency mismatch never sends a second event to the database');
+  console.log('PASS webhook byte limits, null/array handling, authentication and direct reconciliation');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

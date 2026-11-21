@@ -1,6 +1,5 @@
 import {scheduleTransactionalMail} from '@/lib/transactional-mail';
 import { NextResponse } from 'next/server';
-import { billingBridge, billingBridgeConfigured } from '@/lib/billing-bridge';
 import { verifyRazorpayWebhook } from '@/lib/razorpay';
 import { isRecord } from '@/lib/request-validation';
 import {serviceAdminConfigured} from '@/lib/supabase/service-admin';
@@ -18,7 +17,7 @@ type RazorpayEvent = {
   payload: Record<string, unknown>;
 };
 
-// Keep only the fields used by the billing bridge and the reconciliation RPC.
+// Keep only the fields used by the reconciliation RPC.
 // Provider contact, card and bank metadata should not enter durable receipts.
 const reconciliationFields = {
   subscription: ['id', 'plan_id', 'current_start', 'current_end', 'cancel_at_cycle_end', 'customer_id'],
@@ -89,8 +88,7 @@ export async function POST(request: Request) {
   if (!eventId || eventId.length > 200 || !validEvent(event)) {
     return NextResponse.json({ error: 'Invalid event.' }, { status: 400 });
   }
-  const direct = process.env.BANKVERTO_BILLING_WEBHOOK_RUNTIME === 'vercel';
-  if (!(direct ? serviceAdminConfigured() : billingBridgeConfigured())) {
+  if (!serviceAdminConfigured()) {
     return NextResponse.json(
       { error: 'Webhook processing unavailable; retry required.' },
       { status: 503 },
@@ -103,9 +101,7 @@ export async function POST(request: Request) {
       event_created_at: event.created_at,
       event_payload: reconciliationPayload(event.payload),
     };
-    const result = direct
-      ? await reconcileVerifiedBillingWebhook(verified)
-      : await billingBridge({action:'apply_webhook', ...verified});
+    const result = await reconcileVerifiedBillingWebhook(verified);
     scheduleTransactionalMail();
     return NextResponse.json(result);
   } catch {
