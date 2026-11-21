@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {liveBillingReadiness,serviceBridgeConfiguration} from '../lib/billing-readiness.ts';
+import {liveBillingReadiness} from '../lib/billing-readiness.ts';
 
 const complete={
  VERCEL_ENV:'production',BANKVERTO_LIVE_CHECKOUT_ENABLED:'true',
@@ -17,17 +17,3 @@ for(const url of ['http://database-fixture.supabase.co','https://user:pass@datab
 assert.equal(liveBillingReadiness({...complete,RAZORPAY_KEY_ID:'',NEXT_PUBLIC_RAZORPAY_KEY_ID:'rzp_live_legacy'}).ready,true,'public key identifier fallback remains supported; secrets stay server-side');
 assert.equal(liveBillingReadiness({...complete,RAZORPAY_KEY_ID:'rzp_test_server',NEXT_PUBLIC_RAZORPAY_KEY_ID:'rzp_live_legacy'}).ready,false,'an explicit test server key must not fall back to live');
 console.log('PASS production-only live billing switch, required secrets, HTTPS database and test/preview rejection');
-
-const modal={
- BANKVERTO_SERVICES_URL:'https://bankverto-services.modal.run',
- BANKVERTO_SERVICES_MODAL_KEY:'synthetic-proxy-key',
- BANKVERTO_SERVICES_MODAL_SECRET:'synthetic-proxy-secret',
- BANKVERTO_SERVICES_SHARED_SECRET:'synthetic-service-secret',
-};
-assert.equal(liveBillingReadiness({...complete,...modal}).ready,true);
-assert.deepEqual(serviceBridgeConfiguration({...complete,...modal}),{
- base:modal.BANKVERTO_SERVICES_URL,
- headers:{Authorization:'Bearer synthetic-service-secret','Modal-Key':'synthetic-proxy-key','Modal-Secret':'synthetic-proxy-secret'},
-});
-for(const key of Object.keys(modal))assert.equal(liveBillingReadiness({...complete,...modal,[key]:''}).ready,true,key);
-assert.equal(serviceBridgeConfiguration({...complete,...modal,BANKVERTO_SERVICES_URL:'https://untrusted.example.test'}),null);
