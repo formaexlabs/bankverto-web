@@ -91,7 +91,7 @@ test('reads summary fields on the vision account in a separate bounded request',
     assert.equal(body.messages[0].content.length,2);
     assert.match(body.messages[0].content[0].text,/Do not compute totals/);
     assert.equal(body.messages[0].content[1].type,'image_url');
-    return result({currency:'INR',debitCount:1,opening:'120.50',unexpected:'discard'});
+    return result({currency:'INR',debitCount:1,opening:'120.50',conflicting:false,unexpected:'discard'});
   });
   const provider=createStatementWorkersAi(environment);
   await assert.rejects(provider.readPrintedSummary([]),{message:'invalid_summary_images'});
@@ -99,4 +99,42 @@ test('reads summary fields on the vision account in a separate bounded request',
   assert.equal(summary.opening,'120.50');
   assert.equal(Object.hasOwn(summary,'unexpected'),false);
   assert.equal(fetch.mock.callCount(),1);
+});
+
+test('reconciles a complete balance chain with a printed closing balance and independent page counts', () => {
+  const pages = [
+    {pageNumber:1,rows:parseGemmaRows('[["2026-11-01","Credit","2.10","102.1001"]]')},
+    {pageNumber:2,rows:[]},
+    {pageNumber:3,rows:parseGemmaRows('[["2026-11-02","Debit","0.10 DR","102.0001"]]')},
+  ];
+  const summary = {opening:null,closing:'102.0001',debit:null,credit:'2.10',
+    debitCount:null,creditCount:null,currency:'KWD'};
+  const counts = [1,0,1];
+  const ledger = verifyStatementLedger(pages,3,summary,counts);
+  assert.deepEqual(ledger.financial,{...summary,printedOrder:'ascending',pageCounts:counts});
+  const rejected = {message:'statement_evidence_mismatch'};
+  assert.throws(()=>verifyStatementLedger(pages,3,summary),rejected);
+  assert.throws(()=>verifyStatementLedger(pages,3,summary,[0,1,1]),rejected);
+  assert.throws(()=>verifyStatementLedger(pages,3,{...summary,closing:null},counts),rejected);
+  assert.throws(()=>verifyStatementLedger(pages,3,{...summary,credit:'2.20'},counts),rejected);
+  assert.throws(()=>verifyStatementLedger(pages,3,{...summary,conflicting:true},counts),rejected);
+  const missingBalance = [{...pages[0],rows:[['2026-11-01','Credit','2.10',null]]},...pages.slice(1)];
+  assert.throws(()=>verifyStatementLedger(missingBalance,3,summary,counts),rejected);
+});
+
+test('counts posted rows in a separate Gemma request with image input only', async context => {
+  const responses = [3,null];
+  const fetch = context.mock.method(globalThis,'fetch',async (url,init)=>{
+    assert.ok(url.includes('/accounts/'+environment.BANKVERTO_GEMMA_ACCOUNT_ID+'/'));
+    const {messages,store} = JSON.parse(init.body);
+    assert.equal(store,false);
+    assert.equal(messages.length,1);
+    assert.equal(messages[0].content[1].type,'image_url');
+    assert.match(messages[0].content[0].text,/Count the posted transaction rows/);
+    return result(responses.shift());
+  });
+  const provider = createStatementWorkersAi(environment);
+  assert.equal(await provider.countPageTransactions(image),3);
+  await assert.rejects(provider.countPageTransactions(image),{message:'statement_evidence_mismatch'});
+  assert.equal(fetch.mock.callCount(),2);
 });

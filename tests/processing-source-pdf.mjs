@@ -94,6 +94,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const hash = createHash('sha256').update(bytes).digest('hex');
   const calls = [];
   let stage = 5, ocrFails = false, dispatchAuthorized = true, providerCalls = 0;
+  let sparseSummary = false, pageCount = 1, countCalls = 0;
   const service = {
     rpc:async (name, args)=>{
       calls.push(name);
@@ -110,6 +111,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
       assert.equal(args.p_rows[0].label,'Card purchase');
+      assert.deepEqual(args.p_financial.pageCounts,sparseSummary ? [1] : undefined);
       return {data:args.p_rows.length};
     },
     from:()=>{
@@ -138,8 +140,9 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
           assert.deepEqual(rows,[{direction:'debit',minimizedNarration:'card purchase'}]);
           return [{index:0,cue:'card_purchase'}];
         },
-        readPrintedSummary:async ()=>({opening:'100.00',closing:'89.75',debit:'10.25',credit:'0.00',
-          debitCount:1,creditCount:0,currency:'INR'}),
+        readPrintedSummary:async ()=>({opening:'100.00',closing:'89.75',debit:sparseSummary ? null : '10.25',
+          credit:'0.00',debitCount:1,creditCount:0,currency:'INR'}),
+        countPageTransactions:async ()=>{ countCalls++; return pageCount; },
       }),
     };
     throw Error('Unexpected dependency: '+name);
@@ -156,9 +159,17 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   dispatchAuthorized = true;
   assert.equal(await run(message),'completed');
   assert.equal(providerCalls,1);
+  assert.equal(countCalls,0);
+  sparseSummary = true;stage = 5;
+  assert.equal(await run(message),'completed');
+  assert.equal(countCalls,1);
+  pageCount = 2;stage = 5;
+  assert.equal(await run(message),'terminal');
+  assert.equal(countCalls,2);
+  assert.equal(calls.at(-1),'failed');
   ocrFails = true;stage = 5;
   assert.equal(await run(message),'terminal');
-  assert.equal(providerCalls,2);
+  assert.equal(providerCalls,4);
   assert.equal(await run(message),'terminal');
-  assert.equal(providerCalls,2,'an interrupted paid scan cannot automatically call vision again');
+  assert.equal(providerCalls,4,'an interrupted paid scan cannot automatically call vision again');
 });

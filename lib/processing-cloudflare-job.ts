@@ -2,7 +2,7 @@ import 'server-only';
 import {randomUUID} from 'node:crypto';
 import {createServiceAdmin} from './supabase/service-admin';
 import {readStatementImage, readStatementPdf} from './processing-source-pdf';
-import {createStatementWorkersAi, verifyStatementLedger} from './processing-workers-ai.mjs';
+import {createStatementWorkersAi, needsPageCounts, verifyStatementLedger} from './processing-workers-ai.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
 const maxPages = 200;
@@ -152,12 +152,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       password = readCloudflarePdfPassword(job);
     }
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
-    const reader = source.mime_type === 'application/pdf' ?
+    const readPages = async () => source.mime_type === 'application/pdf' ?
       readStatementPdf(bytes, manifest, maxPages, password) :
       [await readStatementImage(bytes, manifest, source.mime_type)];
     const pages: Array<{pageNumber: number; rows: Awaited<ReturnType<typeof provider.extractPage>>['rows']}> = [];
     let first: Buffer | undefined, last: Buffer | undefined, pageCount = 0;
-    for await (const page of reader) {
+    for await (const page of await readPages()) {
       deadline.throwIfAborted();
       if (!paidReadingStarted) {
         if (!await update('processing', 'cloudflare_parsing', 30, null, null)) return 'deferred';
@@ -171,7 +171,22 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     if (!first || !last) throw new Error('statement_evidence_mismatch');
     const printed = await provider.readPrintedSummary(first === last ? [first] : [first, last], deadline);
-    const ledger = verifyStatementLedger(pages, pageCount, printed);
+    let pageCounts: number[] | undefined;
+    if (needsPageCounts(printed)) {
+      if (printed.conflicting === true || (printed.opening === null && printed.closing === null) ||
+          pages.some(page => page.rows.some(row => row[3] === null))) throw Error('statement_evidence_mismatch');
+      pageCounts = [];
+      if (pageCount === 1) {
+        pageCounts.push(await provider.countPageTransactions(first, deadline));
+      } else {
+        for await (const page of await readPages()) {
+          const count = await provider.countPageTransactions(page.jpeg, deadline);
+          if (count !== pages[page.pageNumber - 1]?.rows.length) throw Error('statement_evidence_mismatch');
+          pageCounts.push(count);
+        }
+      }
+    }
+    const ledger = verifyStatementLedger(pages, pageCount, printed, pageCounts);
     const cues = await descriptionCues(ledger.rows, provider, deadline);
     const rows = ledger.rows.map((row,index)=>{
       const cue = cues.get(index);
@@ -206,7 +221,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const evidenceFailed = error?.message === 'statement_evidence_mismatch';
     const changed = await update('failed', evidenceFailed ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
       evidenceFailed ? 'local_financial_review_required' : 'processing_failed',
-      evidenceFailed ? 'The extracted ledger could not be reconciled against the printed statement totals.' :
+      evidenceFailed ? 'The extracted rows could not be reconciled with the balances or totals shown on the statement.' :
         'Processing stopped. Start processing to retry manually.');
     return changed ? 'terminal' : 'deferred';
   }
