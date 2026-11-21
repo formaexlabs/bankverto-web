@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const Module = require('node:module');
 const ts = require('typescript');
 const registered = [];
+const visionCalls = [];
+let visionStatus = 'completed';
 function compile(file) {
   const mod = new Module(file, module);
   mod.filename = file;
@@ -14,13 +16,16 @@ function compile(file) {
     ? {handleCallback: (fn, opts) => {registered.push({fn, opts});return fn;}}
     : key === '@/lib/billing-readiness'
       ? {serviceBridgeConfiguration: () => ({base:'https://test-worker.modal.run',headers:{Authorization:'Bearer modal-fixture','Modal-Key':'fixture'}})}
-      : original(key);
+      : key === '@/lib/processing-cloudflare-job'
+        ? {runCloudflarePdfJob: async message => {visionCalls.push(message);return visionStatus;}}
+        : original(key);
   mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
   }).outputText,file);
   return mod.exports;
 }
 const oldFetch = globalThis.fetch;
+const oldFeatureFlag = process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING;
 const token = 'synthetic-dispatch-token';
 const job = '11111111-1111-4111-8111-111111111111';
 const message = {jobId:job,dispatchToken:token};
@@ -32,6 +37,7 @@ function serverReply(status, code=200, delay) {
   };
 }
 (async()=>{
+  process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING = 'false';
   const {POST} = compile('app/api/queues/process/route.ts');
   assert.equal(registered.length,1);
   const {retry,visibilityTimeoutSeconds}=registered[0].opts;
@@ -58,5 +64,21 @@ function serverReply(status, code=200, delay) {
     assert.equal(call.redirect,'error');
     assert.deepEqual(call.body,{job_id:job,dispatch_token:token});
   }
-  console.log('PASS Modal-only queue dispatch, terminal responses, retries and protected redirects');
-})().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>{globalThis.fetch=oldFetch});
+  const gemmaMessage = {...message,processor:'cloudflare-pdf'};
+  await assert.rejects(POST(gemmaMessage),/cloudflare_worker_not_enabled/);
+  process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING = 'true';
+  const {POST: visionPost} = compile('app/api/queues/process/route.ts');
+  const vision = registered.at(-1).opts;
+  assert.equal(vision.visibilityTimeoutSeconds,300);
+  const modalCallCount = calls.length;
+  await visionPost(gemmaMessage);
+  assert.deepEqual(visionCalls,[message]);
+  visionStatus='deferred';
+  await assert.rejects(visionPost(gemmaMessage),error=>vision.retry(error).afterSeconds===30);
+  assert.equal(calls.length,modalCallCount);
+  console.log('PASS legacy and Gemma queue dispatch, visibility timeouts, retries and provider isolation');
+})().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>{
+  globalThis.fetch=oldFetch;
+  if(oldFeatureFlag===undefined)delete process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING;
+  else process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING=oldFeatureFlag;
+});
