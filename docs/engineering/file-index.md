@@ -2,7 +2,7 @@
 
 [Repository guide](../../README.md) · [Documentation](../README.md)
 
-This index lists all 1021 tracked files by their role. Regenerate it with `node scripts/repository-index.mjs` after staging file additions, moves, or removals.
+This index lists all 1023 tracked files by their role. Regenerate it with `node scripts/repository-index.mjs` after staging file additions, moves, or removals.
 
 ## Project and tooling
 
@@ -853,7 +853,7 @@ This index lists all 1021 tracked files by their role. Regenerate it with `node 
 </details>
 
 <details>
-<summary>Statement ingestion and processing (21)</summary>
+<summary>Statement ingestion and processing (22)</summary>
 
 - [`lib/delete-statement.ts`](../../lib/delete-statement.ts)
 - [`lib/enrichment-progress.ts`](../../lib/enrichment-progress.ts)
@@ -863,6 +863,7 @@ This index lists all 1021 tracked files by their role. Regenerate it with `node 
 - [`lib/processing-errors.ts`](../../lib/processing-errors.ts)
 - [`lib/processing-priority.ts`](../../lib/processing-priority.ts)
 - [`lib/processing-readiness.ts`](../../lib/processing-readiness.ts)
+- [`lib/processing-source-pdf.ts`](../../lib/processing-source-pdf.ts)
 - [`lib/processing-workers-ai.mjs`](../../lib/processing-workers-ai.mjs)
 - [`lib/resumable-http.ts`](../../lib/resumable-http.ts)
 - [`lib/statement-auto-recovery.ts`](../../lib/statement-auto-recovery.ts)
@@ -1342,7 +1343,7 @@ This index lists all 1021 tracked files by their role. Regenerate it with `node 
 ## Tests and fixtures
 
 <details>
-<summary>Application contracts and regressions (101)</summary>
+<summary>Application contracts and regressions (102)</summary>
 
 - [`tests/account-analytics.cjs`](../../tests/account-analytics.cjs)
 - [`tests/anonymous-access-boundary.cjs`](../../tests/anonymous-access-boundary.cjs)
@@ -1396,6 +1397,7 @@ This index lists all 1021 tracked files by their role. Regenerate it with `node 
 - [`tests/processing-dispatch.cjs`](../../tests/processing-dispatch.cjs)
 - [`tests/processing-priority.cjs`](../../tests/processing-priority.cjs)
 - [`tests/processing-readiness.cjs`](../../tests/processing-readiness.cjs)
+- [`tests/processing-source-pdf.mjs`](../../tests/processing-source-pdf.mjs)
 - [`tests/processing-status-contract.mjs`](../../tests/processing-status-contract.mjs)
 - [`tests/processing-terminal-render.cjs`](../../tests/processing-terminal-render.cjs)
 - [`tests/processing-workers-ai.mjs`](../../tests/processing-workers-ai.mjs)
