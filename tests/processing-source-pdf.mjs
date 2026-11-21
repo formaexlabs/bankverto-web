@@ -94,6 +94,8 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const hash = createHash('sha256').update(bytes).digest('hex');
   const calls = [];
   let stage = 5, ocrFails = false, dispatchAuthorized = true, providerCalls = 0;
+  let sparseSummary = false, pageCount = 1, countCalls = 0;
+  let consent = true, downloads = 0;
   const service = {
     rpc:async (name, args)=>{
       calls.push(name);
@@ -110,15 +112,16 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
       assert.equal(args.p_rows[0].label,'Card purchase');
+      assert.deepEqual(args.p_financial.pageCounts,sparseSummary ? [1] : undefined);
       return {data:args.p_rows.length};
     },
     from:()=>{
       const q = {select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{
-        storage_path:'workspace/document.pdf',source_sha256:hash,byte_size:bytes.length,mime_type:'application/pdf',
+        storage_path:'workspace/document.pdf',source_sha256:hash,byte_size:bytes.length,mime_type:'application/pdf',uploaded_by:'fixture-uploader',
       }})};
       return q;
     },
-    storage:{from:()=>({download:async()=>({data:new Blob([bytes])})})},
+    storage:{from:()=>({download:async()=>{downloads++;return {data:new Blob([bytes])};}})},
   };
   const mod = new Module('cloudflare-processing-job');
   mod.require = name => {
@@ -126,6 +129,11 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === 'node:crypto') return {randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === './supabase/service-admin') return {createServiceAdmin:()=>service};
     if (name === './processing-source-pdf') return {readStatementPdf,readStatementImage};
+    if (name === './processing-vision-consent') return {hasGemmaVisionConsent:async (_db,document,uploader)=>{
+      assert.equal(document,'document');
+      assert.equal(uploader,'fixture-uploader');
+      return consent;
+    }};
     if (name === './processing-workers-ai.mjs') return {
       ...provider,createStatementWorkersAi:()=>({
         extractPage:async ()=>{
@@ -138,8 +146,9 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
           assert.deepEqual(rows,[{direction:'debit',minimizedNarration:'card purchase'}]);
           return [{index:0,cue:'card_purchase'}];
         },
-        readPrintedSummary:async ()=>({opening:'100.00',closing:'89.75',debit:'10.25',credit:'0.00',
-          debitCount:1,creditCount:0,currency:'INR'}),
+        readPrintedSummary:async ()=>({opening:'100.00',closing:'89.75',debit:sparseSummary ? null : '10.25',
+          credit:'0.00',debitCount:1,creditCount:0,currency:'INR'}),
+        countPageTransactions:async ()=>{ countCalls++; return pageCount; },
       }),
     };
     throw Error('Unexpected dependency: '+name);
@@ -154,11 +163,24 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.equal(await run(message),'terminal');
   assert.deepEqual(calls,['validate_processing_dispatch']);
   dispatchAuthorized = true;
+  consent = false;
+  assert.equal(await run(message),'terminal');
+  assert.equal(downloads,0,'the worker checks acknowledgment before using source bytes');
+  assert.equal(providerCalls,0);
+  consent = true;
   assert.equal(await run(message),'completed');
   assert.equal(providerCalls,1);
+  assert.equal(countCalls,0);
+  sparseSummary = true;stage = 5;
+  assert.equal(await run(message),'completed');
+  assert.equal(countCalls,1);
+  pageCount = 2;stage = 5;
+  assert.equal(await run(message),'terminal');
+  assert.equal(countCalls,2);
+  assert.equal(calls.at(-1),'failed');
   ocrFails = true;stage = 5;
   assert.equal(await run(message),'terminal');
-  assert.equal(providerCalls,2);
+  assert.equal(providerCalls,4);
   assert.equal(await run(message),'terminal');
-  assert.equal(providerCalls,2,'an interrupted paid scan cannot automatically call vision again');
+  assert.equal(providerCalls,4,'an interrupted paid scan cannot automatically call vision again');
 });

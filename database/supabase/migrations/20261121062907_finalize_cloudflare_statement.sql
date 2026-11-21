@@ -1,4 +1,4 @@
--- The service accepts only rows reconciled against explicitly printed statement totals.
+-- The service accepts printed totals or separate page counts and a complete running-balance chain.
 -- The worker and database independently check exact amounts before the quota and ledger write.
 create function public.finalize_cloudflare_statement(
   p_job_id uuid,
@@ -22,6 +22,10 @@ declare
   closing numeric;
   total_debit numeric;
   total_credit numeric;
+  actual_debit numeric;
+  actual_credit numeric;
+  page_counts jsonb := p_financial->'pageCounts';
+  needs_page_counts boolean;
   ledger_rows jsonb;
   saved_count integer;
 begin
@@ -47,13 +51,28 @@ begin
   if jsonb_array_length(p_rows) not between 1 and 4000
      or coalesce(printed_order,'') not in ('ascending','descending')
      or coalesce(currency_code,'') !~ '^[A-Z]{3}$' or currency_code='XXX'
-     or coalesce(p_financial->>'opening','') !~ '^-?[0-9]{1,16}([.][0-9]{1,4})?$'
-     or coalesce(p_financial->>'closing','') !~ '^-?[0-9]{1,16}([.][0-9]{1,4})?$'
-     or coalesce(p_financial->>'credit','') !~ '^[0-9]{1,20}([.][0-9]{1,4})?$'
-     or coalesce(p_financial->>'debit','') !~ '^[0-9]{1,20}([.][0-9]{1,4})?$'
-     or coalesce(p_financial->>'creditCount','') !~ '^[0-9]{1,4}$'
-     or coalesce(p_financial->>'debitCount','') !~ '^[0-9]{1,4}$' then
+     or not (p_financial ?& array['opening','closing','credit','debit','creditCount','debitCount'])
+     or (p_financial->>'opening' is null and p_financial->>'closing' is null)
+     or p_financial->>'opening' !~ '^-?[0-9]{1,16}([.][0-9]{1,4})?$'
+     or p_financial->>'closing' !~ '^-?[0-9]{1,16}([.][0-9]{1,4})?$'
+     or p_financial->>'credit' !~ '^[0-9]{1,20}([.][0-9]{1,4})?$'
+     or p_financial->>'debit' !~ '^[0-9]{1,20}([.][0-9]{1,4})?$'
+     or p_financial->>'creditCount' !~ '^[0-9]{1,4}$'
+     or p_financial->>'debitCount' !~ '^[0-9]{1,4}$' then
     raise exception 'invalid_cloudflare_financial_evidence';
+  end if;
+
+  needs_page_counts := p_financial->>'opening' is null or p_financial->>'closing' is null
+    or p_financial->>'debit' is null or p_financial->>'credit' is null
+    or p_financial->>'debitCount' is null or p_financial->>'creditCount' is null;
+  if needs_page_counts then
+    if jsonb_typeof(page_counts) is distinct from 'array' then
+      raise exception 'invalid_cloudflare_page_counts';
+    end if;
+    if jsonb_array_length(page_counts) <> p_page_count or exists (
+      select 1 from jsonb_array_elements(page_counts) as counts(value)
+      where jsonb_typeof(value) <> 'number' or value::text !~ '^[0-9]{1,3}$' or value::numeric > 250
+    ) then raise exception 'invalid_cloudflare_page_counts'; end if;
   end if;
 
   if exists (
@@ -68,6 +87,7 @@ begin
       or (item->'balance' is distinct from 'null'::jsonb and
           (jsonb_typeof(item->'balance') is distinct from 'string' or
            coalesce(item->>'balance','') !~ '^-?[0-9]{1,16}([.][0-9]{1,4})?$'))
+      or (needs_page_counts and item->>'balance' is null)
       or (item->>'label' is not null and (
         jsonb_typeof(item->'label') is distinct from 'string' or
         length(item->>'label') not between 1 and 80
@@ -80,17 +100,32 @@ begin
   closing := (p_financial->>'closing')::numeric;
   total_debit := (p_financial->>'debit')::numeric;
   total_credit := (p_financial->>'credit')::numeric;
-  if opening + total_credit - total_debit <> closing or exists (
+  select coalesce(sum((item->>'amount')::numeric) filter (where item->>'direction'='debit'),0),
+         coalesce(sum((item->>'amount')::numeric) filter (where item->>'direction'='credit'),0)
+    into actual_debit, actual_credit
+    from jsonb_array_elements(p_rows) as entries(item);
+  opening := coalesce(opening, closing - actual_credit + actual_debit);
+  if (opening + actual_credit - actual_debit <> closing)
+     or (actual_debit <> total_debit) or (actual_credit <> total_credit)
+     or exists (
+       select 1 from (values ('debit',(p_financial->>'debitCount')::int),
+                             ('credit',(p_financial->>'creditCount')::int)) as target(direction,row_count)
+       where target.row_count is not null and target.row_count <> (
+         select count(*) from jsonb_array_elements(p_rows) as entries(item)
+         where item->>'direction'=target.direction
+       )
+     ) then raise exception 'cloudflare_statement_totals_mismatch'; end if;
+
+  if needs_page_counts and exists (
     select 1
-    from (values ('debit',total_debit,(p_financial->>'debitCount')::int),
-                 ('credit',total_credit,(p_financial->>'creditCount')::int)) as target(direction,total,row_count)
-    cross join lateral (
-      select count(*) as row_count, coalesce(sum((item->>'amount')::numeric),0) as total
+    from jsonb_array_elements_text(page_counts) with ordinality as counts(value,page)
+    left join (
+      select (item->>'page')::int as page, count(*) as row_count
       from jsonb_array_elements(p_rows) as entries(item)
-      where item->>'direction'=target.direction
-    ) measured
-    where measured.row_count<>target.row_count or measured.total<>target.total
-  ) then raise exception 'cloudflare_statement_totals_mismatch'; end if;
+      group by 1
+    ) measured using (page)
+    where counts.value::int <> coalesce(measured.row_count,0)
+  ) then raise exception 'cloudflare_statement_page_count_mismatch'; end if;
 
   if exists (
     with entries as (

@@ -83,15 +83,25 @@ export async function POST(req: Request) {
   let cloudflarePdf = false;
   let mimeType: string | undefined;
   if (process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING === 'true') {
-    const source = await supabase.from('documents').select('mime_type')
+    const source = await supabase.from('documents').select('mime_type,uploaded_by')
       .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
     if (source.error || !source.data) {
       return NextResponse.json({error:'Could not verify the statement source.'},{status:503});
     }
     mimeType = source.data.mime_type;
-    cloudflarePdf = Boolean(mimeType && ['application/pdf','image/png','image/jpeg'].includes(mimeType));
+    if (mimeType && ['application/pdf','image/png','image/jpeg'].includes(mimeType) && !partialRecovery) {
+      try {
+        const [{createServiceAdmin},{hasGemmaVisionConsent}] = await Promise.all([
+          import('@/lib/supabase/service-admin'),import('@/lib/processing-vision-consent'),
+        ]);
+        cloudflarePdf = await hasGemmaVisionConsent(createServiceAdmin(AbortSignal.timeout(8000)),
+          job.document_id,source.data.uploaded_by);
+      } catch {
+        return NextResponse.json({error:'Could not verify the statement processing acknowledgment.'},{status:503});
+      }
+    }
   }
-  const readiness = await processingReadiness(mimeType ?? 'application/octet-stream');
+  const readiness = await processingReadiness(cloudflarePdf ? mimeType : 'application/octet-stream');
   if (!readiness.ready) {
     return NextResponse.json({error:'Statement processing is not available yet. Saved records remain available.',code:'processing_setup_pending'},{status:503});
   }

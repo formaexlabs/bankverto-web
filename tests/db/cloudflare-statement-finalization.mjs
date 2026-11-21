@@ -67,7 +67,12 @@ try {
     await assert.rejects(db.query(sql,[...args.slice(0,2), 'b'.repeat(64), ...args.slice(3)]), /source_checksum_mismatch/);
     await assert.rejects(db.query(sql,[...args.slice(0,5), JSON.stringify({...evidence, creditCount:2})]), /totals_mismatch/);
     await assert.rejects(db.query(sql,[...args.slice(0,4), JSON.stringify([{...rows[0],balance:'0.0000'}, rows[1]]), args[5]]), /balance_mismatch/);
-    assert.equal((await db.query(sql,args)).rows[0].count,2);
+    const sparseEvidence = {...evidence, opening:null, debit:null, creditCount:null, pageCounts:[1,1]};
+    const sparseArgs = [...args.slice(0,5),JSON.stringify(sparseEvidence)];
+    await assert.rejects(db.query(sql,[...args.slice(0,5),JSON.stringify({...sparseEvidence,pageCounts:[2,0]})]), /page_count_mismatch/);
+    await assert.rejects(db.query(sql,[...args.slice(0,5),JSON.stringify({...sparseEvidence,pageCounts:null})]), /invalid_cloudflare_page_counts/);
+    await assert.rejects(db.query(sql,[...args.slice(0,4),JSON.stringify([{...rows[0],balance:null},rows[1]]),sparseArgs[5]]), /invalid_cloudflare_transaction/);
+    assert.equal((await db.query(sql,i===0 ? args : sparseArgs)).rows[0].count,2);
     await assert.rejects(db.query(sql,args), /processing_lease_lost/);
     await db.exec('reset role');
     const record = (await db.query('select * from public.ledger_fixture where document_id=$1',[document])).rows[0];
