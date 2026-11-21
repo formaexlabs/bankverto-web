@@ -1,4 +1,4 @@
-// Exercise the actual operator command against synthetic provider/bridge
+// Exercise the actual operator command against synthetic provider/database
 // responses. Any unexpected URL fails instead of contacting a real service.
 import {PRODUCTION_SUPABASE_URL} from '../config/production.mjs';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ try{
  Object.assign(process.env,{
   VERCEL_ENV:'production',BANKVERTO_LIVE_CHECKOUT_ENABLED:'true',BANKVERTO_BILLING_SYNC_ACTOR_ID:actor,
   RAZORPAY_KEY_ID:'rzp_live_synthetic',RAZORPAY_KEY_SECRET:'synthetic-server-secret',RAZORPAY_WEBHOOK_SECRET:'synthetic-webhook-secret',
-  NEXT_PUBLIC_SUPABASE_URL:PRODUCTION_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-public-key',
+  NEXT_PUBLIC_SUPABASE_URL:PRODUCTION_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY:'synthetic-service-role',
   BANKVERTO_SERVICES_MODAL_KEY:'synthetic-key',BANKVERTO_SERVICES_MODAL_SECRET:'synthetic-secret',BANKVERTO_SERVICES_URL:'https://business-formaexlabs--bankverto-services-api.us-east.modal.run',BANKVERTO_SERVICES_SHARED_SECRET:'synthetic-bridge-secret',
  });
  process.argv.push('--activate');
@@ -22,23 +22,32 @@ try{
   const url=String(input);
   if(url.startsWith('https://api.razorpay.com/v1/plans?'))return json({items:remote});
   if(url==='https://api.razorpay.com/v1/plans'&&init.method==='POST'){
-   const plan={...JSON.parse(init.body),id:'plan_synthetic_'+remote.length};remote.push(plan);writes.push('plan');return json(plan);
+   const plan={...JSON.parse(init.body),id:'plan_synthetic'+remote.length};remote.push(plan);writes.push('plan');return json(plan);
   }
   if(url==='https://business-formaexlabs--bankverto-services-api.us-east.modal.run/v1/internal/processing-readiness')return json({processor:'modal',version:1});
   if(url==='https://bankverto.com/api/billing/webhook'){
    const signature=crypto.createHmac('sha256',process.env.RAZORPAY_WEBHOOK_SECRET).update(init.body).digest('hex');
    return json({},init.headers['X-Razorpay-Signature']===signature?400:401);
   }
-  if(url.startsWith(PRODUCTION_SUPABASE_URL+'/rest/v1/billing_plans?'))return json(plans);
-  if(url==='https://business-formaexlabs--bankverto-services-api.us-east.modal.run/v1/internal/billing'){
-   assert.equal(init.headers.Authorization,'Bearer synthetic-bridge-secret');
-   const b=JSON.parse(init.body);assert.equal(b.actor_id,actor);
-   if(b.action==='catalog_status')return json({plans:{total:10,configured:synced.size,active:activated?10:0},payg:{total:5,active:activated?5:0}});
-   if(b.action==='sync_plan'){
-    assert(remote.some(p=>p.id===b.provider_id));synced.set(b.plan_id,b.provider_id);writes.push('sync');return json({ok:true});
+  if(url.startsWith(PRODUCTION_SUPABASE_URL+'/rest/v1/')){
+   assert.equal(new Headers(init.headers).get('authorization'),'Bearer synthetic-service-role');
+   const request=new URL(url);
+   if(request.pathname.endsWith('/profiles')){
+    assert.equal(request.searchParams.get('id'),'eq.'+actor);
+    return json([{role:'admin'}]);
    }
-   if(b.action==='activate_catalog'){
-    assert.equal(synced.size,10,'activation follows all verified provider plans');activated=true;writes.push('activate');return json({ok:true});
+   if(request.pathname.endsWith('/billing_plans')){
+    if(init.method!=='PATCH')return json(plans.map(plan=>({...plan,razorpay_plan_id:synced.get(plan.id)??null,active:activated})));
+    const plan=plans.find(row=>request.searchParams.get('id')==='eq.'+row.id);
+    const id=JSON.parse(init.body).razorpay_plan_id;
+    assert(plan&&remote.some(row=>row.id===id));
+    assert.equal(request.searchParams.get('razorpay_plan_id'),'is.null');
+    synced.set(plan.id,id);writes.push('sync');return json([{razorpay_plan_id:id}]);
+   }
+   if(request.pathname.endsWith('/payg_packs'))return json(Array.from({length:5},()=>({active:activated})));
+   if(request.pathname.endsWith('/rpc/activate_billing_catalog_after_provider_sync')){
+    assert.equal(synced.size,10,'activation follows all verified provider plans');
+    activated=true;writes.push('activate');return json({ok:true});
    }
   }
   throw Error('Unexpected external request: '+url);
@@ -47,7 +56,7 @@ try{
  assert.equal(remote.length,10);assert.equal(synced.size,10);assert.equal(activated,true);
  assert.equal(writes.filter(x=>x==='plan').length,10);
  assert.equal(writes.at(-1),'activate');
- console.log('PASS actual live catalog operator command: exact plans, owner bridge, webhook preflight, activation after verification and no customer charges');
+ console.log('PASS actual live catalog operator command: exact plans, owner-scoped database, webhook preflight, activation after verification and no customer charges');
 }finally{
  globalThis.fetch=originalFetch;process.argv.splice(0,process.argv.length,...originalArgs);
  for(const key of Object.keys(process.env))if(!(key in originalEnv))delete process.env[key];
