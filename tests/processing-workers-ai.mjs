@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import test from 'node:test';
-import { createStatementWorkersAi, parseGemmaRows, verifyStatementLedger } from '../lib/processing-workers-ai.mjs';
+import { createStatementWorkersAi, parseGemmaRows, verifyStatementLedger } from '../lib/processing/workers-ai.mjs';
 
 const environment = {
   BANKVERTO_GEMMA_ACCOUNT_ID: 'a'.repeat(32),

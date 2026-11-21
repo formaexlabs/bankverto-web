@@ -46,7 +46,9 @@ async function handleRequest(request:NextRequest,headers:Headers){
  if(request.nextUrl.hostname==='bankverto.vercel.app'
    &&['GET','HEAD'].includes(request.method)
    &&!path.startsWith('/api/')&&!path.startsWith('/auth/')){
-  const destination=new URL(path+request.nextUrl.search,'https://bankverto.com');
+  const destination=new URL('https://bankverto.com');
+  destination.pathname=path;
+  destination.search=request.nextUrl.search;
   return NextResponse.redirect(destination,308);
  }
  const machineRoute=isMachineRoute(path);

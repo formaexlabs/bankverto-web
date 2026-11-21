@@ -6,7 +6,7 @@ const ts=require('typescript');
 class ResponseMock{
   constructor(_body=null,options={}){this.status=options.status||200;this.headers=new Headers(options.headers||{});this.cookies={set:()=>{}};}
   static next(options){const result=new ResponseMock();result.requestHeaders=options?.request?.headers;return result}
-  static redirect(url){return new ResponseMock(null,{status:307,headers:{location:String(url)}})}
+  static redirect(url,status=307){return new ResponseMock(null,{status,headers:{location:String(url)}})}
   static rewrite(url){return new ResponseMock(null,{status:200,headers:{'x-rewrite-url':String(url)}})}
 }
 const policyModule=new Module('policy',module);policyModule._compile(ts.transpileModule(fs.readFileSync('lib/security-policy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'policy');
@@ -31,10 +31,10 @@ mod.require=name=>imports[name]||original(name);
 mod._compile(ts.transpileModule(fs.readFileSync(path,'utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
 }).outputText,path);
-function request(route){
- const url=new URL('https://bankverto.vercel.app'+route);
+function request(route,host='bankverto.com'){
+ const url=new URL('https://'+host+route);
  return{
-  nextUrl:{pathname:url.pathname,search:url.search,origin:url.origin,clone:()=>new URL(url)},
+  nextUrl:{pathname:url.pathname,search:url.search,hostname:url.hostname,origin:url.origin,clone:()=>new URL(url)},
   url:String(url),method:'GET',headers:new Headers(),
   cookies:{getAll:()=>[],get:()=>undefined,set:()=>{}}
  };
@@ -82,6 +82,12 @@ function request(route){
  const policy=publicPage.headers.get('Content-Security-Policy');assert(policy.includes('https://synthetic.storage.supabase.co'));assert(!policy.includes('attacker-supplied-nonce'));
  assert.equal(publicPage.requestHeaders.get('Content-Security-Policy'),policy);
  const second=await mod.exports.proxy(request('/pricing'));assert.notEqual(second.headers.get('Content-Security-Policy'),policy);
+ const redirected=await mod.exports.proxy(request('/pricing?currency=INR','bankverto.vercel.app'));
+ assert.equal(redirected.status,308);
+ assert.equal(redirected.headers.get('location'),'https://bankverto.com/pricing?currency=INR');
+ for(const path of ['/api/check','/auth/callback']){
+  assert.equal((await mod.exports.proxy(request(path,'bankverto.vercel.app'))).headers.get('location'),null);
+ }
  if(priorSupabase===undefined)delete process.env.NEXT_PUBLIC_SUPABASE_URL;else process.env.NEXT_PUBLIC_SUPABASE_URL=priorSupabase;
  console.log('PASS anonymous private-route redirects, owner-only /admin 404, noindex and no-store');
 })().catch(error=>{console.error(error);process.exitCode=1});

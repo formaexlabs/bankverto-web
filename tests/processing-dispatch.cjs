@@ -42,6 +42,7 @@ const db={
 };
 const route=compile('app/api/process/route.ts',{
  '@/lib/statement-languages':compile('lib/statement-languages.ts'),
+ '@/lib/request-body':compile('lib/request-body.ts'),
  '@/lib/statement-currencies':compile('lib/statement-currencies.ts'),
  'next/server':response,
  '@/lib/supabase/server':{createClient:async()=>db},
@@ -50,13 +51,13 @@ const route=compile('app/api/process/route.ts',{
  '@/lib/processing-priority':gate,
  '@/lib/statement-processing-formats':compile('lib/statement-processing-formats.ts'),
  '@/lib/supabase/service-admin':{createServiceAdmin:()=>({})},
- '@/lib/processing-vision-consent':{hasGemmaVisionConsent:async(_db,documentId,uploaderId)=>{
+ '@/lib/processing/vision-consent':{hasGemmaVisionConsent:async(_db,documentId,uploaderId)=>{
   assert.equal(documentId,jobId);
   assert.equal(uploaderId,'original-uploader');
   if(consentFails)throw Error('fixture outage');
   return visionConsent;
  }},
- '@/lib/processing-cloudflare-password':{prepareCloudflarePdfRetry:async(_job,_token,password)=>{
+ '@/lib/processing/retry-input':{prepareCloudflarePdfRetry:async(_job,_token,password)=>{
   preparedInput=password;return true;
  }},
  '@vercel/queue':{send:async(topic,message,options)=>{sent.push({topic,message,options})}},
@@ -69,6 +70,10 @@ const req=body=>new Request('https://example.test/api/process',{
  user={id:'owner'};queries=[];
  assert.equal((await route.POST(req({jobId:'not-a-job'}))).status,400);
  assert.equal(queries.length,0,'invalid references never perform database writes or reads');
+ const oversized=req({jobId,extra:'x'.repeat(4096)});
+ assert.equal(oversized.headers.get('content-length'),null);
+ assert.equal((await route.POST(oversized)).status,413);
+ assert.equal(queries.length,0,'oversized requests never load or dispatch a job');
  personalOwner=false;queries=[];
  assert.equal((await route.POST(req({jobId}))).status,404);
  assert(!queries.some(([kind,name])=>kind==='rpc'&&name==='prepare_processing_dispatch'));

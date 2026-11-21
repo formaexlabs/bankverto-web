@@ -2,7 +2,7 @@ import 'server-only';
 import {join} from 'node:path';
 import {Worker} from 'node:worker_threads';
 
-import {isNativeStatementMime} from './statement-processing-formats';
+import {isNativeStatementMime} from '../statement-processing-formats';
 
 type NativeRow = {description: string; direction: 'credit' | 'debit'; transaction_date: string; statement_sequence: number};
 type NativeLedger = {kind: string; rows: NativeRow[]};

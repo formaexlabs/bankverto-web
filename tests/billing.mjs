@@ -142,7 +142,7 @@ assert.match(commercialMigration,/has_plan_feature\(\(select auth\.uid\(\)\),wor
 assert.match(commercialMigration,/p_feature_key:'document_requests'|document_requests/i,'document requests must be represented in the commercial gate');
 const assistantRoute=fs.readFileSync('app/api/assistant/route.ts','utf8');
 const processRoute=fs.readFileSync('app/api/process/route.ts','utf8');
-const exportsLib=fs.readFileSync('lib/exports.ts','utf8');
+const exportsLib=fs.readFileSync('lib/exports/request.ts','utf8');
 assert.match(assistantRoute,/consume_api_quota[^\n]*assistant/,'Money Assistant must consume its server rate bucket');
 assert.match(processRoute,/consume_api_quota[^\n]*processing/,'manual processing dispatch must consume its server rate bucket');
 assert.match(exportsLib,/consume_api_quota[^\n]*export/,'direct exports must consume the export rate bucket');

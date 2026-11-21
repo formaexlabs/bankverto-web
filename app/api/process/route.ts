@@ -7,13 +7,25 @@ import { isRecoverableAIProviderError,isLegacyLayoutProviderError } from "@/lib/
 import { processingTopic } from "@/lib/processing-priority";
 import {STATEMENT_CURRENCIES} from '@/lib/statement-currencies';
 import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
+import {readBoundedRequestBody, RequestBodyTooLarge} from '@/lib/request-body';
+
+const PROCESSING_REQUEST_MAX_BYTES = 4096;
 
 export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json().catch(() => null);
+  let body;
+  try {
+    const raw = await readBoundedRequestBody(req, PROCESSING_REQUEST_MAX_BYTES);
+    body = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(raw));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLarge) {
+      return NextResponse.json({error:'Processing request is too large.'}, {status:413});
+    }
+    body = null;
+  }
   const jobId = body?.jobId;
   const validJobId = typeof jobId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(jobId);
   const password = body?.password;
@@ -100,7 +112,7 @@ export async function POST(req: Request) {
   if (!nativeSource) {
     try {
       const [{createServiceAdmin},{hasGemmaVisionConsent}] = await Promise.all([
-        import('@/lib/supabase/service-admin'),import('@/lib/processing-vision-consent'),
+        import('@/lib/supabase/service-admin'),import('@/lib/processing/vision-consent'),
       ]);
       if (!await hasGemmaVisionConsent(createServiceAdmin(AbortSignal.timeout(8000)),job.document_id,source.data.uploaded_by)) {
         return NextResponse.json({error:'Upload the original statement again to acknowledge Cloudflare processing.',code:'processing_notice_required'},{status:409});
@@ -124,7 +136,7 @@ export async function POST(req: Request) {
   if (password !== undefined || Object.keys(interpretation).length > 0 || job.status !== 'queued') {
     try {
       const {decimal_separator:decimalMark,...nativeInterpretation} = interpretation;
-      const {prepareCloudflarePdfRetry} = await import('@/lib/processing-cloudflare-password');
+      const {prepareCloudflarePdfRetry} = await import('@/lib/processing/retry-input');
       const input = nativeSource && Object.keys(interpretation).length > 0
         ? 'native-options:'+JSON.stringify({decimal_mark:decimalMark,interpretation:nativeInterpretation})
         : password;

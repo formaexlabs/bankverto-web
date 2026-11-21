@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {createStatementWorkersAi} from '../lib/processing-workers-ai.mjs';
+import {createStatementWorkersAi} from '../lib/processing/workers-ai.mjs';
 import {createCanvas} from '@napi-rs/canvas';
-import {readStatementImage,readStatementPdf,renderStructuredStatementCrop} from '../lib/processing-source-pdf.ts';
+import {readStatementImage,readStatementPdf,renderStructuredStatementCrop} from '../lib/processing/source-rendering.ts';
 
 function fixturePdf() {
   const contents = '0 g 10 10 50 60 re f\n';
@@ -88,7 +88,7 @@ test('sends the rendered page to vision and stops after a provider error', async
 
 test('the queue verifies the lease and stored source before paid OCR and stops after a paid failure', async () => {
   const [{default:Module}, {readFileSync}, {default:ts}, provider] = await Promise.all([
-    import('node:module'), import('node:fs'), import('typescript'), import('../lib/processing-workers-ai.mjs'),
+    import('node:module'), import('node:fs'), import('typescript'), import('../lib/processing/workers-ai.mjs'),
   ]);
   const bytes = Buffer.from(fixturePdf());
   const hash = createHash('sha256').update(bytes).digest('hex');
@@ -127,15 +127,15 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   mod.require = name => {
     if (name === 'server-only') return {};
     if (name === 'node:crypto') return {randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
-    if (name === './supabase/service-admin') return {createServiceAdmin:()=>service};
-    if (name === './statement-processing-formats') return {isNativeStatementMime:()=>false,isVisualStatementMime:()=>true};
-    if (name === './processing-source-pdf') return {readStatementPdf,readStatementImage};
-    if (name === './processing-vision-consent') return {hasGemmaVisionConsent:async (_db,document,uploader)=>{
+    if (name === '../supabase/service-admin') return {createServiceAdmin:()=>service};
+    if (name === '../statement-processing-formats') return {isNativeStatementMime:()=>false,isVisualStatementMime:()=>true};
+    if (name === './source-rendering') return {readStatementPdf,readStatementImage};
+    if (name === './vision-consent') return {hasGemmaVisionConsent:async (_db,document,uploader)=>{
       assert.equal(document,'document');
       assert.equal(uploader,'fixture-uploader');
       return consent;
     }};
-    if (name === './processing-workers-ai.mjs') return {
+    if (name === './workers-ai.mjs') return {
       ...provider,createStatementWorkersAi:()=>({
         extractPage:async ()=>{
           assert.equal(stage,30);
@@ -154,7 +154,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     };
     throw Error('Unexpected dependency: '+name);
   };
-  const path = 'lib/processing-cloudflare-job.ts';
+  const path = 'lib/processing/statement-job.ts';
   mod._compile(ts.transpileModule(readFileSync(path,'utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
   }).outputText,path);

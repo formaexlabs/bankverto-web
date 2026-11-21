@@ -1,6 +1,6 @@
 import 'server-only';
-import {PROCESSING_NOTICE_VERSION} from './legal-policy';
-import type {createServiceAdmin} from './supabase/service-admin';
+import {PROCESSING_NOTICE_VERSION} from '../legal-policy';
+import type {createServiceAdmin} from '../supabase/service-admin';
 
 export async function hasGemmaVisionConsent(
   db: ReturnType<typeof createServiceAdmin>, documentId: string, uploaderId: string,

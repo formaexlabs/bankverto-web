@@ -1,5 +1,5 @@
 import 'server-only';
-import {createServiceAdmin} from './supabase/service-admin';
+import {createServiceAdmin} from '../supabase/service-admin';
 
 type ExportFormat = 'csv'|'json'|'xlsx';
 type ExportJob = {id:string;workspace_id:string;format:ExportFormat;row_count:number};
@@ -9,6 +9,11 @@ type Snapshot = {rows:Array<{ordinal:number;payload:unknown}>};
 type Failure = {status:'queued'|'failed';terminal:boolean};
 type Complete = {status:'completed'};
 type ServiceDatabase = ReturnType<typeof createServiceAdmin>;
+
+async function deleteSnapshot(db: ServiceDatabase, exportId: string) {
+ const {error} = await db.from('export_snapshot_rows').delete().eq('export_id',exportId);
+ if(error)throw Error('export_snapshot_cleanup_failed');
+}
 
 async function writeLeaseStatus(
  db:ServiceDatabase, exportId:string, workerId:string, values:Record<string,unknown>,
@@ -31,7 +36,12 @@ export async function exportWorkerOperation(
  if(operation==='claim'){
   const {data:status,error}=await db.rpc('claim_export_job',{p_export_id:exportId,p_worker_id:workerId});
   if(error)throw Error('export_service_unavailable');
-  if(status==='completed'||status==='failed'||status==='missing')return {status};
+  // A previous delivery can reach a terminal state before snapshot deletion succeeds.
+  if(status==='completed'||status==='failed'){
+   await deleteSnapshot(db,exportId);
+   return {status};
+  }
+  if(status==='missing')return {status};
   if(status!=='claimed')throw Error('export_busy');
  }
 
@@ -52,6 +62,7 @@ export async function exportWorkerOperation(
   const status=terminal?'failed':'queued';
   await writeLeaseStatus(db,id,workerId,{status,
    error_code:terminal?'export_retry_limit':'export_generation_failed',worker_id:null,lease_until:null});
+  if(terminal)await deleteSnapshot(db,id);
   return {status,terminal};
  }
 
@@ -90,7 +101,6 @@ export async function exportWorkerOperation(
  if(file.error||!file.data)throw Error('export_storage_unavailable');
  await writeLeaseStatus(db,id,workerId,{status:'completed',storage_path:storagePath,
   completed_at:new Date().toISOString(),worker_id:null,lease_until:null,error_code:null});
- const cleanup=await db.from('export_snapshot_rows').delete().eq('export_id',id);
- if(cleanup.error)throw Error('export_snapshot_cleanup_failed');
+ await deleteSnapshot(db,id);
  return {status:'completed'};
 }

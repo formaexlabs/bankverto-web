@@ -6,10 +6,11 @@ const moduleFixture=new Module('statement-export-worker',module);
 const job={id:'export-fixture',workspace_id:'workspace-fixture',format:'csv',row_count:5001,attempts:2};
 const path='workspace-fixture/export-fixture/bankverto-export.csv';
 let leased=true,fileExists=false,brokenSnapshot=false;
+let claimStatus='claimed',cleanupFails=false,cleanupAttempts=0;
 const ranges=[],updates=[],removed=[];
 const db={
  rpc:async(_name,args)=>{
-  assert.deepEqual(args,{p_export_id:job.id,p_worker_id:'worker-fixture'});return {data:'claimed'};
+  assert.deepEqual(args,{p_export_id:job.id,p_worker_id:'worker-fixture'});return {data:claimStatus};
  },
  storage:{from:name=>{
   assert.equal(name,'bankverto-exports');
@@ -22,7 +23,14 @@ const db={
   const q={
    select:()=>q,
    update:fields=>{updates.push(fields);return q},
-   delete:()=>q,
+   delete:()=>({
+    eq:async(key,value)=>{
+     assert.equal(table,'export_snapshot_rows');
+     assert.deepEqual([key,value],['export_id',job.id]);
+     cleanupAttempts++;
+     return {error:cleanupFails?new Error('temporary database failure'):null};
+    }
+   }),
    eq:(key,value)=>{filters.push([key,value]);return q},
    gt:(key,value)=>{filters.push([key,value]);return q},
    order:key=>{assert.equal(key,'ordinal');return q},
@@ -42,8 +50,8 @@ const db={
  },
 };
 const original=moduleFixture.require.bind(moduleFixture);
-moduleFixture.require=name=>name==='server-only'?{}:name==='./supabase/service-admin'?{createServiceAdmin:()=>db}:original(name);
-moduleFixture._compile(ts.transpileModule(fs.readFileSync('lib/export-worker-bridge.ts','utf8'),{
+moduleFixture.require=name=>name==='server-only'?{}:name==='../supabase/service-admin'?{createServiceAdmin:()=>db}:original(name);
+moduleFixture._compile(ts.transpileModule(fs.readFileSync('lib/exports/worker.ts','utf8'),{
  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText,'fixture');
 const run=(operation,offset)=>moduleFixture.exports.exportWorkerOperation(job.id,'worker-fixture',operation,offset);
@@ -56,9 +64,20 @@ const run=(operation,offset)=>moduleFixture.exports.exportWorkerOperation(job.id
  brokenSnapshot=true;await assert.rejects(run('read',0),/export_snapshot_incomplete/);
  leased=false;await assert.rejects(run('fail'),/export_busy/);assert.equal(updates.length,0);
  leased=true;await assert.rejects(run('complete'),/export_storage_unavailable/);assert.equal(updates.length,0);
- fileExists=true;assert.deepEqual(await run('complete'),{status:'completed'});
- assert.equal(updates[0].storage_path,path);
  job.attempts=5;assert.deepEqual(await run('fail'),{status:'failed',terminal:true});
- assert.equal(updates[1].error_code,'export_retry_limit');
+ assert.equal(updates[0].error_code,'export_retry_limit');
+ fileExists=true;cleanupFails=true;
+ await assert.rejects(run('complete'),/export_snapshot_cleanup_failed/);
+ assert.equal(updates[1].storage_path,path);
+ claimStatus='completed';leased=false;
+ await assert.rejects(run('claim'),/export_snapshot_cleanup_failed/);
+ cleanupFails=false;
+ assert.deepEqual(await run('claim'),{status:'completed'});
+ assert.equal(cleanupAttempts,4,'redelivery retries cleanup without regenerating the export');
+ claimStatus='failed';
+ assert.deepEqual(await run('claim'),{status:'failed'});
+ assert.equal(cleanupAttempts,5,'redelivery also cleans up a terminal failure');
+ assert.deepEqual(removed,[path]);
+ assert.equal(updates.length,2);
  console.log('PASS direct export worker storage, pagination, lease fencing and retry limits');
 })().catch(error=>{console.error(error);process.exitCode=1});

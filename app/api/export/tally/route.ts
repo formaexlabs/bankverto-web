@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server';
 import {workflowContext,UUID} from '@/lib/workflow-context';
-import {exportData} from '@/lib/exports';
+import {exportData} from '@/lib/exports/request';
 import {prepareVouchers,tallyXml,type AccountingRow} from '@/lib/accounting';
 
 export async function POST(request:Request){
