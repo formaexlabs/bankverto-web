@@ -44,6 +44,50 @@ function compile(file,mocks={}){
   await provider.verifyRazorpayPlanPrice({planId:'plan_usd',currency:'USD',amountMinor:200,period:'monthly'});
   await assert.rejects(()=>provider.verifyRazorpayPlanPrice({planId:'plan_usd',currency:'USD',amountMinor:199,period:'monthly'}));
  }finally{global.fetch=originalFetch;delete process.env.RAZORPAY_KEY_ID;delete process.env.RAZORPAY_KEY_SECRET;}
+ const actor='11223344-1234-4321-8123-112233445566', subscription='66223344-1234-4321-8123-112233445566';
+ let allowed=true, writes=[];
+ const direct=compile('lib/billing-bridge.ts',{
+  'server-only':{}, './currencies':currencies,
+  './supabase/service-admin':{serviceAdminConfigured:()=>true,createServiceAdmin:()=>({
+   from(table){
+    const filters={}; let patch;
+    const query={
+     select:()=>query,
+     eq:(column,value)=>{filters[column]=value;return query;},
+     is:(column,value)=>{filters[column]=value;return query;},
+     update:(value)=>{patch=value;return query;},
+     maybeSingle:async()=>{
+      if(table==='profiles')return {data:{id:actor,role:'user'},error:null};
+      assert.equal(table,'subscriptions');
+      assert.equal(filters.id,subscription);
+      assert.equal(filters.user_id,actor);
+      if(!allowed)return {data:null,error:null};
+      if(patch){writes.push({patch,filters});return {data:{id:subscription},error:null};}
+      return {data:{id:subscription,metadata:{billing_price:{currency:'INR'}},razorpay_subscription_id:null},error:null};
+     },
+    };
+    return query;
+   },
+  })},
+ });
+ const reserve={action:'set_subscription_provider',actor_id:actor,subscription_id:subscription,provider_id:'sub_fixture'};
+ allowed=false;
+ await assert.rejects(()=>direct.billingBridge(reserve),{status:404});
+ allowed=true;
+ await assert.rejects(()=>direct.billingBridge({...reserve,metadata:{billing_price:{currency:'USD'}}}),{status:409});
+ assert.equal(writes.length,0);
+ await direct.billingBridge(reserve);
+ assert.deepEqual(writes[0],{patch:{razorpay_subscription_id:'sub_fixture'},
+  filters:{id:subscription,user_id:actor,razorpay_subscription_id:null}});
+ const previousCatalog=process.env.BILLING_LOCAL_PRICES_JSON;
+ try{
+  process.env.BILLING_LOCAL_PRICES_JSON=JSON.stringify({plans:{personal_plus:{GBP:{active:true,amount_minor:100,provider_plan_id:'plan_fixture'}}}});
+  const publicCatalog=await direct.billingBridge({action:'currency_catalog'});
+  assert.deepEqual(publicCatalog.plans.personal_plus.GBP,{currency:'GBP',amount_minor:100});
+ }finally{
+  if(previousCatalog===undefined)delete process.env.BILLING_LOCAL_PRICES_JSON;
+  else process.env.BILLING_LOCAL_PRICES_JSON=previousCatalog;
+ }
  let catalogueFails=false;
  const geo=compile('app/api/billing/currencies/route.ts',{
   'next/server':{NextResponse:{json:(body,options={})=>({body,...options})}},

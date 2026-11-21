@@ -43,10 +43,9 @@ settings are required only when enabling paid checkout and webhooks.
 - `RAZORPAY_WEBHOOK_SECRET` (required only for live webhooks; server-only)
 - `RAZORPAY_MONTHLY_TOTAL_COUNT` (optional override; default 120 monthly cycles / 10 years)
 - `RAZORPAY_YEARLY_TOTAL_COUNT` (optional override; default 10 yearly cycles / 10 years)
-- `SUPABASE_SERVICE_ROLE_KEY` (server-only, for the Vercel email and webhook runtimes)
+- `SUPABASE_SERVICE_ROLE_KEY` (server-only, for transactional email, billing webhooks, and scheduled exports)
+- `BILLING_LOCAL_PRICES_JSON` (optional server-only approved foreign currency catalog)
 - `RESEND_API_KEY` (server-only, for Vercel transactional email)
-- `BANKVERTO_TRANSACTIONAL_MAIL_RUNTIME=vercel` (opt into Vercel outbox delivery)
-- `BANKVERTO_BILLING_WEBHOOK_RUNTIME=vercel` (opt into direct Vercel webhook reconciliation)
 
 The Modal gateway credentials, Razorpay secrets, and subscription-cycle settings are server-side values. Never prefix secrets with `NEXT_PUBLIC_`.
 
@@ -63,19 +62,17 @@ See [migration recovery and deployment instructions](database/README.md). Run
 
 Deploy this repository as a Next.js project. Configure the Supabase public URL/key and the server-only Modal gateway variables in the deployment environment.
 
-Statement dispatch and checkout still use the existing private Modal gateway. `BANKVERTO_SERVICES_SHARED_SECRET` on Vercel must match the deployed gateway's bearer credential.
+Statement dispatch still uses the existing private Modal gateway. Checkout and catalog operations use the server-only Supabase service role. `BANKVERTO_SERVICES_SHARED_SECRET` on Vercel must match the deployed gateway's bearer credential.
 
 Do not commit `.env` files or service-role keys.
 
 ### Vercel transactional email and billing webhooks
 
-Set the two runtime switches only on a deployment configured with the matching
-Supabase service key. Email also needs a Resend sending key for the verified
-Bankverto sender. The webhook URL and signing secret stay the same. Its handler
+Configure the Supabase service key on the deployment. Email also needs a
+Resend sending key for the verified Bankverto sender. The webhook URL and signing secret stay the same. Its handler
 continues to verify the original request before applying the event to the same
 atomic database procedure. Email continues to use the same leased outbox,
-message templates and delivery idempotency keys. These switches are independent
-of checkout/catalog, statement processing and source cleanup. See the
+message templates and delivery idempotency keys. Statement processing and source cleanup use the private service gateway. See the
 [transactional email rollout](docs/operations/lifecycle-mail-rollout.md) for delivery verification.
 
 ## Local checks
