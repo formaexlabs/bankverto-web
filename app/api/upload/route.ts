@@ -1,5 +1,5 @@
 import {uploadMime} from '@/lib/upload-source';
-import {PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
+import {PREVIOUS_PROCESSING_NOTICE_VERSION,PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
 import {processingReadiness} from '@/lib/processing-readiness';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
@@ -20,13 +20,13 @@ export async function POST(req: Request) {
     return NextResponse.json({error: 'Invalid upload details'}, {status: 400});
   }
   if(body.requestId!=null)return NextResponse.json({error: 'Document requests are no longer available.',code:'feature_removed'}, {status:410});
-  if(body.processingAcknowledged!==true||body.processingNoticeVersion!==PROCESSING_NOTICE_VERSION)return NextResponse.json({error:'Acknowledge the current document processing notice before uploading.'},{status:400});
+  if(body.processingAcknowledged!==true||![PROCESSING_NOTICE_VERSION,PREVIOUS_PROCESSING_NOTICE_VERSION].includes(body.processingNoticeVersion))return NextResponse.json({error:'Acknowledge the current document processing notice before uploading.'},{status:400});
   if(!(await processingReadiness(body.mimeType)).ready)return NextResponse.json({error:'Statement processing is not available yet. No file was transferred or upload allowance used.',code:'processing_setup_pending'},{status:503});
   // Quota, ownership, the document and its job are committed atomically.
   const {data, error} = await s.rpc('prepare_consented_statement_upload', {
     p_document_id: body.documentId, p_workspace_id: body.workspaceId,
     p_filename: body.filename, p_mime_type: body.mimeType, p_byte_size: body.byteSize,
-    p_sha256: body.sha256, p_notice_version:PROCESSING_NOTICE_VERSION, p_client_id: body.clientId || null, p_request_id: null,
+    p_sha256: body.sha256, p_notice_version:body.processingNoticeVersion, p_client_id: body.clientId || null, p_request_id: null,
   });
   if (error || !data) {
     const code = error?.message || '';
@@ -38,4 +38,3 @@ export async function POST(req: Request) {
   }
   return NextResponse.json({documentId: data.documentId, jobId: data.jobId, storagePath: data.storagePath, uploaded: data.uploaded});
 }
-

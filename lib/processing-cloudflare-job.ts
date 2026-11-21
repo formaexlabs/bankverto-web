@@ -2,6 +2,7 @@ import 'server-only';
 import {randomUUID} from 'node:crypto';
 import {createServiceAdmin} from './supabase/service-admin';
 import {readStatementImage, readStatementPdf} from './processing-source-pdf';
+import {hasGemmaVisionConsent} from './processing-vision-consent';
 import {createStatementWorkersAi, needsPageCounts, verifyStatementLedger} from './processing-workers-ai.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
@@ -128,7 +129,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
   let paidReadingStarted = false;
   try {
-    const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at')
+    const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at,uploaded_by')
       .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
     if (lookup.error) throw new Error('source_lookup_unavailable');
     const source = lookup.data;
@@ -138,6 +139,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return await update('failed', 'failed', 5, 'unsupported_document', 'This PDF is unavailable or could not be verified.') ? 'terminal' : 'deferred';
     }
 
+    if (!await hasGemmaVisionConsent(db,job.document_id,source.uploaded_by)) {
+      return await update('failed', 'failed', 5, 'processing_notice_required',
+        'Statement processing acknowledgment is required. Start processing again from your saved statement.') ? 'terminal' : 'deferred';
+    }
     const downloaded = await db.storage.from('bank-statements').download(source.storage_path);
     if (downloaded.error || !downloaded.data) throw new Error('source_download_unavailable');
     if (downloaded.data.size !== source.byte_size) throw new Error('source_checksum_mismatch');
@@ -213,7 +218,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return changed ? 'terminal' : 'deferred';
     }
     if (!paidReadingStarted && job.attempts < 5 &&
-        ['source_lookup_unavailable', 'source_download_unavailable'].includes(error?.message ?? '')) {
+        ['source_lookup_unavailable', 'source_download_unavailable','statement_notice_lookup_unavailable'].includes(error?.message ?? '')) {
       await update('queued', 'retrying', 5, 'processing_retry', 'The source is temporarily unavailable. Processing will retry.');
       return 'deferred';
     }

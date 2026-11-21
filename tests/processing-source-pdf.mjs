@@ -95,6 +95,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const calls = [];
   let stage = 5, ocrFails = false, dispatchAuthorized = true, providerCalls = 0;
   let sparseSummary = false, pageCount = 1, countCalls = 0;
+  let consent = true, downloads = 0;
   const service = {
     rpc:async (name, args)=>{
       calls.push(name);
@@ -116,11 +117,11 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     },
     from:()=>{
       const q = {select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{
-        storage_path:'workspace/document.pdf',source_sha256:hash,byte_size:bytes.length,mime_type:'application/pdf',
+        storage_path:'workspace/document.pdf',source_sha256:hash,byte_size:bytes.length,mime_type:'application/pdf',uploaded_by:'fixture-uploader',
       }})};
       return q;
     },
-    storage:{from:()=>({download:async()=>({data:new Blob([bytes])})})},
+    storage:{from:()=>({download:async()=>{downloads++;return {data:new Blob([bytes])};}})},
   };
   const mod = new Module('cloudflare-processing-job');
   mod.require = name => {
@@ -128,6 +129,11 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === 'node:crypto') return {randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === './supabase/service-admin') return {createServiceAdmin:()=>service};
     if (name === './processing-source-pdf') return {readStatementPdf,readStatementImage};
+    if (name === './processing-vision-consent') return {hasGemmaVisionConsent:async (_db,document,uploader)=>{
+      assert.equal(document,'document');
+      assert.equal(uploader,'fixture-uploader');
+      return consent;
+    }};
     if (name === './processing-workers-ai.mjs') return {
       ...provider,createStatementWorkersAi:()=>({
         extractPage:async ()=>{
@@ -157,6 +163,11 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.equal(await run(message),'terminal');
   assert.deepEqual(calls,['validate_processing_dispatch']);
   dispatchAuthorized = true;
+  consent = false;
+  assert.equal(await run(message),'terminal');
+  assert.equal(downloads,0,'the worker checks acknowledgment before using source bytes');
+  assert.equal(providerCalls,0);
+  consent = true;
   assert.equal(await run(message),'completed');
   assert.equal(providerCalls,1);
   assert.equal(countCalls,0);
