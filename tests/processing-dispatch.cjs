@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict');
+process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING='false';
 const fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
 function compile(file,overrides={}){
  const m=new Module(file,module);m.filename=file;m.paths=module.paths;

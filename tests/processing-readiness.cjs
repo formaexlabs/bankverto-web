@@ -47,6 +47,7 @@ mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','u
   const configKeys=['BANKVERTO_CLOUDFLARE_PDF_PROCESSING','BANKVERTO_PROCESSING_INPUT_KEY','NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
   const prior=Object.fromEntries(configKeys.map(key=>[key,process.env[key]]));
   try {
+    process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING='false';
     for (const [data,expected] of [
       [{processor:'modal',version:1},true],
       [{processor:'modal',version:2},false],
