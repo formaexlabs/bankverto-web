@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import test from 'node:test';
-import { createStatementWorkersAi } from '../lib/processing-workers-ai.mjs';
+import { createStatementWorkersAi, parseGemmaRows, verifyStatementLedger } from '../lib/processing-workers-ai.mjs';
 
 const environment = {
   BANKVERTO_GEMMA_ACCOUNT_ID: 'a'.repeat(32),
@@ -64,4 +64,39 @@ test('rejects descriptions that contradict direction or repeat a row', async con
   const client = createStatementWorkersAi(environment);
   await assert.rejects(client.suggestDescriptionCues([row]), { message: 'invalid_output' });
   await assert.rejects(client.suggestDescriptionCues([row, row]), { message: 'invalid_output' });
+});
+
+test('requires independently printed totals, checks each page and preserves exact signed amounts', () => {
+  const summary = {opening:'100.0001',closing:'102.0001',debit:'0.10',credit:'2.10',currency:'KWD',debitCount:1,creditCount:1};
+  const pages = [
+    {pageNumber:1,rows:parseGemmaRows('[["2026-11-02","debit","0.10 DR","102.0001"]]')},
+    {pageNumber:2,rows:parseGemmaRows('[["2026-11-01","credit","2.10 CR","102.1001"]]')},
+  ];
+  const result = verifyStatementLedger(pages, 2, summary);
+  assert.equal(result.financial.printedOrder, 'descending');
+  assert.deepEqual(result.rows.map(({page,direction,amount})=>[page,direction,amount]),[[1,'debit','0.10'],[2,'credit','2.10']]);
+  const rejected = {message:'statement_evidence_mismatch'};
+  assert.throws(()=>verifyStatementLedger(pages.slice(0,1), 2, summary), rejected);
+  assert.throws(()=>verifyStatementLedger(pages, 2, {...summary,creditCount:2}), rejected);
+  assert.throws(()=>verifyStatementLedger(pages, 2, {...summary,closing:'102.0002'}), rejected);
+  const alteredBalance = [{...pages[0],rows:parseGemmaRows('[["2026-11-02","debit","0.10 DR","102.0002"]]')}, pages[1]];
+  assert.throws(()=>verifyStatementLedger(alteredBalance, 2, summary), rejected);
+});
+
+test('reads summary fields on the vision account in a separate bounded request', async context => {
+  const fetch = context.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.ok(url.includes('/accounts/'+environment.BANKVERTO_GEMMA_ACCOUNT_ID+'/'));
+    const body = JSON.parse(init.body);
+    assert.equal(body.max_completion_tokens,600);
+    assert.equal(body.messages[0].content.length,2);
+    assert.match(body.messages[0].content[0].text,/Do not compute totals/);
+    assert.equal(body.messages[0].content[1].type,'image_url');
+    return result({currency:'INR',debitCount:1,opening:'120.50',unexpected:'discard'});
+  });
+  const provider=createStatementWorkersAi(environment);
+  await assert.rejects(provider.readPrintedSummary([]),{message:'invalid_summary_images'});
+  const summary=await provider.readPrintedSummary([image]);
+  assert.equal(summary.opening,'120.50');
+  assert.equal(Object.hasOwn(summary,'unexpected'),false);
+  assert.equal(fetch.mock.callCount(),1);
 });

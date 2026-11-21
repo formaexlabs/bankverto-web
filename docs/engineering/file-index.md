@@ -2,7 +2,7 @@
 
 [Repository guide](../../README.md) · [Documentation](../README.md)
 
-This index lists all 1023 tracked files by their role. Regenerate it with `node scripts/repository-index.mjs` after staging file additions, moves, or removals.
+This index lists all 1025 tracked files by their role. Regenerate it with `node scripts/repository-index.mjs` after staging file additions, moves, or removals.
 
 ## Project and tooling
 
@@ -959,7 +959,7 @@ This index lists all 1023 tracked files by their role. Regenerate it with `node 
 </details>
 
 <details>
-<summary>database/supabase/migrations (205)</summary>
+<summary>database/supabase/migrations (206)</summary>
 
 - [`database/supabase/migrations/20260923163602_initial_bankverto_schema.sql`](../../database/supabase/migrations/20260923163602_initial_bankverto_schema.sql)
 - [`database/supabase/migrations/20260923163816_upload_quota_and_categories.sql`](../../database/supabase/migrations/20260923163816_upload_quota_and_categories.sql)
@@ -1166,6 +1166,7 @@ This index lists all 1023 tracked files by their role. Regenerate it with `node 
 - [`database/supabase/migrations/20261114115301_gemma_indian_transaction_descriptions.sql`](../../database/supabase/migrations/20261114115301_gemma_indian_transaction_descriptions.sql)
 - [`database/supabase/migrations/20261114132500_deposit_and_card_narration.sql`](../../database/supabase/migrations/20261114132500_deposit_and_card_narration.sql)
 - [`database/supabase/migrations/20261115074500_verify_modal_statements_without_running_balances.sql`](../../database/supabase/migrations/20261115074500_verify_modal_statements_without_running_balances.sql)
+- [`database/supabase/migrations/20261121062907_finalize_cloudflare_statement.sql`](../../database/supabase/migrations/20261121062907_finalize_cloudflare_statement.sql)
 
 </details>
 
@@ -1463,7 +1464,7 @@ This index lists all 1023 tracked files by their role. Regenerate it with `node 
 </details>
 
 <details>
-<summary>tests/db (58)</summary>
+<summary>tests/db (59)</summary>
 
 - [`tests/db/account-analytics.mjs`](../../tests/db/account-analytics.mjs)
 - [`tests/db/account-support.mjs`](../../tests/db/account-support.mjs)
@@ -1474,6 +1475,7 @@ This index lists all 1023 tracked files by their role. Regenerate it with `node 
 - [`tests/db/client-delete.mjs`](../../tests/db/client-delete.mjs)
 - [`tests/db/client-isolation.mjs`](../../tests/db/client-isolation.mjs)
 - [`tests/db/cloudflare-cutover.mjs`](../../tests/db/cloudflare-cutover.mjs)
+- [`tests/db/cloudflare-statement-finalization.mjs`](../../tests/db/cloudflare-statement-finalization.mjs)
 - [`tests/db/continuations.mjs`](../../tests/db/continuations.mjs)
 - [`tests/db/counterparty-labels.mjs`](../../tests/db/counterparty-labels.mjs)
 - [`tests/db/export-access.mjs`](../../tests/db/export-access.mjs)
