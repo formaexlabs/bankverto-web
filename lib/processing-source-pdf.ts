@@ -18,7 +18,7 @@ function openStatementPdf(data: Uint8Array, password?: string) {
   });
 }
 
-async function renderStatementPage(document: Awaited<ReturnType<typeof openGemmaPdf>['promise']>, pageNumber: number) {
+async function renderStatementPage(document: Awaited<ReturnType<typeof openStatementPdf>['promise']>, pageNumber: number) {
   const page = await document.getPage(pageNumber);
   try {
     const size = page.getViewport({scale: 1});
