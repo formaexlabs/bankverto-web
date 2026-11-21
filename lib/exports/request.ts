@@ -1,15 +1,8 @@
-import {requestedCAWorkspace} from './ca-workspace-request';
-import {validCalendarDate} from './transaction-filters';
-import {createClient} from './supabase/server';
+import {requestedCAWorkspace} from '../ca-workspace-request';
+import {validCalendarDate} from '../transaction-filters';
+import {createClient} from '../supabase/server';
 
-import {exportHeaders,transactionExportRow} from './export-layout';
-export {exportHeaders} from './export-layout';
-
-export function csvCell(value: unknown): string {
-  let text = String(value ?? '');
-  if (/^[\s\u0000-\u001f]*[=+\-@]/u.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = "'" + text;
-  return '"' + text.replace(/"/g, '""') + '"';
-}
+import {exportHeaders,transactionExportRow} from './rows';
 
 export async function exportData(request: Request, feature: string, ca = false) {
   const client = await createClient();

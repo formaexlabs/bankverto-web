@@ -1,38 +1,25 @@
-# Current source ownership and cleanup
+# Source ownership and service routing
 
-The source tree retains active Next routes, shared components, styles, current
-tests, licensed Neue Corp assets, legal/operational records and immutable database
-migrations. Filesystem routes and dynamic assets must not be classified as unused
-merely because they have no JavaScript import.
+[Repository guide](../../README.md) · [Deployment and migrations](../../database/README.md) · [Documentation](../README.md)
 
-The November 2026 cleanup removes the unreferenced `lib/tax-regions.ts` prototype,
-the superseded October mobile-ledger capture bundle, its one-off scripts/fixture,
-and the former Jakarta/Instrument font files and their associated licenses. The
-capture harness depended on an undeclared Playwright installation and an obsolete
-font. Its 29 generated report/screenshot files describe the previous typography.
-Current mobile-ledger, workflow, amount, permission and rendered-processing tests
-remain in the normal checks. Historical captures remain recoverable in Git.
+The Next.js application and background workers deploy from the same Vercel project. The browser uses Supabase Auth and uploads source files to private Supabase Storage. Server routes enforce workspace access, plan entitlements and quotas before creating work. Worker credentials are available only on the server.
 
-Neue Corp WOFF2 and OTF files are both active dependencies: the app layout uses
-WOFF2 while `app/opengraph-image.tsx` reads OTF. Brand assets are preserved.
-`DESIGN.md` now reflects the current owner-authorized font rather than the older
-instruction forbidding it.
+| Flow | Entry point | Server and data boundary |
+| --- | --- | --- |
+| Browser, auth and workspace APIs | `proxy.ts`, `app/auth/`, `app/api/` | The proxy sets CSP and cache policy. Feature routes and Supabase enforce authentication, workspace access and permissions. |
+| Statement upload and retry | `app/api/upload/`, `app/api/process/` | Supabase records the source and job. The dispatch route verifies access before publishing a scoped dispatch token. |
+| Statement processing | `app/api/queues/process/`, `app/api/queues/process-priority/`, `lib/processing/` | Both queue lanes use the same worker. It validates the dispatch token, lease and source. It sends PDF, PNG and JPEG images to Cloudflare only after upload acknowledgment, and imports supported structured exports locally. |
+| Native import and source rendering | `processing/native/`, `lib/processing/source-rendering.ts` | Next.js tracing in `next.config.ts` includes the parser and renderer assets needed by the deployed functions. |
+| Exports | `app/api/export/`, `app/api/queues/export/`, `lib/exports/` | Synchronous routes use session-scoped queries. Background exports use a leased snapshot and store output in the private export bucket. Scheduled exports start through `/api/cron/exports` and the `export-schedules` consumer. |
+| Retention | `app/api/cron/source-cleanup/` | The authenticated cron checks pending statements, expired exports and format-support files, then records cleanup in Supabase. |
+| Billing | `app/api/billing/`, `lib/billing/` | Checkout and entitlements are server-controlled. The Razorpay callback verifies the raw request signature before an atomic, idempotent Supabase reconciliation. |
+| Email | `app/auth/`, `lib/email/transactional-outbox.ts` | Supabase Auth handles confirmation and reset. Vercel drains the leased outbox to Resend for welcome and paid-plan notifications. |
 
-New database work belongs to `database/supabase/migrations`; frozen history is
-not a duplicate deployment path to delete or replay. Deployment uses the existing
-Vercel project and production environment.
+## Deployment contracts
 
-## Server service ownership
+- `vercel.json` maps producers to queue callbacks and schedules the cron routes. The two `bankverto-ocr-standalone` topic names are existing Vercel delivery identifiers. Both consumers call the current statement worker. Keep these topics stable when moving source files.
+- `lib/machine-routes.ts` lists exact paths that bypass interactive session handling in the proxy. Queue callbacks authenticate through Vercel, cron routes use `CRON_SECRET`, and the billing webhook verifies the Razorpay signature.
+- New migrations live in `database/supabase/migrations/`. The top-level `supabase/migrations/` directory is frozen history used by regression tests. Use the [database guide](../../database/README.md) for deployable migrations and replay.
+- Filesystem routes, deployment configuration and traced assets can be active even when no source file imports them. The UI uses the licensed WOFF2 assets. The Open Graph renderer uses the OTF variants.
 
-| Path | Purpose |
-| --- | --- |
-| `app/api/billing/webhook` and `lib/billing/webhook-reconciliation.ts` | Verify Razorpay signatures and apply events through the existing atomic database procedure. |
-| `lib/transactional-mail.ts` and `lib/email/transactional-outbox.ts` | Schedule delivery and deliver leased welcome and subscription notifications. |
-| `lib/supabase/service-admin.ts` | Server-only client for procedures granted to the database service role. |
-| `app/api/queues/process`, `app/api/queues/process-priority`, and `app/api/process` | Live statement processing, dispatch, and retry contracts. |
-| `app/api/cron/source-cleanup` | Scheduled source and export retention backstop. |
-
-Keep the Modal service bridge while checkout, source cleanup and statement
-processing still use it. Keep `supabase/migrations` with the recorded history and
-`database/supabase/migrations` with the deployable schema. The two directories
-have different consumers.
+Use [Cloudflare setup](../operations/cloudflare-setup.md), the [email rollout guide](../operations/lifecycle-mail-rollout.md), and the [repository guide](../../README.md) for operator settings. Dated release and audit records under [project records](../README.md#project-records) document earlier decisions.

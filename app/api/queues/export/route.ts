@@ -1,10 +1,9 @@
 import {handleCallback} from "@vercel/queue";
 import crypto from "node:crypto";
 import {createClient as storageClient} from "@supabase/supabase-js";
-import {exportWorkerOperation} from "@/lib/export-worker-bridge";
-import {csvCell} from "@/lib/exports";
-import {exportHeaders,transactionExportRow} from "@/lib/export-layout";
-import {transactionWorkbook} from "@/lib/excel";
+import {exportWorkerOperation} from "@/lib/exports/worker";
+import {csvCell,exportHeaders,transactionExportRow} from "@/lib/exports/rows";
+import {transactionWorkbook} from "@/lib/exports/workbook";
 
 const pageSize=5000;
 
@@ -45,7 +44,7 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
   if(uploadError)throw new Error("export_storage_failed");
   await exportWorkerOperation(job.id,workerId,'complete');
  }catch(error){
-  // A lost completion response must not undo a completed job. The bridge only
+  // A lost completion response must not undo a completed job. The worker only
   // changes jobs that still have this worker's active lease.
   try{const result=await exportWorkerOperation(message.exportId,workerId,'fail');if(result.terminal)return}catch{}
   throw error;

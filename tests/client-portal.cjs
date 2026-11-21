@@ -46,7 +46,7 @@ const render=async(query={})=>{calls=[];return elements(await m.exports.default(
   './AccountingExport':{default:()=>React.createElement('button',null,'Tally action')},
   './ScheduledExportControls':{default:()=>React.createElement('button',null,'Schedule action')},
   './ExportDialog':{default:({children})=>React.createElement('section',null,children)},
-  '@/lib/export-polling':{waitForExportPoll:async()=>{}}
+  '@/lib/exports/polling':{waitForExportPoll:async()=>{}}
  }[name]||controlsRequire(name));
  controls._compile(ts.transpileModule(fs.readFileSync(controlsFile,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,controlsFile);
  for(const managerTools of [false,true]){

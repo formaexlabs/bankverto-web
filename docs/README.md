@@ -1,10 +1,10 @@
 # Bankverto documentation
 
-[Repository guide](../README.md) · [Complete file index](engineering/file-index.md) · [Product guide](../PRODUCT.md)
+[Repository guide](../README.md) · [Product guide](../PRODUCT.md)
 
 ## Work on the application
 
-- [Engineering](engineering/). Source ownership, cleanup conventions, and the complete tracked-file index.
+- [Engineering](engineering/codebase-maintenance.md). Source ownership, service routing, and compatibility boundaries.
 - [Operations](operations/). Transactional email, Cloudflare setup, and security incident log retention.
 - [Design system](design/design-system.md). Interface conventions. [DESIGN.md](../DESIGN.md) contains the broader design direction.
 - [UX](ux/). Interaction and motion reviews.

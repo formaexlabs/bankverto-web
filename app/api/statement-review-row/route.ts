@@ -26,7 +26,7 @@ export async function POST(req:Request){
  }
  after(async()=>{
   try{
-   const {enrichReviewedStatement}=await import('@/lib/processing-cloudflare-job');
+   const {enrichReviewedStatement}=await import('@/lib/processing/statement-job');
    await enrichReviewedStatement(body.documentId);
   }catch{
    console.warn('Statement review descriptions unavailable');

@@ -1,10 +1,10 @@
 import 'server-only';
 import {createHash, randomUUID} from 'node:crypto';
-import {createServiceAdmin} from './supabase/service-admin';
-import {readStatementImage, readStatementPdf} from './processing-source-pdf';
-import {isNativeStatementMime,isVisualStatementMime} from './statement-processing-formats';
-import {hasGemmaVisionConsent} from './processing-vision-consent';
-import {createStatementWorkersAi, needsPageCounts, verifyStatementLedger} from './processing-workers-ai.mjs';
+import {createServiceAdmin} from '../supabase/service-admin';
+import {readStatementImage, readStatementPdf} from './source-rendering';
+import {isNativeStatementMime,isVisualStatementMime} from '../statement-processing-formats';
+import {hasGemmaVisionConsent} from './vision-consent';
+import {createStatementWorkersAi, needsPageCounts, verifyStatementLedger} from './workers-ai.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
 const maxPages = 200;
@@ -154,7 +154,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (typeof job.input_secret_expires_at !== 'string' || !(Date.parse(job.input_secret_expires_at) > Date.now())) {
         throw new InputRequired('password_required');
       }
-      const {readCloudflarePdfPassword} = await import('./processing-cloudflare-password');
+      const {readCloudflarePdfPassword} = await import('./retry-input');
       password = readCloudflarePdfPassword(job);
     }
     if (nativeSource) {
@@ -162,7 +162,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const inputs = password?.startsWith('native-options:') ? JSON.parse(password.slice('native-options:'.length)) : {};
       if (!await update('processing','native_parsing',30,null,null)) return 'deferred';
       paidReadingStarted = true;
-      const {parseNativeStatement} = await import('./processing-native-import');
+      const {parseNativeStatement} = await import('./native-import');
       const native = await parseNativeStatement(bytes, source.original_filename, source.mime_type, inputs, deadline);
       const finalized = await db.rpc('finalize_native_statement',{
         ...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,

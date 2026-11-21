@@ -43,7 +43,7 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
     if (source.error || !source.data || source.data.size !== document.byte_size) {
       return NextResponse.json({error:'Could not open the source.'},{status:503});
     }
-    const {renderStructuredStatementCrop} = await import('@/lib/processing-source-pdf');
+    const {renderStructuredStatementCrop} = await import('@/lib/processing/source-rendering');
     const image = await renderStructuredStatementCrop(Buffer.from(await source.data.arrayBuffer()),
       {byteSize:document.byte_size,sha256:document.source_sha256},transaction.source_page,transaction.source_bbox);
     if (!image) return NextResponse.json({error:'Precise source crop is unavailable for this row.'},{status:404});

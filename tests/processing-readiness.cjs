@@ -26,7 +26,7 @@ formats._compile(ts.transpileModule(fs.readFileSync('lib/statement-processing-fo
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText,'statement-processing-formats');
 mod.require = name => name === './statement-processing-formats.ts' ? formats.exports
-  : name==='./processing-workers-ai.mjs'
+  : name==='./processing/workers-ai.mjs'
     ? {createStatementWorkersAi:()=>{if(!visionConfigured)throw Error('missing');}} : originalRequire(name);
 let visionConfigured=true;
 mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','utf8'),{

@@ -7,15 +7,17 @@
 
 Bankverto helps people and accounting teams turn bank statements into organized, reviewable records. This repository contains the Next.js application for Personal Finance and the CA Workspace, along with its API routes, data contracts, and release tooling.
 
-[Bankverto](https://bankverto.com) · [Documentation](docs/README.md) · [Complete file index](docs/engineering/file-index.md)
+[Bankverto](https://bankverto.com) · [Documentation](docs/README.md)
 
 ## Repository map
 
 | Area | Location |
 | --- | --- |
 | Pages, components, styles, and fonts | [app](app/) |
-| HTTP endpoints and workers' entry points | [app/api](app/api/) |
-| Business rules and server integrations | [lib](lib/) |
+| HTTP endpoints, queue consumers, and scheduled tasks | [app/api](app/api/) |
+| Business rules and provider adapters | [lib](lib/) |
+| Statement workers and native format parser | [lib/processing](lib/processing/), [processing/native](processing/native/) |
+| Export request, formatting, and worker code | [lib/exports](lib/exports/) |
 | Supabase schema and deployment migrations | [database](database/) |
 | Auth templates and frozen migration history | [supabase](supabase/) |
 | Brand marks and public assets | [public](public/) |
@@ -25,27 +27,19 @@ Bankverto helps people and accounting teams turn bank statements into organized,
 
 See the [source ownership guide](docs/engineering/codebase-maintenance.md) for service boundaries and paths that matter to deployment or compatibility.
 
-## Environment variables
+## Environment configuration
 
-Supabase and processing settings are required for normal operation. Razorpay
-settings are required only when enabling paid checkout and webhooks.
+Copy [`.env.example`](.env.example) to `.env.local` and use a separate development Supabase project. Production values are configured on Vercel.
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `CRON_SECRET` (at least 16 characters; authenticates export and source-cleanup sweeps)
-- `NEXT_PUBLIC_APP_URL`
-- `RAZORPAY_KEY_ID` (required only to activate live payments)
-- `RAZORPAY_KEY_SECRET` (required only for live payments; server-only)
-- `RAZORPAY_WEBHOOK_SECRET` (required only for live webhooks; server-only)
-- `RAZORPAY_MONTHLY_TOTAL_COUNT` (optional override; default 120 monthly cycles / 10 years)
-- `RAZORPAY_YEARLY_TOTAL_COUNT` (optional override; default 10 yearly cycles / 10 years)
-- `SUPABASE_SERVICE_ROLE_KEY` (server-only, for transactional email, billing webhooks, and scheduled exports)
-- `BILLING_LOCAL_PRICES_JSON` (optional server-only approved foreign currency catalog)
-- `RESEND_API_KEY` (server-only, for Vercel transactional email)
+| Integration | Variables |
+| --- | --- |
+| App and Supabase Auth | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| Workers and scheduled jobs | `SUPABASE_SERVICE_ROLE_KEY`, `BANKVERTO_PROCESSING_INPUT_KEY` (64 hex characters), `CRON_SECRET` (at least 16 characters) |
+| Statement vision and descriptions | `BANKVERTO_GEMMA_ACCOUNT_ID`, `BANKVERTO_GEMMA_API_TOKEN`, `BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID`, `BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN` |
+| Transactional email | `RESEND_API_KEY` |
+| Live billing | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `BANKVERTO_LIVE_CHECKOUT_ENABLED` |
 
-The Workers AI credentials, Razorpay secrets, and subscription-cycle settings are server-side values. Never prefix secrets with `NEXT_PUBLIC_`.
-
-Razorpay requires an explicit total billing-cycle count when a subscription is created and supports subscriptions for a maximum of 10 years. Bankverto therefore defaults to the maximum supported horizon (120 monthly cycles or 10 yearly cycles). The two total-count environment variables are optional overrides for a shorter commercial term.
+The template lists optional catalog, Razorpay subscription-cycle, and supplier disclosure settings. Keep provider secrets and the Supabase service-role key server-side.
 
 ## Shared database ownership
 
@@ -56,42 +50,33 @@ See [migration recovery and deployment instructions](database/README.md). Run
 
 ## Production deployment
 
-Deploy this repository as a Next.js project. Configure the Supabase public URL/key and the server-only Workers AI variables in the deployment environment.
+Deploy this repository to the `bankverto-web` Next.js project on Vercel. The canonical site is `https://bankverto.com`. Apply applicable migrations before deploying application code that depends on them.
 
-Statement dispatch uses Vercel Queues. The worker sends acknowledged PDF, PNG and JPEG pages to Gemma 4 and reads structured bank exports locally. Checkout and catalog operations use the server-only Supabase service role.
+Vercel Queues dispatch statement processing and export generation. The statement worker renders acknowledged PDFs and images for Gemma 4 and reads supported structured bank exports locally. Supabase manages authentication, durable job state, and private storage. See [source ownership and service routing](docs/engineering/codebase-maintenance.md) for paths, permissions, and release contracts.
 
-Do not commit `.env` files or service-role keys.
-
-### Vercel transactional email and billing webhooks
-
-Configure the Supabase service key on the deployment. Email also needs a
-Resend sending key for the verified Bankverto sender. The webhook URL and signing secret stay the same. Its handler
-continues to verify the original request before applying the event to the same
-atomic database procedure. Email continues to use the same leased outbox,
-message templates and delivery idempotency keys. Statement processing and source cleanup use the private service gateway. See the
-[transactional email rollout](docs/operations/lifecycle-mail-rollout.md) for delivery verification.
+Supabase Auth SMTP handles confirmation and password reset. The Vercel outbox worker sends welcome and paid-plan email through Resend using database leases and provider idempotency keys. See [transactional email rollout](docs/operations/lifecycle-mail-rollout.md).
 
 ## Local checks
 
 ```bash
 npm ci
+npm run lint
 npm run typecheck
+npm run test:migrations
 npm run build
 ```
 
-Additional offline checks: `npm run test:db`, `npm run test:source-retention`,
-and `node --test --test-concurrency=4 tests/*.cjs tests/*.mjs`.
+Use `npm run test:statement-workers`, `npm run test:exports`,
+`npm run test:billing`, and `npm run test:transactional-mail` for focused checks.
 
 ## Source-file retention
 
-Apply the source-cleanup and source-deletion-policy migrations before deploying
-the matching processing release and frontend. Originals are temporary recovery
-inputs. After successful financial persistence, the worker removes the original
+Originals are temporary recovery inputs. After successful financial persistence, the worker removes the original
 and OCR/AI checkpoints; extracted records remain available. Source downloads and
 previews return 410 after success, and the UI directs users to their own copy.
 Storage outages leave a durable deletion task and trigger queue retries. The
 authenticated `/api/cron/source-cleanup` daily sweep also retries cleanup and
-expired unreferenced uploads. It is a backstop, not the primary deletion path.
+expired unreferenced uploads. The worker handles primary deletion.
 Provider backups and internal provider retention are separate from application
 object deletion and are not represented as instantly erased.
 
@@ -108,8 +93,8 @@ Do not activate paid plans manually in the database before plan synchronization 
 
 ## Cloudflare Workers AI
 
-Statement enrichment and opt-in AI Assistant answers use Cloudflare Workers AI, with no retired-provider fallback. Configure the model account IDs and restricted API tokens as server-only environment variables on Vercel. See [Cloudflare setup](docs/operations/cloudflare-setup.md).
+Statement vision and transaction descriptions use Cloudflare Workers AI. Configure the model account IDs and restricted API tokens on Vercel. See [Cloudflare setup](docs/operations/cloudflare-setup.md).
 
-The cutover migration retires the prior precautionary provider-permission hold without marking that record approved. Its private history is retained. Upload preparation still requires the current explicit document-processing notice, workspace access and available quota. Availability is checked against the processing service health/configuration, not an invented provider approval. This technical check does not certify legal compliance.
+The cutover migration retires the prior precautionary provider-permission hold without marking that record approved. Its private history is retained. Upload preparation requires acknowledgment of the current document-processing notice, workspace access, and available quota. The processing readiness check validates worker configuration.
 
 The paid-launch supplier, hosting and security arrangements remain separate and unconfirmed.

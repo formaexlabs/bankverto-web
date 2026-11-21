@@ -14,7 +14,7 @@ function compile(file) {
   const original = mod.require.bind(mod);
   mod.require = key => key === '@vercel/queue'
     ? {handleCallback: (fn, opts) => {registered.push({fn, opts});return fn;}}
-    : key === '@/lib/processing-cloudflare-job'
+    : key === '@/lib/processing/statement-job'
       ? {runCloudflarePdfJob: async message => {visionCalls.push(message);return visionStatus;}}
       : original(key);
   mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{

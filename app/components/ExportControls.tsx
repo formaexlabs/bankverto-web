@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import AccountingExport from './AccountingExport';
 import ScheduledExportControls from './ScheduledExportControls';
 import ExportDialog from './ExportDialog';
-import {waitForExportPoll} from '@/lib/export-polling';
+import {waitForExportPoll} from '@/lib/exports/polling';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

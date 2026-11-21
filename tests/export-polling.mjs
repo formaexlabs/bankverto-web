@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {waitForExportPoll} from '../lib/export-polling.ts';
+import {waitForExportPoll} from '../lib/exports/polling.ts';
 
 const alreadyGone=new AbortController();alreadyGone.abort();
 await assert.rejects(waitForExportPoll(alreadyGone.signal),{name:'AbortError'});
