@@ -29,6 +29,9 @@ export function liveBillingReadiness(env:Configuration=process.env){
  if(!/^rzp_live_[A-Za-z0-9]+$/.test(value('RAZORPAY_KEY_ID')||value('NEXT_PUBLIC_RAZORPAY_KEY_ID')))missing.push('Live Razorpay key');
  if(!value('RAZORPAY_KEY_SECRET'))missing.push('Razorpay server secret');
  if(!value('RAZORPAY_WEBHOOK_SECRET'))missing.push('Webhook signing secret');
- if(!serviceBridgeConfiguration(env))missing.push('Authenticated HTTPS billing bridge');
+ try {
+  const endpoint=new URL(value('NEXT_PUBLIC_SUPABASE_URL'));
+  if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password||endpoint.pathname!=='/'||endpoint.search||endpoint.hash||!value('SUPABASE_SERVICE_ROLE_KEY'))throw new Error();
+ }catch{missing.push('Supabase billing database');}
  return {ready:missing.length===0,missing};
 }
