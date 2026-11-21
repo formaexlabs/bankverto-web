@@ -1,7 +1,8 @@
 import 'server-only';
-import {randomUUID} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
 import {createServiceAdmin} from './supabase/service-admin';
 import {readStatementImage, readStatementPdf} from './processing-source-pdf';
+import {isNativeStatementMime,isVisualStatementMime} from './statement-processing-formats';
 import {hasGemmaVisionConsent} from './processing-vision-consent';
 import {createStatementWorkersAi, needsPageCounts, verifyStatementLedger} from './processing-workers-ai.mjs';
 
@@ -94,7 +95,6 @@ export async function enrichReviewedStatement(documentId: string) {
 
 /** Jobs share the existing identity, retry accounting and fenced worker lease. */
 export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken: string}): Promise<CloudflareDispatchStatus> {
-  const provider = createStatementWorkersAi();
   const deadline = AbortSignal.timeout(250_000);
   const db = createServiceAdmin(deadline);
   const validation = await db.rpc('validate_processing_dispatch', {p_job_id: message.jobId, p_token: message.dispatchToken});
@@ -129,17 +129,18 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
   let paidReadingStarted = false;
   try {
-    const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at,uploaded_by')
+    const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at,uploaded_by,original_filename')
       .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
     if (lookup.error) throw new Error('source_lookup_unavailable');
     const source = lookup.data;
-    if (!source || !['application/pdf','image/png','image/jpeg'].includes(source.mime_type) || source.source_deleted_at ||
+    if (!source || (!isNativeStatementMime(source.mime_type) && !isVisualStatementMime(source.mime_type)) || source.source_deleted_at ||
         !source.storage_path || !source.source_sha256 || !Number.isSafeInteger(source.byte_size) ||
         source.byte_size < 1 || source.byte_size > maxUploadBytes) {
-      return await update('failed', 'failed', 5, 'unsupported_document', 'This PDF is unavailable or could not be verified.') ? 'terminal' : 'deferred';
+      return await update('failed', 'failed', 5, 'unsupported_document', 'The stored statement is unavailable or could not be verified.') ? 'terminal' : 'deferred';
     }
 
-    if (!await hasGemmaVisionConsent(db,job.document_id,source.uploaded_by)) {
+    const nativeSource = isNativeStatementMime(source.mime_type);
+    if (!nativeSource && !await hasGemmaVisionConsent(db,job.document_id,source.uploaded_by)) {
       return await update('failed', 'failed', 5, 'processing_notice_required',
         'Statement processing acknowledgment is required. Start processing again from your saved statement.') ? 'terminal' : 'deferred';
     }
@@ -156,6 +157,21 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const {readCloudflarePdfPassword} = await import('./processing-cloudflare-password');
       password = readCloudflarePdfPassword(job);
     }
+    if (nativeSource) {
+      if (createHash('sha256').update(bytes).digest('hex') !== source.source_sha256) throw Error('source_checksum_mismatch');
+      const inputs = password?.startsWith('native-options:') ? JSON.parse(password.slice('native-options:'.length)) : {};
+      if (!await update('processing','native_parsing',30,null,null)) return 'deferred';
+      paidReadingStarted = true;
+      const {parseNativeStatement} = await import('./processing-native-import');
+      const native = await parseNativeStatement(bytes, source.original_filename, source.mime_type, inputs, deadline);
+      const finalized = await db.rpc('finalize_native_statement',{
+        ...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,
+      });
+      if (finalized.error || finalized.data !== native.rows.length) throw Error('ledger_write_failed');
+      return 'completed';
+    }
+
+    const provider = createStatementWorkersAi();
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
     const readPages = async () => source.mime_type === 'application/pdf' ?
       readStatementPdf(bytes, manifest, maxPages, password) :
@@ -223,11 +239,17 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return 'deferred';
     }
 
+    const nativeReview = error?.message && [
+      'ambiguous_amount_format','ambiguous_date_locale','ambiguous_date_order','inconsistent_date_order',
+      'amount_direction_requires_review','local_currency_review_required','contradictory_amount_currency',
+      'transaction_limit_exceeded','native_transaction_requires_review','native_statement_needs_review',
+    ].includes(error.message) ? error.message : null;
     const evidenceFailed = error?.message === 'statement_evidence_mismatch';
-    const changed = await update('failed', evidenceFailed ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
-      evidenceFailed ? 'local_financial_review_required' : 'processing_failed',
+    const changed = await update('failed', evidenceFailed || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
+      nativeReview ?? (evidenceFailed ? 'local_financial_review_required' : 'processing_failed'),
       evidenceFailed ? 'The extracted rows could not be reconciled with the balances or totals shown on the statement.' :
-        'Processing stopped. Start processing to retry manually.');
+        nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
+          'Processing stopped. Start processing to retry manually.');
     return changed ? 'terminal' : 'deferred';
   }
 }

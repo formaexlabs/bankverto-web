@@ -21,11 +21,13 @@ route._compile(ts.transpileModule(fs.readFileSync('app/api/processing-readiness/
 }).outputText,'readiness-route');
 const mod = new Module('readiness',module);
 const originalRequire = mod.require.bind(mod);
-const configuration = {base:'https://test-worker.modal.run',headers:{'Modal-Key':'fixture'}};
-let bridge = configuration;
-mod.require = name => name === './billing-readiness.ts'
-  ? {serviceBridgeConfiguration: () => bridge} : name==='./processing-workers-ai.mjs'
-  ? {createStatementWorkersAi:()=>{if(!visionConfigured)throw Error('missing');}} : originalRequire(name);
+const formats = new Module('statement-processing-formats',module);
+formats._compile(ts.transpileModule(fs.readFileSync('lib/statement-processing-formats.ts','utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText,'statement-processing-formats');
+mod.require = name => name === './statement-processing-formats.ts' ? formats.exports
+  : name==='./processing-workers-ai.mjs'
+    ? {createStatementWorkersAi:()=>{if(!visionConfigured)throw Error('missing');}} : originalRequire(name);
 let visionConfigured=true;
 mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
@@ -44,36 +46,20 @@ mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','u
   assert.deepEqual(await authenticated.json(),{ready:true});
   assert.equal(probeCalls,1);
   const originalFetch=global.fetch;
-  const configKeys=['BANKVERTO_CLOUDFLARE_PDF_PROCESSING','BANKVERTO_PROCESSING_INPUT_KEY','NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
+  const configKeys=['BANKVERTO_PROCESSING_INPUT_KEY','NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
   const prior=Object.fromEntries(configKeys.map(key=>[key,process.env[key]]));
   try {
-    process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING='false';
-    for (const [data,expected] of [
-      [{processor:'modal',version:1},true],
-      [{processor:'modal',version:2},false],
-      [{processor:'another-service',version:1},false],
-      [{},false],
-    ]) {
-      global.fetch=async(url,options)=>{
-        assert.equal(url,configuration.base+'/v1/internal/processing-readiness');
-        assert.equal(options.headers,configuration.headers);
-        assert.equal(options.cache,'no-store');
-        assert.equal(options.redirect,'error');
-        return Response.json(data);
-      };
-      assert.equal((await mod.exports.processingReadiness()).ready,expected);
-    }
-    global.fetch=async()=>{throw Error('offline')};
+    for(const key of configKeys)delete process.env[key];
     assert.equal((await mod.exports.processingReadiness()).ready,false);
-    bridge=null;
-    assert.equal((await mod.exports.processingReadiness()).reason,'processing_setup_pending');
-    Object.assign(process.env,{BANKVERTO_CLOUDFLARE_PDF_PROCESSING:'true',BANKVERTO_PROCESSING_INPUT_KEY:'a'.repeat(64),
+    Object.assign(process.env,{BANKVERTO_PROCESSING_INPUT_KEY:'a'.repeat(64),
       NEXT_PUBLIC_SUPABASE_URL:'https://db.example',SUPABASE_SERVICE_ROLE_KEY:'fixture'});
     assert.equal((await mod.exports.processingReadiness('image/png')).ready,true);
-    assert.equal((await mod.exports.processingReadiness('text/csv')).ready,false);
+    assert.equal((await mod.exports.processingReadiness('text/csv')).ready,true);
+    assert.equal((await mod.exports.processingReadiness('application/octet-stream')).ready,false);
     assert.equal((await mod.exports.processingReadiness()).ready,true);
     visionConfigured=false;
     assert.equal((await mod.exports.processingReadiness('application/pdf')).ready,false);
+    assert.equal((await mod.exports.processingReadiness('application/x-ofx')).ready,true);
     console.log('PASS authenticated readiness, independent visual and native readiness, and safe outage handling');
   } finally {
     global.fetch=originalFetch;
