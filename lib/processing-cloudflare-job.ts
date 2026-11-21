@@ -13,6 +13,66 @@ class InputRequired extends Error {
   constructor(readonly code: 'password_required' | 'invalid_password') {super(code);}
 }
 
+// Send vocabulary terms only. Raw narration, counterparties, references and amounts stay in Bankverto.
+const descriptorWords = new Set([
+  'atm', 'bank', 'bill', 'card', 'cash', 'charge', 'charges', 'cheque', 'credit', 'debit', 'deposit',
+  'dividend', 'fee', 'interest', 'investment', 'loan', 'maturity', 'neft', 'direct', 'paid', 'payroll',
+  'principal', 'purchase', 'received', 'recovery', 'redemption', 'refund', 'repayment', 'reversal', 'salary', 'sent', 'tax',
+  'transfer', 'upi', 'withdrawal', 'zelle',
+]);
+const narrationLabels: Record<string, readonly [label: string, ...required: string[]]> = {
+  interest_credit: ['Bank interest credited','interest'], interest_debit: ['Bank interest charged','interest'],
+  principal_redemption: ['Principal redemption received','principal','redemption'],
+  deposit_maturity: ['Deposit proceeds received','deposit','maturity'],
+  investment_redemption: ['Investment redemption proceeds received','investment','redemption'],
+  dividend_reinvestment: ['Dividend reinvestment','dividend','investment'],
+  investment_purchase: ['Investment purchase','investment','purchase'], dividend: ['Dividend received','dividend'],
+  loan_proceeds: ['Loan proceeds received','loan'], loan_payment: ['Loan repayment','loan','repayment'],
+  tax_payment: ['Tax payment','tax','paid'], tax_recovery: ['Tax recovery','tax','recovery'],
+  tax_refund: ['Tax refund received','tax','refund'],
+  bank_fee: ['Bank fee charged','bank','fee'], bank_fee_refund: ['Bank fee refunded','fee','refund'],
+  refund: ['Refund received','refund'],
+  reversal_credit: ['Payment reversal credited','reversal'], reversal_debit: ['Payment reversal debited','reversal'],
+  payroll_credit: ['Payroll received','payroll'], payroll_debit: ['Payroll paid','payroll'],
+  bill_payment: ['Bill payment','bill'], direct_debit: ['Direct debit payment','direct','debit'],
+  card_purchase: ['Card purchase','card','purchase'],
+  cash_withdrawal: ['Cash withdrawal','withdrawal'], cash_deposit: ['Cash deposit','cash','deposit'],
+  cheque_deposit: ['Cheque deposit','cheque','deposit'],
+  transfer_in: ['Bank transfer received','transfer'], transfer_out: ['Bank transfer sent','transfer'],
+  upi_in: ['UPI payment received','upi'], upi_out: ['UPI payment sent','upi'],
+  zelle_in: ['Zelle payment received','zelle'], zelle_out: ['Zelle payment sent','zelle'],
+};
+type LedgerRow = ReturnType<typeof verifyStatementLedger>['rows'][number];
+
+async function describeVerifiedRows(
+  rows: LedgerRow[], provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal,
+) {
+  const labels = new Map<number, string>();
+  const candidates = rows.flatMap((row, index) => {
+    const words = row.description.toLowerCase().match(/[a-z]+/g) ?? [];
+    const minimizedNarration = words.filter(word => descriptorWords.has(word)).slice(0, 16).join(' ');
+    return minimizedNarration ? [{index, direction: row.direction, minimizedNarration}] : [];
+  });
+  const budget = AbortSignal.any([signal, AbortSignal.timeout(15_000)]);
+  try {
+    for (let i = 0; i < candidates.length; i += 40) {
+      if (budget.aborted) break;
+      const batch = candidates.slice(i,i + 40);
+      const proposals = await provider.suggestDescriptionCues(
+        batch.map(({direction, minimizedNarration}) => ({direction, minimizedNarration})), budget);
+      for (const {index, cue} of proposals) {
+        if (!Object.hasOwn(narrationLabels,cue)) continue;
+        const [label, ...required] = narrationLabels[cue];
+        const observed = batch[index].minimizedNarration.split(' ');
+        if (required.every(word => observed.includes(word))) labels.set(batch[index].index,label);
+      }
+    }
+  } catch {
+    // Financial persistence can proceed after Qwen becomes unavailable.
+  }
+  return rows.map((row,index) => ({...row, label: labels.get(index) ?? null}));
+}
+
 /** Jobs share the existing identity, retry accounting and fenced worker lease. */
 export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken: string}): Promise<CloudflareDispatchStatus> {
   const provider = createStatementWorkersAi();
@@ -91,9 +151,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (!first || !last) throw new Error('statement_evidence_mismatch');
     const printed = await provider.readPrintedSummary(first === last ? [first] : [first, last], deadline);
     const ledger = verifyStatementLedger(pages, pageCount, printed);
+    const rows = await describeVerifiedRows(ledger.rows, provider, deadline);
     const finalized = await db.rpc('finalize_cloudflare_statement', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
-      p_rows: ledger.rows, p_financial: ledger.financial,
+      p_rows: rows, p_financial: ledger.financial,
     });
     if (finalized.error || finalized.data !== ledger.rows.length) throw new Error('ledger_write_failed');
     return 'completed';

@@ -83,6 +83,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       assert.equal(args.p_source_sha256,hash);
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
+      assert.equal(args.p_rows[0].label,'Card purchase');
       return {data:args.p_rows.length};
     },
     from:()=>{
@@ -105,7 +106,11 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
           assert.equal(stage,30);
           providerCalls++;
           if (ocrFails) throw new Error('provider_rate_limited');
-          return {rows:[['2026-01-01','Fixture purchase','-10.25','89.75']]};
+          return {rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25','89.75']]};
+        },
+        suggestDescriptionCues:async rows=>{
+          assert.deepEqual(rows,[{direction:'debit',minimizedNarration:'card purchase'}]);
+          return [{index:0,cue:'card_purchase'}];
         },
         readPrintedSummary:async ()=>({opening:'100.00',closing:'89.75',debit:'10.25',credit:'0.00',
           debitCount:1,creditCount:0,currency:'INR'}),

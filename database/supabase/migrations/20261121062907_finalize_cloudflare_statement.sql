@@ -68,6 +68,10 @@ begin
       or (item->'balance' is distinct from 'null'::jsonb and
           (jsonb_typeof(item->'balance') is distinct from 'string' or
            coalesce(item->>'balance','') !~ '^-?[0-9]{1,16}([.][0-9]{1,4})?$'))
+      or (item->>'label' is not null and (
+        jsonb_typeof(item->'label') is distinct from 'string' or
+        length(item->>'label') not between 1 and 80
+      ))
       or coalesce(item->>'page','') !~ '^[1-9][0-9]{0,2}$'
       or coalesce(item->>'pageRow','') !~ '^[1-9][0-9]{0,3}$'
   ) then raise exception 'invalid_cloudflare_transaction'; end if;
@@ -114,6 +118,9 @@ begin
     'direction', item->>'direction', 'amount', item->>'amount', 'running_balance', item->>'balance',
     'currency', currency_code, 'source_page', (item->>'page')::int, 'source_row', (item->>'pageRow')::int,
     'statement_sequence', ordinal, 'extraction_evidence', jsonb_build_object('source_row_index',(item->>'pageRow')::int),
+    'transaction_label', item->>'label',
+    'ai_provider', case when item->>'label' is not null then 'cloudflare_workers_ai' end,
+    'ai_model', case when item->>'label' is not null then '@cf/qwen/qwen3.8-27b' end,
     'review_required', true, 'category_review_required', true, 'processing_version','bankverto-cloudflare-v1',
     'extraction_pipeline_version','cloudflare-vision-v1'
   ) order by ordinal) into ledger_rows

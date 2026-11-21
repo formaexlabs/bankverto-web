@@ -76,7 +76,7 @@ try {
     assert.equal(record.rows[0].amount,'0.0999');
     assert.equal(record.rows[0].merchant_raw,'Purchase');
     assert.equal(record.rows[0].review_required,true);
-    assert.equal(Object.hasOwn(record.rows[0],'transaction_label'),false);
+    assert.equal(record.rows[0].transaction_label,null);
     const stored = (await db.query('select status,extraction_engine from public.documents where id=$1',[document])).rows[0];
     assert.deepEqual(stored,{status:'completed',extraction_engine:'cloudflare_workers_ai'});
     const finished = (await db.query('select status,input_secret_ciphertext from public.processing_jobs where id=$1',[job])).rows[0];
