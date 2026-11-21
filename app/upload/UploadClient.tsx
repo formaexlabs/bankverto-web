@@ -123,7 +123,13 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='upload_session_expired'){expiredResumeIds.current.add(id);forgetUploadResume(key);savedId=undefined;patch(entry.key,{id:undefined});}
-      if(response.status===429){patch(entry.key,{stage:'error',error:prepared.error||'Upload allowance reached.'});setError('The batch paused at your upload allowance. Files already uploaded remain saved.');break;}
+      if(response.status===429){
+       patch(entry.key,{stage:'error',error:prepared.error||'Upload allowance reached.'});
+       setError(prepared.code==='statement_upload_rate_limited'
+        ?'Too many new uploads. Wait a minute before retrying the remaining files.'
+        :'The batch paused at your upload allowance. Files already uploaded remain saved.');
+       break;
+      }
       throw Error(prepared.error||'The upload could not be prepared.');
      }
      patch(entry.key,{id});

@@ -29,6 +29,14 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
  const prepared=await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true}));assert.equal(prepared.status,200);
  assert.equal(rpcCalls[0].name,'prepare_consented_statement_upload');assert.equal(rpcCalls[0].args.p_notice_version,policy.PROCESSING_NOTICE_VERSION);
  signedIn=false;assert.equal((await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true}))).status,401);assert.equal(rpcCalls.length,1);signedIn=true;
+ assert.equal((await upload.POST(request('/api/upload',{...uploadBody,extra:'x'.repeat(4096)}))).status,413);
+ assert.equal(rpcCalls.length,1,'oversized upload metadata does not reach the reservation RPC');
+ const reserve=db.rpc;
+ db.rpc=async()=>({data:null,error:{code:'PT429',message:'statement_upload_rate_limited'}});
+ const burstResponse=await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true}));
+ assert.equal(burstResponse.status,429);
+ assert.equal(burstResponse.body.code,'statement_upload_rate_limited');
+ db.rpc=reserve;
  const signup=compile('app/api/auth/signup/route.ts',common);
  const accepted={email:'adult@example.test',password:'test-only-strong-password',acceptTerms:true,confirmAdult:true,termsVersion:policy.TERMS_VERSION,privacyVersion:policy.PRIVACY_VERSION};
  for(const patch of [{confirmAdult:false},{acceptTerms:false},{termsVersion:'old'},{privacyVersion:'old'}]){

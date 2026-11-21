@@ -4,6 +4,7 @@ import {processingReadiness} from '@/lib/processing-readiness';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {MAX_UPLOAD_FILE_BYTES} from '@/lib/upload-allowance';
+import {readBoundedRequestBody, RequestBodyTooLarge} from '@/lib/request-body';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -11,7 +12,16 @@ export async function POST(req: Request) {
   const s = await createClient();
   const {data: {user}} = await s.auth.getUser();
   if (!user) return NextResponse.json({error: 'Sign in required'}, {status: 401});
-  const body = await req.json().catch(() => null);
+  let body;
+  try {
+    const raw = await readBoundedRequestBody(req, 4096);
+    body = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(raw));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLarge) {
+      return NextResponse.json({error:'Upload request is too large.'}, {status:413});
+    }
+    body = null;
+  }
   if (!body || !UUID.test(body.documentId || '') || !UUID.test(body.workspaceId || '') ||
       (body.clientId != null && !UUID.test(body.clientId)) || (body.requestId != null && !UUID.test(body.requestId)) ||
       typeof body.filename !== 'string' || body.filename.length > 240 || typeof body.mimeType !== 'string' || uploadMime(body.filename) !== body.mimeType ||
@@ -36,6 +46,11 @@ export async function POST(req: Request) {
   });
   if (error || !data) {
     const code = error?.message || '';
+    if (error?.code === 'PT429' && code === 'statement_upload_rate_limited') {
+      return NextResponse.json({error:'Too many new uploads. Try again in a minute.', code}, {
+        status:429, headers:{'Retry-After':'60'},
+      });
+    }
     if (code.includes('monthly_upload_limit_reached')) return NextResponse.json({error: 'Your monthly upload allowance has been reached.'}, {status: 429});
     if (code.includes('upload_session_expired')) return NextResponse.json({error: 'This upload session expired. Choose the file again to start a new upload.', code: 'upload_session_expired'}, {status: 409});
     if (code.includes('upload_identity_mismatch')) return NextResponse.json({error: 'Choose the same original file to resume this upload.'}, {status: 409});
