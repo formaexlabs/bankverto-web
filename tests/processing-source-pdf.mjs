@@ -59,3 +59,75 @@ test('sends the rendered page to vision and stops after a provider error', async
   }, {message: 'provider_rate_limited'});
   assert.equal(fetch.mock.callCount(), 1);
 });
+
+test('the queue verifies the lease and stored source before paid OCR and stops after a paid failure', async () => {
+  const [{default:Module}, {readFileSync}, {default:ts}, provider] = await Promise.all([
+    import('node:module'), import('node:fs'), import('typescript'), import('../lib/processing-workers-ai.mjs'),
+  ]);
+  const bytes = Buffer.from(fixturePdf());
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  const calls = [];
+  let stage = 5, ocrFails = false, dispatchAuthorized = true, providerCalls = 0;
+  const service = {
+    rpc:async (name, args)=>{
+      calls.push(name);
+      if (name === 'validate_processing_dispatch') return {data:dispatchAuthorized};
+      if (name === 'claim_processing_job') return {data:{id:args.p_job_id,document_id:'document',workspace_id:'workspace',
+        worker_id:args.p_worker_id,status:'processing',progress:stage,attempts:1}};
+      if (name === 'update_processing_job') {
+        stage = args.p_patch.progress;
+        calls.push(args.p_patch.status);
+        return {data:true};
+      }
+      assert.equal(name,'finalize_cloudflare_statement');
+      assert.equal(args.p_source_sha256,hash);
+      assert.equal(args.p_rows[0].amount,'10.25');
+      assert.equal(args.p_rows[0].pageRow,1);
+      return {data:args.p_rows.length};
+    },
+    from:()=>{
+      const q = {select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{
+        storage_path:'workspace/document.pdf',source_sha256:hash,byte_size:bytes.length,mime_type:'application/pdf',
+      }})};
+      return q;
+    },
+    storage:{from:()=>({download:async()=>({data:new Blob([bytes])})})},
+  };
+  const mod = new Module('cloudflare-processing-job');
+  mod.require = name => {
+    if (name === 'server-only') return {};
+    if (name === 'node:crypto') return {randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
+    if (name === './supabase/service-admin') return {createServiceAdmin:()=>service};
+    if (name === './processing-source-pdf') return {readStatementPdf};
+    if (name === './processing-workers-ai.mjs') return {
+      ...provider,createStatementWorkersAi:()=>({
+        extractPage:async ()=>{
+          assert.equal(stage,30);
+          providerCalls++;
+          if (ocrFails) throw new Error('provider_rate_limited');
+          return {rows:[['2026-01-01','Fixture purchase','-10.25','89.75']]};
+        },
+        readPrintedSummary:async ()=>({opening:'100.00',closing:'89.75',debit:'10.25',credit:'0.00',
+          debitCount:1,creditCount:0,currency:'INR'}),
+      }),
+    };
+    throw Error('Unexpected dependency: '+name);
+  };
+  const path = 'lib/processing-cloudflare-job.ts';
+  mod._compile(ts.transpileModule(readFileSync(path,'utf8'),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+  }).outputText,path);
+  const message = {jobId:'job',dispatchToken:'validated-token'};
+  const run = mod.exports.runCloudflarePdfJob;
+  dispatchAuthorized = false;
+  assert.equal(await run(message),'terminal');
+  assert.deepEqual(calls,['validate_processing_dispatch']);
+  dispatchAuthorized = true;
+  assert.equal(await run(message),'completed');
+  assert.equal(providerCalls,1);
+  ocrFails = true;stage = 5;
+  assert.equal(await run(message),'terminal');
+  assert.equal(providerCalls,2);
+  assert.equal(await run(message),'terminal');
+  assert.equal(providerCalls,2,'an interrupted paid scan cannot automatically call vision again');
+});

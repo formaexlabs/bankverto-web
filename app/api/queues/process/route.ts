@@ -7,10 +7,17 @@ class ProcessingDeferred extends Error {
 }
 
 export const POST: (request: Request) => Promise<Response> = handleCallback(
-  async (message: { jobId?: string; dispatchToken?: string }) => {
+  async (message: { jobId?: string; dispatchToken?: string; processor?: string }) => {
     if (typeof message?.jobId !== 'string' || !message.jobId ||
         typeof message.dispatchToken !== 'string' || !message.dispatchToken) {
       throw new Error('invalid_queue_message');
+    }
+    if (message.processor === 'cloudflare-pdf') {
+      if (process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING !== 'true') throw new Error('cloudflare_worker_not_enabled');
+      const {runCloudflarePdfJob} = await import('@/lib/processing-cloudflare-job');
+      const result = await runCloudflarePdfJob({jobId: message.jobId, dispatchToken: message.dispatchToken});
+      if (result === 'deferred') throw new ProcessingDeferred(30);
+      return;
     }
     const { serviceBridgeConfiguration } = await import('@/lib/billing-readiness');
     const bridge = serviceBridgeConfiguration();
@@ -32,7 +39,7 @@ export const POST: (request: Request) => Promise<Response> = handleCallback(
     }
     throw new Error('invalid_worker_response');
   }, {
-    visibilityTimeoutSeconds: 60,
+    visibilityTimeoutSeconds: process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING === 'true' ? 300 : 60,
     retry: error => ({ afterSeconds: error instanceof ProcessingDeferred ? error.seconds : 30 }),
   },
 );

@@ -2,7 +2,7 @@
 
 [Repository guide](../../README.md) · [Documentation](../README.md)
 
-This index lists all 1025 tracked files by their role. Regenerate it with `node scripts/repository-index.mjs` after staging file additions, moves, or removals.
+This index lists all 1028 tracked files by their role. Regenerate it with `node scripts/repository-index.mjs` after staging file additions, moves, or removals.
 
 ## Project and tooling
 
@@ -853,17 +853,20 @@ This index lists all 1025 tracked files by their role. Regenerate it with `node 
 </details>
 
 <details>
-<summary>Statement ingestion and processing (22)</summary>
+<summary>Statement ingestion and processing (25)</summary>
 
 - [`lib/delete-statement.ts`](../../lib/delete-statement.ts)
 - [`lib/enrichment-progress.ts`](../../lib/enrichment-progress.ts)
 - [`lib/extraction-evidence.ts`](../../lib/extraction-evidence.ts)
 - [`lib/format-coverage-bridge.ts`](../../lib/format-coverage-bridge.ts)
 - [`lib/format-support.ts`](../../lib/format-support.ts)
+- [`lib/processing-cloudflare-job.ts`](../../lib/processing-cloudflare-job.ts)
+- [`lib/processing-cloudflare-password.ts`](../../lib/processing-cloudflare-password.ts)
 - [`lib/processing-errors.ts`](../../lib/processing-errors.ts)
 - [`lib/processing-priority.ts`](../../lib/processing-priority.ts)
 - [`lib/processing-readiness.ts`](../../lib/processing-readiness.ts)
 - [`lib/processing-source-pdf.ts`](../../lib/processing-source-pdf.ts)
+- [`lib/processing-workers-ai.d.mts`](../../lib/processing-workers-ai.d.mts)
 - [`lib/processing-workers-ai.mjs`](../../lib/processing-workers-ai.mjs)
 - [`lib/resumable-http.ts`](../../lib/resumable-http.ts)
 - [`lib/statement-auto-recovery.ts`](../../lib/statement-auto-recovery.ts)
