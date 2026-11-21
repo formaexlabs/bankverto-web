@@ -81,25 +81,19 @@ export async function POST(req: Request) {
   }
 
   let cloudflarePdf = false;
+  let mimeType: string | undefined;
   if (process.env.BANKVERTO_CLOUDFLARE_PDF_PROCESSING === 'true') {
     const source = await supabase.from('documents').select('mime_type')
       .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
     if (source.error || !source.data) {
       return NextResponse.json({error:'Could not verify the statement source.'},{status:503});
     }
-    cloudflarePdf = ['application/pdf','image/png','image/jpeg'].includes(source.data.mime_type);
+    mimeType = source.data.mime_type;
+    cloudflarePdf = Boolean(mimeType && ['application/pdf','image/png','image/jpeg'].includes(mimeType));
   }
-  if (cloudflarePdf) {
-    try {
-      const {createStatementWorkersAi} = await import('@/lib/processing-workers-ai.mjs');
-      createStatementWorkersAi();
-      if (!/^[0-9a-f]{64}$/i.test(process.env.BANKVERTO_PROCESSING_INPUT_KEY?.trim() ?? '')) throw Error();
-    } catch {
-      return NextResponse.json({error:'PDF processing setup is pending.',code:'processing_setup_pending'},{status:503});
-    }
-  } else {
-    const readiness=await processingReadiness();
-    if(!readiness.ready)return NextResponse.json({error:'Statement processing is not available yet. Saved records remain available.',code:'processing_setup_pending'},{status:503});
+  const readiness = await processingReadiness(mimeType ?? 'application/octet-stream');
+  if (!readiness.ready) {
+    return NextResponse.json({error:'Statement processing is not available yet. Saved records remain available.',code:'processing_setup_pending'},{status:503});
   }
   if(statementLocale!==undefined||amountConvention!==undefined||statementCurrency!==undefined||
     (cloudflarePdf && (decimalSeparator!==undefined || statementDateOrder!==undefined || partialRecovery))){

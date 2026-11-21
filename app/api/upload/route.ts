@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   }
   if(body.requestId!=null)return NextResponse.json({error: 'Document requests are no longer available.',code:'feature_removed'}, {status:410});
   if(body.processingAcknowledged!==true||body.processingNoticeVersion!==PROCESSING_NOTICE_VERSION)return NextResponse.json({error:'Acknowledge the current document processing notice before uploading.'},{status:400});
-  if(!(await processingReadiness()).ready)return NextResponse.json({error:'Statement processing is not available yet. No file was transferred or upload allowance used.',code:'processing_setup_pending'},{status:503});
+  if(!(await processingReadiness(body.mimeType)).ready)return NextResponse.json({error:'Statement processing is not available yet. No file was transferred or upload allowance used.',code:'processing_setup_pending'},{status:503});
   // Quota, ownership, the document and its job are committed atomically.
   const {data, error} = await s.rpc('prepare_consented_statement_upload', {
     p_document_id: body.documentId, p_workspace_id: body.workspaceId,

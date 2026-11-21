@@ -24,7 +24,9 @@ const originalRequire = mod.require.bind(mod);
 const configuration = {base:'https://test-worker.modal.run',headers:{'Modal-Key':'fixture'}};
 let bridge = configuration;
 mod.require = name => name === './billing-readiness.ts'
-  ? {serviceBridgeConfiguration: () => bridge} : originalRequire(name);
+  ? {serviceBridgeConfiguration: () => bridge} : name==='./processing-workers-ai.mjs'
+  ? {createStatementWorkersAi:()=>{if(!visionConfigured)throw Error('missing');}} : originalRequire(name);
+let visionConfigured=true;
 mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText,'readiness');
@@ -42,6 +44,8 @@ mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','u
   assert.deepEqual(await authenticated.json(),{ready:true});
   assert.equal(probeCalls,1);
   const originalFetch=global.fetch;
+  const configKeys=['BANKVERTO_CLOUDFLARE_PDF_PROCESSING','BANKVERTO_PROCESSING_INPUT_KEY','NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
+  const prior=Object.fromEntries(configKeys.map(key=>[key,process.env[key]]));
   try {
     for (const [data,expected] of [
       [{processor:'modal',version:1},true],
@@ -62,8 +66,19 @@ mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','u
     assert.equal((await mod.exports.processingReadiness()).ready,false);
     bridge=null;
     assert.equal((await mod.exports.processingReadiness()).reason,'processing_setup_pending');
-    console.log('PASS protected Modal readiness and safe outage handling');
+    Object.assign(process.env,{BANKVERTO_CLOUDFLARE_PDF_PROCESSING:'true',BANKVERTO_PROCESSING_INPUT_KEY:'a'.repeat(64),
+      NEXT_PUBLIC_SUPABASE_URL:'https://db.example',SUPABASE_SERVICE_ROLE_KEY:'fixture'});
+    assert.equal((await mod.exports.processingReadiness('image/png')).ready,true);
+    assert.equal((await mod.exports.processingReadiness('text/csv')).ready,false);
+    assert.equal((await mod.exports.processingReadiness()).ready,true);
+    visionConfigured=false;
+    assert.equal((await mod.exports.processingReadiness('application/pdf')).ready,false);
+    console.log('PASS authenticated readiness, independent visual and native readiness, and safe outage handling');
   } finally {
     global.fetch=originalFetch;
+    for(const [key,value] of Object.entries(prior)){
+      if(value===undefined)delete process.env[key];
+      else process.env[key]=value;
+    }
   }
 })().catch(error=>{console.error(error);process.exitCode=1});
