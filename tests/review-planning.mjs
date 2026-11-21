@@ -58,7 +58,8 @@ try{
  const formatBridge=await fs.readFile('lib/format-coverage-bridge.ts','utf8');
  const coveragePage=await fs.readFile('app/admin/coverage/page.tsx','utf8');
  assert.match(formatBridge,/import 'server-only'/,'format coverage bridge must be server-only');
- assert.match(formatBridge,/serviceBridgeConfiguration[\s\S]*\/v1\/internal\/format-coverage/,'coverage bridge must use the processing shared secret');
+ assert.match(formatBridge,/createServiceAdmin[\s\S]*statement_format_coverage[\s\S]*statement_format_observations/,'coverage reads authorized structural telemetry in the server');
+ assert.doesNotMatch(formatBridge,/\/v1\/internal\/format-coverage/,'coverage operates without the legacy service');
  assert.doesNotMatch(formatBridge,/NEXT_PUBLIC_/,'coverage bridge must not expose its credential through a public env variable');
  assert.match(coveragePage,/supabase\.rpc\('is_admin'\)/,'coverage dashboard must consult the sole-owner RPC');
  assert.match(coveragePage,/adminError\|\|adminAllowed!==true/,'coverage dashboard must deny access unless the sole-owner RPC is true');
