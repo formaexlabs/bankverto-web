@@ -8,7 +8,7 @@ export async function GET(request:Request) {
  const country=process.env.VERCEL==='1'?request.headers.get('x-vercel-ip-country'):null;
  const suggestion=suggestedCurrency(country);
  try {
-  const catalog=await billingBridge<CurrencyCatalog>({action:'currency_catalog'},5000);
+  const catalog=await billingBridge<CurrencyCatalog>({action:'currency_catalog'});
   return NextResponse.json({catalog,suggestedCurrency:suggestion,currency:automaticBillingCurrency(catalog,suggestion)},{headers:{'Cache-Control':'private, no-store','Vary':'x-vercel-ip-country'}});
  }catch {
   return NextResponse.json({catalog:{plans:{},packs:{}},suggestedCurrency:suggestion,currency:'INR'},{headers:{'Cache-Control':'private, no-store','Vary':'x-vercel-ip-country'}});
