@@ -3,14 +3,6 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
-  outputFileTracingIncludes: {
-    "/api/admin/gemma-ocr": [
-      "./node_modules/pdfjs-dist/legacy/build/pdf.{mjs,worker.mjs}",
-      "./node_modules/pdfjs-dist/{cmaps,standard_fonts,wasm}/**/*",
-      "./node_modules/@napi-rs/canvas-linux-x64-gnu/*.node",
-    ],
-  },
   async redirects() {
     return [
       {source: "/pdf-to-excel", destination: "/features#save-as-spreadsheet", permanent: true},

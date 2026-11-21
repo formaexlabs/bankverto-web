@@ -2,7 +2,7 @@
 
 [Repository guide](../../README.md) · [Documentation](../README.md)
 
-This index lists all 1025 tracked files by their role. Regenerate it with `node scripts/repository-index.mjs` after staging file additions, moves, or removals.
+This index lists all 1019 tracked files by their role. Regenerate it with `node scripts/repository-index.mjs` after staging file additions, moves, or removals.
 
 ## Project and tooling
 
@@ -76,13 +76,6 @@ This index lists all 1025 tracked files by their role. Regenerate it with `node 
 
 - [`app/api/accounts/[id]/route.ts`](../../app/api/accounts/%5Bid%5D/route.ts)
 - [`app/api/accounts/route.ts`](../../app/api/accounts/route.ts)
-
-</details>
-
-<details>
-<summary>app/api/admin (1)</summary>
-
-- [`app/api/admin/gemma-ocr/route.ts`](../../app/api/admin/gemma-ocr/route.ts)
 
 </details>
 
@@ -434,14 +427,12 @@ This index lists all 1025 tracked files by their role. Regenerate it with `node 
 </details>
 
 <details>
-<summary>app/admin (8)</summary>
+<summary>app/admin (6)</summary>
 
 - [`app/admin/RazorpayActivation.tsx`](../../app/admin/RazorpayActivation.tsx)
 - [`app/admin/SupportInbox.tsx`](../../app/admin/SupportInbox.tsx)
 - [`app/admin/coverage/page.tsx`](../../app/admin/coverage/page.tsx)
 - [`app/admin/diagnostics/page.tsx`](../../app/admin/diagnostics/page.tsx)
-- [`app/admin/gemma-ocr/GemmaPilot.tsx`](../../app/admin/gemma-ocr/GemmaPilot.tsx)
-- [`app/admin/gemma-ocr/page.tsx`](../../app/admin/gemma-ocr/page.tsx)
 - [`app/admin/layout.tsx`](../../app/admin/layout.tsx)
 - [`app/admin/page.tsx`](../../app/admin/page.tsx)
 
@@ -862,15 +853,13 @@ This index lists all 1025 tracked files by their role. Regenerate it with `node 
 </details>
 
 <details>
-<summary>Statement ingestion and processing (22)</summary>
+<summary>Statement ingestion and processing (20)</summary>
 
 - [`lib/delete-statement.ts`](../../lib/delete-statement.ts)
 - [`lib/enrichment-progress.ts`](../../lib/enrichment-progress.ts)
 - [`lib/extraction-evidence.ts`](../../lib/extraction-evidence.ts)
 - [`lib/format-coverage-bridge.ts`](../../lib/format-coverage-bridge.ts)
 - [`lib/format-support.ts`](../../lib/format-support.ts)
-- [`lib/gemma-ocr-pdf.ts`](../../lib/gemma-ocr-pdf.ts)
-- [`lib/gemma-ocr.ts`](../../lib/gemma-ocr.ts)
 - [`lib/processing-errors.ts`](../../lib/processing-errors.ts)
 - [`lib/processing-priority.ts`](../../lib/processing-priority.ts)
 - [`lib/processing-readiness.ts`](../../lib/processing-readiness.ts)
@@ -1352,7 +1341,7 @@ This index lists all 1025 tracked files by their role. Regenerate it with `node 
 ## Tests and fixtures
 
 <details>
-<summary>Application contracts and regressions (101)</summary>
+<summary>Application contracts and regressions (100)</summary>
 
 - [`tests/account-analytics.cjs`](../../tests/account-analytics.cjs)
 - [`tests/anonymous-access-boundary.cjs`](../../tests/anonymous-access-boundary.cjs)
@@ -1381,7 +1370,6 @@ This index lists all 1025 tracked files by their role. Regenerate it with `node 
 - [`tests/exports.mjs`](../../tests/exports.mjs)
 - [`tests/extraction-retry-copy.cjs`](../../tests/extraction-retry-copy.cjs)
 - [`tests/format-support.cjs`](../../tests/format-support.cjs)
-- [`tests/gemma-ocr.mjs`](../../tests/gemma-ocr.mjs)
 - [`tests/global-currencies.cjs`](../../tests/global-currencies.cjs)
 - [`tests/icon-system.cjs`](../../tests/icon-system.cjs)
 - [`tests/india-routes.cjs`](../../tests/india-routes.cjs)

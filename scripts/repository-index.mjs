@@ -20,7 +20,7 @@ const sections = [
 
 const libraryTopics = [
   ['Billing, payments, and product pricing', /^(?:billing-|razorpay|public-plan|upgrade-routing)/],
-  ['Statement ingestion and processing', /^(?:delete-statement|enrichment-progress|extraction-evidence|format-|gemma-|processing-|resumable-http|statement-|upload-|visible-polling)/],
+  ['Statement ingestion and processing', /^(?:delete-statement|enrichment-progress|extraction-evidence|format-|processing-|resumable-http|statement-|upload-|visible-polling)/],
   ['Ledger, CA, and planning', /^(?:accounting|balance-deltas|ca-|currenc|debt-planning|decimal-format|display-date|india|personal-workspace|rule-preview|transaction-)/],
   ['Exports', /^(?:excel|exports?)/],
   ['Access, requests, and policy', /^(?:audit|legal-|machine-routes|navigation|request-|retired-feature|security-policy|workflow-context|workspace-routes)/],
