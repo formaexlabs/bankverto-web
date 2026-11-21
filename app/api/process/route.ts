@@ -87,7 +87,7 @@ export async function POST(req: Request) {
     if (source.error || !source.data) {
       return NextResponse.json({error:'Could not verify the statement source.'},{status:503});
     }
-    cloudflarePdf = source.data.mime_type === 'application/pdf';
+    cloudflarePdf = ['application/pdf','image/png','image/jpeg'].includes(source.data.mime_type);
   }
   if (cloudflarePdf) {
     try {

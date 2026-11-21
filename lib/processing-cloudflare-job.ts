@@ -1,7 +1,7 @@
 import 'server-only';
 import {randomUUID} from 'node:crypto';
 import {createServiceAdmin} from './supabase/service-admin';
-import {readStatementPdf} from './processing-source-pdf';
+import {readStatementImage, readStatementPdf} from './processing-source-pdf';
 import {createStatementWorkersAi, verifyStatementLedger} from './processing-workers-ai.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
@@ -44,8 +44,8 @@ const narrationLabels: Record<string, readonly [label: string, ...required: stri
 };
 type LedgerRow = ReturnType<typeof verifyStatementLedger>['rows'][number];
 
-async function describeVerifiedRows(
-  rows: LedgerRow[], provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal,
+async function descriptionCues(
+  rows: Array<Pick<LedgerRow, 'description' | 'direction'>>, provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal,
 ) {
   const labels = new Map<number, string>();
   const candidates = rows.flatMap((row, index) => {
@@ -62,15 +62,33 @@ async function describeVerifiedRows(
         batch.map(({direction, minimizedNarration}) => ({direction, minimizedNarration})), budget);
       for (const {index, cue} of proposals) {
         if (!Object.hasOwn(narrationLabels,cue)) continue;
-        const [label, ...required] = narrationLabels[cue];
+        const [, ...required] = narrationLabels[cue];
         const observed = batch[index].minimizedNarration.split(' ');
-        if (required.every(word => observed.includes(word))) labels.set(batch[index].index,label);
+        if (required.every(word => observed.includes(word))) labels.set(batch[index].index,cue);
       }
     }
   } catch {
     // Financial persistence can proceed after Qwen becomes unavailable.
   }
-  return rows.map((row,index) => ({...row, label: labels.get(index) ?? null}));
+  return labels;
+}
+
+/** Resume enrichment after an existing statement's final review item is confirmed. */
+export async function enrichReviewedStatement(documentId: string) {
+  const deadline = AbortSignal.timeout(25_000);
+  const db = createServiceAdmin(deadline);
+  const provider = createStatementWorkersAi();
+  const claimed = await db.rpc('claim_modal_description_enrichment',{p_document_id:documentId});
+  if (claimed.error || !claimed.data || !Array.isArray(claimed.data.rows)) return;
+  const claim = claimed.data;
+  const rows = claim.rows.filter((row: LedgerRow) => typeof row.description === 'string' && ['credit','debit'].includes(row.direction));
+  const cues = await descriptionCues(rows,provider,deadline);
+  if (!cues.size) return;
+  const result = await db.rpc('save_modal_transaction_descriptions',{
+    p_job_id:claim.job_id,p_source_sha256:claim.source_sha256,
+    p_labels:[...cues].map(([index,cue])=>({sequence:rows[index].statement_sequence,cue})),
+  });
+  if (result.error) throw Error('review_description_save_failed');
 }
 
 /** Jobs share the existing identity, retry accounting and fenced worker lease. */
@@ -114,7 +132,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
     if (lookup.error) throw new Error('source_lookup_unavailable');
     const source = lookup.data;
-    if (!source || source.mime_type !== 'application/pdf' || source.source_deleted_at ||
+    if (!source || !['application/pdf','image/png','image/jpeg'].includes(source.mime_type) || source.source_deleted_at ||
         !source.storage_path || !source.source_sha256 || !Number.isSafeInteger(source.byte_size) ||
         source.byte_size < 1 || source.byte_size > maxUploadBytes) {
       return await update('failed', 'failed', 5, 'unsupported_document', 'This PDF is unavailable or could not be verified.') ? 'terminal' : 'deferred';
@@ -133,7 +151,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const {readCloudflarePdfPassword} = await import('./processing-cloudflare-password');
       password = readCloudflarePdfPassword(job);
     }
-    const reader = readStatementPdf(bytes, {byteSize: source.byte_size, sha256: source.source_sha256}, maxPages, password);
+    const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
+    const reader = source.mime_type === 'application/pdf' ?
+      readStatementPdf(bytes, manifest, maxPages, password) :
+      [await readStatementImage(bytes, manifest, source.mime_type)];
     const pages: Array<{pageNumber: number; rows: Awaited<ReturnType<typeof provider.extractPage>>['rows']}> = [];
     let first: Buffer | undefined, last: Buffer | undefined, pageCount = 0;
     for await (const page of reader) {
@@ -151,7 +172,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (!first || !last) throw new Error('statement_evidence_mismatch');
     const printed = await provider.readPrintedSummary(first === last ? [first] : [first, last], deadline);
     const ledger = verifyStatementLedger(pages, pageCount, printed);
-    const rows = await describeVerifiedRows(ledger.rows, provider, deadline);
+    const cues = await descriptionCues(ledger.rows, provider, deadline);
+    const rows = ledger.rows.map((row,index)=>{
+      const cue = cues.get(index);
+      return {...row,label:cue ? narrationLabels[cue][0] : null};
+    });
     const finalized = await db.rpc('finalize_cloudflare_statement', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: rows, p_financial: ledger.financial,

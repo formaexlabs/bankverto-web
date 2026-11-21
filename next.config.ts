@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/queues/process": pdfAssets,
     "/api/queues/process-priority": pdfAssets,
+    "/api/documents/*/source-crop": pdfAssets,
   },
   async redirects() {
     return [

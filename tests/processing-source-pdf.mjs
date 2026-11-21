@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
 import {createStatementWorkersAi} from '../lib/processing-workers-ai.mjs';
-import {readStatementPdf} from '../lib/processing-source-pdf.ts';
+import {createCanvas} from '@napi-rs/canvas';
+import {readStatementImage,readStatementPdf,renderStructuredStatementCrop} from '../lib/processing-source-pdf.ts';
 
 function fixturePdf() {
   const contents = '0 g 10 10 50 60 re f\n';
@@ -20,6 +21,31 @@ function fixturePdf() {
   });
   return new Uint8Array(Buffer.from(source + `xref\n0 5\n0000000000 65535 f \n${index.join('')}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${source.length}\n%%EOF\n`));
 }
+
+test('renders checksum-bound PNG and JPEG inputs for vision and rejects MIME mismatch', async () => {
+  const canvas=createCanvas(120,80);
+  for(const [mime,bytes] of [
+    ['image/png',canvas.toBuffer('image/png')],['image/jpeg',canvas.toBuffer('image/jpeg')],
+  ]){
+    const manifest={byteSize:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+    const page=await readStatementImage(bytes,manifest,mime);
+    assert.equal(page.pageNumber,1);
+    assert.equal(page.pageCount,1);
+    assert.equal(page.jpeg.readUInt16BE(),0xffd8);
+    await assert.rejects(readStatementImage(bytes,manifest,mime==='image/png'?'image/jpeg':'image/png'),{message:'invalid_image_source'});
+    await assert.rejects(readStatementImage(bytes,{...manifest,sha256:'0'.repeat(64)},mime),{message:'source_checksum_mismatch'});
+  }
+});
+
+test('renders persisted PDF coordinates and rejects incompatible coordinate systems', async () => {
+  const bytes=Buffer.from(fixturePdf());
+  const manifest={byteSize:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+  const box={coordinate_system:'pdf_points_bottom_left',x0:10,y0:10,x1:60,y1:70};
+  const png=await renderStructuredStatementCrop(bytes,manifest,1,box);
+  assert.equal(png.readUInt32BE(0),0x89504e47);
+  assert.equal(await renderStructuredStatementCrop(bytes,manifest,2,box),null);
+  assert.equal(await renderStructuredStatementCrop(bytes,manifest,1,{...box,coordinate_system:'image_pixels'}),null);
+});
 
 test('checks stored source bytes before rendering and returns numbered JPEG pages', async () => {
   const bytes = Buffer.from(fixturePdf());
@@ -99,7 +125,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === 'server-only') return {};
     if (name === 'node:crypto') return {randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === './supabase/service-admin') return {createServiceAdmin:()=>service};
-    if (name === './processing-source-pdf') return {readStatementPdf};
+    if (name === './processing-source-pdf') return {readStatementPdf,readStatementImage};
     if (name === './processing-workers-ai.mjs') return {
       ...provider,createStatementWorkersAi:()=>({
         extractPage:async ()=>{
