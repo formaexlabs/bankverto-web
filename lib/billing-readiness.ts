@@ -1,25 +1,5 @@
 type Configuration=Record<string,string|undefined>;
 
-/** All private service calls use the authenticated Modal endpoint. */
-export function serviceBridgeConfiguration(env: Configuration = process.env) {
-  const base = env.BANKVERTO_SERVICES_URL?.trim();
-  const proxyKey = env.BANKVERTO_SERVICES_MODAL_KEY?.trim();
-  const proxySecret = env.BANKVERTO_SERVICES_MODAL_SECRET?.trim();
-  const serviceSecret = env.BANKVERTO_SERVICES_SHARED_SECRET?.trim();
-  if (!base || !proxyKey || !proxySecret || !serviceSecret) return null;
-  try {
-    const url = new URL(base);
-    if (url.protocol !== 'https:' || !url.hostname.endsWith('.modal.run') ||
-        url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null;
-    return {
-      base: url.origin,
-      headers: { Authorization: `Bearer ${serviceSecret}`, 'Modal-Key': proxyKey, 'Modal-Secret': proxySecret },
-    };
-  } catch {
-    return null;
-  }
-}
-
 /** Technical checkout controls only. This does not attest supplier or legal facts. */
 export function liveBillingReadiness(env:Configuration=process.env){
  const value=(key:string)=>(env[key]||'').trim();

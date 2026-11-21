@@ -43,14 +43,14 @@ type RetryJob = JobInput & {status: string; attempts: number | null; updated_at:
 
 /** A caller must have created the token through the user-scoped dispatch RPC. */
 export async function prepareCloudflarePdfRetry(
-  job: RetryJob, dispatchToken: string, password: string | undefined, passwordRecovery: boolean,
+  job: RetryJob, dispatchToken: string, password: string | undefined, recoveryConfirmed: boolean,
 ) {
   const {createServiceAdmin} = await import('./supabase/service-admin');
   const db = createServiceAdmin(AbortSignal.timeout(8000));
   const authorized = await db.rpc('validate_processing_dispatch', {p_job_id: job.id, p_token: dispatchToken});
   if (authorized.error) throw Error('processing_dispatch_unavailable');
   if (authorized.data !== true) return false;
-  if ((job.attempts ?? 0) >= 5 && !passwordRecovery) return false;
+  if ((job.attempts ?? 0) >= 5 && !recoveryConfirmed) return false;
   const encrypted = password ? encodeCloudflarePdfPassword(job, password) :
     {input_secret_ciphertext: null, input_secret_nonce: null};
   const result = await db.from('processing_jobs').update({

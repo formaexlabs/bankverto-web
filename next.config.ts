@@ -6,13 +6,20 @@ const pdfAssets = [
   "./node_modules/@napi-rs/canvas-linux-x64-gnu/*.node",
 ];
 
+const statementWorkerAssets = [
+  ...pdfAssets,
+  "./processing/native/**/*",
+  "./node_modules/pyodide/**/*",
+  "./node_modules/ws/**/*",
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
+  serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas", "pyodide"],
   outputFileTracingIncludes: {
-    "/api/queues/process": pdfAssets,
-    "/api/queues/process-priority": pdfAssets,
+    "/api/queues/process": statementWorkerAssets,
+    "/api/queues/process-priority": statementWorkerAssets,
     "/api/documents/*/source-crop": pdfAssets,
   },
   async redirects() {

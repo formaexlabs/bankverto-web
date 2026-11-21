@@ -1,10 +1,7 @@
-# Cloudflare Workers AI setup for Bankverto
+# Cloudflare Workers AI
 
-The standalone Modal OCR worker owns Cloudflare enrichment. The website uses the private Modal gateway for job dispatch.
+Configure `BANKVERTO_GEMMA_ACCOUNT_ID` and `BANKVERTO_GEMMA_API_TOKEN` on Vercel for Gemma 4 statement extraction. Use a restricted Workers AI token. Configure a distinct Workers AI account and token through `BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID` and `BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN` for transaction descriptions.
 
-1. Create a Workers AI API token scoped to the Bankverto Cloudflare account.
-2. In Modal's `main` environment, configure the `bankverto-standalone-ai` secret with `BANKVERTO_AI_PROVIDER=cloudflare`, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
-3. Deploy the standalone OCR worker using the [standalone OCR repository](https://github.com/formaexlabs/bankverto-ocr-standalone). The worker source selects the Cloudflare model.
-4. Verify enrichment with an authorized synthetic statement. Check that the worker completes the job and preserves the source narration, transaction amounts and reconciliation evidence.
+Vercel Queues dispatches statement jobs. The worker renders PDFs locally, decrypts protected PDFs within the worker, and sends only acknowledged statement page images for extraction. The same worker imports structured bank exports locally.
 
-Keep provider credentials in Modal. Store gateway credentials separately in Vercel's server-only settings. Review Cloudflare usage and model limits in the provider dashboard.
+Configure the Supabase service role and a distinct `BANKVERTO_PROCESSING_INPUT_KEY` of 64 hexadecimal characters in the Vercel server environment. The key protects temporary PDF passwords and statement interpretation settings. Review Cloudflare usage and model limits in the provider dashboard.

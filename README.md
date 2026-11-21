@@ -32,10 +32,6 @@ settings are required only when enabling paid checkout and webhooks.
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `BANKVERTO_SERVICES_URL` (private Modal service gateway URL)
-- `BANKVERTO_SERVICES_MODAL_KEY`
-- `BANKVERTO_SERVICES_MODAL_SECRET`
-- `BANKVERTO_SERVICES_SHARED_SECRET`
 - `CRON_SECRET` (at least 16 characters; authenticates export and source-cleanup sweeps)
 - `NEXT_PUBLIC_APP_URL`
 - `RAZORPAY_KEY_ID` (required only to activate live payments)
@@ -47,7 +43,7 @@ settings are required only when enabling paid checkout and webhooks.
 - `BILLING_LOCAL_PRICES_JSON` (optional server-only approved foreign currency catalog)
 - `RESEND_API_KEY` (server-only, for Vercel transactional email)
 
-The Modal gateway credentials, Razorpay secrets, and subscription-cycle settings are server-side values. Never prefix secrets with `NEXT_PUBLIC_`.
+The Workers AI credentials, Razorpay secrets, and subscription-cycle settings are server-side values. Never prefix secrets with `NEXT_PUBLIC_`.
 
 Razorpay requires an explicit total billing-cycle count when a subscription is created and supports subscriptions for a maximum of 10 years. Bankverto therefore defaults to the maximum supported horizon (120 monthly cycles or 10 yearly cycles). The two total-count environment variables are optional overrides for a shorter commercial term.
 
@@ -60,9 +56,9 @@ See [migration recovery and deployment instructions](database/README.md). Run
 
 ## Production deployment
 
-Deploy this repository as a Next.js project. Configure the Supabase public URL/key and the server-only Modal gateway variables in the deployment environment.
+Deploy this repository as a Next.js project. Configure the Supabase public URL/key and the server-only Workers AI variables in the deployment environment.
 
-Statement dispatch still uses the existing private Modal gateway. Checkout and catalog operations use the server-only Supabase service role. `BANKVERTO_SERVICES_SHARED_SECRET` on Vercel must match the deployed gateway's bearer credential.
+Statement dispatch uses Vercel Queues. The worker sends acknowledged PDF, PNG and JPEG pages to Gemma 4 and reads structured bank exports locally. Checkout and catalog operations use the server-only Supabase service role.
 
 Do not commit `.env` files or service-role keys.
 
@@ -112,7 +108,7 @@ Do not activate paid plans manually in the database before plan synchronization 
 
 ## Cloudflare Workers AI
 
-Statement enrichment and opt-in AI Assistant answers use Cloudflare Workers AI, with no retired-provider fallback. Configure the account ID and restricted API token only on the processing project; the web project keeps its existing processing URL/shared secret. See [Cloudflare setup](docs/operations/cloudflare-setup.md).
+Statement enrichment and opt-in AI Assistant answers use Cloudflare Workers AI, with no retired-provider fallback. Configure the model account IDs and restricted API tokens as server-only environment variables on Vercel. See [Cloudflare setup](docs/operations/cloudflare-setup.md).
 
 The cutover migration retires the prior precautionary provider-permission hold without marking that record approved. Its private history is retained. Upload preparation still requires the current explicit document-processing notice, workspace access and available quota. Availability is checked against the processing service health/configuration, not an invented provider approval. This technical check does not certify legal compliance.
 

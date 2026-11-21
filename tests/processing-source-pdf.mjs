@@ -128,6 +128,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === 'server-only') return {};
     if (name === 'node:crypto') return {randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === './supabase/service-admin') return {createServiceAdmin:()=>service};
+    if (name === './statement-processing-formats') return {isNativeStatementMime:()=>false,isVisualStatementMime:()=>true};
     if (name === './processing-source-pdf') return {readStatementPdf,readStatementImage};
     if (name === './processing-vision-consent') return {hasGemmaVisionConsent:async (_db,document,uploader)=>{
       assert.equal(document,'document');

@@ -21,6 +21,12 @@ export async function POST(req: Request) {
   }
   if(body.requestId!=null)return NextResponse.json({error: 'Document requests are no longer available.',code:'feature_removed'}, {status:410});
   if(body.processingAcknowledged!==true||![PROCESSING_NOTICE_VERSION,PREVIOUS_PROCESSING_NOTICE_VERSION].includes(body.processingNoticeVersion))return NextResponse.json({error:'Acknowledge the current document processing notice before uploading.'},{status:400});
+  if (body.processingNoticeVersion === PREVIOUS_PROCESSING_NOTICE_VERSION) {
+    const {isVisualStatementMime} = await import('@/lib/statement-processing-formats');
+    if (isVisualStatementMime(body.mimeType)) {
+      return NextResponse.json({error:'Reload the upload page to acknowledge Cloudflare processing before transferring this statement.',code:'processing_notice_required'},{status:409});
+    }
+  }
   if(!(await processingReadiness(body.mimeType)).ready)return NextResponse.json({error:'Statement processing is not available yet. No file was transferred or upload allowance used.',code:'processing_setup_pending'},{status:503});
   // Quota, ownership, the document and its job are committed atomically.
   const {data, error} = await s.rpc('prepare_consented_statement_upload', {

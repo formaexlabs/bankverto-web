@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {zipSync,strToU8} from 'fflate';
+import {Worker} from 'node:worker_threads';
+
+const csv='Date,Description,Debit,Credit,Balance,Currency\n2026-11-20,Purchase,1.23,,98.77,INR\n2026-11-21,Payment,,10.00,108.77,INR\n';
+const ofx='<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>USD</CURDEF><BANKACCTFROM><BANKID>0001</BANKID><ACCTID>001</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM><BANKTRANLIST><DTSTART>20260101</DTSTART><DTEND>20260131</DTEND><STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20260103</DTPOSTED><TRNAMT>-3.25</TRNAMT><FITID>SYN001</FITID><NAME>Purchase</NAME></STMTTRN></BANKTRANLIST><LEDGERBAL><BALAMT>96.75</BALAMT><DTASOF>20260131</DTASOF></LEDGERBAL></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
+const xml='<Document><BkToCstmrStmt><Stmt><Acct><Id><Othr><Id>fixture</Id></Othr></Id><Ccy>USD</Ccy></Acct><Ntry><Amt Ccy="USD">3.25</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-01-03</Dt></BookgDt><AddtlNtryInf>Purchase</AddtlNtryInf></Ntry></Stmt></BkToCstmrStmt></Document>';
+const mt940=':20:FIXTURE\n:25:123456\n:28C:1\n:60F:C260101USD100,00\n:61:260103D3,25NTRFNOREf\n:86:Purchase\n:62F:C260131USD96,75\n';
+
+const sheetRows=csv.trim().split('\n').map((line,i)=>{
+  const row=i+1;
+  const cells=line.split(',').map((value,j)=>'<c r="'+String.fromCharCode(65+j)+row+'" t="inlineStr"><is><t>'+value+'</t></is></c>').join('');
+  return '<row r="'+row+'">'+cells+'</row>';
+}).join('');
+const xlsx=zipSync({
+  'xl/workbook.xml':strToU8('<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet r:id="s1"/></sheets></workbook>'),
+  'xl/_rels/workbook.xml.rels':strToU8('<Relationships><Relationship Id="s1" Type="types/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'),
+  'xl/worksheets/sheet1.xml':strToU8('<worksheet><sheetData>'+sheetRows+'</sheetData></worksheet>'),
+});
+
+async function parse(bytes, filename, mime) {
+  const thread=new Worker(new URL('../processing/native/parse.mjs',import.meta.url),{
+    env:{},workerData:{bytes:Buffer.from(bytes),filename,mime,inputs:{}},
+  });
+  try {
+    return await new Promise((resolve,reject)=>{
+      thread.once('message',resolve);
+      thread.once('error',reject);
+      thread.once('exit',code=>reject(Error('Native worker exited without a result: '+code)));
+    });
+  } finally {await thread.terminate();}
+}
+
+test('runs the native parser without credentials and preserves exact ledger amounts',async()=>{
+  const cases=[
+    [csv,'bank.csv','text/csv','csv','1.23','INR'],
+    [ofx,'bank.ofx','application/x-ofx','ofx','3.25','USD'],
+    [ofx,'bank.qfx','application/x-qfx','ofx','3.25','USD'],
+    [xml,'bank.xml','application/xml','camt053','3.25','USD'],
+    [xlsx,'bank.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','xlsx','1.23','INR'],
+    [mt940,'bank.sta','application/x-mt940','mt940','3.25','USD'],
+  ];
+  for(const [bytes,file,mime,kind,amount,currency] of cases){
+    const got=await parse(bytes,file,mime);
+    assert.equal(got.kind,kind,JSON.stringify(got.error));
+    assert.equal(got.rows[0].amount,amount);
+    assert.equal(got.rows[0].currency,currency);
+    assert.equal(got.rows[0].direction,'debit');
+    assert.equal(got.rows[0].processing_version,'bankverto-native-v1');
+  }
+  const bad=await parse('<!DOCTYPE x [<!ENTITY xx SYSTEM "file:///bankverto/input">]>'+xml,'bad.xml','application/xml');
+  assert.deepEqual(bad,{error:'native_statement_needs_review'});
+});
