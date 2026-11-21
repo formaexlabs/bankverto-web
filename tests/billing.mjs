@@ -186,7 +186,8 @@ assert.doesNotMatch(billingRouteSources,/createAdminClient|adminClientConfigured
 assert.match(createSubscriptionRoute,/action:["']reserve_subscription["'][\s\S]*action:["']set_subscription_provider["']/,'subscription checkout must reserve and reconcile through the trusted bridge');
 assert.match(createPaygRoute,/action:["']reserve_payg["'][\s\S]*action:["']set_payg_order["']/,'PAYG checkout must reserve and reconcile through the trusted bridge');
 assert.match(verifyCheckoutRoute,/verifyRazorpayOrderSignature[\s\S]*action:["']authorize_payment["']/,'verified order signatures must reconcile through the trusted bridge');
-assert.match(webhookRoute,/verifyRazorpayWebhook\(raw, signature\)[\s\S]*await reconcileVerifiedBillingWebhook\(verified\)[\s\S]*await billingBridge\(\{action:['"]apply_webhook['"]/,'the authenticated webhook selects the direct runtime or the trusted bridge');
+assert.match(webhookRoute,/verifyRazorpayWebhook\(raw, signature\)[\s\S]*await reconcileVerifiedBillingWebhook\(verified\)/,'the authenticated webhook reconciles directly');
+assert.doesNotMatch(webhookRoute,/\bbillingBridge\b/,'webhook reconciliation has no Modal dependency');
 assert.match(serviceAdmin,/^import ['"]server-only['"][\s\S]*process\.env\.SUPABASE_SERVICE_ROLE_KEY/,'the service-role client must remain server-only');
 assert.match(webhookReconciliation,/^import ['"]server-only['"][\s\S]*db\.rpc\('apply_billing_webhook'/,'direct reconciliation must use the existing privileged database procedure');
 assert.match(envExample,/^SUPABASE_SERVICE_ROLE_KEY=$/m,'the sample must use an empty server-only placeholder');
