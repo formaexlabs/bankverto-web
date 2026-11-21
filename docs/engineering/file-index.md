@@ -2,7 +2,7 @@
 
 [Repository guide](../../README.md) · [Documentation](../README.md)
 
-This index lists all 1019 tracked files by their role. Regenerate it with `node scripts/repository-index.mjs` after staging file additions, moves, or removals.
+This index lists all 1020 tracked files by their role. Regenerate it with `node scripts/repository-index.mjs` after staging file additions, moves, or removals.
 
 ## Project and tooling
 
@@ -957,7 +957,7 @@ This index lists all 1019 tracked files by their role. Regenerate it with `node 
 </details>
 
 <details>
-<summary>database/supabase/migrations (205)</summary>
+<summary>database/supabase/migrations (206)</summary>
 
 - [`database/supabase/migrations/20260923163602_initial_bankverto_schema.sql`](../../database/supabase/migrations/20260923163602_initial_bankverto_schema.sql)
 - [`database/supabase/migrations/20260923163816_upload_quota_and_categories.sql`](../../database/supabase/migrations/20260923163816_upload_quota_and_categories.sql)
@@ -1159,11 +1159,12 @@ This index lists all 1019 tracked files by their role. Regenerate it with `node 
 - [`database/supabase/migrations/20261112172915_modal_pdf_date_review.sql`](../../database/supabase/migrations/20261112172915_modal_pdf_date_review.sql)
 - [`database/supabase/migrations/20261112173715_modal_ca_transaction_labels.sql`](../../database/supabase/migrations/20261112173715_modal_ca_transaction_labels.sql)
 - [`database/supabase/migrations/20261113160952_protect_ca_client_deletion_lifecycle.sql`](../../database/supabase/migrations/20261113160952_protect_ca_client_deletion_lifecycle.sql)
-- [`database/supabase/migrations/20261114074659_preserve_modal_statement_details.sql`](../../database/supabase/migrations/20261114074659_preserve_modal_statement_details.sql)
-- [`database/supabase/migrations/20261114093349_shared_transaction_description_enrichment.sql`](../../database/supabase/migrations/20261114093349_shared_transaction_description_enrichment.sql)
-- [`database/supabase/migrations/20261114115301_gemma_indian_transaction_descriptions.sql`](../../database/supabase/migrations/20261114115301_gemma_indian_transaction_descriptions.sql)
-- [`database/supabase/migrations/20261114132500_deposit_and_card_narration.sql`](../../database/supabase/migrations/20261114132500_deposit_and_card_narration.sql)
-- [`database/supabase/migrations/20261115074500_verify_modal_statements_without_running_balances.sql`](../../database/supabase/migrations/20261115074500_verify_modal_statements_without_running_balances.sql)
+- [`database/supabase/migrations/20261114075207_preserve_modal_statement_details.sql`](../../database/supabase/migrations/20261114075207_preserve_modal_statement_details.sql)
+- [`database/supabase/migrations/20261114094230_shared_transaction_description_enrichment.sql`](../../database/supabase/migrations/20261114094230_shared_transaction_description_enrichment.sql)
+- [`database/supabase/migrations/20261114124758_gemma_indian_transaction_descriptions.sql`](../../database/supabase/migrations/20261114124758_gemma_indian_transaction_descriptions.sql)
+- [`database/supabase/migrations/20261114132240_deposit_and_card_narration.sql`](../../database/supabase/migrations/20261114132240_deposit_and_card_narration.sql)
+- [`database/supabase/migrations/20261115074124_verify_modal_statements_without_running_balances.sql`](../../database/supabase/migrations/20261115074124_verify_modal_statements_without_running_balances.sql)
+- [`database/supabase/migrations/20261115164742_finalize_modal_graded_ocr_review.sql`](../../database/supabase/migrations/20261115164742_finalize_modal_graded_ocr_review.sql)
 
 </details>
 

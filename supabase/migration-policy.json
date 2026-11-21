@@ -311,6 +311,12 @@
     "20261020101027_security_retention_health.sql": "ae3624f6045e30df6b5ac038d3305239222ef0c99e2a21a94aaf7ee834be6533",
     "20261020110103_processing_dispatch_current_access.sql": "d93eac7ef3680ec4789d639c18d4f08fb57ab5d2260964db6205c7792cf46fb8",
     "20261021142245_allow_workspace_rule_provenance.sql": "67fcdeb2fb71427dc5b8f26f28324490ca6e4f8b667ba2ec0b260b871f670139",
-    "20261022165747_final_audit_foreign_key_indexes.sql": "e8c4c564feb7d099b38e4a38a1c05c1e535a638a0412538dc5faf6f085cc9884"
+    "20261022165747_final_audit_foreign_key_indexes.sql": "e8c4c564feb7d099b38e4a38a1c05c1e535a638a0412538dc5faf6f085cc9884",
+    "20261114075207_preserve_modal_statement_details.sql": "cc7be7472ba541f63e97d8b3b9c0ad97dd0817609f58aa4ebc015907ba6ac697",
+    "20261114094230_shared_transaction_description_enrichment.sql": "d06f78035fb810e8faa643fbcb749129c7774e4cd6148959705fc405fb20a9d5",
+    "20261114124758_gemma_indian_transaction_descriptions.sql": "a46441743b3ae30a95bc800344f661bfd06fe75e571b0317eb1436fc63066bfe",
+    "20261114132240_deposit_and_card_narration.sql": "d52166befee2921187ea35a88e1b42afa733b5485e9a5cb297d074d85224700a",
+    "20261115074124_verify_modal_statements_without_running_balances.sql": "c01fd1aa1dd4f40484f9fcad207e46abea1ced60526b29d3a2e3fc370e881cbd",
+    "20261115164742_finalize_modal_graded_ocr_review.sql": "bc669f15eb19212a35ef0edbb3f7894a909b7a9e5234c7c43d3080c704fcff94"
   }
 }
