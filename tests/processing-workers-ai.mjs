@@ -172,3 +172,13 @@ test('uses same-page date evidence in either order without a bank template', () 
     ['2026-03-11','2026-11-23']);
   assert.throws(()=>parseVisionRows(rows(['03/11/2026','23/11/2026']),'MDY'),{cause:'invalid_date'});
 });
+
+test('reads explicit decimal-comma evidence without changing JSON numeric values', async context => {
+  context.mock.method(globalThis,'fetch',async()=>Response.json({
+    success:true,result:{choices:[{finish_reason:'stop',message:{
+      content:'{"currency":"EUR","decimal_separator":"comma","rows":[["2026-11-03","Transfer","1.234,50",1234.5000],["2026-11-04","Fare","12,50 DR","1.222,00"]]}',
+    }}]},
+  }));
+  const page = await createStatementVision(environment).extractPage(image);
+  assert.deepEqual(page.rows.map(row=>row.slice(2)),[['1234.50','1234.5000'],['-12.50','1222.00']]);
+});
