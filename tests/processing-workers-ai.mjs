@@ -163,3 +163,12 @@ test('normalizes named months and uses a stated ordering for ambiguous numeric d
   assert.equal(parse('03/11/2026','MDY'),'2026-03-11');
   assert.throws(()=>parse('31 February 2026'),{cause:'invalid_date'});
 });
+
+test('uses same-page date evidence in either order without a bank template', () => {
+  const rows = dates => JSON.stringify(dates.map(date => [date,'Fare','-12.50',null]));
+  assert.deepEqual(parseVisionRows(rows(['03/11/2026','23/11/2026'])).map(row=>row[0]),
+    ['2026-11-03','2026-11-23']);
+  assert.deepEqual(parseVisionRows(rows(['03/11/2026','11/23/2026'])).map(row=>row[0]),
+    ['2026-03-11','2026-11-23']);
+  assert.throws(()=>parseVisionRows(rows(['03/11/2026','23/11/2026']),'MDY'),{cause:'invalid_date'});
+});
