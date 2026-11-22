@@ -99,13 +99,14 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const hash = createHash('sha256').update(bytes).digest('hex');
   const calls = [];
   let stage = 5, ocrFails = false, dispatchAuthorized = true, providerCalls = 0;
-  let consent = true, downloads = 0;
+  let consent = true, downloads = 0, emptyReads = 0, attempts = 1;
+  const renderHeights = [];
   const service = {
     rpc:async (name, args)=>{
       calls.push(name);
       if (name === 'validate_processing_dispatch') return {data:dispatchAuthorized};
       if (name === 'claim_processing_job') return {data:{id:args.p_job_id,document_id:'document',workspace_id:'workspace',
-        worker_id:args.p_worker_id,status:'processing',progress:stage,attempts:1}};
+        worker_id:args.p_worker_id,status:'processing',progress:stage,attempts}};
       if (name === 'update_processing_job') {
         stage = args.p_patch.progress;
         calls.push(args.p_patch.status);
@@ -142,10 +143,15 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     }};
     if (name === './workers-ai.mjs') return {
       ...provider,createStatementWorkersAi:()=>({
-        extractPage:async ()=>{
+        extractPage:async jpeg=>{
           assert.equal(stage,30);
           providerCalls++;
           if (ocrFails) throw new Error('provider_rate_limited');
+          renderHeights.push((await sharp(jpeg).metadata()).height);
+          if (emptyReads > 0) {
+            emptyReads--;
+            return {currency:'USD',rows:[]};
+          }
           return {currency:'INR',rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
         },
         describeTransactions:async rows=>{
@@ -178,4 +184,26 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.equal(providerCalls,2);
   assert.equal(await run(message),'terminal');
   assert.equal(providerCalls,2,'an interrupted paid scan cannot automatically call vision again');
+
+  ocrFails = false;stage = 5;emptyReads = 1;
+  const finalizations = () => calls.filter(call=>call==='finalize_cloudflare_statement').length;
+  const completedBeforeRetry = finalizations();
+  const downloadsBeforeRetry = downloads;
+  assert.equal(await run(message),'completed');
+  assert.deepEqual(renderHeights.slice(-2),[1750,2500]);
+  assert.equal(finalizations(),completedBeforeRetry + 1);
+  assert.equal(downloads,downloadsBeforeRetry + 1);
+
+  stage = 5;emptyReads = 2;
+  assert.equal(await run(message),'terminal');
+  assert.equal(emptyReads,0);
+  assert.equal(providerCalls,6);
+  assert.equal(finalizations(),completedBeforeRetry + 1);
+
+  stage = 5;emptyReads = 2;attempts = 2;
+  assert.equal(await run(message),'terminal');
+  assert.equal(emptyReads,1);
+  assert.equal(renderHeights.at(-1),2500);
+  assert.equal(providerCalls,7);
+
 });
