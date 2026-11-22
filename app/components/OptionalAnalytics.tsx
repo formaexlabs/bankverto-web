@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {useEffect, useState} from "react";
+import {sanitizeAnalyticsPath, type AnalyticsPage} from "@/lib/posthog-routing";
 
 const CONSENT_KEY = "bankverto_analytics_consent";
 const VISITOR_KEY = "bankverto_analytics_visitor";
@@ -11,38 +12,6 @@ const POSTHOG_TOKEN = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
 const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST;
 
 type Choice = "granted" | "denied";
-type Page = {path: string; workspace: "marketing" | "personal" | "ca"};
-
-const PUBLIC_PAGES = new Set([
-  "/", "/features", "/pricing", "/personal-finance", "/accountant-workspace",
-  "/signup", "/login", "/contact", "/privacy", "/cookies", "/terms",
-  "/subprocessors", "/refunds", "/policies",
-  "/features/pdf-bank-statement-converter",
-  "/features/image-bank-statement-converter",
-  "/features/bank-export-converter",
-  "/features/bank-statement-to-tally-xml",
-  "/personal-finance/subscription-tracker",
-  "/personal-finance/ai-money-assistant",
-]);
-const PERSONAL_PAGES = new Set([
-  "/dashboard", "/upload", "/statements", "/transactions", "/accounts",
-  "/analytics", "/budgets", "/reports", "/settings",
-]);
-
-/** All paths are allowlisted or collapsed. Never send document, client or workspace IDs. */
-function safePage(pathname: string): Page | null {
-  const path = pathname.replace(/\/$/, "") || "/";
-  if (PUBLIC_PAGES.has(path)) return {path, workspace: "marketing"};
-  if (path === "/ca" || path.startsWith("/ca/")) return {path: "/ca", workspace: "ca"};
-  for (const name of PERSONAL_PAGES) {
-    if (path === name || path.startsWith(name + "/"))
-      return {path: name, workspace: "personal"};
-  }
-  if (path.startsWith("/features/")) return {path: "/features", workspace: "marketing"};
-  if (path.startsWith("/personal-finance/"))
-    return {path: "/personal-finance", workspace: "marketing"};
-  return null; // Admin, support tickets, account-specific URLs, callbacks and APIs.
-}
 
 function isConfigured(): boolean {
   return process.env.NEXT_PUBLIC_POSTHOG_ENABLED === "true"
@@ -73,7 +42,7 @@ function safeSource(): string {
   }
 }
 
-function capturePage(page: Page) {
+function capturePage(page: AnalyticsPage) {
   if (!isConfigured() || window.location.hostname !== "bankverto.com") return;
   if (window.localStorage.getItem(CONSENT_KEY) !== "granted") return;
 
@@ -132,7 +101,7 @@ export default function OptionalAnalytics() {
   }, []);
 
   useEffect(() => {
-    const page = safePage(pathname);
+    const page = sanitizeAnalyticsPath(pathname);
     if (choice === "granted" && page) capturePage(page);
   }, [choice, pathname]);
 
