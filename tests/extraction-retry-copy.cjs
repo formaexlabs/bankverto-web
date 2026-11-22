@@ -50,8 +50,8 @@ for(const code of ['ambiguous_date_order','local_currency_review_required']){
  assert(html.includes('Confirm and resume')&&!html.includes('retry limit has been reached'));
 }
 const held=renderToStaticMarkup(React.createElement(component,{job:{id:'review',status:'failed',stage:'review_required',progress:35,attempts:1,error_code:'local_financial_review_required'},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
-assert(held.includes('Source review needed')&&!held.includes('Start processing')&&!held.includes('Retry extraction'));
-assert(held.includes('Retry with Gemma'),'previous evidence failures can be manually retried');
+assert(held.includes('Source review needed')&&!held.includes('Start processing'));
+assert(held.includes('Retry extraction'),'previous evidence failures can be manually retried');
 assert(held.includes('could not verify the extracted transactions')&&held.includes('No transactions were finalized.'));
 assert.equal(held.match(/local_financial_review_required/g)?.length,1,'show the internal code only once for support');
 for(const code of ['layout_inference_rejected','layout_provider_request_rejected','layout_provider_configuration_error']){
@@ -60,5 +60,5 @@ for(const code of ['layout_inference_rejected','layout_provider_request_rejected
 }
 
 const empty = renderToStaticMarkup(React.createElement(component,{job:{id:'empty',status:'failed',stage:'failed',attempts:1,error_code:'no_transactions_detected'},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
-assert(empty.includes('Retry with Gemma')&&empty.includes('Gemma could not read any transaction rows'));
+assert(empty.includes('Retry extraction')&&empty.includes('The statement reader could not read any transaction rows'));
 assert.equal(empty.match(/no_transactions_detected/g)?.length,1);
