@@ -90,7 +90,7 @@ const headerStarts=[
 assert(headerStarts.every(nav=>nav.includes('href="/features"')&&nav.includes('<PublicWorkspacesMenu')&&nav.includes('href="/pricing"')),'every public header should show Features, Workspaces and Pricing');
 assert(headerStarts.every(nav=>!nav.includes('>Converter</Link>')),'no public header should duplicate Converter as a top-level tab');
 assert(headerStarts.every(nav=>!nav.includes('Features</summary>')),'Features must be a direct link, never a dropdown');
-for(const feature of ['Subscription and Recurring Payment Tracker','Merchant Name Memory','Savings Goals and Debt Planning','Chart of Accounts Mapping','Bank Reconciliation and Exception Review','CA Team Access and Client Portal','Audit Trail and Review History']){
+for(const feature of ['Subscription and Recurring Payment Tracker','Savings Goals and Annual Expenses','Chart of Accounts Mapping','Bank Reconciliation and Exception Review','CA Team Access and Client Portal','Audit Trail and Review History']){
  assert(featuresPage.includes(feature),'the single Features page should represent the supported tool: '+feature);
 }
 
