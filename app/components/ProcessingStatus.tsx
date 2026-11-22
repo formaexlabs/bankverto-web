@@ -63,7 +63,7 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
 
 function supportingCopy(current:string,attempts:number,errorCode?:string|null){
  if(current==='partial')return 'The verified rows are a private draft. Complete missing dates from the original source, then resume validation and required enrichment. Export remains blocked.';
- if(current==='completed')return 'Transactions and balance checks are available. Compare flagged names and categories with your own statement copy.';
+ if(current==='completed')return 'Transactions are available. Compare extracted values and descriptions with your original statement.';
  if(current==='failed'){
   const hint=extractionErrorHint(errorCode);
   if(hint)return `${errorCode}: ${hint}`;
