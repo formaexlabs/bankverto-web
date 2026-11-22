@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   if (body.processingNoticeVersion === PREVIOUS_PROCESSING_NOTICE_VERSION) {
     const {isVisualStatementMime} = await import('@/lib/statement-processing-formats');
     if (isVisualStatementMime(body.mimeType)) {
-      return NextResponse.json({error:'Reload the upload page to acknowledge Cloudflare processing before transferring this statement.',code:'processing_notice_required'},{status:409});
+      return NextResponse.json({error:'Reload the upload page to acknowledge Groq processing before transferring this statement.',code:'processing_notice_required'},{status:409});
     }
   }
   if(!(await processingReadiness(body.mimeType)).ready)return NextResponse.json({error:'Statement processing is not available yet. No file was transferred or upload allowance used.',code:'processing_setup_pending'},{status:503});
