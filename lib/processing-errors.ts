@@ -42,6 +42,7 @@ const EXTRACTION_HINTS:Record<string,string>={
  partial_source_mismatch:"The source no longer matches the saved draft. Upload the original file as a new statement.",
  ambiguous_date_order:'Check the printed dates and confirm whether the day or month appears first.',
  local_currency_review_required:'Confirm the currency printed for this statement. An ambiguous currency symbol is not enough to select a currency automatically.',
+ unreadable_transaction_fields:'Gemma could not read a date, amount or narration for at least one transaction. No transactions were finalized.',
  local_financial_review_required:'Some source fields still need format review. Your original and saved progress remain available; no unverified rows were finalized.',
  contradictory_amount_currency:'The selected currency conflicts with printed source evidence. Check the original statement before confirming again.',
  incomplete_ocr_table:'Upload a clearer scan or the original bank PDF with every transaction row visible.',
@@ -72,5 +73,5 @@ export function needsSourceConfirmation(code:string|null|undefined){
  return ['ambiguous_date_order','inconsistent_date_order','local_currency_review_required','contradictory_amount_currency'].includes(code||'');
 }
 export function needsPrivateSourceReview(code:string|null|undefined){
- return ['local_financial_review_required','statement_year_requires_review','unsupported_statement_calendar'].includes(code||'');
+ return ['local_financial_review_required','unreadable_transaction_fields','statement_year_requires_review','unsupported_statement_calendar'].includes(code||'');
 }
