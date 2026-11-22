@@ -139,3 +139,10 @@ test('review mode stops on a suspected missed page but tolerates a Clef outage',
   classificationAvailable = false;
   assert.deepEqual(await createStatementVision(env).extractPage(image),{rows:[],currency:null});
 });
+
+test('normalizes named vision rows and unicode minus without guessing ambiguous amounts', () => {
+  assert.deepEqual(parseVisionRows('[{"date":"2026-11-01","narration":"Fare","amount":" −12.50 "}]'),
+    [['2026-11-01','Fare','-12.50',null]]);
+  assert.throws(()=>parseVisionRows('[["2026-11-01","Fare","12,50",null]]'),
+    {message:'invalid_output',cause:'invalid_money'});
+});

@@ -272,7 +272,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
     ]);
     const diagnostic = diagnostics.get(error?.message ?? '');
-    if (diagnostic) console.warn('statement_processing_diagnostic', {code:error?.message, page:visionPage});
+    if (diagnostic) console.warn('statement_processing_diagnostic', {code:error?.message, page:visionPage, reason:error?.message === 'invalid_output' ? error.cause : undefined});
     const changed = await update('failed', missingRows || unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
       nativeReview ?? (missingRows ? 'possible_missing_transaction_rows' : unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : diagnostic ? error?.message ?? 'processing_failed' : 'processing_failed'),
       missingRows ? 'A page appears to contain transactions, but extraction found no rows on that page. Review the statement before relying on these results.' :
