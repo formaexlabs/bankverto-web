@@ -3,8 +3,8 @@ import {createHash, randomUUID} from 'node:crypto';
 import {createServiceAdmin} from '../supabase/service-admin';
 import {readStatementImage, readStatementPdf} from './source-rendering';
 import {isNativeStatementMime,isVisualStatementMime} from '../statement-processing-formats';
-import {hasGemmaVisionConsent} from './vision-consent';
-import {createStatementWorkersAi} from './workers-ai.mjs';
+import {hasStatementVisionConsent} from './vision-consent';
+import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
 const maxPages = 200;
@@ -122,7 +122,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   if (validation.error) throw new Error('dispatch_authorization_unavailable');
   if (validation.data !== true) return 'terminal';
 
-  const worker = 'cloudflare-vision:' + randomUUID();
+  const worker = 'groq-vision:' + randomUUID();
   const lease = {p_job_id: message.jobId, p_worker_id: worker};
   const claim = await db.rpc('claim_processing_job', lease);
   if (claim.error) throw new Error('processing_claim_unavailable');
@@ -161,7 +161,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
 
     const nativeSource = isNativeStatementMime(source.mime_type);
-    if (!nativeSource && !await hasGemmaVisionConsent(db,job.document_id,source.uploaded_by)) {
+    if (!nativeSource && !await hasStatementVisionConsent(db,job.document_id,source.uploaded_by)) {
       return await update('failed', 'failed', 5, 'processing_notice_required',
         'Statement processing acknowledgment is required. Start processing again from your saved statement.') ? 'terminal' : 'deferred';
     }
@@ -192,7 +192,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return 'completed';
     }
 
-    const provider = createStatementWorkersAi();
+    const provider = createStatementVision();
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
     const readPages = async () => source.mime_type === 'application/pdf' ?
       readStatementPdf(bytes, manifest, maxPages, password) :
@@ -203,7 +203,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     for await (const page of await readPages()) {
       deadline.throwIfAborted();
       if (!paidReadingStarted) {
-        if (!await update('processing', 'cloudflare_parsing', 30, null, null)) return 'deferred';
+        if (!await update('processing', 'groq_parsing', 30, null, null)) return 'deferred';
         paidReadingStarted = true;
       }
       const extracted = await provider.extractPage(page.jpeg, deadline);
@@ -217,11 +217,16 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     if (!rows.length) throw Error('no_transactions_detected');
     const currency = currencies.size === 1 ? [...currencies][0] : null;
-    const labels = await generateDescriptions(rows, provider, deadline);
-    const finalized = await db.rpc('finalize_cloudflare_statement', {
+    let labels = new Map<number, string>();
+    try {
+      labels = await generateDescriptions(rows, createStatementWorkersAi(), deadline);
+    } catch {
+      // Description credentials are optional for statement extraction.
+    }
+    const finalized = await db.rpc('finalize_groq_statement', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
-      p_financial: {currency, verification:'model_extracted'},
+      p_financial: {currency, verification:'model_extracted',model:provider.model},
     });
     if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');
     return 'completed';
@@ -252,10 +257,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     ].includes(error.message) ? error.message : null;
     const unreadable = error?.message === 'unreadable_transaction_fields';
     const empty = error?.message === 'no_transactions_detected';
+    const rateLimited = error?.message === 'provider_rate_limited';
     const changed = await update('failed', unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
-      nativeReview ?? (unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : 'processing_failed'),
+      nativeReview ?? (unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : 'processing_failed'),
       unreadable ? 'The model could not read a required transaction field.' :
-        empty ? 'Gemma returned no transaction rows from the rendered pages.' :
+        empty ? 'Groq returned no transaction rows from the rendered pages.' :
+        rateLimited ? 'Groq is temporarily rate limited. Your statement is saved for manual retry.' :
         nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
           'Processing stopped. Start processing to retry manually.');
     return changed ? 'terminal' : 'deferred';

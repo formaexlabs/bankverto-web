@@ -19,14 +19,15 @@ function openStatementPdf(data: Uint8Array, password?: string) {
   });
 }
 
-const maxVisionSide = 2500;
+const maxVisionWidth = 1400;
+const maxVisionHeight = 2500;
 
 async function renderStatementPage(document: Awaited<ReturnType<typeof openStatementPdf>['promise']>, pageNumber: number) {
   const page = await document.getPage(pageNumber);
   try {
     const size = page.getViewport({scale: 1});
     if (!(Number.isFinite(size.width) && Number.isFinite(size.height) && size.width > 0 && size.height > 0)) throw new Error('invalid_page_size');
-    const viewport = page.getViewport({scale: maxVisionSide / Math.max(size.width, size.height)});
+    const viewport = page.getViewport({scale: Math.min(maxVisionWidth / size.width, maxVisionHeight / size.height)});
     const canvas = createCanvas(Math.max(1, Math.ceil(viewport.width)), Math.max(1, Math.ceil(viewport.height)));
     await page.render({canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff'}).promise;
     return canvas.toBuffer('image/jpeg', 86);
@@ -51,7 +52,7 @@ export async function readStatementImage(bytes: Buffer, manifest: SourceManifest
   if ((mime === 'image/png' ? metadata.format !== 'png' : mime !== 'image/jpeg' || metadata.format !== 'jpeg') ||
       (metadata.pages ?? 1) !== 1 || !metadata.width || !metadata.height) throw Error('invalid_image_source');
   const jpeg = await image.autoOrient().flatten({background:'#ffffff'})
-    .resize({width:maxVisionSide,height:maxVisionSide,fit:'inside',withoutEnlargement:true}).jpeg({quality:86}).toBuffer();
+    .resize({width:maxVisionWidth,height:maxVisionHeight,fit:'inside',withoutEnlargement:true}).jpeg({quality:86}).toBuffer();
   return {pageNumber:1,pageCount:1,jpeg};
 }
 

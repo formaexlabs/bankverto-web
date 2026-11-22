@@ -69,7 +69,7 @@ export default function StatementProcessing({
   const needsInterpretation=['ambiguous_amount_format','ambiguous_date_locale','amount_direction_requires_review'].includes(errorCode||'')||needsSourceConfirmation(errorCode);
   const emptyExtraction = status === 'failed' && errorCode === 'no_transactions_detected';
   const sourceReview=status==='failed'&&(needsPrivateSourceReview(errorCode) || emptyExtraction);
-  const canRetryGemma = sourceReview && (errorCode === 'local_financial_review_required' || emptyExtraction) && canProcess && (job?.attempts || 0) < 5;
+  const canRetryVision = sourceReview && (errorCode === 'local_financial_review_required' || emptyExtraction) && canProcess && (job?.attempts || 0) < 5;
   const recoveryExpired = errorCode === 'recovery_window_expired';
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = isExtractionFailure(errorCode);
@@ -201,8 +201,8 @@ export default function StatementProcessing({
         <div className="card">
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
-          {canRetryGemma && <form onSubmit={resume} className="statement-resume">
-            <button className="btn" disabled={busy}>{busy ? 'Starting…' : 'Retry with Gemma'}</button>
+          {canRetryVision && <form onSubmit={resume} className="statement-resume">
+            <button className="btn" disabled={busy}>{busy ? 'Starting…' : 'Retry extraction'}</button>
           </form>}
           {!sourceReview&&extractionErrorHint(errorCode)&&<p className="status warn" role="note"><code>{errorCode}</code>: {extractionErrorHint(errorCode)}</p>}
           {errorCode === 'upload_incomplete' || (recoveryExpired && canProcess)

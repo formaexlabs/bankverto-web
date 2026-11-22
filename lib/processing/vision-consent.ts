@@ -2,7 +2,7 @@ import 'server-only';
 import {PROCESSING_NOTICE_VERSION} from '../legal-policy';
 import type {createServiceAdmin} from '../supabase/service-admin';
 
-export async function hasGemmaVisionConsent(
+export async function hasStatementVisionConsent(
   db: ReturnType<typeof createServiceAdmin>, documentId: string, uploaderId: string,
 ) {
   const {data,error} = await db.from('document_processing_consents').select('document_id')

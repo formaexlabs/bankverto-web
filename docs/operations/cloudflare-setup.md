@@ -1,6 +1,6 @@
 # Cloudflare Workers AI
 
-Configure `BANKVERTO_GEMMA_ACCOUNT_ID` and `BANKVERTO_GEMMA_API_TOKEN` on Vercel for Gemma 4 statement extraction. Use a restricted Workers AI token. Configure a distinct Workers AI account and token through `BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID` and `BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN` for transaction descriptions.
+Set `BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID` and `BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN` on Vercel for transaction descriptions. Keep the existing Money Insights credentials. Statement vision uses the server-only `GROQ_API_KEY` and optional `BANKVERTO_GROQ_VISION_MODEL` override.
 
 Vercel Queues dispatches statement jobs. The worker renders PDFs locally, decrypts protected PDFs within the worker, and sends only acknowledged statement page images for extraction. The same worker imports structured bank exports locally.
 

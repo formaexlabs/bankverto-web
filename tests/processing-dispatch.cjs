@@ -51,7 +51,7 @@ const route=compile('app/api/process/route.ts',{
  '@/lib/processing-priority':gate,
  '@/lib/statement-processing-formats':compile('lib/statement-processing-formats.ts'),
  '@/lib/supabase/service-admin':{createServiceAdmin:()=>({})},
- '@/lib/processing/vision-consent':{hasGemmaVisionConsent:async(_db,documentId,uploaderId)=>{
+ '@/lib/processing/vision-consent':{hasStatementVisionConsent:async(_db,documentId,uploaderId)=>{
   assert.equal(documentId,jobId);
   assert.equal(uploaderId,'original-uploader');
   if(consentFails)throw Error('fixture outage');

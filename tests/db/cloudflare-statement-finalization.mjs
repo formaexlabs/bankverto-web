@@ -6,6 +6,7 @@ const db = new PGlite();
 const fixture = 'database/supabase/migrations/';
 const migration = readdirSync(fixture).find(file => file.endsWith('_finalize_cloudflare_statement.sql'));
 const modelMigration = readdirSync(fixture).find(file => file.endsWith('_gemma_model_led_statement_import.sql'));
+const groqMigration = readdirSync(fixture).find(file => file.endsWith('_groq_statement_vision.sql'));
 const id = n => '11111111-1111-4111-8111-' + String(n).padStart(12, '0');
 const sha = 'a'.repeat(64);
 const worker = 'cloudflare-vision:' + id(1);
@@ -31,6 +32,7 @@ try {
       lease_until timestamptz, stage text, progress integer, completed_at timestamptz, error_code text,
       error_message text, input_secret_ciphertext text, input_secret_nonce text, input_secret_expires_at timestamptz
     );
+    create table public.document_processing_consents (notice_version text constraint document_processing_consents_notice_version_check check (notice_version is not null));
     create table public.ledger_fixture (document_id uuid, workspace_id uuid, pages integer, rows jsonb);
     create function public.assert_financial_document_unlocked(uuid) returns void
       language plpgsql as $$ begin end $$;
@@ -44,6 +46,7 @@ try {
   `);
   await db.exec(readFileSync(fixture + migration, 'utf8'));
   await db.exec(readFileSync(fixture + modelMigration, 'utf8'));
+  await db.exec(readFileSync(fixture + groqMigration, 'utf8'));
 
   for (const role of ['anon', 'authenticated', 'service_role']) {
     const privilege = await db.query(
@@ -87,7 +90,20 @@ try {
     assert.deepEqual(finished,{status:'completed',input_secret_ciphertext:null});
   }
   assert.equal((await db.query('select count(*)::int as count from public.ledger_fixture')).rows[0].count,2);
-  console.log('PASS Cloudflare finalizer service role, lease, checksum, exact ledger, tenant boundaries, and replay rejection');
+  const groqJob = id(42), groqDocument = id(43);
+  await seed(groqJob,groqDocument,workspaces[0]);
+  const groqSql = 'select public.finalize_groq_statement($1,$2,$3,$4,$5,$6) as count';
+  const groqWorker = 'groq-vision:' + id(1);
+  await db.query('update public.processing_jobs set worker_id=$1 where id=$2',[groqWorker,groqJob]);
+  const args = [groqJob,groqWorker,sha,2,JSON.stringify(rows),JSON.stringify({model:'qwen/qwen3.8-27b',currency:'KWD'})];
+  await db.exec('set role authenticated');
+  await assert.rejects(db.query(groqSql,args),/permission denied/);
+  await db.exec('reset role; set role service_role');
+  assert.equal((await db.query(groqSql,args)).rows[0].count,2);
+  await db.exec('reset role');
+  const provenance = await db.query('select extraction_engine,extraction_version from public.documents where id=$1',[groqDocument]);
+  assert.deepEqual(provenance.rows,[{extraction_engine:'groq',extraction_version:'qwen/qwen3.8-27b'}]);
+  console.log('PASS Cloudflare and Groq finalizer service role, lease, checksum, exact ledger, tenant boundaries, and replay rejection');
 } finally {
   await db.close();
 }
