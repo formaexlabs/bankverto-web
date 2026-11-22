@@ -149,6 +149,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   }
 
   let paidReadingStarted = false;
+  let visionPage: number | null = null;
   try {
     const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at,uploaded_by,original_filename')
       .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
@@ -206,7 +207,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         if (!await update('processing', 'groq_parsing', 30, null, null)) return 'deferred';
         paidReadingStarted = true;
       }
+      visionPage = page.pageNumber;
       const extracted = await provider.extractPage(page.jpeg, deadline, page.text);
+      visionPage = null;
       if (extracted.currency) currencies.add(extracted.currency);
       for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
         if (!date || !signed || !description?.trim()) throw Error('unreadable_transaction_fields');
@@ -259,14 +262,25 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const unreadable = error?.message === 'unreadable_transaction_fields';
     const empty = error?.message === 'no_transactions_detected';
     const rateLimited = error?.message === 'provider_rate_limited';
+    const diagnostics = new Map([
+      ['output_truncated', 'The extraction response ended before the page was fully read.'],
+      ['invalid_output', 'The extraction service returned an unreadable response.'],
+      ['provider_unreachable', 'The extraction service did not respond in time.'],
+      ['provider_access_denied', 'The extraction service rejected the request.'],
+      ['provider_failed', 'The extraction service returned an error.'],
+      ['provider_setup_pending', 'The extraction service is temporarily unavailable.'],
+      ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
+    ]);
+    const diagnostic = diagnostics.get(error?.message ?? '');
+    if (diagnostic) console.warn('statement_processing_diagnostic', {code:error?.message, page:visionPage});
     const changed = await update('failed', missingRows || unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
-      nativeReview ?? (missingRows ? 'possible_missing_transaction_rows' : unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : 'processing_failed'),
+      nativeReview ?? (missingRows ? 'possible_missing_transaction_rows' : unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : diagnostic ? error?.message ?? 'processing_failed' : 'processing_failed'),
       missingRows ? 'A page appears to contain transactions, but extraction found no rows on that page. Review the statement before relying on these results.' :
       unreadable ? 'The model could not read a required transaction field.' :
         empty ? `Gemma 4 returned no transaction rows after reading ${typeof error?.cause === 'number' ? error.cause : 'all'} page(s).` :
         rateLimited ? 'Gemma 4 is temporarily rate limited. Your statement is saved for manual retry.' :
         nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
-          'Processing stopped. Start processing to retry manually.');
+          diagnostic ?? 'Processing stopped. Start processing to retry manually.');
     return changed ? 'terminal' : 'deferred';
   }
 }
