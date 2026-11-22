@@ -4,8 +4,8 @@ export const publicProductPages:PublicProductPage[]=[
     "slug": "personal-finance",
     "name": "Personal Finance",
     "title": "Personal Finance, Budget & Subscription Tracker",
-    "description": "Track spending, budgets and subscriptions from bank statements. Explore your transactions with Bankverto’s AI Money Assistant on eligible Personal Finance plans.",
-    "intro": "Use your bank statements to track expenses, set budgets and review subscriptions in one Personal Finance workspace. On eligible plans, ask the AI Money Assistant about the transactions you’ve imported.",
+    "description": "Track spending, budgets and subscriptions from bank statements. Explore your transactions with Bankverto’s Money Assistant on eligible Personal Finance plans.",
+    "intro": "Use your bank statements to track expenses, set budgets and review subscriptions in one Personal Finance workspace. On eligible plans, ask the Money Assistant about the transactions you’ve imported.",
     "sections": [
       [
         "Understand your expenses",
@@ -16,15 +16,15 @@ export const publicProductPages:PublicProductPage[]=[
         "Set monthly limits and compare them with categorised transactions. Confirmed transfers and card repayments are excluded from spending, while linked purchase refunds reduce spending when received."
       ],
       [
-        "Plan with dated balances",
-        "Net worth planning uses asset and liability balances that you enter as snapshots. It does not fetch live market valuations or automatically turn every statement balance into your total wealth. Features and history limits depend on your plan."
+        "Apply a budget template",
+        "Generate suggested limits from the last two completed months of categorised spending. Review and edit each limit before saving it in Budgets."
       ],
       [
         "Can I track subscriptions and recurring payments?",
         "Eligible Personal Finance plans include subscription tracking alongside expense and budget tools. Use your reviewed statement transactions to see recurring spending in the context of your other expenses."
       ],
       [
-        "What can I ask the AI Money Assistant?",
+        "What can I ask the Money Assistant?",
         "Ask about spending in your imported transaction history, such as how much you spent on groceries last month. Available history depends on your plan. Check important figures against your reviewed transactions."
       ]
     ]
