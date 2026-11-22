@@ -86,7 +86,7 @@ test('sends the rendered page to vision and stops after a provider error', async
     assert.equal(Buffer.from(image.split(',')[1], 'base64').readUInt16BE(), 0xffd8);
     return new Response(null, {status: 429, headers:{'retry-after':'60'}});
   });
-  const provider = createStatementVision({BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),BANKVERTO_VISION_CLOUDFLARE_API_TOKEN:'test-vision'});
+  const provider = createStatementVision({BANKVERTO_ZERO_ROW_SHADOW_MODEL:'off',BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),BANKVERTO_VISION_CLOUDFLARE_API_TOKEN:'test-vision'});
   await assert.rejects(async () => {
     for await (const page of readStatementPdf(bytes, manifest, 1)) {
       await provider.extractPage(page.jpeg);
