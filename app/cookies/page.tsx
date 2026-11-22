@@ -5,7 +5,7 @@ import {AnalyticsPreferenceButton} from '../components/OptionalAnalytics';
 export default function Cookies(){
  return <LegalLayout title="Cookie Policy" version="November 22, 2026" summary="Necessary browser storage keeps sign-in and uploads working. If you choose, optional PostHog analytics measure broad page visits without collecting financial records. No advertising cookies are used.">
   <h2>Necessary storage</h2>
-  <p>Necessary cookies and storage keep sessions secure and let you resume uploads and exports. Optional analytics are off until you explicitly allow them. You can decline or change your preference at any time.</p>
+  <p>Only necessary cookies are set by Bankverto; these and essential browser storage keep sessions secure and let you resume uploads and exports. Optional analytics are off until you explicitly allow them. You can decline or change your preference at any time.</p>
 
   <h2>Storage used by Bankverto</h2>
   <p>Necessary browser storage supports secure account sessions, workspace selection, resumable file transfers, background exports and any preference retained from earlier visits. Blocking session cookies prevents sign-in.</p>
