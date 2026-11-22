@@ -194,28 +194,33 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     const provider = createStatementWorkersAi();
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
-    // Explicit reprocessing uses a larger render, with one model call per page.
-    const highDetail = job.attempts > 1;
-    const readPages = async () => source.mime_type === 'application/pdf' ?
+    const readPages = async (highDetail: boolean) => source.mime_type === 'application/pdf' ?
       readStatementPdf(bytes, manifest, maxPages, password, highDetail) :
       [await readStatementImage(bytes, manifest, source.mime_type, highDetail)];
     const rows: LedgerRow[] = [];
     const currencies = new Set<string>();
     let pageCount = 0;
-    for await (const page of await readPages()) {
+    // Give an empty first pass one more read within the same lease and deadline.
+    // Explicit retries already start at higher detail.
+    for (const highDetail of job.attempts > 1 ? [true] : [false, true]) {
       deadline.throwIfAborted();
-      if (!paidReadingStarted) {
-        if (!await update('processing', 'cloudflare_parsing', 30, null, null)) return 'deferred';
-        paidReadingStarted = true;
+      currencies.clear();
+      for await (const page of await readPages(highDetail)) {
+        deadline.throwIfAborted();
+        if (!paidReadingStarted) {
+          if (!await update('processing', 'cloudflare_parsing', 30, null, null)) return 'deferred';
+          paidReadingStarted = true;
+        }
+        const extracted = await provider.extractPage(page.jpeg, deadline);
+        if (extracted.currency) currencies.add(extracted.currency);
+        for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
+          if (!date || !signed || !description.trim()) throw Error('unreadable_transaction_fields');
+          rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
+            balance, page:page.pageNumber, pageRow:index + 1, currency:extracted.currency});
+        }
+        pageCount = page.pageCount;
       }
-      const extracted = await provider.extractPage(page.jpeg, deadline);
-      if (extracted.currency) currencies.add(extracted.currency);
-      for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
-        if (!date || !signed || !description.trim()) throw Error('unreadable_transaction_fields');
-        rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
-          balance, page:page.pageNumber, pageRow:index + 1, currency:extracted.currency});
-      }
-      pageCount = page.pageCount;
+      if (rows.length) break;
     }
     if (!rows.length) throw Error('no_transactions_detected');
     const currency = currencies.size === 1 ? [...currencies][0] : null;
