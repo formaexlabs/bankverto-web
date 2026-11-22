@@ -67,8 +67,9 @@ export default function StatementProcessing({
   const waitingForUpload = job?.stage === 'awaiting_upload';
   const errorCode = job?.error_code;
   const needsInterpretation=['ambiguous_amount_format','ambiguous_date_locale','amount_direction_requires_review'].includes(errorCode||'')||needsSourceConfirmation(errorCode);
-  const sourceReview=status==='failed'&&needsPrivateSourceReview(errorCode);
-  const canRetryGemma = sourceReview && errorCode === 'local_financial_review_required' && canProcess && (job?.attempts || 0) < 5;
+  const emptyExtraction = status === 'failed' && errorCode === 'no_transactions_detected';
+  const sourceReview=status==='failed'&&(needsPrivateSourceReview(errorCode) || emptyExtraction);
+  const canRetryGemma = sourceReview && (errorCode === 'local_financial_review_required' || emptyExtraction) && canProcess && (job?.attempts || 0) < 5;
   const recoveryExpired = errorCode === 'recovery_window_expired';
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = isExtractionFailure(errorCode);
@@ -138,7 +139,7 @@ export default function StatementProcessing({
     void startProcessing();
   }
 
-  const title = sourceReview ? 'Source review needed' : recoveryExpired ? 'Recovery window expired' : needsInterpretation ? 'Confirm how to read this statement' : needsPassword
+  const title = emptyExtraction ? 'Statement extraction could not finish' : sourceReview ? 'Source review needed' : recoveryExpired ? 'Recovery window expired' : needsInterpretation ? 'Confirm how to read this statement' : needsPassword
     ? 'This PDF needs its password'
     : status === 'failed'
       ? extractionBlocked ? 'Statement extraction could not finish'
@@ -201,7 +202,7 @@ export default function StatementProcessing({
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
           {canRetryGemma && <form onSubmit={resume} className="statement-resume">
-            <button className="btn" disabled={busy}>{busy ? 'Starting…' : 'Retry with Gemma'}</button>
+            <button className="btn" disabled={busy}>{busy ? 'Starting…' : emptyExtraction ? 'Retry at higher detail' : 'Retry with Gemma'}</button>
           </form>}
           {!sourceReview&&extractionErrorHint(errorCode)&&<p className="status warn" role="note"><code>{errorCode}</code>: {extractionErrorHint(errorCode)}</p>}
           {errorCode === 'upload_incomplete' || (recoveryExpired && canProcess)

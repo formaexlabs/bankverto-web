@@ -12,7 +12,7 @@ const component=compile('app/statements/[id]/StatementProcessing.tsx',{
  '@/lib/statement-auto-recovery':{autoRecoveryStorageKey:()=>'',canAutoResumeJob:()=>false},
  '@/lib/visible-polling':{startVisiblePolling:()=>()=>{}},
 }).default;
-for(const code of ['empty_transaction_table','no_transactions_detected','incomplete_table_row','incomplete_structured_extraction']){
+for(const code of ['empty_transaction_table','incomplete_table_row','incomplete_structured_extraction']){
  const html=renderToStaticMarkup(React.createElement(component,{job:{id:'test-job',status:'failed',stage:'failed',attempts:1,error_code:code},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
  assert(html.includes('Statement extraction could not finish'),code+' explains the extraction failure');
  assert(html.includes('Retry extraction'),code+' offers a retry');
@@ -58,3 +58,7 @@ for(const code of ['layout_inference_rejected','layout_provider_request_rejected
  const html=renderToStaticMarkup(React.createElement(component,{job:{id:'old-layout',status:'failed',stage:'failed',progress:35,attempts:5,error_code:code},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
  assert(html.includes('Retry extraction')&&!html.includes('The retry limit has been reached'));
 }
+
+const empty = renderToStaticMarkup(React.createElement(component,{job:{id:'empty',status:'failed',stage:'failed',attempts:1,error_code:'no_transactions_detected'},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
+assert(empty.includes('Retry at higher detail')&&empty.includes('Gemma could not read any transaction rows'));
+assert.equal(empty.match(/no_transactions_detected/g)?.length,1);
