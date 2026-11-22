@@ -35,7 +35,7 @@ Copy [`.env.example`](.env.example) to `.env.local` and use a separate developme
 | --- | --- |
 | App and Supabase Auth | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
 | Workers and scheduled jobs | `SUPABASE_SERVICE_ROLE_KEY`, `BANKVERTO_PROCESSING_INPUT_KEY` (64 hex characters), `CRON_SECRET` (at least 16 characters) |
-| Statement vision and descriptions | `BANKVERTO_GEMMA_ACCOUNT_ID`, `BANKVERTO_GEMMA_API_TOKEN`, `BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID`, `BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN` |
+| Statement vision and descriptions | `GROQ_API_KEY`, optional `BANKVERTO_GROQ_VISION_MODEL`, `BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID`, `BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN` |
 | Transactional email | `RESEND_API_KEY` |
 | Live billing | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `BANKVERTO_LIVE_CHECKOUT_ENABLED` |
 
@@ -52,7 +52,7 @@ See [migration recovery and deployment instructions](database/README.md). Run
 
 Deploy this repository to the `bankverto-web` Next.js project on Vercel. The canonical site is `https://bankverto.com`. Apply applicable migrations before deploying application code that depends on them.
 
-Vercel Queues dispatch statement processing and export generation. The statement worker renders acknowledged PDFs and images for Gemma 4 and reads supported structured bank exports locally. Supabase manages authentication, durable job state, and private storage. See [source ownership and service routing](docs/engineering/codebase-maintenance.md) for paths, permissions, and release contracts.
+Vercel Queues dispatch statement processing and export generation. The statement worker renders acknowledged PDFs and images for Groq vision and reads supported structured bank exports locally. Supabase manages authentication, durable job state, and private storage. See [source ownership and service routing](docs/engineering/codebase-maintenance.md) for paths, permissions, and release contracts.
 
 Supabase Auth SMTP handles confirmation and password reset. The Vercel outbox worker sends welcome and paid-plan email through Resend using database leases and provider idempotency keys. See [transactional email rollout](docs/operations/lifecycle-mail-rollout.md).
 
