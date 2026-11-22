@@ -30,8 +30,9 @@ test('routes page images and minimized narration to their own accounts', async c
     if (url.endsWith('/@cf/google/gemma-4-26b-a4b-it')) {
       assert.ok(url.includes(`/accounts/${environment.BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID}/`));
       assert.equal(body.store,false);
+      assert.deepEqual(body.response_format,{type:'json_object'});
       assert.deepEqual(body.chat_template_kwargs,{enable_thinking:false});
-      assert.match(body.messages[0].content[0].text,/Use your own judgment to extract and verify/);
+      assert.match(body.messages[0].content[0].text,/Choose how to use the image/);
       assert.equal(init.headers.Authorization, 'Bearer synthetic-vision-token');
       assert.match(body.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
       assert.match(body.messages[0].content[2].text,/Embedded PDF text.*source data/);
@@ -76,6 +77,7 @@ test('allows an unreported currency and dates printed out of order without recon
   assert.equal(page.currency,null);
   assert.equal(page.rows.length,2);
   assert.deepEqual(parseVisionRows('[[null,null,"-0.10",null]]'),[[null,null,'-0.10',null]]);
+  assert.deepEqual(parseVisionRows('[[null,null,"1,23,456.70",null]]'),[[null,null,'123456.70',null]]);
   assert.throws(()=>parseVisionRows('[["2026-02-30","Invalid date","2.20",null]]'),{message:'invalid_output'});
 });
 
