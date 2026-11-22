@@ -153,3 +153,13 @@ test('normalizes unambiguous model dates and rejects ambiguous or impossible dat
   for (const date of ['23/11/2026','11/23/2026']) assert.equal(parse(date),'2026-11-23');
   for (const date of ['03/11/2026','31/02/2026']) assert.throws(()=>parse(date),{cause:'invalid_date'});
 });
+
+test('normalizes named months and uses a stated ordering for ambiguous numeric dates', () => {
+  const parse = (date, order) => parseVisionRows(JSON.stringify([[date,'Fare','-12.50',null]]),order)[0][0];
+  for (const date of ['3 November 2026','Nov. 3, 2026','03-Nov-2026']) {
+    assert.equal(parse(date),'2026-11-03');
+  }
+  assert.equal(parse('03/11/2026','DMY'),'2026-11-03');
+  assert.equal(parse('03/11/2026','MDY'),'2026-03-11');
+  assert.throws(()=>parse('31 February 2026'),{cause:'invalid_date'});
+});
