@@ -1,4 +1,5 @@
 import type {MetadataRoute} from "next";
+import {aiMoneyAssistant, subscriptionTracker} from "@/lib/personal-finance-topics";
 import {publicProductPages} from '@/lib/public-product-pages';
 import {PUBLIC_SITE_ORIGIN} from "@/lib/seo";
 
@@ -9,6 +10,7 @@ export default function sitemap():MetadataRoute.Sitemap{
   {path:"/",changeFrequency:"weekly" as const,priority:1},
   {path:"/features",changeFrequency:"weekly" as const,priority:0.9},
   ...publicProductPages.map(page=>({path:"/"+page.slug,changeFrequency:"monthly" as const,priority:0.8})),
+  ...[subscriptionTracker, aiMoneyAssistant].map(({path})=>({path,changeFrequency:"monthly" as const,priority:0.8})),
   {path:"/pricing",changeFrequency:"weekly" as const,priority:0.9},
   {path:"/terms",changeFrequency:"monthly" as const,priority:0.3},
   {path:"/privacy",changeFrequency:"monthly" as const,priority:0.3},
