@@ -55,9 +55,11 @@ for(const route of ['/privacy','/terms','/refunds'])assert(footerLinks('legal').
 const seo=compile('lib/seo.ts');
 assert.equal(seo.PUBLIC_SITE_ORIGIN,'https://bankverto.com');
 const catalog=compile('lib/public-product-pages.ts');
-const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog}).default();
+const topics=compile('lib/personal-finance-topics.ts');
+const topicPaths=[topics.subscriptionTracker.path,topics.aiMoneyAssistant.path];
+const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'@/lib/personal-finance-topics':topics}).default();
 const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
-const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),'/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
+const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),...topicPaths,'/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
 assert.deepEqual(sitemap.map(item=>new URL(item.url).pathname),routes);
 assert(sitemap.every(item=>new URL(item.url).origin===seo.PUBLIC_SITE_ORIGIN));
 assert.equal(sitemap[0].url,seo.homeMetadata.alternates.canonical,'sitemap homepage must exactly match canonical');
@@ -147,6 +149,15 @@ for(const page of catalog.publicProductPages){
  assert(!descriptions.has(metadata.description),'duplicate guide description');descriptions.add(metadata.description);
  assert(metadata.description.length>85&&metadata.description.length<170);
  assert(page.sections.length>=3);
+}
+for(const path of topicPaths){
+ assert(!robots.rules.disallow.some(rule=>path.startsWith(rule)));
+ const {metadata}=compile('app'+path+'/page.tsx',{
+  '@/lib/seo':seo,'@/lib/personal-finance-topics':topics,'../PersonalFinanceTopic':()=>null,
+ });
+ assert.equal(metadata.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+path);
+ assert(!titles.has(metadata.title));titles.add(metadata.title);
+ assert(!descriptions.has(metadata.description));descriptions.add(metadata.description);
 }
 assert.equal(new Set(sitemap.map(item=>item.url)).size,sitemap.length,'sitemap URLs must be unique');
 const features=read('app/features/page.tsx');
