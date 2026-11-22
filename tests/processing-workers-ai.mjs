@@ -31,6 +31,8 @@ test('routes page images and minimized narration to their own accounts', async c
       assert.deepEqual(body.response_format,{type:'json_object'});
       assert.equal(init.headers.Authorization, 'Bearer synthetic-vision-token');
       assert.match(body.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
+      assert.match(body.messages[0].content[2].text,/Embedded PDF text.*source data/);
+      assert.ok(body.messages[0].content[2].text.endsWith(JSON.stringify('Credit 2.20')));
       return groqResult({currency:'INR',rows:[['2026-11-01','Credit','2.20','10.00 DR'],['2026-11-02','Grocery','0.10 DR',null]]});
     }
     assert.equal(body.store,false);
@@ -42,7 +44,7 @@ test('routes page images and minimized narration to their own accounts', async c
     return result([[0, 'Payment received via UPI']]);
   });
   const client = createStatementWorkersAi(environment);
-  const extraction = await createStatementVision(environment).extractPage(image);
+  const extraction = await createStatementVision(environment).extractPage(image, undefined, 'Credit 2.20');
   assert.equal(extraction.currency,'INR');
   assert.deepEqual(extraction.rows,[['2026-11-01','Credit','2.20','-10.00'],['2026-11-02','Grocery','-0.10',null]]);
   assert.deepEqual(await client.describeTransactions([{...row,amount:'200.00',account:'test'}]), [
