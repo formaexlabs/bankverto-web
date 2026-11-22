@@ -38,7 +38,7 @@ export function publicPageMetadata({
 }
 
 const HOME_DESCRIPTION=
- "Convert bank statements to Excel or CSV. Track budgets and subscriptions, explore spending with AI, and review client statements in the CA Workspace.";
+ "Convert bank statements to Excel or CSV. Track budgets and subscriptions, review spending summaries, and review client statements in the CA Workspace.";
 
 export const homeMetadata=publicPageMetadata({
  path:"/",title:HOME_TITLE,
@@ -71,7 +71,7 @@ export const publicFinancialSoftwareSchema={
     "Transaction review and correction",
     "Spending analytics and account-level insights",
     "Monthly budgets and subscriptions",
-    "Manual net worth and debt planning",
+    "Editable budget templates based on statement spending",
     "Excel, CSV and plan-enabled JSON exports",
     "CA client workspaces and statement review",
     "CA practice reports and invoice matching",
