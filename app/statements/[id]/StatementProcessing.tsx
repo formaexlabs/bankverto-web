@@ -68,6 +68,7 @@ export default function StatementProcessing({
   const errorCode = job?.error_code;
   const needsInterpretation=['ambiguous_amount_format','ambiguous_date_locale','amount_direction_requires_review'].includes(errorCode||'')||needsSourceConfirmation(errorCode);
   const sourceReview=status==='failed'&&needsPrivateSourceReview(errorCode);
+  const canRetryGemma = sourceReview && errorCode === 'local_financial_review_required' && canProcess && (job?.attempts || 0) < 5;
   const recoveryExpired = errorCode === 'recovery_window_expired';
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = isExtractionFailure(errorCode);
@@ -199,6 +200,9 @@ export default function StatementProcessing({
         <div className="card">
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
+          {canRetryGemma && <form onSubmit={resume} className="statement-resume">
+            <button className="btn" disabled={busy}>{busy ? 'Starting…' : 'Retry with Gemma'}</button>
+          </form>}
           {!sourceReview&&extractionErrorHint(errorCode)&&<p className="status warn" role="note"><code>{errorCode}</code>: {extractionErrorHint(errorCode)}</p>}
           {errorCode === 'upload_incomplete' || (recoveryExpired && canProcess)
             ? <Link className="btn" href={uploadHref}>Start a new upload</Link>
