@@ -3,8 +3,6 @@ import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
 import {AUTH_COOKIE_OPTIONS} from "@/lib/supabase/cookie-options";
 import {serviceFetch} from "@/lib/supabase/service-fetch";
-import {aiMoneyAssistant, subscriptionTracker} from "@/lib/personal-finance-topics";
-import {statementConversionGuides} from "@/lib/statement-conversion-guides";
 import {isMachineRoute} from "@/lib/machine-routes";
 import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 
@@ -14,8 +12,9 @@ import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 // deliberately keep the existing authenticated path.
 const publicFastPaths=new Set([
  '/', '/features', '/bank-statement-converter', '/personal-finance',
- subscriptionTracker.path, aiMoneyAssistant.path,
- ...statementConversionGuides.map(({path})=>path),
+ '/personal-finance/subscription-tracker', '/personal-finance/ai-money-assistant',
+ '/features/pdf-bank-statement-converter', '/features/image-bank-statement-converter',
+ '/features/bank-export-converter', '/features/bank-statement-to-tally-xml',
  '/accountant-workspace', '/pricing', '/terms', '/privacy', '/refunds',
  '/cookies', '/contact', '/subprocessors',
 ]);
