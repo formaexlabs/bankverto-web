@@ -48,7 +48,7 @@ const EXTRACTION_HINTS:Record<string,string>={
  incomplete_ocr_table:'Upload a clearer scan or the original bank PDF with every transaction row visible.',
  ambiguous_ocr_table:'Use the original bank PDF or CSV so debit, credit and balance columns stay separate.',
  incomplete_structured_extraction:'The transaction rows could not be verified. Your original file remains available for retry or format support.',
- no_transactions_detected:'Check that this file contains a transaction table, then upload the bank export.',
+ no_transactions_detected:'Gemma could not read any transaction rows from the saved statement. No transactions were saved.',
  conflicting_source_balances:'Ask the bank for a statement with consistent opening and closing balances.',
  incomplete_statement_pages:'Upload every page of the original statement in the printed order.',
  password_required:'Enter the PDF password supplied by your bank.',
