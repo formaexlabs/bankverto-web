@@ -202,7 +202,7 @@ export default function StatementProcessing({
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
           {canRetryGemma && <form onSubmit={resume} className="statement-resume">
-            <button className="btn" disabled={busy}>{busy ? 'Starting…' : emptyExtraction ? 'Retry at higher detail' : 'Retry with Gemma'}</button>
+            <button className="btn" disabled={busy}>{busy ? 'Starting…' : 'Retry with Gemma'}</button>
           </form>}
           {!sourceReview&&extractionErrorHint(errorCode)&&<p className="status warn" role="note"><code>{errorCode}</code>: {extractionErrorHint(errorCode)}</p>}
           {errorCode === 'upload_incomplete' || (recoveryExpired && canProcess)
