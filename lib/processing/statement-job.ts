@@ -229,7 +229,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const finalized = await db.rpc('finalize_groq_statement', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
-      p_financial: {currency, verification:'model_extracted',model:provider.model},
+      p_financial: {currency, verification:'model_extracted',model:provider.model.replace(/^@/, '')},
     });
     if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');
     return 'completed';
