@@ -9,7 +9,7 @@ const contents=[
 ].map(([id,label])=>({id,label}));
 
 export default function Privacy(){
- return <LegalLayout title="Privacy policy" version="November 1, 2026" reviewed="October 23, 2026" contents={contents}
+ return <LegalLayout title="Privacy policy" version="November 22, 2026" reviewed="October 23, 2026" contents={contents}
   summary="We use your information to run your account and process the records you choose. Original statements are removed after successful processing. You can review, export or delete extracted records and contact us about your privacy rights.">
   <h2 id="responsibility">Who handles your information</h2>
   <p>Bankverto is an independently operated software service using Formaexlabs as its trading name. Our <Link href="/contact#privacy">public privacy contact</Link> is available without signing in. Bankverto determines how account, billing, security and support information is used. For client records in a CA workspace, the practice determines the processing purposes and Bankverto provides the processing it requests. The practice must establish its authority to supply the records and grant access.</p>
@@ -24,11 +24,14 @@ export default function Privacy(){
    <div><dt>Support and security</dt><dd>Messages, replies, request references and service/security events help us resolve requests and investigate misuse.</dd></div>
   </dl>
   <p>Most information comes from you or the practice that supplies your records. Payment providers supply payment status and references; service providers generate operational events. Statements can include other people’s information and reveal sensitive details through payment descriptions. Supply only records you have authority to process. Never include bank passwords, card PINs or OTPs in support messages.</p>
-  <p>Bankverto uses necessary cookies and browser storage for sign-in, selected workspaces and interrupted uploads or exports. We do not currently use optional advertising or audience-analytics cookies. See the <Link href="/cookies">Cookie Policy</Link> for the types of storage, purposes and retention details.</p>
+  <p>Bankverto uses necessary cookies and browser storage for sign-in, selected workspaces and interrupted uploads or exports. Optional PostHog website analytics are disabled by default and start only with your permission. We record coarse page categories, workspace type, random analytics identifiers and limited referral categories, not financial records or full URLs with query strings. You may revoke that preference on the Cookie Policy page. We do not use advertising cookies. See the <Link href="/cookies">Cookie Policy</Link> for the types of storage, purposes and retention details.</p>
 
   <h2 id="your-choices">Your processing choices</h2>
   <p>The statement-processing notice below explains how uploads are handled. Choosing “Upload &amp; process” requests the processing described here; we record the notice version, document, account and time. Necessary browser storage and acceptance of general terms do not replace this processing notice. You can decline by not uploading, or stop further work through statement deletion where your role permits. Export needed records first, or contact us for help.</p>
   <p>Where EU or UK law applies, we use account and requested service information to perform our contract; service-security and fraud-prevention records for our legitimate interests in protecting the service and its users; and records required by law to meet legal obligations. We use consent where required for a particular activity. For client records, the practice establishes its own lawful basis and instructions. Withdrawing consent affects future consent-based processing and can make the related feature unavailable; it does not undo processing already lawfully completed.</p>
+
+  <h2 id="optional-analytics">Optional website analytics</h2>
+  <p>With your permission, PostHog receives non-financial page-view metadata to help us understand marketing traffic and product navigation. We suppress raw account, statement, client and workspace identifiers in page paths. PostHog is hosted in the United States; no optional analytics are sent before you consent. You can change that choice in the <Link href="/cookies">Cookie Policy</Link>. Declining does not affect core service access.</p>
 
   <h2 id="statement-processing">Statements and external AI</h2>
   <p>Keep your original files. We delete them after successful processing and temporarily retain interrupted or failed uploads for recovery. Uploading requests statement extraction and external AI enrichment, which may occur outside India. For practice records, only upload client files you are authorised to process.</p>
