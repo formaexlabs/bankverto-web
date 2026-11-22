@@ -32,12 +32,12 @@ test('routes page images and minimized narration to their own accounts', async c
       assert.equal(body.store,false);
       assert.deepEqual(body.response_format,{type:'json_object'});
       assert.deepEqual(body.chat_template_kwargs,{enable_thinking:false});
-      assert.match(body.messages[0].content[0].text,/Choose how to use the image/);
+      assert.match(body.messages[0].content[0].text,/however you judge best/);
       assert.equal(init.headers.Authorization, 'Bearer synthetic-vision-token');
       assert.match(body.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
       assert.match(body.messages[0].content[2].text,/Embedded PDF text.*source data/);
       assert.ok(body.messages[0].content[2].text.endsWith(JSON.stringify('Credit 2.20')));
-      return result({currency:'INR',rows:[['2026-11-01','Credit','2.20','10.00 DR'],['2026-11-02','Grocery','0.10 DR',null]]});
+      return result({currency:'INR',rows:[{date:'2026-11-01',narration:'Credit',amount:'2.20',balance:'10.00 DR'},{date:'2026-11-02',narration:'Grocery',amount:'0.10 DR',balance:null}]});
     }
     assert.equal(body.store,false);
     assert.ok(url.endsWith('/@cf/qwen/qwen3.8-27b'));
