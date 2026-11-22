@@ -7,12 +7,13 @@ import {createCanvas} from '@napi-rs/canvas';
 import {readStatementImage,readStatementPdf,renderStructuredStatementCrop} from '../lib/processing/source-rendering.ts';
 
 function fixturePdf() {
-  const contents = '0 g 10 10 50 60 re f\n';
+  const contents = '0 g 10 10 50 60 re f\nBT /F1 8 Tf 10 180 Td (Debit 25.00) Tj ET\n';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 200] /Resources << >> /Contents 4 0 R >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 200] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
     `<< /Length ${contents.length} >>\nstream\n${contents}endstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ];
   let source = '%PDF-1.4\n';
   const index = objects.map((object, i) => {
@@ -20,7 +21,7 @@ function fixturePdf() {
     source += `${i + 1} 0 obj\n${object}\nendobj\n`;
     return String(offset).padStart(10, '0') + ' 00000 n \n';
   });
-  return new Uint8Array(Buffer.from(source + `xref\n0 5\n0000000000 65535 f \n${index.join('')}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${source.length}\n%%EOF\n`));
+  return new Uint8Array(Buffer.from(source + `xref\n0 6\n0000000000 65535 f \n${index.join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${source.length}\n%%EOF\n`));
 }
 
 test('renders checksum-bound PNG and JPEG inputs for vision and rejects MIME mismatch', async () => {
@@ -39,12 +40,12 @@ test('renders checksum-bound PNG and JPEG inputs for vision and rejects MIME mis
   }
 });
 
-test('preserves detail in large image uploads up to a 1400 pixel width', async () => {
+test('preserves detail in large image uploads up to a 2500 pixel longest edge', async () => {
   const bytes = createCanvas(3000,1500).toBuffer('image/png');
   const manifest = {byteSize:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
   const {jpeg} = await readStatementImage(bytes,manifest,'image/png');
   const {width,height} = await sharp(jpeg).metadata();
-  assert.deepEqual({width,height},{width:1400,height:700});
+  assert.deepEqual({width,height},{width:2500,height:1250});
 });
 
 test('renders persisted PDF coordinates and rejects incompatible coordinate systems', async () => {
@@ -70,6 +71,7 @@ test('checks stored source bytes before rendering and returns numbered JPEG page
   assert.equal(pages[0].pageCount, 1);
   assert.equal(pages[0].pageNumber, 1);
   assert.equal(pages[0].jpeg.readUInt16BE(), 0xffd8);
+  assert.equal(pages[0].text,'Debit 25.00');
   assert.equal((await sharp(pages[0].jpeg).metadata()).height,2500);
 
 });
@@ -146,7 +148,8 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === './workers-ai.mjs') return {
       ...provider,createStatementVision:()=>({
         model:'qwen/qwen3.8-27b',
-        extractPage:async jpeg=>{
+        extractPage:async (jpeg,_signal,text)=>{
+          assert.equal(text,'Debit 25.00');
           assert.equal(stage,30);
           providerCalls++;
           if (ocrFails) throw new Error('provider_rate_limited');
