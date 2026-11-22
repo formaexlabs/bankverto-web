@@ -32,7 +32,7 @@ const nextConfig: NextConfig = {
       {source: "/image-to-csv", destination: "/features/image-bank-statement-converter", permanent: true},
       {source: "/image-to-json", destination: "/features/image-bank-statement-converter", permanent: true},
       {source: "/budget-tracker", destination: "/features#budgets", permanent: true},
-      {source: "/net-worth-tracker", destination: "/features#net-worth", permanent: true},
+      {source: "/net-worth-tracker", destination: "/personal-finance", permanent: true},
       {source: "/bank-statement-to-excel", destination: "/features/pdf-bank-statement-converter", permanent: true},
     ];
   },

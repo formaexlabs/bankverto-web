@@ -6,6 +6,7 @@ import {FormEvent,useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import {formatCurrencyDecimal,sumDecimals} from "@/lib/decimal-format";
 import PersonalPlanning from "../components/PersonalPlanning";
+import BudgetTemplate from "../components/BudgetTemplate";
 import ConfirmAction from "../components/ConfirmAction";
 
 type Budget={budget_id:string;name:string;category_id:string|null;category_name:string;currency:string;monthly_limit:string;spent:string;remaining:string;utilization:string;rollover:boolean;carry:string;allowance:string};
@@ -91,6 +92,8 @@ setActiveBudgetLimit(data.activeBudgetLimit??null);
 
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
+
+  <BudgetTemplate onApplied={load}/>
 
   <section className="grid grid2 section-space">
    <form className="card" onSubmit={create} aria-busy={saving}>

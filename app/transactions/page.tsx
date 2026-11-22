@@ -1,6 +1,5 @@
 import FilterPanel from '@/app/components/FilterPanel';
 
-import ActionIcon from '@/app/components/ActionIcon';
 import PageHeader from '@/app/components/PageHeader';
 import ExportControls from '../components/ExportControls';
 import Link from 'next/link';
@@ -79,7 +78,6 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
   
   <PageHeader iconKey="transactions">
    <div><h1>Transactions</h1><p className='muted'>Search your transactions and correct names or categories. Original bank descriptions stay available.</p></div>
-   <Link className='btn' href='/merchant-memory'>Merchant memory <ActionIcon name="external"/></Link>
   </PageHeader>
 
   {validationError&&<p role='alert' className='status warn'>{validationError} Correct the filters below and apply them again.</p>}

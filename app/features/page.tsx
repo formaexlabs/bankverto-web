@@ -3,7 +3,7 @@ import Link from 'next/link';
 import {
  ArrowRight,ArrowUpRight,BarChart3,BookOpen,Building2,CheckCircle2,ChevronDown,ChevronRight,CloudUpload,
  CreditCard,Download,FileCheck2,FileSpreadsheet,FileText,FolderOpen,
- Landmark,LayoutDashboard,ListChecks,MessageCircle,
+ LayoutDashboard,ListChecks,MessageCircle,
  ReceiptText,ScanLine,ShieldCheck,Users,WalletCards
 } from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
@@ -25,13 +25,11 @@ type Feature={title:string;body:string;Icon:LucideIcon;href?:string};
 const everydayFeatures:Feature[]=[
  {title:'Expense Tracking and Spending Categories',body:'Browse reviewed spending by category, date, and account, with meaningful money-in and money-out summaries.',Icon:BarChart3},
  {title:'Monthly Budget Tracker',body:'Set a spending limit and see what remains. Treat refunds and transfers separately from everyday expenses.',Icon:WalletCards},
- {title:'Net Worth Tracker',body:'Enter dated values for savings, property, loans, and other balances to view a manual net worth snapshot by currency.',Icon:Landmark},
  {title:'Financial Account Management',body:'Organise bank, card, and wallet statements by financial account without mixing their transactions together.',Icon:CreditCard},
  {title:'Cash Flow Analytics and Financial Reports',body:'Explore account summaries, spending patterns, money received, and reports for the dates you choose.',Icon:LayoutDashboard},
- {title:'AI Money Assistant',href:aiMoneyAssistant.path,body:'Use Money Assistant for summaries of processed transactions when your plan offers it. Optional AI answers require your consent.',Icon:MessageCircle},
+ {title:'Money Assistant',href:aiMoneyAssistant.path,body:'Summarise spending and cash flow from imported transactions and generate editable budget templates.',Icon:MessageCircle},
  {title:'Subscription and Recurring Payment Tracker',href:subscriptionTracker.path,body:'Find recurring payments and review regular charges to see which subscriptions affect your spending.',Icon:ReceiptText},
- {title:'Merchant Name Memory',body:'Keep confirmed merchant names and transaction descriptions consistent instead of correcting the same names repeatedly.',Icon:CheckCircle2},
- {title:'Savings Goals and Debt Planning',body:'Record savings goals, due dates, or loan details and review estimates using the values you provide.',Icon:ListChecks},
+ {title:'Savings Goals and Annual Expenses',body:'Track amounts set aside for a savings goal or an annual bill.',Icon:ListChecks},
 ];
 const clientFeatures:Feature[]=[
  {title:'Client Statement Management',body:'Keep each client’s statements, transaction reviews, and periods in the right practice workspace.',Icon:FolderOpen},
@@ -48,7 +46,7 @@ const questions=[
  {question:'Which kinds of files can I use?',answer:'Bankverto works with supported bank statement PDFs, readable JPG or PNG images, spreadsheets and some native bank export files. Use the original statement from your bank when possible. This is for bank statements rather than every kind of document.'},
  {question:'Do I need to understand file formats?',answer:'No. If you simply want to review or share a table of transactions, start with a spreadsheet. Excel is a formatted workbook; CSV is a simpler table for compatible imports. JSON is mainly for structured data work and is available only on eligible plans.'},
  {question:'Can I scan a printed bank statement?',answer:'A clear photo or scan can be processed when the format is supported. Include the full page, column headings and dates, and check every important amount against the original. Blurry images, missing rows and cropped balances can lead to errors.'},
- {question:'Does Bankverto automatically connect to my bank?',answer:'Bankverto starts with the statement files you upload. Budgets and insights use reviewed records, while net worth planning uses balances you enter manually. It is not a live bank-account or investment-price feed.'},
+ {question:'Does Bankverto automatically connect to my bank?',answer:'Bankverto starts with the statement files you upload. Budgets and insights use the statement records in your workspace.'},
  {question:'Can a CA use it for different clients?',answer:'Yes. The CA Workspace groups client records and includes review and accounting preparation tools. Permissions, allowances and some features depend on the practice plan. It does not replace professional judgement or automatically submit tax returns.'},
 ];
 function DetailCard({item}:{item:Feature}){
@@ -124,7 +122,6 @@ export default async function FeaturesPage(){
     <div className={styles.featuresGrid}>{everydayFeatures.map(item=><DetailCard item={item} key={item.title}/>)}</div>
     <div className={styles.personalDetails}>
      <div id="budgets"><span className={styles.miniLabel}>YOUR MONTHLY PLAN</span><h3>Budgets you can actually follow.</h3><p>Choose a spending limit for a category or for all everyday spending. See how much remains, check linked refunds and account transfers, and review earlier months as available on your plan.</p></div>
-     <div id="net-worth"><span className={styles.miniLabel}>THE BIGGER PICTURE</span><h3>What you own, minus what you owe.</h3><p>Enter dated assets and debts to see a manual net worth snapshot by currency. Savings goals are not counted twice. Optional debt estimates use the rates and payments you provide—not live lender data.</p></div>
     </div>
     <Link href="/personal-finance" className={styles.sectionLink}>See the Personal Finance workspace <ArrowUpRight size={18} aria-hidden="true"/></Link>
    </section>

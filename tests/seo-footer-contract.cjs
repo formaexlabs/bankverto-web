@@ -169,7 +169,7 @@ const featureStyles=read('app/features/FeaturesPage.module.css');
 const config=read('next.config.ts');
 assert(features.includes("path:'/features'")&&features.includes('data-features-page'),'the Features hub must have canonical metadata and a public page');
 assert(features.includes('safeJsonLd(schema)')&&features.includes('nonce={nonce}')&&features.includes('BreadcrumbList'),'Features structured data must be secure and crawlable');
-for(const anchor of ['convert','photos-and-scans','save-as-spreadsheet','other-file-formats','personal','budgets','net-worth','clients'])assert(features.includes('id="'+anchor+'"'),'missing contextual Features section '+anchor);
+for(const anchor of ['convert','photos-and-scans','save-as-spreadsheet','other-file-formats','personal','budgets','clients'])assert(features.includes('id="'+anchor+'"'),'missing contextual Features section '+anchor);
 assert(features.includes('everydayFeatures.map')&&features.includes('clientFeatures.map')&&features.includes('questions.map'),'Features covers converter, Personal and CA work');
 assert(featureStyles.includes('.hero{display:grid')&&featureStyles.includes('@media(max-width:520px)'),'Features must be responsive');
 const retired={
@@ -181,7 +181,7 @@ const retired={
  '/image-to-csv':'/features/image-bank-statement-converter',
  '/image-to-json':'/features/image-bank-statement-converter',
  '/budget-tracker':'/features#budgets',
- '/net-worth-tracker':'/features#net-worth',
+ '/net-worth-tracker':'/personal-finance',
  '/bank-statement-to-excel':'/features/pdf-bank-statement-converter',
 };
 for(const [route,destination] of Object.entries(retired)){

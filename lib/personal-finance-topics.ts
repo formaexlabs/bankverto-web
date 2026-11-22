@@ -12,12 +12,12 @@ export const subscriptionTracker = {
 
 export const aiMoneyAssistant = {
  path: '/personal-finance/ai-money-assistant',
- title: 'AI Personal Finance Assistant',
- description: 'Ask Bankverto’s AI Money Assistant about spending, cash flow and recurring payments in your imported bank statements on eligible Personal Finance plans.',
- intro: 'Ask questions about the bank statement transactions in your Personal Finance workspace. Use the Money Assistant to investigate spending, cash flow and subscription costs over a period you choose.',
+ title: 'Money Assistant for Spending and Budgets',
+ description: 'Summarise spending and cash flow from imported bank statements and generate editable budget templates from recent spending in Bankverto.',
+ intro: 'Ask questions about the bank statement transactions in your Personal Finance workspace. Use the Money Assistant to explore spending and cash flow over a period you choose.',
  sections: [
-  ['Start with a specific question', 'Try “How much did I spend on subscriptions last month?” or “What were my biggest expense categories this quarter?” Review your transaction categories first so the answer reflects how you want to group your spending.'],
+  ['Start with a specific question', 'Try “What is my net cash flow?” or “What were my biggest expense categories this quarter?” Review your transaction categories first so the answer reflects how you want to group your spending.'],
   ['Check the period behind the answer', 'Choose a date range or let Bankverto use the latest available transactions within your plan’s history limit. The answer shows the dates used. Compare important totals with your reviewed transactions and check that all relevant statements were imported.'],
-  ['Choose whether to use optional AI', 'Optional AI answers require your consent. The Money Assistant summarises imported records on eligible Personal Finance plans. Use those summaries to review past activity and consult a qualified adviser for investment or tax decisions.'],
+  ['Build a budget template', 'Generate suggested monthly limits from your largest spending categories across two completed months. Edit and select the limits you want to apply in Budgets. Calculations are performed within Bankverto.'],
  ],
 } as const;

@@ -55,10 +55,10 @@ function Personal({copy,page,preview}:Props){
    <div className={styles.personalTitle}><p className={styles.overline}>A SPACE FOR EVERYDAY MONEY</p><h1 id="feature-headline">Make sense of <em>your money.</em></h1>
     <p>{page.intro}</p><div className={styles.personalActions}><Action copy={copy}/><a href="#your-tools" className={styles.secondary}>Discover your tools <ArrowRight size={17} aria-hidden="true"/></a></div><small>{copy.note}</small>
    </div>
-   <div className={styles.personalCanvas} aria-label="Illustrative money planning scene"><div className={styles.planningOrbit}><span className={styles.orbitCenter}><WalletCards size={42} strokeWidth={1.5} aria-hidden="true"/></span><span className={styles.orbitIncome}>YOUR ACCOUNTS</span><span className={styles.orbitBudget}>BUDGETS</span><span className={styles.orbitWorth}>NET WORTH</span></div>
+   <div className={styles.personalCanvas} aria-label="Illustrative money planning scene"><div className={styles.planningOrbit}><span className={styles.orbitCenter}><WalletCards size={42} strokeWidth={1.5} aria-hidden="true"/></span><span className={styles.orbitIncome}>YOUR ACCOUNTS</span><span className={styles.orbitBudget}>BUDGETS</span><span className={styles.orbitWorth}>SUBSCRIPTIONS</span></div>
     <div className={styles.personalDashboard}>{preview}</div>
    </div>
-   <p className={styles.sampleLine}>Illustrative data · Net worth uses balances you enter, not a live bank feed</p>
+   <p className={styles.sampleLine}>Illustrative data · Personal Finance workspace</p>
   </section>
   <section className={styles.personalEditorial} id="your-tools"><div className={styles.personalLabel}><p className={styles.overline}>INSIDE PERSONAL FINANCE</p><h2>{copy.featuresTitle}</h2><p>{copy.featuresIntro}</p></div>
    <div className={styles.personalList}>{copy.features.map((item,i)=><article key={item.title}><span>0{i+1}</span><div><h3>{item.title}</h3><p>{item.body}</p></div><item.Icon size={23} aria-hidden="true"/></article>)}</div>

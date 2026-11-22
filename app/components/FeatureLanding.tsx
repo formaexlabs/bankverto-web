@@ -60,26 +60,26 @@ const content:Record<FeatureLandingKind,LandingCopy>={
   accent:'your spending.',
   primary:'Create personal workspace',primaryHref:'/signup',
   note:'Start with your own statements · Plan limits apply',
-  chips:[{label:'Account-level insights',Icon:ChartNoAxesCombined},{label:'Budget tracking',Icon:PiggyBank},{label:'Dated net worth planning',Icon:Landmark}],
+  chips:[{label:'Account-level insights',Icon:ChartNoAxesCombined},{label:'Budget tracking',Icon:PiggyBank},{label:'Budget templates',Icon:Landmark}],
   featuresTitle:'One place for your everyday money.',
   featuresIntro:'Work from the statements you have reviewed, with each financial account and source currency kept in context.',
   features:[
    {title:'Know where it went',body:'Review categorised expenses and switch between individual-account and combined analytics.',Icon:ChartNoAxesCombined},
    {title:'Give spending a plan',body:'Create monthly budgets and compare them with categorised statement spending, with transfer and refund handling.',Icon:PiggyBank},
-   {title:'Track the bigger picture',body:'Record dated snapshots of your assets and liabilities for manual net worth planning.',Icon:Landmark},
+   {title:'Build a budget from your records',body:'Start with category spending from two completed months and edit limits before applying them.',Icon:Landmark},
   ],
   stepsTitle:'From transactions to better visibility.',
   steps:[
    {title:'Add statements',body:'Bring bank activity into your personal workspace.',Icon:FileUp},
    {title:'Understand activity',body:'Review categories, accounts and date ranges.',Icon:ChartNoAxesCombined},
-   {title:'Plan ahead',body:'Set budgets and maintain net worth snapshots.',Icon:PiggyBank},
+   {title:'Plan ahead',body:'Create limits or apply a budget template.',Icon:PiggyBank},
   ],
   focusLabel:'ACCOUNT-LEVEL CONTEXT',
   focusTitle:'Your numbers should have a source.',
   focusBody:'Look at one financial account or a consolidated view. Keep currencies separate where appropriate and check categories against the underlying transactions.',
   finalTitle:'Make your financial records work for you.',
   finalBody:'Start with your statements. Build a clearer view of spending, budgets and the balances you choose to track.',
-  questions:['How do expense insights work?','How are budgets calculated?','Does net worth tracking update itself?'],
+  questions:['How do expense insights work?','How are budgets calculated?','How do budget templates work?'],
  },
  ca:{
   label:'CA & BOOKKEEPER WORKSPACE',
@@ -215,7 +215,7 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
     <span>Personal Finance tools</span>
     <div>
      <Link href={subscriptionTracker.path}>Subscription tracker<ArrowRight size={16} aria-hidden="true"/></Link>
-     <Link href={aiMoneyAssistant.path}>AI Money Assistant<ArrowRight size={16} aria-hidden="true"/></Link>
+     <Link href={aiMoneyAssistant.path}>Money Assistant<ArrowRight size={16} aria-hidden="true"/></Link>
     </div>
    </nav>}
    <nav className={styles.related} aria-label="Other Bankverto workspaces"><span>Explore Bankverto</span><div>{nav.filter(item=>item.href!='/pricing'&&item.href!=='/'+page.slug).map(item=><Link href={item.href} key={item.href}>{item.label}<ArrowRight size={16} aria-hidden="true"/></Link>)}</div></nav>

@@ -53,6 +53,7 @@ export function openRazorpayCheckout(options:Record<string,unknown>):Promise<Che
   let attemptFailure:Error|null=null;
   const fail=(error:Error)=>{if(!settled){settled=true;reject(error)}};
   const checkout=new window.Razorpay({...options,
+   image:"https://bankverto.com/icon-192.png",
    handler:(result:CheckoutResult)=>{
     if(settled)return;
     if(!result||typeof result.razorpay_payment_id!=='string'||!result.razorpay_payment_id

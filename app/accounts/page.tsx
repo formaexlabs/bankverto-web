@@ -5,7 +5,6 @@ import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {FormEvent,useCallback,useEffect,useState} from "react";
 import Link from "next/link";
-import PersonalPlanning from "../components/PersonalPlanning";
 import ConfirmAction from "../components/ConfirmAction";
 
 type Account={id:string;name:string;institution:string|null;account_type:string;currency:string;last4:string|null;active:boolean;statementCount:number};
@@ -66,6 +65,5 @@ setCapacity(d.capacity)
 </RowActions>
  </div></td></tr>)}</tbody></table></TableFrame>}
   </section>
- <PersonalPlanning mode="networth"/>
  </main>;
 }

@@ -7,7 +7,15 @@ function compile(file,overrides={}){const mod=new Module(file,module);mod.filena
  let signedIn=true,calls=0,rpcs=0,processingReady=true;
  const summary={currency:'INR',currencies:['INR'],count:2,inflow:'100.00',outflow:'20.00',spending:'20.00',net_movement:'80.00',categories:[]};
  const db={auth:{getUser:async()=>({data:{user:signedIn?{id:'user'}:null}})},from:table=>{const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>({data:table==='workspaces'?{id:'own-workspace'}:{transaction_date:'2026-10-10'}})};return q},rpc:async(name)=>{rpcs++;return {data:name==='personal_analytics'?summary:name==='has_plan_feature'?true:true,error:null}}};
- const route=compile('app/api/assistant/route.ts',{'next/server':{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}},'@/lib/supabase/server':{createClient:async()=>db},'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/india':compile('lib/india.ts'),'@/lib/assistant-reply':compile('lib/assistant-reply.ts'),'@/lib/processing-readiness':{processingReadiness:async()=>({ready:processingReady})}});
+ const route=compile('app/api/assistant/route.ts',{'next/server':{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}},'@/lib/supabase/server':{createClient:async()=>db},'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/india':compile('lib/india.ts'),'@/lib/assistant-reply':compile('lib/assistant-reply.ts'),'@/lib/budget-template':compile('lib/budget-template.ts'),'@/lib/processing-readiness':{processingReadiness:async()=>({ready:processingReady})}});
+ const {suggestBudgetLimits}=compile('lib/budget-template.ts');
+ const budgetSummary={...summary,months:[{key:'2026-09',count:2},{key:'2026-10',count:2}],categories:[{name:'Groceries',amount:'101.0150'}]};
+ const categories=[{id:'groceries',name:'Groceries',kind:'expense'}];
+ assert.deepEqual(suggestBudgetLimits([budgetSummary],categories,['2026-09','2026-10']),[
+  {name:'Groceries',categoryId:'groceries',monthlyLimit:'50.51',currency:'INR'},
+ ]);
+ assert.deepEqual(suggestBudgetLimits([budgetSummary],categories,['2026-08','2026-09']),[]);
+ assert.deepEqual(suggestBudgetLimits([budgetSummary],[...categories,{...categories[0],id:'ambiguous'}],['2026-09','2026-10']),[]);
  const savedFetch=global.fetch;
  const req=body=>new Request('https://example.test/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:'What is my cash flow?',...body})});
  try{

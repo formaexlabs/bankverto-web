@@ -8,7 +8,7 @@ import {iconForRoute,productIcons} from './icons/iconRegistry';
 const {upload:UploadGlyph,settings:SettingsGlyph,support:SupportGlyph,admin:AdminGlyph,switchWorkspace:SwitchGlyph}=productIcons;
 import {NavigationContext} from "./NavigationContext";
 import WorkspaceCommand from "./WorkspaceCommand";
-const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"]];const personalMore=[["Money Assistant","/assistant"],["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Merchant memory","/merchant-memory"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Statements","/ca/documents"],["Review","/ca/review"]];
+const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"]];const personalMore=[["Money Assistant","/assistant"],["Budgets","/budgets"],["Subscriptions","/subscriptions"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Statements","/ca/documents"],["Review","/ca/review"]];
 const practiceToolGroups=[
  {title:"More tools",items:[["Statement checks","/ca/reconciliation"],["Match invoices","/ca/invoices"],["Saved rules","/ca/rules"],["Account mapping","/ca/ledger"],["Reports","/ca/reports"],["Activity history","/ca/audit"]]},
 ];
