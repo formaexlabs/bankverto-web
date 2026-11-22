@@ -194,9 +194,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     const provider = createStatementWorkersAi();
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
+    // Explicit reprocessing uses a larger render, with one model call per page.
+    const highDetail = job.attempts > 1;
     const readPages = async () => source.mime_type === 'application/pdf' ?
-      readStatementPdf(bytes, manifest, maxPages, password) :
-      [await readStatementImage(bytes, manifest, source.mime_type)];
+      readStatementPdf(bytes, manifest, maxPages, password, highDetail) :
+      [await readStatementImage(bytes, manifest, source.mime_type, highDetail)];
     const rows: LedgerRow[] = [];
     const currencies = new Set<string>();
     let pageCount = 0;
@@ -255,7 +257,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const changed = await update('failed', unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
       nativeReview ?? (unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : 'processing_failed'),
       unreadable ? 'The model could not read a required transaction field.' :
-        empty ? 'The model did not find transactions in the statement.' :
+        empty ? 'Gemma returned no transaction rows from the rendered pages.' :
         nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
           'Processing stopped. Start processing to retry manually.');
     return changed ? 'terminal' : 'deferred';
