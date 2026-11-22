@@ -206,7 +206,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         if (!await update('processing', 'groq_parsing', 30, null, null)) return 'deferred';
         paidReadingStarted = true;
       }
-      const extracted = await provider.extractPage(page.jpeg, deadline);
+      const extracted = await provider.extractPage(page.jpeg, deadline, page.text);
       if (extracted.currency) currencies.add(extracted.currency);
       for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
         if (!date || !signed || !description.trim()) throw Error('unreadable_transaction_fields');
@@ -215,7 +215,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       }
       pageCount = page.pageCount;
     }
-    if (!rows.length) throw Error('no_transactions_detected');
+    if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
     const currency = currencies.size === 1 ? [...currencies][0] : null;
     let labels = new Map<number, string>();
     try {
@@ -261,7 +261,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const changed = await update('failed', unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
       nativeReview ?? (unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : 'processing_failed'),
       unreadable ? 'The model could not read a required transaction field.' :
-        empty ? 'Groq returned no transaction rows from the rendered pages.' :
+        empty ? `Groq returned no transaction rows after reading ${typeof error?.cause === 'number' ? error.cause : 'all'} page(s).` :
         rateLimited ? 'Groq is temporarily rate limited. Your statement is saved for manual retry.' :
         nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
           'Processing stopped. Start processing to retry manually.');
