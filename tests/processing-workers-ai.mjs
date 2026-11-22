@@ -1,41 +1,39 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import test from 'node:test';
-import { createStatementWorkersAi, parseGemmaRows } from '../lib/processing/workers-ai.mjs';
+import { createStatementWorkersAi, createStatementVision, parseVisionRows } from '../lib/processing/workers-ai.mjs';
 
 const environment = {
-  BANKVERTO_GEMMA_ACCOUNT_ID: 'a'.repeat(32),
-  BANKVERTO_GEMMA_API_TOKEN: 'synthetic-vision-token',
+  GROQ_API_KEY: 'synthetic-vision-token',
   BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID: 'b'.repeat(32),
   BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN: 'synthetic-description-token',
 };
 
 const image = Buffer.from([255, 216, 255, 217]);
 const row = { direction: 'credit', minimizedNarration: 'UPI CREDIT' };
+const groqResult = (value, finish_reason = 'stop') => Response.json({choices:[{finish_reason,message:{content:JSON.stringify(value)}}]});
 const result = (value, finish_reason = 'stop') => Response.json({
   success: true, result: { choices: [{ finish_reason, message: { content: JSON.stringify(value) } }] },
 });
 
-test('requires distinct accounts and tokens before making requests', () => {
-  assert.throws(() => createStatementWorkersAi({}), { message: 'provider_setup_pending' });
-  assert.throws(() => createStatementWorkersAi({
-    ...environment, BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID: 'A'.repeat(32),
-  }), { message: 'provider_accounts_must_be_distinct' });
-  assert.throws(() => createStatementWorkersAi({
-    ...environment, BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN: environment.BANKVERTO_GEMMA_API_TOKEN,
-  }), { message: 'provider_accounts_must_be_distinct' });
+test('checks vision and description credentials independently', () => {
+  assert.throws(() => createStatementWorkersAi({}), {message:'provider_setup_pending'});
+  assert.throws(() => createStatementVision({}), {message:'provider_setup_pending'});
+  assert.equal(createStatementVision({GROQ_API_KEY:'synthetic'}).model,'qwen/qwen3.8-27b');
+  assert.equal(typeof createStatementWorkersAi({...environment,GROQ_API_KEY:undefined}).describeTransactions,'function');
 });
 
 test('routes page images and minimized narration to their own accounts', async context => {
   const fetch = context.mock.method(globalThis, 'fetch', async (url, init) => {
     const body = JSON.parse(init.body);
-    assert.equal(body.store, false);
-    if (url.endsWith('/@cf/google/gemma-4-26b-a4b-it')) {
-      assert.ok(url.includes(`/accounts/${environment.BANKVERTO_GEMMA_ACCOUNT_ID}/`));
+    if (url === 'https://api.groq.com/openai/v1/chat/completions') {
+      assert.equal(body.model,'qwen/qwen3.8-27b');
+      assert.deepEqual(body.response_format,{type:'json_object'});
       assert.equal(init.headers.Authorization, 'Bearer synthetic-vision-token');
       assert.match(body.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
-      return result({currency:'INR',rows:[['2026-11-01','Credit','2.20','10.00 DR'],['2026-11-02','Grocery','0.10 DR',null]]});
+      return groqResult({currency:'INR',rows:[['2026-11-01','Credit','2.20','10.00 DR'],['2026-11-02','Grocery','0.10 DR',null]]});
     }
+    assert.equal(body.store,false);
     assert.ok(url.endsWith('/@cf/qwen/qwen3.8-27b'));
     assert.ok(url.includes(`/accounts/${environment.BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID}/`));
     assert.equal(init.headers.Authorization, 'Bearer synthetic-description-token');
@@ -44,7 +42,7 @@ test('routes page images and minimized narration to their own accounts', async c
     return result([[0, 'Payment received via UPI']]);
   });
   const client = createStatementWorkersAi(environment);
-  const extraction = await client.extractPage(image);
+  const extraction = await createStatementVision(environment).extractPage(image);
   assert.equal(extraction.currency,'INR');
   assert.deepEqual(extraction.rows,[['2026-11-01','Credit','2.20','-10.00'],['2026-11-02','Grocery','-0.10',null]]);
   assert.deepEqual(await client.describeTransactions([{...row,amount:'200.00',account:'test'}]), [
@@ -54,8 +52,8 @@ test('routes page images and minimized narration to their own accounts', async c
 });
 
 test('rejects truncated extraction without retrying or switching accounts', async context => {
-  const fetch = context.mock.method(globalThis, 'fetch', async () => result([], 'length'));
-  await assert.rejects(createStatementWorkersAi(environment).extractPage(image), { message: 'output_truncated' });
+  const fetch = context.mock.method(globalThis, 'fetch', async () => groqResult([], 'length'));
+  await assert.rejects(createStatementVision(environment).extractPage(image), { message: 'output_truncated' });
   assert.equal(fetch.mock.callCount(), 1);
 });
 
@@ -68,9 +66,18 @@ test('rejects descriptions that contradict direction or repeat a row', async con
 });
 
 test('allows an unreported currency and dates printed out of order without reconciliation', async context => {
-  context.mock.method(globalThis,'fetch',async()=>result({rows:[['2026-11-02','Credit','2.20',null],['2026-11-01','Debit','-0.10',null]]}));
-  const page = await createStatementWorkersAi(environment).extractPage(image);
+  context.mock.method(globalThis,'fetch',async()=>groqResult({rows:[['2026-11-02','Credit','2.20',null],['2026-11-01','Debit','-0.10',null]]}));
+  const page = await createStatementVision(environment).extractPage(image);
   assert.equal(page.currency,null);
   assert.equal(page.rows.length,2);
-  assert.throws(()=>parseGemmaRows('[["2026-02-30","Invalid date","2.20",null]]'),{message:'invalid_output'});
+  assert.throws(()=>parseVisionRows('[["2026-02-30","Invalid date","2.20",null]]'),{message:'invalid_output'});
+});
+
+test('backs off once for a short Groq rate-limit response', async context => {
+  let calls = 0;
+  const fetch = context.mock.method(globalThis,'fetch',async () => ++calls === 1 ?
+    new Response(null,{status:429,headers:{'retry-after':'1'}}) : groqResult({rows:[]}));
+  const result = await createStatementVision(environment).extractPage(image);
+  assert.deepEqual(result.rows,[]);
+  assert.equal(fetch.mock.callCount(),2);
 });
