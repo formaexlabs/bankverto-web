@@ -97,3 +97,24 @@ test('preserves decimal lexemes when Gemma returns numeric amounts', async conte
   const got = await createStatementVision(environment).extractPage(image);
   assert.deepEqual(got.rows.map(row=>row.slice(2)),[['-127.85','4355.05'],['9007199254740991.1234',null]]);
 });
+
+test('zero-row shadow observes at most once per statement and never changes the extraction', async context => {
+  const log = context.mock.method(console, 'info', () => {});
+  let shadowCalls = 0;
+  context.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url.endsWith('/@cf/cloudflare/clef')) {
+      shadowCalls++;
+      const body = JSON.parse(init.body);
+      assert.equal(body.model,'clef');
+      assert.match(body.images[0], /^data:image/);
+      return Response.json({success:true,result:{answers:{kind:{choice:'transactions'}}}});
+    }
+    return result({rows:[]});
+  });
+  assert.deepEqual(await createStatementVision(environment).extractPage(image),{rows:[],currency:null});
+  assert.equal(shadowCalls,0);
+  const vision = createStatementVision({...environment,BANKVERTO_ZERO_ROW_SHADOW_MODEL:'clef'});
+  for (let i=0;i<2;i++) assert.deepEqual(await vision.extractPage(image),{rows:[],currency:null});
+  assert.equal(shadowCalls,1);
+  assert.deepEqual(log.mock.calls[0].arguments,['statement_zero_row_shadow',{model:'clef',outcome:'transactions'}]);
+});
