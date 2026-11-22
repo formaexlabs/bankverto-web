@@ -3,6 +3,7 @@ import BudgetTemplate from '@/app/components/BudgetTemplate';
 import PageHeader from '@/app/components/PageHeader';
 
 import {useState} from "react";
+import Link from "next/link";
 
 const prompts=["Where did I spend the most?","What is my net cash flow?","What are my biggest expense categories?"];
 
@@ -18,7 +19,7 @@ export default function AssistantPage(){
  }
  return <main className="shell dashboard">
  <PageHeader iconKey="assistant"><div><h1>Money Assistant</h1><p className="muted">Review spending and cash flow, or build a budget from imported statements.</p></div></PageHeader>
- <div className="assistant-layout"><section className="card assistant-panel" aria-busy={loading}><div className="form-intro"><h2>Ask about your finances</h2><p className="muted">Leave the dates blank to use the latest transaction and your plan&apos;s history limit. The answer will show the dates used.</p></div>
+ <div className="assistant-layout"><section className="card assistant-panel" aria-busy={loading}><div className="form-intro"><h2>Ask about your finances</h2><p className="muted">Leave the dates blank to use the latest transaction and your plan&apos;s history limit. The answer will show the dates used. <Link href="/privacy#money-assistant-processing">Privacy details</Link>.</p></div>
  <div className="analytics-filters"><label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div><label className="assistant-question-label">Your question<textarea className="assistant-question" value={question} onChange={e=>setQuestion(e.target.value)} placeholder="e.g. Where did I spend the most this month?" maxLength={1200} rows={4}/></label>
  <div className="assistant-submit"><span className="muted">{question.length}/1200</span><button className="btn primary" disabled={loading||!question.trim()} onClick={()=>ask()}>{loading?"Checking your transactions…":"Ask Money Assistant"}</button></div>
  {error&&<div role="alert" className="assistant-response"><strong>Answer unavailable</strong><p className="muted">{error}</p></div>}
