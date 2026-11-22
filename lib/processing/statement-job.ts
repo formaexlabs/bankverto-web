@@ -209,7 +209,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const extracted = await provider.extractPage(page.jpeg, deadline, page.text);
       if (extracted.currency) currencies.add(extracted.currency);
       for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
-        if (!date || !signed || !description.trim()) throw Error('unreadable_transaction_fields');
+        if (!date || !signed || !description?.trim()) throw Error('unreadable_transaction_fields');
         rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
           balance, page:page.pageNumber, pageRow:index + 1, currency:extracted.currency});
       }
