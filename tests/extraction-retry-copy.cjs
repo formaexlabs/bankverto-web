@@ -60,5 +60,5 @@ for(const code of ['layout_inference_rejected','layout_provider_request_rejected
 }
 
 const empty = renderToStaticMarkup(React.createElement(component,{job:{id:'empty',status:'failed',stage:'failed',attempts:1,error_code:'no_transactions_detected'},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
-assert(empty.includes('Retry at higher detail')&&empty.includes('Gemma could not read any transaction rows'));
+assert(empty.includes('Retry with Gemma')&&empty.includes('Gemma could not read any transaction rows'));
 assert.equal(empty.match(/no_transactions_detected/g)?.length,1);
