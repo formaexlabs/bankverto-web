@@ -13,7 +13,7 @@ export function securityPolicy(nonce:string,supabaseUrl:string,development=false
   `style-src 'self' 'nonce-${nonce}'`,
   // React layout styles and the checkout overlay use style attributes, not executable scripts.
   "style-src-attr 'unsafe-inline'",
-  `connect-src 'self' ${origin} ${storageOrigin} ${websocket} https://*.razorpay.com${development?' ws:':''}`,
+  `connect-src 'self' ${origin} ${storageOrigin} ${websocket} https://*.razorpay.com https://us.i.posthog.com${development?' ws:':''}`,
   `img-src 'self' data: blob: ${origin} ${storageOrigin} https://*.razorpay.com`,
   "font-src 'self'",
   `frame-src 'self' blob: ${origin} ${storageOrigin} https://*.razorpay.com`,
