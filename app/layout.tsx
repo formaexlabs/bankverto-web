@@ -17,6 +17,7 @@ import "./styles/typography-motion.css";
 import "./styles/ca-workspace-layout.css";
 import "./styles/review-planning.css";
 import PersistentShell from "./components/PersistentShell";
+import OptionalAnalytics from "./components/OptionalAnalytics";
 import {PUBLIC_SITE_ORIGIN, PUBLIC_OG_IMAGE, HOME_TITLE} from "@/lib/seo";
 import "./styles/workspace-clarity.css";
 import "./styles/workspace-design.css";
@@ -65,5 +66,5 @@ export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:
 export const dynamic="force-dynamic";
 
 export default function RootLayout({children}:{children:React.ReactNode}){
- return <html lang="en-IN" className={neueCorp.variable}><body><PersistentShell>{children}</PersistentShell></body></html>;
+ return <html lang="en-IN" className={neueCorp.variable}><body><PersistentShell>{children}</PersistentShell><OptionalAnalytics/></body></html>;
 }
