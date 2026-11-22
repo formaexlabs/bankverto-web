@@ -80,13 +80,13 @@ test('sends the rendered page to vision and stops after a provider error', async
   const bytes = Buffer.from(fixturePdf());
   const manifest = {byteSize: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex')};
   const fetch = context.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(String(url),'https://api.groq.com/openai/v1/chat/completions');
+    assert.equal(String(url),'https://api.cloudflare.com/client/v4/accounts/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/ai/run/@cf/google/gemma-4-26b-a4b-it');
     const body = JSON.parse(options.body);
     const image = body.messages[0].content[1].image_url.url;
     assert.equal(Buffer.from(image.split(',')[1], 'base64').readUInt16BE(), 0xffd8);
     return new Response(null, {status: 429, headers:{'retry-after':'60'}});
   });
-  const provider = createStatementVision({GROQ_API_KEY:'test-vision'});
+  const provider = createStatementVision({BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),BANKVERTO_VISION_CLOUDFLARE_API_TOKEN:'test-vision'});
   await assert.rejects(async () => {
     for await (const page of readStatementPdf(bytes, manifest, 1)) {
       await provider.extractPage(page.jpeg);
