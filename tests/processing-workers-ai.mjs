@@ -191,3 +191,22 @@ test('accepts an omitted running balance and equivalent named descriptions witho
   assert.throws(()=>parseVisionRows('[{"date":"2026-11-02","description":"Refund","narration":"Debit","amount":"12.50"}]'),
     {cause:'invalid_row_shape'});
 });
+
+test('maps provider-declared column roles in any order and rejects conflicting amount columns', async context => {
+  let data = {currency:'EUR',decimal_separator:'comma',
+    columns:['balance','credit','ignore','date','debit','narration'],
+    rows:[['1.000,00',null,'reference','2026-11-03','12,50','Fare'],
+      [1012.50,'12,50',null,'2026-11-04',null,'Refund']]};
+  context.mock.method(globalThis,'fetch',async()=>result(data));
+  const vision = createStatementVision(environment);
+  assert.deepEqual((await vision.extractPage(image)).rows,[
+    ['2026-11-03','Fare','-12.50','1000.00'],
+    ['2026-11-04','Refund','12.50','1012.5'],
+  ]);
+  data.rows[0][1] = '12,50';
+  await assert.rejects(vision.extractPage(image),{cause:'invalid_money'});
+  data = {columns:['narration','date','amount'],rows:[['Fare','2026-11-03',-12.5]]};
+  assert.deepEqual((await vision.extractPage(image)).rows,[['2026-11-03','Fare','-12.5',null]]);
+  data.columns.push('amount');
+  await assert.rejects(vision.extractPage(image),{cause:'invalid_columns'});
+});
