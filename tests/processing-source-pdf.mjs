@@ -33,9 +33,18 @@ test('renders checksum-bound PNG and JPEG inputs for vision and rejects MIME mis
     assert.equal(page.pageNumber,1);
     assert.equal(page.pageCount,1);
     assert.equal(page.jpeg.readUInt16BE(),0xffd8);
+    assert.equal((await sharp(page.jpeg).metadata()).width,120);
     await assert.rejects(readStatementImage(bytes,manifest,mime==='image/png'?'image/jpeg':'image/png'),{message:'invalid_image_source'});
     await assert.rejects(readStatementImage(bytes,{...manifest,sha256:'0'.repeat(64)},mime),{message:'source_checksum_mismatch'});
   }
+});
+
+test('preserves detail in large image uploads up to a 2500 pixel longest edge', async () => {
+  const bytes = createCanvas(3000,1500).toBuffer('image/png');
+  const manifest = {byteSize:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+  const {jpeg} = await readStatementImage(bytes,manifest,'image/png');
+  const {width,height} = await sharp(jpeg).metadata();
+  assert.deepEqual({width,height},{width:2500,height:1250});
 });
 
 test('renders persisted PDF coordinates and rejects incompatible coordinate systems', async () => {
@@ -61,9 +70,7 @@ test('checks stored source bytes before rendering and returns numbered JPEG page
   assert.equal(pages[0].pageCount, 1);
   assert.equal(pages[0].pageNumber, 1);
   assert.equal(pages[0].jpeg.readUInt16BE(), 0xffd8);
-  const [detailed] = await Array.fromAsync(readStatementPdf(bytes, manifest, 1, undefined, true));
-  assert.equal((await sharp(pages[0].jpeg).metadata()).height,1750);
-  assert.equal((await sharp(detailed.jpeg).metadata()).height,2500);
+  assert.equal((await sharp(pages[0].jpeg).metadata()).height,2500);
 
 });
 
@@ -99,14 +106,14 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const hash = createHash('sha256').update(bytes).digest('hex');
   const calls = [];
   let stage = 5, ocrFails = false, dispatchAuthorized = true, providerCalls = 0;
-  let consent = true, downloads = 0, emptyReads = 0, attempts = 1;
+  let consent = true, downloads = 0, emptyReads = 0;
   const renderHeights = [];
   const service = {
     rpc:async (name, args)=>{
       calls.push(name);
       if (name === 'validate_processing_dispatch') return {data:dispatchAuthorized};
       if (name === 'claim_processing_job') return {data:{id:args.p_job_id,document_id:'document',workspace_id:'workspace',
-        worker_id:args.p_worker_id,status:'processing',progress:stage,attempts}};
+        worker_id:args.p_worker_id,status:'processing',progress:stage,attempts:1}};
       if (name === 'update_processing_job') {
         stage = args.p_patch.progress;
         calls.push(args.p_patch.status);
@@ -179,6 +186,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   consent = true;
   assert.equal(await run(message),'completed');
   assert.equal(providerCalls,1);
+  assert.deepEqual(renderHeights,[2500]);
   ocrFails = true;stage = 5;
   assert.equal(await run(message),'terminal');
   assert.equal(providerCalls,2);
@@ -187,23 +195,11 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
 
   ocrFails = false;stage = 5;emptyReads = 1;
   const finalizations = () => calls.filter(call=>call==='finalize_cloudflare_statement').length;
-  const completedBeforeRetry = finalizations();
-  const downloadsBeforeRetry = downloads;
-  assert.equal(await run(message),'completed');
-  assert.deepEqual(renderHeights.slice(-2),[1750,2500]);
-  assert.equal(finalizations(),completedBeforeRetry + 1);
-  assert.equal(downloads,downloadsBeforeRetry + 1);
-
-  stage = 5;emptyReads = 2;
+  const completedBeforeEmpty = finalizations();
+  const downloadsBeforeEmpty = downloads;
   assert.equal(await run(message),'terminal');
-  assert.equal(emptyReads,0);
-  assert.equal(providerCalls,6);
-  assert.equal(finalizations(),completedBeforeRetry + 1);
-
-  stage = 5;emptyReads = 2;attempts = 2;
-  assert.equal(await run(message),'terminal');
-  assert.equal(emptyReads,1);
-  assert.equal(renderHeights.at(-1),2500);
-  assert.equal(providerCalls,7);
-
+  assert.equal(providerCalls,3,'an empty high-detail read does not call Gemma again');
+  assert.deepEqual(renderHeights,[2500,2500]);
+  assert.equal(finalizations(),completedBeforeEmpty);
+  assert.equal(downloads,downloadsBeforeEmpty + 1);
 });
