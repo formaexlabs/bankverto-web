@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {createStatementWorkersAi} from '../lib/processing/workers-ai.mjs';
+import {createStatementVision} from '../lib/processing/workers-ai.mjs';
 import sharp from 'sharp';
 import {createCanvas} from '@napi-rs/canvas';
 import {readStatementImage,readStatementPdf,renderStructuredStatementCrop} from '../lib/processing/source-rendering.ts';
@@ -39,12 +39,12 @@ test('renders checksum-bound PNG and JPEG inputs for vision and rejects MIME mis
   }
 });
 
-test('preserves detail in large image uploads up to a 2500 pixel longest edge', async () => {
+test('preserves detail in large image uploads up to a 1400 pixel width', async () => {
   const bytes = createCanvas(3000,1500).toBuffer('image/png');
   const manifest = {byteSize:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
   const {jpeg} = await readStatementImage(bytes,manifest,'image/png');
   const {width,height} = await sharp(jpeg).metadata();
-  assert.deepEqual({width,height},{width:2500,height:1250});
+  assert.deepEqual({width,height},{width:1400,height:700});
 });
 
 test('renders persisted PDF coordinates and rejects incompatible coordinate systems', async () => {
@@ -78,18 +78,13 @@ test('sends the rendered page to vision and stops after a provider error', async
   const bytes = Buffer.from(fixturePdf());
   const manifest = {byteSize: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex')};
   const fetch = context.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.match(String(url), /\/accounts\/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\/ai\/run\/@cf\/google\//);
+    assert.equal(String(url),'https://api.groq.com/openai/v1/chat/completions');
     const body = JSON.parse(options.body);
     const image = body.messages[0].content[1].image_url.url;
     assert.equal(Buffer.from(image.split(',')[1], 'base64').readUInt16BE(), 0xffd8);
-    return new Response(null, {status: 429});
+    return new Response(null, {status: 429, headers:{'retry-after':'60'}});
   });
-  const provider = createStatementWorkersAi({
-    BANKVERTO_GEMMA_ACCOUNT_ID: 'a'.repeat(32),
-    BANKVERTO_GEMMA_API_TOKEN: 'test-vision',
-    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID: 'b'.repeat(32),
-    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN: 'test-description',
-  });
+  const provider = createStatementVision({GROQ_API_KEY:'test-vision'});
   await assert.rejects(async () => {
     for await (const page of readStatementPdf(bytes, manifest, 1)) {
       await provider.extractPage(page.jpeg);
@@ -119,12 +114,12 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
         calls.push(args.p_patch.status);
         return {data:true};
       }
-      assert.equal(name,'finalize_cloudflare_statement');
+      assert.equal(name,'finalize_groq_statement');
       assert.equal(args.p_source_sha256,hash);
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
       assert.equal(args.p_rows[0].label,'Card purchase');
-      assert.deepEqual(args.p_financial,{currency:'INR',verification:'model_extracted'});
+      assert.deepEqual(args.p_financial,{currency:'INR',verification:'model_extracted',model:'qwen/qwen3.8-27b'});
       assert.equal(args.p_rows[0].balance,null);
       return {data:args.p_rows.length};
     },
@@ -143,13 +138,14 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === '../supabase/service-admin') return {createServiceAdmin:()=>service};
     if (name === '../statement-processing-formats') return {isNativeStatementMime:()=>false,isVisualStatementMime:()=>true};
     if (name === './source-rendering') return {readStatementPdf,readStatementImage};
-    if (name === './vision-consent') return {hasGemmaVisionConsent:async (_db,document,uploader)=>{
+    if (name === './vision-consent') return {hasStatementVisionConsent:async (_db,document,uploader)=>{
       assert.equal(document,'document');
       assert.equal(uploader,'fixture-uploader');
       return consent;
     }};
     if (name === './workers-ai.mjs') return {
-      ...provider,createStatementWorkersAi:()=>({
+      ...provider,createStatementVision:()=>({
+        model:'qwen/qwen3.8-27b',
         extractPage:async jpeg=>{
           assert.equal(stage,30);
           providerCalls++;
@@ -161,6 +157,8 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
           }
           return {currency:'INR',rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
         },
+      }),
+      createStatementWorkersAi:()=>({
         describeTransactions:async rows=>{
           assert.deepEqual(rows,[{direction:'debit',minimizedNarration:'card purchase'}]);
           return [{index:0,label:'Card purchase'}];
@@ -194,11 +192,11 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.equal(providerCalls,2,'an interrupted paid scan cannot automatically call vision again');
 
   ocrFails = false;stage = 5;emptyReads = 1;
-  const finalizations = () => calls.filter(call=>call==='finalize_cloudflare_statement').length;
+  const finalizations = () => calls.filter(call=>call==='finalize_groq_statement').length;
   const completedBeforeEmpty = finalizations();
   const downloadsBeforeEmpty = downloads;
   assert.equal(await run(message),'terminal');
-  assert.equal(providerCalls,3,'an empty high-detail read does not call Gemma again');
+  assert.equal(providerCalls,3,'an empty high-detail read does not call Groq again');
   assert.deepEqual(renderHeights,[2500,2500]);
   assert.equal(finalizations(),completedBeforeEmpty);
   assert.equal(downloads,downloadsBeforeEmpty + 1);
