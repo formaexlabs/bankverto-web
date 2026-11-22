@@ -261,8 +261,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const changed = await update('failed', unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
       nativeReview ?? (unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : 'processing_failed'),
       unreadable ? 'The model could not read a required transaction field.' :
-        empty ? `Groq returned no transaction rows after reading ${typeof error?.cause === 'number' ? error.cause : 'all'} page(s).` :
-        rateLimited ? 'Groq is temporarily rate limited. Your statement is saved for manual retry.' :
+        empty ? `Gemma 4 returned no transaction rows after reading ${typeof error?.cause === 'number' ? error.cause : 'all'} page(s).` :
+        rateLimited ? 'Gemma 4 is temporarily rate limited. Your statement is saved for manual retry.' :
         nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
           'Processing stopped. Start processing to retry manually.');
     return changed ? 'terminal' : 'deferred';
