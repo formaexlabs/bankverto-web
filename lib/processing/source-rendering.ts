@@ -19,12 +19,14 @@ function openStatementPdf(data: Uint8Array, password?: string) {
   });
 }
 
-async function renderStatementPage(document: Awaited<ReturnType<typeof openStatementPdf>['promise']>, pageNumber: number, maxSide: number) {
+const maxVisionSide = 2500;
+
+async function renderStatementPage(document: Awaited<ReturnType<typeof openStatementPdf>['promise']>, pageNumber: number) {
   const page = await document.getPage(pageNumber);
   try {
     const size = page.getViewport({scale: 1});
     if (!(Number.isFinite(size.width) && Number.isFinite(size.height) && size.width > 0 && size.height > 0)) throw new Error('invalid_page_size');
-    const viewport = page.getViewport({scale: maxSide / Math.max(size.width, size.height)});
+    const viewport = page.getViewport({scale: maxVisionSide / Math.max(size.width, size.height)});
     const canvas = createCanvas(Math.max(1, Math.ceil(viewport.width)), Math.max(1, Math.ceil(viewport.height)));
     await page.render({canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff'}).promise;
     return canvas.toBuffer('image/jpeg', 86);
@@ -42,15 +44,14 @@ function verifyStatementSource(bytes: Buffer, manifest: SourceManifest) {
   }
 }
 
-export async function readStatementImage(bytes: Buffer, manifest: SourceManifest, mime: string, highDetail = false) {
+export async function readStatementImage(bytes: Buffer, manifest: SourceManifest, mime: string) {
   verifyStatementSource(bytes, manifest);
   const image = sharp(bytes, {limitInputPixels:25_000_000, failOn:'warning'});
   const metadata = await image.metadata();
   if ((mime === 'image/png' ? metadata.format !== 'png' : mime !== 'image/jpeg' || metadata.format !== 'jpeg') ||
       (metadata.pages ?? 1) !== 1 || !metadata.width || !metadata.height) throw Error('invalid_image_source');
-  const maxSide = highDetail ? 2500 : 1750;
   const jpeg = await image.autoOrient().flatten({background:'#ffffff'})
-    .resize({width:maxSide,height:maxSide,fit:'inside',withoutEnlargement:true}).jpeg({quality:86}).toBuffer();
+    .resize({width:maxVisionSide,height:maxVisionSide,fit:'inside',withoutEnlargement:true}).jpeg({quality:86}).toBuffer();
   return {pageNumber:1,pageCount:1,jpeg};
 }
 
@@ -92,7 +93,6 @@ export async function* readStatementPdf(
   manifest: SourceManifest,
   maxPages: number,
   password?: string,
-  highDetail = false,
 ) {
   verifyStatementSource(bytes, manifest);
   if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') throw new Error('invalid_pdf_source');
@@ -103,7 +103,7 @@ export async function* readStatementPdf(
     const document = await task.promise;
     if (document.numPages > maxPages) throw new Error('statement_page_limit');
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
-      yield {pageNumber, pageCount: document.numPages, jpeg: await renderStatementPage(document, pageNumber, highDetail ? 2500 : 1750)};
+      yield {pageNumber, pageCount: document.numPages, jpeg: await renderStatementPage(document, pageNumber)};
     }
   } finally {
     await task.destroy();
