@@ -67,13 +67,14 @@ const PracticeSettings=compile('app/ca/settings/CASettingsClient.tsx',{
 const caSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:true,canManageBilling:true}));
 assert.match(caSettings,/href="\/ca\/billing\?workspaceId=practice-1"/,'managers can open practice billing from practice settings');
 assert.doesNotMatch(caSettings,/href="\/ca\/team\?workspaceId=practice-1"/);
-assert.doesNotMatch(caSettings,/href="\/(?:billing|dashboard|settings)"|Invitations|Requests/);
+assert.doesNotMatch(caSettings,/href="\/(?:billing|dashboard)"|Invitations|Requests/);
+assert.match(caSettings,/href="\/ca\/billing\/upgrade\?workspaceId=practice-1"/);
 const clientSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:false,canManageBilling:false}));
 assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration|href="\/ca\/billing/,'client users cannot access practice billing links');
 assert.doesNotMatch(clientSettings,/Save name|Delete CA workspace/,'non-owner cannot manage workspace lifecycle');
 assert.doesNotMatch(caSettings,/Change password|Review cookie choices|Sign out/,'CA preferences are distinct from global account settings');
 const personalSettings=renderToStaticMarkup(React.createElement(Settings,account));
-assert.match(personalSettings,/href="\/billing"/,'personal billing is available through account settings');assert.doesNotMatch(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
+assert.match(personalSettings,/href="\/billing"/,'personal billing is available through account settings');assert.match(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
 console.log('PASS settings billing isolation and client permission handling');
 const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+'?workspaceId=practice-1'},children);
 const AccessPanel=compile('app/components/AccessPanel.tsx',{'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)}}).default;

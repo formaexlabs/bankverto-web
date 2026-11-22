@@ -1,6 +1,5 @@
 /* Authenticated upgrade surfaces: concise scope and hierarchy. */
 .has-persistent-nav .workspace-upgrade{max-width:1180px}
-.has-persistent-nav .workspace-upgrade .workspace-plan-kicker{margin:0 0 11px;color:#a2440f;letter-spacing:.1em;font-size:11px;line-height:1.5;font-weight:800}
 .has-persistent-nav .workspace-upgrade>.section-head h1{font-size:clamp(29px,3.3vw,42px);line-height:1.16;letter-spacing:-.042em;font-weight:750;max-width:25ch}
 .has-persistent-nav .workspace-upgrade>.section-head p.muted{max-width:70ch;line-height:1.6}
 .has-persistent-nav .workspace-upgrade>.section-head>.btn{min-height:44px}

@@ -136,7 +136,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const mod = new Module('cloudflare-processing-job');
   mod.require = name => {
     if (name === 'server-only') return {};
-    if (name === 'node:crypto') return {randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
+    if (name === 'node:crypto') return {createHash,randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === '../supabase/service-admin') return {createServiceAdmin:()=>service};
     if (name === '../statement-processing-formats') return {isNativeStatementMime:()=>false,isVisualStatementMime:()=>true};
     if (name === './source-rendering') return {readStatementPdf,readStatementImage};
@@ -162,9 +162,9 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
         },
       }),
       createStatementWorkersAi:()=>({
-        describeTransactions:async rows=>{
+        suggestDescriptionCues:async rows=>{
           assert.deepEqual(rows,[{direction:'debit',minimizedNarration:'card purchase'}]);
-          return [{index:0,label:'Card purchase'}];
+          return [{index:0,cue:'card_purchase'}];
         },
       }),
     };

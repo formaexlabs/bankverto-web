@@ -53,9 +53,7 @@ useEffect(()=>{if(!ca)return;const controller=new AbortController();fetch("/api/
 const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/")
   ||href==="/statements"&&pathname==="/upload"&&!ca
   ||href==="/ca/documents"&&pathname==="/ca/upload"
-  ||href==="/analytics"&&pathname==="/reports"
-  ||href==="/settings"&&pathname.startsWith("/billing")
-  ||href==="/ca/settings"&&pathname.startsWith("/ca/billing");const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
+  ||href==="/analytics"&&pathname==="/reports";const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
 const primary=ca?(!accessResolved?[["Overview","/ca"]]:clientAccess?[["Client portal","/ca/portal"],["Documents","/ca/documents"]]:practicePrimary):personalPrimary;
 const navLinks=(items:string[][])=>items.map(([label,href])=>{const Icon=iconForRoute(href);return <Link key={href} className={active(href)?"active":""} aria-current={active(href)?"page":undefined} href={caHref(href)}><Icon size={18} strokeWidth={1.5} aria-hidden="true"/><span>{label}</span></Link>});
 const commandDestinations=[
@@ -64,6 +62,7 @@ const commandDestinations=[
  ...(!ca?[{label:"Financial reports",href:"/reports"}]:[]),
  ...(!ca||accessResolved&&(!clientAccess||clientId)?[{label:"Upload statements",href:ca?clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload"):"/upload"}]:[]),
  ...(!ca||accessResolved&&!clientAccess?[{label:"Billing & usage",href:ca?caHref("/ca/billing"):"/billing"}]:[]),
+ ...(!ca||accessResolved&&!clientAccess?[{label:"Compare plans",href:ca?caHref("/ca/billing/upgrade"):"/billing/upgrade"}]:[]),
  {label:"Settings",href:settingsHref(ca?"ca":"personal",workspace)},
  {label:"Help & support",href:ca?caHref("/ca/support"):"/support"},
  {label:"Switch workspace",href:"/workspaces"},
@@ -85,6 +84,7 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
    {!ca&&<details className="app-nav-section nav-fold" key={"personal-"+pathname} open={personalMore.some(([,href])=>active(href))}><summary>More tools<ActionIcon name="disclosure"/></summary>{navLinks(personalMore)}</details>}
   </nav>
   <div className="app-nav-actions">
+   {(!ca||accessResolved&&!clientAccess)&&<Link className={active(ca?"/ca/billing":"/billing")?"app-nav-link active":"app-nav-link"} aria-current={pathname===(ca?"/ca/billing/upgrade":"/billing/upgrade")?"page":undefined} href={ca?caHref("/ca/billing/upgrade"):"/billing/upgrade"}><productIcons.billing size={18} strokeWidth={1.5} aria-hidden="true"/><span>Plans &amp; billing</span></Link>}
    <Link className={active(ca?"/ca/settings":"/settings")?"app-nav-link active":"app-nav-link"} aria-current={active(ca?"/ca/settings":"/settings")?"page":undefined} href={settingsHref(ca?"ca":"personal",workspace)}><SettingsGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Settings</span></Link>
    <Link className={active(ca?"/ca/support":"/support")?"app-nav-link active":"app-nav-link"} aria-current={active(ca?"/ca/support":"/support")?"page":undefined} href={ca?caHref("/ca/support"):"/support"}><SupportGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Help</span></Link>
    {adminAccess&&<Link className={active("/admin")?"app-nav-link active":"app-nav-link"} aria-current={active("/admin")?"page":undefined} href="/admin"><AdminGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Admin</span></Link>}

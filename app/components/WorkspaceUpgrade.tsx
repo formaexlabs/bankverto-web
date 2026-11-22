@@ -10,7 +10,7 @@ import PricingCheckout from '../pricing/PricingCheckout';
 export default async function WorkspaceUpgrade({family,requestedWorkspace}:{family:'personal'|'ca';requestedWorkspace?:string}){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
  if(!user)redirect('/login?next='+encodeURIComponent(family==='ca'?'/ca/billing/upgrade'+(requestedWorkspace?'?'+new URLSearchParams({workspaceId:requestedWorkspace}):''):'/billing/upgrade'));
- let workspaceId='',workspaceName='',currentCode='',canPurchase=true;
+ let workspaceId='',workspaceName='',currentCode='',canPurchase=true,usageError=false;
  if(family==='ca'){
   const requested=requestedWorkspace||(await cookies()).get('bankverto_ca_workspace')?.value;
   const {data:memberships,error}=await s.rpc('get_user_ca_workspaces');
@@ -20,17 +20,19 @@ export default async function WorkspaceUpgrade({family,requestedWorkspace}:{fami
   workspaceId=workspace.workspace_id;workspaceName=workspace.workspace_name;
   const {data:owned}=await s.from('workspaces').select('id').eq('id',workspaceId).eq('owner_id',user.id).maybeSingle();
   canPurchase=Boolean(owned);
-  const {data}=await s.rpc('get_ca_workspace_usage',{p_workspace_id:workspaceId});currentCode=data?.[0]?.plan_code||'ca_free';
+  const {data,error:usage}=await s.rpc('get_ca_workspace_usage',{p_workspace_id:workspaceId});
+  usageError=Boolean(usage);currentCode=data?.[0]?.plan_code||'ca_free';
  }else{
-  const {data}=await s.rpc('get_effective_personal_entitlements',{p_user_id:user.id});currentCode=data?.[0]?.plan_code||'personal_free';
+  const {data,error:usage}=await s.rpc('get_effective_personal_entitlements',{p_user_id:user.id});
+  usageError=Boolean(usage);currentCode=data?.[0]?.plan_code||'personal_free';
  }
  const [plans,packs]=await Promise.all([
   s.from('billing_plans').select('code,name,family,billing_interval,amount_inr_paise,page_limit,upload_limit,seat_limit,client_limit,active,razorpay_plan_id').eq('family',family).neq('code','ca_enterprise').order('sort_order'),
   family==='ca'?s.from('payg_packs').select('code,name,pages,amount_inr_paise,active').eq('active',true).order('sort_order'):Promise.resolve({data:[],error:null}),
  ]);
  const paymentReady=liveBillingReadiness().ready;
- return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page':'')}><PageHeader iconKey="billing"><div><p className="workspace-plan-kicker">{family==='ca'?'CA WORKSPACE / BILLING':'PERSONAL FINANCE / BILLING'}</p><h1>{family==='ca'?'The right plan for your practice.':'A plan that fits your finances.'}</h1><p className="muted">{family==='ca'?`Compare plans, processing capacity and extra-page options for ${workspaceName}.`:'See what each Personal Finance plan includes, then compare real monthly limits and prices.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></PageHeader>
+ return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page':'')}><PageHeader iconKey="billing"><div><h1>{family==='ca'?'CA plans':'Personal Finance plans'}</h1><p className="muted">{family==='ca'?`Compare plans and extra-page options for ${workspaceName}.`:'Compare Personal Finance features, limits and prices.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></PageHeader>
  {!canPurchase&&<p className="status">The practice owner manages purchases. You can compare plans here.</p>}
- {plans.error||packs.error?<p role="alert" className="status warn">Upgrades could not load. Refresh to try again.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} lockedFamily={family} lockedWorkspaceId={workspaceId||undefined} currentPlanCode={currentCode} canPurchase={canPurchase} paymentReady={paymentReady}/>}
+ {plans.error||packs.error||usageError?<p role="alert" className="status warn">Upgrades could not load. Refresh to try again.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} lockedFamily={family} lockedWorkspaceId={workspaceId||undefined} currentPlanCode={currentCode} canPurchase={canPurchase} paymentReady={paymentReady}/>}
  </main>;
 }

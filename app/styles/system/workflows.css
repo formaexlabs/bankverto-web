@@ -331,3 +331,34 @@
 :is(.has-persistent-nav,.support-page) .overview-metric{background:var(--paper);border:1px solid var(--line-soft);border-radius:14px}
 .practice-clear{grid-area:attention;display:flex;align-items:center;gap:12px;padding:18px 20px;background:var(--cream-panel);border:1px solid var(--line);border-radius:12px;color:var(--steel);font-size:14px;line-height:1.6;margin:0}
 .practice-clear>svg{flex:none;color:var(--green-ink)}
+
+:is(.has-persistent-nav,.app-root) .settings-page .settings-layout {
+ max-width: 960px;
+}
+.settings-jump-nav {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 8px;
+ margin: 0 0 20px;
+}
+.settings-jump-nav a {
+ display: inline-flex;
+ align-items: center;
+ min-height: 44px;
+ padding: 0 14px;
+ border: 1px solid var(--line);
+ border-radius: 8px;
+ background: var(--paper);
+ text-decoration: none;
+}
+.settings-jump-nav a:hover { background: var(--surface-2); }
+.settings-page .settings-layout .settings-content > .settings-section {
+ margin: 0 0 14px;
+ padding: clamp(16px,3vw,26px);
+ border: 1px solid var(--line);
+ border-radius: 12px;
+ background: var(--paper);
+}
+.settings-page .settings-section .settings-danger-row { gap: 12px; flex-wrap: wrap; }
+.settings-link-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.settings-page .settings-section .settings-action-row:has(> button:only-child) { justify-content: flex-end; }

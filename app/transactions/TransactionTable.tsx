@@ -354,10 +354,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
-                <span className={row.category_review_required?'needs-review':''} title={row.category_rationale||''}>
-                  {!row.category_id?'No category assigned':row.category_source==='manual'?'Confirmed manually':row.category_review_required?'Category needs review':'Evidence categorized'}
-                  {row.category_confidence!=null?' · '+Math.round(Number(row.category_confidence)*100)+'%':''}
-                </span>
+                {row.category_id&&row.category_review_required&&<span className='needs-review'>Suggested · Confirm category</span>}
                 {row.category_review_required&&row.category_rationale&&<small className='muted desktop-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
               </div>
             </td>

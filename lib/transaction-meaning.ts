@@ -69,6 +69,16 @@ const events: NarrationEvent[] = [
   {pattern:/^(?:SALARY|PAYROLL|WAGES) PAYMENT\b/i,credit:'Payroll received',debit:'Payroll paid'},
   {pattern:/^DIVIDEND REINVESTMENT\b/i,debit:'Dividend reinvestment'},
   {pattern:/^(?:DIVIDEND (?:CREDIT|PAYMENT))\b/i,credit:'Dividend received'},
+  {pattern:/^(?:ELECTRICITY|WATER|GAS|BROADBAND|INTERNET|UTILITY) BILL (?:PAYMENT|PAID)\b/i,debit:'Utility bill paid'},
+  {pattern:/^(?:RENT PAYMENT|RENT PAID)\b/i,debit:'Rent paid'},
+  {pattern:/^(?:GROCERY PURCHASE|GROCERIES PAYMENT)\b/i,debit:'Grocery purchase'},
+  {pattern:/^RESTAURANT PAYMENT\b/i,debit:'Restaurant payment'},
+  {pattern:/^FOOD DELIVERY PAYMENT\b/i,debit:'Food delivery payment'},
+  {pattern:/^PHARMACY PURCHASE\b/i,debit:'Pharmacy purchase'},
+  {pattern:/^(?:TUITION|SCHOOL) FEES? (?:PAYMENT|PAID)\b/i,debit:'Education fees paid'},
+  {pattern:/^INSURANCE PREMIUM (?:PAYMENT|PAID)\b/i,debit:'Insurance premium paid'},
+  {pattern:/^FUEL PURCHASE\b/i,debit:'Fuel purchase'},
+  {pattern:/^SUBSCRIPTION (?:(?:FEE|RENEWAL) (?:PAYMENT|PAID)|PAYMENT)\b/i,debit:'Subscription payment'},
   {pattern:/^(?:IB[ -]+)?BILL\s*PAY(?:MENT)?(?:[ -]+(?:DR|DEBIT))?\b/i,debit:'Bill payment'},
   {pattern:/^(?:SEPA (?:DIRECT DEBIT|DD)|DIRECT DEBIT|PRE[- ]AUTHORI[ZS]ED DEBIT)\b/i,debit:'Direct debit payment'},
   {pattern:/^(?:POS PURCHASE|(?:DEBIT |CREDIT )?CARD PURCHASE|CONTACTLESS PAYMENT)\b/i,debit:'Card purchase'},
@@ -90,6 +100,23 @@ const adjustment= /\b(?:REFUND(?:ED)?|REVERS(?:AL|ED)|CHARGEBACK|RETURN(?:ED)?|R
 
 function normalized(value?: string|null){
   return value?.trim().replace(/\s+/g,' ')||'';
+}
+
+const preferredCase = new Map([
+  'ACH','AePS','ATM','BACS','BBPS','CA','CTS','DBT','ECS','EMI','GST','HDFC','ICICI','IFSC','IMPS',
+  'KYC','LLC','LLP','NACH','NCMC','NEFT','PAN','POS','RTGS','SBI','SEPA','TDS','UPI','USA','VAT',
+].map(word=>[word.toLowerCase(),word]));
+
+export function transactionDisplayName(value:string){
+  return value.replace(/[@\w.+-]+@[\w.-]+|[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}]+)*/gu,word=>{
+    if(/[\d@]/.test(word))return word;
+    return preferredCase.get(word.toLowerCase()) ?? (word[0].toUpperCase()+word.slice(1).toLowerCase());
+  });
+}
+
+function cleanSavedLabel(value:string){
+  const lower=value.toLowerCase().replace(/\b[a-z]+\b/g,word=>preferredCase.get(word)??word);
+  return lower.charAt(0).toUpperCase()+lower.slice(1);
 }
 
 function evidenceKey(value:string){
@@ -159,7 +186,7 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
   if(!refund&&saved&&saved!==source&&!upiGenericLabel.test(saved))return null;
   const title=refund?(incoming?'UPI refund received':'UPI refund sent')
     :(incoming?'UPI payment received':'UPI payment sent');
-  return {title:payee?`${title} ${incoming?'from':'to'} ${payee}`:title,conflict:false,payee};
+  return {title:payee?`${title} ${incoming?'from':'to'} ${transactionDisplayName(payee)}`:title,conflict:false,payee};
 }
 
 /** Presentation only. A narration match never assigns a ledger category. */
@@ -187,14 +214,14 @@ export function transactionMeaning(row:TransactionMeaningInput){
     ?row.direction==='credit'?`${transferRail} transfer received`:row.direction==='debit'?`${transferRail} transfer sent`:undefined
     :undefined;
   const conflict=Boolean(eligibleEvent&&!meaning);
-  const title=upi?.title||(specific&&(meaning||directionTitle))||saved||meaning||transferMeaning||directionTitle;
+  const title=upi?.title||(specific&&(meaning||directionTitle))||meaning||transferMeaning||(!cancelled&&!conflict&&cleanSavedLabel(saved))||directionTitle;
   const payee=normalized(row.merchant_name);
   const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
   const maskedIdentifier=meaning==='Bill payment'?source.match(maskedSuffix)?.[1]:undefined;
   return {
     title,
     purposeUnconfirmed:!upi&&!meaning&&!transferMeaning&&(!saved||Boolean(specific)),
-    payee:payee&&![title,narration,description,upi?.payee||''].some(value=>evidenceKey(value)===evidenceKey(payee))?payee:null,
+    payee:payee&&![title,narration,description,upi?.payee||''].some(value=>evidenceKey(value)===evidenceKey(payee))?transactionDisplayName(payee):null,
     reference:reference&&reference!==title?reference:null,
     maskedIdentifier:maskedIdentifier&&maskedIdentifier!==reference?maskedIdentifier:null,
     conflict:upi?.conflict??conflict,
