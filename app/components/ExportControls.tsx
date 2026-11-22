@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import posthog from 'posthog-js';
 import AccountingExport from './AccountingExport';
 import ScheduledExportControls from './ScheduledExportControls';
 import ExportDialog from './ExportDialog';
@@ -70,7 +71,7 @@ function ScopedExportControls({workspaceId,clientId,documentId,managerTools}:{wo
    const response=await fetch(path,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(60000)])});
    if(response.status===413){await queueLarge(format,from,to,controller.signal);return}
    if(!response.ok){const body=await response.json().catch(()=>({}));throw Error(body.error||'Export could not complete. Please try again.')}
-   const blob=await response.blob();controller.signal.throwIfAborted();downloadBlob(blob,format,path);setMessage('Export prepared.');
+   const blob=await response.blob();controller.signal.throwIfAborted();downloadBlob(blob,format,path);posthog.capture('data_export_downloaded',{format,export_scope:documentId?'statement':workspaceId?'ca_workspace':'personal'});setMessage('Export prepared.');
   }catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setError(e instanceof Error?e.message:'Export failed.')}
   finally{setBusy(false)}
  }

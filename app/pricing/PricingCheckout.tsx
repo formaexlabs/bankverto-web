@@ -2,6 +2,7 @@
 import {useSearchParams,useRouter} from 'next/navigation';
 import {Check} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
+import posthog from 'posthog-js';
 import Link from 'next/link';
 import {automaticBillingCurrency,formatMinor,priceFor,type CurrencyCatalog} from '@/lib/currencies';
 import {billingDestination} from '@/lib/upgrade-routing';
@@ -112,6 +113,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    }catch{
     throw Error('Payment confirmation is pending. Check Billing before paying again.');
    }
+   posthog.capture('checkout_completed',{billing_family:checkoutFamily,purchase_type:pack?'page_pack':'subscription',product_code:code,currency:checkoutCurrency});
    location.assign(billingDestination(checkoutFamily==='ca'?'ca':'personal',checkoutWorkspace));
   }catch(e){
    if(!(e instanceof CheckoutDismissed))setError(e instanceof Error?e.message:'Checkout could not start.');

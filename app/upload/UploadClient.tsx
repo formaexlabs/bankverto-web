@@ -5,6 +5,7 @@ import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
+import posthog from 'posthog-js';
 import {sourceChecksum,transferSource,uploadMime} from '@/lib/upload-source';
 import {prepareStatementUpload,uploadFailureMessage} from '@/lib/upload-preparation';
 import {uploadRequest,withUploadSignal} from '@/lib/upload-request';
@@ -146,6 +147,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
      if(!dispatch.ok)throw Error(body.error||'The file was saved. Open it to retry processing.');
      forgetUploadResume(key);
      patch(entry.key,{stage:'queued',password:'',percent:100});
+     posthog.capture('statement_upload_queued',{source_format:mime,workspace_type:workspace.workspace_type,batch_size:entries.length});
      // One document has one obvious next step: its live processing page.
      // A batch stays visible so the user can review each file's result.
      if(entries.length===1){router.push(href(id));return;}
