@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {source: "/bank-statement-converter", destination: "/", permanent: true},
       {source: "/pdf-to-excel", destination: "/features#save-as-spreadsheet", permanent: true},
       {source: "/pdf-to-csv", destination: "/features#save-as-spreadsheet", permanent: true},
       {source: "/pdf-to-json", destination: "/features#other-file-formats", permanent: true},

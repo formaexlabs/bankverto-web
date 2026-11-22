@@ -1,27 +1,6 @@
 export type PublicProductPage={slug:string;name:string;title:string;description:string;intro:string;sections:string[][]};
 export const publicProductPages:PublicProductPage[]=[
   {
-    "slug": "bank-statement-converter",
-    "name": "Bank Statement Converter",
-    "title": "Bank Statement Converter to Excel, CSV & JSON",
-    "description": "Use Bankverto’s AI bank statement converter to extract transactions from supported PDFs and images. Review the rows and export to Excel, CSV or JSON on eligible plans.",
-    "intro": "Turn supported PDF or image bank statements into spreadsheet-ready transactions with AI-assisted extraction. Check dates, amounts and original bank descriptions before exporting to Excel, CSV or JSON on eligible plans.",
-    "sections": [
-      [
-        "Start with your bank statement",
-        "Bankverto accepts supported PDF, JPG and PNG statements alongside spreadsheet and native bank exports. Use your bank's original digital download when possible. This is a financial statement workflow, rather than a general converter for every document type."
-      ],
-      [
-        "Choose Excel, CSV or JSON",
-        "Excel provides a workbook for reviewing and filtering transactions. CSV provides a plain table for compatible imports. JSON provides structured transaction objects for data workflows. Each export format is subject to the selected workspace's plan."
-      ],
-      [
-        "Personal records or client accounting",
-        "Use Personal Finance to explore your own spending and budgets. Use a CA Workspace to keep client statements and reviews in the right practice context. Compare totals and uncertain rows with the source before using a conversion for accounting."
-      ]
-    ]
-  },
-  {
     "slug": "personal-finance",
     "name": "Personal Finance",
     "title": "Personal Finance, Budget & Subscription Tracker",

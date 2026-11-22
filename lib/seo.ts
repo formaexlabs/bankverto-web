@@ -4,7 +4,7 @@ import type {Metadata} from "next";
  * never publish themselves as competing canonical hosts. */
 export const PUBLIC_SITE_ORIGIN="https://bankverto.com";
 export const PUBLIC_OG_IMAGE=`${PUBLIC_SITE_ORIGIN}/opengraph-image`;
-export const HOME_TITLE="Bank Statement Converter & Transaction Review | Bankverto";
+export const HOME_TITLE="Bank Statement Converter, Personal Finance & CA Tools | Bankverto";
 const SOCIAL_ALT="Bankverto — financial records, made reviewable";
 
 export function publicPageMetadata({
@@ -38,7 +38,7 @@ export function publicPageMetadata({
 }
 
 const HOME_DESCRIPTION=
- "Convert bank statements into records you can review and export. Personal and CA workspaces support PDF, CSV, Excel and native statement formats.";
+ "Convert PDF and image bank statements to Excel or CSV with Bankverto. Track budgets and subscriptions, explore spending with AI, and review client statements in the CA Workspace.";
 
 export const homeMetadata=publicPageMetadata({
  path:"/",title:HOME_TITLE,
