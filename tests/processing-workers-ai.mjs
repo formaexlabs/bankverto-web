@@ -146,3 +146,10 @@ test('normalizes named vision rows and unicode minus without guessing ambiguous 
   assert.throws(()=>parseVisionRows('[["2026-11-01","Fare","12,50",null]]'),
     {message:'invalid_output',cause:'invalid_money'});
 });
+
+test('normalizes unambiguous model dates and rejects ambiguous or impossible dates', () => {
+  const parse = date => parseVisionRows(JSON.stringify([[date,'Fare','-12.50',null]]))[0][0];
+  for (const date of [' 2026/11/3 ', '2026-11-3']) assert.equal(parse(date),'2026-11-03');
+  for (const date of ['23/11/2026','11/23/2026']) assert.equal(parse(date),'2026-11-23');
+  for (const date of ['03/11/2026','31/02/2026']) assert.throws(()=>parse(date),{cause:'invalid_date'});
+});
