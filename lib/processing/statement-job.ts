@@ -255,11 +255,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       'amount_direction_requires_review','local_currency_review_required','contradictory_amount_currency',
       'transaction_limit_exceeded','native_transaction_requires_review','native_statement_needs_review',
     ].includes(error.message) ? error.message : null;
+    const missingRows = error?.message === 'possible_missing_transaction_rows';
     const unreadable = error?.message === 'unreadable_transaction_fields';
     const empty = error?.message === 'no_transactions_detected';
     const rateLimited = error?.message === 'provider_rate_limited';
-    const changed = await update('failed', unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
-      nativeReview ?? (unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : 'processing_failed'),
+    const changed = await update('failed', missingRows || unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
+      nativeReview ?? (missingRows ? 'possible_missing_transaction_rows' : unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : 'processing_failed'),
+      missingRows ? 'A page appears to contain transactions, but extraction found no rows on that page. Review the statement before relying on these results.' :
       unreadable ? 'The model could not read a required transaction field.' :
         empty ? `Gemma 4 returned no transaction rows after reading ${typeof error?.cause === 'number' ? error.cause : 'all'} page(s).` :
         rateLimited ? 'Gemma 4 is temporarily rate limited. Your statement is saved for manual retry.' :

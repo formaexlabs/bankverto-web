@@ -116,5 +116,22 @@ test('zero-row shadow observes at most once per statement and never changes the 
   const vision = createStatementVision({...environment,BANKVERTO_ZERO_ROW_SHADOW_MODEL:'clef'});
   for (let i=0;i<2;i++) assert.deepEqual(await vision.extractPage(image),{rows:[],currency:null});
   assert.equal(shadowCalls,1);
-  assert.deepEqual(log.mock.calls[0].arguments,['statement_zero_row_shadow',{model:'clef',outcome:'transactions'}]);
+  assert.deepEqual(log.mock.calls[0].arguments,['statement_zero_row_check',{model:'clef',outcome:'transactions'}]);
+});
+
+test('review mode stops on a suspected missed page but tolerates a Clef outage', async context => {
+  context.mock.method(console, 'info', () => {});
+  let classificationAvailable = true;
+  context.mock.method(globalThis, 'fetch', async url => {
+    if (url.endsWith('/@cf/cloudflare/clef-omni')) {
+      return classificationAvailable ?
+        Response.json({success:true,result:{answers:{kind:{choice:'transactions'}}}}) :
+        new Response(null,{status:503});
+    }
+    return result({rows:[]});
+  });
+  const env = {...environment,BANKVERTO_ZERO_ROW_SHADOW_MODEL:'clef-omni',BANKVERTO_ZERO_ROW_REVIEW:'1'};
+  await assert.rejects(createStatementVision(env).extractPage(image), {message:'possible_missing_transaction_rows'});
+  classificationAvailable = false;
+  assert.deepEqual(await createStatementVision(env).extractPage(image),{rows:[],currency:null});
 });
