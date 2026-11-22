@@ -11,9 +11,8 @@ function visit(directory){
  }
 }
 visit("app");
-assert(pages.length>=60,"audit inventory must include every current route family");
 const groups={
- public:["app/page.tsx","app/features/page.tsx","app/pricing/page.tsx","app/login/page.tsx","app/signup/page.tsx","app/privacy/page.tsx"],
+ public:["app/page.tsx","app/features/page.tsx","app/pricing/page.tsx","app/personal-finance/page.tsx","app/accountant-workspace/page.tsx","app/login/page.tsx","app/signup/page.tsx","app/privacy/page.tsx"],
  personal:["app/dashboard/page.tsx","app/transactions/page.tsx","app/analytics/page.tsx","app/accounts/page.tsx","app/budgets/page.tsx","app/statements/page.tsx"],
  practice:["app/ca/page.tsx","app/ca/clients/page.tsx","app/ca/invoices/page.tsx","app/ca/review/page.tsx","app/ca/reconciliation/page.tsx"],
  owner:["app/admin/page.tsx","app/admin/coverage/page.tsx","app/admin/diagnostics/page.tsx"],

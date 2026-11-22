@@ -38,7 +38,7 @@ export function publicPageMetadata({
 }
 
 const HOME_DESCRIPTION=
- "Convert PDF and image bank statements to Excel or CSV with Bankverto. Track budgets and subscriptions, explore spending with AI, and review client statements in the CA Workspace.";
+ "Convert bank statements to Excel or CSV. Track budgets and subscriptions, explore spending with AI, and review client statements in the CA Workspace.";
 
 export const homeMetadata=publicPageMetadata({
  path:"/",title:HOME_TITLE,

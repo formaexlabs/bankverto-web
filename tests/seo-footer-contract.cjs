@@ -43,8 +43,7 @@ assert(read('app/privacy/page.tsx').includes('href="/subprocessors"'),'provider 
 const landing=read('app/components/FeatureLanding.tsx');
 assert(landing.includes('<Link href="/features">Features</Link>'),'flagship headers link to the Features hub');
 assert(!landing.includes('>Converter</Link>'),'converter must not appear as a duplicate top-level header tab');
-assert(read('app/features/page.tsx').includes('href="/bank-statement-converter"'),'single Features page must retain a contextual link to the working Converter');
-assert(read('lib/public-product-pages.ts').includes('"slug": "bank-statement-converter"'),'keep Converter as its existing canonical search and working destination');
+assert(read('app/features/page.tsx').includes('href="/" className={styles.textLink}>Open the statement converter'),'Features links directly to the canonical converter homepage');
 
 assert(!landing.includes('resourceDirectories'),'retired format listings must not clutter flagship pages');
 const publicCss=read('app/styles/system/public.css');
@@ -159,6 +158,7 @@ for(const anchor of ['convert','photos-and-scans','save-as-spreadsheet','other-f
 assert(features.includes('everydayFeatures.map')&&features.includes('clientFeatures.map')&&features.includes('questions.map'),'Features covers converter, Personal and CA work');
 assert(featureStyles.includes('.hero{display:grid')&&featureStyles.includes('@media(max-width:520px)'),'Features must be responsive');
 const retired={
+ '/bank-statement-converter':'/',
  '/pdf-to-excel':'/features#save-as-spreadsheet',
  '/pdf-to-csv':'/features#save-as-spreadsheet',
  '/pdf-to-json':'/features#other-file-formats',
@@ -174,7 +174,7 @@ for(const [route,destination] of Object.entries(retired)){
  assert(!sitemap.some(item=>new URL(item.url).pathname===route),'sitemap must not list retired page '+route);
  assert(config.includes('source: "'+route+'", destination: "'+destination+'", permanent: true'),'permanent redirect must target relevant Features content: '+route);
 }
-assert.deepEqual(catalog.publicProductPages.map(page=>page.slug),['bank-statement-converter','personal-finance','accountant-workspace'],'only three flagship public pages should remain');
+assert.deepEqual(catalog.publicProductPages.map(page=>page.slug),['personal-finance','accountant-workspace'],'only dedicated workspace pages belong in the catalog');
 assert(!fs.existsSync('app/components/PublicProductGuide.tsx'),'the unused repeated SEO template should be removed');
 assert(!fs.existsSync('app/components/PublicProductGuide.module.css'),'unused guide styling should be removed');
 assert(!read('app/components/HomeExperience.tsx').includes('<a href="#workflow">How it works</a>'),'homepage header should not repeat its existing workflow section');
