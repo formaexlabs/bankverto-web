@@ -12,8 +12,8 @@ export async function processingReadiness(mimeType?: string) {
   }
   if (mimeType === undefined || isVisualStatementMime(mimeType)) {
     try {
-      const {createStatementWorkersAi} = await import('./processing/workers-ai.mjs');
-      createStatementWorkersAi();
+      const {createStatementVision} = await import('./processing/workers-ai.mjs');
+      createStatementVision();
     } catch {
       return unavailable;
     }
