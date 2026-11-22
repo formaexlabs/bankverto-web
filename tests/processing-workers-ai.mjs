@@ -122,6 +122,29 @@ test('reconciles a complete balance chain with a printed closing balance and ind
   assert.throws(()=>verifyStatementLedger(missingBalance,3,summary,counts),rejected);
 });
 
+test('omitted summary fields use independent row counts and preserve DR balances', async context => {
+  const responses = [
+    {closing:'95.00 DR',currency:'INR',conflicting:false},
+    1,
+  ];
+  const fetch = context.mock.method(globalThis, 'fetch', async () => result(responses.shift()));
+  const provider = createStatementWorkersAi(environment);
+  const summary = await provider.readPrintedSummary([image]);
+  assert.equal(summary.opening, null);
+  assert.equal(summary.debitCount, null);
+  const pageCount = await provider.countPageTransactions(image);
+  const rows = parseGemmaRows('[["2026-11-01","Credit","5.00 CR","95.00 DR"]]');
+  const pages = [{pageNumber:1,rows}];
+
+  const verified = verifyStatementLedger(pages, 1, summary, [pageCount]);
+  assert.equal(verified.financial.closing, '-95.00');
+  assert.equal(verified.rows[0].balance, '-95.00');
+  assert.throws(() => verifyStatementLedger(pages, 1, summary, [0]), {
+    message:'statement_evidence_mismatch', cause:'page_row_count_mismatch',
+  });
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
 test('counts posted rows in a separate Gemma request with image input only', async context => {
   const responses = [3,null];
   const fetch = context.mock.method(globalThis,'fetch',async (url,init)=>{
