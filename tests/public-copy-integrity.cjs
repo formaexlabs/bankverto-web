@@ -101,7 +101,7 @@ assert(!footer.includes('bankverto:cookie-preferences'),'remove inert cookie set
 assert(read('app/privacy/page.tsx').includes('<Link href="/cookies">Cookie Policy</Link>'),'cookie disclosures remain accessible from Privacy');
 assert(cookies.includes('Only necessary cookies'));
 assert(cookies.includes('Legacy notice preference'),'document historical cookie storage');
-assert(cookies.includes('If optional tracking is introduced'),'disclose future optional choices');
+assert(cookies.includes('Optional analytics are off until you explicitly allow them') && cookies.includes('<AnalyticsPreferenceButton/>'),'provide a real opt-in and a way to revise optional analytics preferences');
 
 const schedule=read('app/components/ScheduledExportControls.tsx');
 assert(!schedule.includes('free-tier cron')&&!schedule.includes('queue delivery'),
