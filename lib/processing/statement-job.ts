@@ -194,15 +194,22 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const printed = await provider.readPrintedSummary(first === last ? [first] : [first, last], deadline);
     let pageCounts: number[] | undefined;
     if (needsPageCounts(printed)) {
-      if (printed.conflicting === true || (printed.opening === null && printed.closing === null) ||
-          pages.some(page => page.rows.some(row => row[3] === null))) throw Error('statement_evidence_mismatch');
+      if (printed.conflicting) throw Error('statement_evidence_mismatch', {cause:'conflicting_printed_summary'});
+      if (printed.opening === null && printed.closing === null) {
+        throw Error('statement_evidence_mismatch', {cause:'missing_printed_balance'});
+      }
+      if (pages.some(page => page.rows.some(row => row[3] === null))) {
+        throw Error('statement_evidence_mismatch', {cause:'missing_running_balance'});
+      }
       pageCounts = [];
       if (pageCount === 1) {
         pageCounts.push(await provider.countPageTransactions(first, deadline));
       } else {
         for await (const page of await readPages()) {
           const count = await provider.countPageTransactions(page.jpeg, deadline);
-          if (count !== pages[page.pageNumber - 1]?.rows.length) throw Error('statement_evidence_mismatch');
+          if (count !== pages[page.pageNumber - 1]?.rows.length) {
+            throw Error('statement_evidence_mismatch', {cause:'page_row_count_mismatch'});
+          }
           pageCounts.push(count);
         }
       }
@@ -245,9 +252,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       'transaction_limit_exceeded','native_transaction_requires_review','native_statement_needs_review',
     ].includes(error.message) ? error.message : null;
     const evidenceFailed = error?.message === 'statement_evidence_mismatch';
+    // Evidence errors carry fixed reason labels, never statement content or model output.
+    const evidenceReason = evidenceFailed && typeof error.cause === 'string' ? error.cause : null;
     const changed = await update('failed', evidenceFailed || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
       nativeReview ?? (evidenceFailed ? 'local_financial_review_required' : 'processing_failed'),
-      evidenceFailed ? 'The extracted rows could not be reconciled with the balances or totals shown on the statement.' :
+      evidenceFailed ? `The extracted transactions could not be verified.${evidenceReason ? ` Verification check: ${evidenceReason}.` : ''}` :
         nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
           'Processing stopped. Start processing to retry manually.');
     return changed ? 'terminal' : 'deferred';
