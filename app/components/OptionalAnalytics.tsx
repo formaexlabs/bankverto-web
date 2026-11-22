@@ -44,9 +44,9 @@ function safeSource(): string {
 
 function capturePage(page: AnalyticsPage) {
   if (!isConfigured() || window.location.hostname !== "bankverto.com") return;
-  if (window.localStorage.getItem(CONSENT_KEY) !== "granted") return;
 
   try {
+    if (window.localStorage.getItem(CONSENT_KEY) !== "granted") return;
     const distinctId = getOrCreateId(VISITOR_KEY, window.localStorage);
     const sessionId = getOrCreateId(SESSION_KEY, window.sessionStorage);
     const properties = {
