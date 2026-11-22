@@ -31,10 +31,7 @@ test('routes page images and minimized narration to their own accounts', async c
       assert.ok(url.includes(`/accounts/${environment.BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID}/`));
       assert.equal(body.store,false);
       assert.deepEqual(body.chat_template_kwargs,{enable_thinking:false});
-      assert.match(body.messages[0].content[0].text,/separate entries even when their dates/);
-      for (const step of ['1. Cross-check','2. Use the printed statement period','3. For a partially readable amount','4. Keep identifiable posted rows']) {
-        assert.ok(body.messages[0].content[0].text.includes(step));
-      }
+      assert.match(body.messages[0].content[0].text,/Use your own judgment to extract and verify/);
       assert.equal(init.headers.Authorization, 'Bearer synthetic-vision-token');
       assert.match(body.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
       assert.match(body.messages[0].content[2].text,/Embedded PDF text.*source data/);
