@@ -4,8 +4,8 @@ export const publicProductPages:PublicProductPage[]=[
     "slug": "bank-statement-converter",
     "name": "Bank Statement Converter",
     "title": "Bank Statement Converter to Excel, CSV & JSON",
-    "description": "Convert PDF and image bank statements to Excel, CSV or JSON with Bankverto. Review transactions in Personal and CA workspaces before exporting.",
-    "intro": "Convert bank statement files into structured transaction records. Upload a supported source, review the extracted rows and download the export format included in your workspace plan.",
+    "description": "Use Bankverto’s AI bank statement converter to extract transactions from supported PDFs and images. Review the rows and export to Excel, CSV or JSON on eligible plans.",
+    "intro": "Turn supported PDF or image bank statements into spreadsheet-ready transactions with AI-assisted extraction. Check dates, amounts and original bank descriptions before exporting to Excel, CSV or JSON on eligible plans.",
     "sections": [
       [
         "Start with your bank statement",
@@ -24,9 +24,9 @@ export const publicProductPages:PublicProductPage[]=[
   {
     "slug": "personal-finance",
     "name": "Personal Finance",
-    "title": "Personal Finance & Expense Tracking Workspace",
-    "description": "Organise bank statements, review spending and track personal finances with Bankverto. Connect your records with budgeting and manual net worth planning.",
-    "intro": "Bring your statement transactions into one Personal workspace. Review spending categories, explore financial activity and keep budgeting and planning grounded in the records you have checked.",
+    "title": "Personal Finance, Budget & Subscription Tracker",
+    "description": "Track spending, budgets and subscriptions from bank statements. Explore your transactions with Bankverto’s AI Money Assistant on eligible Personal Finance plans.",
+    "intro": "Use your bank statements to track expenses, set budgets and review subscriptions in one Personal Finance workspace. On eligible plans, ask the AI Money Assistant about the transactions you’ve imported.",
     "sections": [
       [
         "Understand your expenses",
@@ -39,6 +39,14 @@ export const publicProductPages:PublicProductPage[]=[
       [
         "Plan with dated balances",
         "Net worth planning uses asset and liability balances that you enter as snapshots. It does not fetch live market valuations or automatically turn every statement balance into your total wealth. Features and history limits depend on your plan."
+      ],
+      [
+        "Can I track subscriptions and recurring payments?",
+        "Eligible Personal Finance plans include subscription tracking alongside expense and budget tools. Use your reviewed statement transactions to see recurring spending in the context of your other expenses."
+      ],
+      [
+        "What can I ask the AI Money Assistant?",
+        "Ask about spending in your imported transaction history, such as how much you spent on groceries last month. Available history depends on your plan. Check important figures against your reviewed transactions."
       ]
     ]
   },
