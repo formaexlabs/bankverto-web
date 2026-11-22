@@ -21,7 +21,7 @@ test('checks vision and description credentials independently', () => {
   assert.throws(() => createStatementWorkersAi({}), {message:'provider_setup_pending'});
   assert.throws(() => createStatementVision({}), {message:'provider_setup_pending'});
   assert.equal(createStatementVision(environment).model,'@cf/google/gemma-4-26b-a4b-it');
-  assert.equal(typeof createStatementWorkersAi({...environment,BANKVERTO_VISION_CLOUDFLARE_API_TOKEN:undefined}).describeTransactions,'function');
+  assert.equal(typeof createStatementWorkersAi({...environment,BANKVERTO_VISION_CLOUDFLARE_API_TOKEN:undefined}).suggestDescriptionCues,'function');
 });
 
 test('routes page images and minimized narration to their own accounts', async context => {
@@ -45,14 +45,14 @@ test('routes page images and minimized narration to their own accounts', async c
     assert.equal(init.headers.Authorization, 'Bearer synthetic-description-token');
     assert.deepEqual(JSON.parse(body.messages[1].content), [{ index: 0, direction: 'credit', narration: 'UPI CREDIT' }]);
     assert.ok(body.messages.every(message => typeof message.content === 'string'));
-    return result([[0, 'Payment received via UPI']]);
+    return result([[0, 'upi_in']]);
   });
   const client = createStatementWorkersAi(environment);
   const extraction = await createStatementVision(environment).extractPage(image, undefined, 'Credit 2.20');
   assert.equal(extraction.currency,'INR');
   assert.deepEqual(extraction.rows,[['2026-11-01','Credit','2.20','-10.00'],['2026-11-02','Grocery','-0.10',null]]);
-  assert.deepEqual(await client.describeTransactions([{...row,amount:'200.00',account:'test'}]), [
-    {index:0,label:'Payment received via UPI'},
+  assert.deepEqual(await client.suggestDescriptionCues([{...row,amount:'200.00',account:'test'}]), [
+    {index:0,cue:'upi_in'},
   ]);
   assert.equal(fetch.mock.callCount(), 2);
 });

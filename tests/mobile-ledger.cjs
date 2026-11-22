@@ -2,9 +2,15 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript'),React=require('react');
 const {renderToStaticMarkup}=require('react-dom/server');
 function compile(file,mocks={}){const mod=new Module(file,module);mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=name=>mocks[name]||original(name);mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return mod.exports}
+const meaning=compile('lib/transaction-meaning.ts');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/aNuJ sHaH',direction:'debit'}).title,'UPI payment sent to Anuj Shah');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/aNuJ sHaH',direction:'credit'}).conflict,true);
+assert.equal(meaning.transactionMeaning({merchant_raw:'SCHOOL FEES PAID',direction:'debit',transaction_label:'GENERIC BILL PAYMENT'}).title,'Education fees paid');
+assert.equal(meaning.transactionMeaning({merchant_raw:'SALARY CREDIT CANCELLED',direction:'credit',transaction_label:'PAYROLL RECEIVED'}).title,'Credit received');
+assert.equal(meaning.transactionMeaning({merchant_raw:'GENERIC BANK NARRATION',direction:'credit',transaction_label:'UPI PAYMENT rECEIVED'}).title,'UPI payment received');
 const Table=compile('app/transactions/TransactionTable.tsx',{
  '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
- '@/lib/transaction-meaning':compile('lib/transaction-meaning.ts'),
+ '@/lib/transaction-meaning':meaning,
  '@/lib/extraction-evidence':{financialFaultLabel:()=>null,reviewFieldLabel:x=>x},'@/lib/balance-deltas':{balanceDeltas:()=>new Map()},
  '@/app/components/FilterPanel':{default:({children})=>children},'@/app/components/TableFrame':{default:({children})=>children},
  '@/lib/transaction-identity':Object.fromEntries(['directionLabel','extractionConfidenceLabel','identityRole','merchantQualityLabel','railLabel','typeLabel'].map(key=>[key,x=>x||'Unknown'])),

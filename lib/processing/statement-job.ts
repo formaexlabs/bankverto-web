@@ -17,58 +17,44 @@ class InputRequired extends Error {
 
 // Send vocabulary terms only. Raw narration, counterparties, references and amounts stay in Bankverto.
 const descriptorWords = new Set([
-  'atm', 'bank', 'bill', 'card', 'cash', 'charge', 'charges', 'cheque', 'credit', 'debit', 'deposit',
+  'atm', 'bank', 'bill', 'card', 'cash', 'charge', 'charged', 'charges', 'cheque', 'credit', 'debit', 'deposit',
   'dividend', 'fee', 'interest', 'investment', 'loan', 'maturity', 'neft', 'direct', 'paid', 'payroll',
-  'principal', 'purchase', 'received', 'recovery', 'redemption', 'refund', 'repayment', 'reversal', 'salary', 'sent', 'tax',
+  'principal', 'proceeds', 'purchase', 'received', 'recovery', 'redemption', 'refund', 'repayment', 'reversal', 'salary', 'sent', 'tax',
   'transfer', 'upi', 'withdrawal', 'zelle',
 ]);
-const narrationLabels: Record<string, readonly [label: string, ...required: string[]]> = {
-  interest_credit: ['Bank interest credited','interest'], interest_debit: ['Bank interest charged','interest'],
-  principal_redemption: ['Principal redemption received','principal','redemption'],
-  deposit_maturity: ['Deposit proceeds received','deposit','maturity'],
-  investment_redemption: ['Investment redemption proceeds received','investment','redemption'],
-  dividend_reinvestment: ['Dividend reinvestment','dividend','investment'],
-  investment_purchase: ['Investment purchase','investment','purchase'], dividend: ['Dividend received','dividend'],
-  loan_proceeds: ['Loan proceeds received','loan'], loan_payment: ['Loan repayment','loan','repayment'],
-  tax_payment: ['Tax payment','tax','paid'], tax_recovery: ['Tax recovery','tax','recovery'],
-  tax_refund: ['Tax refund received','tax','refund'],
-  bank_fee: ['Bank fee charged','bank','fee'], bank_fee_refund: ['Bank fee refunded','fee','refund'],
-  refund: ['Refund received','refund'],
-  reversal_credit: ['Payment reversal credited','reversal'], reversal_debit: ['Payment reversal debited','reversal'],
-  payroll_credit: ['Payroll received','payroll'], payroll_debit: ['Payroll paid','payroll'],
-  bill_payment: ['Bill payment','bill'], direct_debit: ['Direct debit payment','direct','debit'],
-  card_purchase: ['Card purchase','card','purchase'],
-  cash_withdrawal: ['Cash withdrawal','withdrawal'], cash_deposit: ['Cash deposit','cash','deposit'],
-  cheque_deposit: ['Cheque deposit','cheque','deposit'],
-  transfer_in: ['Bank transfer received','transfer'], transfer_out: ['Bank transfer sent','transfer'],
-  upi_in: ['UPI payment received','upi'], upi_out: ['UPI payment sent','upi'],
-  zelle_in: ['Zelle payment received','zelle'], zelle_out: ['Zelle payment sent','zelle'],
+const narrationLabels: Record<string, readonly [flow: NarrationRow['direction'], label: string, ...required: string[]]> = {
+  interest_credit: ['credit', 'Bank interest credited','interest','credit'], interest_debit: ['debit', 'Bank interest charged','interest','charged'],
+  principal_redemption: ['credit', 'Principal redemption received','principal','redemption'],
+  deposit_maturity: ['credit', 'Deposit proceeds received','deposit','maturity'],
+  investment_redemption: ['credit', 'Investment redemption proceeds received','investment','redemption'],
+  dividend_reinvestment: ['debit', 'Dividend reinvestment','dividend','investment'],
+  investment_purchase: ['debit', 'Investment purchase','investment','purchase'], dividend: ['credit', 'Dividend received','dividend'],
+  loan_proceeds: ['credit', 'Loan proceeds received','loan','proceeds'], loan_payment: ['debit', 'Loan repayment','loan','repayment'],
+  tax_payment: ['debit', 'Tax payment','tax','paid'], tax_recovery: ['debit', 'Tax recovery','tax','recovery'],
+  tax_refund: ['credit', 'Tax refund received','tax','refund'],
+  bank_fee: ['debit', 'Bank fee charged','bank','fee'], bank_fee_refund: ['credit', 'Bank fee refunded','fee','refund'],
+  refund: ['credit', 'Refund received','refund'],
+  reversal_credit: ['credit', 'Payment reversal credited','reversal'], reversal_debit: ['debit', 'Payment reversal debited','reversal'],
+  payroll_credit: ['credit', 'Payroll received','payroll'], payroll_debit: ['debit', 'Payroll paid','payroll'],
+  bill_payment: ['debit', 'Bill payment','bill','paid'], direct_debit: ['debit', 'Direct debit payment','direct','debit'],
+  card_purchase: ['debit', 'Card purchase','card','purchase'],
+  cash_withdrawal: ['debit', 'Cash withdrawal','withdrawal'], cash_deposit: ['credit', 'Cash deposit','cash','deposit'],
+  cheque_deposit: ['credit', 'Cheque deposit','cheque','deposit'],
+  transfer_in: ['credit', 'Bank transfer received','transfer'], transfer_out: ['debit', 'Bank transfer sent','transfer'],
+  upi_in: ['credit', 'UPI payment received','upi'], upi_out: ['debit', 'UPI payment sent','upi'],
+  zelle_in: ['credit', 'Zelle payment received','zelle'], zelle_out: ['debit', 'Zelle payment sent','zelle'],
 };
 type NarrationRow = {description: string; direction: 'debit' | 'credit'};
 type LedgerRow = NarrationRow & {date: string; amount: string; balance: string | null; page: number; pageRow: number; currency: string | null};
 
 function narrationCandidates(rows: NarrationRow[]) {
   return rows.flatMap((row, index) => {
-    const words = row.description.toLowerCase().match(/[a-z]+/g) ?? [];
+    const evidence = row.description.split(/(?:^|[\s/|;])(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i, 1)[0];
+    if (/\b(?:failed|cancelled|canceled|pending|rejected|requested|declined)\b/i.test(evidence)) return [];
+    const words = evidence.toLowerCase().match(/[a-z]+/g) ?? [];
     const minimizedNarration = words.filter(word => descriptorWords.has(word)).slice(0, 16).join(' ');
     return minimizedNarration ? [{index, direction: row.direction, minimizedNarration}] : [];
   });
-}
-
-async function generateDescriptions(rows: NarrationRow[], provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal) {
-  const labels = new Map<number, string>();
-  const candidates = narrationCandidates(rows);
-  const budget = AbortSignal.any([signal, AbortSignal.timeout(15_000)]);
-  try {
-    for (let i = 0; i < candidates.length && !budget.aborted; i += 40) {
-      const batch = candidates.slice(i, i + 40);
-      const proposals = await provider.describeTransactions(batch.map(({direction, minimizedNarration}) => ({direction, minimizedNarration})), budget);
-      for (const {index, label} of proposals) labels.set(batch[index].index, label);
-    }
-  } catch {
-    // Descriptions are optional when the second provider account is unavailable.
-  }
-  return labels;
 }
 
 async function descriptionCues(
@@ -85,9 +71,11 @@ async function descriptionCues(
         batch.map(({direction, minimizedNarration}) => ({direction, minimizedNarration})), budget);
       for (const {index, cue} of proposals) {
         if (!Object.hasOwn(narrationLabels,cue)) continue;
-        const [, ...required] = narrationLabels[cue];
+        const [direction, , ...required] = narrationLabels[cue];
         const observed = batch[index].minimizedNarration.split(' ');
-        if (required.every(word => observed.includes(word))) labels.set(batch[index].index,cue);
+        if (direction === batch[index].direction && required.every(word => observed.includes(word))) {
+          labels.set(batch[index].index, cue);
+        }
       }
     }
   } catch {
@@ -222,7 +210,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const currency = currencies.size === 1 ? [...currencies][0] : null;
     let labels = new Map<number, string>();
     try {
-      labels = await generateDescriptions(rows, createStatementWorkersAi(), deadline);
+      const cues = await descriptionCues(rows, createStatementWorkersAi(), deadline);
+      labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
     } catch {
       // Description credentials are optional for statement extraction.
     }
