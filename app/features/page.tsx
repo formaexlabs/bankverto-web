@@ -10,37 +10,39 @@ import type {LucideIcon} from 'lucide-react';
 import Brand from '../components/Brand';
 import PublicWorkspacesMenu from '../components/PublicWorkspacesMenu';
 import {PUBLIC_SITE_ORIGIN,publicPageMetadata,safeJsonLd} from '@/lib/seo';
+import {statementConversionGuides} from '@/lib/statement-conversion-guides';
+import {aiMoneyAssistant, subscriptionTracker} from '@/lib/personal-finance-topics';
 import styles from './FeaturesPage.module.css';
 import BenefitReveal from '../components/BenefitReveal';
 
 export const metadata=publicPageMetadata({
  path:'/features',
- title:'All Features | Bank Statements, Spending, Budgets & CA Tools | Bankverto',
- description:'Get started features in plain language: turn bank statements into spreadsheets, check transactions, track spending and budgets, and organise client accounting.',
+ title:'Bank Statement Conversion, Personal Finance & CA Features | Bankverto',
+ description:'Explore statement conversion to Excel, CSV and JSON, plus Bankverto’s expense tracking, budgets, subscriptions, reconciliation and CA accounting tools.',
 });
 
-type Feature={title:string;body:string;Icon:LucideIcon};
+type Feature={title:string;body:string;Icon:LucideIcon;href?:string};
 const everydayFeatures:Feature[]=[
- {title:'See where your money goes',body:'Browse reviewed spending by category, date, and account, with meaningful money-in and money-out summaries.',Icon:BarChart3},
- {title:'Plan a monthly budget',body:'Set a spending limit and see what remains. Treat refunds and transfers separately from everyday expenses.',Icon:WalletCards},
- {title:'See what you own and owe',body:'Enter dated values for savings, property, loans, and other balances to view a manual net worth snapshot by currency.',Icon:Landmark},
- {title:'Keep accounts in order',body:'Organise bank, card, and wallet statements by financial account without mixing their transactions together.',Icon:CreditCard},
- {title:'Understand your financial trends',body:'Explore account summaries, spending patterns, money received, and reports for the dates you choose.',Icon:LayoutDashboard},
- {title:'Ask questions about your records',body:'Use Money Assistant for summaries of processed transactions when your plan offers it. Optional AI answers require your consent.',Icon:MessageCircle},
- {title:'Keep an eye on subscriptions',body:'Find recurring payments and review regular charges to see which subscriptions affect your spending.',Icon:ReceiptText},
- {title:'Remember familiar names',body:'Keep confirmed merchant names and transaction descriptions consistent instead of correcting the same names repeatedly.',Icon:CheckCircle2},
- {title:'Plan goals and loan repayments',body:'Record savings goals, due dates, or loan details and review estimates using the values you provide.',Icon:ListChecks},
+ {title:'Expense Tracking and Spending Categories',body:'Browse reviewed spending by category, date, and account, with meaningful money-in and money-out summaries.',Icon:BarChart3},
+ {title:'Monthly Budget Tracker',body:'Set a spending limit and see what remains. Treat refunds and transfers separately from everyday expenses.',Icon:WalletCards},
+ {title:'Net Worth Tracker',body:'Enter dated values for savings, property, loans, and other balances to view a manual net worth snapshot by currency.',Icon:Landmark},
+ {title:'Financial Account Management',body:'Organise bank, card, and wallet statements by financial account without mixing their transactions together.',Icon:CreditCard},
+ {title:'Cash Flow Analytics and Financial Reports',body:'Explore account summaries, spending patterns, money received, and reports for the dates you choose.',Icon:LayoutDashboard},
+ {title:'AI Money Assistant',href:aiMoneyAssistant.path,body:'Use Money Assistant for summaries of processed transactions when your plan offers it. Optional AI answers require your consent.',Icon:MessageCircle},
+ {title:'Subscription and Recurring Payment Tracker',href:subscriptionTracker.path,body:'Find recurring payments and review regular charges to see which subscriptions affect your spending.',Icon:ReceiptText},
+ {title:'Merchant Name Memory',body:'Keep confirmed merchant names and transaction descriptions consistent instead of correcting the same names repeatedly.',Icon:CheckCircle2},
+ {title:'Savings Goals and Debt Planning',body:'Record savings goals, due dates, or loan details and review estimates using the values you provide.',Icon:ListChecks},
 ];
 const clientFeatures:Feature[]=[
- {title:'A place for each client',body:'Keep each client’s statements, transaction reviews, and periods in the right practice workspace.',Icon:FolderOpen},
- {title:'Check transactions before the books',body:'Inspect unclear amounts and descriptions against the original statement before accounting work.',Icon:ListChecks},
- {title:'Track invoices and payments',body:'Record invoice details, see what remains outstanding, and confirm eligible matches to statement transactions.',Icon:ReceiptText},
- {title:'Reuse corrections with saved rules',body:'Save confirmed transaction names and categories to apply to future matching statement records.',Icon:CheckCircle2},
- {title:'Choose the right account in your books',body:'Map transaction categories to accounting accounts and optional tax codes before preparing an export.',Icon:BookOpen},
- {title:'Follow up on unmatched items',body:'Review statement exceptions, save decisions, and keep the bank evidence alongside each check.',Icon:ScanLine},
- {title:'Work with your team and clients',body:'Manage practice access by role and use the client-facing workspace view where permitted.',Icon:Users},
- {title:'Prepare reports and downloads',body:'Review practice activity and export checked records for your accounting workflow, where your plan allows.',Icon:BarChart3},
- {title:'See what changed',body:'Look back at important review decisions and activity records for accountability where available.',Icon:ShieldCheck},
+ {title:'Client Statement Management',body:'Keep each client’s statements, transaction reviews, and periods in the right practice workspace.',Icon:FolderOpen},
+ {title:'Bank Statement Transaction Review',body:'Inspect unclear amounts and descriptions against the original statement before accounting work.',Icon:ListChecks},
+ {title:'Invoice Tracking and Payment Matching',body:'Record invoice details, see what remains outstanding, and confirm eligible matches to statement transactions.',Icon:ReceiptText},
+ {title:'Transaction Categorisation Rules',body:'Save confirmed transaction names and categories to apply to future matching statement records.',Icon:CheckCircle2},
+ {title:'Chart of Accounts Mapping',body:'Map transaction categories to accounting accounts and optional tax codes before preparing an export.',Icon:BookOpen},
+ {title:'Bank Reconciliation and Exception Review',body:'Review statement exceptions, save decisions, and keep the bank evidence alongside each check.',Icon:ScanLine},
+ {title:'CA Team Access and Client Portal',body:'Manage practice access by role and use the client-facing workspace view where permitted.',Icon:Users},
+ {title:'Practice Reports and Accounting Exports',body:'Review practice activity and export checked records for your accounting workflow, where your plan allows.',Icon:BarChart3},
+ {title:'Audit Trail and Review History',body:'Look back at important review decisions and activity records for accountability where available.',Icon:ShieldCheck},
 ];
 const questions=[
  {question:'Which kinds of files can I use?',answer:'Bankverto works with supported bank statement PDFs, readable JPG or PNG images, spreadsheets and some native bank export files. Use the original statement from your bank when possible. This is for bank statements rather than every kind of document.'},
@@ -51,7 +53,7 @@ const questions=[
 ];
 function DetailCard({item}:{item:Feature}){
  const Icon=item.Icon;
- return <article className={styles.featureCard}><span className={styles.featureIcon}><Icon size={22} strokeWidth={1.6} aria-hidden="true"/></span><h3>{item.title}</h3><p>{item.body}</p></article>;
+ return <article className={styles.featureCard}><span className={styles.featureIcon}><Icon size={22} strokeWidth={1.6} aria-hidden="true"/></span><h3>{item.href?<Link href={item.href}>{item.title}</Link>:item.title}</h3><p>{item.body}</p></article>;
 }
 function Illustration(){
  return <div className={styles.storyboard} aria-label="Three illustrated steps showing what Bankverto helps you do">
@@ -85,7 +87,7 @@ export default async function FeaturesPage(){
    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">Features</span></nav>
    <section className={styles.hero} aria-labelledby="features-heading">
     <div className={styles.heroCopy}><p className={styles.eyebrow}><span/> EVERYTHING IN ONE PLACE</p>
-     <h1 id="features-heading">One place to explore. <em>Many ways to work.</em></h1>
+     <h1 id="features-heading">Bankverto features for <em>statements, finances and accounting.</em></h1>
      <p className={styles.heroIntro}>Find the right tool for your task. Turn statements into useful records, make plans for your own money, or organise client work—explained without jargon.</p>
      <div className={styles.heroActions}><Link href="/signup" className={styles.primaryCta}>Create free account <ArrowUpRight size={18} aria-hidden="true"/></Link><a href="#explore" className={styles.secondaryCta}>Browse the features <ArrowRight size={17} aria-hidden="true"/></a></div>
      <p className={styles.heroNote}>What’s available depends on your workspace and plan. All examples below use sample figures.</p>
@@ -112,6 +114,9 @@ export default async function FeaturesPage(){
       <div><span className={styles.formatIcon}><FileCheck2 size={20} aria-hidden="true"/></span><div><strong>Structured records for data tools</strong><p>JSON is for programs that need transaction details in a structured file. It is not a public conversion API.</p></div><small>JSON*</small></div>
      </div>
     </div>
+    <nav className={styles.featuresGrid} aria-label="Statement conversion guides">
+     {statementConversionGuides.map(guide=><article className={styles.featureCard} key={guide.path}><h3><Link href={guide.path}>{guide.title}</Link></h3><p>{guide.description}</p></article>)}
+    </nav>
     <p className={styles.smallNote}>*JSON export and some other options are available only on eligible plans. This is a bank-statement workflow, not a converter for unrelated documents. Photos and scans require careful checking.</p>
    </section>
    <section id="personal" className={styles.section+' '+styles.sectionSoft} aria-labelledby="personal-heading">

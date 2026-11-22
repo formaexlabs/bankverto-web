@@ -25,15 +25,15 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {source: "/bank-statement-converter", destination: "/", permanent: true},
-      {source: "/pdf-to-excel", destination: "/features#save-as-spreadsheet", permanent: true},
-      {source: "/pdf-to-csv", destination: "/features#save-as-spreadsheet", permanent: true},
-      {source: "/pdf-to-json", destination: "/features#other-file-formats", permanent: true},
-      {source: "/image-to-excel", destination: "/features#photos-and-scans", permanent: true},
-      {source: "/image-to-csv", destination: "/features#photos-and-scans", permanent: true},
-      {source: "/image-to-json", destination: "/features#photos-and-scans", permanent: true},
+      {source: "/pdf-to-excel", destination: "/features/pdf-bank-statement-converter", permanent: true},
+      {source: "/pdf-to-csv", destination: "/features/pdf-bank-statement-converter", permanent: true},
+      {source: "/pdf-to-json", destination: "/features/pdf-bank-statement-converter", permanent: true},
+      {source: "/image-to-excel", destination: "/features/image-bank-statement-converter", permanent: true},
+      {source: "/image-to-csv", destination: "/features/image-bank-statement-converter", permanent: true},
+      {source: "/image-to-json", destination: "/features/image-bank-statement-converter", permanent: true},
       {source: "/budget-tracker", destination: "/features#budgets", permanent: true},
       {source: "/net-worth-tracker", destination: "/features#net-worth", permanent: true},
-      {source: "/bank-statement-to-excel", destination: "/features#save-as-spreadsheet", permanent: true},
+      {source: "/bank-statement-to-excel", destination: "/features/pdf-bank-statement-converter", permanent: true},
     ];
   },
   async headers() {

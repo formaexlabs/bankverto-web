@@ -12,6 +12,9 @@ import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 // deliberately keep the existing authenticated path.
 const publicFastPaths=new Set([
  '/', '/features', '/bank-statement-converter', '/personal-finance',
+ '/personal-finance/subscription-tracker', '/personal-finance/ai-money-assistant',
+ '/features/pdf-bank-statement-converter', '/features/image-bank-statement-converter',
+ '/features/bank-export-converter', '/features/bank-statement-to-tally-xml',
  '/accountant-workspace', '/pricing', '/terms', '/privacy', '/refunds',
  '/cookies', '/contact', '/subprocessors',
 ]);

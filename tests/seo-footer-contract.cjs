@@ -55,9 +55,13 @@ for(const route of ['/privacy','/terms','/refunds'])assert(footerLinks('legal').
 const seo=compile('lib/seo.ts');
 assert.equal(seo.PUBLIC_SITE_ORIGIN,'https://bankverto.com');
 const catalog=compile('lib/public-product-pages.ts');
-const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog}).default();
+const topics=compile('lib/personal-finance-topics.ts');
+const topicPaths=[topics.subscriptionTracker.path,topics.aiMoneyAssistant.path];
+const guides=compile('lib/statement-conversion-guides.ts');
+const guidePaths=guides.statementConversionGuides.map(guide=>guide.path);
+const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'@/lib/personal-finance-topics':topics,'@/lib/statement-conversion-guides':guides}).default();
 const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
-const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),'/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
+const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),...topicPaths,...guidePaths,'/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
 assert.deepEqual(sitemap.map(item=>new URL(item.url).pathname),routes);
 assert(sitemap.every(item=>new URL(item.url).origin===seo.PUBLIC_SITE_ORIGIN));
 assert.equal(sitemap[0].url,seo.homeMetadata.alternates.canonical,'sitemap homepage must exactly match canonical');
@@ -96,6 +100,8 @@ for(const [path,route] of publicFiles){
   'next/headers':{headers:async()=>({get:()=>null})},
   'lucide-react':{},
   '@/lib/contact':{},
+  '@/lib/statement-conversion-guides':guides,
+  '@/lib/personal-finance-topics':topics,
  }).metadata;
  assert(value,'page metadata must be exported: '+path);
  assert.equal(value.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+route);
@@ -148,6 +154,15 @@ for(const page of catalog.publicProductPages){
  assert(metadata.description.length>85&&metadata.description.length<170);
  assert(page.sections.length>=3);
 }
+for(const path of topicPaths){
+ assert(!robots.rules.disallow.some(rule=>path.startsWith(rule)));
+ const {metadata}=compile('app'+path+'/page.tsx',{
+  '@/lib/seo':seo,'@/lib/personal-finance-topics':topics,'../PersonalFinanceTopic':()=>null,
+ });
+ assert.equal(metadata.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+path);
+ assert(!titles.has(metadata.title));titles.add(metadata.title);
+ assert(!descriptions.has(metadata.description));descriptions.add(metadata.description);
+}
 assert.equal(new Set(sitemap.map(item=>item.url)).size,sitemap.length,'sitemap URLs must be unique');
 const features=read('app/features/page.tsx');
 const featureStyles=read('app/features/FeaturesPage.module.css');
@@ -159,15 +174,15 @@ assert(features.includes('everydayFeatures.map')&&features.includes('clientFeatu
 assert(featureStyles.includes('.hero{display:grid')&&featureStyles.includes('@media(max-width:520px)'),'Features must be responsive');
 const retired={
  '/bank-statement-converter':'/',
- '/pdf-to-excel':'/features#save-as-spreadsheet',
- '/pdf-to-csv':'/features#save-as-spreadsheet',
- '/pdf-to-json':'/features#other-file-formats',
- '/image-to-excel':'/features#photos-and-scans',
- '/image-to-csv':'/features#photos-and-scans',
- '/image-to-json':'/features#photos-and-scans',
+ '/pdf-to-excel':'/features/pdf-bank-statement-converter',
+ '/pdf-to-csv':'/features/pdf-bank-statement-converter',
+ '/pdf-to-json':'/features/pdf-bank-statement-converter',
+ '/image-to-excel':'/features/image-bank-statement-converter',
+ '/image-to-csv':'/features/image-bank-statement-converter',
+ '/image-to-json':'/features/image-bank-statement-converter',
  '/budget-tracker':'/features#budgets',
  '/net-worth-tracker':'/features#net-worth',
- '/bank-statement-to-excel':'/features#save-as-spreadsheet',
+ '/bank-statement-to-excel':'/features/pdf-bank-statement-converter',
 };
 for(const [route,destination] of Object.entries(retired)){
  assert(!fs.existsSync('app'+route+'/page.tsx'),'retired route should have no independent page: '+route);

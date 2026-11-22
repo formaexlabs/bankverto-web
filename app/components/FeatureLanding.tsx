@@ -9,6 +9,7 @@ import {
 import type {LucideIcon} from 'lucide-react';
 import Brand from './Brand';
 import PublicWorkspacesMenu from './PublicWorkspacesMenu';
+import {aiMoneyAssistant, subscriptionTracker} from '@/lib/personal-finance-topics';
 import {PUBLIC_SITE_ORIGIN,safeJsonLd} from '@/lib/seo';
 import type {PublicProductPage} from '@/lib/public-product-pages';
 import styles from './FeatureLanding.module.css';
@@ -210,6 +211,13 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
   <div className={styles.wrap}>
    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{page.name}</span></nav>
    <FeatureJourneys kind={kind} copy={copy} page={page} preview={<Preview kind={kind}/>} evidence={<EvidencePreview kind={kind}/>}/>
+   {kind==='personal'&&<nav className={styles.related} aria-label="Personal Finance tools">
+    <span>Personal Finance tools</span>
+    <div>
+     <Link href={subscriptionTracker.path}>Subscription tracker<ArrowRight size={16} aria-hidden="true"/></Link>
+     <Link href={aiMoneyAssistant.path}>AI Money Assistant<ArrowRight size={16} aria-hidden="true"/></Link>
+    </div>
+   </nav>}
    <nav className={styles.related} aria-label="Other Bankverto workspaces"><span>Explore Bankverto</span><div>{nav.filter(item=>item.href!='/pricing'&&item.href!=='/'+page.slug).map(item=><Link href={item.href} key={item.href}>{item.label}<ArrowRight size={16} aria-hidden="true"/></Link>)}</div></nav>
   </div>
  </main>;
