@@ -182,3 +182,12 @@ test('reads explicit decimal-comma evidence without changing JSON numeric values
   const page = await createStatementVision(environment).extractPage(image);
   assert.deepEqual(page.rows.map(row=>row.slice(2)),[['1234.50','1234.5000'],['-12.50','1222.00']]);
 });
+
+test('accepts an omitted running balance and equivalent named descriptions without dropping rows', () => {
+  const rows = [['2026-11-01','Fare','-12.50'],
+    {date:'2026-11-02',description:'Refund',amount:'12.50'}];
+  assert.deepEqual(parseVisionRows(JSON.stringify(rows)),
+    [['2026-11-01','Fare','-12.50',null],['2026-11-02','Refund','12.50',null]]);
+  assert.throws(()=>parseVisionRows('[{"date":"2026-11-02","description":"Refund","narration":"Debit","amount":"12.50"}]'),
+    {cause:'invalid_row_shape'});
+});
