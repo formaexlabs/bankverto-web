@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import posthog from 'posthog-js';
 import {formatDate} from '@/lib/display-date';
 import ExportDialog from './ExportDialog';
 
@@ -41,6 +42,7 @@ export default function ScheduledExportControls({workspaceId,clientId}:{workspac
    });
    const value=await res.json().catch(()=>({})) as {error?:string};
    if(!res.ok)throw Error(value.error||'Could not save schedule.');
+   posthog.capture('scheduled_export_enabled',{frequency,format,export_scope:clientId?'ca_client':workspaceId?'ca_workspace':'personal'});
    await load();setMessage('Schedule saved. See the next run date below.');
   }catch(e){setError(e instanceof Error?e.message:'Could not save schedule.')}
   finally{setBusy(false)}
@@ -51,6 +53,7 @@ export default function ScheduledExportControls({workspaceId,clientId}:{workspac
    const res=await fetch('/api/export/schedules'+query,{method:'DELETE',signal:AbortSignal.timeout(15000)});
    const value=await res.json().catch(()=>({})) as {error?:string};
    if(!res.ok)throw Error(value.error||'Could not stop schedule.');
+   posthog.capture('scheduled_export_disabled',{export_scope:clientId?'ca_client':workspaceId?'ca_workspace':'personal'});
    await load();setMessage('Automatic exports disabled.');
   }catch(e){setError(e instanceof Error?e.message:'Could not disable schedule.')}
   finally{setBusy(false)}

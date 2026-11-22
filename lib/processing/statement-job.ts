@@ -46,6 +46,23 @@ const narrationLabels: Record<string, readonly [flow: NarrationRow['direction'],
 };
 type NarrationRow = {description: string; direction: 'debit' | 'credit'};
 type LedgerRow = NarrationRow & {date: string; amount: string; balance: string | null; page: number; pageRow: number; currency: string | null};
+type AiObservability = {captureGeneration: (...args: any[]) => void; flush: () => Promise<void>};
+
+async function createAiObservability(distinctId: string | null | undefined): Promise<AiObservability> {
+  const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
+  const host = process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim();
+  if (!token || !host) {
+    if (process.env.NODE_ENV !== 'production') {
+      for (const variable of [!token && 'NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN', !host && 'NEXT_PUBLIC_POSTHOG_HOST'].filter(Boolean)) {
+        console.warn(`${variable} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${variable} is configured`);
+      }
+    }
+    return {captureGeneration: () => {}, flush: async () => {}};
+  }
+  // @ts-expect-error The runtime-loaded JavaScript helper has no declaration file.
+  const {createAiObservability: createClientObservability} = await import('../posthog-ai.mjs');
+  return createClientObservability(distinctId);
+}
 
 function narrationCandidates(rows: NarrationRow[]) {
   return rows.flatMap((row, index) => {
@@ -85,21 +102,26 @@ async function descriptionCues(
 }
 
 /** Resume enrichment after an existing statement's final review item is confirmed. */
-export async function enrichReviewedStatement(documentId: string) {
+export async function enrichReviewedStatement(documentId: string, userId: string) {
   const deadline = AbortSignal.timeout(25_000);
   const db = createServiceAdmin(deadline);
-  const provider = createStatementWorkersAi();
   const claimed = await db.rpc('claim_modal_description_enrichment',{p_document_id:documentId});
   if (claimed.error || !claimed.data || !Array.isArray(claimed.data.rows)) return;
-  const claim = claimed.data;
-  const rows = claim.rows.filter((row: LedgerRow) => typeof row.description === 'string' && ['credit','debit'].includes(row.direction));
-  const cues = await descriptionCues(rows,provider,deadline);
-  if (!cues.size) return;
-  const result = await db.rpc('save_modal_transaction_descriptions',{
-    p_job_id:claim.job_id,p_source_sha256:claim.source_sha256,
-    p_labels:[...cues].map(([index,cue])=>({sequence:rows[index].statement_sequence,cue})),
-  });
-  if (result.error) throw Error('review_description_save_failed');
+  const observability = await createAiObservability(userId);
+  const provider = createStatementWorkersAi(process.env, observability);
+  try {
+    const claim = claimed.data;
+    const rows = claim.rows.filter((row: LedgerRow) => typeof row.description === 'string' && ['credit','debit'].includes(row.direction));
+    const cues = await descriptionCues(rows,provider,deadline);
+    if (!cues.size) return;
+    const result = await db.rpc('save_modal_transaction_descriptions',{
+      p_job_id:claim.job_id,p_source_sha256:claim.source_sha256,
+      p_labels:[...cues].map(([index,cue])=>({sequence:rows[index].statement_sequence,cue})),
+    });
+    if (result.error) throw Error('review_description_save_failed');
+  } finally {
+    await observability.flush();
+  }
 }
 
 /** Jobs share the existing identity, retry accounting and fenced worker lease. */
@@ -138,6 +160,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
   let paidReadingStarted = false;
   let visionPage: number | null = null;
+  let observability: AiObservability | undefined;
   try {
     const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at,uploaded_by,original_filename')
       .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
@@ -181,7 +204,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return 'completed';
     }
 
-    const provider = createStatementVision();
+    observability = await createAiObservability(source.uploaded_by);
+    const provider = createStatementVision(process.env, observability);
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
     const readPages = async () => source.mime_type === 'application/pdf' ?
       readStatementPdf(bytes, manifest, maxPages, password) :
@@ -210,7 +234,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const currency = currencies.size === 1 ? [...currencies][0] : null;
     let labels = new Map<number, string>();
     try {
-      const cues = await descriptionCues(rows, createStatementWorkersAi(), deadline);
+      const cues = await descriptionCues(rows, createStatementWorkersAi(process.env, observability), deadline);
       labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
     } catch {
       // Description credentials are optional for statement extraction.
@@ -271,5 +295,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
           diagnostic ?? 'Processing stopped. Start processing to retry manually.');
     return changed ? 'terminal' : 'deferred';
+  } finally {
+    await observability?.flush();
   }
 }

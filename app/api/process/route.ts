@@ -8,6 +8,8 @@ import { processingTopic } from "@/lib/processing-priority";
 import {STATEMENT_CURRENCIES} from '@/lib/statement-currencies';
 import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
 import {readBoundedRequestBody, RequestBodyTooLarge} from '@/lib/request-body';
+import {emitPostHogLog} from '@/lib/posthog-logs';
+import {SeverityNumber} from '@opentelemetry/api-logs';
 
 const PROCESSING_REQUEST_MAX_BYTES = 4096;
 
@@ -130,6 +132,9 @@ export async function POST(req: Request) {
   if (dispatchTokenError || typeof dispatchToken !== "string" || !dispatchToken) {
     // Do not write raw database error strings into infrastructure logs: they may carry source metadata.
     console.error("[processing-dispatch] token creation failed", { code: dispatchTokenError?.code||"empty_token" });
+    emitPostHogLog('statement_processing_dispatch_token_unavailable', SeverityNumber.ERROR, {
+      source_type: nativeSource ? 'native' : 'visual',
+    });
     return NextResponse.json({ error: "Processing could not be started yet. Please try again.", code: "dispatch_token_unavailable", jobId: job.id }, { status: 503 });
   }
 
@@ -160,8 +165,15 @@ export async function POST(req: Request) {
   } catch {
     // Report failure class only; queue/provider exception messages may contain identifiers or payloads.
     console.error("[processing-dispatch] queue publish failed", { failure: "queue_publish_unavailable" });
+    emitPostHogLog('statement_processing_dispatch_queue_unavailable', SeverityNumber.ERROR, {
+      source_type: nativeSource ? 'native' : 'visual',
+    });
     return NextResponse.json({ error: "Your statement is saved, but processing could not be started yet.", code: "processing_dispatch_unavailable", jobId: job.id }, { status: 503 });
   }
 
+  emitPostHogLog('statement_processing_dispatch_queued', SeverityNumber.INFO, {
+    source_type: nativeSource ? 'native' : 'visual',
+    is_retry: job.status !== 'queued',
+  });
   return NextResponse.json({ jobId: job.id, processing: {status:'queued',job_id:job.id}, queued: true }, { status: 200 });
 }

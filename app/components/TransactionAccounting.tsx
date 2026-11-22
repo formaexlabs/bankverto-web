@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import posthog from 'posthog-js';
 import {formatCurrencyDecimal,sumDecimals} from '@/lib/decimal-format';
 
 type Allocation={label:string;amount:string;ledger_account:string|null};
@@ -18,7 +19,7 @@ export default function TransactionAccounting({id,amount,currency,workspaceId}:{
   },[open,id,suffix,refresh]);
   async function save(body:Record<string,unknown>){
     setBusy(true);setError('');setMessage('');
-    try{const r=await fetch('/api/transactions/'+id+'/accounting'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const b=await r.json();if(!r.ok)throw Error(b.error);setMessage('Accounting details saved. Refresh reports to see the updated totals.');setRefresh(n=>n+1);}
+    try{const r=await fetch('/api/transactions/'+id+'/accounting'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const b=await r.json();if(!r.ok)throw Error(b.error);const operation='removeLinkId'in body?'relationship_removed':'counterpartId'in body?'relationship_confirmed':Array.isArray(body.allocations)&&body.allocations.length?'split_saved':'split_cleared';posthog.capture('transaction_accounting_saved',{operation,workspace_type:workspaceId?'ca':'personal',...(operation==='relationship_confirmed'?{relationship_type:kind}:{})});setMessage('Accounting details saved. Refresh reports to see the updated totals.');setRefresh(n=>n+1);}
     catch(e){setError(e instanceof Error?e.message:'Could not save accounting details.');}finally{setBusy(false);}
   }
   let splitTotal:string|null=null;

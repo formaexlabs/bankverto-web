@@ -9,11 +9,11 @@ export function securityPolicy(nonce:string,supabaseUrl:string,development=false
  const storageOrigin=storage.origin;
  return [
   "default-src 'self'",
-  `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://checkout.razorpay.com${development?" 'unsafe-eval'":''}`,
+  `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://checkout.razorpay.com https://*.posthog.com${development?" 'unsafe-eval'":''}`,
   `style-src 'self' 'nonce-${nonce}'`,
   // React layout styles and the checkout overlay use style attributes, not executable scripts.
   "style-src-attr 'unsafe-inline'",
-  `connect-src 'self' ${origin} ${storageOrigin} ${websocket} https://*.razorpay.com${development?' ws:':''}`,
+  `connect-src 'self' ${origin} ${storageOrigin} ${websocket} https://*.razorpay.com https://*.posthog.com${development?' ws:':''}`,
   `img-src 'self' data: blob: ${origin} ${storageOrigin} https://*.razorpay.com`,
   "font-src 'self'",
   `frame-src 'self' blob: ${origin} ${storageOrigin} https://*.razorpay.com`,

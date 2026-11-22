@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import posthog from 'posthog-js';
 import {useRouter} from 'next/navigation';
 import ConfirmAction from './ConfirmAction';
 
@@ -8,7 +9,7 @@ export default function StatementReviewActions({documentId,workspaceId,signedAt,
   const suffix=workspaceId?'?'+new URLSearchParams({workspaceId}):'';
   async function action(lock:boolean){
     setBusy(true);setError('');
-    try{const r=await fetch('/api/review'+suffix,{method:'POST',signal:AbortSignal.timeout(30000),headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId,lock,reason})});const b=await r.json();if(!r.ok)throw Error(b.error);router.refresh();setReason('');return true;}
+    try{const r=await fetch('/api/review'+suffix,{method:'POST',signal:AbortSignal.timeout(30000),headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId,lock,reason})});const b=await r.json();if(!r.ok)throw Error(b.error);if(lock)posthog.capture('statement_review_locked',{workspace_type:workspaceId?'ca':'personal'});router.refresh();setReason('');return true;}
     catch(e){setError(e instanceof Error?e.message:'Review could not be saved.');return false;}finally{setBusy(false);}
   }
   async function scope(){

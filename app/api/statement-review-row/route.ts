@@ -27,7 +27,7 @@ export async function POST(req:Request){
  after(async()=>{
   try{
    const {enrichReviewedStatement}=await import('@/lib/processing/statement-job');
-   await enrichReviewedStatement(body.documentId);
+   await enrichReviewedStatement(body.documentId, user.id);
   }catch{
    console.warn('Statement review descriptions unavailable');
   }
