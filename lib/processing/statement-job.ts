@@ -4,7 +4,7 @@ import {createServiceAdmin} from '../supabase/service-admin';
 import {readStatementImage, readStatementPdf} from './source-rendering';
 import {isNativeStatementMime,isVisualStatementMime} from '../statement-processing-formats';
 import {hasGemmaVisionConsent} from './vision-consent';
-import {createStatementWorkersAi, needsPageCounts, verifyStatementLedger} from './workers-ai.mjs';
+import {createStatementWorkersAi} from './workers-ai.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
 const maxPages = 200;
@@ -44,17 +44,38 @@ const narrationLabels: Record<string, readonly [label: string, ...required: stri
   upi_in: ['UPI payment received','upi'], upi_out: ['UPI payment sent','upi'],
   zelle_in: ['Zelle payment received','zelle'], zelle_out: ['Zelle payment sent','zelle'],
 };
-type LedgerRow = ReturnType<typeof verifyStatementLedger>['rows'][number];
+type NarrationRow = {description: string; direction: 'debit' | 'credit'};
+type LedgerRow = NarrationRow & {date: string; amount: string; balance: string | null; page: number; pageRow: number; currency: string | null};
+
+function narrationCandidates(rows: NarrationRow[]) {
+  return rows.flatMap((row, index) => {
+    const words = row.description.toLowerCase().match(/[a-z]+/g) ?? [];
+    const minimizedNarration = words.filter(word => descriptorWords.has(word)).slice(0, 16).join(' ');
+    return minimizedNarration ? [{index, direction: row.direction, minimizedNarration}] : [];
+  });
+}
+
+async function generateDescriptions(rows: NarrationRow[], provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal) {
+  const labels = new Map<number, string>();
+  const candidates = narrationCandidates(rows);
+  const budget = AbortSignal.any([signal, AbortSignal.timeout(15_000)]);
+  try {
+    for (let i = 0; i < candidates.length && !budget.aborted; i += 40) {
+      const batch = candidates.slice(i, i + 40);
+      const proposals = await provider.describeTransactions(batch.map(({direction, minimizedNarration}) => ({direction, minimizedNarration})), budget);
+      for (const {index, label} of proposals) labels.set(batch[index].index, label);
+    }
+  } catch {
+    // Descriptions are optional when the second provider account is unavailable.
+  }
+  return labels;
+}
 
 async function descriptionCues(
   rows: Array<Pick<LedgerRow, 'description' | 'direction'>>, provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal,
 ) {
   const labels = new Map<number, string>();
-  const candidates = rows.flatMap((row, index) => {
-    const words = row.description.toLowerCase().match(/[a-z]+/g) ?? [];
-    const minimizedNarration = words.filter(word => descriptorWords.has(word)).slice(0, 16).join(' ');
-    return minimizedNarration ? [{index, direction: row.direction, minimizedNarration}] : [];
-  });
+  const candidates = narrationCandidates(rows);
   const budget = AbortSignal.any([signal, AbortSignal.timeout(15_000)]);
   try {
     for (let i = 0; i < candidates.length; i += 40) {
@@ -176,8 +197,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const readPages = async () => source.mime_type === 'application/pdf' ?
       readStatementPdf(bytes, manifest, maxPages, password) :
       [await readStatementImage(bytes, manifest, source.mime_type)];
-    const pages: Array<{pageNumber: number; rows: Awaited<ReturnType<typeof provider.extractPage>>['rows']}> = [];
-    let first: Buffer | undefined, last: Buffer | undefined, pageCount = 0;
+    const rows: LedgerRow[] = [];
+    const currencies = new Set<string>();
+    let pageCount = 0;
     for await (const page of await readPages()) {
       deadline.throwIfAborted();
       if (!paidReadingStarted) {
@@ -185,46 +207,23 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         paidReadingStarted = true;
       }
       const extracted = await provider.extractPage(page.jpeg, deadline);
-      pages.push({pageNumber: page.pageNumber, rows: extracted.rows});
+      if (extracted.currency) currencies.add(extracted.currency);
+      for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
+        if (!date || !signed || !description.trim()) throw Error('unreadable_transaction_fields');
+        rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
+          balance, page:page.pageNumber, pageRow:index + 1, currency:extracted.currency});
+      }
       pageCount = page.pageCount;
-      first ??= page.jpeg;
-      last = page.jpeg;
     }
-    if (!first || !last) throw new Error('statement_evidence_mismatch');
-    const printed = await provider.readPrintedSummary(first === last ? [first] : [first, last], deadline);
-    let pageCounts: number[] | undefined;
-    if (needsPageCounts(printed)) {
-      if (printed.conflicting) throw Error('statement_evidence_mismatch', {cause:'conflicting_printed_summary'});
-      if (printed.opening === null && printed.closing === null) {
-        throw Error('statement_evidence_mismatch', {cause:'missing_printed_balance'});
-      }
-      if (pages.some(page => page.rows.some(row => row[3] === null))) {
-        throw Error('statement_evidence_mismatch', {cause:'missing_running_balance'});
-      }
-      pageCounts = [];
-      if (pageCount === 1) {
-        pageCounts.push(await provider.countPageTransactions(first, deadline));
-      } else {
-        for await (const page of await readPages()) {
-          const count = await provider.countPageTransactions(page.jpeg, deadline);
-          if (count !== pages[page.pageNumber - 1]?.rows.length) {
-            throw Error('statement_evidence_mismatch', {cause:'page_row_count_mismatch'});
-          }
-          pageCounts.push(count);
-        }
-      }
-    }
-    const ledger = verifyStatementLedger(pages, pageCount, printed, pageCounts);
-    const cues = await descriptionCues(ledger.rows, provider, deadline);
-    const rows = ledger.rows.map((row,index)=>{
-      const cue = cues.get(index);
-      return {...row,label:cue ? narrationLabels[cue][0] : null};
-    });
+    if (!rows.length) throw Error('no_transactions_detected');
+    const currency = currencies.size === 1 ? [...currencies][0] : null;
+    const labels = await generateDescriptions(rows, provider, deadline);
     const finalized = await db.rpc('finalize_cloudflare_statement', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
-      p_rows: rows, p_financial: ledger.financial,
+      p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
+      p_financial: {currency, verification:'model_extracted'},
     });
-    if (finalized.error || finalized.data !== ledger.rows.length) throw new Error('ledger_write_failed');
+    if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');
     return 'completed';
   } catch (failure) {
     const error = failure instanceof Error ? failure : null;
@@ -251,12 +250,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       'amount_direction_requires_review','local_currency_review_required','contradictory_amount_currency',
       'transaction_limit_exceeded','native_transaction_requires_review','native_statement_needs_review',
     ].includes(error.message) ? error.message : null;
-    const evidenceFailed = error?.message === 'statement_evidence_mismatch';
-    // Evidence errors carry fixed reason labels, never statement content or model output.
-    const evidenceReason = evidenceFailed && typeof error.cause === 'string' ? error.cause : null;
-    const changed = await update('failed', evidenceFailed || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
-      nativeReview ?? (evidenceFailed ? 'local_financial_review_required' : 'processing_failed'),
-      evidenceFailed ? `The extracted transactions could not be verified.${evidenceReason ? ` Verification check: ${evidenceReason}.` : ''}` :
+    const unreadable = error?.message === 'unreadable_transaction_fields';
+    const empty = error?.message === 'no_transactions_detected';
+    const changed = await update('failed', unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
+      nativeReview ?? (unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : 'processing_failed'),
+      unreadable ? 'The model could not read a required transaction field.' :
+        empty ? 'The model did not find transactions in the statement.' :
         nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
           'Processing stopped. Start processing to retry manually.');
     return changed ? 'terminal' : 'deferred';
