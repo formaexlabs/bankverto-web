@@ -28,8 +28,10 @@ test('routes page images and minimized narration to their own accounts', async c
     const body = JSON.parse(init.body);
     if (url === 'https://api.groq.com/openai/v1/chat/completions') {
       assert.equal(body.model,'qwen/qwen3.8-27b');
-      assert.match(body.messages[0].content[0].text,/separate entries with identical dates/);
-      assert.match(body.messages[0].content[0].text,/If you can identify a transaction with an unreadable field, retain that row/);
+      assert.match(body.messages[0].content[0].text,/separate entries even when their dates/);
+      for (const step of ['1. Cross-check','2. Use the printed statement period','3. For a partially readable amount','4. Keep identifiable posted rows']) {
+        assert.ok(body.messages[0].content[0].text.includes(step));
+      }
       assert.deepEqual(body.response_format,{type:'json_object'});
       assert.equal(init.headers.Authorization, 'Bearer synthetic-vision-token');
       assert.match(body.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
@@ -74,6 +76,7 @@ test('allows an unreported currency and dates printed out of order without recon
   const page = await createStatementVision(environment).extractPage(image);
   assert.equal(page.currency,null);
   assert.equal(page.rows.length,2);
+  assert.deepEqual(parseVisionRows('[[null,null,"-0.10",null]]'),[[null,null,'-0.10',null]]);
   assert.throws(()=>parseVisionRows('[["2026-02-30","Invalid date","2.20",null]]'),{message:'invalid_output'});
 });
 

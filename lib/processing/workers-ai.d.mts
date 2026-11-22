@@ -1,5 +1,5 @@
 export class WorkersAiError extends Error {}
-type CandidateRow = [string | null, string, string | null, string | null];
+type CandidateRow = [string | null, string | null, string | null, string | null];
 export function createStatementVision(env?: Record<string, string | undefined>): {
   model: string;
   extractPage(image: Buffer, signal?: AbortSignal, text?: string): Promise<{rows: CandidateRow[]; currency: string | null}>;
