@@ -67,7 +67,7 @@ export default function StatementProcessing({
   const waitingForUpload = job?.stage === 'awaiting_upload';
   const errorCode = job?.error_code;
   const needsInterpretation=['ambiguous_amount_format','ambiguous_date_locale','amount_direction_requires_review'].includes(errorCode||'')||needsSourceConfirmation(errorCode);
-  const sourceReview=needsPrivateSourceReview(errorCode);
+  const sourceReview=status==='failed'&&needsPrivateSourceReview(errorCode);
   const recoveryExpired = errorCode === 'recovery_window_expired';
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = isExtractionFailure(errorCode);
@@ -145,7 +145,9 @@ export default function StatementProcessing({
       : 'Ready for processing';
 
   const explanation = sourceReview
-    ? 'The remaining source fields cannot be confirmed safely from this reading. Your original and saved progress are retained for format support. No unverified transactions were finalized.'
+    ? errorCode === 'local_financial_review_required'
+      ? 'Bankverto could not verify the extracted transactions against the information printed on the statement. No transactions were finalized.'
+      : extractionErrorHint(errorCode)
     : recoveryExpired
     ? 'The recovery window has ended. Upload a new copy of the original statement to process it.'
     : sourceNeedsReplacement
@@ -168,7 +170,7 @@ export default function StatementProcessing({
     <section className="statement-progress bv-operate-journey">
       {partial&&canProcess&&documentId&&job&&<PartialDateCompletion key={documentId} documentId={documentId} jobId={job.id}/>}
       {partial&&!canProcess&&<p className="status warn">This statement is partial. Ask the uploader or a practice administrator to complete missing dates.</p>}
-      <ProcessingStatus
+      {!sourceReview && <ProcessingStatus
         stage={job?.stage || status}
         status={status}
         progress={job?.progress ?? 0}
@@ -179,8 +181,8 @@ export default function StatementProcessing({
         errorCode={errorCode}
         completedRows={job?.enrichment_completed_rows}
         totalRows={job?.enrichment_total_rows}
-      />
-      {status==='failed'&&canProcess&&documentId&&<FormatSupportUpload documentId={documentId}/>}
+      />}
+      {status==='failed'&&!sourceReview&&canProcess&&documentId&&<FormatSupportUpload documentId={documentId}/>}
       {waitingForUpload && (
         <div className="card">
           <h2>Finish the file transfer</h2>
@@ -197,15 +199,15 @@ export default function StatementProcessing({
         <div className="card">
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
-          {extractionErrorHint(errorCode)&&<p className="status warn" role="note"><code>{errorCode}</code>: {extractionErrorHint(errorCode)}</p>}
+          {!sourceReview&&extractionErrorHint(errorCode)&&<p className="status warn" role="note"><code>{errorCode}</code>: {extractionErrorHint(errorCode)}</p>}
           {errorCode === 'upload_incomplete' || (recoveryExpired && canProcess)
             ? <Link className="btn" href={uploadHref}>Start a new upload</Link>
             : !canProcess
               ? <p className="muted">
-                  Ask the uploader or a practice administrator to resume this statement.
+                  {sourceReview ? 'Ask the uploader or a practice administrator to contact format support.' : 'Ask the uploader or a practice administrator to resume this statement.'}
                 </p>
               : sourceReview
-                ? <Link className="btn" href={supportHref}>Get format support</Link>
+                ? documentId ? <FormatSupportUpload documentId={documentId}/> : <Link className="btn" href={supportHref}>Get format support</Link>
               : exhausted
                 ? <Link className="btn" href={supportHref}>Contact support</Link>
                 : sourceNeedsReplacement
