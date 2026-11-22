@@ -28,6 +28,8 @@ test('routes page images and minimized narration to their own accounts', async c
     const body = JSON.parse(init.body);
     if (url === 'https://api.groq.com/openai/v1/chat/completions') {
       assert.equal(body.model,'qwen/qwen3.8-27b');
+      assert.match(body.messages[0].content[0].text,/separate entries with identical dates/);
+      assert.match(body.messages[0].content[0].text,/If you can identify a transaction with an unreadable field, retain that row/);
       assert.deepEqual(body.response_format,{type:'json_object'});
       assert.equal(init.headers.Authorization, 'Bearer synthetic-vision-token');
       assert.match(body.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
