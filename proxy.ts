@@ -4,6 +4,7 @@ import {NextResponse,type NextRequest} from "next/server";
 import {AUTH_COOKIE_OPTIONS} from "@/lib/supabase/cookie-options";
 import {serviceFetch} from "@/lib/supabase/service-fetch";
 import {aiMoneyAssistant, subscriptionTracker} from "@/lib/personal-finance-topics";
+import {statementConversionGuides} from "@/lib/statement-conversion-guides";
 import {isMachineRoute} from "@/lib/machine-routes";
 import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 
@@ -14,6 +15,7 @@ import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 const publicFastPaths=new Set([
  '/', '/features', '/bank-statement-converter', '/personal-finance',
  subscriptionTracker.path, aiMoneyAssistant.path,
+ ...statementConversionGuides.map(({path})=>path),
  '/accountant-workspace', '/pricing', '/terms', '/privacy', '/refunds',
  '/cookies', '/contact', '/subprocessors',
 ]);
