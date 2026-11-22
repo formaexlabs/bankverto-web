@@ -62,6 +62,7 @@ try{
  const result={razorpay_payment_id:'pay_synthetic',razorpay_signature:'synthetic_signature'};
  const paid=openRazorpayCheckout({key:'rzp_test_synthetic',order_id:'order_synthetic'});
  assert.equal(current.opened,true);
+ assert.equal(current.options.image,"https://bankverto.com/icon-192.png");
  current.options.handler(result);
  current.options.modal.ondismiss();
  current.events['payment.failed']();
