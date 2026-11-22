@@ -16,7 +16,7 @@ try{
   RAZORPAY_KEY_ID:'rzp_live_synthetic',RAZORPAY_KEY_SECRET:'synthetic-server-secret',RAZORPAY_WEBHOOK_SECRET:'synthetic-webhook-secret',
   NEXT_PUBLIC_SUPABASE_URL:PRODUCTION_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY:'synthetic-service-role',
   BANKVERTO_PROCESSING_INPUT_KEY:'0'.repeat(64),
-  BANKVERTO_GEMMA_ACCOUNT_ID:'a'.repeat(32),BANKVERTO_GEMMA_API_TOKEN:'synthetic-vision-token',
+  GROQ_API_KEY:'synthetic-vision-token',
   BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
   BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-description-token',
  });
