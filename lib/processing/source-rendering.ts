@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {createCanvas} from '@napi-rs/canvas';
 import {join, sep} from 'node:path';
 import sharp from 'sharp';
-import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import {getDocument, type PDFPageProxy} from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 function openStatementPdf(data: Uint8Array, password?: string) {
   const base = join(process.cwd(), 'node_modules', 'pdfjs-dist');
@@ -19,18 +19,35 @@ function openStatementPdf(data: Uint8Array, password?: string) {
   });
 }
 
-const maxVisionWidth = 1400;
-const maxVisionHeight = 2500;
+const maxVisionSide = 2500;
+const maxPageTextLength = 8000;
+
+async function readEmbeddedPageText(page: PDFPageProxy) {
+  try {
+    const content = await page.getTextContent();
+    let text = '';
+    for (const item of content.items) {
+      if (!('str' in item)) continue;
+      text += item.str.slice(0, maxPageTextLength - text.length);
+      if (text.length >= maxPageTextLength) break;
+      text += item.hasEOL ? '\n' : ' ';
+    }
+    return text.trim();
+  } catch {
+    // Image-only and unreadable text layers still use Groq vision.
+    return '';
+  }
+}
 
 async function renderStatementPage(document: Awaited<ReturnType<typeof openStatementPdf>['promise']>, pageNumber: number) {
   const page = await document.getPage(pageNumber);
   try {
     const size = page.getViewport({scale: 1});
     if (!(Number.isFinite(size.width) && Number.isFinite(size.height) && size.width > 0 && size.height > 0)) throw new Error('invalid_page_size');
-    const viewport = page.getViewport({scale: Math.min(maxVisionWidth / size.width, maxVisionHeight / size.height)});
+    const viewport = page.getViewport({scale: maxVisionSide / Math.max(size.width, size.height)});
     const canvas = createCanvas(Math.max(1, Math.ceil(viewport.width)), Math.max(1, Math.ceil(viewport.height)));
     await page.render({canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff'}).promise;
-    return canvas.toBuffer('image/jpeg', 86);
+    return {jpeg:canvas.toBuffer('image/jpeg', 90), text:await readEmbeddedPageText(page)};
   } finally {
     page.cleanup();
   }
@@ -52,8 +69,8 @@ export async function readStatementImage(bytes: Buffer, manifest: SourceManifest
   if ((mime === 'image/png' ? metadata.format !== 'png' : mime !== 'image/jpeg' || metadata.format !== 'jpeg') ||
       (metadata.pages ?? 1) !== 1 || !metadata.width || !metadata.height) throw Error('invalid_image_source');
   const jpeg = await image.autoOrient().flatten({background:'#ffffff'})
-    .resize({width:maxVisionWidth,height:maxVisionHeight,fit:'inside',withoutEnlargement:true}).jpeg({quality:86}).toBuffer();
-  return {pageNumber:1,pageCount:1,jpeg};
+    .resize({width:maxVisionSide,height:maxVisionSide,fit:'inside',withoutEnlargement:true}).jpeg({quality:86}).toBuffer();
+  return {pageNumber:1,pageCount:1,jpeg,text:''};
 }
 
 export async function renderStructuredStatementCrop(bytes: Buffer, manifest: SourceManifest, pageNumber: number, box: unknown) {
@@ -104,7 +121,7 @@ export async function* readStatementPdf(
     const document = await task.promise;
     if (document.numPages > maxPages) throw new Error('statement_page_limit');
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
-      yield {pageNumber, pageCount: document.numPages, jpeg: await renderStatementPage(document, pageNumber)};
+      yield {pageNumber, pageCount: document.numPages, ...await renderStatementPage(document, pageNumber)};
     }
   } finally {
     await task.destroy();
