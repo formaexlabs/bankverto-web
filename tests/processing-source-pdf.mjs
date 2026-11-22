@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
 import {createStatementWorkersAi} from '../lib/processing/workers-ai.mjs';
+import sharp from 'sharp';
 import {createCanvas} from '@napi-rs/canvas';
 import {readStatementImage,readStatementPdf,renderStructuredStatementCrop} from '../lib/processing/source-rendering.ts';
 
@@ -60,6 +61,10 @@ test('checks stored source bytes before rendering and returns numbered JPEG page
   assert.equal(pages[0].pageCount, 1);
   assert.equal(pages[0].pageNumber, 1);
   assert.equal(pages[0].jpeg.readUInt16BE(), 0xffd8);
+  const [detailed] = await Array.fromAsync(readStatementPdf(bytes, manifest, 1, undefined, true));
+  assert.equal((await sharp(pages[0].jpeg).metadata()).height,1750);
+  assert.equal((await sharp(detailed.jpeg).metadata()).height,2500);
+
 });
 
 test('sends the rendered page to vision and stops after a provider error', async context => {
