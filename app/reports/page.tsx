@@ -36,7 +36,7 @@ export default async function ReportsPage({searchParams}:{searchParams:Promise<S
  const sourceCounts=[{count:documents,error:documentsError},{count:completed,error:completedError},{count:failed,error:failedError},{count:reviews,error:reviewsError},{count:duplicates,error:duplicatesError}];
  const countsVerified=sourceCounts.every(item=>!item.error&&Number.isSafeInteger(item.count)&&item.count!==null&&item.count>=0);
  const verifiedCount=(count:number|null,error:unknown)=>error||!Number.isSafeInteger(count)||count===null||count<0?"—":count.toLocaleString("en-IN");
- return <main className="shell dashboard">
+ return <main className="shell dashboard reports-page">
   <PageHeader iconKey="reports"><div><h1>Financial review report</h1><p className="muted">A summary of your processed transactions for review. It is not an audited financial statement.</p></div><ExportControls/></PageHeader>
   <IndiaPeriodLinks path="/reports" currency={analytics.currencies?.length?code:undefined}/>
   <FilterPanel active={Boolean(from||to||params.currency)}><form className="analytics-filters" method="get"><label>From<input type="date" name="from" defaultValue={from}/></label><label>To<input type="date" name="to" defaultValue={to}/></label><label>Currency<select name="currency" defaultValue={analytics.currencies?.length?code:""} disabled={!analytics.currencies?.length}>{!analytics.currencies?.length&&<option value="">No currencies yet</option>}{(analytics.currencies||[]).map((c:string)=><option key={c} value={c}>{c==="XXX"?"Unidentified currency":c}</option>)}</select></label><div><button className="btn primary">Run report</button><Link className="btn" href="/reports">Reset</Link></div></form></FilterPanel>
