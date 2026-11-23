@@ -5,13 +5,22 @@ create or replace function public.statement_merchant_category(p_narration text, 
 returns uuid language sql stable set search_path = ''
 as $function$
   with evidence as (
-    select lower(btrim(regexp_replace(split_part(coalesce(p_narration,''), E'\n', 1),
-      '[[:space:]_/-]+',' ','g'))) as narration
+    select lower(btrim(split_part(coalesce(p_narration,''), E'\n', 1))) as raw
+  ), candidates as (
+    select raw,
+      btrim(regexp_replace(raw, '[[:space:]_/-]+', ' ', 'g')) as normalized,
+      case when raw ~ '^(upi|bhim)[/|:]'
+        -- Bank-agnostic UPI fields: reference, optional DR/CR, then printed merchant.
+        -- This is only an evidence candidate; a known merchant still must match below.
+        then btrim(regexp_replace(raw,
+          '^(upi|bhim)[/|:]+([0-9]{10,18}[/|:]+)?((dr|cr)[/|:]+)?', '', 'i'))
+        else null end as upi_merchant
+    from evidence
   ), cues(priority, pattern, category, kind) as (
     values
       (1, '^(prcr |pos |ecom |card purchase )?(zepto|blinkit|bigbasket|instamart)( marketplace)?\y', 'Groceries', 'expense'),
       (2, '^(prcr |pos |ecom |card purchase )?swiggy instamart\y', 'Groceries', 'expense'),
-      (3, '^(prcr |pos |ecom |card purchase )?(swiggy (?:food|restaurant)|zomato (?:food|restaurant))\y', 'Food & Dining', 'expense'),
+      (3, '^(prcr |pos |ecom |card purchase )?(swiggy (?:food|restaurant)|zomato(?: (?:food|restaurant))?)\y', 'Food & Dining', 'expense'),
       (3, '^(prcr |pos |ecom |card purchase )?(netflix|spotify|youtube premium|hotstar)\y', 'Subscriptions', 'expense'),
       (4, '^(prcr |pos |ecom |card purchase )?(uber trip|uber ride|ola cabs|uber taxi)\y', 'Transport', 'expense'),
       (5, '^(prcr |pos |ecom |card purchase )?(grocery store|supermarket|grocery shopping)\y', 'Groceries', 'expense'),
@@ -20,12 +29,12 @@ as $function$
       (8, '^(prcr |pos |ecom |card purchase )?(online shopping|retail purchase|ecommerce purchase)\y', 'Shopping', 'expense'),
       (9, '^(prcr |pos |ecom |card purchase )?(mobile recharge|prepaid mobile recharge)\y', 'Utilities', 'expense')
   )
-  select c.id from evidence e
-  join cues on e.narration ~ cues.pattern
+  select c.id from candidates e
+  join cues on (e.normalized ~ cues.pattern or e.upi_merchant ~ cues.pattern)
   join public.categories c on c.workspace_id is null
     and c.name=cues.category and c.kind::text=cues.kind
   where p_direction='debit'
-    and e.narration !~ '\m(refund(ed)?|reversal|reversed|chargeback|return(ed)?|failed|pending|cancelled|canceled|rejected|requested|declined)\M'
+    and e.raw !~ '\m(refund(ed)?|reversal|reversed|chargeback|return(ed)?|failed|pending|cancelled|canceled|rejected|requested|declined)\M'
   order by cues.priority, c.id limit 1;
 $function$;
 
