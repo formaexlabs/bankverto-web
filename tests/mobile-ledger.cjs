@@ -10,7 +10,7 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'SALARY CREDIT CANCELLED',
 assert.equal(meaning.transactionMeaning({merchant_raw:'GENERIC BANK NARRATION',direction:'credit',transaction_label:'UPI PAYMENT rECEIVED'}).title,'UPI payment received');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/ZEPTO MARKETPLACE P/560068',direction:'debit',transaction_label:'Debit posted'}).title,'Spent on Zepto Marketplace');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/NETFLIX/328',direction:'debit',transaction_label:'Card purchase'}).title,'Spent on Netflix');
-assert.equal(meaning.transactionMeaning({merchant_raw:'NEFT/123456789012',merchant_name:'John P',direction:'debit'}).title,'Payment to John P');
+assert.equal(meaning.transactionMeaning({merchant_raw:'NEFT/123456789012',merchant_name:'John P',direction:'debit'}).title,'NEFT transfer sent to John P');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UNKNOWN 23456',direction:'debit',transaction_label:'Debit out'}).title,'Transaction needs review');
 const Table=compile('app/transactions/TransactionTable.tsx',{
  '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
