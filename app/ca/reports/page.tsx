@@ -28,11 +28,11 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
   s.from("documents").select("id,original_filename,status,page_count,created_at,client_documents(client_id,ca_clients(name))").eq("workspace_id",workspaceId).order("created_at",{ascending:false}).limit(20)
  ]);
  const [{count:clients},{count:documents},{count:transactions},{count:review},{count:openReconciliation},{data:recentDocs,error:recentError}]=results;
- const count=(index:number,value:number|null)=>results[index].error?'Unavailable':value??0;
+ const count=(index:number,value:number|null)=>results[index].error?'—':value??0;
  const summaryError=results.some(result=>result.error);
  const completed=(recentDocs||[]).filter(d=>d.status==="completed").length;
  const attention=(recentDocs||[]).filter(d=>["failed","awaiting_input","partial"].includes(d.status)).length;
- return <main className="page ca-page">
+ return <main className="page ca-page ca-reports-page">
   <PageHeader iconKey="reports"><div><h1>Practice reports</h1><p className="muted">Review activity for this practice and the clients you can access.</p></div><div className="section-actions"><ExportControls workspaceId={workspaceId}/><Link className="btn" href={`/ca/review?workspaceId=${encodeURIComponent(workspaceId)}`}>Review queue</Link></div></PageHeader>
   {summaryError&&<p className="status warn" role="alert">Some report data could not load. Refresh to retry; unavailable counts are not shown as zero.</p>}
   <section className="summary-strip" aria-label="Practice report totals">
