@@ -84,6 +84,8 @@ async function scenario({page=null,roles=[{workspace_id:'w1',role:'admin'}],tota
  assert.equal((await scenario({authenticated:false})).status,403);
  assert.equal((await scenario({roles:[{workspace_id:'w1',role:'client'}]})).status,403);
  assert.equal((await scenario({countNull:true})).status,503);
+ assert.equal((await scenario({total:-1})).status,503,'negative totals cannot paginate');
+ assert.equal((await scenario({total:1.5})).status,503,'fractional totals cannot paginate');
  const failed=await scenario({dbError:{message:'private database error'}});
  assert.equal(failed.status,503);
  assert.doesNotMatch(JSON.stringify(failed.body),/private database error/);
