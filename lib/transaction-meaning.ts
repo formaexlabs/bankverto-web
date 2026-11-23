@@ -1,6 +1,7 @@
 type TransactionMeaningInput = {
   transaction_label?: string | null;
   merchant_name?: string | null;
+  merchant_name_source?: string | null;
   merchant_raw?: string | null;
   description?: string | null;
   bank_reference?: string | null;
@@ -210,6 +211,28 @@ function purchaseMerchant(raw:string){
   return safeMerchant(fields[1].replace(/\s+[A-Z]$/,'').trim(),raw);
 }
 
+const transferPrefix=/^(NEFT|RTGS|IMPS|ACH|BACS|WIRE|SEPA|PIX|SPEI|PAYNOW|INTERAC)[/|:]/i;
+const referenceOnly=/^(?:[0-9]{8,24}|(?:RRN|UTR|REF|TXN)[ :=#-]*[A-Z0-9]{8,30}|(?:DR|CR|DEBIT|CREDIT))$/i;
+function transferMerchant(raw:string){
+  if(!transferPrefix.test(raw))return null;
+  const fields=raw.split(/[/|:]/).slice(1).map(normalized).filter(Boolean);
+  const candidates=fields.filter(value=>!referenceOnly.test(value));
+  return candidates.length===1?safeMerchant(candidates[0],raw):null;
+}
+const railNames:Record<string,string>={
+  ach:'ACH transfer',wire:'Wire transfer',sepa:'SEPA transfer',bacs:'BACS transfer',
+  faster_payments:'Faster Payments transfer',standing_order:'Standing order payment',
+  direct_debit:'Direct debit payment',nach:'NACH auto-debit',imps:'IMPS transfer',
+  neft:'NEFT transfer',upi:'UPI payment',
+};
+function railFallback(rail:string|undefined|null,direction:string|undefined|null){
+  const prefix=railNames[(rail||'').toLowerCase()];
+  if(!prefix)return null;
+  if(direction==='credit')return prefix+' received';
+  if(direction==='debit')return prefix+' sent';
+  return null;
+}
+
 /** Presentation only. A narration match never assigns a ledger category. */
 export function transactionMeaning(row:TransactionMeaningInput){
   const narration=normalized(row.merchant_raw);
@@ -230,15 +253,18 @@ export function transactionMeaning(row:TransactionMeaningInput){
     ?row.direction==='credit'?event.credit:row.direction==='debit'?event.debit:undefined
     :undefined;
   const directionTitle='Transaction needs review';
-  const transferRail=evidence.match(/^(?:(?:TO|BY) TRANSFER[- :]+)?(NEFT|RTGS|IMPS)[ /:|-]+(?:P2[AMP][ /:|-]+)?(?=[A-Z0-9]{10,24}(?:[ /:|-]|$))(?=[A-Z0-9]*\d)[A-Z0-9]+/i)?.[1].toUpperCase();
+  const transferRail=evidence.match(/^(?:TO|BY) TRANSFER[- :]+(NEFT|RTGS|IMPS)\b|^(NEFT|RTGS|IMPS|ACH|BACS|WIRE|SEPA|PIX|SPEI|PAYNOW|INTERAC)[ /:|-]/i)?.[1]?.toUpperCase()||
+    evidence.match(/^(NEFT|RTGS|IMPS|ACH|BACS|WIRE|SEPA|PIX|SPEI|PAYNOW|INTERAC)[ /:|-]/i)?.[1]?.toUpperCase();
   const transferMeaning=transferRail&&!isAdjustment&&!cancelled
     ?row.direction==='credit'?`${transferRail} transfer received`:row.direction==='debit'?`${transferRail} transfer sent`:undefined
-    :undefined;
+    :(!isAdjustment&&!cancelled?railFallback(row.payment_rail,row.direction):null);
   const conflict=Boolean(eligibleEvent&&!meaning);
   const sourceMerchant=purchaseMerchant(source);
+  const transferParty=transferMerchant(source);
   const savedMerchant=safeMerchant(row.merchant_name||'',source);
-  const merchant=sourceMerchant||savedMerchant;
-  const merchantMeaning=merchant?sourceMerchant&&row.direction==='debit'
+  const preferSaved=['manual','merchant_memory','workspace_rule'].includes(row.merchant_name_source||'');
+  const merchant=preferSaved?(savedMerchant||transferParty||sourceMerchant):(transferParty||sourceMerchant||savedMerchant);
+  const merchantMeaning=merchant?sourceMerchant&&!preferSaved&&row.direction==='debit'
     ?'Spent on '+merchant
     :row.direction==='debit'?'Payment to '+merchant
     :row.direction==='credit'?'Payment received from '+merchant:undefined:undefined;
