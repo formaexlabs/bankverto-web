@@ -19,14 +19,15 @@ begin
   rail:=upper(btrim(fields[1]));
   if rail in ('PRCR','POS','ECOM','E-COM','CARD','CARD PURCHASE','PURCHASE','PCD') then
     merchant:=btrim(coalesce(fields[2],''));
-  elsif rail in ('UPI','BHIM') then
+  elsif rail in ('UPI','BHIM','PIX','SPEI','PAYNOW','INTERAC','FAST','FASTER PAYMENTS','ACH','SEPA','BACS','DIRECT DEBIT') then
     if coalesce(fields[position_no],'') ~ '^[0-9]{10,18}$' then position_no:=position_no+1; end if;
     if upper(btrim(coalesce(fields[position_no],''))) in ('DR','CR','DEBIT','CREDIT') then position_no:=position_no+1; end if;
-    if upper(btrim(coalesce(fields[position_no],''))) in ('P2M','MERCHANT') then
+    if upper(btrim(coalesce(fields[position_no],''))) in ('P2M','MERCHANT','BILLER') then
       commercial:=true; position_no:=position_no+1;
     end if;
     merchant:=btrim(coalesce(fields[position_no],''));
-    if not commercial and merchant !~* '\m(marketplace|supermarket|stores?|shops?|restaurant|pharmacy|retail|services|technologies|limited|ltd|llp|inc|corp|online|digital)\M'
+    if not commercial and (rail not in ('UPI','BHIM')
+      or merchant !~* '\m(marketplace|supermarket|stores?|shops?|restaurant|pharmacy|retail|services|technologies|limited|ltd|llp|inc|corp|online|digital)\M')
       then return null; end if;
   else return null;
   end if;
