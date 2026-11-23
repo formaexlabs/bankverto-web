@@ -38,8 +38,8 @@ assert(clients.includes('if(!deleteTarget||deleting||saving||loading||!directory
  'Existing CA deletion ownership and in-flight guards must remain');
 assert(recon.includes('const [queueReady,setQueueReady]=useState(false)'),
  'Reconciliation queue must distinguish an unknown list from an empty queue');
-assert(recon.includes('queueReady?items.length:"—"'),
- 'A failed queue query cannot be represented by zero pending exceptions');
+assert(recon.includes('queueReady?total??"—":"—"')&&!recon.includes('queueReady?items.length'),
+ 'Queue header must show the verified full count, never zero on failure or a partial page count');
 assert(recon.includes('!queueReady?<div className="empty-state"'),
  'Unavailable reconciliation must never claim that all exceptions were resolved');
 assert(recon.includes('if(updating||loading||!queueReady)return'),
