@@ -63,7 +63,7 @@ assert(api.includes('if(featureError||categoryError)'),
  'An unknown budget plan/category state must not be reported as a Free plan');
 assert(api.includes('if(!category||category.kind!=="expense")'),
  'A tampered category ID must not create a non-spending budget');
-assert(api.includes('ctx.s.rpc("ensure_personal_workspace")'),
+assert(api.includes('s.rpc("ensure_personal_workspace")'),
  'Budget requests must resolve the signed-in user’s Personal workspace');
 
 console.log('PASS subscriptions calendar correctness, unavailable insights, non-overlapping budget summaries and spending category gates');
