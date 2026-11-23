@@ -11,10 +11,23 @@ try {
     create table document_review_signoffs (document_id uuid, reopened_at timestamptz);
     create table review_periods (workspace_id uuid, reopened_at timestamptz, period_start date, period_end date, financial_account_id uuid, client_id uuid);
     create table client_documents (document_id uuid, client_id uuid);
+    create table workspaces (id uuid primary key,workspace_type text);
+    create table merchant_memory (
+      id uuid default gen_random_uuid(),workspace_id uuid,merchant_key text,
+      canonical_name text,category_id uuid
+    );
+    create table ca_rules (
+      id uuid default gen_random_uuid(),workspace_id uuid,pattern text,
+      merchant_name text,category_id uuid,enabled boolean default true
+    );
+    insert into workspaces values
+      ('00000000-0000-0000-0000-000000000010','personal'),
+      ('00000000-0000-0000-0000-000000000020','ca');
     create table transactions (
       id int generated always as identity primary key, document_id uuid, workspace_id uuid,
       processing_version text default 'bankverto-groq-v1', transaction_date date default '2026-11-01',
-      merchant_raw text, description text, direction text, category_id uuid, category_source text,
+      merchant_raw text, merchant_name text, merchant_name_source text, merchant_name_confidence numeric,
+      merchant_name_incomplete boolean default false, description text, direction text, category_id uuid, category_source text,
       category_rationale text, category_confidence numeric, review_required boolean default true, category_review_required boolean default true
     );
     insert into categories (name, kind) values ('Income','income'), ('Utilities','expense'), ('Refunds & Reversals','transfer');
@@ -58,6 +71,17 @@ try {
       ('Groceries','expense'),('Food & Dining','expense'),('Subscriptions','expense'),
       ('Transport','expense'),('Shopping','expense'),('Travel','expense');
   `);
+  await db.exec(`
+    insert into merchant_memory (workspace_id,merchant_key,canonical_name,category_id) values
+      ('00000000-0000-0000-0000-000000000010','prcr/zepto marketplace p/560068','Zepto Express',
+       (select id from categories where name='Groceries')),
+      ('00000000-0000-0000-0000-000000000010','upi/412345678901/dr/rahul sharma','Rahul Sharma',null);
+    insert into ca_rules (workspace_id,pattern,merchant_name,category_id) values
+      ('00000000-0000-0000-0000-000000000020','NETFLIX','Netflix Billing',
+       (select id from categories where name='Subscriptions')),
+      ('00000000-0000-0000-0000-000000000020','PAYROLL','Payroll receipt',
+       (select id from categories where name='Income'));
+  `);
   await db.exec(await readFile(new URL('../../database/supabase/migrations/20261123191500_evidence_led_merchant_category_suggestions.sql',import.meta.url),'utf8'));
   await db.exec(`
     insert into transactions (merchant_raw,direction,processing_version,review_required,category_review_required) values
@@ -87,6 +111,43 @@ try {
   ]);
   assert.equal(classified[0].category_review_required,true);
   assert.equal(classified[1].category_review_required,true);
+  await db.exec(`
+    insert into transactions (workspace_id,merchant_raw,direction) values
+      ('00000000-0000-0000-0000-000000000010','PRCR/ZEPTO MARKETPLACE P/560068','debit'),
+      ('00000000-0000-0000-0000-000000000010','UPI/412345678901/DR/RAHUL SHARMA','debit'),
+      ('00000000-0000-0000-0000-000000000020','CARD/NETFLIX/4012','debit'),
+      ('00000000-0000-0000-0000-000000000020','PAYROLL PAYMENT RECEIVED','credit'),
+      ('00000000-0000-0000-0000-000000000020','PRCR/ZEPTO MARKETPLACE P/560068','debit');
+  `);
+  const scoped = (await db.query(`
+    select merchant_raw,merchant_name,merchant_name_source,category_source,
+      category_review_required,c.name as category
+    from transactions t left join categories c on c.id=t.category_id
+    order by t.id desc limit 5
+  `)).rows.reverse();
+  assert.equal(scoped[0].merchant_name,'Zepto Express');
+  assert.equal(scoped[0].merchant_name_source,'merchant_memory');
+  assert.equal(scoped[0].category,'Groceries');
+  assert.equal(scoped[0].category_source,'merchant_memory');
+  assert.equal(scoped[0].category_review_required,false);
+  assert.equal(scoped[1].category,null);
+  assert.equal(scoped[1].category_source,'merchant_memory');
+  assert.equal(scoped[1].category_review_required,true);
+  assert.equal(scoped[2].merchant_name,'Netflix Billing');
+  assert.equal(scoped[2].category_source,'workspace_rule');
+  assert.equal(scoped[2].category_review_required,true);
+  assert.equal(scoped[3].category,'Income');
+  assert.equal(scoped[3].category_source,'workspace_rule');
+  assert.equal(scoped[4].category_source,'deterministic_merchant','Personal corrections never bleed into CA workspaces');
+  await db.exec(`
+    insert into ca_rules (workspace_id,pattern,merchant_name,category_id)
+    values ('00000000-0000-0000-0000-000000000020','FLIX','Conflicting Netflix',(select id from categories where name='Shopping'));
+    insert into transactions(workspace_id,merchant_raw,direction)
+    values ('00000000-0000-0000-0000-000000000020','CARD/NETFLIX/4012','debit');
+  `);
+  const ambiguous = (await db.query('select category_id,category_rationale from transactions order by id desc limit 1')).rows[0];
+  assert.equal(ambiguous.category_id,null);
+  assert.match(ambiguous.category_rationale,/Multiple CA rules/);
   console.log('PASS explicit purpose, direction, ambiguity, original narration, existing review and manual edits');
 } finally {
   await db.close();
