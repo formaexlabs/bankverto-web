@@ -267,8 +267,11 @@ export function transactionMeaning(row:TransactionMeaningInput){
     ?'Spent on '+merchant
     :row.direction==='debit'?'Payment to '+merchant
     :row.direction==='credit'?'Payment received from '+merchant:undefined:undefined;
-  const title=upi?.title||(specific&&(meaning||directionTitle))||meaning||(transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
-    (!cancelled&&!conflict&&merchantMeaning)||
+  const genericEvent=meaning&&['Card purchase','Direct debit payment','Bill payment'].includes(meaning);
+  const title=upi?.title||(specific&&(meaning||directionTitle))||
+    (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
+    (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||
+    meaning||(!cancelled&&!conflict&&merchantMeaning)||
     (!cancelled&&!conflict&&saved&&cleanSavedLabel(saved))||directionTitle;
   const payee=normalized(row.merchant_name);
   const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
