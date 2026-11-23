@@ -103,8 +103,9 @@ html{scroll-padding-top:88px}
 .upload-surface .batch-summary{display:flex;flex-wrap:wrap;gap:10px;font-variant-numeric:tabular-nums}
 /* Auth, settings, marketing, policies all share one physical material language. */
 .auth-shell,.legal-page,.support-page,.marketing-shell{background:var(--bv-paper)}
-.auth-card,.legal-card,.recovery-panel,.account-panel{border:1px solid var(--bv-hairline-light);box-shadow:none;background:var(--bv-surface)}
-.auth-card,.recovery-panel{border-radius:18px}
+.legal-card,.recovery-panel,.account-panel{border:1px solid var(--bv-hairline-light);box-shadow:none;background:var(--bv-surface)}
+.recovery-panel{border-radius:18px}
+.auth-shell .auth-card{border:0;box-shadow:none;border-radius:0;background:transparent}
 .auth-story h2{letter-spacing:-.055em;line-height:1.04;font-weight:800}
 .auth-fields :is(input,textarea,select),.form-stack :is(input,textarea,select){min-height:44px;font-size:16px;border-radius:10px}
 .auth-fields input:focus-visible,.form-stack :is(input,textarea,select):focus-visible{outline:2px solid var(--bv-ember);outline-offset:2px}
