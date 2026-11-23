@@ -72,4 +72,41 @@ assert(phoneCss.includes('@media (max-width: 380px)'),'narrow phones must use a 
 assert(phoneCss.includes('.ca-review-table .review-action-stack .btn'),'CA touch actions must have a deliberate size');
 assert.equal((phoneCss.match(/\{/g)||[]).length,(phoneCss.match(/\}/g)||[]).length,'mobile layout braces balance');
 
-console.log('PASS premium workspace section navigation, owner-gated settings, mobile ledger disclosures and CA review source actions');
+
+// Overview metrics must describe the complete authorized workspace, not a latest-file sample.
+const personalHome=read('app/dashboard/page.tsx');
+const caHome=read('app/ca/page.tsx');
+const overviewCss=read('app/styles/revamp-v2.css');
+tsx('app/dashboard/page.tsx');
+tsx('app/ca/page.tsx');
+assert(personalHome.includes(".eq('workspace_id',personalId).in('status',['uploaded','queued','processing'])"),
+ 'Personal pipeline count must be workspace-scoped and include uploaded/queued/processing');
+assert(personalHome.includes(".eq('workspace_id',personalId).in('status',['failed','awaiting_input','partial'])"),
+ 'Personal statement issues cannot count only recent files');
+assert(personalHome.includes("const processingIssues=issueError?null:(issueCount??0)"),
+ 'Failed counts must display unavailable rather than zero');
+assert(personalHome.includes("const attention=reviewError||issueError?null:(issueCount??0)+(reviewCount??0)"),
+ 'Attention counts must remain null when either source fails');
+assert(!personalHome.includes("recent.filter(doc=>['failed'"),'recent statement list may not become a global issue count');
+assert(!personalHome.includes("const activeJobs=(jobs||[]).filter"),'recent processing jobs may not become workspace totals');
+assert(personalHome.includes("plan&&!usageError&&!planError?"),'unknown billing status must not look like an unlimited plan');
+assert(personalHome.includes('Review statement issues')&&personalHome.includes('Review transactions'),
+ 'both kinds of review need clear destinations');
+assert(personalHome.includes("className='overview-metric-action'"),'finance metrics must have a navigable action');
+assert(caHome.includes("href={hrefFor('/ca/clients',workspaceId)}"),
+ 'client totals must retain CA workspace scope');
+assert(caHome.includes("href={hrefFor('/ca/review',workspaceId)}"),
+ 'practice review totals must retain CA workspace scope');
+assert(caHome.includes('In pipeline'),'uploaded statements must not be mislabeled as active processing');
+assert(caHome.includes('summaryError')&&caHome.includes("return result.error?"),
+ 'CA count query errors must not masquerade as zero');
+assert(overviewCss.includes('.has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:repeat(4,'),
+ 'Personal dashboard should show a compact financial summary on desktop');
+assert(overviewCss.includes('.has-persistent-nav .ca-home .practice-totals dt a'),
+ 'CA overview totals should expose visible drilldown targets');
+assert(overviewCss.includes('@media(max-width:1180px)')&&overviewCss.includes('@media(max-width:660px)'),
+ 'workspace overview metrics must adapt on tablet and phone');
+assert.equal((overviewCss.match(/\\{/g)||[]).length,(overviewCss.match(/\\}/g)||[]).length,
+ 'shared financial-overview CSS braces must be balanced');
+
+console.log('PASS premium workspace section navigation, owner-gated settings, mobile ledger disclosures, CA source actions and verified overview metrics');
