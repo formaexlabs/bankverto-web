@@ -348,7 +348,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             <td headers={ledgerId+'-category'} data-label='Category'>
               <div className='category-cell'>
                 <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null||bulkBusy||!categoriesLoaded} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
-                  <option value=''>Uncategorized</option>
+                  <option value=''>Needs category review</option>
                   {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
