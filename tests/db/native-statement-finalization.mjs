@@ -7,7 +7,6 @@ const db = new PGlite();
 const directory = 'database/supabase/migrations/';
 const file = readdirSync(directory).find(name => name.endsWith('_finalize_native_statement.sql'));
 const checksum = 'a'.repeat(64);
-const worker = 'cloudflare-vision:'+randomUUID();
 const rows = [{transaction_date:'2026-11-20',description:'Synthetic',amount:'11.0001',
   direction:'debit',currency:'KWD',statement_sequence:1,review_required:true}];
 const statement = 'select public.finalize_native_statement($1,$2,$3,$4,$5) as count';
@@ -39,12 +38,15 @@ try {
     grant insert on transactions,ca_reconciliation_items to service_role;
   `);
   await db.exec(readFileSync(directory+file,'utf8'));
+  await db.exec(readFileSync(directory+'20261123193300_native_worker_lease_alignment.sql','utf8'));
+
   for(const role of ['anon','authenticated','service_role']){
     const res=await db.query("select has_function_privilege($1,'public.finalize_native_statement(uuid,text,text,text,jsonb)','execute') as allowed",[role]);
     assert.equal(res.rows[0].allowed,role==='service_role');
   }
   const otherWorkspace=randomUUID();
   for(const kind of ['personal','ca']){
+    const worker=(kind==='personal'?'groq-vision:':'cloudflare-vision:')+randomUUID();
     const [workspace,document,job]=Array.from({length:3},()=>randomUUID());
     await db.query('insert into workspaces values ($1,$2)',[workspace,kind]);
     await db.query("insert into documents values($1,$2,$3,'processing','text/csv')",[document,workspace,checksum]);
