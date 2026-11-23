@@ -1,0 +1,49 @@
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const ts=require('typescript');
+const read=path=>fs.readFileSync(path,'utf8');
+
+const files=['app/accounts/page.tsx','app/ca/clients/page.tsx','app/ca/reconciliation/page.tsx','app/budgets/page.tsx'];
+for(const path of files){
+ const source=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ assert.equal(source.parseDiagnostics.length,0,
+  path+' invalid TSX: '+source.parseDiagnostics.map(x=>x.messageText).join('; '));
+}
+const account=read(files[0]),clients=read(files[1]),recon=read(files[2]),budgets=read(files[3]);
+assert(account.includes('const [accountsReady,setAccountsReady]=useState(false)'),
+ 'Account list readiness must be independent of the action error banner');
+assert(account.includes('setAccounts([]);setCapacity(undefined);setAccountsReady(false);'),
+ 'Failed account lookup must clear stale rows and unknown capacity');
+assert(account.includes('signal:controller.signal')&&account.includes('request.current?.abort()'),
+ 'Account loads must abort stale requests');
+assert(account.includes('!accountsReady?<div className="empty-state"'),
+ 'Unknown accounts must not be presented as an empty bank list');
+assert(account.includes('saving||loading||!accountsReady||atCapacity'),
+ 'Creating an account requires verified account/plan data');
+assert(clients.includes('setClients([]);setCanManageClients(false);setWorkspaceId("");setDirectoryReady(false);'),
+ 'A failed CA directory lookup must remove stale cross-practice rows and permissions');
+assert(clients.includes('signal:controller.signal')&&clients.includes('request.current?.abort()'),
+ 'Practice directory requests must be abortable');
+assert(clients.includes('!directoryReady?<div className="empty-state"'),
+ 'Unknown CA clients must not be shown as an empty practice');
+assert(clients.includes('if(saving||loading||!directoryReady||!canManageClients||!workspaceId)return'),
+ 'CA client creation requires verified manager scope');
+assert(clients.includes('fetch("/api/ca/clients?workspaceId="+encodeURIComponent(workspaceId)'),
+ 'Client creation must use the authorized loaded practice rather than a changed cookie');
+assert(clients.includes('if(!deleteTarget||deleting||saving||!workspaceId||!canManageClients)return'),
+ 'Existing CA deletion ownership and in-flight guards must remain');
+assert(recon.includes('const [queueReady,setQueueReady]=useState(false)'),
+ 'Reconciliation queue must distinguish an unknown list from an empty queue');
+assert(recon.includes('queueReady?items.length:"—"'),
+ 'A failed queue query cannot be represented by zero pending exceptions');
+assert(recon.includes('!queueReady?<div className="empty-state"'),
+ 'Unavailable reconciliation must never claim that all exceptions were resolved');
+assert(recon.includes('if(updating||loading||!queueReady)return'),
+ 'A failed queue refresh must block decisions against stale records');
+assert(recon.includes('A manual decision, not a verified invoice match'),
+ 'Reconciliation action copy must not falsely assert external evidence');
+assert(budgets.includes("dataReady?budgets.length:'—'"),
+ 'Budget count must not show zero when the data service failed');
+assert(budgets.includes('!dataReady?<div className="empty-state"'),
+ 'Unavailable budgets must never be represented as zero spending');
+console.log('PASS CA practice/client/reconciliation and Personal budget/account fail-closed status contracts');
