@@ -10,10 +10,6 @@ import PartialDateCompletion from '../../components/PartialDateCompletion';
 import FormatSupportUpload from '../../components/FormatSupportUpload';
 import ProcessingStatus from '../../components/ProcessingStatus';
 import { isRecoverableAIProviderError,sourceNeedsReplacement as needsReplacementSource } from '@/lib/processing-errors';
-import {
-  autoRecoveryStorageKey,
-  canAutoResumeJob,
-} from '@/lib/statement-auto-recovery';
 import { startVisiblePolling } from '@/lib/visible-polling';
 
 type Job = {
@@ -58,7 +54,6 @@ export default function StatementProcessing({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const requestInFlight = useRef(false);
-  const recoveryStarted = useRef(false);
 
   const partial = documentStatus === 'partial'&&!['queued','processing','completed'].includes(job?.status||'');
   const status = partial ? 'partial' : job?.status || documentStatus;
@@ -117,21 +112,6 @@ export default function StatementProcessing({
       setBusy(false);
     });
   }, [jobId, needsPassword, password, router,needsInterpretation,decimalSeparator,statementLocale,amountConvention,statementDateOrder,statementCurrency]);
-
-  useEffect(() => {
-    if (!canAutoResumeJob(job, canProcess) || recoveryStarted.current) return;
-    const key = autoRecoveryStorageKey(job!);
-    try {
-      if (localStorage.getItem(key) === 'started') return;
-      // Persist the marker before dispatch; refreshes and offline errors
-      // cannot trigger another automatic attempt.
-      localStorage.setItem(key, 'started');
-    } catch {
-      return; // Explicit manual retry remains available.
-    }
-    recoveryStarted.current = true;
-    void startProcessing();
-  }, [job, canProcess, startProcessing]);
 
   function resume(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
