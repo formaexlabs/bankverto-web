@@ -37,7 +37,7 @@ export default async function Dashboard(){
  const monthlyUploads=Number(usage?.[0]?.upload_count||0);
  const monthlyPages=Number(usage?.[0]?.page_count||0);
  const processingIssues=issueError?null:issueCount??0;
- const attention=reviewError||issueError?null:processingIssues!+(reviewCount??0);
+ const attention=reviewError||issueError?null:(issueCount??0)+(reviewCount??0);
  const activeJobs=processingError?null:processingCount??0;
  const resetLabel=nextMonthlyResetLabel();
 
@@ -54,12 +54,13 @@ export default async function Dashboard(){
     <span className='eyebrow'>Monthly uploads</span>
     <div className='metric'>{adminAllowed===true?'∞':plan&&!usageError&&!planError?`${monthlyUploads}/${uploadLimit??'∞'}`:'—'}</div>
     <p className='muted'>{adminAllowed===true?'Unlimited uploads':plan&&!usageError&&!planError?`${monthlyPages}/${pageLimit??'∞'} pages used · Resets ${resetLabel}`:'Usage information unavailable'}</p>
-    {adminAllowed!==true&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='btn small' href='/billing'>View usage</Link>}
+    {adminAllowed!==true&&plan&&!usageError&&!planError&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='overview-metric-action' href='/billing'>View usage <ActionIcon name="external"/></Link>}
    </article>
    <article className='overview-metric'><span className='eyebrow'>Processing</span><div className='metric'>{activeJobs??'—'}</div><Link className='overview-metric-action' href='/statements'>View processing <ActionIcon name="external"/></Link></article>
    <article className='overview-metric'><span className='eyebrow'>Needs attention</span><div className='metric'>{attention??'—'}</div><p className='muted'>{processingIssues===null?'Statement status unavailable':`${processingIssues} statement ${processingIssues===1?'issue':'issues'}`} · {reviewError?'Review status unavailable':`${reviewCount??0} ${(reviewCount??0)===1?'transaction':'transactions'} to review`}</p>{!reviewError&&(reviewCount??0)>0&&<Link className='overview-metric-action' href='/transactions?review=1'>Review transactions <ActionIcon name="external"/></Link>}</article>
   </section>
   {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}
+  {(processingError||issueError||reviewError||planError||usageError)&&<p role='status' className='status warn'>Some workspace or plan counts are unavailable. Refresh to try again; missing counts are shown as a dash.</p>}
   <DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/>
  </main>;
 }
