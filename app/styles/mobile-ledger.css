@@ -149,10 +149,9 @@
   .has-persistent-nav .ca-review-table td[data-label='Document']::before { margin: 5px 0 4px; }
   .has-persistent-nav .ca-review-table .review-action-stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 5px; }
   .has-persistent-nav .ca-review-table .review-action-stack .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 0; width: 100%; min-height: 44px; padding: 9px 8px; white-space: normal; font-size: 12px; text-align: center; }
-  @media (max-width: 380px) {
-    .has-persistent-nav .ca-review-table tbody tr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "date" "amount" "counter" "transaction" "reason" "document" "action"; }
-    .has-persistent-nav .ca-review-table .ledger-amount { justify-items: start; }
-    .has-persistent-nav .ca-review-table td[data-label='Amount'] { text-align: start !important; }
-  }
-
+}
+@media (max-width: 380px) {
+  .has-persistent-nav .ca-review-table tbody tr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "date" "amount" "counter" "transaction" "reason" "document" "action"; }
+  .has-persistent-nav .ca-review-table .ledger-amount { justify-items: start; }
+  .has-persistent-nav .ca-review-table td[data-label='Amount'] { text-align: start !important; }
 }
