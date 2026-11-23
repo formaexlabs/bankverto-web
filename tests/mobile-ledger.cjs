@@ -6,8 +6,12 @@ const meaning=compile('lib/transaction-meaning.ts');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/aNuJ sHaH',direction:'debit'}).title,'UPI payment sent to Anuj Shah');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/aNuJ sHaH',direction:'credit'}).conflict,true);
 assert.equal(meaning.transactionMeaning({merchant_raw:'SCHOOL FEES PAID',direction:'debit',transaction_label:'GENERIC BILL PAYMENT'}).title,'Education fees paid');
-assert.equal(meaning.transactionMeaning({merchant_raw:'SALARY CREDIT CANCELLED',direction:'credit',transaction_label:'PAYROLL RECEIVED'}).title,'Credit received');
+assert.equal(meaning.transactionMeaning({merchant_raw:'SALARY CREDIT CANCELLED',direction:'credit',transaction_label:'PAYROLL RECEIVED'}).title,'Transaction needs review');
 assert.equal(meaning.transactionMeaning({merchant_raw:'GENERIC BANK NARRATION',direction:'credit',transaction_label:'UPI PAYMENT rECEIVED'}).title,'UPI payment received');
+assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/ZEPTO MARKETPLACE P/560068',direction:'debit',transaction_label:'Debit posted'}).title,'Spent on Zepto Marketplace');
+assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/NETFLIX/328',direction:'debit',transaction_label:'Card purchase'}).title,'Spent on Netflix');
+assert.equal(meaning.transactionMeaning({merchant_raw:'NEFT/123456789012',merchant_name:'John P',direction:'debit'}).title,'Payment to John P');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UNKNOWN 23456',direction:'debit',transaction_label:'Debit out'}).title,'Transaction needs review');
 const Table=compile('app/transactions/TransactionTable.tsx',{
  '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
  '@/lib/transaction-meaning':meaning,
@@ -21,8 +25,8 @@ for(const readOnly of [false,true]){
  const html=renderToStaticMarkup(React.createElement(Table,{initialRows:[row],hideFilters:true,readOnly}));
  const headers=[...html.matchAll(/<th id="([^"]+)" scope="col"/g)].map(x=>x[1]);
  const cells=[...html.matchAll(/<td headers="([^"]+)"/g)].map(x=>x[1]);
- assert.equal(headers.length,readOnly?6:7);assert.deepEqual(cells,headers);
- assert.match(html,/>Action<\/th>/);assert(!html.includes('>Actions</th>'));
+ assert.equal(headers.length,readOnly?7:8);assert.deepEqual(cells,headers);
+ assert.match(html,/>Action<\/th>/);assert.match(html,/>Transaction type<\/th>/);assert.match(html,/>Credit posted<\/strong>/);assert(!html.includes('>Actions</th>'));
  assert.match(html,/class="ledger-narration-disclosure"><summary title="Original bank narration/);
  assert.match(html,/<details class="bank-narration transaction-review-details">/);
  assert.match(html,/Inferred columns<\/b>date, running balance/);
