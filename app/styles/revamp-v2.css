@@ -103,8 +103,9 @@ html{scroll-padding-top:88px}
 .upload-surface .batch-summary{display:flex;flex-wrap:wrap;gap:10px;font-variant-numeric:tabular-nums}
 /* Auth, settings, marketing, policies all share one physical material language. */
 .auth-shell,.legal-page,.support-page,.marketing-shell{background:var(--bv-paper)}
-.auth-card,.legal-card,.recovery-panel,.account-panel{border:1px solid var(--bv-hairline-light);box-shadow:none;background:var(--bv-surface)}
-.auth-card,.recovery-panel{border-radius:18px}
+.legal-card,.recovery-panel,.account-panel{border:1px solid var(--bv-hairline-light);box-shadow:none;background:var(--bv-surface)}
+.recovery-panel{border-radius:18px}
+.auth-shell .auth-card{border:0;box-shadow:none;border-radius:0;background:transparent}
 .auth-story h2{letter-spacing:-.055em;line-height:1.04;font-weight:800}
 .auth-fields :is(input,textarea,select),.form-stack :is(input,textarea,select){min-height:44px;font-size:16px;border-radius:10px}
 .auth-fields input:focus-visible,.form-stack :is(input,textarea,select):focus-visible{outline:2px solid var(--bv-ember);outline-offset:2px}
@@ -190,4 +191,95 @@ html{scroll-padding-top:88px}
  .bv-operate-journey .processing-stages{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
  .transaction-ledger td[data-label='Amount']{font-size:clamp(14px,4.2vw,17px)}
  .transaction-ledger :is(.transaction-meaning,.original-bank-narration){min-width:0;max-width:100%}
+}
+
+
+/* Verified overview metrics: task-led financial summaries rather than floating KPI cards.
+   Scope to overview routes; all counts and permissions remain server-owned. */
+.has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-bottom:10px}
+.has-persistent-nav .dashboard-brutalist .overview-ingest{min-height:164px;grid-column:1/-1;margin-bottom:20px;padding:30px 34px;border-radius:12px}
+.has-persistent-nav .dashboard-brutalist .overview-ingest h2{font-size:clamp(28px,3.2vw,42px);line-height:1.1;font-weight:750;letter-spacing:-.04em}
+.has-persistent-nav .dashboard-brutalist .overview-ingest p{line-height:1.6;font-size:14px}
+.has-persistent-nav .dashboard-brutalist .overview-metric{display:flex;flex-direction:column;align-items:flex-start;min-height:154px;padding:20px 18px 16px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;min-width:0}
+.has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(n+3){border-left:1px solid var(--line);padding-left:19px}
+.has-persistent-nav .dashboard-brutalist .overview-metric .eyebrow{font-size:12px;line-height:1.5;color:var(--steel);font-weight:650;flex:none}
+.has-persistent-nav .dashboard-brutalist .overview-metric .metric{font-size:clamp(29px,2.7vw,41px);line-height:1.15;font-weight:700;letter-spacing:-.045em;margin:10px 0 5px;overflow-wrap:anywhere}
+.has-persistent-nav .dashboard-brutalist .overview-metric .muted{margin:7px 0 0;color:var(--steel);font-size:12px;line-height:1.6}
+.has-persistent-nav .dashboard-brutalist .overview-metric-action{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-top:auto;padding:10px 0 0;font-size:12px;line-height:1.45;font-weight:700;color:var(--orange-deep);text-decoration:none}
+.has-persistent-nav .dashboard-brutalist .overview-metric-action:hover{text-decoration:underline;text-underline-offset:3px}
+.has-persistent-nav .dashboard-brutalist .overview-metric-action svg{flex:none}
+.has-persistent-nav .dashboard-brutalist .overview-metric-action:focus-visible{outline:2px solid var(--orange-deep);outline-offset:3px}
+
+/* The CA practice summary uses the same flat instrument panel, with scoped links. */
+.has-persistent-nav .ca-home .practice-workload{background:transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:20px 0 24px;margin-bottom:28px}
+.has-persistent-nav .ca-home .practice-workload-heading{margin-bottom:14px}
+.has-persistent-nav .ca-home .practice-workload h2{font-size:12px;line-height:1.5;letter-spacing:.07em;text-transform:uppercase;font-weight:750;color:var(--steel)}
+.has-persistent-nav .ca-home .practice-totals{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.has-persistent-nav .ca-home .practice-totals>div{min-width:0;padding:8px 20px;border-left:1px solid var(--line);background:transparent}
+.has-persistent-nav .ca-home .practice-totals>div:first-child{padding-left:0;border-left:0}
+.has-persistent-nav .ca-home .practice-totals dt a{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:12px;line-height:1.5;font-weight:650;color:var(--steel);text-decoration:none}
+.has-persistent-nav .ca-home .practice-totals dt a:hover{color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px}
+.has-persistent-nav .ca-home .practice-totals dt a:focus-visible{outline:2px solid var(--orange-deep);outline-offset:3px}
+.has-persistent-nav .ca-home .practice-totals dt a svg{flex:none;color:var(--orange-deep)}
+.has-persistent-nav .ca-home .practice-totals dd{margin:5px 0 0;font-size:clamp(29px,2.7vw,38px);line-height:1.13;letter-spacing:-.045em;font-variant-numeric:tabular-nums;font-weight:700}
+@media(max-width:1180px){
+ .has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .has-persistent-nav .dashboard-brutalist .overview-metric{min-height:138px;border-bottom:1px solid var(--line)}
+ .has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(n+3){border-left:0;padding-left:18px}
+ .has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(odd):not(:first-child){border-left:1px solid var(--line)}
+ .has-persistent-nav .ca-home .practice-totals{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}
+ .has-persistent-nav .ca-home .practice-totals>div:nth-child(odd){padding-left:0;border-left:0}
+}
+@media(max-width:660px){
+ .has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:minmax(0,1fr);gap:0}
+ .has-persistent-nav .dashboard-brutalist .overview-ingest{padding:24px 21px;margin-bottom:12px;min-height:0}
+ .has-persistent-nav .dashboard-brutalist .overview-ingest h2{font-size:clamp(26px,7vw,35px)}
+ .has-persistent-nav .dashboard-brutalist .overview-metric{min-height:0;padding:16px 0 18px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+ .has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(n+3),.has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(odd):not(:first-child){border-left:0;padding-left:0}
+ .has-persistent-nav .dashboard-brutalist .overview-metric .metric{font-size:32px;margin:4px 0}
+ .has-persistent-nav .dashboard-brutalist .overview-metric-action{margin-top:2px}
+ .has-persistent-nav .ca-home .practice-workload{padding:16px 0 20px}
+ .has-persistent-nav .ca-home .practice-totals>div{padding:9px 14px}
+ .has-persistent-nav .ca-home .practice-totals>div:nth-child(odd){padding-left:0}
+ .has-persistent-nav .ca-home .practice-totals dd{font-size:30px}
+}
+
+
+/* Finance analytics and CA reporting: evidence-first summaries, not another card wall. */
+.has-persistent-nav .analytics-page .analytics-bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:30px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.has-persistent-nav .analytics-page .analytics-bento>.analytics-stat{display:flex;align-items:flex-start;flex-direction:column;justify-content:flex-start;min-width:0;min-height:151px;padding:22px 18px;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+.has-persistent-nav .analytics-page .analytics-bento>.analytics-stat:first-child{border-left:0;padding-left:0}
+.has-persistent-nav .analytics-page .analytics-stat>span{flex:0 0 auto;min-height:0;font-size:12px;line-height:1.5;font-weight:650;color:var(--steel)}
+.has-persistent-nav .analytics-page .analytics-stat>strong{display:block;width:100%;margin:12px 0 6px;font-size:clamp(25px,2.6vw,36px);line-height:1.12;letter-spacing:-.045em;font-weight:740;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.has-persistent-nav .analytics-page .analytics-stat>small{display:block;font-size:12px;line-height:1.6;color:var(--steel)}
+.has-persistent-nav .analytics-page .analytics-rankings{gap:clamp(24px,4vw,52px)}
+.has-persistent-nav .analytics-page .ranking-panel{min-width:0;padding:26px 0 15px;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+.has-persistent-nav .analytics-page .ranking-panel .analytics-section-title{margin-bottom:19px}
+.has-persistent-nav .analytics-page .ranking-panel ol{min-width:0}
+.has-persistent-nav .analytics-page .analytics-data-details{margin-top:20px;border-top:1px solid var(--line)}
+.has-persistent-nav .analytics-page .analytics-data-details>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;padding:10px 4px;cursor:pointer;font-size:13px;line-height:1.5;font-weight:650;list-style:none;color:var(--ink)}
+.has-persistent-nav .analytics-page .analytics-data-details>summary::-webkit-details-marker{display:none}
+.has-persistent-nav .analytics-page .analytics-data-details>summary::after{content:'+';font-size:21px;font-weight:400;line-height:1;color:var(--orange-deep)}
+.has-persistent-nav .analytics-page .analytics-data-details[open]>summary::after{content:'−'}
+.has-persistent-nav .analytics-page .analytics-data-details>summary:focus-visible{outline:2px solid var(--orange-deep);outline-offset:3px}
+.has-persistent-nav .analytics-page .analytics-data-details .table-wrap{margin:6px 0 20px}
+.has-persistent-nav .ca-reports-page .summary-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-block:26px}
+.has-persistent-nav .ca-reports-page .summary-strip>.card{min-width:0;padding:22px 18px;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+.has-persistent-nav .ca-reports-page .summary-strip>.card:first-child{padding-left:0;border-left:0}
+.has-persistent-nav .ca-reports-page .summary-strip .eyebrow{font-size:12px;line-height:1.5;font-weight:650;color:var(--steel)}
+.has-persistent-nav .ca-reports-page .summary-strip .metric{margin:9px 0 7px;font-size:clamp(27px,2.5vw,36px);font-weight:740;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.has-persistent-nav .ca-reports-page .summary-strip .muted{font-size:12px;line-height:1.6}
+.has-persistent-nav .ca-reports-page .report-context{margin:14px 0 26px;max-width:80ch;line-height:1.65}
+@media(max-width:1250px){
+ .has-persistent-nav .analytics-page .analytics-bento,.has-persistent-nav .ca-reports-page .summary-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .has-persistent-nav .analytics-page .analytics-bento>.analytics-stat,.has-persistent-nav .ca-reports-page .summary-strip>.card{border-bottom:1px solid var(--line)}
+ .has-persistent-nav .analytics-page .analytics-bento>:nth-child(odd),.has-persistent-nav .ca-reports-page .summary-strip>:nth-child(odd){border-left:0;padding-left:0}
+ .has-persistent-nav .analytics-page .analytics-bento>:nth-last-child(-n+2),.has-persistent-nav .ca-reports-page .summary-strip>:nth-last-child(-n+2){border-bottom:0}
+}
+@media(max-width:660px){
+ .has-persistent-nav .analytics-page .analytics-bento,.has-persistent-nav .ca-reports-page .summary-strip{grid-template-columns:minmax(0,1fr);margin-block:22px}
+ .has-persistent-nav .analytics-page .analytics-bento>.analytics-stat,.has-persistent-nav .ca-reports-page .summary-strip>.card{min-height:0;display:flex;flex-direction:column;padding:16px 0!important;border:0;border-bottom:1px solid var(--line);border-radius:0}
+ .has-persistent-nav .analytics-page .analytics-bento>:last-child,.has-persistent-nav .ca-reports-page .summary-strip>:last-child{border-bottom:0}
+ .has-persistent-nav .analytics-page .analytics-stat>strong,.has-persistent-nav .ca-reports-page .summary-strip .metric{font-size:29px;margin:6px 0}
+ .has-persistent-nav .analytics-page .ranking-panel{padding:21px 0}
 }

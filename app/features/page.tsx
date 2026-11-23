@@ -51,17 +51,34 @@ const questions=[
 ];
 function DetailCard({item}:{item:Feature}){
  const Icon=item.Icon;
- return <article className={styles.featureCard}><span className={styles.featureIcon}><Icon size={22} strokeWidth={1.6} aria-hidden="true"/></span><h3>{item.href?<Link href={item.href}>{item.title}</Link>:item.title}</h3><p>{item.body}</p></article>;
+ return <article className={styles.featureRow}><span className={styles.featureIcon}><Icon size={22} strokeWidth={1.5} aria-hidden="true"/></span><div className={styles.featureCopy}><h3>{item.href?<Link href={item.href}>{item.title}</Link>:item.title}</h3><p>{item.body}</p></div></article>;
 }
 function Illustration(){
- return <div className={styles.storyboard} aria-label="Three illustrated steps showing what Bankverto helps you do">
-  <div className={styles.storyboardTop}><strong>YOUR BANKVERTO JOURNEY</strong><span>ILLUSTRATED GUIDE · NO REAL ACCOUNT DATA</span></div>
-  <div className={styles.storyFrames}>
-   <div className={styles.storyFrame}><span className={styles.storyNumber}>01 / ADD</span><div className={styles.storyArtwork}><span className={styles.storyPaper}><FileText size={40} strokeWidth={1.3} aria-hidden="true"/></span><span className={styles.storySpark} aria-hidden="true"/></div><strong>Bring the records</strong><p>Start with your bank statement.</p></div>
-   <div className={styles.storyFrame}><span className={styles.storyNumber}>02 / REVIEW</span><div className={styles.storyArtwork}><span className={styles.storyScanner}><ScanLine size={43} strokeWidth={1.3} aria-hidden="true"/></span><span className={styles.storySpark} aria-hidden="true"/></div><strong>Make sense of it</strong><p>Check the important details.</p></div>
-   <div className={styles.storyFrame}><span className={styles.storyNumber}>03 / USE</span><div className={styles.storyArtwork}><span className={styles.storyWallet}><WalletCards size={43} strokeWidth={1.3} aria-hidden="true"/></span><span className={styles.storySpark} aria-hidden="true"/></div><strong>Put it to work</strong><p>Review, plan or prepare.</p></div>
+ return <div className={styles.storyboard} aria-label="Synthetic example comparing a bank statement line with a structured transaction">
+  <div className={styles.storyboardTop}><strong>FROM SOURCE TO RECORD</strong><span>SYNTHETIC EXAMPLE · NO FILE PROCESSED</span></div>
+  <div className={styles.proofGrid}>
+   <div className={styles.proofPane}>
+    <span className={styles.proofLabel}><FileText size={16} strokeWidth={1.5} aria-hidden="true"/>ORIGINAL BANK STATEMENT</span>
+    <strong className={styles.proofBank}>Northstar Bank</strong>
+    <span className={styles.proofMeta}>Account activity · November 2026</span>
+    <div className={styles.proofSourceRow}>
+     <span>02 Nov 2026</span>
+     <code>SALARY CREDIT / REF 0172026 / IMPS</code>
+     <strong>+ ₹42,000.00</strong>
+    </div>
+   </div>
+   <span className={styles.proofArrow} aria-hidden="true"><ArrowRight size={20} strokeWidth={1.6}/></span>
+   <div className={styles.proofPane}>
+    <span className={styles.proofLabel}><FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true"/>STRUCTURED PREVIEW</span>
+    <dl className={styles.proofFields}>
+     <div><dt>Date</dt><dd>02 Nov 2026</dd></div>
+     <div><dt>Description</dt><dd>Salary credit</dd></div>
+     <div><dt>Amount</dt><dd>+ ₹42,000.00</dd></div>
+     <div><dt>Source row</dt><dd>1 of 3</dd></div>
+    </dl>
+   </div>
   </div>
-  <div className={styles.storyboardBottom}><CheckCircle2 size={15} aria-hidden="true"/><span>Three simple starting points. Different tools for different needs.</span></div>
+  <div className={styles.storyboardBottom}><CheckCircle2 size={15} aria-hidden="true"/><span>Original bank narration stays available for transaction review.</span></div>
  </div>;
 }
 export default async function FeaturesPage(){
@@ -112,8 +129,8 @@ export default async function FeaturesPage(){
       <div><span className={styles.formatIcon}><FileCheck2 size={20} aria-hidden="true"/></span><div><strong>Structured records for data tools</strong><p>JSON is for programs that need transaction details in a structured file. It is not a public conversion API.</p></div><small>JSON*</small></div>
      </div>
     </div>
-    <nav className={styles.featuresGrid} aria-label="Statement conversion guides">
-     {statementConversionGuides.map(guide=><article className={styles.featureCard} key={guide.path}><h3><Link href={guide.path}>{guide.title}</Link></h3><p>{guide.description}</p></article>)}
+    <nav className={styles.guideGrid} aria-label="Statement conversion guides">
+     {statementConversionGuides.map(guide=><article className={styles.guideCard} key={guide.path}><h3><Link href={guide.path}>{guide.title}<ArrowUpRight size={18} aria-hidden="true"/></Link></h3><p>{guide.description}</p></article>)}
     </nav>
     <p className={styles.smallNote}>*JSON export and some other options are available only on eligible plans. This is a bank-statement workflow, not a converter for unrelated documents. Photos and scans require careful checking.</p>
    </section>

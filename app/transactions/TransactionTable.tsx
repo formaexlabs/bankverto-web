@@ -345,7 +345,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td headers={ledgerId+'-narration'} data-label='Original bank narration' className='ledger-narration-cell'>
               <p className='original-bank-narration desktop-bank-narration'>{row.merchant_raw||'—'}</p>
-              {row.merchant_raw?<details className='ledger-narration-disclosure'><summary title='Original bank narration — tap or focus to expand'><span className='original-bank-narration'>{row.merchant_raw}</span></summary></details>:<p className='original-bank-narration phone-missing-narration'>—</p>}
+              {row.merchant_raw?<details className='ledger-narration-disclosure'><summary title='Original bank narration — tap or focus to expand'><span className='narration-toggle-label'>Original bank narration</span><span className='original-bank-narration'>{row.merchant_raw}</span></summary></details>:<p className='original-bank-narration phone-missing-narration'>—</p>}
             </td>
             <td headers={ledgerId+'-category'} data-label='Category'>
               <div className='category-cell'>

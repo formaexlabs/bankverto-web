@@ -1,0 +1,173 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ts=require('typescript');
+
+const read=path=>fs.readFileSync(path,'utf8');
+const tsx=path=>{
+ const source=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ assert.equal(source.parseDiagnostics.length,0,
+  path+' TSX parser errors: '+source.parseDiagnostics.map(item=>item.messageText).join('; '));
+ return source;
+};
+const personal='app/settings/SettingsClient.tsx';
+const practice='app/ca/settings/CASettingsClient.tsx';
+const ledger='app/transactions/TransactionTable.tsx';
+const review='app/ca/review/page.tsx';
+for(const file of [personal,practice,ledger,review])tsx(file);
+const p=read(personal),c=read(practice),t=read(ledger),r=read(review);
+const settingsCss=read('app/styles/workspace-clarity.css');
+const phoneCss=read('app/styles/mobile-ledger.css');
+const imports=read('app/layout.tsx');
+
+for(const [scope,source] of [['Personal',p],['CA',c]]){
+ assert(source.includes('className="settings-panel-grid"'),scope+' settings need a local navigation and content grid');
+ assert(source.includes('className="settings-section-stack"'),scope+' sections need one readable document region');
+ assert(source.includes('aria-label="Settings sections"'),scope+' section links need an accessible label');
+ assert(source.includes('href="#billing"')||scope==='CA'&&source.includes('href="#practice"'),scope+' should expose relevant section links');
+}
+assert(p.includes('<a href="#session">Sessions</a>'));
+assert(p.indexOf('href="#support"')<p.indexOf('href="#session"'),
+ 'Personal jump-link order must match the document order');
+assert(p.indexOf('<section id="support"')<p.indexOf('<section id="session"'),
+ 'Personal reading order remains stable');
+assert(p.includes("createClient().auth.updateUser({password})"),'password changes remain authenticated');
+assert(p.includes("createClient().auth.signOut({scope})"),'local and global session controls stay working');
+assert(p.includes('globalSignOutPending'),'global signout must require confirmation');
+assert(c.includes("canManageBilling&&<section id="),'CA billing section stays role-gated');
+assert(c.includes('isOwner&&<section id="delete-workspace"'),'destructive CA settings remain owner-only');
+assert(c.includes('confirmation!==savedName'),'CA deletion confirmation remains exact');
+assert(c.includes('<ConfirmAction'),'workspace deletion confirmation remains an explicit dialog');
+assert(c.includes('workspaceCookieValue(document.cookie)'),'workspace deletion clears the matching scoped cookie');
+assert(settingsCss.includes('.settings-page .settings-panel-grid{display:grid;grid-template-columns:190px'),'desktop settings use a rail');
+assert(settingsCss.includes('.settings-page .settings-jump-nav{position:sticky'),'desktop navigation follows the document');
+assert(settingsCss.includes('@media(max-width:850px)')&&settingsCss.includes('overscroll-behavior-inline:contain'),
+ 'mobile settings links should be reachable without wrapping into a tall card');
+assert(settingsCss.includes('.settings-page .settings-jump-nav>a:focus-visible'),'keyboard focus must remain visible');
+
+// Existing desktop columns and financial updates must not be changed by mobile presentation.
+assert(imports.indexOf('styles/mobile-ledger.css')>imports.indexOf('styles/system/responsive.css'));
+assert(t.includes('className=\'transaction-ledger')||t.includes('className="transaction-ledger')||t.includes('transaction-ledger mobile-card-table'),
+ 'the transaction table must retain its ledger identity');
+assert(t.includes("className='narration-toggle-label'"),'source disclosure must explain what can be expanded');
+assert(t.includes('className=\'ledger-narration-disclosure\''),'narration must use native, keyboard-operable details');
+assert(t.includes('original-bank-narration desktop-bank-narration'),'desktop bank narration must remain available');
+assert(t.includes('update(row.id,{category_id:event.target.value||null})'),'category selection keeps the existing authorized mutation');
+assert(t.includes("readOnly||saving!==null||bulkBusy"),'edits must respect readonly and in-flight state');
+assert(phoneCss.includes('.transaction-ledger.mobile-card-table .narration-toggle-label'));
+assert(phoneCss.includes('-webkit-line-clamp: 1'),'source preview should be compact until disclosure');
+assert(phoneCss.includes('.ledger-narration-disclosure[open] .original-bank-narration'),
+ 'expanded narration must remain readable');
+
+// CA queue uses a distinct mobile grid without changing evidence, permissions or routes.
+assert(r.includes('className="identity-ledger mobile-card-table ca-review-table"'));
+assert(r.includes('<SourceReview documentId={sourceReview.documentId} workspaceId={workspaceId}'),
+ 'source evidence panel stays scoped to CA workspace');
+assert(r.includes('reviewFieldLabel(field)'),'review reasons stay visible');
+assert(r.includes('Inspect evidence')&&r.includes('Open statement'),'review actions stay available');
+assert(phoneCss.includes('.has-persistent-nav .ca-review-table tbody tr'));
+for(const area of ['date amount','counter counter','reason reason','document document','action action']){
+ assert(phoneCss.includes(area),'CA queue should preserve mobile grid area '+area);
+}
+assert(phoneCss.includes('@media (max-width: 380px)'),'narrow phones must use a one-column CA review layout');
+assert(phoneCss.includes('.ca-review-table .review-action-stack .btn'),'CA touch actions must have a deliberate size');
+assert.equal((phoneCss.match(/\{/g)||[]).length,(phoneCss.match(/\}/g)||[]).length,'mobile layout braces balance');
+
+
+// Overview metrics must describe the complete authorized workspace, not a latest-file sample.
+const personalHome=read('app/dashboard/page.tsx');
+const caHome=read('app/ca/page.tsx');
+const overviewCss=read('app/styles/revamp-v2.css');
+tsx('app/dashboard/page.tsx');
+tsx('app/ca/page.tsx');
+assert(personalHome.includes(".eq('workspace_id',personalId).in('status',['uploaded','queued','processing'])"),
+ 'Personal pipeline count must be workspace-scoped and include uploaded/queued/processing');
+assert(personalHome.includes(".eq('workspace_id',personalId).in('status',['failed','awaiting_input','partial'])"),
+ 'Personal statement issues cannot count only recent files');
+assert(personalHome.includes("const processingIssues=issueError?null:(issueCount??0)"),
+ 'Failed counts must display unavailable rather than zero');
+assert(personalHome.includes("const attention=reviewError||issueError?null:(issueCount??0)+(reviewCount??0)"),
+ 'Attention counts must remain null when either source fails');
+assert(!personalHome.includes("recent.filter(doc=>['failed'"),'recent statement list may not become a global issue count');
+assert(!personalHome.includes("const activeJobs=(jobs||[]).filter"),'recent processing jobs may not become workspace totals');
+assert(personalHome.includes("plan&&!usageError&&!planError?"),'unknown billing status must not look like an unlimited plan');
+assert(personalHome.includes('Review statement issues')&&personalHome.includes('Review transactions'),
+ 'both kinds of review need clear destinations');
+assert(personalHome.includes("className='overview-metric-action'"),'finance metrics must have a navigable action');
+assert(caHome.includes("href={hrefFor('/ca/clients',workspaceId)}"),
+ 'client totals must retain CA workspace scope');
+assert(caHome.includes("href={hrefFor('/ca/review',workspaceId)}"),
+ 'practice review totals must retain CA workspace scope');
+assert(caHome.includes('In pipeline'),'uploaded statements must not be mislabeled as active processing');
+assert(caHome.includes('summaryError')&&caHome.includes("=>result.error?"),
+ 'CA count query errors must not masquerade as zero');
+assert(overviewCss.includes('.has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:repeat(4,'),
+ 'Personal dashboard should show a compact financial summary on desktop');
+assert(overviewCss.includes('.has-persistent-nav .ca-home .practice-totals dt a'),
+ 'CA overview totals should expose visible drilldown targets');
+assert(overviewCss.includes('@media(max-width:1180px)')&&overviewCss.includes('@media(max-width:660px)'),
+ 'workspace overview metrics must adapt on tablet and phone');
+assert.equal((overviewCss.match(/\{/g)||[]).length,(overviewCss.match(/\}/g)||[]).length,
+ 'shared financial-overview CSS braces must be balanced');
+
+
+// Exact cash-flow tables remain accessible, with smaller visual surface density.
+const analytics=read('app/analytics/page.tsx');
+const reports=read('app/ca/reports/page.tsx');
+tsx('app/analytics/page.tsx');
+tsx('app/ca/reports/page.tsx');
+assert(analytics.includes("className='analytics-data-details'><summary>View exact monthly values</summary>"),
+ 'Cash-flow table must remain discoverable through a native disclosure');
+assert(analytics.includes('<TableFrame label="Chart data"')&&analytics.includes('<caption>Monthly chart values'),
+ 'Chart bars need an exact text data table');
+assert(analytics.includes("aria-label={`${month.label}: money in"),
+ 'Monthly bars must have readable textual values');
+assert(analytics.includes("accountId?supabase.rpc('personal_analytics_for_account'"),
+ 'Per-account analytics must stay scoped on the server');
+assert(analytics.includes("p_workspace_id:workspaceId,p_feature_key:'advanced_reports'"),
+ 'Advanced reporting must remain plan-gated');
+assert(reports.includes("className=\"page ca-page ca-reports-page\""),
+ 'Report styles must not bleed into other CA pages');
+assert(reports.includes("const count=(index:number,value:number|null)=>results[index].error?'—':value??0"),
+ 'A failed report query must display an unavailable value, not a fake zero');
+assert(reports.includes('ExportControls workspaceId={workspaceId}'),
+ 'Report exports must retain the selected CA workspace');
+assert(reports.includes('if(!membership||![\"owner\",\"admin\"].includes(membership.role))'),
+ 'Practice reporting must remain manager-only');
+assert(overviewCss.includes('.has-persistent-nav .analytics-page .analytics-bento{display:grid;'),
+ 'Analytics summaries should remain a compact financial table');
+assert(overviewCss.includes('.has-persistent-nav .ca-reports-page .summary-strip{display:grid;'),
+ 'CA report summary should use the same compact visual contract');
+assert(overviewCss.includes('.analytics-data-details>summary:focus-visible'),
+ 'Data-table disclosure must have a visible keyboard focus state');
+
+
+// Category assignment must use stored IDs and authorized workspace options,
+// not fabricate a spending purpose from payment rails or counterparties.
+const personalCategoryApi=read('app/api/categories/route.ts');
+const caCategoryApi=read('app/api/ca/categories/route.ts');
+const transactionUpdate=read('app/api/transactions/[id]/route.ts');
+const categoryMigration=read('database/supabase/migrations/20261122173116_statement_narration_categories.sql');
+const personalTransactionPage=read('app/transactions/page.tsx');
+tsx('app/api/categories/route.ts');
+tsx('app/api/ca/categories/route.ts');
+tsx('app/api/transactions/[id]/route.ts');
+assert(personalCategoryApi.includes('supabase.auth.getUser()'),
+ 'Personal category choices must require a session');
+assert(personalCategoryApi.includes("select('id,name,kind').or('workspace_id.is.null,workspace_id.eq.'+workspace.id)"),
+ 'Personal category choices must include only global and owned categories');
+assert(caCategoryApi.includes("rpc('get_user_ca_workspaces')")&&caCategoryApi.includes("workspace_id.eq.'+w.workspace_id"),
+ 'CA category choices must use the selected authorized practice');
+assert(t.includes("value={row.category_id||''}")&&t.includes('categories.map(category=><option'),
+ 'The category dropdown must show persisted IDs and current workspace options');
+assert(t.includes("update(row.id,{category_id:event.target.value||null})"),
+ 'Category edits must continue through the authorized transaction update API');
+assert(transactionUpdate.includes("rpc('update_transaction_review'"),
+ 'Review edits must go through the validated database function');
+assert(personalTransactionPage.includes("rpc('search_personal_transactions'"),
+ 'Personal transaction list must load server-filtered statement rows');
+assert(categoryMigration.includes('new.category_id is null and new.category_source is null'),
+ 'Narration suggestions must not overwrite existing manual categories');
+assert(categoryMigration.includes('new.review_required and new.category_review_required'),
+ 'Ambiguous narration must retain a human verification step');
+
+console.log('PASS premium workspace section navigation, owner-gated settings, mobile ledger disclosures, CA source actions, verified overview metrics, readable cash-flow reports and scoped category display');

@@ -4,7 +4,7 @@ import Brand from "./Brand";
 import {Suspense} from "react";
 import {usePathname,useSearchParams} from "next/navigation";
 import {isProtectedPage} from "@/lib/navigation";
-import {ArrowRight,ArrowUpRight,Plus} from "lucide-react";
+import {ArrowRight,Plus} from "lucide-react";
 
 const product=[
  ["Features","/features"],
@@ -33,9 +33,9 @@ function FooterContent(){
  const pathname=usePathname(),query=useSearchParams();
  if(isProtectedPage(pathname)){const ca=pathname.startsWith("/ca")||pathname==="/upload"&&query.get("ca")==="1";const workspaceId=query.get("workspaceId");const helpHref=ca?"/ca/support"+(workspaceId?"?"+new URLSearchParams({workspaceId}):""):"/support";return <footer className="workspace-footer"><span>Bankverto · {pathname.startsWith("/workspaces")?"Workspaces":ca?"CA practice":"Personal workspace"}</span><nav aria-label="Workspace footer"><Link href="/policies">Policies &amp; agreement</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refunds">Refunds & cancellation</Link><Link href={helpHref}>Help</Link><Link href="/contact">Contact</Link><Link href="/cookies">Cookies</Link></nav></footer>}
  return <footer className="global-footer reference-footer">
- <div className="footer-callouts">
-  <Link href="/upload" className="footer-callout"><div><h2>Start with a statement</h2><p>Upload your file, review the transactions and export your records.</p></div><span className="footer-callout-arrow"><ArrowRight size={24} aria-hidden="true"/></span><ArrowUpRight className="footer-callout-motif" aria-hidden="true"/></Link>
-  <Link href="/signup?next=%2Fworkspaces%2Fnew" className="footer-callout"><div><h2>A place for your practice</h2><p>Keep client statements and reviews together in a CA workspace.</p></div><span className="footer-callout-arrow"><ArrowRight size={24} aria-hidden="true"/></span><ArrowUpRight className="footer-callout-motif" aria-hidden="true"/></Link>
+ <div className="footer-intro">
+  <div><p className="footer-intro-kicker">FROM STATEMENT TO RECORDS</p><h2>Your statement is the starting point.</h2><p>Upload a supported file, check its transactions against the original, and export in a format available to your plan.</p></div>
+  <Link href="/upload" className="footer-intro-action">Convert a statement <ArrowRight size={18} aria-hidden="true"/></Link>
  </div>
  <div className="global-footer-grid">
   <section className="footer-brand-column"><Brand href="/" className="footer-brand"/></section>
@@ -45,7 +45,6 @@ function FooterContent(){
   </div>
  </div>
  <div className="global-footer-bottom"><span>© {new Date().getFullYear()} Formaexlabs · Bankverto</span><nav aria-label="Legal">{legal.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav></div>
- <div className="footer-wordmark" aria-hidden="true">Bankverto</div>
  </footer>}
 
 export default function Footer(){return <Suspense fallback={null}><FooterContent/></Suspense>}

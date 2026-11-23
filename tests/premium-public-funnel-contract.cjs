@@ -1,0 +1,90 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ts=require('typescript');
+
+const read=file=>fs.readFileSync(file,'utf8');
+function parse(path,kind=ts.ScriptKind.TSX){
+ const file=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,kind);
+ assert.equal(file.parseDiagnostics.length,0,path+' TSX/TS syntax: '+file.parseDiagnostics.map(d=>d.messageText).join('; '));
+ return file;
+}
+const features=read('app/features/page.tsx');
+const featureCss=read('app/features/FeaturesPage.module.css');
+const guide=read('app/features/StatementConversionGuide.tsx');
+const guideCss=read('app/components/FeatureLanding.module.css');
+const prices=read('app/pricing/PricingCheckout.tsx');
+const priceCss=read('app/styles/pricing-system.css');
+for(const file of ['app/features/page.tsx','app/features/StatementConversionGuide.tsx','app/pricing/page.tsx','app/pricing/PricingCheckout.tsx'])parse(file);
+parse('lib/statement-conversion-guides.ts',ts.ScriptKind.TS);
+
+// Format-specific editorial guides use the existing authoritative format registry.
+assert(guide.includes('guide.sections.map(([heading,body],index)'),'guide body must retain its real format-specific steps');
+assert(guide.includes('statementConversionGuides.filter(item => item.slug !== guide.slug)'),'related guide links should use canonical public routes');
+assert(guide.includes('className={styles.guideRelated}')&&guide.includes('aria-label="Related bank statement conversion guides"'));
+assert(guide.includes("const accountingExport = guide.slug === 'bank-statement-to-tally-xml'"));
+assert(guide.includes("accountingExport ? '/accountant-workspace' : '/upload'"),'Tally export cannot masquerade as generic public OCR');
+assert(guide.includes('Sign-in required. Available exports and limits depend on your workspace and plan.'));
+assert(guide.includes('href="/privacy#statement-processing"'),'privacy route must remain accessible');
+assert(!guide.includes('onDrop=')&&!guide.includes('<input type="file"'),'public guide may not invent upload or bypass auth');
+assert(guideCss.includes('.guideLayout{display:grid;grid-template-columns:')&&guideCss.includes('.guideAside{position:sticky'));
+assert(guideCss.includes('@media(max-width:920px)')&&guideCss.includes('.guideAside{position:static}'),'mobile action panel should remain in normal flow');
+assert(guideCss.includes('.guideStepNumber')&&guideCss.includes('.guideEvidence'),'numbered process and source review panel must be styled');
+
+// Feature hero proves what the product does with disclosed, consistent sample data.
+assert(features.includes('SYNTHETIC EXAMPLE · NO FILE PROCESSED'));
+assert(features.includes('SALARY CREDIT / REF 0172026 / IMPS'));
+assert(features.includes('+ ₹42,000.00'),'the source amount and structured amount must be visible');
+assert(features.includes('FROM SOURCE TO RECORD'));
+assert(featureCss.includes('.proofGrid{display:grid;grid-template-columns:'));
+assert(featureCss.includes('.proofFields>div{display:grid;'));
+assert(!features.includes('className={styles.storyFrame}'),'no generic three-card workflow art in the feature hero');
+assert(!featureCss.includes('.storyFrame{'),'remove dead decorative styles, not another override layer');
+
+// Personal and CA features are distinct functional rows, not repetitive icon-circle cards.
+assert(features.includes('className={styles.featureRow}'),'feature catalogue must use compact rows');
+assert(features.includes('className={styles.featureCopy}'));
+assert(features.includes('className={styles.guideGrid}')&&features.includes('className={styles.guideCard}'));
+assert(!features.includes('className={styles.featureCard}'),'feature templates should not drift back to cloned floating cards');
+assert(featureCss.includes('.featuresGrid{display:grid;grid-template-columns:repeat(2,'));
+assert(featureCss.includes('.featureRow{display:grid;grid-template-columns:30px'));
+assert(featureCss.includes('.guideGrid{display:grid;grid-template-columns:repeat(2,'));
+assert(featureCss.includes('.featureRow{padding:19px 0'),'feature row spacing must be deliberate on phones');
+assert(features.includes('statementConversionGuides.map(guide=>'),'all SEO guide routes should remain in the feature directory');
+assert(features.includes('everydayFeatures.map(item=>')&&features.includes('clientFeatures.map(item=>'),'both workspaces retain their full feature inventory');
+
+// Pricing remains governed by existing currency, plan, role, and checkout logic.
+assert(prices.includes("const purchasable=currenciesReady&&paymentReady&&canPurchase&&p.active&&Boolean(localPrice)"));
+assert(prices.includes("const visible=plans.filter("));
+assert(priceCss.includes('.pricing-system .pricing-plan.is-suggested{border-color:#fc5000!important'));
+assert(priceCss.includes('.pricing-system .pricing-plan.is-suggested::before{content:none}'),'recommendation should be a restrained outline, not fake elevation');
+assert(priceCss.includes('.pricing-system .pricing-period-option:disabled{opacity:1'),'disabled billing intervals remain readable');
+assert(read('app/pricing/page.tsx').includes('paymentReady={paymentReady}'),'catalog readiness must remain a checkout boundary');
+
+// Authentication presentation is quiet; its actual session and consent mechanics stay unchanged.
+const auth=read('app/components/AuthForm.tsx');
+const authCss=read('app/styles/system/public.css');
+const revampCss=read('app/styles/revamp-v2.css');
+parse('app/components/AuthForm.tsx');
+assert(auth.includes('safeReturnTo(next)'),'safe post-auth redirect is essential');
+assert(auth.includes("'/api/auth/signup'")&&auth.includes("createClient().auth.signInWithPassword"),'the existing identity workflow remains authoritative');
+assert(auth.includes('termsVersion:TERMS_VERSION,privacyVersion:PRIVACY_VERSION'),'sign-up legal acceptance must remain versioned');
+assert(auth.includes("aria-pressed={visible} aria-controls=\"password\""),'password toggle stays understandable');
+assert(auth.includes("remaining>0"),'verification resend cooldown remains enforced in UI');
+assert(authCss.includes('.auth-ledger-art>div{display:grid;grid-template-columns:30px'),'sign-in supporting information uses flat rows');
+assert(revampCss.includes('.auth-shell .auth-card{border:0;box-shadow:none;border-radius:0;background:transparent}'),'account entry should not contain a redundant nested panel');
+
+// Footer offers one clear conversion action without replacing support or legal routes.
+const footer=read('app/components/Footer.tsx');
+const footerCss=read('app/styles/system/public.css');
+parse('app/components/Footer.tsx');
+assert(footer.includes('className="footer-intro"'),'public footer needs a single editorial CTA');
+assert(footer.includes('href="/upload" className="footer-intro-action"'),'footer action must lead to the actual upload flow');
+assert(!footer.includes('footer-callouts')&&!footer.includes('footer-wordmark'),'remove decorative promotional-card clutter');
+assert(!footerCss.includes('.reference-footer .footer-callout{'),'delete superseded footer styles rather than hiding old cards');
+assert(!footerCss.includes('.reference-footer .footer-wordmark{'));
+assert(footerCss.includes('.reference-footer .footer-intro-action{'));
+assert(footer.includes('href={helpHref}'),'practice support route remains scoped');
+assert(footer.includes('["Privacy policy","/privacy"]')&&footer.includes('["Terms & software licence","/terms"]')&&footer.includes('["Refunds & cancellation","/refunds"]'));
+assert(footer.includes('<details key={group.title}><summary>'),'accessible mobile footer link groups remain');
+
+console.log('PASS premium conversion guides, accessible editorial feature rows, real CTA routing, responsive layout, flat auth, quiet footer and protected checkout presentation');

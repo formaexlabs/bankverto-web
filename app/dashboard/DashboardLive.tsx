@@ -1,10 +1,9 @@
 'use client';
-import {sourceNeedsReplacement} from '@/lib/processing-errors';
 import {startVisiblePolling} from "@/lib/visible-polling";
 import TableFrame from "@/app/components/TableFrame";
 import {formatDateTime} from "@/lib/display-date";
 
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {createClient} from '@/lib/supabase/browser';
@@ -19,11 +18,9 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
   const router=useRouter();
   const [docs,setDocs]=useState(initialDocs);
   const [jobs,setJobs]=useState<Record<string,Job>>(()=>Object.fromEntries(initialJobs.map(job=>[job.document_id,job])));
-  const [busy,setBusy]=useState(false);
   const [deletingId,setDeletingId]=useState('');
   const [actionError,setActionError]=useState('');
   const supabase=useMemo(()=>createClient(),[]);
-  const recoveredJobs=useRef(new Set<string>());
 
   const refresh=useCallback(async()=>{
     if(!workspaceId)return;
@@ -40,26 +37,6 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
     if(!hasActiveJob)return;
     return startVisiblePolling(refresh,5000,()=>setActionError('Could not refresh processing status.'));
   },[hasActiveJob,refresh]);
-
-  const retryJob=useCallback(async(jobId:string)=>{
-    setBusy(true);setActionError('');
-    try{
-      const r=await fetch('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(30000),body:JSON.stringify({jobId})});
-      if(!r.ok){const data=await r.json().catch(()=>({}));throw new Error(data.error||'Processing could not be started. Please try again.');}
-      await refresh();
-    }catch(e){setActionError(e instanceof Error?e.message:'Retry failed')}finally{setBusy(false)}
-  },[refresh]);
-
-  useEffect(()=>{
-    const recovered=Object.values(jobs).find(job=>
-      job.status==='failed' &&
-      job.error_code==='platform_schema_recovered' &&
-      !recoveredJobs.current.has(job.id)
-    );
-    if(!recovered||busy)return;
-    recoveredJobs.current.add(recovered.id);
-    void retryJob(recovered.id);
-  },[jobs,busy,retryJob]);
 
   async function deleteDocument(documentId:string){
     setDeletingId(documentId);setActionError('');
@@ -90,7 +67,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
         <td data-label='Statement'><Link href={'/statements/'+d.id}>{d.original_filename}</Link>{d.status==='completed'&&<div className='muted' style={{fontSize:12,marginTop:4}}>Ready to review & export</div>}</td>
         <td data-label="Processing">{j?<ProcessingStatus compact stage={j.stage} status={j.status} progress={j.progress} attempts={j.attempts} continuations={j.continuations} startedAt={j.started_at} updatedAt={j.updated_at} errorCode={j.error_code} completedRows={j.enrichment_completed_rows} totalRows={j.enrichment_total_rows}/>:<span className={'status '+(d.status==='completed'?'ok':awaiting?'warn':'')}>{d.status.replaceAll('_',' ')}</span>}{(d.status==='failed'||j?.status==='failed')&&<div className='error' style={{fontSize:12,marginTop:7}}>{j?friendlyError(j):'Processing failed.'}</div>}</td>
         <td data-label="Created">{formatDateTime(d.created_at)}</td>
-        <td data-label='Actions'><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&j&&(sourceNeedsReplacement(j.error_code)?<Link className='btn small' href={'/statements/'+d.id}>View issue</Link>:<button className='btn small' disabled={busy} onClick={()=>j&&retryJob(j.id)}>Retry</button>)}<ConfirmAction label='Delete' title='Delete this statement?' description='The source file and processed transactions will be removed. Monthly quota already consumed by the upload is not restored.' confirmLabel='Delete statement' error={actionError} busy={deletingId===d.id} disabled={busy||Boolean(deletingId&&deletingId!==d.id)} onConfirm={()=>deleteDocument(d.id)}/></div></td>
+        <td data-label='Actions'><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&<Link className='btn small' href={'/statements/'+d.id}>Review issue</Link>}<ConfirmAction label='Delete' title='Delete this statement?' description='The source file and processed transactions will be removed. Monthly quota already consumed by the upload is not restored.' confirmLabel='Delete statement' error={actionError} busy={deletingId===d.id} disabled={Boolean(deletingId&&deletingId!==d.id)} onConfirm={()=>deleteDocument(d.id)}/></div></td>
       </tr>})}
     </tbody></table></TableFrame>:<p className='muted'>No statements yet. Upload your first one.</p>}
 

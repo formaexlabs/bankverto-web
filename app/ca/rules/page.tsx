@@ -19,7 +19,7 @@ function RuleLibrary({query}:{query:string}){
  const [restricted,setRestricted]=useState(false),[planRequired,setPlanRequired]=useState(false);
  const [items,setItems]=useState<Rule[]>([]),[cats,setCats]=useState<Category[]>([]);
  const [editing,setEditing]=useState(''),[name,setName]=useState(''),[pattern,setPattern]=useState(''),[merchant,setMerchant]=useState(''),[category,setCategory]=useState('');
- const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[preview,setPreview]=useState<Preview|null>(null),[previewBusy,setPreviewBusy]=useState(false);
+ const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[ready,setReady]=useState(false),[preview,setPreview]=useState<Preview|null>(null),[previewBusy,setPreviewBusy]=useState(false);
  const nameInput=useRef<HTMLInputElement>(null),previewRequest=useRef<AbortController|null>(null);
  const loadData=useCallback((signal?:AbortSignal)=>{
 return Promise.all([fetch(ruleApi+suffix,{cache:'no-store',signal}),fetch(categoryApi+suffix,{cache:'no-store',signal})]).then(async ([r,c])=>{
@@ -28,17 +28,19 @@ if(signal?.aborted)return;
 if(r.status===403){setRestricted(true);setPlanRequired(data.code==='plan_required');return}
 if(!r.ok)throw Error(data.error||'Could not load rules.');
 if(!c.ok)throw Error(categories.error||'Could not load categories.');
-setItems(data.rules||[]);
+if(!Array.isArray(data.rules)||!Array.isArray(categories.categories))throw Error('Rule library response was incomplete. Retry.');
+setReady(true);
+setItems(data.rules);
 setCats(categories.categories||[]);
-}).catch(e=>{if(!signal?.aborted)setError(e instanceof Error?e.message:'Could not connect. Please retry.')}).finally(()=>{if(!signal?.aborted)setLoading(false)});},[suffix]);
- const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError('');setRestricted(false);return loadData(...args)};
+}).catch(e=>{if(!signal?.aborted){setReady(false);setError(e instanceof Error?e.message:'Could not connect. Please retry.')}}).finally(()=>{if(!signal?.aborted)setLoading(false)});},[suffix]);
+ const load=(...args:Parameters<typeof loadData>)=>{setReady(false);setLoading(true);setError('');setRestricted(false);return loadData(...args)};
  useEffect(()=>{const controller=new AbortController();void loadData(controller.signal);return()=>{controller.abort();previewRequest.current?.abort()}},[loadData]);
  function invalidate(){previewRequest.current?.abort();setPreview(null);setPreviewBusy(false)}
  function reset(){invalidate();setEditing('');setName('');setPattern('');setMerchant('');setCategory('')}
  function edit(rule:Rule){invalidate();setEditing(rule.id);setName(rule.name);setPattern(rule.pattern);setMerchant(rule.merchant_name||'');setCategory(rule.category_id||'');setError('');setMessage('');requestAnimationFrame(()=>{nameInput.current?.focus();nameInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
  const draft=()=>({...(editing?{id:editing}:{}),name,pattern,merchantName:merchant||null,categoryId:category||null});
  async function save(e:FormEvent){
-  e.preventDefault();if(busy)return;setBusy('save');setError('');setMessage('');
+  e.preventDefault();if(busy||!ready)return;setBusy('save');setError('');setMessage('');
   try{
    const response=await fetch(ruleApi+suffix,{method:editing?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft()),signal:AbortSignal.timeout(30000)});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not save rule.');
@@ -47,14 +49,14 @@ setCats(categories.categories||[]);
   }catch(e){setError(e instanceof Error?e.message:'Could not save rule.')}finally{setBusy('')}
  }
  async function previewDraft(){
-  if(previewBusy||busy)return;const controller=new AbortController();previewRequest.current?.abort();previewRequest.current=controller;setPreviewBusy(true);setPreview(null);setError('');
+  if(previewBusy||busy||!ready)return;const controller=new AbortController();previewRequest.current?.abort();previewRequest.current=controller;setPreviewBusy(true);setPreview(null);setError('');
   try{
    const response=await fetch(ruleApi+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...draft(),action:'preview'}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not preview rule.');if(!controller.signal.aborted)setPreview(data.preview);
   }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Could not preview rule.')}finally{if(!controller.signal.aborted)setPreviewBusy(false)}
  }
  async function toggle(rule:Rule){
-  if(busy)return;setBusy(rule.id);setError('');setMessage('');invalidate();
+  if(busy||!ready)return;setBusy(rule.id);setError('');setMessage('');invalidate();
   try{
    const response=await fetch(ruleApi+suffix,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:rule.id,enabled:!rule.enabled}),signal:AbortSignal.timeout(30000)});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not update rule.');
@@ -62,7 +64,7 @@ setCats(categories.categories||[]);
   }catch(e){setError(e instanceof Error?e.message:'Could not update rule.')}finally{setBusy('')}
  }
  async function remove(rule:Rule){
-  if(busy)return false;setBusy(rule.id);setError('');setMessage('');
+  if(busy||!ready)return false;setBusy(rule.id);setError('');setMessage('');
   try{
    const params=new URLSearchParams(query);params.set('id',rule.id);
    const response=await fetch(ruleApi+'?'+params,{method:'DELETE',signal:AbortSignal.timeout(30000)});
@@ -71,7 +73,7 @@ setCats(categories.categories||[]);
   }catch(e){setError(e instanceof Error?e.message:'Could not delete rule.');return false}finally{setBusy('')}
  }
  return <main className="page ca-page"><PageHeader iconKey="rules"><div><h1>Saved rules</h1><p className="muted">Reuse a name or category for a recurring description in future statements.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Open review</Link></div></PageHeader>
- {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your rule library…</p></div>:restricted?<FeatureAccess feature="Custom rules" plan="CA Solo" description="Preview and save category and merchant corrections for future client statements." planRequired={planRequired}/>:<>
+ {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your rule library…</p></div>:restricted?<FeatureAccess feature="Custom rules" plan="CA Solo" description="Preview and save category and merchant corrections for future client statements." planRequired={planRequired}/>:!ready?<section className="card" role="alert"><h2>Rules unavailable</h2><p className="muted">{error||'The saved rule library and category choices could not be verified.'} No rules were changed.</p><button type="button" className="btn" onClick={()=>void load()}>Retry loading rules</button></section>:<>
  {error&&<div role="alert" className="status warn">{error}{!items.length&&<button type="button" className="btn small" onClick={()=>void load()}>Retry</button>}</div>}{message&&<div role="status" className="status ok">{message}</div>}
  <div className="rule-library-layout">
   <section className="card rule-editor"><div className="rule-editor-heading"><h2>{editing?'Edit rule':'Create a rule'}</h2><p className="muted">Use text you can verify from the source. New and edited rules apply to future processing.</p></div>

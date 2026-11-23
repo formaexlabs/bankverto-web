@@ -3,7 +3,7 @@ import ActionIcon from '@/app/components/ActionIcon';
 import RowActions from '@/app/components/RowActions';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
-import {FormEvent,useCallback,useEffect,useState} from "react";
+import {FormEvent,useCallback,useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import ConfirmAction from "../components/ConfirmAction";
 
@@ -17,22 +17,33 @@ export default function AccountsPage(){
  const visible=accounts.filter(account=>[account.name,account.institution,account.currency,account.last4].some(value=>value?.toLowerCase().includes(search.trim().toLowerCase())));
  const [capacity,setCapacity]=useState<Payload['capacity']>(undefined);
  const activeCount=accounts.filter(account=>account.active).length;
- const atCapacity=capacity?.known===true&&typeof capacity.limit==='number'&&activeCount>=capacity.limit;
+ const capacityReady=capacity?.known===true;
+ const atCapacity=capacityReady&&typeof capacity?.limit==='number'&&activeCount>=capacity.limit;
  const [name,setName]=useState(""),[institution,setInstitution]=useState(""),[type,setType]=useState("bank"),[currency,setCurrency]=useState("INR"),[last4,setLast4]=useState("");
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[busy,setBusy]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState("");
+ const [accountsReady,setAccountsReady]=useState(false);
+ const request=useRef<AbortController|null>(null);
  const [editing,setEditing]=useState(""),[rename,setRename]=useState("");
 
  const loadData=useCallback(()=>{
-return fetch("/api/accounts",{cache:"no-store"}).then(async (r)=>{
+request.current?.abort();const controller=new AbortController();request.current=controller;
+setAccountsReady(false);
+return fetch("/api/accounts",{cache:"no-store",signal:controller.signal}).then(async (r)=>{
 const d=await r.json().catch(()=>({})) as Payload;
+if(controller.signal.aborted)return;
 if(!r.ok)throw Error(d.error||"Could not load accounts.");
 setAccounts(d.accounts||[]);
-setCapacity(d.capacity)
-}).catch(e=>{setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{setLoading(false)});},[]);
+setCapacity(d.capacity);
+setAccountsReady(true);
+}).catch(e=>{
+ if(controller.signal.aborted)return;
+ setAccounts([]);setCapacity(undefined);setAccountsReady(false);
+ setError(e instanceof Error?e.message:"Could not connect. Please retry.");
+}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[]);
  const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
- useEffect(()=>{void loadData()},[loadData]);
+ useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
- async function create(e:FormEvent){e.preventDefault();if(saving||loading)return;setSaving(true);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,institution:institution||null,accountType:type,currency,last4:last4||null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not create account.");setName("");setInstitution("");setLast4("");setMessage("Financial account created.");await load()}catch(e){setError(e instanceof Error?e.message:"Could not create account.")}finally{setSaving(false)}}
+ async function create(e:FormEvent){e.preventDefault();if(saving||loading||!accountsReady||!capacityReady)return;setSaving(true);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,institution:institution||null,accountType:type,currency,last4:last4||null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not create account.");setName("");setInstitution("");setLast4("");setMessage("Financial account created.");await load()}catch(e){setError(e instanceof Error?e.message:"Could not create account.")}finally{setSaving(false)}}
 
  async function toggle(account:Account){setBusy(account.id);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:account.name,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:!account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not update account.");setAccounts(items=>items.map(x=>x.id===account.id?{...x,active:!x.active}:x));setMessage(account.active?"Account archived. Existing statement links are preserved.":"Account restored.")}catch(e){setError(e instanceof Error?e.message:"Could not update account.")}finally{setBusy("")}}
 
@@ -43,21 +54,22 @@ setCapacity(d.capacity)
   {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
 
-  <details className="account-add-layout account-create" open={!loading&&accounts.length===0}><summary>Add an account<ActionIcon name="disclosure"/></summary>
+  <details className="account-add-layout account-create" open={!loading&&accountsReady&&accounts.length===0}><summary>Add an account<ActionIcon name="disclosure"/></summary>
    <form className="card" onSubmit={create} aria-busy={saving}>
     {capacity?.known&&<p className="muted" role="status">{activeCount.toLocaleString('en-IN')} active {activeCount===1?'account':'accounts'} · {capacity.limit===null?'No plan account cap':`${capacity.limit} allowed on this plan`}</p>}
+    {accountsReady&&!capacityReady&&<p className="status warn" role="status">Account capacity could not be verified. Refresh before creating an account. Your existing accounts remain available.</p>}
     {atCapacity&&<p className="status warn">You have reached your active-account limit. Archive an existing account or <Link href="/pricing?family=personal">compare Personal plans</Link> before adding another.</p>}
     <div className="form-stack">
     <label>Display name<input value={name} onChange={e=>setName(e.target.value)} required maxLength={120} placeholder="e.g. HDFC salary account"/></label>
     <label>Institution<input value={institution} onChange={e=>setInstitution(e.target.value)} maxLength={160} placeholder="Bank or provider (optional)"/></label>
     <div className="grid grid2"><label>Type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>Currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase())} required maxLength={3} pattern="[A-Za-z]{3}"/></label></div>
     <label>Account suffix<input value={last4} onChange={e=>setLast4(e.target.value)} maxLength={8} pattern="[A-Za-z0-9]{2,8}" placeholder="Last 4 digits, optional"/></label>
-    <button className="btn primary" disabled={saving||loading||atCapacity}>{saving?"Creating…":"Create account"}</button>
+    <button className="btn primary" disabled={saving||loading||!accountsReady||!capacityReady||atCapacity}>{saving?"Creating…":"Create account"}</button>
    </div></form>
   </details>
 
   <section className="card section-space" aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Rename or archive accounts here. Removing an account keeps its statements and transactions.</p></div>{accounts.length>0&&<label>Find an account<input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Name, institution or currency"/></label>}</div>
-   {loading?<p role="status" className="muted">Loading accounts…</p>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:!visible.length?<div className="empty-state"><h3>No accounts match “{search}”</h3><button type="button" className="btn" onClick={()=>setSearch('')}>Clear search</button></div>:<TableFrame label="Financial accounts" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Currency</th><th scope="col" className="numeric">Statements</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{visible.map(a=><tr key={a.id}><td data-label="Account"><Link href={"/accounts/"+a.id}><strong>{a.name}</strong></Link><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td data-label="Type">{labels[a.account_type]||a.account_type}</td><td data-label="Currency">{a.currency}</td><td data-label="Statements">{a.statementCount}</td><td data-label="Status">{a.active?"Active":"Archived"}</td><td data-label="Action"><div className="row-actions">
+   {loading?<p role="status" className="muted">Loading accounts…</p>:!accountsReady?<div className="empty-state" role="status"><h3>Account list unavailable</h3><p className="muted">Accounts and plan capacity could not be verified. Retry before creating or managing accounts.</p></div>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:!visible.length?<div className="empty-state"><h3>No accounts match “{search}”</h3><button type="button" className="btn" onClick={()=>setSearch('')}>Clear search</button></div>:<TableFrame label="Financial accounts" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Currency</th><th scope="col" className="numeric">Statements</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{visible.map(a=><tr key={a.id}><td data-label="Account"><Link href={"/accounts/"+a.id}><strong>{a.name}</strong></Link><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td data-label="Type">{labels[a.account_type]||a.account_type}</td><td data-label="Currency">{a.currency}</td><td data-label="Statements">{a.statementCount}</td><td data-label="Status">{a.active?"Active":"Archived"}</td><td data-label="Action"><div className="row-actions">
  <Link className="btn small" href={"/accounts/"+a.id}>Overview</Link>
  <RowActions label={"Manage "+a.name}> {editing===a.id?<form onSubmit={e=>{e.preventDefault();void saveName(a)}} className="account-rename-form"><label>Account name<input autoFocus required minLength={1} maxLength={120} value={rename} onChange={e=>setRename(e.target.value)}/></label><button className="btn small" disabled={busy===a.id||!rename.trim()}>Save</button><button className="btn small" type="button" onClick={()=>setEditing("")}>Cancel</button></form>:<button type="button" className="btn small" disabled={busy===a.id} onClick={()=>{setEditing(a.id);setRename(a.name)}}>Rename</button>}
  <button type="button" className="btn small" disabled={busy===a.id} onClick={()=>void toggle(a)}>{busy===a.id?"Saving…":a.active?"Archive":"Restore"}</button>

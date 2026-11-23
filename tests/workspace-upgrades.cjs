@@ -121,7 +121,7 @@ console.log('PASS inactive plan gates show plan status without misleading checko
  assert.equal(denied.queries.length,0,'invalid workspace selection cannot query financial records');
  await assert.rejects(()=>overview({role:'client'}),/redirect:\/ca\/portal\?workspaceId=practice-b/,'client members are sent to their scoped portal before summary queries');
  const failed=await overview({failDocuments:true});
- assert.match(failed.markup,/Statements<\/dt><dd>—<\/dd>/,'a failed count is not reported as zero');
+ assert.match(failed.markup,/<dt><a href="\/ca\/documents\?workspaceId=practice-b">Statements[\s\S]*?<\/a><\/dt><dd>—<\/dd>/,'a failed count stays unavailable and its statement drilldown remains workspace-scoped');
  assert.match(failed.markup,/Statements could not load/);
  console.log('PASS CA overview manager authorization, workspace isolation and unavailable counts');
 })().catch(error=>{console.error(error);process.exitCode=1});

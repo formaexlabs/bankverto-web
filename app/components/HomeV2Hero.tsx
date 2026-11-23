@@ -8,9 +8,9 @@ import styles from './HomeV2Hero.module.css';
 
 type Format='TABLE'|'CSV'|'XLSX'|'JSON';
 const transactions=[
- {date:'02 Nov',iso:'2026-11-02',description:'Salary credit',narration:'SALARY CREDIT / REF 0172026 / IMPS',amount:42000,balance:112000},
- {date:'03 Nov',iso:'2026-11-03',description:'UPI payment',narration:'UPI/QR/12089 / REF 8841X21 / MERCH',amount:-8420,balance:103580},
- {date:'04 Nov',iso:'2026-11-04',description:'Card purchase',narration:'POS 8213 CARD / REF 7801 / RETAIL',amount:-1249,balance:102331},
+ {date:'02 Nov',iso:'2026-11-02',description:'Salary credit',category:'Income',narration:'SALARY CREDIT / REF 0172026 / IMPS',amount:42000,balance:112000},
+ {date:'03 Nov',iso:'2026-11-03',description:'UPI payment',category:'Payment',narration:'UPI/QR/12089 / REF 8841X21 / MERCH',amount:-8420,balance:103580},
+ {date:'04 Nov',iso:'2026-11-04',description:'Card purchase',category:'Shopping',narration:'POS 8213 CARD / REF 7801 / RETAIL',amount:-1249,balance:102331},
 ] as const;
 const formatRupees=(value:number)=>'₹'+Math.abs(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const signedRupees=(value:number)=>(value>=0?'+':'−')+formatRupees(value);
@@ -40,7 +40,7 @@ export default function HomeV2Hero(){
     <p className={styles.foot}><Check size={16} aria-hidden="true"/> PDF, image and supported bank exports · Sign-in required for conversion</p>
    </div>
    <div id="conversion-preview" className={styles.stage} aria-label="Interactive synthetic example of a bank statement and reviewable transactions">
-    <span className={styles.sampleNote}><span className={styles.sampleDot} aria-hidden="true"/>SYNTHETIC SAMPLE</span>
+    <span className={styles.sampleNote}><span className={styles.sampleDot} aria-hidden="true"/>SYNTHETIC SAMPLE · NO FILE PROCESSED</span>
     <div className={styles.paper} aria-hidden="true">
      <span className={styles.paperKicker}>STATEMENT / EXAMPLE ONLY</span>
      <strong className={styles.paperBank}>Northstar Bank</strong>
@@ -52,22 +52,22 @@ export default function HomeV2Hero(){
     </div>
     <div className={styles.result}>
      <div className={styles.resultHeading}>
-      <div><Table2 size={20} aria-hidden="true"/><strong>Verified view</strong></div><span>3 TRANSACTIONS</span>
+      <div><Table2 size={20} aria-hidden="true"/><strong>Structured preview</strong></div><span>3 TRANSACTIONS</span>
      </div>
      <div className={styles.formatNav}>
       <span>PREVIEW AS</span>
-      <div className={styles.formatTabs} aria-label="Choose sample output format">{(['TABLE','CSV','XLSX','JSON'] as const).map(item=><button key={item} type="button" aria-pressed={format===item} onClick={()=>setFormat(item)}>{item}</button>)}</div>
+      <div className={styles.formatTabs} role="group" aria-label="Choose synthetic sample output format">{(['TABLE','CSV','XLSX','JSON'] as const).map(item=><button key={item} type="button" aria-pressed={format===item} aria-controls="bv-sample-output" onClick={()=>setFormat(item)}>{item}</button>)}</div>
      </div>
-     <div className={styles.output} aria-live="polite" aria-label={format+' output sample'}>
+     <div id="bv-sample-output" className={styles.output} aria-live="polite" aria-label={format+' synthetic output sample'}>
       {format==='TABLE'||format==='XLSX'?<div className={styles.outputTable}>
        {format==='XLSX'&&<div className={styles.sheetLabel}>Sheet 1 · Statement transactions (illustrative preview)</div>}
        <div className={styles.rowHead}><span>Date</span><span>Transaction</span><span>Amount</span></div>
-       {transactions.map((row,index)=><button key={row.iso} type="button" className={index===selected?styles.selectedRow:undefined} aria-pressed={index===selected} onClick={()=>setSelected(index)}>
-        <span className={styles.rowDate}>{row.date}</span><span className={styles.rowDescription}><strong>{row.description}</strong><small>Source row {index+1}</small></span><b className={row.amount>=0?styles.positive:undefined}>{signedRupees(row.amount)}</b>
+       {transactions.map((row,index)=><button key={row.iso} type="button" className={index===selected?styles.selectedRow:undefined} aria-pressed={index===selected} onMouseEnter={()=>setSelected(index)} onFocus={()=>setSelected(index)} onClick={()=>setSelected(index)}>
+        <span className={styles.rowDate}>{row.date}</span><span className={styles.rowDescription}><strong>{row.description}</strong><small>{row.category} · Source row {index+1}</small></span><b className={row.amount>=0?styles.positive:undefined}>{signedRupees(row.amount)}</b>
        </button>)}
       </div>:<pre className={styles.codePreview}>{format==='CSV'?csvRows:jsonRows}</pre>}
      </div>
-     <div className={styles.sourceDetail}><span>ORIGINAL BANK NARRATION · ROW {selected+1}</span><code>{transactions[selected].narration}</code></div>
+     <div className={styles.sourceDetail} aria-live="polite"><span>ORIGINAL BANK NARRATION · ROW {selected+1}</span><code>{transactions[selected].narration}</code></div>
      <div className={styles.resultFooter}><span>Opening ₹70,000.00</span><strong>Closing ₹1,02,331.00</strong></div>
     </div>
     <div className={styles.stageSteps} aria-hidden="true"><span><b>01</b> Read the file</span><span><b>02</b> Check each row</span><span><b>03</b> Export records</span></div>

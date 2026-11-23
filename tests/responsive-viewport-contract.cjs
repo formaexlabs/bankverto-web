@@ -32,7 +32,11 @@ const features=modules['app/features/FeaturesPage.module.css'];
 const lastHero=features.lastIndexOf('.hero{min-height:0;');
 const fullEditorial=features.indexOf('/* Editorial catalogue, not a repeated dashboard hero. */');
 assert(lastHero>fullEditorial,'mobile editorial hero must override the final desktop hero, not vice versa');
-assert(features.includes('.storyFrame{grid-template-columns:75px minmax(0,1fr)'),'illustration cards need a narrower layout without hiding artwork');
+assert(features.includes('@media(max-width:600px){.proofGrid{grid-template-columns:minmax(0,1fr)')&&
+ features.includes('.proofPane{min-height:0;padding:15px}')&&
+ features.includes('.proofArrow{min-height:28px;transform:rotate(90deg)')&&
+ !features.includes('.storyFrame{'),
+ 'Synthetic statement artwork must reflow into complete, readable proof panels on narrow covers');
 assert(modules['app/components/FeatureJourneys.module.css'].includes('.orbitIncome,.orbitBudget,.orbitWorth{position:static'),'planning illustration labels must not overlap on narrow covers');
 assert(modules['app/pricing/PricingExperience.module.css'].includes('.intro{padding:19px 0 14px}')&&read('app/styles/pricing-system.css').includes('@container(max-width:300px)'),'compact pricing intro and plan cards must reflow on 280px screens');
 for(const path of ['app/components/HomeExperience.module.css','app/features/FeaturesPage.module.css','app/components/FeatureJourneys.module.css','app/pricing/PricingExperience.module.css']){

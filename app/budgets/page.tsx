@@ -26,6 +26,7 @@ export default function BudgetsPage(){
  const [rollover,setRollover]=useState(false);
  const [code,setCode]=useState("INR");
  const [loading,setLoading]=useState(true);
+ const [dataReady,setDataReady]=useState(false);
  const [saving,setSaving]=useState(false);
  const [busy,setBusy]=useState("");
  const [error,setError]=useState("");
@@ -35,9 +36,10 @@ export default function BudgetsPage(){
 
  const request=useRef<AbortController|null>(null);
  const [renderedScope,setRenderedScope]=useState(month);
- if(renderedScope!==month){setRenderedScope(month);setLoading(true);setError('');setBudgets([]);}
+ if(renderedScope!==month){setRenderedScope(month);setLoading(true);setDataReady(false);setError('');setBudgets([]);setCategories([]);}
  const loadData=useCallback(()=>{
  request.current?.abort();const controller=new AbortController();request.current=controller;
+ setDataReady(false);
 
 return fetch("/api/budgets?month="+encodeURIComponent(month),{cache:"no-store",signal:controller.signal}).then(async (response)=>{
 const data=await response.json().catch(()=>({})) as Payload;
@@ -47,13 +49,14 @@ setBudgets(data.budgets||[]);
 setCategories(data.categories||[]);
 setAdvancedBudgeting(data.advancedBudgeting===true);
 setActiveBudgetLimit(data.activeBudgetLimit??null);
+setDataReady(true);
 }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[month]);
  const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
 
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
  async function create(event:FormEvent){
-  event.preventDefault();if(saving)return;setSaving(true);setError("");setMessage("");
+  event.preventDefault();if(saving||loading||!dataReady)return;setSaving(true);setError("");setMessage("");
   try{
    const response=await fetch("/api/budgets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,categoryId:categoryId||null,monthlyLimit:limit,currency:code,rollover})});
    const data=await response.json().catch(()=>({}));
@@ -75,19 +78,19 @@ setActiveBudgetLimit(data.activeBudgetLimit??null);
  }
 
  const currencyTotals=useMemo(()=>{
-  const totals=new Map<string,{limits:string[];spend:string[]}>();
+  const totals=new Map<string,{limits:string[];count:number}>();
   for(const budget of budgets){
-   const current=totals.get(budget.currency)||{limits:[],spend:[]};
-   current.limits.push(budget.monthly_limit||"0");current.spend.push(budget.spent||"0");totals.set(budget.currency,current);
+   const current=totals.get(budget.currency)||{limits:[],count:0};
+   current.limits.push(budget.monthly_limit||"0");current.count+=1;totals.set(budget.currency,current);
   }
-  return [...totals.entries()].map(([currencyCode,total])=>[currencyCode,{limit:sumDecimals(total.limits),spent:sumDecimals(total.spend)}] as const).sort(([a],[b])=>a.localeCompare(b));
+  return [...totals.entries()].map(([currencyCode,total])=>[currencyCode,{limit:sumDecimals(total.limits),count:total.count}] as const).sort(([a],[b])=>a.localeCompare(b));
  },[budgets]);
 
  return <main className="shell dashboard budgets-page">
   <PageHeader iconKey="budgets"><div><h1>Budgets</h1><p className="muted">Set a monthly budget and compare it with categorised spending. Transaction amounts stay unchanged.</p></div><Link className="btn" href="/analytics">Open analytics</Link></PageHeader>
 
   <section className="card">
-   <div className="section-head"><div><h2>Month</h2><p className="muted">Spending is calculated in each budget&apos;s currency; currencies are never combined.</p></div><label>Budget month<input type="month" value={month} onChange={e=>setMonth(e.target.value)} max={monthKey()}/></label></div>
+   <div className="section-head"><div><h2>Month</h2><p className="muted">Spending is calculated in each budget&apos;s currency; currencies are never combined.</p></div><label>Budget month<input type="month" required value={month} onChange={e=>{if(e.target.value)setMonth(e.target.value)}} max={monthKey()}/></label></div>
   </section>
 
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
@@ -100,19 +103,19 @@ setActiveBudgetLimit(data.activeBudgetLimit??null);
     <h2>Create a limit</h2>
     <div className="form-stack">
      <label>Budget name<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Food & dining"/></label>
-     <label>Category<select value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">All expenses</option>{categories.filter(c=>c.kind!=="income").map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+     <label>Category<select value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">All expenses</option>{categories.filter(c=>c.kind==="expense").map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
      <div className="grid grid2"><label>Monthly limit<input required inputMode="decimal" pattern="\d+(\.\d{1,2})?" value={limit} onChange={e=>setLimit(e.target.value)} placeholder="25000.00"/></label><label>Currency<input required maxLength={3} pattern="[A-Za-z]{3}" value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/></label></div>
      <label className="rollover-choice"><input type="checkbox" checked={rollover} disabled={!advancedBudgeting} onChange={e=>setRollover(e.target.checked)}/>Carry unused budget and overspending into the next month (Plus)</label>
-     <button className="btn primary" disabled={saving||(!advancedBudgeting&&activeBudgetLimit!==null&&budgets.length>=activeBudgetLimit)}>{saving?"Saving…":"Create budget"}</button>
+     <button className="btn primary" disabled={saving||loading||!dataReady||(!advancedBudgeting&&activeBudgetLimit!==null&&budgets.length>=activeBudgetLimit)}>{saving?"Saving…":"Create budget"}</button>
      {!advancedBudgeting&&<p className="muted">Free includes up to {activeBudgetLimit??3} active budgets. <Link href="/billing/upgrade">Plus removes the active-budget limit.</Link></p>}
     </div>
    </form>
-   <div className="card"><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Budget totals stay separated by currency.</p><div className="metric">{budgets.length}</div><p className="muted">active budget{budgets.length===1?"":"s"}</p>{currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit,currencyCode)} limit · {formatCurrencyDecimal(total.spent,currencyCode)} spent</dd></div>)}</dl>}</div>
+   <div className="card"><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Separate limits by currency. Because budgets can overlap, spent amounts are not summed here.</p><div className="metric">{dataReady?budgets.length:'—'}</div><p className="muted">{dataReady?`active budget${budgets.length===1?'':'s'}`:'Budget counts unavailable'}</p>{dataReady&&currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit,currencyCode)} across {total.count} budget{total.count===1?'':'s'} · Combined limits, not unique spending</dd></div>)}</dl>}</div>
   </section>
 
   <section className="card section-space" aria-busy={loading}>
    <div className="section-head"><div><h2>Budget progress</h2><p className="muted">Confirmed transfers and card repayments are excluded from spending. Linked purchase refunds reduce spending when received.</p></div></div>
-   {loading?<p role="status" className="muted">Loading budgets…</p>:budgets.length===0?<div className="empty-state"><h3>No budgets yet</h3><p className="muted">Add a monthly budget above. Your existing transactions will stay unchanged.</p></div>:<TableFrame label="Budget records" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Budget</th><th scope="col" className="numeric">Available</th><th scope="col" className="numeric">Spent</th><th scope="col" className="numeric">Remaining</th><th scope="col" className="numeric">Usage</th><th scope="col">Actions</th></tr></thead><tbody>{budgets.map(b=>{const utilization=Math.max(0,Number(b.utilization||0));return <tr key={b.budget_id}><td data-label="Budget"><strong>{b.name}</strong><div className="muted">{b.category_name}{b.rollover?" · Rollover":""}</div>{b.rollover&&<div className="field-hint">Carry: {currency(b.carry||"0",b.currency)}</div>}</td><td data-label="Limit">{currency(b.allowance||b.monthly_limit,b.currency)}</td><td data-label="Spent">{currency(b.spent,b.currency)}</td><td data-label="Remaining" className={Number(b.remaining)<0?"negative":""}>{currency(b.remaining,b.currency)}</td><td data-label="Usage"><strong>{Math.round(utilization)}%</strong><div className="processing-track" aria-label={`${Math.round(utilization)} percent used`}><span style={{width:Math.min(100,utilization)+"%"}}/></div></td><td data-label="Action"><ConfirmAction label="Delete" title="Delete this budget?" description="The budget limit will be removed. Your transaction data and categories are not changed." confirmLabel="Delete budget" error={error} busy={busy===b.budget_id} disabled={Boolean(busy&&busy!==b.budget_id)} onConfirm={()=>remove(b.budget_id)}/></td></tr>})}</tbody></table></TableFrame>}
+   {loading?<p role="status" className="muted">Loading budgets…</p>:!dataReady?<div className="empty-state" role="status"><h3>Budget summary unavailable</h3><p className="muted">Monthly limits and spending could not be verified. Use Retry above rather than treating these figures as zero.</p></div>:budgets.length===0?<div className="empty-state"><h3>No budgets yet</h3><p className="muted">Add a monthly budget above. Your existing transactions will stay unchanged.</p></div>:<TableFrame label="Budget records" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Budget</th><th scope="col" className="numeric">Available</th><th scope="col" className="numeric">Spent</th><th scope="col" className="numeric">Remaining</th><th scope="col" className="numeric">Usage</th><th scope="col">Actions</th></tr></thead><tbody>{budgets.map(b=>{const utilization=Math.max(0,Number(b.utilization||0));return <tr key={b.budget_id}><td data-label="Budget"><strong>{b.name}</strong><div className="muted">{b.category_name}{b.rollover?" · Rollover":""}</div>{b.rollover&&<div className="field-hint">Carry: {currency(b.carry||"0",b.currency)}</div>}</td><td data-label="Limit">{currency(b.allowance||b.monthly_limit,b.currency)}</td><td data-label="Spent">{currency(b.spent,b.currency)}</td><td data-label="Remaining" className={Number(b.remaining)<0?"negative":""}>{currency(b.remaining,b.currency)}</td><td data-label="Usage"><strong>{Math.round(utilization)}%</strong><div className="processing-track" aria-label={`${Math.round(utilization)} percent used`}><span style={{width:Math.min(100,utilization)+"%"}}/></div></td><td data-label="Action"><ConfirmAction label="Delete" title="Delete this budget?" description="The budget limit will be removed. Your transaction data and categories are not changed." confirmLabel="Delete budget" error={error} busy={busy===b.budget_id} disabled={Boolean(busy&&busy!==b.budget_id)} onConfirm={()=>remove(b.budget_id)}/></td></tr>})}</tbody></table></TableFrame>}
   </section>
  <PersonalPlanning mode="goals"/>
  </main>;

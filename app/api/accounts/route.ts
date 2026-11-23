@@ -6,14 +6,30 @@ const TYPES=new Set(["bank","credit_card","cash","wallet","investment","other"])
 
 export async function GET(){
  const ctx=await personalWorkspaceContext();if("error" in ctx)return ctx.error;
- const [{data:accounts,error},{data:documents},{data:entitlements,error:planError},{data:isAdmin,error:adminError}]=await Promise.all([
+ const [{data:accounts,error},{data:entitlements,error:planError},{data:isAdmin,error:adminError}]=await Promise.all([
   ctx.s.from("financial_accounts").select("id,name,institution,account_type,currency,last4,active,created_at,updated_at").eq("workspace_id",ctx.workspaceId).order("active",{ascending:false}).order("created_at"),
-  ctx.s.from("documents").select("financial_account_id").eq("workspace_id",ctx.workspaceId),
   ctx.s.rpc("get_effective_personal_entitlements",{p_user_id:ctx.user.id}),
   ctx.s.rpc("is_admin")
  ]);
  if(error)return NextResponse.json({error:"Could not load accounts."},{status:500});
- const counts=new Map<string,number>();for(const doc of documents||[])if(doc.financial_account_id)counts.set(doc.financial_account_id,(counts.get(doc.financial_account_id)||0)+1);
+ // PostgREST row limits can truncate a document list. Use head-only exact
+ // counts for each account and never render a failed count as zero.
+ const accountRows=accounts||[];
+ const counts=new Map<string,number>();
+ for(let start=0;start<accountRows.length;start+=8){
+  const batch=accountRows.slice(start,start+8);
+  const results=await Promise.all(batch.map(account=>ctx.s.from("documents")
+   .select("id",{count:"exact",head:true})
+   .eq("workspace_id",ctx.workspaceId)
+   .eq("financial_account_id",account.id)));
+  for(let index=0;index<batch.length;index++){
+   const {count,error:countError}=results[index];
+   if(countError||!Number.isSafeInteger(count)||count===null||count<0){
+    return NextResponse.json({error:"Statement counts could not be verified. Retry loading accounts."},{status:503});
+   }
+   counts.set(batch[index].id,count);
+  }
+ }
  const plan=Array.isArray(entitlements)?entitlements[0]:null;
  const known=!planError&&!adminError&&Boolean(plan);
  const limit=known&&!isAdmin

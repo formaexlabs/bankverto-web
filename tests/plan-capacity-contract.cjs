@@ -16,8 +16,9 @@ assert(accounts.includes("plan.plan_code==='personal_pro_annual'?6")||
 assert(accounts.includes('plan.plan_code===\'personal_pro_annual\'')&&accounts.includes('personal_plus_annual'), 'Annual plan lookup');
 assert(!accounts.includes('Your current plan supports one financial account. Upgrade to Plus'),
  'Avoid false one-account error messages for paid or admin users');
-assert(accountsPage.includes('atCapacity')&&accountsPage.includes('disabled={saving||loading||atCapacity}'),
- 'Prevent obvious account over-cap submissions in addition to server enforcement');
+assert(accountsPage.includes('atCapacity')&&accountsPage.includes('disabled={saving||loading||!accountsReady||!capacityReady||atCapacity}')&&
+ accountsPage.includes('if(saving||loading||!accountsReady||!capacityReady)return'),
+ 'Prevent over-cap submissions and deny creation while account capacity cannot be verified');
 assert(accountsPage.includes('setCapacity(d.capacity)'),
  'Account-cap UI must refresh from authenticated entitlements');
 assert(caps.includes('pg_advisory_xact_lock')&&caps.includes('IF coalesce(p_active,true) AND NOT coalesce(v_was_active,false)'),
