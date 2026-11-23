@@ -14,7 +14,7 @@ try {
     create table workspaces (id uuid primary key,workspace_type text);
     create table merchant_memory (
       id uuid default gen_random_uuid(),workspace_id uuid,merchant_key text,
-      canonical_name text,category_id uuid
+      canonical_name text,category_id uuid,updated_at timestamptz default now()
     );
     create table ca_rules (
       id uuid default gen_random_uuid(),workspace_id uuid,pattern text,
@@ -71,17 +71,6 @@ try {
       ('Groceries','expense'),('Food & Dining','expense'),('Subscriptions','expense'),
       ('Transport','expense'),('Shopping','expense'),('Travel','expense');
   `);
-  await db.exec(`
-    insert into merchant_memory (workspace_id,merchant_key,canonical_name,category_id) values
-      ('00000000-0000-0000-0000-000000000010','prcr/zepto marketplace p/560068','Zepto Express',
-       (select id from categories where name='Groceries')),
-      ('00000000-0000-0000-0000-000000000010','upi/412345678901/dr/rahul sharma','Rahul Sharma',null);
-    insert into ca_rules (workspace_id,pattern,merchant_name,category_id) values
-      ('00000000-0000-0000-0000-000000000020','NETFLIX','Netflix Billing',
-       (select id from categories where name='Subscriptions')),
-      ('00000000-0000-0000-0000-000000000020','PAYROLL','Payroll receipt',
-       (select id from categories where name='Income'));
-  `);
   await db.exec(await readFile(new URL('../../database/supabase/migrations/20261123191500_evidence_led_merchant_category_suggestions.sql',import.meta.url),'utf8'));
   await db.exec(`
     insert into transactions (merchant_raw,direction,processing_version,review_required,category_review_required) values
@@ -112,6 +101,17 @@ try {
   assert.equal(classified[0].category_review_required,true);
   assert.equal(classified[1].category_review_required,true);
   await db.exec(`
+    insert into merchant_memory (workspace_id,merchant_key,canonical_name,category_id) values
+      ('00000000-0000-0000-0000-000000000010','prcr/zepto marketplace p/560068','Zepto Express',
+       (select id from categories where name='Groceries')),
+      ('00000000-0000-0000-0000-000000000010','upi/412345678901/dr/rahul sharma','Rahul Sharma',null);
+    insert into ca_rules (workspace_id,pattern,merchant_name,category_id) values
+      ('00000000-0000-0000-0000-000000000020','NETFLIX','Netflix Billing',
+       (select id from categories where name='Subscriptions')),
+      ('00000000-0000-0000-0000-000000000020','PAYROLL','Payroll receipt',
+       (select id from categories where name='Income'));
+  `);
+  await db.exec(`
     insert into transactions (workspace_id,merchant_raw,direction) values
       ('00000000-0000-0000-0000-000000000010','PRCR/ZEPTO MARKETPLACE P/560068','debit'),
       ('00000000-0000-0000-0000-000000000010','UPI/412345678901/DR/RAHUL SHARMA','debit'),
@@ -139,6 +139,17 @@ try {
   assert.equal(scoped[3].category,'Income');
   assert.equal(scoped[3].category_source,'workspace_rule');
   assert.equal(scoped[4].category_source,'deterministic_merchant','Personal corrections never bleed into CA workspaces');
+  await db.exec(`
+    insert into transactions (workspace_id,merchant_raw,direction) values
+      ('00000000-0000-0000-0000-000000000010','PRCR/ZEPTO MARKETPLACE P/999999','debit'),
+      ('00000000-0000-0000-0000-000000000010','UPI/412345678901/DR/ZEPTO MARKETPLACE/773','debit');
+  `);
+  const aliases=(await db.query(`
+    select merchant_name,category_source from transactions order by id desc limit 2
+  `)).rows;
+  assert.deepEqual(aliases.map(row=>[row.merchant_name,row.category_source]),[
+    ['Zepto Express','merchant_memory'],['Zepto Express','merchant_memory'],
+  ],'saved merchant corrections apply across changing transaction references and commercial rails');
   await db.exec(`
     insert into ca_rules (workspace_id,pattern,merchant_name,category_id)
     values ('00000000-0000-0000-0000-000000000020','FLIX','Conflicting Netflix',(select id from categories where name='Shopping'));
