@@ -52,3 +52,10 @@
  .settings-page .settings-section-heading h2{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){.settings-page .settings-jump-nav{scroll-behavior:auto}}
+
+/* Financial reports: align source-quality review with the same calm document grid. */
+.reports-page .report-summary,.reports-page .report-quality-grid{margin-top:18px;min-width:0}
+.reports-page .report-summary>.card,.reports-page .report-quality-grid>.card{min-width:0}
+.reports-page .report-facts dd{font-variant-numeric:tabular-nums}
+.reports-page .report-ranking b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:660px){.reports-page .report-summary,.reports-page .report-quality-grid{grid-template-columns:minmax(0,1fr)}}
