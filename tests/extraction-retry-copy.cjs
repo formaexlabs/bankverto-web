@@ -9,7 +9,6 @@ const component=compile('app/statements/[id]/StatementProcessing.tsx',{
  '../../components/ProcessingStatus':{default:()=>null},
  '../../components/PartialDateCompletion':{__esModule:true,default:()=>null},'../../components/FormatSupportUpload':{default:()=>null},
  '@/lib/processing-errors':compile('lib/processing-errors.ts'),
- '@/lib/statement-auto-recovery':{autoRecoveryStorageKey:()=>'',canAutoResumeJob:()=>false},
  '@/lib/visible-polling':{startVisiblePolling:()=>()=>{}},
 }).default;
 for(const code of ['empty_transaction_table','incomplete_table_row','incomplete_structured_extraction']){
