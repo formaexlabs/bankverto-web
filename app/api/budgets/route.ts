@@ -19,12 +19,13 @@ export async function GET(request:Request){
  const ctx=await context();if("error" in ctx)return ctx.error;
  const month=new URL(request.url).searchParams.get("month");
  if(month&&(!/^\d{4}-\d{2}$/.test(month)||Number(month.slice(5))<1||Number(month.slice(5))>12))return NextResponse.json({error:"Invalid month"},{status:400});
- const [{data,error},{data:advancedBudgeting},{data:categories}]=await Promise.all([
+ const [{data,error},{data:advancedBudgeting,error:featureError},{data:categories,error:categoryError}]=await Promise.all([
   ctx.s.rpc("personal_budget_planning",{p_month:`${month||indiaCalendarDate().slice(0,7)}-01`}),
   ctx.s.rpc("has_plan_feature",{p_user_id:ctx.user.id,p_workspace_id:ctx.workspaceId,p_feature_key:"advanced_budgeting"}),
   ctx.s.from("categories").select("id,name,kind").or(`workspace_id.is.null,workspace_id.eq.${ctx.workspaceId}`).order("name"),
  ]);
  if(error)return NextResponse.json({error:"Could not load budgets"},{status:500});
+ if(featureError||categoryError)return NextResponse.json({error:"Budget categories or plan access could not be verified."},{status:503});
  return NextResponse.json({budgets:data||[],categories:categories||[],workspaceId:ctx.workspaceId,advancedBudgeting:advancedBudgeting===true,activeBudgetLimit:advancedBudgeting===true?null:3});
 }
 
@@ -45,8 +46,9 @@ export async function POST(request:Request){
   if(!MONEY.test(monthlyLimit)||Number(monthlyLimit)<=0)return NextResponse.json({error:"Enter a valid monthly limit."},{status:400});
   if(!CURRENCY.test(currency))return NextResponse.json({error:"Use a three-letter currency code."},{status:400});
   if(categoryId){
-   const {data:category}=await ctx.s.from("categories").select("id").eq("id",categoryId).or(`workspace_id.is.null,workspace_id.eq.${ctx.workspaceId}`).maybeSingle();
-   if(!category)return NextResponse.json({error:"Category not available in this workspace."},{status:400});
+   const {data:category,error:categoryError}=await ctx.s.from("categories").select("id,kind").eq("id",categoryId).or(`workspace_id.is.null,workspace_id.eq.${ctx.workspaceId}`).maybeSingle();
+   if(categoryError)return NextResponse.json({error:"Budget category could not be verified."},{status:503});
+   if(!category||category.kind!=="expense")return NextResponse.json({error:"Choose an expense category available in this workspace."},{status:400});
   }
   rows.push({workspace_id:ctx.workspaceId,category_id:categoryId,name,monthly_limit:monthlyLimit,currency,created_by:ctx.user.id,rollover:body?.rollover===true});
  }
