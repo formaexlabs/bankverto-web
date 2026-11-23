@@ -39,28 +39,30 @@
 .heroVisual{position:relative;min-width:0;padding:10px 14px 22px 0}
 .heroVisual::before{content:"";position:absolute;inset:23px 0 0 25px;border:1px solid var(--line-soft);border-radius:22px;background:var(--cream-panel)}
 
-.storyboard{position:relative;z-index:1;min-width:0;background:#403029;color:#fff5e9;border:1px solid #806d5d;border-radius:16px;overflow:hidden}
-.storyboardTop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:53px;padding:12px 17px;border-bottom:1px solid #ffffff27}
-.storyboardTop strong{font-size:10px;font-weight:750;letter-spacing:.09em}
-.storyboardTop span{font-size:9px;line-height:1.4;color:#e1d1c2;font-weight:700;letter-spacing:.05em}
-.storyFrames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:13px;gap:9px}
-.storyFrame{display:flex;flex-direction:column;min-width:0;min-height:310px;padding:15px 12px;background:#f4efe6;color:#302923;border-radius:10px}
-.storyFrame:nth-child(2){background:#f7ead9}
-.storyFrame:nth-child(3){background:#e8dfd3}
-.storyNumber{font-size:10px;font-weight:750;letter-spacing:.07em;color:#8c6e50}
-.storyArtwork{position:relative;display:grid;place-items:center;min-height:155px;flex:1}
-.storyPaper,.storyScanner,.storyWallet{display:grid;place-items:center;width:90px;height:96px;border:1px solid #d4c1b0;border-radius:11px;background:#fffaf4;color:#b46636;box-shadow:7px 9px 0 #d7b9a2;animation:none}
-.storyScanner{width:98px;height:98px;border-radius:50%;background:#fff7ea;box-shadow:0 0 0 14px #c8dbbc;color:#477864;animation-delay:-1.5s}
-.storyWallet{width:100px;height:82px;background:#fff4e7;color:#a26740;box-shadow:-8px 9px 0 #d1c1ae;animation-delay:-3s}
-.storySpark{position:absolute;width:11px;height:11px;top:20%;right:15%;background:#d07d4e;transform:rotate(25deg);border-radius:3px;opacity:.75}
-.storyFrame>strong{font-size:14px;line-height:1.35;font-weight:700}
-.storyFrame>p{margin-top:5px!important;font-size:11px;line-height:1.5;color:#55665c}
-.storyboardBottom{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 17px;border-top:1px solid #ffffff27;color:#e1d5c9;font-size:10px;line-height:1.5}
+.storyboard{position:relative;z-index:1;min-width:0;background:#403029;color:#fff5e9;border:1px solid #806d5d;border-radius:14px;overflow:hidden}
+.storyboardTop{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 14px;min-height:53px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.18)}
+.storyboardTop strong{font-size:11px;font-weight:750;letter-spacing:.06em}
+.storyboardTop span{font-size:10px;line-height:1.5;color:#e5d2c1;font-weight:650;letter-spacing:.02em}
+.proofGrid{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1.05fr);gap:10px;align-items:center;padding:17px}
+.proofPane{min-width:0;min-height:300px;padding:20px 17px;background:#fffaf3;color:#28231f;border:1px solid #d9cbbb;border-radius:9px}
+.proofLabel{display:flex;align-items:center;gap:8px;min-height:28px;color:#8c471f;font-size:10px;font-weight:750;letter-spacing:.055em}
+.proofLabel svg{flex:none}
+.proofBank{display:block;margin:22px 0 3px;font-size:24px;line-height:1.2;letter-spacing:-.035em}
+.proofMeta{display:block;font-size:11px;color:#645b52;line-height:1.5}
+.proofSourceRow{display:grid;gap:9px;margin-top:22px;border-top:1px solid #e6dacf;border-bottom:1px solid #e6dacf;padding:15px 0}
+.proofSourceRow>span{color:#645b52;font-size:11px;font-variant-numeric:tabular-nums}
+.proofSourceRow code{overflow-wrap:anywhere;font:600 12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:#3c3027}
+.proofSourceRow strong{font-size:15px;line-height:1.4;text-align:end;font-variant-numeric:tabular-nums}
+.proofArrow{display:grid;place-items:center;color:#ffd0b6}
+.proofFields{display:grid;align-content:start;gap:0;margin:19px 0 0;border-top:1px solid #e6dacf}
+.proofFields>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px;padding:13px 0;border-bottom:1px solid #e6dacf;align-items:baseline}
+.proofFields dt{font-size:11px;color:#655a4f}
+.proofFields dd{margin:0;font-size:13px;line-height:1.4;font-weight:700;color:#2c241e;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.proofFields>div:nth-child(3) dd{white-space:nowrap}
+.storyboardBottom{display:flex;align-items:center;gap:9px;min-height:48px;padding:11px 18px;border-top:1px solid rgba(255,255,255,.18);color:#e1d5c9;font-size:11px;line-height:1.55}
 .storyboardBottom svg{flex:none;color:#f1ad7f}
-@keyframes storyEnter{from{opacity:.7;transform:translateY(12px)}to{opacity:1;transform:none}}
-.storyFrame{animation:storyEnter 260ms var(--ease-out-expo,cubic-bezier(.19,1,.22,1)) both}
-.storyFrame:nth-child(2){animation-delay:70ms}
-.storyFrame:nth-child(3){animation-delay:140ms}
+@media(max-width:600px){.proofGrid{grid-template-columns:minmax(0,1fr);gap:8px;padding:11px}.proofPane{min-height:0;padding:15px}.proofBank{margin-top:13px}.proofArrow{min-height:28px;transform:rotate(90deg)}.storyboardTop{padding:12px}.storyboardBottom{padding:10px 12px}}
+@media(max-width:360px){.proofFields>div{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.proofFields dd{font-size:12px}.proofSourceRow code{font-size:11px}}
 .sectionNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:40px;background:var(--paper);border:1px solid var(--line);border-radius:11px}
 .sectionNav a{display:flex;align-items:center;gap:12px;min-height:73px;padding:16px 20px;font-size:13px;font-weight:700;color:var(--ink)}
 .sectionNav a+a{border-left:1px solid var(--line-soft)}
@@ -232,21 +234,6 @@
 .sectionNav{border-radius:14px}
 /* Feature lists are editorial rows, never nested colored cards. */
 @media(max-width:960px){.hero{grid-template-columns:1fr;gap:25px}}
-@media(max-width:560px){
- .storyboardTop{flex-wrap:wrap}
- .storyFrames{grid-template-columns:1fr}
- .storyFrame{display:grid;grid-template-columns:95px minmax(0,1fr);grid-template-rows:22px 1fr auto auto;align-items:center;min-height:0;gap:4px 12px;padding:13px}
- .storyNumber{grid-column:1/-1}
- .storyArtwork{grid-column:1;grid-row:2/5;min-height:95px}
- .storyPaper,.storyScanner,.storyWallet{width:62px;height:66px;box-shadow:3px 4px 0 #ddc5b0}
- .storyFrame>strong{grid-column:2;grid-row:3}
- .storyFrame>p{grid-column:2;grid-row:4}
- .storyboardBottom{padding:10px 13px}
-}
-@media(prefers-reduced-motion:reduce){.storyFrame,.storyPaper,.storyScanner,.storyWallet{animation:none!important}}
-
-@media (pointer:coarse){.storyFrame,.storyPaper,.storyScanner,.storyWallet{animation:none!important}}
-
 /* The final editorial hero overrides the original mobile hero declarations
    above; restore compact sizing after that override for narrow screens. */
 @media(max-width:560px){
@@ -259,10 +246,6 @@
  .topNav{flex-wrap:nowrap;gap:2px;min-width:0}
  .topNav>a{font-size:12px;padding-inline:7px;white-space:nowrap}
  .hero h1{font-size:clamp(32px,9vw,37px)}
- .storyFrames{padding:9px}
- .storyFrame{grid-template-columns:75px minmax(0,1fr);gap:4px 8px;padding:10px}
- .storyArtwork{min-height:80px}
- .storyPaper,.storyScanner,.storyWallet{width:55px;height:61px}
  .formatRows>div{grid-template-columns:34px minmax(0,1fr);gap:8px;padding:12px}
  .formatRows small{grid-column:2;justify-self:start}
  .sectionSoft{padding:18px 12px}
@@ -278,8 +261,6 @@
 /* Revamp V2: make the three-step process read like a sequence, not a card template. */
 .hero h1{font-size:clamp(49px,5.5vw,78px);line-height:1.005;font-weight:825;letter-spacing:-.067em}
 .hero h1 em{color:#e94c0b}
-.storyboard{background:#403029;border-color:rgba(32,37,31,.13);box-shadow:none}
-.storyPaper,.storyScanner,.storyWallet{box-shadow:none}
 .threeSteps{grid-template-columns:minmax(0,1fr)}
 .threeSteps>article{display:grid;grid-template-columns:80px minmax(0,1fr) minmax(0,.7fr);align-items:start;column-gap:24px;min-height:0;border:0;border-top:1px solid var(--line);border-radius:0;padding:26px 10px;background:transparent}
 .threeSteps>article:last-child{border-bottom:1px solid var(--line)}
@@ -289,4 +270,3 @@
 .threeSteps p{grid-column:3;grid-row:1 / span 2;max-width:60ch}
 .threeSteps .stepTag{grid-column:3;grid-row:3;justify-self:start}
 @media(max-width:760px){.threeSteps>article{grid-template-columns:54px minmax(0,1fr);column-gap:14px}.threeSteps .stepBadge{grid-column:1;grid-row:1 / span 4}.threeSteps .stepNumber,.threeSteps h3,.threeSteps p,.threeSteps .stepTag{grid-column:2;grid-row:auto}}
-@media(prefers-reduced-motion:reduce){.storyFrame{animation:none!important}}
