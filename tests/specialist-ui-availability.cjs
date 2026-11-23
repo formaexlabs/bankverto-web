@@ -9,6 +9,8 @@ const paths=[
  'app/ca/audit/page.tsx',
  'app/ca/ledger/page.tsx',
  'app/ca/rules/page.tsx',
+ 'app/ca/invoices/page.tsx',
+ 'app/ca/documents/page.tsx',
 ];
 for(const path of paths){
  const source=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
@@ -62,6 +64,26 @@ for(const [file,name,collection] of [
  assert(source.includes('if(busy||!ready')||source.includes('if(busy||loading||!ready'),
   name+' submit must reject writes before initial data is verified');
 }
+const invoices=read(paths[5]);
+assert(invoices.includes('useSearchParams().toString()')&&invoices.includes('<CAInvoiceRegister key={query} query={query}/>'),
+ 'The CA invoice register must reset when the selected practice changes');
+assert(invoices.includes("const suffix=query?'?'+query:''")&&!invoices.includes('window.location.search'),
+ 'Every CA invoice request must use the currently authorized practice scope');
+assert(invoices.includes('setReady(true)')&&invoices.includes("if(!ready)return <main"),
+ 'Invoice register and counts are unavailable until its complete data is verified');
+assert(invoices.includes('candidateError?<div className="status warn" role="alert">')&&invoices.includes('Retry candidates'),
+ 'Failed candidate queries must not be mislabeled as no matching transactions');
+assert(invoices.includes('request.current?.abort()')&&invoices.includes('AbortSignal.timeout(30000)'),
+ 'Previous practice invoice requests must not overwrite a new selection');
+
+const documents=read(paths[6]);
+assert(documents.includes('Array.isArray(data.documents)')&&documents.includes('Array.isArray(data.clients)'),
+ 'CA document lists must reject malformed results rather than show no statements');
+assert(documents.includes('error?<div className="empty-state" role="status">'),
+ 'A failed CA documents fetch cannot show an empty table');
+assert(documents.includes('{workspace&&!selectedClient?.deletion_started_at&&<Link'),
+ 'Do not show practice upload actions before authorized workspace context exists');
+
 assert(read('app/styles/workspace-clarity.css').includes('.reports-page .report-summary'));
 assert(read('app/styles/workspace-clarity.css').includes('@media(max-width:660px){.reports-page .report-summary'));
-console.log('PASS specialist Personal/CA reports, corrections, audit, ledger and rules: safe empty states, workspace switching and responsive consistency');
+console.log('PASS specialist Personal/CA reports, corrections, audit, ledger, rules, invoices and statements: verified empty states, practice switching and responsive consistency');
