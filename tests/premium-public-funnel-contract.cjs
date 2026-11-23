@@ -30,6 +30,16 @@ assert(guideCss.includes('.guideLayout{display:grid;grid-template-columns:')&&gu
 assert(guideCss.includes('@media(max-width:920px)')&&guideCss.includes('.guideAside{position:static}'),'mobile action panel should remain in normal flow');
 assert(guideCss.includes('.guideStepNumber')&&guideCss.includes('.guideEvidence'),'numbered process and source review panel must be styled');
 
+// Feature hero proves what the product does with disclosed, consistent sample data.
+assert(features.includes('SYNTHETIC EXAMPLE · NO FILE PROCESSED'));
+assert(features.includes('SALARY CREDIT / REF 0172026 / IMPS'));
+assert(features.includes('+ ₹42,000.00'),'the source amount and structured amount must be visible');
+assert(features.includes('FROM SOURCE TO RECORD'));
+assert(featureCss.includes('.proofGrid{display:grid;grid-template-columns:'));
+assert(featureCss.includes('.proofFields>div{display:grid;'));
+assert(!features.includes('className={styles.storyFrame}'),'no generic three-card workflow art in the feature hero');
+assert(!featureCss.includes('.storyFrame{'),'remove dead decorative styles, not another override layer');
+
 // Personal and CA features are distinct functional rows, not repetitive icon-circle cards.
 assert(features.includes('className={styles.featureRow}'),'feature catalogue must use compact rows');
 assert(features.includes('className={styles.featureCopy}'));
