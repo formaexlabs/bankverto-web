@@ -56,7 +56,7 @@ const body:unknown=await response.json().catch(()=>({}));
 if(controller.signal.aborted)return;
 const data=(body&&typeof body==="object"?body:{}) as {items?:Item[];error?:string;total?:number;page?:number;pageSize?:number};
 if(!response.ok)throw new Error(data.error||"Could not load reconciliation queue.");
-if(!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total===undefined||data.total<0||data.page!==page||data.pageSize!==RECON_PAGE_SIZE)throw new Error("Could not verify the reconciliation queue total.");
+if(!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total===undefined||data.total<0||data.page!==page||data.pageSize!==RECON_PAGE_SIZE||data.items.length!==Math.min(RECON_PAGE_SIZE,Math.max(0,data.total-(page-1)*RECON_PAGE_SIZE)))throw new Error("Could not verify the complete reconciliation page.");
 const next=data.items;
 setItems(next);
 setTotal(data.total);
