@@ -26,7 +26,7 @@ async function scenario({accounts=[],counts={},countErrors={},accountError=null,
      const result=table==='financial_accounts'?{data:accounts,error:accountError}
       :table==='documents'?{
         data:null,
-        count:counts[state.fields.financial_account_id]??0,
+        count:Object.hasOwn(counts,state.fields.financial_account_id)?counts[state.fields.financial_account_id]:0,
         error:countErrors[state.fields.financial_account_id]??null,
        }:{data:null,error:{message:'unexpected table'}};
      return Promise.resolve().then(()=>{active--;return result;}).then(resolve,reject);
@@ -75,9 +75,8 @@ async function scenario({accounts=[],counts={},countErrors={},accountError=null,
  assert.equal(failed.status,503);
  assert.match(failed.body.error,/counts could not be verified/i);
  const nullCount=await scenario({accounts:[{id:'account-1'}],counts:{'account-1':null}});
- // The mock nullish expression normally resolves to 0; explicitly check a missing
- // result by overriding the fixture below if this behavior changes.
- assert.equal(nullCount.status,200);
+ assert.equal(nullCount.status,503);
+ assert.match(nullCount.body.error,/counts could not be verified/i);
  const empty=await scenario();
  assert.equal(empty.status,200);assert.deepEqual(empty.body.accounts,[]);
  assert(!empty.queries.some(q=>q.table==='documents'),'Zero accounts require no count lookups');
