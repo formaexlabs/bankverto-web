@@ -37,7 +37,7 @@ setVerified(true);
 setEvents(current=>append?[...current,...payload.events!]:payload.events!);
 setCursor(payload.nextBeforeId||null);
 }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not connect. Please retry.");}).finally(()=>{if(!controller.signal.aborted){setLoading(false);setMore(false);}});},[query]);
- const load=(...args:Parameters<typeof loadData>)=>{args[1]?setMore(true):(setLoading(true),setVerified(false));setError("");setRestricted(false);return loadData(...args)};
+ const load=(...args:Parameters<typeof loadData>)=>{if(args[1])setMore(true);else{setLoading(true);setVerified(false);}setError("");setRestricted(false);return loadData(...args)};
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
  const visible=useMemo(()=>{const q=search.trim().toLowerCase();if(!q)return events;return events.filter(e=>[e.action,e.actor,e.entity_type,e.entity_id,details(e.metadata)].some(v=>String(v||"").toLowerCase().includes(q)))},[events,search]);
 
