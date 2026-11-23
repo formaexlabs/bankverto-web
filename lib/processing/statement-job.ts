@@ -5,6 +5,7 @@ import {readStatementImage, readStatementPdf} from './source-rendering';
 import {isNativeStatementMime,isVisualStatementMime} from '../statement-processing-formats';
 import {hasStatementVisionConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
+import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
 const maxPages = 200;
@@ -98,11 +99,61 @@ async function descriptionCues(
   return labels;
 }
 
+/**
+ * Best-effort second pass, deliberately after the verified ledger is committed.
+ * One call per batch of unknown commercial merchants only. No money or payee
+ * identifiers leave this process; output never silently finalizes accounting.
+ */
+async function enrichUnknownMerchantCategories(
+  db: ReturnType<typeof createServiceAdmin>, documentId:string, signal:AbortSignal,
+) {
+  const budget=AbortSignal.any([signal,AbortSignal.timeout(18_000)]);
+  const provider=createStatementWorkersAi();
+  let lastSequence=0;
+  for(let batchNumber=0;batchNumber<6 && !budget.aborted;batchNumber++){
+    const fetched=await db.rpc('claim_statement_category_candidates',{
+      p_document_id:documentId,p_after_sequence:lastSequence,
+    });
+    if(fetched.error||!fetched.data||!Array.isArray(fetched.data.rows))return;
+    const claim=fetched.data as {source_sha256:string;rows:Array<{
+      statement_sequence:number; direction:'credit'|'debit'; narration:string;
+    }>};
+    if(!/^[a-f0-9]{64}$/.test(claim.source_sha256)||!claim.rows.length)return;
+    const last=claim.rows[claim.rows.length-1].statement_sequence;
+    if(!Number.isInteger(last)||last<=lastSequence||last>10000)return;
+    lastSequence=last;
+    const eligible=claim.rows.flatMap(row=>{
+      if(!Number.isInteger(row.statement_sequence)||!['debit','credit'].includes(row.direction))return [];
+      const recognized=merchantEvidenceForAi(row.narration);
+      return recognized?[{sequence:row.statement_sequence, original:row.narration,
+        merchant:recognized.merchant,rail:recognized.rail,direction:row.direction}]:[];
+    });
+    if(!eligible.length)continue;
+    const proposals=await provider.suggestMerchantCategories(eligible,budget);
+    if(!proposals.length)continue;
+    const save=await db.rpc('save_statement_category_suggestions',{
+      p_document_id:documentId,p_source_sha256:claim.source_sha256,
+      p_proposals:proposals.map(p=>({sequence:eligible[p.index].sequence,
+        category:p.category,evidence:p.evidence})),
+    });
+    if(save.error)throw Error('category_proposal_save_failed');
+  }
+}
+
 /** Resume enrichment after an existing statement's final review item is confirmed. */
 export async function enrichReviewedStatement(documentId: string) {
   const deadline = AbortSignal.timeout(25_000);
   const db = createServiceAdmin(deadline);
   const provider = createStatementWorkersAi();
+  // The uploader must have accepted the current processing notice before any
+  // separately requested AI merchant classification, even for native files.
+  try {
+    const doc=await db.from('documents').select('uploaded_by').eq('id',documentId).maybeSingle();
+    if(!doc.error&&doc.data?.uploaded_by&&
+      await hasStatementVisionConsent(db,documentId,doc.data.uploaded_by)){
+      await enrichUnknownMerchantCategories(db,documentId,deadline);
+    }
+  } catch { /* Optional AI categorization must not block review or exports. */ }
   const claimed = await db.rpc('claim_modal_description_enrichment',{p_document_id:documentId});
   if (claimed.error || !claimed.data || !Array.isArray(claimed.data.rows)) return;
   const claim = claimed.data;
@@ -192,6 +243,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         ...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,
       });
       if (finalized.error || finalized.data !== native.rows.length) throw Error('ledger_write_failed');
+      try {
+        if(await hasStatementVisionConsent(db,job.document_id,source.uploaded_by)){
+          await enrichUnknownMerchantCategories(db,job.document_id,deadline);
+        }
+      } catch { /* Native financial result is authoritative; AI is optional. */ }
       return 'completed';
     }
 
@@ -254,6 +310,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       },
     });
     if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');
+    try { await enrichUnknownMerchantCategories(db,job.document_id,deadline); }
+    catch { /* Never fail a verified financial import due to category suggestions. */ }
     return 'completed';
   } catch (failure) {
     const error = failure instanceof Error ? failure : null;
