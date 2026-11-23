@@ -50,7 +50,7 @@ assert(t.includes('className=\'transaction-ledger')||t.includes('className="tran
  'the transaction table must retain its ledger identity');
 assert(t.includes("className='narration-toggle-label'"),'source disclosure must explain what can be expanded');
 assert(t.includes('className=\'ledger-narration-disclosure\''),'narration must use native, keyboard-operable details');
-assert(t.includes('className=\'desktop-bank-narration\''),'desktop bank narration must remain available');
+assert(t.includes('original-bank-narration desktop-bank-narration'),'desktop bank narration must remain available');
 assert(t.includes('update(row.id,{category_id:event.target.value||null})'),'category selection keeps the existing authorized mutation');
 assert(t.includes("readOnly||saving!==null||bulkBusy"),'edits must respect readonly and in-flight state');
 assert(phoneCss.includes('.transaction-ledger.mobile-card-table .narration-toggle-label'));
