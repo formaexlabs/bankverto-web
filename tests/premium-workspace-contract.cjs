@@ -140,4 +140,34 @@ assert(overviewCss.includes('.has-persistent-nav .ca-reports-page .summary-strip
 assert(overviewCss.includes('.analytics-data-details>summary:focus-visible'),
  'Data-table disclosure must have a visible keyboard focus state');
 
-console.log('PASS premium workspace section navigation, owner-gated settings, mobile ledger disclosures, CA source actions verified overview metrics and readable cash-flow reports');
+
+// Category assignment must use stored IDs and authorized workspace options,
+// not fabricate a spending purpose from payment rails or counterparties.
+const personalCategoryApi=read('app/api/categories/route.ts');
+const caCategoryApi=read('app/api/ca/categories/route.ts');
+const transactionUpdate=read('app/api/transactions/[id]/route.ts');
+const categoryMigration=read('database/supabase/migrations/20261122173116_statement_narration_categories.sql');
+const personalTransactionPage=read('app/transactions/page.tsx');
+tsx('app/api/categories/route.ts');
+tsx('app/api/ca/categories/route.ts');
+tsx('app/api/transactions/[id]/route.ts');
+assert(personalCategoryApi.includes('supabase.auth.getUser()'),
+ 'Personal category choices must require a session');
+assert(personalCategoryApi.includes("select('id,name,kind').or('workspace_id.is.null,workspace_id.eq.'+workspace.id)"),
+ 'Personal category choices must include only global and owned categories');
+assert(caCategoryApi.includes("rpc('get_user_ca_workspaces')")&&caCategoryApi.includes("workspace_id.eq.'+w.workspace_id"),
+ 'CA category choices must use the selected authorized practice');
+assert(t.includes("value={row.category_id||''}")&&t.includes('categories.map(category=><option'),
+ 'The category dropdown must show persisted IDs and current workspace options');
+assert(t.includes("update(row.id,{category_id:event.target.value||null})"),
+ 'Category edits must continue through the authorized transaction update API');
+assert(transactionUpdate.includes("rpc('update_transaction_review'"),
+ 'Review edits must go through the validated database function');
+assert(personalTransactionPage.includes("rpc('search_personal_transactions'"),
+ 'Personal transaction list must load server-filtered statement rows');
+assert(categoryMigration.includes('new.category_id is null and new.category_source is null'),
+ 'Narration suggestions must not overwrite existing manual categories');
+assert(categoryMigration.includes('new.review_required and new.category_review_required'),
+ 'Ambiguous narration must retain a human verification step');
+
+console.log('PASS premium workspace section navigation, owner-gated settings, mobile ledger disclosures, CA source actions, verified overview metrics, readable cash-flow reports and scoped category display');
