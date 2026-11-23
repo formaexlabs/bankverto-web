@@ -16,7 +16,7 @@
       "date date amount"
       "desc desc desc"
       "narr narr narr"
-      "cat cat cat"
+      "cat cat type"
       "sel acct act";
     column-gap: 10px;
     row-gap: 4px;
@@ -41,6 +41,7 @@
   .transaction-ledger.mobile-card-table td[data-label='Transaction description'] { grid-area: desc; }
   .transaction-ledger.mobile-card-table td[data-label='Original bank narration'] { grid-area: narr; }
   .transaction-ledger.mobile-card-table td[data-label='Category'] { grid-area: cat; }
+  .transaction-ledger.mobile-card-table td[data-label='Transaction type'] { grid-area: type; align-self: center; justify-self: end; text-align: right; }
   .transaction-ledger.mobile-card-table td[data-label='Action'] { grid-area: act; justify-self: stretch; }
 
   .transaction-ledger.mobile-card-table .statement-date { display: grid; gap: 0; }
@@ -154,4 +155,13 @@
   .has-persistent-nav .ca-review-table tbody tr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "date" "amount" "counter" "transaction" "reason" "document" "action"; }
   .has-persistent-nav .ca-review-table .ledger-amount { justify-items: start; }
   .has-persistent-nav .ca-review-table td[data-label='Amount'] { text-align: start !important; }
+}
+
+.transaction-ledger .transaction-posting-type { display: grid; gap: 2px; min-width: 0; }
+.transaction-ledger .transaction-posting-type strong { font-size: 13px; font-weight: 650; white-space: nowrap; }
+.transaction-ledger .transaction-posting-type span { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 660px) {
+  .transaction-ledger.mobile-card-table .transaction-posting-type { justify-items: end; }
+  .transaction-ledger.mobile-card-table .transaction-posting-type strong { font-size: 12px; }
+  .transaction-ledger.mobile-card-table .transaction-posting-type span { font-size: 10px; max-width: 126px; }
 }
