@@ -33,14 +33,16 @@ export default function CAReconciliation(){
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
   const [loading,setLoading]=useState(true);
+  const [queueReady,setQueueReady]=useState(false);
   const [updating,setUpdating]=useState("");
   const [selectedId,setSelectedId]=useState("");
 
   const request=useRef<AbortController|null>(null);
  const [renderedScope,setRenderedScope]=useState(filter);
- if(renderedScope!==filter){setRenderedScope(filter);setLoading(true);setError('');setItems([]);setSelectedId("");}
+ if(renderedScope!==filter){setRenderedScope(filter);setLoading(true);setQueueReady(false);setError('');setItems([]);setSelectedId("");}
  const loadData=useCallback(()=>{
  request.current?.abort();const controller=new AbortController();request.current=controller;
+setQueueReady(false);
 const params=new URLSearchParams(window.location.search);
 params.set("status",filter);
 return fetch("/api/ca/reconciliation?"+params.toString(),{cache:"no-store",signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])}).then(async (response)=>{
@@ -51,8 +53,9 @@ if(!response.ok)throw new Error(data.error||"Could not load reconciliation queue
 const next=Array.isArray(data.items)?data.items:[];
 setItems(next);
 setSelectedId(previous=>next.some(item=>item.id===previous)?previous:(next[0]?.id||""));
+setQueueReady(true);
 }).catch(e=>{
-      if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not connect. Please retry.");
+      if(!controller.signal.aborted){setQueueReady(false);setItems([]);setSelectedId("");setError(e instanceof Error?e.message:"Could not connect. Please retry.");}
     }).finally(()=>{
       if(!controller.signal.aborted)setLoading(false);
     });},[filter]);
@@ -61,7 +64,7 @@ setSelectedId(previous=>next.some(item=>item.id===previous)?previous:(next[0]?.i
   useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
   async function resolve(id:string,status:"open"|"matched"|"ignored"){
-    if(updating||loading)return;
+    if(updating||loading||!queueReady)return;
     setUpdating(id);setError("");setMessage("");
     try{
       const response=await fetch("/api/ca/reconciliation"+window.location.search,{
@@ -110,8 +113,8 @@ setSelectedId(previous=>next.some(item=>item.id===previous)?previous:(next[0]?.i
 
     <section className="recon-workspace" aria-busy={loading}>
       <aside className="recon-list">
-        <div className="recon-list-head"><span>QUEUE</span><b>{loading?"…":items.length}</b></div>
-        {loading?<div className="recon-loading" role="status" aria-label="Loading reconciliation items"><i/><i/><i/></div>:items.length===0?
+        <div className="recon-list-head"><span>QUEUE</span><b>{loading?"…":queueReady?items.length:"—"}</b></div>
+        {loading?<div className="recon-loading" role="status" aria-label="Loading reconciliation items"><i/><i/><i/></div>:!queueReady?<div className="empty-state" role="status"><h2>Queue unavailable</h2><p className="muted">The queue could not be verified. An unavailable list does not mean all exceptions are resolved.</p></div>:items.length===0?
           <div className="empty-state"><h2>No {filter} items</h2><p className="muted">{filter==="open"?"No unresolved reconciliation exceptions remain.":"No items have this status."}</p></div>
           :items.map(item=>{
             const tx=item.transactions;
@@ -123,7 +126,7 @@ setSelectedId(previous=>next.some(item=>item.id===previous)?previous:(next[0]?.i
       </aside>
 
       <article className="recon-detail">
-        {loading?<p role="status" className="muted">Loading reconciliation evidence…</p>:selected&&transaction?<><div className="recon-detail-head">
+        {loading?<p role="status" className="muted">Loading reconciliation evidence…</p>:!queueReady?<p role="status" className="muted">Reconciliation evidence could not be verified. Retry loading before taking action.</p>:selected&&transaction?<><div className="recon-detail-head">
           <div><h2>{transaction.merchant_name||transaction.description||"Unidentified counterparty"}</h2><p>{transaction.transaction_label||directionLabel(transaction.direction)} · {typeLabel(transaction.transaction_type)}</p></div>
           <span className={`status ${selected.status==="matched"?"ok":selected.status==="open"?"warn":""}`}>{selected.status}</span>
         </div>
