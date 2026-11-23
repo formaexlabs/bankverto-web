@@ -1,4 +1,6 @@
-# Visual Direction 02 — 6 November 2026 (active revamp)
+# Visual Direction 02 — 6 November 2026 (active baseline)
+
+**2026-11-23 rebuild contract:** See [Premium frontend rebuild](docs/design/2026-11-23-premium-frontend-rebuild.md). It records the reviewed Gemini guidance, current repo discrepancies, page-family scope, phased migration and evidence-based acceptance gates. Keep this brand and financial-truth contract; do not add unverified capabilities or another global CSS overlay.
 
 The product's visual test is *jo dikhta hai, woh bikta hai*: show evidence of the conversion before promising benefits. The public hero uses a real-looking **explicitly synthetic** statement with matching dates, amounts, balance arithmetic and original narrations beside an interactive Table / CSV / XLSX / JSON preview. The sample is not connected to extraction services and cannot be described as real customer data or a live conversion.
 
