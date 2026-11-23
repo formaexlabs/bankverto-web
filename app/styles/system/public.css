@@ -280,65 +280,59 @@
 :is(.pricing-shell,.workspace-upgrade) .plan-card ul li>svg{flex:none;margin-top:3px;color:var(--green-ink)}
 
 /* Warm callouts, grouped navigation and an oversized brand sign-off. */
-.global-footer.reference-footer{margin-top:128px;padding:0 var(--page-gutter);border:0;background:var(--cream-panel);color:var(--ink)}
-.reference-footer .footer-callouts,.reference-footer .global-footer-grid,.reference-footer .global-footer-bottom,.reference-footer .footer-wordmark{width:100%;max-width:1280px;margin-inline:auto}
-.reference-footer .footer-callouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;position:relative;transform:translateY(-56px);margin-bottom:-24px}
-.reference-footer .footer-callout{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:28px;min-height:216px;padding:36px;border:1px solid var(--line);border-radius:20px;background:#eee7d8;color:var(--ink);text-decoration:none}
-.reference-footer .footer-callout>div{position:relative;z-index:1;flex:1;min-width:0}
-.reference-footer .footer-callout h2{font-size:26px;line-height:1.2;font-weight:500;letter-spacing:-.035em;margin:0 0 16px;max-width:17ch}
-.reference-footer .footer-callout p{font-size:14px;line-height:1.6;margin:0;max-width:34ch;color:var(--steel)}
-.reference-footer .footer-callout-arrow{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;border:1px solid var(--ink);border-radius:50%;position:relative;z-index:1}
-.reference-footer .footer-callout:hover{background:#e9dfcc}
-.reference-footer .footer-callout-motif{position:absolute;width:260px;height:260px;right:0;top:-12px;color:#dcd1bb;stroke-width:1.3;z-index:0;pointer-events:none}
-.reference-footer .global-footer-grid{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,2fr);gap:24px;padding:0 0 24px}
-.reference-footer .footer-brand-column{grid-column:auto;align-items:center;justify-content:center;gap:28px;background:var(--cream);border-radius:20px;padding:36px 24px}
-.reference-footer .footer-brand .brand-word{font-size:32px}
-.reference-footer .footer-brand .brand-symbol{width:42px;height:42px}
-.reference-footer .footer-links-panel{min-width:0;padding:36px;border-radius:20px;background:var(--cream)}
+.global-footer/* Public footer: one editorial action, then unobstructed navigation and legal links. */
+.reference-footer{margin-top:80px;padding:0 var(--page-gutter) 24px;border:0;border-top:1px solid var(--line);background:var(--cream-panel);color:var(--ink)}
+.reference-footer .footer-intro,.reference-footer .global-footer-grid,.reference-footer .global-footer-bottom{width:100%;max-width:1280px;margin-inline:auto}
+.reference-footer .footer-intro{display:flex;align-items:center;justify-content:space-between;gap:32px;padding:44px 0;border-bottom:1px solid var(--line)}
+.reference-footer .footer-intro>div{min-width:0}
+.reference-footer .footer-intro-kicker{margin:0 0 12px;font-size:11px;letter-spacing:.08em;line-height:1.5;font-weight:750;color:var(--orange-deep)}
+.reference-footer .footer-intro h2{font-size:clamp(27px,3.1vw,39px);line-height:1.12;letter-spacing:-.04em;margin:0 0 12px;font-weight:650;color:var(--ink)}
+.reference-footer .footer-intro p:not(.footer-intro-kicker){max-width:63ch;font-size:14px;line-height:1.7;color:var(--steel);margin:0}
+.reference-footer .footer-intro-action{display:inline-flex;align-items:center;justify-content:center;gap:13px;flex:none;min-height:48px;padding:12px 19px;border:1px solid var(--orange);border-radius:8px;background:var(--orange);color:#241b14;font-size:14px;font-weight:700;text-decoration:none}
+.reference-footer .footer-intro-action:hover{background:#e94a00;border-color:#e94a00;color:#fff}
+.reference-footer .footer-intro-action:active{transform:translateY(1px)}
+.reference-footer .global-footer-grid{display:grid;grid-template-columns:minmax(230px,.7fr) minmax(0,2fr);gap:clamp(30px,6vw,80px);padding:39px 0 44px}
+.reference-footer .footer-brand-column{grid-column:auto;align-items:flex-start;justify-content:flex-start;gap:0;background:transparent;border-radius:0;padding:0}
+.reference-footer .footer-brand .brand-word{font-size:26px}
+.reference-footer .footer-brand .brand-symbol{width:34px;height:34px}
+.reference-footer .footer-links-panel{min-width:0;padding:0;border-radius:0;background:transparent}
 .reference-footer .footer-links-desktop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
-.reference-footer .footer-links-desktop nav{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
-.reference-footer .footer-kicker{font-size:15px;font-weight:600;line-height:1.5;margin-bottom:16px;color:var(--ink)}
-.reference-footer .footer-links-desktop nav a{font-size:13px;line-height:1.6;min-height:36px;display:flex;align-items:center;max-width:100%;overflow-wrap:anywhere}
+.reference-footer .footer-links-desktop nav{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.reference-footer .footer-kicker{font-size:13px;font-weight:700;line-height:1.5;margin-bottom:11px;color:var(--ink)}
+.reference-footer .footer-links-desktop nav a{font-size:13px;line-height:1.6;min-height:38px;display:flex;align-items:center;max-width:100%;overflow-wrap:anywhere;color:var(--steel)}
+.reference-footer .footer-links-desktop nav a:hover{color:var(--orange-deep)}
 .reference-footer .footer-links-mobile{display:none}
-.reference-footer .global-footer-bottom{display:flex;grid-template-columns:none;justify-content:space-between;gap:24px;min-height:72px;padding:16px 28px;border:0;border-radius:16px;background:var(--cream);font-size:12px;line-height:1.6;text-align:left;color:var(--steel)}
-.reference-footer .global-footer-bottom nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px}
-.reference-footer .global-footer-bottom nav a{font-size:12px;min-height:36px}
-.reference-footer .footer-wordmark{overflow:hidden;text-align:center;font-size:clamp(72px,15.5vw,224px);font-weight:600;line-height:1.25;letter-spacing:-.07em;color:#dedbd1;padding-block:20px 0;user-select:none}
+.reference-footer .global-footer-bottom{display:flex;grid-template-columns:none;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px 28px;min-height:66px;padding:18px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;font-size:12px;line-height:1.6;text-align:left;color:var(--steel)}
+.reference-footer .global-footer-bottom nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px 22px}
+.reference-footer .global-footer-bottom nav a{font-size:12px;min-height:40px;color:var(--steel)}
 .reference-footer :is(a,summary):focus-visible{outline:2px solid var(--orange-deep);outline-offset:4px}
 @media(max-width:1023px){
- .reference-footer .global-footer-grid{grid-template-columns:minmax(0,.7fr) minmax(0,1.5fr)}
- .reference-footer .footer-brand .brand-word{font-size:25px}
- .reference-footer .footer-links-panel{padding:28px 24px}
+ .reference-footer .global-footer-grid{grid-template-columns:minmax(180px,.6fr) minmax(0,1.5fr);gap:30px}
  .reference-footer .footer-links-desktop{gap:18px}
- .reference-footer .footer-callout{padding:28px;gap:20px}
- .reference-footer .footer-callout h2{font-size:24px}
 }
 @media(max-width:760px){
- .global-footer.reference-footer{margin-top:96px;padding:0 20px}
- .reference-footer .footer-callouts{grid-template-columns:minmax(0,1fr);gap:16px;transform:translateY(-40px);margin-bottom:-16px}
- .reference-footer .footer-callout{min-height:196px;padding:28px 24px;border-radius:16px;gap:20px}
- .reference-footer .footer-callout h2{font-size:24px;max-width:16ch;margin-bottom:14px}
- .reference-footer .footer-callout p{font-size:14px;line-height:1.6}
- .reference-footer .footer-callout-arrow{width:44px;height:44px}
- .reference-footer .footer-callout-motif{width:220px;height:220px;right:0;top:0}
- .reference-footer .global-footer-grid{grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:16px}
- .reference-footer .footer-brand-column{grid-column:auto;flex-direction:row;justify-content:center;padding:24px;gap:16px;border-radius:16px}
- .reference-footer .footer-brand .brand-word{font-size:26px}
+ .global-footer.reference-footer{margin-top:60px;padding:0 20px 18px}
+ .reference-footer .footer-intro{flex-direction:column;align-items:stretch;gap:22px;padding:34px 0}
+ .reference-footer .footer-intro h2{font-size:clamp(27px,7vw,34px)}
+ .reference-footer .footer-intro-action{width:100%;justify-content:center}
+ .reference-footer .global-footer-grid{grid-template-columns:minmax(0,1fr);gap:24px;padding:32px 0}
+ .reference-footer .footer-brand-column{flex-direction:row;align-items:center;justify-content:flex-start;padding:0}
+ .reference-footer .footer-brand .brand-word{font-size:24px}
  .reference-footer .footer-brand .brand-symbol{width:32px;height:32px}
- .reference-footer .footer-links-panel{padding:8px 24px;border-radius:16px}
+ .reference-footer .footer-links-panel{padding:0}
  .reference-footer .footer-links-desktop{display:none}
  .reference-footer .footer-links-mobile{display:block}
  .reference-footer .footer-links-mobile details+details{border-top:1px solid var(--line)}
- .reference-footer .footer-links-mobile summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;padding-block:18px;list-style:none;cursor:pointer;font-size:16px;font-weight:500}
+ .reference-footer .footer-links-mobile summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:15px 0;list-style:none;cursor:pointer;font-size:15px;font-weight:600}
  .reference-footer .footer-links-mobile summary::-webkit-details-marker{display:none}
  .reference-footer .footer-links-mobile details[open] summary svg{transform:rotate(45deg)}
- .reference-footer .footer-links-panel .footer-links-mobile nav{display:flex;flex-direction:column;gap:0;padding-bottom:16px;grid-template-columns:none}
- .reference-footer .footer-links-panel .footer-links-mobile nav a{display:flex;align-items:center;font-size:14px;line-height:1.6;min-height:44px}
- .reference-footer .global-footer-bottom{align-items:flex-start;flex-direction:column;gap:16px;padding:24px;border-radius:16px;font-size:12px;text-align:left}
+ .reference-footer .footer-links-panel .footer-links-mobile nav{display:flex;flex-direction:column;gap:0;padding-bottom:14px;grid-template-columns:none}
+ .reference-footer .footer-links-panel .footer-links-mobile nav a{display:flex;align-items:center;font-size:14px;line-height:1.6;min-height:44px;color:var(--steel)}
+ .reference-footer .global-footer-bottom{align-items:flex-start;flex-direction:column;gap:11px;padding:20px 0;font-size:12px}
  .reference-footer .global-footer-bottom nav{align-items:flex-start;flex-direction:column;gap:0}
  .reference-footer .global-footer-bottom nav a{min-height:44px;font-size:13px}
- .reference-footer .footer-wordmark{font-size:15vw;padding-block:24px 8px}
 }
+@media(prefers-reduced-motion:reduce){.reference-footer .footer-intro-action:active{transform:none}}
 
 /* Policy reading layout: one spacing contract for the directory and documents. */
 main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inline:auto}
