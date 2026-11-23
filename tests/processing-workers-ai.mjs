@@ -73,6 +73,41 @@ test('rejects descriptions that contradict direction or repeat a row', async con
   await assert.rejects(client.suggestDescriptionCues([row, row]), { message: 'invalid_output' });
 });
 
+test('AI suggestions see only minimized merchant, without account or reference data',async context=>{
+  const raw='PRCR/ZEPTO MARKETPLACE P/560068';
+  const row={direction:'debit',merchant:'ZEPTO MARKETPLACE',
+    original:raw,rail:'card'};
+  const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body);
+    assert.match(url,/@cf\/qwen\/qwen3.8-27b$/);
+    const modelInput=JSON.parse(body.messages[1].content);
+    assert.deepEqual(modelInput,[{index:0,direction:'debit',merchant:'ZEPTO MARKETPLACE',rail:'card'}]);
+    assert(!JSON.stringify(modelInput).includes('560068'));
+    assert(!JSON.stringify(modelInput).includes('PRCR/'));
+    assert.equal(body.store,false);
+    assert.equal(body.chat_template_kwargs.enable_thinking,false);
+    return result([[0,'Groceries','ZEPTO']]);
+  });
+  assert.deepEqual(await createStatementWorkersAi(environment).suggestMerchantCategories([row]),
+    [{index:0,category:'Groceries',evidence:'ZEPTO'}]);
+  assert.equal(fetch.mock.callCount(),1);
+});
+test('AI category parser rejects unknown enums, duplicate results and ungrounded evidence',async context=>{
+  const reply=[
+    [[0,'Crypto trading','ZEPTO']],
+    [[0,'Groceries','NOT PRINTED']],
+    [[0,'Income','ZEPTO']],
+    [[0,'Groceries','ZEPTO'],[0,'Food & Dining','ZEPTO']],
+  ];
+  context.mock.method(globalThis,'fetch',async()=>result(reply.shift()));
+  const row={direction:'debit',merchant:'ZEPTO MARKETPLACE',
+    original:'PRCR/ZEPTO MARKETPLACE P/560068',rail:'card'};
+  const provider=createStatementWorkersAi(environment);
+  for(let i=0;i<4;i++){
+    await assert.rejects(provider.suggestMerchantCategories([row]),{message:'invalid_output'});
+  }
+});
+
 test('allows an unreported currency and dates printed out of order without reconciliation', async context => {
   context.mock.method(globalThis,'fetch',async()=>result({rows:[['2026-11-02','Credit','2.20',null],['2026-11-01','Debit','-0.10',null]]}));
   const page = await createStatementVision(environment).extractPage(image);
