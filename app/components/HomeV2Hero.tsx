@@ -56,9 +56,9 @@ export default function HomeV2Hero(){
      </div>
      <div className={styles.formatNav}>
       <span>PREVIEW AS</span>
-      <div className={styles.formatTabs} aria-label="Choose sample output format">{(['TABLE','CSV','XLSX','JSON'] as const).map(item=><button key={item} type="button" aria-pressed={format===item} onClick={()=>setFormat(item)}>{item}</button>)}</div>
+      <div className={styles.formatTabs} role="group" aria-label="Choose synthetic sample output format">{(['TABLE','CSV','XLSX','JSON'] as const).map(item=><button key={item} type="button" aria-pressed={format===item} aria-controls="bv-sample-output" onClick={()=>setFormat(item)}>{item}</button>)}</div>
      </div>
-     <div className={styles.output} aria-live="polite" aria-label={format+' output sample'}>
+     <div id="bv-sample-output" className={styles.output} aria-live="polite" aria-label={format+' synthetic output sample'}>
       {format==='TABLE'||format==='XLSX'?<div className={styles.outputTable}>
        {format==='XLSX'&&<div className={styles.sheetLabel}>Sheet 1 · Statement transactions (illustrative preview)</div>}
        <div className={styles.rowHead}><span>Date</span><span>Transaction</span><span>Amount</span></div>
