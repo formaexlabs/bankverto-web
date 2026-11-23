@@ -102,7 +102,7 @@
  .hero{padding:32px 0 45px}
  .inner{width:calc(100% - 36px);gap:21px}
  .eyebrow{font-size:9px!important;margin-bottom:18px!important}
- .headline{font-size:clamp(36px,8.9vw,49px)!important;line-height:1.28!important;letter-spacing:-.035em!important;margin-bottom:18px!important}
+ .headline{font-size:clamp(36px,8.9vw,49px)!important;line-height:1.15!important;letter-spacing:-.035em!important;margin-bottom:18px!important}
  .description{font-size:15px!important;line-height:1.55!important;margin-bottom:20px!important}
  .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .primary,.secondary{min-height:50px;padding:10px 8px;font-size:12px;gap:5px}
@@ -118,9 +118,9 @@
  .paperDivider{margin:7px 0 0}
  .paperRows{margin-bottom:0}
  .paperRows p{padding:5px 5px!important;gap:2px}
- .paperRows p:not(:first-child){display:none}
- .paperRows p strong{display:none}
- .paperMeta:last-child{display:none}
+ .paperRows p:not(.paperCurrent){display:none}
+ .paperRows p strong{display:block;text-align:start;margin-top:3px}
+ .paperMeta:last-child{display:flex;margin-top:6px;padding-top:8px}
  .result{grid-column:1;grid-row:3}
  .resultHeading{min-height:47px;padding:8px 11px}
  .resultHeading>div{font-size:13px}
@@ -148,7 +148,7 @@
  .resultFooter{font-size:9px}
 }
 @media(max-width:360px){
- .headline{font-size:clamp(32px,9.4vw,35px)!important;line-height:1.30!important}
+ .headline{font-size:clamp(32px,9.4vw,35px)!important;line-height:1.17!important}
  .description{font-size:14px!important;line-height:1.65!important}
  .primary,.secondary{font-size:11px}
  .stage{padding:11px}
