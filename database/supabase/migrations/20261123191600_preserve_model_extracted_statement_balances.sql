@@ -1,5 +1,5 @@
--- Preserve only explicitly printed, direction-aware model-extracted statement balances.
--- The finalizer retains the existing fenced worker lease, source checksum and financial row validations.
+-- Preserve explicitly printed model-extracted opening and closing balances for review.
+-- Existing fenced lease, checksum, authorization and ledger validations are unchanged.
 create or replace function public.finalize_groq_statement(
   p_job_id uuid,
   p_worker_id text,
@@ -41,7 +41,16 @@ begin
   end if;
   if jsonb_array_length(p_rows) not between 1 and 4000
      or coalesce(p_financial->>'model','') !~ '^[a-zA-Z0-9._/-]{1,128}$'
-     or (currency_code is not null and currency_code !~ '^[A-Z]{3}
+     or (currency_code is not null and currency_code !~ '^[A-Z]{3}$')
+     or (p_financial ? 'opening_balance' and jsonb_typeof(p_financial->'opening_balance') not in ('null','string'))
+     or (p_financial ? 'closing_balance' and jsonb_typeof(p_financial->'closing_balance') not in ('null','string'))
+     or (p_financial->>'opening_balance' is not null and p_financial->>'opening_balance' !~ '^-?[0-9]{1,16}([.][0-9]{1,4})?$')
+     or (p_financial->>'closing_balance' is not null and p_financial->>'closing_balance' !~ '^-?[0-9]{1,16}([.][0-9]{1,4})?$')
+     or (p_financial->>'opening_balance_source' is not null and p_financial->>'opening_balance_source'<>'statement_label_model')
+     or (p_financial->>'closing_balance_source' is not null and p_financial->>'closing_balance_source'<>'statement_label_model')
+     or (p_financial->>'opening_balance_check' is not null and p_financial->>'opening_balance_check' not in ('matched','mismatch','unverifiable','ambiguous','unavailable'))
+     or (p_financial->>'closing_balance_check' is not null and p_financial->>'closing_balance_check' not in ('matched','mismatch','unverifiable','ambiguous','unavailable'))
+     or (p_financial->>'net_change_check' is not null and p_financial->>'net_change_check' not in ('matched','mismatch','unavailable')) then
     raise exception 'invalid_cloudflare_statement';
   end if;
 
@@ -119,6 +128,5 @@ begin
   return saved_count;
 end;
 $function$;
-
 revoke all on function public.finalize_groq_statement(uuid,text,text,integer,jsonb,jsonb) from public,anon,authenticated;
 grant execute on function public.finalize_groq_statement(uuid,text,text,integer,jsonb,jsonb) to service_role;
