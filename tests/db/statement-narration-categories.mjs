@@ -15,7 +15,7 @@ try {
       id int generated always as identity primary key, document_id uuid, workspace_id uuid,
       processing_version text default 'bankverto-groq-v1', transaction_date date default '2026-11-01',
       merchant_raw text, description text, direction text, category_id uuid, category_source text,
-      category_rationale text, review_required boolean default true, category_review_required boolean default true
+      category_rationale text, category_confidence numeric, review_required boolean default true, category_review_required boolean default true
     );
     insert into categories (name, kind) values ('Income','income'), ('Utilities','expense'), ('Refunds & Reversals','transfer');
     insert into documents values
@@ -53,6 +53,32 @@ try {
     select has_function_privilege('authenticated','public.statement_narration_category(text,text)','execute') as can_call
   `);
   assert.equal(role.can_call, false);
+  await db.exec(`
+    insert into categories (name, kind) values
+      ('Groceries','expense'),('Food & Dining','expense'),('Subscriptions','expense'),
+      ('Transport','expense'),('Shopping','expense'),('Travel','expense');
+  `);
+  await db.exec(await readFile(new URL('../../database/supabase/migrations/20261123191500_evidence_led_merchant_category_suggestions.sql',import.meta.url),'utf8'));
+  await db.exec(`
+    insert into transactions (merchant_raw,direction,processing_version,review_required,category_review_required) values
+      ('PRCR/ZEPTO MARKETPLACE P/560068','debit','bankverto-groq-v1',false,false),
+      ('PRCR/NETFLIX/560068','debit','bankverto-groq-v1',false,false),
+      ('UPI/123456789012/DR/RAHUL SHARMA','debit','bankverto-groq-v1',false,false),
+      ('SALARY CREDIT','credit','bankverto-groq-v1',false,false),
+      ('PRCR/ZEPTO MARKETPLACE P/560068','credit','bankverto-groq-v1',false,false),
+      ('PRCR/ZEPTO MARKETPLACE P/560068 REFUND','debit','bankverto-groq-v1',false,false);
+  `);
+  const classified=(await db.query(`
+    select t.merchant_raw,t.direction,c.name,t.category_source,t.category_review_required
+    from transactions t left join categories c on c.id=t.category_id
+    order by t.id desc limit 6
+  `)).rows.reverse();
+  assert.deepEqual(classified.map(row=>[row.name,row.category_source]),[
+    ['Groceries','deterministic_merchant'],['Subscriptions','deterministic_merchant'],
+    [null,null],['Income','deterministic_event'],[null,null],[null,null],
+  ]);
+  assert.equal(classified[0].category_review_required,true);
+  assert.equal(classified[1].category_review_required,true);
   console.log('PASS explicit purpose, direction, ambiguity, original narration, existing review and manual edits');
 } finally {
   await db.close();
