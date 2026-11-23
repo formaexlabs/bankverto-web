@@ -253,8 +253,7 @@ export function transactionMeaning(row:TransactionMeaningInput){
     ?row.direction==='credit'?event.credit:row.direction==='debit'?event.debit:undefined
     :undefined;
   const directionTitle='Transaction needs review';
-  const transferRail=evidence.match(/^(?:TO|BY) TRANSFER[- :]+(NEFT|RTGS|IMPS)\b|^(NEFT|RTGS|IMPS|ACH|BACS|WIRE|SEPA|PIX|SPEI|PAYNOW|INTERAC)[ /:|-]/i)?.[1]?.toUpperCase()||
-    evidence.match(/^(NEFT|RTGS|IMPS|ACH|BACS|WIRE|SEPA|PIX|SPEI|PAYNOW|INTERAC)[ /:|-]/i)?.[1]?.toUpperCase();
+  const transferRail=evidence.match(/^(?:(?:TO|BY) TRANSFER[- :]+)?(NEFT|RTGS|IMPS|ACH|BACS|WIRE|SEPA|PIX|SPEI|PAYNOW|INTERAC)(?=[ /:|-])/i)?.[1].toUpperCase();
   const transferMeaning=transferRail&&!isAdjustment&&!cancelled
     ?row.direction==='credit'?`${transferRail} transfer received`:row.direction==='debit'?`${transferRail} transfer sent`:undefined
     :(!isAdjustment&&!cancelled?railFallback(row.payment_rail,row.direction):null);
@@ -264,7 +263,7 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const savedMerchant=safeMerchant(row.merchant_name||'',source);
   const preferSaved=['manual','merchant_memory','workspace_rule'].includes(row.merchant_name_source||'');
   const merchant=preferSaved?(savedMerchant||transferParty||sourceMerchant):(transferParty||sourceMerchant||savedMerchant);
-  const merchantMeaning=merchant?sourceMerchant&&!preferSaved&&row.direction==='debit'
+  const merchantMeaning=merchant?sourceMerchant&&row.direction==='debit'
     ?'Spent on '+merchant
     :row.direction==='debit'?'Payment to '+merchant
     :row.direction==='credit'?'Payment received from '+merchant:undefined:undefined;
