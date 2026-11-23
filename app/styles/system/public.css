@@ -254,8 +254,8 @@
 .auth-aside{background:var(--cream);color:var(--ink)}
 .auth-aside .brand-lockup,.auth-story h2{color:var(--ink)}
 .auth-story>p,.auth-aside-foot{color:var(--steel)}
-.auth-ledger-art{display:grid;gap:12px;margin-top:32px}
-.auth-ledger-art>div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:5px 16px;align-items:center;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.auth-ledger-art{display:grid;gap:0;margin-top:32px;border-top:1px solid var(--line)}
+.auth-ledger-art>div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:3px 14px;align-items:center;padding:17px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 .auth-ledger-art svg{grid-column:1;grid-row:1/span 2;color:var(--orange-deep)}
 .auth-ledger-art span{font-size:12px;color:var(--steel)}
 .auth-ledger-art b{font-size:14px;font-weight:500;color:var(--ink)}
