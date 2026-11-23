@@ -109,4 +109,35 @@ assert(overviewCss.includes('@media(max-width:1180px)')&&overviewCss.includes('@
 assert.equal((overviewCss.match(/\{/g)||[]).length,(overviewCss.match(/\}/g)||[]).length,
  'shared financial-overview CSS braces must be balanced');
 
-console.log('PASS premium workspace section navigation, owner-gated settings, mobile ledger disclosures, CA source actions and verified overview metrics');
+
+// Exact cash-flow tables remain accessible, with smaller visual surface density.
+const analytics=read('app/analytics/page.tsx');
+const reports=read('app/ca/reports/page.tsx');
+tsx('app/analytics/page.tsx');
+tsx('app/ca/reports/page.tsx');
+assert(analytics.includes("className='analytics-data-details'><summary>View exact monthly values</summary>"),
+ 'Cash-flow table must remain discoverable through a native disclosure');
+assert(analytics.includes('<TableFrame label="Chart data"')&&analytics.includes('<caption>Monthly chart values'),
+ 'Chart bars need an exact text data table');
+assert(analytics.includes("aria-label={`${month.label}: money in"),
+ 'Monthly bars must have readable textual values');
+assert(analytics.includes("accountId?supabase.rpc('personal_analytics_for_account'"),
+ 'Per-account analytics must stay scoped on the server');
+assert(analytics.includes("p_workspace_id:workspaceId,p_feature_key:'advanced_reports'"),
+ 'Advanced reporting must remain plan-gated');
+assert(reports.includes("className=\"page ca-page ca-reports-page\""),
+ 'Report styles must not bleed into other CA pages');
+assert(reports.includes("const count=(index:number,value:number|null)=>results[index].error?'—':value??0"),
+ 'A failed report query must display an unavailable value, not a fake zero');
+assert(reports.includes('ExportControls workspaceId={workspaceId}'),
+ 'Report exports must retain the selected CA workspace');
+assert(reports.includes('if(!membership||![\"owner\",\"admin\"].includes(membership.role))'),
+ 'Practice reporting must remain manager-only');
+assert(overviewCss.includes('.has-persistent-nav .analytics-page .analytics-bento{display:grid;'),
+ 'Analytics summaries should remain a compact financial table');
+assert(overviewCss.includes('.has-persistent-nav .ca-reports-page .summary-strip{display:grid;'),
+ 'CA report summary should use the same compact visual contract');
+assert(overviewCss.includes('.analytics-data-details>summary:focus-visible'),
+ 'Data-table disclosure must have a visible keyboard focus state');
+
+console.log('PASS premium workspace section navigation, owner-gated settings, mobile ledger disclosures, CA source actions verified overview metrics and readable cash-flow reports');
