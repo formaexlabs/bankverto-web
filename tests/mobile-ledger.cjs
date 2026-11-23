@@ -14,6 +14,7 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'NEFT/123456789012',mercha
 assert.equal(meaning.transactionMeaning({merchant_raw:'UNKNOWN 23456',direction:'debit',transaction_label:'Debit out'}).title,'Transaction needs review');
 assert.equal(meaning.transactionMeaning({merchant_raw:'ACH/123456789012/SERVICE CORP',direction:'debit'}).title,'ACH transfer sent to Service Corp');
 assert.equal(meaning.transactionMeaning({merchant_raw:'ACH CREDIT SALARY',direction:'credit',payment_rail:'ach'}).title,'Payroll received');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/UTILITY BILL',direction:'debit',payment_rail:'upi',transaction_label:'Utility bill paid'}).title,'Utility bill paid');
 assert.equal(meaning.transactionMeaning({merchant_raw:'LOAN REPAYMENT',direction:'debit',payment_rail:'neft'}).title,'Loan repayment');
 assert.equal(meaning.transactionMeaning({merchant_raw:'NEFT TRANSFER',direction:'debit'}).title,'NEFT transfer sent');
 
