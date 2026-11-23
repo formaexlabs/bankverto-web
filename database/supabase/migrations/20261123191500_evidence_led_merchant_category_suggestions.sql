@@ -211,7 +211,7 @@ begin
 end;
 $function$;
 
-create trigger require_category_before_review
+create trigger zz_require_category_before_review
 before insert or update of review_required,category_id,category_review_required
 on public.transactions for each row
 execute function public.keep_uncategorized_transactions_under_review();
