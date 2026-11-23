@@ -148,6 +148,22 @@ try {
   const ambiguous = (await db.query('select category_id,category_rationale from transactions order by id desc limit 1')).rows[0];
   assert.equal(ambiguous.category_id,null);
   assert.match(ambiguous.category_rationale,/Multiple CA rules/);
+  await db.exec(`
+    insert into transactions (merchant_raw,direction,review_required,category_review_required)
+    values ('PRCR/UNRECOGNIZED MERCHANT/504','debit',false,false);
+  `);
+  const pending = (await db.query('select id,review_required,category_review_required,category_id from transactions order by id desc limit 1')).rows[0];
+  assert.equal(pending.category_id,null);
+  assert.equal(pending.category_review_required,true);
+  assert.equal(pending.review_required,true);
+  await db.query('update transactions set review_required=false where id=$1',[pending.id]);
+  assert.equal((await db.query('select review_required from transactions where id=$1',[pending.id])).rows[0].review_required,true,
+    'direct writes cannot bypass required category review');
+  await db.query(`
+    update transactions set category_id=(select id from categories where name='Shopping'),
+      category_review_required=false,review_required=false where id=$1
+  `,[pending.id]);
+  assert.equal((await db.query('select review_required from transactions where id=$1',[pending.id])).rows[0].review_required,false);
   console.log('PASS explicit purpose, direction, ambiguity, original narration, existing review and manual edits');
 } finally {
   await db.close();
