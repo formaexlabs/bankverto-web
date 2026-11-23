@@ -60,4 +60,17 @@ assert(priceCss.includes('.pricing-system .pricing-plan.is-suggested::before{con
 assert(priceCss.includes('.pricing-system .pricing-period-option:disabled{opacity:1'),'disabled billing intervals remain readable');
 assert(read('app/pricing/page.tsx').includes('paymentReady={paymentReady}'),'catalog readiness must remain a checkout boundary');
 
-console.log('PASS premium conversion guides, accessible editorial feature rows, real CTA routing, responsive layout and protected checkout presentation');
+// Authentication presentation is quiet; its actual session and consent mechanics stay unchanged.
+const auth=read('app/components/AuthForm.tsx');
+const authCss=read('app/styles/system/public.css');
+const revampCss=read('app/styles/revamp-v2.css');
+parse('app/components/AuthForm.tsx');
+assert(auth.includes('safeReturnTo(next)'),'safe post-auth redirect is essential');
+assert(auth.includes("'/api/auth/signup'")&&auth.includes("createClient().auth.signInWithPassword"),'the existing identity workflow remains authoritative');
+assert(auth.includes('termsVersion:TERMS_VERSION,privacyVersion:PRIVACY_VERSION'),'sign-up legal acceptance must remain versioned');
+assert(auth.includes("aria-pressed={visible} aria-controls=\"password\""),'password toggle stays understandable');
+assert(auth.includes("remaining>0"),'verification resend cooldown remains enforced in UI');
+assert(authCss.includes('.auth-ledger-art>div{display:grid;grid-template-columns:30px'),'sign-in supporting information uses flat rows');
+assert(revampCss.includes('.auth-shell .auth-card{border:0;box-shadow:none;border-radius:0;background:transparent}'),'account entry should not contain a redundant nested panel');
+
+console.log('PASS premium conversion guides, accessible editorial feature rows, real CTA routing, responsive layout, flat auth and protected checkout presentation');
