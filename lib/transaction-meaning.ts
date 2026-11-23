@@ -267,8 +267,12 @@ export function transactionMeaning(row:TransactionMeaningInput){
     ?'Spent on '+merchant
     :row.direction==='debit'?'Payment to '+merchant
     :row.direction==='credit'?'Payment received from '+merchant:undefined:undefined;
-  const genericEvent=meaning&&['Card purchase','Direct debit payment','Bill payment'].includes(meaning);
+  const genericEvent=meaning&&[
+    'Card purchase','Direct debit payment','Bill payment',
+    'Bank transfer received','Bank transfer sent','Automated debit','Automated credit',
+  ].includes(meaning);
   const title=upi?.title||(specific&&(meaning||directionTitle))||
+    (!genericEvent&&meaning)||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
     (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||
     meaning||(!cancelled&&!conflict&&merchantMeaning)||
