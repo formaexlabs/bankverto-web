@@ -5,7 +5,8 @@ import Link from '../CAWorkspaceLink';
 import {formatDecimal} from '@/lib/decimal-format';
 import {formatDate} from '@/lib/display-date';
 import {invoiceAgingStatus,localCalendarDay,type InvoiceAgingStatus} from '@/lib/ca-invoice-aging';
-import {FormEvent,useCallback,useEffect,useState} from 'react';
+import {FormEvent,useCallback,useEffect,useRef,useState} from 'react';
+import {useSearchParams} from 'next/navigation';
 import './invoices.css';
 
 type Client={id:string;name:string};
@@ -22,14 +23,18 @@ const note='Manually entered invoice details only. A match confirms the same cli
 const amount=(value:string,currency:string)=>currency+' '+formatDecimal(value);
 const initial={clientId:'',invoiceNumber:'',counterparty:'',invoiceDate:'',dueDate:'',amount:'',currency:'INR',direction:'receivable' as 'receivable'|'payable'};
 
-export default function CAInvoices(){
+export default function CAInvoices(){const query=useSearchParams().toString();return <CAInvoiceRegister key={query} query={query}/>;}
+function CAInvoiceRegister({query}:{query:string}){
+ const suffix=query?'?'+query:'';
  const [invoices,setInvoices]=useState<Invoice[]>([]);
  const [clients,setClients]=useState<Client[]>([]);
  const [matches,setMatches]=useState<Match[]>([]);
  const [selectedId,setSelectedId]=useState('');
  const [candidates,setCandidates]=useState<Candidate[]>([]);
  const [loading,setLoading]=useState(true),[candidateLoading,setCandidateLoading]=useState(false);
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[ready,setReady]=useState(false);
+ const request=useRef<AbortController|null>(null);
+ const [candidateError,setCandidateError]=useState(''),[candidateRetryKey,setCandidateRetryKey]=useState(0);
  const [form,setForm]=useState(initial);
  const [showCreate,setShowCreate]=useState(false),[deleteId,setDeleteId]=useState('');
  const [agingFilter,setAgingFilter]=useState<'all'|InvoiceAgingStatus>('all');
@@ -45,17 +50,21 @@ export default function CAInvoices(){
  const clientName=(id:string)=>clients.find(x=>x.id===id)?.name||'Client';
 
  const loadData=useCallback(()=>{
-return fetch('/api/ca/invoices'+window.location.search,{cache:'no-store'}).then(async (res)=>{
+const controller=new AbortController();request.current?.abort();request.current=controller;
+return fetch('/api/ca/invoices'+suffix,{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])}).then(async (res)=>{
 const data=await res.json().catch(()=>({})) as InvoicePayload;
+if(controller.signal.aborted)return;
 if(!res.ok)throw Error(data.error||'Invoice register is unavailable.');
-const next=data.invoices||[];
+if(!Array.isArray(data.invoices)||!Array.isArray(data.clients)||!Array.isArray(data.matches))throw Error('Invoice register response is incomplete. Retry.');
+const next=data.invoices;
+setReady(true);
 setInvoices(next);
 setClients(data.clients||[]);
 setMatches(data.matches||[]);
 setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
-}).catch(e=>{setError(e instanceof Error?e.message:'Could not load invoice register.')}).finally(()=>{setLoading(false)});},[]);
- const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError('');return loadData(...args)};
- useEffect(()=>{void loadData()},[loadData]);
+}).catch(e=>{if(!controller.signal.aborted){setReady(false);setError(e instanceof Error?e.message:'Could not load invoice register.')}}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[suffix]);
+ const load=(...args:Parameters<typeof loadData>)=>{setReady(false);setLoading(true);setError('');return loadData(...args)};
+ useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
  const candidateKey=JSON.stringify([selectedId,hasMatch]);
  const [renderedCandidate,setRenderedCandidate]=useState(candidateKey);
@@ -64,23 +73,25 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   if(!selectedId||hasMatch)return;
   let active=true;
   const controller=new AbortController();
-  const query=new URLSearchParams(window.location.search);
-  query.set('invoiceId',selectedId);
-  void fetch('/api/ca/invoices/candidates?'+query,{cache:'no-store',signal:controller.signal})
+  const params=new URLSearchParams(query);
+  params.set('invoiceId',selectedId);
+  setCandidateError('');setCandidateLoading(true);
+  void fetch('/api/ca/invoices/candidates?'+params,{cache:'no-store',signal:controller.signal})
    .then(async res=>{
     const data=await res.json().catch(()=>({})) as {candidates?:Candidate[];error?:string};
-    if(!res.ok)throw Error(data.error||'Could not loadData candidates.');
-    if(active)setCandidates(data.candidates||[]);
-   }).catch(e=>{if(active){setCandidates([]);setError(e instanceof Error?e.message:'Could not loadData candidates.')}})
+    if(!res.ok)throw Error(data.error||'Could not load statement candidates.');
+    if(!Array.isArray(data.candidates))throw Error('Statement candidate response was incomplete.');
+    if(active)setCandidates(data.candidates);
+   }).catch(e=>{if(active){setCandidates([]);setCandidateError(e instanceof Error?e.message:'Could not load statement candidates.')}})
    .finally(()=>{if(active)setCandidateLoading(false)});
   return ()=>{active=false;controller.abort()};
- },[selectedId,hasMatch]);
+ },[selectedId,hasMatch,query,candidateRetryKey]);
 
  async function createInvoice(event:FormEvent){
-  event.preventDefault();if(busy)return;
+  event.preventDefault();if(busy||!ready)return;
   setBusy(true);setError('');setMessage('');
   try{
-   const url='/api/ca/invoices'+window.location.search;
+   const url='/api/ca/invoices'+suffix;
    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,dueDate:form.dueDate||null})});
    const data=await response.json().catch(()=>({})) as {invoiceId?:string;error?:string};
    if(!response.ok)throw Error(data.error||'Could not register invoice.');
@@ -91,10 +102,10 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   finally{setBusy(false)}
  }
  async function changeMatch(action:'match'|'unmatch',transactionId?:string){
-  if(!current||busy)return;
+  if(!current||busy||!ready)return;
   setBusy(true);setError('');setMessage('');
   try{
-   const res=await fetch('/api/ca/invoices/match'+window.location.search,{
+   const res=await fetch('/api/ca/invoices/match'+suffix,{
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({action,invoiceId:current.id,transactionId})
    });
@@ -106,10 +117,10 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   finally{setBusy(false)}
  }
  async function deleteInvoice(){
-  if(!current||deleteId!==current.id||busy)return;
+  if(!current||deleteId!==current.id||busy||!ready)return;
   setBusy(true);setError('');setMessage('');
   try{
-   const params=new URLSearchParams(window.location.search);params.set('invoiceId',current.id);
+   const params=new URLSearchParams(query);params.set('invoiceId',current.id);
    const response=await fetch('/api/ca/invoices?'+params,{method:'DELETE'});
    const data=await response.json().catch(()=>({})) as {error?:string};
    if(!response.ok)throw Error(data.error||'Could not delete invoice.');
@@ -117,6 +128,7 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   }catch(e){setError(e instanceof Error?e.message:'Could not delete invoice.')}
   finally{setBusy(false)}
  }
+ if(!ready)return <main className="page ca-page ca-invoices-page"><PageHeader iconKey="invoices"><div><h1>Invoice matching</h1><p className="muted">Review manually registered invoices and exact statement candidates.</p></div><CAWorkspaceSwitcher/></PageHeader>{loading?<section className="card" role="status">Loading practice invoices…</section>:<section className="card" role="alert"><h2>Invoice register unavailable</h2><p className="muted">{error||'The practice invoice list, client directory and matches could not be verified.'} Your saved invoices have not been changed.</p><button className="btn" type="button" onClick={()=>void load()}>Retry loading invoices</button></section>}</main>;
  const total=invoices.length, matched=matches.length;
  const overdue=invoices.filter(i=>statusOf(i)==='overdue').length;
  const dueSoon=invoices.filter(i=>statusOf(i)==='due_soon').length;
@@ -167,7 +179,7 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
      <dl className="ca-invoices-facts"><div><dt>Amount</dt><dd>{amount(current.amount,current.currency)}</dd></div><div><dt>Statement direction</dt><dd>{current.direction==='receivable'?'Incoming credit':'Outgoing debit'}</dd></div><div><dt>Issued</dt><dd>{formatDate(current.invoice_date)}</dd></div><div><dt>Due</dt><dd>{current.due_date?formatDate(current.due_date):'Not specified'}</dd></div></dl>
      {match?<section className="ca-invoices-matched"><div><h3>Linked statement transaction</h3><p className="muted">Confirmed by a CA workspace manager, not independently verified settlement.</p></div><div><strong>{matchedTransaction?.merchant_name||matchedTransaction?.description||'Statement transaction'}</strong><p>{matchedTransaction?.transaction_date?formatDate(matchedTransaction.transaction_date):'—'} · {matchedTransaction?amount(matchedTransaction.amount,matchedTransaction.currency):'—'}</p></div><button className="btn" type="button" disabled={busy} onClick={()=>void changeMatch('unmatch')}>{busy?'Updating…':'Remove match'}</button></section>:
       <section className="ca-invoices-candidates"><h3>Exact statement candidates</h3><p className="muted">Only this client’s transactions with the same amount, currency, direction and a date from 30 days before to 365 days after the invoice are shown. The counterparty still requires human review.</p>
-       {candidateLoading?<p role="status" className="muted">Checking transactions…</p>:candidates.length===0?<p className="muted ca-invoices-no-match">No exact single-transaction candidate found. Split and partial payments are not supported yet.</p>:<ul>{candidates.map(tx=><li key={tx.transaction_id}><div><strong>{tx.counterparty||'Unidentified counterparty'}</strong><small>{formatDate(tx.transaction_date)} · {tx.direction} · {amount(tx.amount,tx.currency)}</small></div><button className="btn primary small" type="button" disabled={busy} onClick={()=>void changeMatch('match',tx.transaction_id)}>{busy?'Updating…':'Confirm match'}</button></li>)}</ul>}
+       {candidateLoading?<p role="status" className="muted">Checking transactions…</p>:candidateError?<div className="status warn" role="alert">{candidateError} <button className="btn small" type="button" onClick={()=>{setCandidateLoading(true);setCandidateRetryKey(v=>v+1)}}>Retry candidates</button></div>:candidates.length===0?<p className="muted ca-invoices-no-match">No exact single-transaction candidate found. Split and partial payments are not supported yet.</p>:<ul>{candidates.map(tx=><li key={tx.transaction_id}><div><strong>{tx.counterparty||'Unidentified counterparty'}</strong><small>{formatDate(tx.transaction_date)} · {tx.direction} · {amount(tx.amount,tx.currency)}</small></div><button className="btn primary small" type="button" disabled={busy} onClick={()=>void changeMatch('match',tx.transaction_id)}>{busy?'Updating…':'Confirm match'}</button></li>)}</ul>}
       </section>}
      <div className="ca-invoices-delete"><span className="muted">Remove a mistaken manual invoice</span>{deleteId===current.id?<div className="section-actions"><button className="btn" type="button" onClick={()=>setDeleteId('')}>Cancel</button><button className="btn" type="button" disabled={busy||Boolean(match)} onClick={()=>void deleteInvoice()}>{busy?'Deleting…':'Confirm delete'}</button></div>:<button className="btn" type="button" disabled={busy||Boolean(match)} onClick={()=>setDeleteId(current.id)}>Delete invoice</button>}</div>
     </>}
