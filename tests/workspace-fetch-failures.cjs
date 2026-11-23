@@ -18,7 +18,11 @@ assert(account.includes('signal:controller.signal')&&account.includes('request.c
  'Account loads must abort stale requests');
 assert(account.includes('!accountsReady?<div className="empty-state"'),
  'Unknown accounts must not be presented as an empty bank list');
-assert(account.includes('saving||loading||!accountsReady||atCapacity'),
+assert(account.includes('if(saving||loading||!accountsReady||!capacityReady)return'),
+ 'A missing account-capacity decision must block account creation');
+assert(account.includes('accountsReady&&!capacityReady&&<p className="status warn"'),
+ 'Plan-capacity failure must be explained rather than implying unlimited accounts');
+assert(account.includes('saving||loading||!accountsReady||!capacityReady||atCapacity'),
  'Creating an account requires verified account/plan data');
 assert(clients.includes('setClients([]);setCanManageClients(false);setWorkspaceId("");setDirectoryReady(false);'),
  'A failed CA directory lookup must remove stale cross-practice rows and permissions');
@@ -30,7 +34,7 @@ assert(clients.includes('if(saving||loading||!directoryReady||!canManageClients|
  'CA client creation requires verified manager scope');
 assert(clients.includes('fetch("/api/ca/clients?workspaceId="+encodeURIComponent(workspaceId)'),
  'Client creation must use the authorized loaded practice rather than a changed cookie');
-assert(clients.includes('if(!deleteTarget||deleting||saving||!workspaceId||!canManageClients)return'),
+assert(clients.includes('if(!deleteTarget||deleting||saving||loading||!directoryReady||!workspaceId||!canManageClients)return'),
  'Existing CA deletion ownership and in-flight guards must remain');
 assert(recon.includes('const [queueReady,setQueueReady]=useState(false)'),
  'Reconciliation queue must distinguish an unknown list from an empty queue');
