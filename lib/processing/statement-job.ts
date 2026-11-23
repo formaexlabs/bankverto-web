@@ -47,6 +47,20 @@ const narrationLabels: Record<string, readonly [flow: NarrationRow['direction'],
 type NarrationRow = {description: string; direction: 'debit' | 'credit'};
 type LedgerRow = NarrationRow & {date: string; amount: string; balance: string | null; page: number; pageRow: number; currency: string | null};
 
+// All monetary reconciliation is exact at the statement's four-decimal precision.
+function scaledMoney(value: string): bigint {
+  const match=/^(-?)([0-9]{1,16})(?:\.([0-9]{1,4}))?$/.exec(value);
+  if (!match) throw new Error('invalid_statement_balance');
+  const magnitude=BigInt(match[2])*10000n+BigInt((match[3]||'').padEnd(4,'0'));
+  return match[1]==='-'?-magnitude:magnitude;
+}
+function labelBalance(values: string[]) {
+  if (!values.length) return {value:null as string|null,ambiguous:false};
+  const first=scaledMoney(values[0]);
+  if (values.some(value=>scaledMoney(value)!==first)) return {value:null,ambiguous:true};
+  return {value:values[0],ambiguous:false};
+}
+
 function narrationCandidates(rows: NarrationRow[]) {
   return rows.flatMap((row, index) => {
     const evidence = row.description.split(/(?:^|[\s/|;])(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i, 1)[0];
@@ -188,6 +202,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       [await readStatementImage(bytes, manifest, source.mime_type)];
     const rows: LedgerRow[] = [];
     const currencies = new Set<string>();
+    const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
     let pageCount = 0;
     for await (const page of await readPages()) {
       deadline.throwIfAborted();
@@ -199,6 +214,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const extracted = await provider.extractPage(page.jpeg, deadline, page.text);
       visionPage = null;
       if (extracted.currency) currencies.add(extracted.currency);
+      if (extracted.openingBalance !== null) openingBalanceLabels.push(extracted.openingBalance);
+      if (extracted.closingBalance !== null) closingBalanceLabels.push(extracted.closingBalance);
       for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
         if (!date || !signed || !description?.trim()) throw Error('unreadable_transaction_fields');
         rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
@@ -208,6 +225,14 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
     const currency = currencies.size === 1 ? [...currencies][0] : null;
+    const opening = labelBalance(openingBalanceLabels), closing = labelBalance(closingBalanceLabels);
+    const canCheckTotals = opening.value !== null && closing.value !== null &&
+      currency !== null && rows.every(row=>!row.currency||row.currency===currency);
+    const netChangeCheck = canCheckTotals
+      ? (scaledMoney(opening.value!) + rows.reduce((sum,row)=>
+          sum+(row.direction==='credit'?scaledMoney(row.amount):-scaledMoney(row.amount)),0n)===scaledMoney(closing.value!)
+          ? 'matched':'mismatch')
+      : 'unavailable';
     let labels = new Map<number, string>();
     try {
       const cues = await descriptionCues(rows, createStatementWorkersAi(), deadline);
@@ -218,7 +243,15 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const finalized = await db.rpc('finalize_groq_statement', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
-      p_financial: {currency, verification:'model_extracted',model:provider.model.replace(/^@/, '')},
+      p_financial: {
+        currency, verification:'model_extracted', model:provider.model.replace(/^@/, ''),
+        opening_balance:opening.value, closing_balance:closing.value,
+        opening_balance_source:opening.value?'statement_label_model':null,
+        closing_balance_source:closing.value?'statement_label_model':null,
+        opening_balance_check:opening.ambiguous?'ambiguous':opening.value?(netChangeCheck==='unavailable'?'unverifiable':netChangeCheck):'unavailable',
+        closing_balance_check:closing.ambiguous?'ambiguous':closing.value?(netChangeCheck==='unavailable'?'unverifiable':netChangeCheck):'unavailable',
+        net_change_check:netChangeCheck,
+      },
     });
     if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');
     return 'completed';
