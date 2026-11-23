@@ -34,7 +34,7 @@ export default async function CAWorkspaceHome({searchParams}:{searchParams:Promi
   <section className="practice-workload" aria-labelledby="workload-heading"><div className="practice-workload-heading"><h2 id="workload-heading">At a glance</h2></div><dl className="practice-totals">
    <div><dt><Link href={hrefFor('/ca/clients',workspaceId)}>Clients <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(clients)}</dd></div>
    <div><dt><Link href={hrefFor('/ca/documents',workspaceId)}>Statements <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(documents)}</dd></div>
-   <div><dt><Link href={hrefFor('/ca/documents',workspaceId)}>Processing <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(processing)}</dd></div>
+   <div><dt><Link href={hrefFor('/ca/documents',workspaceId)}>In pipeline <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(processing)}</dd></div>
    <div><dt><Link href={hrefFor('/ca/review',workspaceId)}>To review <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(reviews)}</dd></div>
   </dl></section>
   <div className="practice-overview-content">
