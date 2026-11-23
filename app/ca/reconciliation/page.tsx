@@ -27,9 +27,13 @@ type Item={
   transactions?:TransactionEvidence|null;
 };
 
+const RECON_PAGE_SIZE=100;
+
 export default function CAReconciliation(){
   const [items,setItems]=useState<Item[]>([]);
   const [filter,setFilter]=useState<"open"|"matched"|"ignored">("open");
+  const [page,setPage]=useState(1);
+  const [total,setTotal]=useState<number|null>(null);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
   const [loading,setLoading]=useState(true);
@@ -38,27 +42,31 @@ export default function CAReconciliation(){
   const [selectedId,setSelectedId]=useState("");
 
   const request=useRef<AbortController|null>(null);
- const [renderedScope,setRenderedScope]=useState(filter);
- if(renderedScope!==filter){setRenderedScope(filter);setLoading(true);setQueueReady(false);setError('');setItems([]);setSelectedId("");}
+ const scope=filter+":"+page;
+ const [renderedScope,setRenderedScope]=useState(scope);
+ if(renderedScope!==scope){setRenderedScope(scope);setLoading(true);setQueueReady(false);setTotal(null);setError('');setItems([]);setSelectedId("");}
  const loadData=useCallback(()=>{
  request.current?.abort();const controller=new AbortController();request.current=controller;
 setQueueReady(false);
 const params=new URLSearchParams(window.location.search);
 params.set("status",filter);
+params.set("page",String(page));
 return fetch("/api/ca/reconciliation?"+params.toString(),{cache:"no-store",signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])}).then(async (response)=>{
 const body:unknown=await response.json().catch(()=>({}));
 if(controller.signal.aborted)return;
-const data=(body&&typeof body==="object"?body:{}) as {items?:Item[];error?:string};
+const data=(body&&typeof body==="object"?body:{}) as {items?:Item[];error?:string;total?:number;page?:number;pageSize?:number};
 if(!response.ok)throw new Error(data.error||"Could not load reconciliation queue.");
-const next=Array.isArray(data.items)?data.items:[];
+if(!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total===undefined||data.total<0||data.page!==page||data.pageSize!==RECON_PAGE_SIZE)throw new Error("Could not verify the reconciliation queue total.");
+const next=data.items;
 setItems(next);
+setTotal(data.total);
 setSelectedId(previous=>next.some(item=>item.id===previous)?previous:(next[0]?.id||""));
 setQueueReady(true);
 }).catch(e=>{
-      if(!controller.signal.aborted){setQueueReady(false);setItems([]);setSelectedId("");setError(e instanceof Error?e.message:"Could not connect. Please retry.");}
+      if(!controller.signal.aborted){setQueueReady(false);setItems([]);setTotal(null);setSelectedId("");setError(e instanceof Error?e.message:"Could not connect. Please retry.");}
     }).finally(()=>{
       if(!controller.signal.aborted)setLoading(false);
-    });},[filter]);
+    });},[filter,page]);
  const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
 
   useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
@@ -85,6 +93,7 @@ setQueueReady(true);
     }
   }
 
+  const maxPage=total===null?1:Math.max(1,Math.ceil(total/RECON_PAGE_SIZE));
   const selected=items.find(item=>item.id===selectedId)||items[0]||null;
   const transaction=selected?.transactions||null;
 
@@ -108,21 +117,25 @@ setQueueReady(true);
     {message&&<div role="status" className="status ok">{message}</div>}
 
     <div className="recon-filter-tabs" role="group" aria-label="Reconciliation status">
-      {(["open","matched","ignored"] as const).map(value=><button key={value} type="button" disabled={Boolean(updating)} aria-pressed={filter===value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{value}</button>)}
+      {(["open","matched","ignored"] as const).map(value=><button key={value} type="button" disabled={Boolean(updating)} aria-pressed={filter===value} className={filter===value?"active":""} onClick={()=>{setPage(1);setFilter(value)}}>{value}</button>)}
     </div>
 
     <section className="recon-workspace" aria-busy={loading}>
       <aside className="recon-list">
-        <div className="recon-list-head"><span>QUEUE</span><b>{loading?"…":queueReady?items.length:"—"}</b></div>
+        <div className="recon-list-head"><span>QUEUE · {filter}</span><b>{loading?"…":queueReady?total??"—":"—"}</b></div>
         {loading?<div className="recon-loading" role="status" aria-label="Loading reconciliation items"><i/><i/><i/></div>:!queueReady?<div className="empty-state" role="status"><h2>Queue unavailable</h2><p className="muted">The queue could not be verified. An unavailable list does not mean all exceptions are resolved.</p></div>:items.length===0?
-          <div className="empty-state"><h2>No {filter} items</h2><p className="muted">{filter==="open"?"No unresolved reconciliation exceptions remain.":"No items have this status."}</p></div>
-          :items.map(item=>{
+          <div className="empty-state"><h2>{page>1?"No items on this page":`No ${filter} items`}</h2><p className="muted">{page>1?"Try the previous page.":filter==="open"?"No unresolved reconciliation exceptions remain.":"No items have this status."}</p>{page>1&&<button type="button" className="btn small" onClick={()=>setPage(p=>Math.max(1,p-1))}>Previous page</button>}</div>
+          :<>{items.map(item=>{
             const tx=item.transactions;
             return <button type="button" key={item.id} className={selected?.id===item.id?"active":""} onClick={()=>setSelectedId(item.id)}>
               <span><strong>{tx?.merchant_name||tx?.description||"Unidentified counterparty"}</strong><small>{tx?.transaction_date||"—"} · {railLabel(tx?.payment_rail)}</small></span>
               <b>{tx?.direction==="debit"?"−":"+"}{tx?.currency||"XXX"} {formatDecimal(tx?.amount??"0")}</b>
             </button>;
           })}
+          {total!==null&&total>0&&<nav className="recon-pagination" aria-label="Reconciliation pages">
+            <span className="muted">Page {page} of {maxPage} · {items.length} shown</span>
+            <div className="row-actions"><button type="button" className="btn small" disabled={Boolean(updating)||page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Previous</button><button type="button" className="btn small" disabled={Boolean(updating)||page>=maxPage} onClick={()=>setPage(p=>Math.min(maxPage,p+1))}>Next</button></div>
+          </nav>}</>}
       </aside>
 
       <article className="recon-detail">
