@@ -46,7 +46,9 @@ create index if not exists merchant_memory_normalized_alias_idx
   on public.merchant_memory(workspace_id,public.statement_merchant_alias_key(merchant_key))
   where public.statement_merchant_alias_key(merchant_key) is not null;
 revoke all on function public.statement_merchant_alias_key(text) from public,anon,authenticated;
-grant execute on function public.statement_merchant_alias_key(text) to service_role;
+-- Authenticated users only need this pure text-to-key function for the
+-- merchant-memory expression index on their own RLS-protected records.
+grant execute on function public.statement_merchant_alias_key(text) to service_role,authenticated;
 
 create or replace function public.statement_merchant_category(p_narration text, p_direction text)
 returns uuid language sql stable set search_path = ''
