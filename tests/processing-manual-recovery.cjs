@@ -39,4 +39,24 @@ assert(dashboard.includes("startVisiblePolling(refresh,5000"),
  'Dashboard continues to show job progress through read-only polling');
 assert(dashboard.includes('>Review issue</Link>'),
  'Failed jobs must link to an explanation, not directly submit a retry');
-console.log('PASS failed processing is manual-only; status polling and one in-flight guard remain');
+
+// Queue delivery may be deferred, but a partially parsed statement must not
+// start a second paid extraction without an explicit user recovery decision.
+const worker=read('lib/processing/statement-job.ts');
+const consumer=read('app/api/queues/process/route.ts');
+assert(worker.includes("if (job.progress >= 30) {")&&worker.includes('Processing stopped after reading started. Start processing to retry manually.'),
+ 'A previously started read must be terminal, never automatically re-extracted');
+assert(worker.includes('if (!paidReadingStarted && job.attempts < 5 &&'),
+ 'Automatic retry must be bounded and restricted to failures before paid reading');
+assert(worker.includes("'source_lookup_unavailable', 'source_download_unavailable','statement_notice_lookup_unavailable'"),
+ 'Only transient source-access failures should qualify for pre-read retry');
+assert(worker.includes("await update('queued', 'retrying', 5, 'processing_retry'"),
+ 'Safe pre-read failures may remain queued with their original job identity');
+assert(worker.includes('paidReadingStarted = true;'),
+ 'The reading boundary must be set before any parser is invoked');
+assert(consumer.includes("if (result === 'deferred') throw new Error('processing_deferred')"),
+ 'A deferred message uses platform delivery retry, not a new user job');
+assert(consumer.includes('retry:()=>({afterSeconds:30})'),
+ 'Deferred queue redelivery must remain visible and bounded by existing infrastructure');
+
+console.log('PASS failed processing is manual-only; safe pre-reading queue retry, status polling and one in-flight guard remain');
