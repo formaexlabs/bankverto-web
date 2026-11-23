@@ -1,0 +1,53 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ts=require('typescript');
+
+const read=file=>fs.readFileSync(file,'utf8');
+function parse(path,kind=ts.ScriptKind.TSX){
+ const file=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,kind);
+ assert.equal(file.parseDiagnostics.length,0,path+' TSX/TS syntax: '+file.parseDiagnostics.map(d=>d.messageText).join('; '));
+ return file;
+}
+const features=read('app/features/page.tsx');
+const featureCss=read('app/features/FeaturesPage.module.css');
+const guide=read('app/features/StatementConversionGuide.tsx');
+const guideCss=read('app/components/FeatureLanding.module.css');
+const prices=read('app/pricing/PricingCheckout.tsx');
+const priceCss=read('app/styles/pricing-system.css');
+for(const file of ['app/features/page.tsx','app/features/StatementConversionGuide.tsx','app/pricing/page.tsx','app/pricing/PricingCheckout.tsx'])parse(file);
+parse('lib/statement-conversion-guides.ts',ts.ScriptKind.TS);
+
+// Format-specific editorial guides use the existing authoritative format registry.
+assert(guide.includes('guide.sections.map(([heading,body],index)'),'guide body must retain its real format-specific steps');
+assert(guide.includes('statementConversionGuides.filter(item => item.slug !== guide.slug)'),'related guide links should use canonical public routes');
+assert(guide.includes('className={styles.guideRelated}')&&guide.includes('aria-label="Related bank statement conversion guides"'));
+assert(guide.includes("const accountingExport = guide.slug === 'bank-statement-to-tally-xml'"));
+assert(guide.includes("accountingExport ? '/accountant-workspace' : '/upload'"),'Tally export cannot masquerade as generic public OCR');
+assert(guide.includes('Sign-in required. Available exports and limits depend on your workspace and plan.'));
+assert(guide.includes('href="/privacy#statement-processing"'),'privacy route must remain accessible');
+assert(!guide.includes('onDrop=')&&!guide.includes('<input type="file"'),'public guide may not invent upload or bypass auth');
+assert(guideCss.includes('.guideLayout{display:grid;grid-template-columns:')&&guideCss.includes('.guideAside{position:sticky'));
+assert(guideCss.includes('@media(max-width:920px)')&&guideCss.includes('.guideAside{position:static}'),'mobile action panel should remain in normal flow');
+assert(guideCss.includes('.guideStepNumber')&&guideCss.includes('.guideEvidence'),'numbered process and source review panel must be styled');
+
+// Personal and CA features are distinct functional rows, not repetitive icon-circle cards.
+assert(features.includes('className={styles.featureRow}'),'feature catalogue must use compact rows');
+assert(features.includes('className={styles.featureCopy}'));
+assert(features.includes('className={styles.guideGrid}')&&features.includes('className={styles.guideCard}'));
+assert(!features.includes('className={styles.featureCard}'),'feature templates should not drift back to cloned floating cards');
+assert(featureCss.includes('.featuresGrid{display:grid;grid-template-columns:repeat(2,'));
+assert(featureCss.includes('.featureRow{display:grid;grid-template-columns:30px'));
+assert(featureCss.includes('.guideGrid{display:grid;grid-template-columns:repeat(2,'));
+assert(featureCss.includes('.featureRow{padding:19px 0'),'feature row spacing must be deliberate on phones');
+assert(features.includes('statementConversionGuides.map(guide=>'),'all SEO guide routes should remain in the feature directory');
+assert(features.includes('everydayFeatures.map(item=>')&&features.includes('clientFeatures.map(item=>'),'both workspaces retain their full feature inventory');
+
+// Pricing remains governed by existing currency, plan, role, and checkout logic.
+assert(prices.includes("const purchasable=currenciesReady&&paymentReady&&canPurchase&&p.active&&Boolean(localPrice)"));
+assert(prices.includes("const visible=plans.filter("));
+assert(priceCss.includes('.pricing-system .pricing-plan.is-suggested{border-color:#fc5000!important'));
+assert(priceCss.includes('.pricing-system .pricing-plan.is-suggested::before{content:none}'),'recommendation should be a restrained outline, not fake elevation');
+assert(priceCss.includes('.pricing-system .pricing-period-option:disabled{opacity:1'),'disabled billing intervals remain readable');
+assert(read('app/pricing/page.tsx').includes('paymentReady={paymentReady}'),'catalog readiness must remain a checkout boundary');
+
+console.log('PASS premium conversion guides, accessible editorial feature rows, real CTA routing, responsive layout and protected checkout presentation');
