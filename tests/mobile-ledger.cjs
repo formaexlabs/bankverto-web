@@ -12,6 +12,10 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/ZEPTO MARKETPLACE P/
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/NETFLIX/328',direction:'debit',transaction_label:'Card purchase'}).title,'Spent on Netflix');
 assert.equal(meaning.transactionMeaning({merchant_raw:'NEFT/123456789012',merchant_name:'John P',direction:'debit'}).title,'NEFT transfer sent to John P');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UNKNOWN 23456',direction:'debit',transaction_label:'Debit out'}).title,'Transaction needs review');
+assert.equal(meaning.transactionMeaning({merchant_raw:'ACH/123456789012/SERVICE CORP',direction:'debit'}).title,'ACH transfer sent to Service Corp');
+assert.equal(meaning.transactionMeaning({merchant_raw:'WIRE/123456789012/CLIENT LTD',direction:'credit'}).title,'WIRE transfer received from Client Ltd');
+assert.equal(meaning.transactionMeaning({merchant_raw:'CARD PURCHASE/FOO MARKET/1010',direction:'debit'}).title,'Spent on Foo Market');
+assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/ZEPTO MARKETPLACE P/560068',merchant_name:'Corrected Store',merchant_name_source:'manual',direction:'debit'}).title,'Spent on Corrected Store');
 const Table=compile('app/transactions/TransactionTable.tsx',{
  '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
  '@/lib/transaction-meaning':meaning,
