@@ -189,6 +189,27 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
   return {title:payee?`${title} ${incoming?'from':'to'} ${transactionDisplayName(payee)}`:title,conflict:false,payee};
 }
 
+
+/** A payment network/ledger flag is not a merchant. Accept a payee only when the
+ * source has an actual merchant field, or the previously extracted name is usable. */
+const genericAccountingLabel=/^(?:debit (?:posted|out|entry|transaction)|credit (?:posted|in|entry|transaction|received)|transaction(?: posted)?|payment (?:posted|processed)|(?:money )?(?:inflow|outflow))$/i;
+const purchaseFieldPrefix=/^(?:PRCR|POS|ECOM|E-COM|CARD(?: PURCHASE)?|DEBIT CARD(?: PURCHASE)?|PURCHASE)[/|:]/i;
+const genericMerchantField=/^(?:PAYMENT|TRANSFER|UPI|NEFT|RTGS|IMPS|ACH|SEPA|PIX|SPEI|FAST|PAYNOW|REF|REFERENCE|RRN|UTR|UNKNOWN|NA|N A|NONE|CREDIT|DEBIT|DR|CR|CARD|ATM|REVERSAL|REFUND|P2M|P2P)$/i;
+function safeMerchant(value:string,raw:string){
+  const cleaned=normalized(value).replace(/\s+[A-Z]$/i,'').trim();
+  if(!cleaned || genericAccountingLabel.test(cleaned)||genericMerchantField.test(cleaned)||
+      /[/|:@]/.test(cleaned)||/\b\d{5,}\b/.test(cleaned)||
+      !/[\p{L}].*[\p{L}]/u.test(cleaned)||
+      evidenceKey(cleaned)===evidenceKey(raw)&&/[/|:]/.test(raw))return null;
+  return transactionDisplayName(cleaned);
+}
+function purchaseMerchant(raw:string){
+  if(!purchaseFieldPrefix.test(raw))return null;
+  const fields=raw.split(/[/|:]/);
+  if(fields.length<2)return null;
+  return safeMerchant(fields[1],raw);
+}
+
 /** Presentation only. A narration match never assigns a ledger category. */
 export function transactionMeaning(row:TransactionMeaningInput){
   const narration=normalized(row.merchant_raw);
@@ -196,7 +217,7 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const source=narration||description;
   const sourceKeys=[evidenceKey(narration),evidenceKey(description)];
   const label=normalized(row.transaction_label);
-  const saved=sourceKeys.includes(evidenceKey(label))?'':label;
+  const saved=sourceKeys.includes(evidenceKey(label))||genericAccountingLabel.test(label)?'':label;
   const upi=upiMeaning(row,source,saved);
   const evidence=source.split(/(?:\s|[/|;])+(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i,1)[0];
   const specific=explicitNarrationEvents.find(({pattern})=>pattern.test(evidence));
@@ -208,20 +229,29 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const meaning=eligibleEvent
     ?row.direction==='credit'?event.credit:row.direction==='debit'?event.debit:undefined
     :undefined;
-  const directionTitle=row.direction==='credit'?'Credit received':row.direction==='debit'?'Debit posted':'Transaction';
+  const directionTitle='Transaction needs review';
   const transferRail=evidence.match(/^(?:(?:TO|BY) TRANSFER[- :]+)?(NEFT|RTGS|IMPS)[ /:|-]+(?:P2[AMP][ /:|-]+)?(?=[A-Z0-9]{10,24}(?:[ /:|-]|$))(?=[A-Z0-9]*\d)[A-Z0-9]+/i)?.[1].toUpperCase();
   const transferMeaning=transferRail&&!isAdjustment&&!cancelled
     ?row.direction==='credit'?`${transferRail} transfer received`:row.direction==='debit'?`${transferRail} transfer sent`:undefined
     :undefined;
   const conflict=Boolean(eligibleEvent&&!meaning);
-  const title=upi?.title||(specific&&(meaning||directionTitle))||meaning||transferMeaning||(!cancelled&&!conflict&&cleanSavedLabel(saved))||directionTitle;
+  const sourceMerchant=purchaseMerchant(source);
+  const savedMerchant=safeMerchant(row.merchant_name||'',source);
+  const merchant=sourceMerchant||savedMerchant;
+  const merchantMeaning=merchant?sourceMerchant&&row.direction==='debit'
+    ?'Spent on '+merchant
+    :row.direction==='debit'?'Payment to '+merchant
+    :row.direction==='credit'?'Payment received from '+merchant:undefined:undefined;
+  const title=upi?.title||(specific&&(meaning||directionTitle))||meaning||transferMeaning||
+    (!cancelled&&!conflict&&saved&&cleanSavedLabel(saved))||
+    (!cancelled&&!conflict&&merchantMeaning)||directionTitle;
   const payee=normalized(row.merchant_name);
   const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
   const maskedIdentifier=meaning==='Bill payment'?source.match(maskedSuffix)?.[1]:undefined;
   return {
     title,
     purposeUnconfirmed:!upi&&!meaning&&!transferMeaning&&(!saved||Boolean(specific)),
-    payee:payee&&![title,narration,description,upi?.payee||''].some(value=>evidenceKey(value)===evidenceKey(payee))?transactionDisplayName(payee):null,
+    payee:payee&&![title,narration,description,upi?.payee||''].some(value=>evidenceKey(value)===evidenceKey(payee)||value.toLowerCase().includes(payee.toLowerCase()))?transactionDisplayName(payee):null,
     reference:reference&&reference!==title?reference:null,
     maskedIdentifier:maskedIdentifier&&maskedIdentifier!==reference?maskedIdentifier:null,
     conflict:upi?.conflict??conflict,
