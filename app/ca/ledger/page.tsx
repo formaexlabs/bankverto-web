@@ -18,7 +18,7 @@ function LedgerLibrary({query}:{query:string}){
  const [restricted,setRestricted]=useState(false),[planRequired,setPlanRequired]=useState(false);
  const [items,setItems]=useState<Mapping[]>([]),[cats,setCats]=useState<Category[]>([]);
  const [editing,setEditing]=useState(''),[category,setCategory]=useState(''),[account,setAccount]=useState(''),[tax,setTax]=useState(''),[search,setSearch]=useState('');
- const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState('');
+ const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[ready,setReady]=useState(false);
  const accountInput=useRef<HTMLInputElement>(null),request=useRef<AbortController|null>(null);
  const loadData=useCallback(()=>{const controller=new AbortController();
 request.current?.abort();
@@ -30,17 +30,19 @@ if(controller.signal.aborted)return;
 if(mappingResponse.status===403){setRestricted(true);setPlanRequired(mappingData.code==='plan_required');return}
 if(!mappingResponse.ok)throw Error(mappingData.error||'Could not load mappings.');
 if(!categoryResponse.ok)throw Error(categoryData.error||'Could not load categories.');
+if(!Array.isArray(mappingData.mappings)||!Array.isArray(categoryData.categories))throw Error('Mapping library response was incomplete. Retry.');
 setRestricted(false);
+setReady(true);
 setItems(mappingData.mappings||[]);
 setCats(categoryData.categories||[]);
-}).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error&&e.name==='TimeoutError'?'The request took too long. Please retry.':e instanceof Error?e.message:'Could not connect. Please retry.')}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[suffix]);
+}).catch(e=>{if(!controller.signal.aborted){setReady(false);setError(e instanceof Error&&e.name==='TimeoutError'?'The request took too long. Please retry.':e instanceof Error?e.message:'Could not connect. Please retry.')}}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[suffix]);
  const load=(...args:Parameters<typeof loadData>)=>{return loadData(...args)};
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
- function retry(){setLoading(true);setError('');void load()}
+ function retry(){setReady(false);setLoading(true);setError('');void load()}
  function reset(){setEditing('');setCategory('');setAccount('');setTax('')}
  function edit(mapping:Mapping){setEditing(mapping.id);setCategory(mapping.category_id);setAccount(mapping.ledger_account);setTax(mapping.tax_code||'');setError('');setMessage('');requestAnimationFrame(()=>{accountInput.current?.focus();accountInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
  async function save(event:FormEvent){
-  event.preventDefault();if(busy||loading)return;setBusy('save');setError('');setMessage('');
+  event.preventDefault();if(busy||loading||!ready)return;setBusy('save');setError('');setMessage('');
   try{
    const response=await fetch('/api/ca/ledger'+suffix,{method:editing?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...(editing?{id:editing}:{}),categoryId:category,ledgerAccount:account,taxCode:tax||null}),signal:AbortSignal.timeout(30000)});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not save mapping.');
@@ -61,7 +63,7 @@ setCats(categoryData.categories||[]);
  const visible=items.filter(item=>[categoryName(item.category_id),item.ledger_account,item.tax_code||''].some(value=>value.toLowerCase().includes(search.trim().toLowerCase())));
  const available=cats.filter(item=>editing?item.id===category:!items.some(mapping=>mapping.category_id===item.id));
  return <main className="page ca-page"><PageHeader iconKey="ledger"><div><h1>Account mapping</h1><p className="muted">Choose the account in your books for each transaction category.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></PageHeader>
- {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your ledger mappings…</p></div>:restricted?<FeatureAccess feature="Ledger mapping" plan="CA Solo" description="Assign accounting ledgers and tax codes to transaction categories before export." planRequired={planRequired}/>:<>
+ {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your ledger mappings…</p></div>:restricted?<FeatureAccess feature="Ledger mapping" plan="CA Solo" description="Assign accounting ledgers and tax codes to transaction categories before export." planRequired={planRequired}/>:!ready?<section className="card" role="alert"><h2>Ledger mappings unavailable</h2><p className="muted">{error||'The practice mappings and available categories could not be verified.'} No mappings have been changed.</p><button type="button" className="btn" onClick={retry}>Retry loading mappings</button></section>:<>
  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" disabled={Boolean(busy)} onClick={retry}>Reload mappings</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
  <div className="rule-library-layout mapping-library">
   <details className="mapping-editor" open={items.length===0||Boolean(editing)}><summary>{editing?'Edit mapping':'Add a mapping'}<ActionIcon name="disclosure"/></summary><section className="card rule-editor"><div className="rule-editor-heading"><p className="muted">One mapping per category. Changes apply to new exports; saved export snapshots keep their original values.</p></div>
