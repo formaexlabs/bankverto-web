@@ -10,7 +10,8 @@ as $function$
   ), cues(priority, pattern, category, kind) as (
     values
       (1, '^(prcr |pos |ecom |card purchase )?(zepto|blinkit|bigbasket|instamart)( marketplace)?\y', 'Groceries', 'expense'),
-      (2, '^(prcr |pos |ecom |card purchase )?(swiggy|zomato)\y', 'Food & Dining', 'expense'),
+      (2, '^(prcr |pos |ecom |card purchase )?swiggy instamart\y', 'Groceries', 'expense'),
+      (3, '^(prcr |pos |ecom |card purchase )?(swiggy (?:food|restaurant)|zomato (?:food|restaurant))\y', 'Food & Dining', 'expense'),
       (3, '^(prcr |pos |ecom |card purchase )?(netflix|spotify|youtube premium|hotstar)\y', 'Subscriptions', 'expense'),
       (4, '^(prcr |pos |ecom |card purchase )?(uber trip|uber ride|ola cabs|uber taxi)\y', 'Transport', 'expense'),
       (5, '^(prcr |pos |ecom |card purchase )?(grocery store|supermarket|grocery shopping)\y', 'Groceries', 'expense'),
@@ -51,7 +52,8 @@ begin
     if suggested is not null then
       new.category_id := suggested;
       new.category_source := source;
-      new.category_confidence := case when source='deterministic_event' then 0.9500 else 0.8000 end;
+      -- No numeric confidence until measured against a labeled validation corpus.
+      new.category_confidence := null;
       new.category_review_required := true;
       new.category_rationale := case when source='deterministic_event'
         then 'Suggested from an explicit transaction purpose in the bank narration'
@@ -98,7 +100,7 @@ with suggestions as materialized (
 )
 update public.transactions t
 set category_id=s.category_id,category_source=s.source,
-    category_confidence=case when s.source='deterministic_event' then 0.9500 else 0.8000 end,
+    category_confidence=null,
     category_review_required=true,
     category_rationale=case when s.source='deterministic_event'
       then 'Suggested from an explicit transaction purpose in the bank narration'
