@@ -102,8 +102,13 @@ begin
         end if;
       end if;
     end if;
-    -- Existing merchant memory takes priority over CA rules for this exact text.
-    if new.category_id is not null or new.category_source is not null then return new; end if;
+    -- Existing merchant memory takes priority even when a saved category is
+    -- missing or no longer compatible with the direction of this transaction.
+    if new.category_source is null and new.category_id is null then
+      new.category_review_required:=true;
+      new.category_rationale:='Saved workspace correction requires category review';
+    end if;
+    return new;
   end if;
 
   select w.workspace_type into v_workspace_type
@@ -197,6 +202,16 @@ with suggestions as materialized (
   join public.documents d on d.id=t.document_id and d.workspace_id=t.workspace_id
   where t.processing_version in ('bankverto-groq-v1','bankverto-cloudflare-v2','bankverto-cloudflare-v1','bankverto-native-v1','bankverto-standalone-v1')
     and d.status='completed' and t.category_id is null and t.category_source is null
+    -- Existing explicit decisions outrank backfilled merchant heuristics.
+    and not exists (
+      select 1 from public.merchant_memory m where m.workspace_id=t.workspace_id
+        and m.merchant_key=lower(btrim(coalesce(nullif(t.merchant_raw,''),t.description,'')))
+    )
+    and not exists (
+      select 1 from public.ca_rules r where r.workspace_id=t.workspace_id and r.enabled
+        and length(btrim(r.pattern)) between 3 and 500
+        and position(lower(btrim(r.pattern)) in lower(coalesce(nullif(t.merchant_raw,''),t.description,'')))>0
+    )
     and pg_try_advisory_xact_lock(hashtextextended(d.workspace_id::text,915))
     and not exists (
       select 1 from public.document_review_signoffs s
