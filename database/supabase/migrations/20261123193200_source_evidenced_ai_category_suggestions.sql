@@ -1,5 +1,44 @@
 -- Server-only, source-grounded category suggestions. Financial data and narration
 -- are never edited, and suggestions never supersede workspace/user decisions.
+-- One non-retriable AI category pass per source/document. This prevents
+-- repeated provider charges from review refreshes and parallel workers.
+create table if not exists public.statement_category_ai_attempts (
+  document_id uuid primary key references public.documents(id) on delete cascade,
+  source_sha256 text not null check (source_sha256 ~ '^[0-9a-f]{64}$'),
+  started_at timestamptz not null default now()
+);
+alter table public.statement_category_ai_attempts enable row level security;
+revoke all on public.statement_category_ai_attempts from anon,authenticated;
+grant select,insert on public.statement_category_ai_attempts to service_role;
+
+create or replace function public.begin_statement_category_ai_attempt(
+  p_document_id uuid, p_source_sha256 text
+) returns boolean language plpgsql security invoker set search_path = ''
+as $function$
+declare doc public.documents%rowtype;
+begin
+  if p_document_id is null or p_source_sha256 !~ '^[0-9a-f]{64}$'
+  then return false; end if;
+  select * into doc from public.documents
+  where id=p_document_id and status='completed';
+  if not found or doc.source_sha256 is distinct from p_source_sha256
+    or not exists (
+      select 1 from public.processing_jobs j
+      where j.document_id=doc.id and j.workspace_id=doc.workspace_id
+        and j.status='completed' and j.completed_at=doc.extracted_at
+    )
+  then return false; end if;
+  insert into public.statement_category_ai_attempts(document_id,source_sha256)
+    values(doc.id,p_source_sha256) on conflict(document_id) do nothing;
+  return found;
+end;
+$function$;
+
+revoke all on function public.begin_statement_category_ai_attempt(uuid,text)
+  from public,anon,authenticated;
+grant execute on function public.begin_statement_category_ai_attempt(uuid,text)
+  to service_role;
+
 create or replace function public.claim_statement_category_candidates(
   p_document_id uuid, p_after_sequence integer default 0
 ) returns jsonb language plpgsql security invoker set search_path = ''
@@ -25,6 +64,7 @@ begin
     from public.transactions t
     where t.document_id=doc.id and t.workspace_id=doc.workspace_id
       and t.category_id is null and t.category_source is null
+      and t.review_required and t.category_review_required
       and t.statement_sequence>p_after_sequence and t.statement_sequence<=10000
       and t.direction::text in ('debit','credit')
       and t.processing_version in ('bankverto-groq-v1','bankverto-standalone-v1',
@@ -91,6 +131,9 @@ begin
     join public.transactions t
       on t.document_id=doc.id and t.workspace_id=doc.workspace_id
        and t.statement_sequence=p.seq
+       -- Never let a nonunique statement ordinal update multiple ledger rows.
+       and (select count(*) from public.transactions dupe where dupe.document_id=doc.id
+          and dupe.workspace_id=doc.workspace_id and dupe.statement_sequence=p.seq)=1
        and t.category_id is null and t.category_source is null
        and t.review_required and t.category_review_required
        and t.processing_version in ('bankverto-groq-v1','bankverto-standalone-v1',
