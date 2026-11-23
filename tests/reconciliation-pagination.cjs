@@ -13,7 +13,7 @@ for(const path of [routeFile,pageFile]){
 const page=fs.readFileSync(pageFile,'utf8');
 assert(page.includes('params.set("page",String(page))'),'The CA review UI must request its selected page');
 assert(page.includes('RECON_PAGE_SIZE=100'),'The page size must be shared by navigation and server results');
-assert(page.includes('data.total')&&page.includes('data.page!==page')&&page.includes('data.pageSize!==RECON_PAGE_SIZE'),
+assert(page.includes('data.total')&&page.includes('data.page!==page')&&page.includes('data.pageSize!==RECON_PAGE_SIZE')&&page.includes('data.items.length!==Math.min(RECON_PAGE_SIZE,Math.max(0,data.total-(page-1)*RECON_PAGE_SIZE))'),
  'Do not mark a partial or malformed queue response as verified');
 assert(page.includes('Page {page} of {maxPage}'),'The review UI must show the total number of pages');
 assert(page.includes('aria-label="Reconciliation pages"'),'Pagination must have a navigable landmark');
