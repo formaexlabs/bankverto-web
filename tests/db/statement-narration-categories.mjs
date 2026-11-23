@@ -66,16 +66,24 @@ try {
       ('UPI/123456789012/DR/RAHUL SHARMA','debit','bankverto-groq-v1',false,false),
       ('SALARY CREDIT','credit','bankverto-groq-v1',false,false),
       ('PRCR/ZEPTO MARKETPLACE P/560068','credit','bankverto-groq-v1',false,false),
-      ('PRCR/ZEPTO MARKETPLACE P/560068 REFUND','debit','bankverto-groq-v1',false,false);
+      ('PRCR/ZEPTO MARKETPLACE P/560068 REFUND','debit','bankverto-groq-v1',false,false),
+      ('UPI/412345678901/ZEPTO MARKETPLACE/773','debit','bankverto-groq-v1',false,false),
+      ('UPI/412345678901/DR/NETFLIX/773','debit','bankverto-groq-v1',false,false),
+      ('UPI/412345678901/DR/ZOMATO/773','debit','bankverto-groq-v1',false,false),
+      ('UPI/412345678901/DR/SWIGGY/773','debit','bankverto-groq-v1',false,false),
+      ('UPI/412345678901/DR/RAKESH SHARMA/773','debit','bankverto-groq-v1',false,false),
+      ('UPI/412345678901/DR/ZEPTO REFUND/773','debit','bankverto-groq-v1',false,false);
   `);
   const classified=(await db.query(`
     select t.merchant_raw,t.direction,c.name,t.category_source,t.category_review_required
     from transactions t left join categories c on c.id=t.category_id
-    order by t.id desc limit 6
+    order by t.id desc limit 12
   `)).rows.reverse();
   assert.deepEqual(classified.map(row=>[row.name,row.category_source]),[
     ['Groceries','deterministic_merchant'],['Subscriptions','deterministic_merchant'],
     [null,null],['Income','deterministic_event'],[null,null],[null,null],
+    ['Groceries','deterministic_merchant'],['Subscriptions','deterministic_merchant'],
+    ['Food & Dining','deterministic_merchant'],[null,null],[null,null],[null,null],
   ]);
   assert.equal(classified[0].category_review_required,true);
   assert.equal(classified[1].category_review_required,true);
