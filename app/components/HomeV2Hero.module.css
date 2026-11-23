@@ -5,7 +5,7 @@
 .copy{min-width:0;padding:24px 0}
 .eyebrow{display:flex;align-items:center;gap:12px;margin:0 0 28px!important;color:#665c51!important;letter-spacing:.14em;font-size:10px!important;font-weight:800;line-height:1.4!important}
 .eyebrow:before{content:'';width:26px;height:2px;background:#fc5000;flex:0 0 auto}
-.headline{font-size:clamp(44px,4.6vw,70px)!important;line-height:1.28!important;letter-spacing:-.038em!important;font-weight:700!important;max-width:720px;margin:0 0 26px!important;text-wrap:balance;overflow-wrap:normal}
+.headline{font-size:clamp(44px,4.6vw,70px)!important;line-height:1.13!important;letter-spacing:-.038em!important;font-weight:700!important;max-width:720px;margin:0 0 26px!important;text-wrap:balance;overflow-wrap:normal}
 .headline span{display:block;color:#fc5000;line-height:inherit;letter-spacing:inherit}
 .description{font-size:clamp(16px,1.4vw,19px)!important;line-height:1.58!important;color:#61594f!important;max-width:490px;margin:0 0 26px!important}
 .actions{display:flex;flex-wrap:wrap;gap:10px}
@@ -61,6 +61,8 @@
 .outputTable button{width:100%;min-height:59px;padding:7px 3px;border:0;border-bottom:1px solid #f0e9e1;background:#fffefa;cursor:pointer;text-align:left;color:#302a24}
 .outputTable button:last-child{border-bottom:0}
 .outputTable button.selectedRow{background:#fff0e2}
+.outputTable button:hover:not(.selectedRow){background:#fff8f0}
+.outputTable button:focus-visible{outline:2px solid #a73500;outline-offset:-2px;position:relative;z-index:1}
 .rowDate{color:#756a5f;font-size:10px;font-variant-numeric:tabular-nums}
 .rowDescription{display:flex;flex-direction:column;gap:4px;min-width:0}
 .rowDescription strong{font-size:12px;font-weight:750;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
