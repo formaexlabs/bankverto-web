@@ -44,30 +44,135 @@ create or replace function public.suggest_statement_narration_category()
 returns trigger language plpgsql set search_path = ''
 as $function$
 declare
-  suggested uuid;
-  evidence text;
-  source text;
+  v_evidence text;
+  v_memory public.merchant_memory%rowtype;
+  v_rule public.ca_rules%rowtype;
+  v_rule_matches integer;
+  v_workspace_type text;
+  v_category_kind text;
+  v_suggested uuid;
+  v_source text;
 begin
-  if new.processing_version in ('bankverto-groq-v1','bankverto-cloudflare-v2','bankverto-cloudflare-v1','bankverto-native-v1','bankverto-standalone-v1')
-     and new.category_id is null and new.category_source is null then
-    evidence := coalesce(nullif(btrim(new.merchant_raw),''),new.description);
-    suggested := public.statement_narration_category(evidence,new.direction::text);
-    if suggested is not null then
-      source := 'deterministic_event';
-    else
-      suggested := public.statement_merchant_category(evidence,new.direction::text);
-      source := 'deterministic_merchant';
+  if new.processing_version not in (
+    'bankverto-groq-v1','bankverto-cloudflare-v2','bankverto-cloudflare-v1',
+    'bankverto-native-v1','bankverto-standalone-v1'
+  ) then return new; end if;
+
+  v_evidence := nullif(btrim(coalesce(nullif(new.merchant_raw,''),new.description)), '');
+  if v_evidence is null then return new; end if;
+
+  -- Resolve existing user-confirmed corrections before automatic suggestions.
+  -- Exact source narration is deliberate: never assume two different recipients
+  -- or reference-bearing transactions are identical merely because text overlaps.
+  select * into v_memory from public.merchant_memory m
+  where m.workspace_id=new.workspace_id and m.merchant_key=lower(v_evidence)
+  limit 1;
+  if found then
+    if coalesce(new.merchant_name_source,'') not in ('manual','merchant_memory','workspace_rule')
+       and length(btrim(v_memory.canonical_name)) between 2 and 300
+       and v_memory.canonical_name !~ '[/|:]'
+       and v_memory.canonical_name !~ '[0-9]{5,}' then
+      new.merchant_name := btrim(v_memory.canonical_name);
+      new.merchant_name_source := 'merchant_memory';
+      new.merchant_name_confidence := null;
+      new.merchant_name_incomplete := false;
     end if;
-    if suggested is not null then
-      new.category_id := suggested;
-      new.category_source := source;
-      -- No numeric confidence until measured against a labeled validation corpus.
-      new.category_confidence := null;
-      new.category_review_required := true;
-      new.category_rationale := case when source='deterministic_event'
-        then 'Suggested from an explicit transaction purpose in the bank narration'
-        else 'Suggested from the merchant; verify the actual purchase purpose' end;
+
+    if new.category_source is distinct from 'manual' then
+      -- A user clearing a category is also a deliberate correction. Do not
+      -- silently overwrite that decision with a generic merchant guess.
+      if v_memory.category_id is null then
+        new.category_id := null;
+        new.category_source := 'merchant_memory';
+        new.category_confidence := null;
+        new.category_review_required := true;
+        new.category_rationale := 'Saved workspace correction left the category for review';
+      else
+        select c.kind::text into v_category_kind from public.categories c
+        where c.id=v_memory.category_id
+          and (c.workspace_id is null or c.workspace_id=new.workspace_id);
+        if found and (v_category_kind='transfer'
+          or (v_category_kind='expense' and new.direction::text='debit')
+          or (v_category_kind='income' and new.direction::text='credit')) then
+          new.category_id := v_memory.category_id;
+          new.category_source := 'merchant_memory';
+          new.category_confidence := null;
+          new.category_review_required := false;
+          new.category_rationale := 'Applied saved workspace correction';
+        end if;
+      end if;
     end if;
+    -- Existing merchant memory takes priority over CA rules for this exact text.
+    if new.category_id is not null or new.category_source is not null then return new; end if;
+  end if;
+
+  select w.workspace_type into v_workspace_type
+  from public.workspaces w where w.id=new.workspace_id;
+  if v_workspace_type='ca' then
+    -- Match literal rule text only. Two matching rules are treated as ambiguous
+    -- rather than guessing which one a CA intended to win.
+    select count(*) into v_rule_matches from (
+      select r.id from public.ca_rules r
+      where r.workspace_id=new.workspace_id and r.enabled
+        and length(btrim(r.pattern)) between 3 and 500
+        and position(lower(btrim(r.pattern)) in lower(v_evidence))>0
+      limit 2
+    ) matching;
+    if v_rule_matches=1 then
+      select * into v_rule from public.ca_rules r
+      where r.workspace_id=new.workspace_id and r.enabled
+        and length(btrim(r.pattern)) between 3 and 500
+        and position(lower(btrim(r.pattern)) in lower(v_evidence))>0
+      limit 1;
+      if nullif(btrim(v_rule.merchant_name),'') is not null
+         and coalesce(new.merchant_name_source,'') not in ('manual','merchant_memory') then
+        new.merchant_name:=btrim(v_rule.merchant_name);
+        new.merchant_name_source:='workspace_rule';
+        new.merchant_name_confidence:=null;
+        new.merchant_name_incomplete:=false;
+      end if;
+      if v_rule.category_id is not null and new.category_source is distinct from 'manual' then
+        select c.kind::text into v_category_kind from public.categories c
+        where c.id=v_rule.category_id
+          and (c.workspace_id is null or c.workspace_id=new.workspace_id);
+        if found and (v_category_kind='transfer'
+          or (v_category_kind='expense' and new.direction::text='debit')
+          or (v_category_kind='income' and new.direction::text='credit')) then
+          new.category_id:=v_rule.category_id;
+          new.category_source:='workspace_rule';
+          new.category_confidence:=null;
+          new.category_review_required:=true;
+          new.category_rationale:='Suggested by an enabled CA workspace rule';
+        end if;
+      end if;
+    elsif v_rule_matches>1 then
+      -- Never resolve conflicting CA rule matches by incidental database order.
+      if new.category_id is null and new.category_source is null then
+        new.category_review_required:=true;
+        new.category_rationale:='Multiple CA rules match; select the correct category';
+      end if;
+      return new;
+    end if;
+  end if;
+
+  -- Rules with no explicit category may still supply a display name.
+  -- Never replace manual, memory, or CA categorization.
+  if new.category_id is not null or new.category_source is not null then return new; end if;
+  v_suggested:=public.statement_narration_category(v_evidence,new.direction::text);
+  if v_suggested is not null then
+    v_source:='deterministic_event';
+  else
+    v_suggested:=public.statement_merchant_category(v_evidence,new.direction::text);
+    v_source:='deterministic_merchant';
+  end if;
+  if v_suggested is not null then
+    new.category_id:=v_suggested;
+    new.category_source:=v_source;
+    new.category_confidence:=null;
+    new.category_review_required:=true;
+    new.category_rationale:=case when v_source='deterministic_event'
+      then 'Suggested from an explicit purpose in bank narration'
+      else 'Suggested from merchant identity; confirm purchase purpose' end;
   end if;
   return new;
 end;
