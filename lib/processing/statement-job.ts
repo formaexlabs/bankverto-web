@@ -110,6 +110,7 @@ async function enrichUnknownMerchantCategories(
   const budget=AbortSignal.any([signal,AbortSignal.timeout(18_000)]);
   const provider=createStatementWorkersAi();
   let lastSequence=0;
+  let acquired=false;
   for(let batchNumber=0;batchNumber<6 && !budget.aborted;batchNumber++){
     const fetched=await db.rpc('claim_statement_category_candidates',{
       p_document_id:documentId,p_after_sequence:lastSequence,
@@ -129,6 +130,13 @@ async function enrichUnknownMerchantCategories(
         merchant:recognized.merchant,rail:recognized.rail,direction:row.direction}]:[];
     });
     if(!eligible.length)continue;
+    if(!acquired){
+      const started=await db.rpc('begin_statement_category_ai_attempt',{
+        p_document_id:documentId,p_source_sha256:claim.source_sha256,
+      });
+      if(started.error||started.data!==true)return;
+      acquired=true;
+    }
     const proposals=await provider.suggestMerchantCategories(eligible,budget);
     if(!proposals.length)continue;
     const save=await db.rpc('save_statement_category_suggestions',{
