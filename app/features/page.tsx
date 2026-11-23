@@ -51,7 +51,7 @@ const questions=[
 ];
 function DetailCard({item}:{item:Feature}){
  const Icon=item.Icon;
- return <article className={styles.featureCard}><span className={styles.featureIcon}><Icon size={22} strokeWidth={1.6} aria-hidden="true"/></span><h3>{item.href?<Link href={item.href}>{item.title}</Link>:item.title}</h3><p>{item.body}</p></article>;
+ return <article className={styles.featureRow}><span className={styles.featureIcon}><Icon size={22} strokeWidth={1.5} aria-hidden="true"/></span><div className={styles.featureCopy}><h3>{item.href?<Link href={item.href}>{item.title}</Link>:item.title}</h3><p>{item.body}</p></div></article>;
 }
 function Illustration(){
  return <div className={styles.storyboard} aria-label="Three illustrated steps showing what Bankverto helps you do">
@@ -112,8 +112,8 @@ export default async function FeaturesPage(){
       <div><span className={styles.formatIcon}><FileCheck2 size={20} aria-hidden="true"/></span><div><strong>Structured records for data tools</strong><p>JSON is for programs that need transaction details in a structured file. It is not a public conversion API.</p></div><small>JSON*</small></div>
      </div>
     </div>
-    <nav className={styles.featuresGrid} aria-label="Statement conversion guides">
-     {statementConversionGuides.map(guide=><article className={styles.featureCard} key={guide.path}><h3><Link href={guide.path}>{guide.title}</Link></h3><p>{guide.description}</p></article>)}
+    <nav className={styles.guideGrid} aria-label="Statement conversion guides">
+     {statementConversionGuides.map(guide=><article className={styles.guideCard} key={guide.path}><h3><Link href={guide.path}>{guide.title}<ArrowUpRight size={18} aria-hidden="true"/></Link></h3><p>{guide.description}</p></article>)}
     </nav>
     <p className={styles.smallNote}>*JSON export and some other options are available only on eligible plans. This is a bank-statement workflow, not a converter for unrelated documents. Photos and scans require careful checking.</p>
    </section>
