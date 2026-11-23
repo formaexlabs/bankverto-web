@@ -73,4 +73,4 @@ begin
   end if;
   return saved_count;
 end;
-$function$
+$function$;
