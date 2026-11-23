@@ -59,7 +59,13 @@ begin
   ) then return new; end if;
 
   v_evidence := nullif(btrim(coalesce(nullif(new.merchant_raw,''),new.description)), '');
-  if v_evidence is null then return new; end if;
+  if v_evidence is null then
+    if new.category_id is null and new.category_source is null then
+      new.category_review_required:=true;
+      new.category_rationale:='Bank narration is missing; choose a supported category';
+    end if;
+    return new;
+  end if;
 
   -- Resolve existing user-confirmed corrections before automatic suggestions.
   -- Exact source narration is deliberate: never assume two different recipients
@@ -178,6 +184,9 @@ begin
     new.category_rationale:=case when v_source='deterministic_event'
       then 'Suggested from an explicit purpose in bank narration'
       else 'Suggested from merchant identity; confirm purchase purpose' end;
+  elsif new.category_id is null and new.category_source is null then
+    new.category_review_required:=true;
+    new.category_rationale:='Category purpose not established from the narration';
   end if;
   return new;
 end;
@@ -186,6 +195,29 @@ $function$;
 revoke all on function public.statement_merchant_category(text,text) from public,anon,authenticated;
 revoke all on function public.suggest_statement_narration_category() from public,anon,authenticated;
 grant execute on function public.statement_merchant_category(text,text) to service_role;
+
+-- Keep new and edited transactions with a required but missing category
+-- under review. This also applies to direct RPC calls, not only the React form.
+create or replace function public.keep_uncategorized_transactions_under_review()
+returns trigger language plpgsql set search_path = ''
+as $function$
+begin
+  if new.category_id is null
+     and new.category_review_required
+     and new.review_required is distinct from true then
+    new.review_required:=true;
+  end if;
+  return new;
+end;
+$function$;
+
+create trigger require_category_before_review
+before insert or update of review_required,category_id,category_review_required
+on public.transactions for each row
+execute function public.keep_uncategorized_transactions_under_review();
+
+revoke all on function public.keep_uncategorized_transactions_under_review()
+  from public,anon,authenticated;
 
 -- Backfill only unfinished, unlocked statements. A verified journal/signoff
 -- is never silently revised, and no existing category or user correction changes.
