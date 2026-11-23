@@ -98,7 +98,7 @@ assert(caHome.includes("href={hrefFor('/ca/clients',workspaceId)}"),
 assert(caHome.includes("href={hrefFor('/ca/review',workspaceId)}"),
  'practice review totals must retain CA workspace scope');
 assert(caHome.includes('In pipeline'),'uploaded statements must not be mislabeled as active processing');
-assert(caHome.includes('summaryError')&&caHome.includes("return result.error?"),
+assert(caHome.includes('summaryError')&&caHome.includes("=>result.error?"),
  'CA count query errors must not masquerade as zero');
 assert(overviewCss.includes('.has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:repeat(4,'),
  'Personal dashboard should show a compact financial summary on desktop');
@@ -106,7 +106,7 @@ assert(overviewCss.includes('.has-persistent-nav .ca-home .practice-totals dt a'
  'CA overview totals should expose visible drilldown targets');
 assert(overviewCss.includes('@media(max-width:1180px)')&&overviewCss.includes('@media(max-width:660px)'),
  'workspace overview metrics must adapt on tablet and phone');
-assert.equal((overviewCss.match(/\\{/g)||[]).length,(overviewCss.match(/\\}/g)||[]).length,
+assert.equal((overviewCss.match(/\{/g)||[]).length,(overviewCss.match(/\}/g)||[]).length,
  'shared financial-overview CSS braces must be balanced');
 
 console.log('PASS premium workspace section navigation, owner-gated settings, mobile ledger disclosures, CA source actions and verified overview metrics');
