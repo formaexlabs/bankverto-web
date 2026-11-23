@@ -38,7 +38,7 @@
     "test:upload-allowance": "node tests/upload-allowance.cjs && node tests/db/upload-allowance.mjs",
     "test:account-analytics": "node tests/account-analytics.cjs && node tests/db/account-analytics.mjs",
     "test:statement-workers": "node --experimental-strip-types --test tests/native-worker.mjs tests/processing-source-pdf.mjs tests/processing-workers-ai.mjs && node tests/db/native-statement-finalization.mjs && node tests/db/statement-narration-categories.mjs",
-    "test:premium-frontend": "node tests/premium-home-contract.cjs && node tests/premium-public-funnel-contract.cjs && node tests/premium-workspace-contract.cjs && node tests/processing-manual-recovery.cjs && node tests/personal-planning-accuracy.cjs"
+    "test:premium-frontend": "node tests/premium-home-contract.cjs && node tests/premium-public-funnel-contract.cjs && node tests/premium-workspace-contract.cjs && node tests/processing-manual-recovery.cjs && node tests/personal-planning-accuracy.cjs && node tests/workspace-fetch-failures.cjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.1.1",
