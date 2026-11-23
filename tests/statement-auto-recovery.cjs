@@ -1,58 +1,42 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const Module = require('node:module');
-const ts = require('typescript');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ts=require('typescript');
 
-const file = 'lib/statement-auto-recovery.ts';
-const mod = new Module(file, module);
-mod.filename = file;
-mod.paths = module.paths;
-mod._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-  },
-}).outputText, file);
-
-const {canAutoResumeJob, autoRecoveryStorageKey} = mod.exports;
-const job = {
-  id: 'synthetic-job',
-  status: 'failed',
-  error_code: 'platform_schema_recovered',
-  attempts: 1,
-};
-assert.equal(canAutoResumeJob(job, true), true);
-assert.equal(canAutoResumeJob({ ...job, error_code: 'enrichment_upgrade_available' }, true), true);
-for(const patch of [
-  { attempts: 5 },
-  { attempts: -1 },
-  { attempts: 1.5 },
-  { status: 'queued' },
-  { status: 'processing' },
-  { error_code: 'ambiguous_ocr_table' },
-  { error_code: 'incomplete_ocr_table' },
-  { error_code: 'ocr_balance_mismatch' },
-  { error_code: 'ai_daily_quota_exhausted' },
-  { error_code: null },
-  { id: '' },
-]){
-  assert.equal(canAutoResumeJob({...job,...patch},true),false,
-    'a failed OCR job or invalid attempt must never auto-retry');
+// Failed processing must never dispatch a paid request on mount, on a polling
+// refresh, or when a user merely opens the overview or statement detail.
+const read=path=>fs.readFileSync(path,'utf8');
+function parse(path){
+ const source=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ assert.equal(source.parseDiagnostics.length,0,
+  path+' TSX parser errors: '+source.parseDiagnostics.map(d=>d.messageText).join('; '));
 }
-assert.equal(canAutoResumeJob(job, false), false);
-assert.equal(canAutoResumeJob(null, true), false);
-assert.notEqual(
-  autoRecoveryStorageKey(job),
-  autoRecoveryStorageKey({ ...job, error_code: 'enrichment_upgrade_available' }),
-);
-
-const component = fs.readFileSync('app/statements/[id]/StatementProcessing.tsx','utf8');
-assert.match(component, /requestInFlight\.current/,
-  'the action must have a synchronous duplicate-submission guard');
-assert.match(component, /localStorage\.setItem\(key, 'started'\)/,
-  'automatic recovery must be marked before dispatch');
-assert.match(component, /if \(!active\) return;/,
-  'terminal failed jobs must not poll indefinitely');
-assert.doesNotMatch(component, /oldOCRFailure|Date\.parse\('2026-10-13/,
-  'remove obsolete historical OCR auto-retry rules');
-console.log('PASS one-time infrastructure recovery, failed OCR retry safety, and no terminal polling');
+const detailPath='app/statements/[id]/StatementProcessing.tsx';
+const dashboardPath='app/dashboard/DashboardLive.tsx';
+parse(detailPath);
+parse(dashboardPath);
+const detail=read(detailPath),dashboard=read(dashboardPath);
+assert(!detail.includes('canAutoResumeJob')&&!detail.includes('autoRecoveryStorageKey'),
+ 'The statement page must not import the retired auto-recovery dispatcher');
+assert(!detail.includes("localStorage.setItem(key, 'started')"),
+ 'Automatic retry markers must not be written during statement render');
+assert(!detail.includes('recoveryStarted.current'),
+ 'An infrastructure repair is not permission to silently restart a paid job');
+assert(detail.includes('if (!active) return;'),
+ 'Terminal failed jobs must not poll indefinitely');
+assert(detail.includes('requestInFlight.current'),
+ 'User-requested processing requires a synchronous duplicate submission guard');
+assert(detail.includes('function resume(event: React.FormEvent<HTMLFormElement>)'),
+ 'Recovery must remain an explicit user-submitted form');
+assert.equal((detail.match(/void startProcessing\(\)/g)||[]).length,1,
+ 'Only the explicit resume handler may dispatch processing');
+assert(detail.includes('<form onSubmit={resume}'),
+ 'The recovery form is reachable from statement detail');
+assert(!dashboard.includes("fetch('/api/process'")&&!dashboard.includes('retryJob('),
+ 'Opening the dashboard must never dispatch failed jobs');
+assert(!dashboard.includes('recoveredJobs')&&!dashboard.includes('platform_schema_recovered'),
+ 'Dashboard infrastructure recoveries are not automatically retried');
+assert(dashboard.includes("startVisiblePolling(refresh,5000"),
+ 'Dashboard continues to show job progress through read-only polling');
+assert(dashboard.includes('>Review issue</Link>'),
+ 'Failed jobs must link to an explanation, not directly submit a retry');
+console.log('PASS failed processing is manual-only; status polling and one in-flight guard remain');
