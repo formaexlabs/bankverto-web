@@ -31,7 +31,12 @@ export default async function CAWorkspaceHome({searchParams}:{searchParams:Promi
  return <main className="page ca-page ca-home">
   <PageHeader iconKey="overview"><div><h1>Practice overview</h1><p className="muted">Your clients and their latest statements.</p></div><div className="section-actions"><Link className="btn primary" href={hrefFor('/ca/upload',workspaceId)}><Upload size={17} aria-hidden="true"/>Upload statement</Link><Link className="btn" href={hrefFor('/ca/clients',workspaceId)}>Clients</Link></div></PageHeader>
   {summaryError&&<p className="status warn" role="alert">Some practice counts could not load. Refresh to retry; unavailable counts appear as a dash.</p>}
-  <section className="practice-workload" aria-labelledby="workload-heading"><div className="practice-workload-heading"><h2 id="workload-heading">At a glance</h2></div><dl className="practice-totals"><div><dt>Clients</dt><dd>{number(clients)}</dd></div><div><dt>Statements</dt><dd>{number(documents)}</dd></div><div><dt>Processing</dt><dd>{number(processing)}</dd></div><div><dt>To review</dt><dd>{number(reviews)}</dd></div></dl></section>
+  <section className="practice-workload" aria-labelledby="workload-heading"><div className="practice-workload-heading"><h2 id="workload-heading">At a glance</h2></div><dl className="practice-totals">
+   <div><dt><Link href={hrefFor('/ca/clients',workspaceId)}>Clients <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(clients)}</dd></div>
+   <div><dt><Link href={hrefFor('/ca/documents',workspaceId)}>Statements <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(documents)}</dd></div>
+   <div><dt><Link href={hrefFor('/ca/documents',workspaceId)}>Processing <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(processing)}</dd></div>
+   <div><dt><Link href={hrefFor('/ca/review',workspaceId)}>To review <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(reviews)}</dd></div>
+  </dl></section>
   <div className="practice-overview-content">
   {!attention.error&&!reviews.error&&!attention.count&&!reviews.count?<p className="practice-clear"><CheckCircle2 size={21} aria-hidden="true"/>No statements or transactions waiting for a check.</p>:<section className="practice-attention" aria-labelledby="attention-heading"><h2 id="attention-heading">Needs your attention</h2>
    {!attention.error&&(attention.count??0)>0&&<div className="practice-attention-row"><div><h3>{number(attention)} statement{attention.count===1?"":"s"} {attention.count===1?"needs":"need"} a check</h3><p>Use a file, retry processing or check partial results.</p></div><Link href={hrefFor("/ca/documents",workspaceId)}>Check statements <ArrowUpRight size={16} aria-hidden="true"/></Link></div>}
