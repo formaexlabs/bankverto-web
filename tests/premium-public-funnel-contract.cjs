@@ -73,4 +73,18 @@ assert(auth.includes("remaining>0"),'verification resend cooldown remains enforc
 assert(authCss.includes('.auth-ledger-art>div{display:grid;grid-template-columns:30px'),'sign-in supporting information uses flat rows');
 assert(revampCss.includes('.auth-shell .auth-card{border:0;box-shadow:none;border-radius:0;background:transparent}'),'account entry should not contain a redundant nested panel');
 
-console.log('PASS premium conversion guides, accessible editorial feature rows, real CTA routing, responsive layout, flat auth and protected checkout presentation');
+// Footer offers one clear conversion action without replacing support or legal routes.
+const footer=read('app/components/Footer.tsx');
+const footerCss=read('app/styles/system/public.css');
+parse('app/components/Footer.tsx');
+assert(footer.includes('className="footer-intro"'),'public footer needs a single editorial CTA');
+assert(footer.includes('href="/upload" className="footer-intro-action"'),'footer action must lead to the actual upload flow');
+assert(!footer.includes('footer-callouts')&&!footer.includes('footer-wordmark'),'remove decorative promotional-card clutter');
+assert(!footerCss.includes('.reference-footer .footer-callout{'),'delete superseded footer styles rather than hiding old cards');
+assert(!footerCss.includes('.reference-footer .footer-wordmark{'));
+assert(footerCss.includes('.reference-footer .footer-intro-action{'));
+assert(footer.includes('href={helpHref}'),'practice support route remains scoped');
+assert(footer.includes('["Privacy policy","/privacy"]')&&footer.includes('["Terms & software licence","/terms"]')&&footer.includes('["Refunds & cancellation","/refunds"]'));
+assert(footer.includes('<details key={group.title}><summary>'),'accessible mobile footer link groups remain');
+
+console.log('PASS premium conversion guides, accessible editorial feature rows, real CTA routing, responsive layout, flat auth, quiet footer and protected checkout presentation');
