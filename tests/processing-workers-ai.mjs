@@ -313,7 +313,7 @@ test('strict statement jobs reject uncorroborated empty pages without automatic 
 test('explicit recovery sends bounded detail and adjacent evidence once, without automatic replay',async context=>{
   const fetch=context.mock.method(globalThis,'fetch',async (_url,init)=>{
     const body=JSON.parse(init.body);
-    assert.equal(body.max_tokens,9000);
+    assert.equal(body.max_completion_tokens,9000);
     const items=body.messages[0].content;
     assert.equal(items.filter(i=>i.type==='image_url').length,3);
     assert.ok(items.some(i=>i.type==='text'&&i.text.includes('Never import a transaction from an adjacent page')&&i.text.includes('Synthetic continuation')));
