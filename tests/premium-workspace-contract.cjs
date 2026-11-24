@@ -201,6 +201,10 @@ assert(subscriptionsPage.includes('styles.recurringSummary')&&subscriptionsPage.
 assert(read('app/ca/clients/page.tsx').includes('styles.clientDesk')&&read('app/ca/clients/page.tsx').includes('data-manage={canManageClients}'));
 assert(r.includes('setQueueReady(false)')&&r.includes('Review queue unavailable')&&r.includes('selected!==data.workspace.workspace_id')&&r.includes('visible.map(x=>')&&r.includes('balanceDeltas(items)'));
 assert(deskCss.includes('@media(max-width:660px)')&&deskCss.includes('@media(prefers-reduced-motion:reduce)'));
+assert(p.includes('styles.settingsDesk')&&c.includes('styles.settingsDesk'));
+assert(read('app/billing/page.tsx').includes('Payment records unavailable')&&read('app/billing/page.tsx').includes('Subscription records unavailable'));
+assert(read('app/ca/billing/page.tsx').includes('styles.billingSummary')&&read('app/ca/billing/page.tsx').includes('data?.workspace?.is_owner===true'));
+assert(read('app/components/WorkspaceUpgrade.tsx').includes('styles.planContext')&&read('app/components/WorkspaceUpgrade.tsx').includes('canPurchase={canPurchase}'));
 assert(invoicePage.includes('visibleInvoices.find(x=>x.id===selectedId)')&&invoicePage.includes('invoiceSearch.trim().toLowerCase()'));
 assert(invoicePage.includes("'/api/ca/invoices/match'+suffix")&&invoicePage.includes('if(!current||busy||!ready)return'));
 assert(invoicePage.includes('styles.invoiceFilterPanel')&&invoicePage.includes('styles.invoiceDesk')&&invoicePage.includes('Matching evidence'));
