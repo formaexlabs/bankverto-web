@@ -194,6 +194,13 @@ assert(accountsPage.includes('saving||loading||!accountsReady||!capacityReady||a
 assert(budgetsPage.includes('<meter min={0} max={100}')&&budgetsPage.includes("utilization===null"));
 assert(budgetsPage.includes('sumDecimals(total.limits)'),'currency-separated exact totals remain');
 assert(subscriptionsPage.includes('id="subscription-calendar"')&&subscriptionsPage.includes('id="recurring-activity"'));
+const deskCss=read('app/components/WorkspaceDesk.module.css');
+const moneyDesk=read('app/assistant/page.tsx');
+assert(moneyDesk.includes('styles.composer')&&moneyDesk.includes('styles.answerPane')&&moneyDesk.includes('setSubmittedQuestion(value)')&&moneyDesk.includes('No verified answer was returned'));
+assert(subscriptionsPage.includes('styles.recurringSummary')&&subscriptionsPage.includes('styles.recurringDesk'));
+assert(read('app/ca/clients/page.tsx').includes('styles.clientDesk')&&read('app/ca/clients/page.tsx').includes('data-manage={canManageClients}'));
+assert(r.includes('setQueueReady(false)')&&r.includes('Review queue unavailable')&&r.includes('selected!==data.workspace.workspace_id')&&r.includes('visible.map(x=>')&&r.includes('balanceDeltas(items)'));
+assert(deskCss.includes('@media(max-width:660px)')&&deskCss.includes('@media(prefers-reduced-motion:reduce)'));
 assert(invoicePage.includes('visibleInvoices.find(x=>x.id===selectedId)')&&invoicePage.includes('invoiceSearch.trim().toLowerCase()'));
 assert(invoicePage.includes("'/api/ca/invoices/match'+suffix")&&invoicePage.includes('if(!current||busy||!ready)return'));
 assert(reconciliationPage.includes('aria-pressed={selected?.id===item.id}')&&reconciliationPage.includes('Amount unavailable'));
