@@ -246,3 +246,11 @@ end;
 $function$;
 revoke all on function public.finalize_cloudflare_statement(uuid,text,text,integer,jsonb,jsonb) from public, anon, authenticated;
 grant execute on function public.finalize_cloudflare_statement(uuid,text,text,integer,jsonb,jsonb) to service_role;
+
+-- Explicit readiness check: absence of the migration must stop the worker before AI inference.
+create or replace function public.cloudflare_statement_finalizer_ready()
+returns boolean language sql stable set search_path to '' as $$
+  select to_regprocedure('public.finalize_cloudflare_statement(uuid,text,text,integer,jsonb,jsonb)') is not null
+$$;
+revoke all on function public.cloudflare_statement_finalizer_ready() from public, anon, authenticated;
+grant execute on function public.cloudflare_statement_finalizer_ready() to service_role;
