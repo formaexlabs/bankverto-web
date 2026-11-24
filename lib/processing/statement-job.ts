@@ -299,7 +299,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const currencies = new Set<string>();
     const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
     let pageCount = 0;
-    const pageEvidence: Array<{number:number;count:number;rowCount:number;coverage?:string}> = [];
+    const pageEvidence: Array<{number:number;count:number;rowCount:number;coverage?:string;digest:string}> = [];
     for await (const page of await readPages()) {
       if (pageCount === 0) {
         if (chunks.length === 0) {
@@ -345,7 +345,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
           balance, page:page.pageNumber, pageRow:index + 1, currency:extracted.currency});
       }
-      pageEvidence.push({number:page.pageNumber,count:page.pageCount,rowCount:extracted.rows.length,coverage:extracted.coverage});
+      pageEvidence.push({number:page.pageNumber,count:page.pageCount,rowCount:extracted.rows.length,coverage:extracted.coverage,
+        digest:createHash('sha256').update(JSON.stringify(extracted)).digest('hex')});
       pageCount = page.pageCount;
     }
     if (completedCount !== pageCount) throw Error('page_checkpoint_incomplete');
@@ -358,7 +359,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         sha256:source.source_sha256,model:provider.model,page:chunk.page_start,pageCount};
       const saved=openPageCheckpoint(binding,chunk.checkpoint);
       const evidence=pageEvidence[chunk.page_start-1];
-      if(saved.rows.length!==evidence.rowCount || saved.coverage!==evidence.coverage)throw Error('checkpoint_integrity_failed');
+      if(saved.rows.length!==evidence.rowCount || saved.coverage!==evidence.coverage ||
+        createHash('sha256').update(JSON.stringify(saved)).digest('hex')!==evidence.digest)throw Error('checkpoint_integrity_failed');
     }
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
     if (deadline.aborted || jobDeadlineAt-Date.now()<25_000) return await yieldIfProgressed();
