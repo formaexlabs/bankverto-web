@@ -277,6 +277,17 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const beforeConflict=providerCalls;
   assert.equal(await run(message),'completed');
   assert.equal(providerCalls,beforeConflict+1);
+  // Existing encrypted results from the old reconciliation blocker can finish
+  // on an explicit retry without another paid read or changing a single row.
+  stage=5;continuationUnits=0;continuations=0;
+  chunks=[{id:'chunk-0',chunk_index:0,page_start:1,page_end:1,status:'completed',attempts:1,
+    checkpoint:checkpointModule.sealPageCheckpoint({workspaceId:'workspace',documentId:'document',jobId:'job',sha256:hash,model:'qwen/qwen3.8-27b',page:1,pageCount:1},{
+      currency:'INR',openingBalance:'100.00',closingBalance:'500.00',coverage:'transactions',
+      rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]
+    })}];
+  const beforeSaved=providerCalls;
+  assert.equal(await run(message),'completed');
+  assert.equal(providerCalls,beforeSaved,'old financial rejection must not require paid re-extraction');
   balanceConflict=false;
 
   for(const count of [50,200]){

@@ -6,7 +6,7 @@ import {isNativeStatementMime,isVisualStatementMime} from '../statement-processi
 import {hasStatementVisionConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
-import {assertPagePlan,assertPageCoverage,checkRunningBalances} from './statement-completeness.mjs';
+import {assertPagePlan,assertPageCoverage} from './statement-completeness.mjs';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
@@ -410,10 +410,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       : 'unavailable';
     // Reconciliation is advisory only. Never change Gemma's transactions or
     // prevent a structurally valid, complete conversion over balance evidence.
-    const runningBalanceCheck=currencies.size<=1 ? checkRunningBalances(rows,opening.value,closing.value) : 'unavailable';
-    const financialCheck=netChangeCheck==='mismatch'||runningBalanceCheck==='mismatch'?'mismatch':netChangeCheck;
-    if(opening.ambiguous||closing.ambiguous||financialCheck==='mismatch'){
-      console.info('statement_balance_advisory',{openingAmbiguous:opening.ambiguous,closingAmbiguous:closing.ambiguous,netChangeCheck,runningBalanceCheck});
+    if(opening.ambiguous||closing.ambiguous||netChangeCheck==='mismatch'){
+      console.info('statement_balance_advisory',{openingAmbiguous:opening.ambiguous,closingAmbiguous:closing.ambiguous,netChangeCheck});
     }
     // Existing atomic SQL finalizer has a verified upper bound; fail explicitly rather than truncate.
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
@@ -432,9 +430,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         opening_balance:opening.value, closing_balance:closing.value,
         opening_balance_source:opening.value?'statement_label_model':null,
         closing_balance_source:closing.value?'statement_label_model':null,
-        opening_balance_check:opening.ambiguous?'ambiguous':opening.value?(financialCheck==='unavailable'?'unverifiable':financialCheck):'unavailable',
-        closing_balance_check:closing.ambiguous?'ambiguous':closing.value?(financialCheck==='unavailable'?'unverifiable':financialCheck):'unavailable',
-        net_change_check:financialCheck,
+        opening_balance_check:opening.ambiguous?'ambiguous':opening.value?(netChangeCheck==='unavailable'?'unverifiable':netChangeCheck):'unavailable',
+        closing_balance_check:closing.ambiguous?'ambiguous':closing.value?(netChangeCheck==='unavailable'?'unverifiable':netChangeCheck):'unavailable',
+        net_change_check:netChangeCheck,
       },
     });
     if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');

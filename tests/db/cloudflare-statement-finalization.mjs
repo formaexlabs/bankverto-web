@@ -38,7 +38,7 @@ try {
   const checkpoint=JSON.stringify({version:'gemma-page-v1',nonce:'a'.repeat(16),ciphertext:'b'.repeat(30)});
   await db.query("insert into processing_chunks select $1::uuid,$2::uuid,$3::uuid,'completed',100,n,n,n-1,$4::jsonb from generate_series(1,50)n",[job,document,workspace,checkpoint]);
   const rows=Array.from({length:10000},(_,i)=>({date:'2026-11-20',description:'Synthetic transaction',direction:'credit',amount:'1.0001',currency:'KWD',balance:null,page:Math.floor(i/200)+1,pageRow:i%200+1}));
-  const args=[job,worker,source,50,JSON.stringify(rows),JSON.stringify({model:'cf/google/gemma-4-26b-a4b-it',currency:'KWD'})];
+  const args=[job,worker,source,50,JSON.stringify(rows),JSON.stringify({model:'cf/google/gemma-4-26b-a4b-it',currency:'KWD',opening_balance:'100.00',closing_balance:'500.00',opening_balance_source:'statement_label_model',closing_balance_source:'statement_label_model',opening_balance_check:'mismatch',closing_balance_check:'mismatch',net_change_check:'mismatch'})];
   await db.exec('set role service_role');
   await assert.rejects(db.query(call,[job,'cloudflare-vision:'+randomUUID(),...args.slice(2)]),/processing_lease_lost/);
   await assert.rejects(db.query(call,[job,worker,'b'.repeat(64),...args.slice(3)]),/source_checksum_mismatch/);
@@ -59,6 +59,7 @@ try {
   assert.equal((await db.query('select count(*)::int as n from transactions')).rows[0].n,0);
   assert.equal((await db.query(call,args)).rows[0].count,10000);
   assert.equal((await db.query("select sum((payload->>'amount')::numeric)::text as total from transactions")).rows[0].total,'10001.0000');
+  assert.equal((await db.query("select statement_metadata->>'net_change_check' as state from documents where id=$1",[document])).rows[0].state,'mismatch');
   await assert.rejects(db.query(call,args),/processing_lease_lost/);
   console.log('PASS Cloudflare finalizer: service-only access, 50 checkpoints, 10,000 rows, tenant and lease fencing, exact amounts and replay rejection');
 } finally {await db.close();}
