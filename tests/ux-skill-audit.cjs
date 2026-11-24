@@ -41,7 +41,8 @@ assert(component.includes('"use client"')&&component.includes("IntersectionObser
 assert(!component.includes("addEventListener(\"scroll\"")&&!component.includes("window.scrollY"),"no unthrottled scroll work");
 assert(component.includes('matchMedia("(prefers-reduced-motion: reduce)")'),"animation must honour device preference");
 assert(component.includes('aria-label={text}')&&component.includes('aria-hidden="true"'),"animated words must expose one readable heading");
-assert(css.includes('.word{display:inline-block;opacity:1'),"content must remain visible when JavaScript fails");
+assert(css.includes('.line{opacity:1;overflow-wrap:anywhere}')&&!css.includes('opacity:.32')&&!component.includes('transitionDelay'),"headings remain fully legible before and during enhancement");
+assert(css.includes('animation:benefitSettle var(--duration-state)')&&css.includes('.reveal .heading{animation:none!important'),'heading motion shares state tokens and honors reduced motion');
 assert(css.includes('.reveal{min-width:0;width:100%')&&!css.includes('.section{width:min(1200px'),"animated text must live inside its own parent layout, not another floating card");
 assert(component.includes('id={id}')&&component.includes('className={styles.heading}'),"section-native reveal must preserve the parent heading anchor");
 assert(component.includes('const lines=fragments.length===2')&&css.includes('.line{display:block'),"paired benefit sentences should have intentional line breaks on all widths");
