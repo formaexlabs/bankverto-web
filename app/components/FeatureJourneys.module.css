@@ -161,7 +161,8 @@
  .end .primary{width:100%}
 }
 
-/* On touch devices, retain every illustrated element but avoid continuous paint/composite work. */
+/* Keep proof surfaces fully visible without entrance motion on touch devices. */
+@media (pointer:coarse){.converterPreview>div:first-child,.practiceDashboard,.personalDashboard{animation:none!important}}
 
 /* At cover-screen widths, labels become a neat row instead of colliding with
    the illustration. Keep every explanation and CTA visible. */
