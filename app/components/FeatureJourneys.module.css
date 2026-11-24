@@ -42,7 +42,7 @@
 .personalHero{margin-top:8px;padding:24px clamp(20px,4vw,45px) 0;border:1px solid var(--line);border-radius:16px;background:var(--cream-panel)}
 .personalMast{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:19px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.075em;font-weight:700;color:var(--steel)}
 .personalQuickLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
-.personalQuickLinks>a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:5px;padding:19px 16px;min-width:0;color:var(--ink);transition:background-color 140ms var(--ease-out-quart,ease-out)}
+.personalQuickLinks>a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:5px;padding:19px 16px;min-width:0;color:var(--ink);transition:background-color var(--motion-feedback) var(--ease-out-quart,ease-out)}
 .personalQuickLinks>a:first-child{padding-left:0}
 .personalQuickLinks>a+a{border-left:1px solid var(--line)}
 .personalQuickLinks>a>span{grid-column:1;font-size:10px;letter-spacing:.055em;color:var(--steel)}
@@ -109,8 +109,8 @@
 .end p:last-child{margin-top:10px;color:var(--steel);font-size:13px;line-height:1.7}
 .end .primary{flex:none}
 @keyframes journeyEnter{from{opacity:.68;transform:translateY(12px)}to{opacity:1;transform:none}}
-.converterPreview>div:first-child,.practiceDashboard{animation:journeyEnter 260ms var(--ease-out-expo,cubic-bezier(.19,1,.22,1)) both}
-.personalDashboard{animation:journeyEnter 260ms var(--ease-out-expo,cubic-bezier(.19,1,.22,1)) both}
+.converterPreview>div:first-child,.practiceDashboard{animation:journeyEnter var(--duration-sheet-in) var(--ease-out-expo,cubic-bezier(.19,1,.22,1)) both}
+.personalDashboard{animation:journeyEnter var(--duration-sheet-in) var(--ease-out-expo,cubic-bezier(.19,1,.22,1)) both}
 @media(max-width:900px){.converterIntro,.converterDetails,.evidenceSection,.personalEditorial,.practiceFlow,.faq{grid-template-columns:1fr;gap:23px}
  .converterWorktop,.personalCanvas,.practiceHeroGrid{grid-template-columns:1fr}
  .converterTrack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-radius:11px}
@@ -191,6 +191,6 @@
 .personalTitle h1 em{color:var(--orange-deep)}
 .converterPreview{background:#eee7d8}
 .converterTrack,.converterPreview{box-shadow:none}
-.primary,.secondary{transition:background-color 140ms var(--ease-out-quart),border-color 140ms var(--ease-out-quart),color 140ms var(--ease-out-quart),transform 140ms var(--ease-out-quart)}
-.primary:active,.secondary:active{transform:scale(.97)}
+.primary,.secondary{transition:background-color var(--motion-feedback) var(--ease-out-quart),border-color var(--motion-feedback) var(--ease-out-quart),color var(--motion-feedback) var(--ease-out-quart),transform var(--motion-feedback) var(--ease-out-quart)}
+.primary:active,.secondary:active{transform:scale(var(--press-scale))}
 @media(prefers-reduced-motion:reduce){.primary,.secondary,.personalQuickLinks>a{transition:none}.primary:active,.secondary:active{transform:none}.converterPreview>div:first-child,.practiceDashboard,.personalDashboard{animation:none}}
