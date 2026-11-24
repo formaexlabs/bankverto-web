@@ -57,6 +57,7 @@ export async function prepareCloudflarePdfRetry(
     ...encrypted,
     input_secret_expires_at: password ? new Date(Date.now() + 15 * 60_000).toISOString() : null,
     status: 'queued', stage: 'queued', progress: 0, error_code: null, error_message: null, next_attempt_at: null,
+    continuation_units: 0, continuations: 0,
     lease_until: null, worker_id: null, attempts: Math.min(job.attempts ?? 0, 4),
   }).eq('id', job.id).eq('workspace_id', job.workspace_id).eq('status', job.status)
     .eq('updated_at', job.updated_at).is('recovery_expired_at', null)
