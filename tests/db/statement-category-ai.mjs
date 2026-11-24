@@ -7,7 +7,7 @@ const w1='11111111-1111-4111-8111-000000000001';
 const w2='11111111-1111-4111-8111-000000000002';
 const d1='11111111-1111-4111-8111-000000000010';
 const d2='11111111-1111-4111-8111-000000000020';
-const migration='database/supabase/migrations/20261123193200_source_evidenced_ai_category_suggestions.sql';
+const migration='database/supabase/migrations/20261124051910_source_evidenced_ai_category_suggestions.sql';
 try {
   await db.exec([
     'create role anon;create role authenticated;create role service_role;',
