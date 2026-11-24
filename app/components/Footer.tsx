@@ -4,7 +4,7 @@ import Brand from "./Brand";
 import {Suspense} from "react";
 import {usePathname,useSearchParams} from "next/navigation";
 import {isProtectedPage} from "@/lib/navigation";
-import {ArrowRight,Plus} from "lucide-react";
+import {Plus} from "lucide-react";
 
 const product=[
  ["Features","/features"],
@@ -33,10 +33,6 @@ function FooterContent(){
  const pathname=usePathname(),query=useSearchParams();
  if(isProtectedPage(pathname)){const ca=pathname.startsWith("/ca")||pathname==="/upload"&&query.get("ca")==="1";const workspaceId=query.get("workspaceId");const helpHref=ca?"/ca/support"+(workspaceId?"?"+new URLSearchParams({workspaceId}):""):"/support";return <footer className="workspace-footer"><span>Bankverto · {pathname.startsWith("/workspaces")?"Workspaces":ca?"CA practice":"Personal workspace"}</span><nav aria-label="Workspace footer"><Link href="/policies">Policies &amp; agreement</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refunds">Refunds & cancellation</Link><Link href={helpHref}>Help</Link><Link href="/contact">Contact</Link><Link href="/cookies">Cookies</Link></nav></footer>}
  return <footer className="global-footer reference-footer">
- <div className="footer-intro">
-  <div><p className="footer-intro-kicker">FROM STATEMENT TO RECORDS</p><h2>Your statement is the starting point.</h2><p>Upload a supported file, check its transactions against the original, and export in a format available to your plan.</p></div>
-  <Link href="/upload" className="footer-intro-action">Convert a statement <ArrowRight size={18} aria-hidden="true"/></Link>
- </div>
  <div className="global-footer-grid">
   <section className="footer-brand-column"><Brand href="/" className="footer-brand"/></section>
   <div className="footer-links-panel">
