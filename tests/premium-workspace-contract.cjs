@@ -209,6 +209,18 @@ assert(rulesPage.includes("ruleFilter==='all'||item.enabled===(ruleFilter==='ena
 assert(rulesPage.includes("action:'preview'")&&rulesPage.includes('ruleApi+suffix'));
 assert(workflowCss.includes('.report-scope-line')&&workflowCss.includes('.mapping-coverage'));
 
+// Support, settings and policy navigation preserve authorized actions and honest data states.
+const supportClient=read('app/support/SupportClient.tsx'),supportInbox=read('app/admin/SupportInbox.tsx'),adminPage=read('app/admin/page.tsx'),legalLayout=read('app/components/LegalLayout.tsx');
+for(const path of ['app/support/SupportClient.tsx','app/admin/SupportInbox.tsx','app/admin/page.tsx','app/components/LegalLayout.tsx'])tsx(path);
+assert(supportClient.includes('!historyReady?')&&supportClient.includes('Request history unavailable'));
+assert(supportClient.includes("threadState[x.id]==='error'")&&supportClient.includes("threadState[x.id]!=='ready'"));
+assert(supportClient.includes('submissionId.current??')&&supportClient.includes("'/api/support/messages?ticketId='+encodeURIComponent(id)"));
+assert(supportInbox.includes('latest loaded requests (up to 100)')&&supportInbox.includes('visible.map(t=>'));
+assert(adminPage.includes("supabase.rpc('is_admin')")&&adminPage.includes('result.error||result.count===null'));
+assert(legalLayout.includes('headings.map(item=>')&&legalLayout.includes('href="#policy-top"'));
+assert(p.includes('aria-invalid={Boolean(confirm&&password!==confirm)}'));
+assert(c.includes('onClick={()=>setName(savedName)}'));
+
 // Category assignment must use stored IDs and authorized workspace options,
 // not fabricate a spending purpose from payment rails or counterparties.
 const personalCategoryApi=read('app/api/categories/route.ts');
