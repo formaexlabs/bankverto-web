@@ -46,5 +46,8 @@ assert(!upload(render('/dashboard',{ca:false})),'personal dashboard retains its 
 assert(!upload(render('/upload',{ca:false})),'personal uploader does not duplicate its upload entry');
 assert(upload(render('/transactions',{ca:false})).includes('href="/upload"'),'personal navigation destination stays personal');
 const active=render('/ca/upload');
-assert.match(active,/<a class="active" aria-current="page" href="\/ca\/documents\?workspaceId=/,'upload still highlights Statements');
+assert.match(active,/<a class="active" aria-current="location" href="\/ca\/documents\?workspaceId=/,'upload highlights its parent Statements section');
+assert.match(render('/ca/documents'),/<a class="active" aria-current="page" href="\/ca\/documents\?workspaceId=/,'exact statement route is the current page');
+assert.match(render('/ca/documents/fixture'),/<a class="active" aria-current="location" href="\/ca\/documents\?workspaceId=/,'document detail highlights parent section');
+assert.match(render('/reports',{ca:false}),/<a class="active" aria-current="page" href="\/reports"/,'financial reports have a distinct current page');
 console.log('PASS upload availability across 14 CA routes, client/workspace scope, unresolved membership, active Statements and Personal behavior');
