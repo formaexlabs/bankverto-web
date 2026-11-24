@@ -231,7 +231,11 @@ assert(componentCss.includes('transform var(--motion-feedback) var(--ease-out-qu
 assert(!typographyMotion.includes('.btn:active:not(:disabled){transform:scale(.96)}'));
 const lateInteractionCss=read('app/styles/experience-polish.css');
 assert(!lateInteractionCss.includes('--motion-feedback:')&&lateInteractionCss.includes('transition-duration:var(--motion-feedback)'));
-assert(!designRevamp.includes('.upload-surface .upload-drop{position:relative')&&!designRevamp.includes('.upload-surface .upload-format-guide{border:'));
+assert(!/\.upload-surface\s+\.(?:upload-(?:drop|intake|choose|route|format-guide)|batch-)/.test(designRevamp),'Upload-specific presentation belongs to workflow and responsive owners');
+const systemResponsive=read('app/styles/system/responsive.css');
+assert(workflowCss.includes('minmax(280px,.85fr);gap:16px')&&workflowCss.includes('.upload-surface .upload-drop:focus-within')&&workflowCss.includes(".upload-surface .batch-files>li[data-stage='error']"));
+assert(systemResponsive.includes('@media(max-width:920px){.upload-surface .upload-intake{grid-template-columns:minmax(0,1fr)}}')&&systemResponsive.includes('.upload-surface .upload-drop{min-height:246px;border-radius:14px}'));
+assert(workflowCss.includes('@media(prefers-reduced-motion:reduce){.upload-surface .batch-files>li{animation:none;transform:none;filter:none}}'));
 assert(workflowCss.includes('.upload-drop[data-dragging=true]')&&workflowCss.includes('var(--motion-feedback)'));
 assert(!designRevamp.includes('.legal-card .policy-index a{min-height:36px'));
 assert(!designRevamp.includes('filter:blur(4px)')&&!designRevamp.includes('bv-opacity-in'),'state entrances avoid raster blur and are disabled for reduced motion');
