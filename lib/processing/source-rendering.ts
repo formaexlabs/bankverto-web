@@ -131,3 +131,19 @@ export async function* readStatementPdf(
     await task.destroy();
   }
 }
+
+
+/** Overlapping full-width detail views, never independent ledgers. The original
+ * page is also supplied so a row crossing the overlap is read exactly once. */
+export async function renderPageDetailViews(jpeg:Buffer):Promise<Buffer[]> {
+  const {width,height}=await sharp(jpeg,{limitInputPixels:25_000_000}).metadata();
+  if(!width||!height||height<160)return [];
+  const overlap=Math.ceil(height*0.10);
+  const midpoint=Math.floor(height/2);
+  const topEnd=Math.min(height,midpoint+overlap);
+  const bottomStart=Math.max(0,midpoint-overlap);
+  return Promise.all([
+    sharp(jpeg).extract({left:0,top:0,width,height:topEnd}).jpeg({quality:95}).toBuffer(),
+    sharp(jpeg).extract({left:0,top:bottomStart,width,height:height-bottomStart}).jpeg({quality:95}).toBuffer(),
+  ]);
+}
