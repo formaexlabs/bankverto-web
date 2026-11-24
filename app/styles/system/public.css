@@ -436,3 +436,7 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
 :is(.pricing-content,.workspace-picker-heading) h1{letter-spacing:-.025em}
 .brand-lockup .brand-word,.footer-brand .brand-word{font-weight:500;letter-spacing:0}
 @media(max-width:660px){.marketing-nav .btn{font-size:13px;line-height:1.4}}
+
+.legal-page #policy-top{scroll-margin-top:20px}
+.legal-page .policy-end{display:flex;justify-content:flex-end;border-top:1px solid var(--line);margin-top:32px;padding-top:8px}
+.legal-page .policy-end>a{display:inline-flex;align-items:center;min-height:44px;color:var(--orange-deep);font-size:14px;text-decoration:underline;text-underline-offset:3px}
