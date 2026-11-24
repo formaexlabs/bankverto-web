@@ -1,7 +1,7 @@
 import 'server-only';
 import {createHash, randomUUID} from 'node:crypto';
 import {createServiceAdmin} from '../supabase/service-admin';
-import {readStatementImage, readStatementPdf} from './source-rendering';
+import {readStatementImage, readStatementPdf, renderPageDetailViews} from './source-rendering';
 import {isNativeStatementMime,isVisualStatementMime} from '../statement-processing-formats';
 import {hasStatementVisionConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
@@ -329,8 +329,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         await persistChunk(chunk,{status:'processing',attempts:chunk.attempts+1,progress:0,
           started_at:new Date().toISOString(),completed_at:null,checkpoint:null,error_code:null,error_message:null},progress(completedCount));
         try {
-          extracted=await provider.extractPage(page.jpeg,deadline,page.text,
-            {recoverTruncation:chunk.error_code==='output_truncated'});
+          const recoverTruncation=chunk.error_code==='output_truncated';
+          const detailImages=recoverTruncation?await renderPageDetailViews(page.jpeg):[];
+          extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages});
         } catch (error) {
           // Persist the failure reason with the fenced lease. A later explicit
           // retry can adapt the request; a queue redelivery cannot replay it.
