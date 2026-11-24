@@ -17,9 +17,9 @@ export default function Pilot(){
   <Theme theme={neutralTheme}>
    <section className="panel" aria-labelledby="record-heading">
     <h2 id="record-heading">Statement review</h2>
-    <nav aria-label="Sample records" className="records">{entries.map((item,i)=><Button key={item.name} variant={i===selected?'primary':'secondary'} onClick={()=>setSelected(i)} aria-pressed={i===selected}>{item.name}</Button>)}</nav>
+    <div role="group" aria-label="Sample records" className="records">{entries.map((item,i)=><Button key={item.name} label={item.name} variant={i===selected?'secondary':'ghost'} onClick={()=>setSelected(i)} aria-pressed={i===selected}/>)}</div>
     <dl><div><dt>Description</dt><dd>{entry.name}</dd></div><div><dt>Direction</dt><dd>{entry.direction}</dd></div><div><dt>Amount</dt><dd className="money">{entry.amount}</dd></div></dl>
-    <div className="actions"><Button variant="primary" disabled={reviewed.includes(selected)} onClick={()=>setReviewed(prev=>prev.includes(selected)?prev:[...prev,selected])}>Mark sample reviewed</Button><Button variant="secondary" onClick={()=>{setReviewed([]);setSelected(0);}}>Reset sample</Button></div>
+    <div className="actions"><Button label="Mark sample reviewed" variant="primary" isDisabled={reviewed.includes(selected)} onClick={()=>setReviewed(prev=>prev.includes(selected)?prev:[...prev,selected])}/><Button label="Reset sample" variant="secondary" onClick={()=>{setReviewed([]);setSelected(0);}}/></div>
     <p role="status" aria-live="polite">{reviewed.length} of {entries.length} sample records reviewed.</p>
    </section>
   </Theme>
