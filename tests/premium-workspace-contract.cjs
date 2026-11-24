@@ -221,6 +221,18 @@ assert(legalLayout.includes('headings.map(item=>')&&legalLayout.includes('href="
 assert(p.includes('aria-invalid={Boolean(confirm&&password!==confirm)}'));
 assert(c.includes('onClick={()=>setName(savedName)}'));
 
+// Design-token ownership and shared feedback must not drift into another overlay.
+const designGlobals=read('app/globals.css'),designRevamp=read('app/styles/revamp-v2.css'),typographyMotion=read('app/styles/typography-motion.css');
+assert(designGlobals.includes('--duration-press:140ms')&&designGlobals.includes('--motion-feedback:var(--duration-press)'));
+assert(designGlobals.includes('--bv-ember:var(--orange)')&&designGlobals.includes('--press-scale:.97'));
+assert(!designRevamp.includes('--duration-press:140ms')&&!designRevamp.includes('--cream:#f8f7f3'));
+assert(shellCss.includes('--cream:#f8f7f3')&&shellCss.includes('--radius-control:8px'));
+assert(componentCss.includes('transform var(--motion-feedback) var(--ease-out-quart)'));
+assert(!typographyMotion.includes('.btn:active:not(:disabled){transform:scale(.96)}'));
+assert(!designRevamp.includes('.upload-surface .upload-drop{position:relative')&&!designRevamp.includes('.upload-surface .upload-format-guide{border:'));
+assert(workflowCss.includes('.upload-drop[data-dragging=true]')&&workflowCss.includes('var(--motion-feedback)'));
+assert(!designRevamp.includes('.legal-card .policy-index a{min-height:36px'));
+
 // Category assignment must use stored IDs and authorized workspace options,
 // not fabricate a spending purpose from payment rails or counterparties.
 const personalCategoryApi=read('app/api/categories/route.ts');
