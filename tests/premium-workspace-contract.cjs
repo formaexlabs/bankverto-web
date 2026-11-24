@@ -143,10 +143,11 @@ assert(caHome.includes("href={hrefFor('/ca/review',workspaceId)}"),
 assert(caHome.includes('In pipeline'),'uploaded statements must not be mislabeled as active processing');
 assert(caHome.includes('summaryError')&&caHome.includes("=>result.error?"),
  'CA count query errors must not masquerade as zero');
-assert(overviewCss.includes('.has-persistent-nav .dashboard-brutalist .overview-summary{display:grid;grid-template-columns:minmax(0,1.3fr)')&&overviewCss.includes('.overview-ingest{min-height:0;grid-column:1;grid-row:span 2'),
- 'Personal dashboard should place the next-action workbench beside a clear financial summary on desktop');
-assert(overviewCss.includes('.has-persistent-nav .ca-home .practice-totals dt a'),
- 'CA overview totals should expose visible drilldown targets');
+const workbenchCss=read('app/components/WorkspaceOverview.module.css');
+assert(personalHome.includes('styles.summary')&&personalHome.includes('styles.taskRail')&&personalHome.includes('styles.records')&&!personalHome.includes('overview-ingest'),'Personal overview replaces promotional block with real activity, tasks and records');
+assert(caHome.includes('styles.summary')&&caHome.includes('styles.taskRail')&&caHome.includes('styles.records')&&caHome.includes('hrefFor("/ca/reconciliation",workspaceId)'),'CA overview exposes scoped practice workflows');
+assert(workbenchCss.includes('.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))')&&workbenchCss.includes('grid-template-areas:"records tasks"')&&workbenchCss.includes('@media(max-width:359px)'),'new workbench must retain compact desktop and narrow responsive layout');
+assert(workbenchCss.includes('@media(prefers-reduced-motion:reduce)')&&workbenchCss.includes('.metrics a:focus-visible'),'workbench motion and focus remain accessible');
 assert(overviewCss.includes('@media(max-width:1180px)')&&overviewCss.includes('@media(max-width:660px)'),
  'workspace overview metrics must adapt on tablet and phone');
 assert.equal((overviewCss.match(/\{/g)||[]).length,(overviewCss.match(/\}/g)||[]).length,
