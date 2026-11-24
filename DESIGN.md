@@ -105,3 +105,9 @@ Policy pages share one canonical reading contract in system/public.css: inset do
 ## 2026-11-24 consolidation pass
 
 Root semantic colors, editorial aliases, feedback duration and press scale have one shared owner (`app/globals.css`). The shell owns workspace surfaces and radii. Keep button feedback consistent with `--motion-feedback`, `--press-scale` and the existing reduced-motion rule. Upload intake geometry and format-guide surfaces belong to `system/workflows.css`; do not add competing broad upload selectors to the revamp layer. Keep native focus indicators and 44px policy navigation targets. Do not migrate the remaining cascade wholesale until preview tests confirm route-specific behavior. Astryx is not installed; an isolated compatibility pilot must verify React 19, CSS scope, CSP, accessibility and build output before production integration.
+
+## Staging and remaining verification
+
+The preview at commit `07c7cd3d68ff` passed prebuild, lint and Next compilation but returned HTTP 500 before rendering because the Supabase URL was absent from Preview. The production-only variables must not be duplicated wholesale. Provision a data-empty Supabase branch with its own URL and publishable key, bind only those values to the redesign branch in Vercel Preview, and verify schema, storage policies, auth and anonymous redirects. Keep production checkout, provider, mail, cron and service-role secrets out of Preview. Use synthetic fixtures and only isolated test accounts; no customer data. Never promote a preview built with staging credentials. Deploy main with its production configuration only after fresh build and runtime acceptance.
+
+The next motion pass removes blur from state entrances, disables their animation under reduced-motion preference, and routes public journey feedback and duration through canonical tokens. A full browser-based accessibility and viewport audit remains outstanding; source contracts do not prove rendered layout.
