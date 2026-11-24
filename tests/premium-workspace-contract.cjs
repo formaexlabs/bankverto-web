@@ -158,7 +158,7 @@ assert(analytics.includes("p_workspace_id:workspaceId,p_feature_key:'advanced_re
  'Advanced reporting must remain plan-gated');
 assert(reports.includes("className=\"page ca-page ca-reports-page\""),
  'Report styles must not bleed into other CA pages');
-assert(reports.includes("const count=(index:number,value:number|null)=>results[index].error?'—':value??0"),
+assert(reports.includes("const count=(index:number,value:number|null)=>results[index].error||value===null||!Number.isSafeInteger(value)||value<0?'—'"),
  'A failed report query must display an unavailable value, not a fake zero');
 assert(reports.includes('ExportControls workspaceId={workspaceId}'),
  'Report exports must retain the selected CA workspace');
@@ -184,6 +184,18 @@ assert(invoicePage.includes('visibleInvoices.find(x=>x.id===selectedId)')&&invoi
 assert(invoicePage.includes("'/api/ca/invoices/match'+suffix")&&invoicePage.includes('if(!current||busy||!ready)return'));
 assert(reconciliationPage.includes('aria-pressed={selected?.id===item.id}')&&reconciliationPage.includes('Amount unavailable'));
 assert(workflowCss.includes('.budget-usage meter')&&workflowCss.includes('.record-filterbar'));
+
+// Report scopes and accounting-library filters preserve source boundaries.
+const personalReports=read('app/reports/page.tsx'),mappingPage=read('app/ca/ledger/page.tsx'),rulesPage=read('app/ca/rules/page.tsx');
+for(const path of ['app/reports/page.tsx','app/ca/ledger/page.tsx','app/ca/rules/page.tsx'])tsx(path);
+assert(analytics.includes("id='cash-flow-summary'")&&analytics.includes("id='monthly-movement'")&&analytics.includes("id='spending-breakdown'"));
+assert(personalReports.includes('Export controls have their own date range.')&&personalReports.includes('id="report-source-quality"'));
+assert(reports.includes('value===null||!Number.isSafeInteger(value)||value<0')&&reports.includes('encodeURIComponent(workspaceId)'));
+assert(mappingPage.includes('const unmapped=cats.filter(item=>!mappedIds.has(item.id))')&&mappingPage.includes('onClick={()=>startMapping(item.id)}'));
+assert(mappingPage.includes('not a check of any particular export')&&mappingPage.includes("if(busy||!ready)return"));
+assert(rulesPage.includes("ruleFilter==='all'||item.enabled===(ruleFilter==='enabled')")&&rulesPage.includes('visibleRules.map(rule=>'));
+assert(rulesPage.includes("action:'preview'")&&rulesPage.includes('ruleApi+suffix'));
+assert(workflowCss.includes('.report-scope-line')&&workflowCss.includes('.mapping-coverage'));
 
 // Category assignment must use stored IDs and authorized workspace options,
 // not fabricate a spending purpose from payment rails or counterparties.
