@@ -12,9 +12,9 @@
 .center .heading{margin-inline:auto!important}
 .center .kicker{justify-content:center}
 .line{display:block;max-width:100%;text-wrap:balance}
-.word{display:inline-block;opacity:1;margin-right:8px;transform:none}
-.reveal[data-enhanced="true"]:not([data-revealed="true"]) .word{opacity:.32;transform:translateY(12px)}
-.reveal[data-enhanced="true"] .word{transition:opacity 600ms cubic-bezier(.22,1,.36,1),transform 600ms cubic-bezier(.22,1,.36,1)}
-.reveal[data-revealed="true"] .word{opacity:1;transform:none}
+.line{opacity:1;overflow-wrap:anywhere}
+.reveal[data-revealed="true"] .heading{animation:benefitSettle var(--duration-state) var(--ease-out-quart) both}
+@keyframes benefitSettle{from{transform:translateY(4px)}to{transform:none}}
 @media(max-width:660px){.heading,.display .heading{font-size:30px!important;line-height:36px!important}.kicker{margin-bottom:12px;font-size:12px}}
-@media(prefers-reduced-motion:reduce){.reveal .word{opacity:1!important;transform:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.reveal .heading{animation:none!important;transform:none!important}.reveal .line{opacity:1!important}}
+@media(pointer:coarse){.reveal .heading{animation:none!important}}
