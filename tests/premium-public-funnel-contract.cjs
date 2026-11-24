@@ -87,4 +87,16 @@ assert(footer.includes('href={helpHref}'),'practice support route remains scoped
 assert(footer.includes('["Privacy policy","/privacy"]')&&footer.includes('["Terms & software licence","/terms"]')&&footer.includes('["Refunds & cancellation","/refunds"]'));
 assert(footer.includes('<details key={group.title}><summary>'),'accessible mobile footer link groups remain');
 
+
+// Public product journeys: product evidence takes precedence over decorative illustration.
+const journeys=read('app/components/FeatureJourneys.tsx');
+const journeyCss=read('app/components/FeatureJourneys.module.css');
+parse('app/components/FeatureJourneys.tsx');
+assert(journeys.includes('aria-label="Explore Personal Finance tools"'));
+assert(journeys.includes('href="/personal-finance/subscription-tracker"')&&journeys.includes('href="/personal-finance/ai-money-assistant"'),'quick links must point to actual public tool pages');
+assert(journeys.includes('<figure className={styles.personalDashboard}>')&&journeys.includes('<figcaption className={styles.sampleLine}>'),'sample disclosure belongs beside the product proof');
+assert(!/planningOrbit|orbitCenter|orbitIncome|orbitBudget|orbitWorth|converterMotion/.test(journeys+journeyCss),'remove decorative orbit and detached particles rather than hiding them');
+assert(journeyCss.includes('.personalQuickLinks{grid-template-columns:minmax(0,1fr)}'),'tool links must stack on mobile');
+assert(journeyCss.includes('.converterPreview>div:first-child,.practiceDashboard,.personalDashboard{animation:none}'),'every product proof honors reduced motion');
+
 console.log('PASS premium conversion guides, accessible editorial feature rows, real CTA routing, responsive layout, flat auth, quiet footer and protected checkout presentation');
