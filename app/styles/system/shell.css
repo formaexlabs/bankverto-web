@@ -24,15 +24,13 @@
  --workspace-rail:232px;
  --workspace-canvas:var(--cream);
  --workspace-gutter:var(--page-gutter);
- --radius-card:12px;
- --radius-panel:12px;
- --radius-control:8px;
  --section-gap:var(--layout-gap);
  background:var(--workspace-canvas)
 }
 :is(.has-persistent-nav,.support-page) .shell,:is(.has-persistent-nav,.support-page) .page {
  width:min(var(--max),calc(100% - 2 * var(--workspace-gutter)));max-width:var(--max);padding:36px 0 64px
 }
+.has-persistent-nav{--cream:#f8f7f3;--canvas:var(--cream);--paper:#fffefa;--surface:#f1f2ed;--surface-2:#f6f7f3;--line:#dce1d8;--line-soft:#e7ebe3;--radius-card:var(--radius-large);--radius-panel:var(--radius-large);--radius-control:8px}
 .workspace-navigation.app-nav {background:var(--cream);border-right-color:var(--line);padding:24px 12px 16px;color:var(--ink)
 }
 .workspace-navigation .brand-lockup {margin-inline:10px;margin-bottom:24px
