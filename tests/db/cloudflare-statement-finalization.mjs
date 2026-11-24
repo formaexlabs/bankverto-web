@@ -47,7 +47,7 @@ try {
   await db.exec(readFileSync(fixture + migration, 'utf8'));
   await db.exec(readFileSync(fixture + modelMigration, 'utf8'));
   await db.exec(readFileSync(fixture + groqMigration, 'utf8'));
-  await db.exec(readFileSync(fixture + '20261123191600_preserve_model_extracted_statement_balances.sql','utf8'));
+  await db.exec(readFileSync(fixture + '20261124051905_preserve_model_extracted_statement_balances.sql','utf8'));
 
   for (const role of ['anon', 'authenticated', 'service_role']) {
     const privilege = await db.query(
