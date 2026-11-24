@@ -115,7 +115,7 @@ export async function POST(req: Request) {
         import('@/lib/supabase/service-admin'),import('@/lib/processing/vision-consent'),
       ]);
       if (!await hasStatementVisionConsent(createServiceAdmin(AbortSignal.timeout(8000)),job.document_id,source.data.uploaded_by)) {
-        return NextResponse.json({error:'Upload the original statement again to acknowledge Groq processing.',code:'processing_notice_required'},{status:409});
+        return NextResponse.json({error:'Upload the original statement again to acknowledge Cloudflare document processing.',code:'processing_notice_required'},{status:409});
       }
     } catch {
       return NextResponse.json({error:'Could not verify the statement processing acknowledgment.'},{status:503});
