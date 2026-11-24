@@ -5,6 +5,7 @@ import {readStatementImage, readStatementPdf} from './source-rendering';
 import {isNativeStatementMime,isVisualStatementMime} from '../statement-processing-formats';
 import {hasStatementVisionConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
+import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
@@ -184,7 +185,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   if (validation.error) throw new Error('dispatch_authorization_unavailable');
   if (validation.data !== true) return 'terminal';
 
-  const worker = 'cloudflare-vision:' + randomUUID();
+  // Historical SQL finalizer currently requires this opaque lease prefix. It does not select a provider.
+  const worker = 'groq-vision:' + randomUUID();
   const lease = {p_job_id: message.jobId, p_worker_id: worker};
   const claim = await db.rpc('claim_processing_job', lease);
   if (claim.error) throw new Error('processing_claim_unavailable');
@@ -204,13 +206,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     return result.data === true;
   }
 
-  if (job.progress >= 30) {
-    if (!await update('failed', 'failed', job.progress, 'processing_failed',
-      'Processing stopped after reading started. Start processing to retry manually.')) return 'deferred';
-    return 'terminal';
-  }
-
-  let paidReadingStarted = false;
+  let paidReadingStarted = job.progress >= 30;
   let visionPage: number | null = null;
   try {
     const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at,uploaded_by,original_filename')
@@ -224,6 +220,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
 
     const nativeSource = isNativeStatementMime(source.mime_type);
+    if (nativeSource && paidReadingStarted) {
+      return await update('failed','failed',job.progress,'processing_failed',
+        'Processing stopped after reading started. Start processing to retry manually.') ? 'terminal' : 'deferred';
+    }
     if (!nativeSource && !await hasStatementVisionConsent(db,job.document_id,source.uploaded_by)) {
       return await update('failed', 'failed', 5, 'processing_notice_required',
         'Statement processing acknowledgment is required. Start processing again from your saved statement.') ? 'terminal' : 'deferred';
@@ -262,23 +262,81 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     const provider = createStatementVision();
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
+    type Chunk = {id:string;chunk_index:number;page_start:number;page_end:number;status:string;attempts:number;checkpoint:unknown};
+    async function loadChunks(): Promise<Chunk[]> {
+      const result = await db.from('processing_chunks')
+        .select('id,chunk_index,page_start,page_end,status,attempts,checkpoint')
+        .eq('job_id',job.id).eq('document_id',job.document_id).eq('workspace_id',job.workspace_id)
+        .order('chunk_index');
+      if (result.error || !Array.isArray(result.data)) throw Error('checkpoint_lookup_failed');
+      return result.data as Chunk[];
+    }
+    let chunks = await loadChunks();
+    if (!isSafeContinuation(job,chunks)) {
+      return await update('failed','failed',job.progress,'processing_failed',
+        'Processing stopped after reading started. Start processing to retry manually.') ? 'terminal' : 'deferred';
+    }
+    const completed = new Map(chunks.filter(chunk=>chunk.status==='completed').map(chunk=>[chunk.page_start,chunk]));
     const readPages = async () => source.mime_type === 'application/pdf' ?
-      readStatementPdf(bytes, manifest, maxPages, password) :
+      readStatementPdf(bytes, manifest, maxPages, password, page=>completed.has(page)) :
       [await readStatementImage(bytes, manifest, source.mime_type)];
+    async function persistChunk(chunk:Chunk, patch:Record<string,unknown>, progress:number) {
+      const result = await createServiceAdmin(AbortSignal.timeout(8000)).rpc('update_processing_job',{
+        ...lease,p_patch:{status:'processing',stage:'groq_parsing',progress,error_code:null,error_message:null},
+        p_chunk_id:chunk.id,p_chunk_patch:patch,
+      });
+      if (result.error || result.data !== true) throw Error('checkpoint_write_failed');
+    }
+    let completedCount = completed.size;
+    async function yieldIfProgressed() {
+      if (completedCount <= (job.continuation_units ?? 0)) throw Error('worker_deadline_exceeded');
+      const result=await createServiceAdmin(AbortSignal.timeout(8000)).rpc('yield_processing_job',lease);
+      if(result.error)throw Error('checkpoint_continuation_failed');
+      return 'deferred' as const;
+    }
     const rows: LedgerRow[] = [];
     const currencies = new Set<string>();
     const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
     let pageCount = 0;
     for await (const page of await readPages()) {
-      // Do not start another paid page when the job cannot give it a useful budget.
-      if (deadline.aborted || jobDeadlineAt - Date.now() < 30_000) throw Error('worker_deadline_exceeded');
-      if (!paidReadingStarted) {
-        if (!await update('processing', 'groq_parsing', 30, null, null)) return 'deferred';
-        paidReadingStarted = true;
+      if (pageCount === 0) {
+        if (chunks.length === 0) {
+          const prepared = await db.rpc('prepare_processing_chunks',{...lease,p_page_count:page.pageCount});
+          if (prepared.error) throw Error('checkpoint_setup_pending');
+          chunks = await loadChunks();
+        }
+        if (chunks.length !== page.pageCount || chunks.some((chunk,index)=>
+          chunk.chunk_index!==index || chunk.page_start!==index+1 || chunk.page_end!==index+1)) {
+          throw Error('checkpoint_integrity_failed');
+        }
       }
-      visionPage = page.pageNumber;
-      const extracted = await provider.extractPage(page.jpeg, deadline, page.text);
-      visionPage = null;
+      const chunk = chunks[page.pageNumber-1];
+      if (!chunk) throw Error('checkpoint_integrity_failed');
+      const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
+        sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount:page.pageCount};
+      const progress = (count:number)=>30+Math.floor(29*count/page.pageCount);
+      let extracted: Awaited<ReturnType<typeof provider.extractPage>>;
+      if (chunk.status==='completed') {
+        extracted=openPageCheckpoint(binding,chunk.checkpoint);
+      } else {
+        // Yield only after durable forward progress, never replay an interrupted paid page automatically.
+        if (deadline.aborted || jobDeadlineAt-Date.now()<provider.timeoutMs+20_000) return await yieldIfProgressed();
+        if (!paidReadingStarted) {
+          if (!await update('processing', 'groq_parsing', 30, null, null)) return 'deferred';
+          paidReadingStarted = true;
+        }
+        visionPage=page.pageNumber;
+        await persistChunk(chunk,{status:'processing',attempts:chunk.attempts+1,progress:0,
+          started_at:new Date().toISOString(),completed_at:null,checkpoint:null,error_code:null,error_message:null},progress(completedCount));
+        extracted=await provider.extractPage(page.jpeg,deadline,page.text);
+        // Never mark an incomplete or unreadable result as reusable.
+        if (extracted.rows.some(([date,description,signed])=>!date||!signed||!description?.trim())) throw Error('unreadable_transaction_fields');
+        const checkpoint=sealPageCheckpoint(binding,extracted);
+        await persistChunk(chunk,{status:'completed',attempts:chunk.attempts+1,progress:100,
+          completed_at:new Date().toISOString(),checkpoint,error_code:null,error_message:null},progress(completedCount+1));
+        completedCount++;
+        visionPage=null;
+      }
       if (extracted.currency) currencies.add(extracted.currency);
       if (extracted.openingBalance !== null) openingBalanceLabels.push(extracted.openingBalance);
       if (extracted.closingBalance !== null) closingBalanceLabels.push(extracted.closingBalance);
@@ -289,7 +347,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       }
       pageCount = page.pageCount;
     }
+    if (completedCount !== pageCount) throw Error('checkpoint_integrity_failed');
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
+    if (deadline.aborted || jobDeadlineAt-Date.now()<25_000) return await yieldIfProgressed();
     const currency = currencies.size === 1 ? [...currencies][0] : null;
     const opening = labelBalance(openingBalanceLabels), closing = labelBalance(closingBalanceLabels);
     const canCheckTotals = opening.value !== null && closing.value !== null &&
@@ -362,11 +422,16 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['provider_access_denied', 'The extraction service rejected the request.'],
       ['provider_failed', 'The extraction service returned an error.'],
       ['provider_setup_pending', 'The extraction service is temporarily unavailable.'],
+      ['checkpoint_lookup_failed', 'Saved processing progress could not be read. No paid page was replayed.'],
+      ['checkpoint_integrity_failed', 'Saved processing progress could not be verified. Contact support before retrying.'],
+      ['checkpoint_setup_pending', 'Page recovery storage is temporarily unavailable.'],
+      ['checkpoint_write_failed', 'The last page could not be confirmed as saved. Manual recovery is required.'],
+      ['checkpoint_continuation_failed', 'Processing could not safely continue. Your completed pages remain saved.'],
       ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
     ]);
     const diagnostic = diagnostics.get(error?.message ?? '');
     if (diagnostic) console.warn('statement_processing_diagnostic', {code:error?.message, page:visionPage, reason:error?.message === 'invalid_output' ? error.cause : undefined});
-    const changed = await update('failed', missingRows || unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? 30 : 5,
+    const changed = await update('failed', missingRows || unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? Math.max(job.progress,30) : 5,
       nativeReview ?? (missingRows ? 'possible_missing_transaction_rows' : unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : diagnostic ? error?.message ?? 'processing_failed' : 'processing_failed'),
       missingRows ? 'A page appears to contain transactions, but extraction found no rows on that page. Review the statement before relying on these results.' :
       unreadable ? 'The model could not read a required transaction field.' :
