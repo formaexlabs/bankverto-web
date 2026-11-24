@@ -120,9 +120,7 @@
 }
 :is(.has-persistent-nav,.support-page) .card h3 {font:600 15px/1.5 var(--sans);letter-spacing:-.01em
 }
-:is(.has-persistent-nav,.support-page) .btn {min-height:44px;padding:10px 16px;font-size:14px;font-weight:600;letter-spacing:0;line-height:1.5;box-shadow:none;transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease);border-radius:8px
-}
-:is(.has-persistent-nav,.support-page) .btn:active:not(:disabled) {transform:scale(.96)
+:is(.has-persistent-nav,.support-page) .btn {min-height:44px;padding:10px 16px;font-size:14px;font-weight:600;letter-spacing:0;line-height:1.5;box-shadow:none;transition:background-color var(--motion-feedback) var(--ease-out-quart),border-color var(--motion-feedback) var(--ease-out-quart),color var(--motion-feedback) var(--ease-out-quart),transform var(--motion-feedback) var(--ease-out-quart);border-radius:var(--radius-control)
 }
 :is(.has-persistent-nav,.support-page) :is(input,select,textarea) {border-radius:var(--radius-control);background:var(--paper);border-color:var(--control-border);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)
 }
