@@ -187,7 +187,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   if (validation.data !== true) return 'terminal';
 
   // Historical SQL finalizer currently requires this opaque lease prefix. It does not select a provider.
-  const worker = 'groq-vision:' + randomUUID();
+  const checkpointFinalizer = process.env.BANKVERTO_CHECKPOINT_FINALIZER === '1';
+  const worker = (checkpointFinalizer ? 'cloudflare-vision:' : 'groq-vision:') + randomUUID();
   const lease = {p_job_id: message.jobId, p_worker_id: worker};
   const claim = await db.rpc('claim_processing_job', lease);
   if (claim.error) throw new Error('processing_claim_unavailable');
@@ -263,6 +264,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
 
     const provider = createStatementVision(process.env,{requireEmptyEvidence:true});
+    const transactionLimit=checkpointFinalizer?10000:4000;
+    // Probe the new RPC contract before any paid reading. Missing migrations
+    // must not consume AI capacity or silently select a weaker finalizer.
+    if(checkpointFinalizer){
+      const ready=await db.rpc('cloudflare_statement_finalizer_ready');
+      if(ready.error||ready.data!==true)throw Error('checkpoint_finalizer_setup_pending');
+    }
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
     type Chunk = {id:string;chunk_index:number;page_start:number;page_end:number;status:string;attempts:number;checkpoint:unknown;error_code?:string|null};
     async function loadChunks(): Promise<Chunk[]> {
@@ -370,7 +378,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
           balance, page:page.pageNumber, pageRow:index + 1, currency:extracted.currency});
       }
-      if (rows.length>4000) throw Error('transaction_limit_exceeded');
+      if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
       pageEvidence.push({number:page.pageNumber,count:page.pageCount,rowCount:extracted.rows.length,coverage:extracted.coverage,
         digest:createHash('sha256').update(JSON.stringify(extracted)).digest('hex')});
       pageCount = page.pageCount;
@@ -402,7 +410,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (opening.ambiguous || closing.ambiguous || netChangeCheck==='mismatch') throw Error('extraction_balance_mismatch');
     if (currencies.size<=1 && checkRunningBalances(rows,opening.value,closing.value)==='mismatch') throw Error('extraction_balance_mismatch');
     // Existing atomic SQL finalizer has a verified upper bound; fail explicitly rather than truncate.
-    if (rows.length>4000) throw Error('transaction_limit_exceeded');
+    if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     let labels = new Map<number, string>();
     try {
       const cues = await descriptionCues(rows, createStatementWorkersAi(), deadline);
@@ -410,7 +418,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     } catch {
       // Description credentials are optional for statement extraction.
     }
-    const finalized = await db.rpc('finalize_groq_statement', {
+    const finalized = await db.rpc(checkpointFinalizer?'finalize_cloudflare_statement':'finalize_groq_statement', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
       p_financial: {
@@ -469,6 +477,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['provider_setup_pending', 'The extraction service is temporarily unavailable.'],
       ['checkpoint_lookup_failed', 'Saved processing progress could not be read. No paid page was replayed.'],
       ['checkpoint_integrity_failed', 'Saved processing progress could not be verified. Contact support before retrying.'],
+      ['checkpoint_finalizer_setup_pending', 'The upgraded ledger writer is not available. No paid extraction was started.'],
       ['checkpoint_setup_pending', 'Page recovery storage is temporarily unavailable.'],
       ['checkpoint_write_failed', 'The last page could not be confirmed as saved. Manual recovery is required.'],
       ['checkpoint_continuation_failed', 'Processing could not safely continue. Your completed pages remain saved.'],
