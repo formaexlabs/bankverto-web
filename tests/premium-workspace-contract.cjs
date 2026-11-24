@@ -44,6 +44,21 @@ assert(settingsCss.includes('@media(max-width:850px)')&&settingsCss.includes('ov
  'mobile settings links should be reachable without wrapping into a tall card');
 assert(settingsCss.includes('.settings-page .settings-jump-nav>a:focus-visible'),'keyboard focus must remain visible');
 
+// Shared workspace search and wide-table navigation remain keyboard-accessible.
+const command=read('app/components/WorkspaceCommand.tsx');
+const commandCss=read('app/components/WorkspaceCommand.module.css');
+const tableFrame=read('app/components/TableFrame.tsx');
+const componentCss=read('app/styles/system/components.css');
+tsx('app/components/WorkspaceCommand.tsx');tsx('app/components/TableFrame.tsx');
+assert(command.includes("words.every(word=>item.label.toLowerCase().includes(word))"),'search only authorized destination labels');
+assert(command.includes("event.key==='Enter'&&searching&&links.length")&&command.includes('links[0]?.click()'),'Enter from the search field opens the first result');
+assert(command.includes('event.nativeEvent.isComposing')&&command.includes('aria-haspopup="dialog"'),'search respects IME and exposes modal semantics');
+assert(commandCss.includes('.resultHeading')&&commandCss.includes('.dialog[open]{animation:none}'));
+assert(tableFrame.includes('new MutationObserver(observeTable)')&&tableFrame.includes('observer.unobserve(observed)'),'replaced tables must remain measured');
+assert(tableFrame.includes('aria-label="Scroll columns left"')&&tableFrame.includes('aria-label="Scroll columns right"'),'both horizontal actions must be labeled');
+assert(tableFrame.includes('aria-disabled={atStart}')&&tableFrame.includes('aria-disabled={atEnd}')&&tableFrame.includes('prefers-reduced-motion: reduce'));
+assert(componentCss.includes('.table-scroll-actions button:focus-visible'));
+
 // Existing desktop columns and financial updates must not be changed by mobile presentation.
 assert(imports.indexOf('styles/mobile-ledger.css')>imports.indexOf('styles/system/responsive.css'));
 assert(t.includes('className=\'transaction-ledger')||t.includes('className="transaction-ledger')||t.includes('transaction-ledger mobile-card-table'),
