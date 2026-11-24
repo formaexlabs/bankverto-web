@@ -13,7 +13,7 @@ const cleanEnv={PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:temp,NODE_ENV
 const widths=[320,375,390,660,768,1024,1440,1920];
 const routes=['/','/features','/personal-finance','/accountant-workspace','/pricing','/bank-statement-converter','/features/pdf-bank-statement-converter','/features/image-bank-statement-converter','/features/bank-export-converter','/features/bank-statement-to-tally-xml','/personal-finance/subscription-tracker','/personal-finance/ai-money-assistant','/privacy','/terms','/refunds','/cookies','/contact','/subprocessors'];
 const fixture={"package.json":"{\n  \"name\": \"bankverto-astryx-pilot\",\n  \"version\": \"0.0.1\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"next dev --hostname 127.0.0.1\",\n    \"build\": \"next build\",\n    \"start\": \"next start --hostname 127.0.0.1\"\n  },\n  \"dependencies\": {\n    \"@astryxdesign/core\": \"0.7.16\",\n    \"@astryxdesign/theme-neutral\": \"0.7.16\",\n    \"@stylexjs/stylex\": \"0.19.1\",\n    \"next\": \"16.4.6\",\n    \"react\": \"19.2.0\",\n    \"react-dom\": \"19.2.0\"\n  }\n}\n","app/layout.jsx":"import '@astryxdesign/core/astryx.css';\nimport '@astryxdesign/theme-neutral/theme.css';\nimport './pilot.css';\nexport const metadata={title:'Bankverto | isolated Astryx pilot',robots:{index:false,follow:false}};\nexport default function Layout({children}){return <html lang=\"en\"><body>{children}</body></html>;}\n","app/page.jsx":"'use client';\nimport {useState} from 'react';\nimport {Theme} from '@astryxdesign/core/theme';\nimport {neutralTheme} from '@astryxdesign/theme-neutral/built';\nimport {Button} from '@astryxdesign/core/Button';\n\nconst entries=[{name:'Office supplies',direction:'Debit',amount:'₹1,250.00'},{name:'Client payment',direction:'Credit',amount:'₹8,000.00'}];\n\nexport default function Pilot(){\n const [selected,setSelected]=useState(0);\n const [reviewed,setReviewed]=useState([]);\n const entry=entries[selected];\n return <main className=\"pilot\">\n  <p className=\"kicker\">BANKVERTO / COMPONENT LAB</p>\n  <h1>Review a financial record.</h1>\n  <p>Local synthetic fixture. No customer information, network requests or persisted changes.</p>\n  <Theme theme={neutralTheme}>\n   <section className=\"panel\" aria-labelledby=\"record-heading\">\n    <h2 id=\"record-heading\">Statement review</h2>\n    <div role=\"group\" aria-label=\"Sample records\" className=\"records\">{entries.map((item,i)=><Button key={item.name} label={item.name} variant={i===selected?'secondary':'ghost'} onClick={()=>setSelected(i)} aria-pressed={i===selected}/>)}</div>\n    <dl><div><dt>Description</dt><dd>{entry.name}</dd></div><div><dt>Direction</dt><dd>{entry.direction}</dd></div><div><dt>Amount</dt><dd className=\"money\">{entry.amount}</dd></div></dl>\n    <div className=\"actions\"><Button label=\"Mark sample reviewed\" variant=\"primary\" isDisabled={reviewed.includes(selected)} onClick={()=>setReviewed(prev=>prev.includes(selected)?prev:[...prev,selected])}/><Button label=\"Reset sample\" variant=\"secondary\" onClick={()=>{setReviewed([]);setSelected(0);}}/></div>\n    <p role=\"status\" aria-live=\"polite\">{reviewed.length} of {entries.length} sample records reviewed.</p>\n   </section>\n  </Theme>\n </main>;\n}\n","app/pilot.css":":root{font-family:system-ui,sans-serif;color:#191b1a;background:#f7f6f2;--ink:#191b1a;--paper:#fff;--line:#d9ddd6;--accent:#a73500;--feedback:140ms}\n*{box-sizing:border-box}body{margin:0}.pilot{width:min(100% - 32px,760px);margin:48px auto;min-width:0}.pilot h1{font-size:clamp(30px,5vw,52px);letter-spacing:-.035em;line-height:1.1;margin:12px 0}.kicker{font-size:12px;letter-spacing:.08em;color:var(--accent);font-weight:700}.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:24px;margin:24px 0;min-width:0}.panel h2{font-size:20px;margin:0 0 18px}.records,.actions{display:flex;flex-wrap:wrap;gap:8px}.panel button{min-height:44px;max-width:100%;font:inherit;transition:background-color var(--feedback) ease-out,transform var(--feedback) ease-out}.panel button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.panel button[aria-pressed=\"true\"]{outline:1px solid var(--accent);outline-offset:-1px}.panel button:active:not(:disabled):not([aria-disabled=\"true\"]){transform:scale(.97)}.panel dl{margin:24px 0}.panel dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-bottom:1px solid var(--line);padding:12px 0}.panel dd{margin:0;text-align:right;overflow-wrap:anywhere}.money{font-variant-numeric:tabular-nums;font-weight:700}.panel [role=status]{font-size:14px;color:#514b45;margin:16px 0 0}@media(max-width:480px){.pilot{margin:24px auto}.panel{padding:16px}.records,.actions{flex-direction:column}.panel button{width:100%}}@media(prefers-reduced-motion:reduce){.panel button{transition:none!important;animation:none!important;transform:none!important}}\n"};
-let browser;
+let browser,launchBrowser;
 const servers=[];
 let failed=0;
 const run=(cmd,args,cwd)=>execFileSync(cmd,args,{cwd,env:cleanEnv,stdio:'inherit',timeout:240000});
@@ -28,6 +28,12 @@ async function start(cwd,port){
  throw Error('Local Next startup did not return HTTP 200');
 }
 async function isolatedContext(port,width){
+ // The bundled serverless Chromium uses single-process mode. Reusing it
+ // after a context is closed can terminate the browser. Own one process per viewport.
+ if(browser)await browser.close().catch(()=>{});
+ browser=await launchBrowser();
+ if(!browser.isConnected())throw Error('Chromium disconnected before context creation');
+ browser.on('disconnected',()=>console.log('CHROMIUM DISCONNECTED '+port+' '+width));
  const context=await browser.newContext({viewport:{width,height:width<=768?844:900},reducedMotion:'reduce',serviceWorkers:'block'});
  const origin='http://127.0.0.1:'+port;
  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
@@ -53,7 +59,9 @@ async function publicQA(expect){
  await start(root,3210);
  let passed=0;
  for(const width of widths){
-  const {context,page,origin}=await isolatedContext(3210,width);
+  let session;
+  try{session=await isolatedContext(3210,width)}catch(e){failed+=routes.length;console.log('PUBLIC CHROMIUM STARTUP FAIL '+width+': '+String(e.message).slice(0,600));continue}
+  const {context,page,origin}=session;
   for(const path of routes){
    try{
     const response=await page.goto(origin+path,{waitUntil:'domcontentloaded',timeout:15000});assert.equal(response.status(),200);
@@ -69,8 +77,9 @@ async function publicQA(expect){
     passed++;console.log('QA PASS '+width+' '+path);
    }catch(e){failed++;console.log('QA FAIL '+width+' '+path+': '+String(e.message).slice(0,280))}
   }
-  await context.close();
+  await context.close().catch(()=>{});await browser.close().catch(()=>{});browser=undefined;
  }
+ for(const child of servers.splice(0))child.kill('SIGTERM');
  console.log('PUBLIC BROWSER MATRIX '+passed+'/'+(widths.length*routes.length));
 }
 async function astryxQA(expect){
@@ -90,7 +99,9 @@ async function astryxQA(expect){
  await start(dir,3211);
  let passed=0;
  for(const width of [320,375,768,1024,1440]){
-  const {context,page,origin}=await isolatedContext(3211,width);
+  let session;
+  try{session=await isolatedContext(3211,width)}catch(e){failed++;console.log('ASTRYX CHROMIUM STARTUP FAIL '+width+': '+String(e.message).slice(0,600));continue}
+  const {context,page,origin}=session;
   try{
    const res=await page.goto(origin,{waitUntil:'domcontentloaded'});assert.equal(res.status(),200);
    const select=page.getByRole('button',{name:'Client payment'}),mark=page.getByRole('button',{name:'Mark sample reviewed'}),reset=page.getByRole('button',{name:'Reset sample'});
@@ -103,7 +114,7 @@ async function astryxQA(expect){
    assert.deepEqual(await page.evaluate(()=>window.__qaCsp),[],'CSP violation');
    passed++;console.log('ASTRYX QA PASS '+width);
   }catch(e){failed++;console.log('ASTRYX QA FAIL '+width+': '+String(e.message).slice(0,280))}
-  finally{await context.close()}
+  finally{await context.close().catch(()=>{});await browser.close().catch(()=>{});browser=undefined}
  }
  console.log('ASTRYX BROWSER MATRIX '+passed+'/5');
 }
@@ -111,10 +122,15 @@ try{
  const deps=join(temp,'browser');mkdirSync(deps,{recursive:true});writeFileSync(join(deps,'package.json'),JSON.stringify({private:true,dependencies:{'@playwright/test':'1.56.1','@sparticuz/chromium':'141.0.0'}}));
  run('npm',['install','--no-audit','--no-fund'],deps);
  const require=createRequire(join(deps,'package.json'));const {chromium,expect}=require('@playwright/test');const bundled=require('@sparticuz/chromium');
- browser=await chromium.launch({executablePath:await bundled.executablePath(),args:bundled.args,headless:true});console.log('LOCAL CHROMIUM STARTED');
+ const executablePath=await bundled.executablePath();
+ // Use the bundled headless-shell flags, but don't force single-process or
+ // disable zygote: these are unnecessary on the Linux build machine.
+ const args=bundled.args.filter(arg=>arg!=='--single-process'&&arg!=='--no-zygote');
+ launchBrowser=async()=>chromium.launch({executablePath,args,headless:true,env:cleanEnv,timeout:20000});
+ console.log('LOCAL CHROMIUM BINARY READY');
  try{await publicQA(expect)}catch(e){failed++;console.log('PUBLIC QA BLOCKER '+String(e.message).slice(0,400))}
  try{await astryxQA(expect)}catch(e){failed++;console.log('ASTRYX QA BLOCKER '+String(e.message).slice(0,400))}
 }finally{
- if(browser)await browser.close();for(const child of servers)child.kill('SIGTERM');rmSync(temp,{recursive:true,force:true});
+ if(browser)await browser.close().catch(()=>{});for(const child of servers)child.kill('SIGTERM');rmSync(temp,{recursive:true,force:true});
 }
 if(failed)throw Error('Verification failed: '+failed+' checks');console.log('ALL ISOLATED QA CHECKS PASSED');
