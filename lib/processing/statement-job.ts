@@ -6,6 +6,7 @@ import {isNativeStatementMime,isVisualStatementMime} from '../statement-processi
 import {hasStatementVisionConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
+import {assertPagePlan,assertPageCoverage,checkRunningBalances} from './statement-completeness.mjs';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
@@ -260,7 +261,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return 'completed';
     }
 
-    const provider = createStatementVision();
+    const provider = createStatementVision(process.env,{requireEmptyEvidence:true});
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
     type Chunk = {id:string;chunk_index:number;page_start:number;page_end:number;status:string;attempts:number;checkpoint:unknown};
     async function loadChunks(): Promise<Chunk[]> {
@@ -298,6 +299,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const currencies = new Set<string>();
     const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
     let pageCount = 0;
+    const pageEvidence: Array<{number:number;count:number;rowCount:number;coverage?:string}> = [];
     for await (const page of await readPages()) {
       if (pageCount === 0) {
         if (chunks.length === 0) {
@@ -305,11 +307,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           if (prepared.error) throw Error('checkpoint_setup_pending');
           chunks = await loadChunks();
         }
-        if (chunks.length !== page.pageCount || chunks.some((chunk,index)=>
-          chunk.chunk_index!==index || chunk.page_start!==index+1 || chunk.page_end!==index+1)) {
-          throw Error('checkpoint_integrity_failed');
-        }
+        assertPagePlan(page.pageCount,chunks);
       }
+      if (page.pageNumber!==pageEvidence.length+1 || (pageCount!==0 && page.pageCount!==pageCount)) throw Error('incomplete_statement_pages');
       const chunk = chunks[page.pageNumber-1];
       if (!chunk) throw Error('checkpoint_integrity_failed');
       const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
@@ -345,9 +345,21 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
           balance, page:page.pageNumber, pageRow:index + 1, currency:extracted.currency});
       }
+      pageEvidence.push({number:page.pageNumber,count:page.pageCount,rowCount:extracted.rows.length,coverage:extracted.coverage});
       pageCount = page.pageCount;
     }
-    if (completedCount !== pageCount) throw Error('checkpoint_integrity_failed');
+    if (completedCount !== pageCount) throw Error('incomplete_statement_pages');
+    assertPageCoverage(pageCount,pageEvidence,rows);
+    if (deadline.aborted || jobDeadlineAt-Date.now()<40_000) return await yieldIfProgressed();
+    const durableChunks=await loadChunks();
+    assertPagePlan(pageCount,durableChunks,true);
+    for(const chunk of durableChunks){
+      const binding={workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
+        sha256:source.source_sha256,model:provider.model,page:chunk.page_start,pageCount};
+      const saved=openPageCheckpoint(binding,chunk.checkpoint);
+      const evidence=pageEvidence[chunk.page_start-1];
+      if(saved.rows.length!==evidence.rowCount || saved.coverage!==evidence.coverage)throw Error('checkpoint_integrity_failed');
+    }
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
     if (deadline.aborted || jobDeadlineAt-Date.now()<25_000) return await yieldIfProgressed();
     const currency = currencies.size === 1 ? [...currencies][0] : null;
@@ -359,6 +371,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           sum+(row.direction==='credit'?scaledMoney(row.amount):-scaledMoney(row.amount)),BigInt(0))===scaledMoney(closing.value!)
           ? 'matched':'mismatch')
       : 'unavailable';
+    if (opening.ambiguous || closing.ambiguous || netChangeCheck==='mismatch') throw Error('conflicting_source_balances');
+    if (currencies.size<=1 && checkRunningBalances(rows,opening.value,closing.value)==='mismatch') throw Error('conflicting_source_balances');
+    // Existing atomic SQL finalizer has a verified upper bound; fail explicitly rather than truncate.
+    if (rows.length>4000) throw Error('transaction_limit_exceeded');
     let labels = new Map<number, string>();
     try {
       const cues = await descriptionCues(rows, createStatementWorkersAi(), deadline);
@@ -409,6 +425,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       'transaction_limit_exceeded','native_transaction_requires_review','native_statement_needs_review',
     ].includes(error.message) ? error.message : null;
     const missingRows = error?.message === 'possible_missing_transaction_rows';
+    const completenessReview = ['incomplete_statement_pages','page_coverage_unverified','conflicting_source_balances'].includes(error?.message ?? '');
     const unreadable = error?.message === 'unreadable_transaction_fields';
     const empty = error?.message === 'no_transactions_detected';
     const rateLimited = error?.message === 'provider_rate_limited';
@@ -427,11 +444,14 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['checkpoint_setup_pending', 'Page recovery storage is temporarily unavailable.'],
       ['checkpoint_write_failed', 'The last page could not be confirmed as saved. Manual recovery is required.'],
       ['checkpoint_continuation_failed', 'Processing could not safely continue. Your completed pages remain saved.'],
+      ['incomplete_statement_pages', 'Not every source page has a verified checkpoint. No incomplete ledger was finalized.'],
+      ['page_coverage_unverified', 'The reader could not independently establish that an empty page contains no transactions. Review is required.'],
+      ['conflicting_source_balances', 'The extracted amounts conflict with available source balances. No ledger was finalized.'],
       ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
     ]);
     const diagnostic = diagnostics.get(error?.message ?? '');
     if (diagnostic) console.warn('statement_processing_diagnostic', {code:error?.message, page:visionPage, reason:error?.message === 'invalid_output' ? error.cause : undefined});
-    const changed = await update('failed', missingRows || unreadable || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? Math.max(job.progress,30) : 5,
+    const changed = await update('failed', missingRows || unreadable || completenessReview || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? Math.max(job.progress,30) : 5,
       nativeReview ?? (missingRows ? 'possible_missing_transaction_rows' : unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : diagnostic ? error?.message ?? 'processing_failed' : 'processing_failed'),
       missingRows ? 'A page appears to contain transactions, but extraction found no rows on that page. Review the statement before relying on these results.' :
       unreadable ? 'The model could not read a required transaction field.' :
