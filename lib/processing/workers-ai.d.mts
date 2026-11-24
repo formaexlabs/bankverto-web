@@ -1,8 +1,11 @@
 export class WorkersAiError extends Error {}
-type CandidateRow = [string | null, string | null, string | null, string | null];
-export function createStatementVision(env?: Record<string, string | undefined>): {
+export type CandidateRow = [string | null, string | null, string | null, string | null];
+export type ExtractedPage = {rows: CandidateRow[]; currency: string | null; openingBalance: string | null; closingBalance: string | null; coverage?: 'transactions'|'no_transactions'|'unavailable'; rowCountBand?: 'none'|'few'|'moderate'|'many'|'dense'};
+export type VisionRecoveryOptions = {recoverTruncation?: boolean; detailImages?: Buffer[]; boundaryContext?: {previous?:string;next?:string;previousImage?:Buffer;nextImage?:Buffer}; regionOwnership?:boolean};
+export function createStatementVision(env?: Record<string, string | undefined>, options?: {requireEmptyEvidence?:boolean}): {
   model: string;
-  extractPage(image: Buffer, signal?: AbortSignal, text?: string): Promise<{rows: CandidateRow[]; currency: string | null; openingBalance: string | null; closingBalance: string | null}>;
+  timeoutMs: number;
+  extractPage(image: Buffer, signal?: AbortSignal, text?: string, options?:VisionRecoveryOptions): Promise<ExtractedPage>;
 };
 export function createStatementWorkersAi(env?: Record<string, string | undefined>): {
   suggestDescriptionCues(rows: Array<{direction: 'debit' | 'credit'; minimizedNarration: string}>, signal?: AbortSignal): Promise<Array<{index: number; cue: string}>>;

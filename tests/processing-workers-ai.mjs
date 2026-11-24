@@ -247,3 +247,141 @@ test('maps provider-declared column roles in any order and rejects conflicting a
   data.columns.push('amount');
   await assert.rejects(vision.extractPage(image),{cause:'invalid_columns'});
 });
+
+
+test('distinguishes transport, provider timeout and cancellation without repeating paid extraction', async context => {
+  let failure = new TypeError('synthetic network failure');
+  const fetch = context.mock.method(globalThis, 'fetch', async () => { throw failure; });
+  const vision = createStatementVision(environment);
+  await assert.rejects(vision.extractPage(image), {message:'provider_unreachable'});
+  failure = new DOMException('synthetic timeout','TimeoutError');
+  await assert.rejects(vision.extractPage(image), {message:'provider_timeout'});
+  failure = new DOMException('synthetic cancellation','AbortError');
+  await assert.rejects(vision.extractPage(image), {message:'provider_cancelled'});
+  assert.equal(fetch.mock.callCount(),3);
+});
+
+test('an exhausted job deadline or caller cancellation never sends a paid request', async context => {
+  const fetch = context.mock.method(globalThis, 'fetch', async () => result({rows:[]}));
+  const vision = createStatementVision(environment);
+  await assert.rejects(vision.extractPage(image, AbortSignal.abort(new DOMException('deadline','TimeoutError'))), {message:'worker_deadline_exceeded'});
+  await assert.rejects(vision.extractPage(image, AbortSignal.abort()), {message:'provider_cancelled'});
+  assert.equal(fetch.mock.callCount(),0);
+});
+
+test('vision timeout is configurable and bounded without changing enrichment timeout', async context => {
+  const observed = [];
+  const original = AbortSignal.timeout;
+  context.mock.method(AbortSignal, 'timeout', ms => { observed.push(ms); return original(ms); });
+  context.mock.method(globalThis, 'fetch', async url => url.includes('/@cf/google/') ? result({rows:[]}) : result([[0,'upi_in']]));
+  for (const override of [undefined,'90000','0','999999','bad']) {
+    await createStatementVision({...environment,BANKVERTO_VISION_TIMEOUT_MS:override}).extractPage(image);
+  }
+  await createStatementWorkersAi(environment).suggestDescriptionCues([row]);
+  assert.deepEqual(observed,[120000,90000,120000,120000,120000,50000]);
+});
+
+test('classifies interrupted response bodies instead of reporting malformed provider output', async context => {
+  const fetch = context.mock.method(globalThis,'fetch',async()=>({
+    ok:true,status:200,json:async()=>{throw new DOMException('response interrupted','TimeoutError');},
+  }));
+  await assert.rejects(createStatementVision(environment).extractPage(image),{message:'provider_timeout'});
+  assert.equal(fetch.mock.callCount(),1);
+});
+
+
+test('strict statement jobs reject uncorroborated empty pages without automatic replay',async context=>{
+  context.mock.method(console,'info',()=>{});
+  let classification='unavailable';
+  const fetch=context.mock.method(globalThis,'fetch',async url=>{
+    if(url.endsWith('/@cf/cloudflare/clef')){
+      if(classification==='unavailable')return new Response(null,{status:503});
+      return Response.json({success:true,result:{answers:{kind:{choice:classification}}}});
+    }
+    return result({rows:[]});
+  });
+  const vision=createStatementVision(environment,{requireEmptyEvidence:true});
+  await assert.rejects(vision.extractPage(image),{message:'page_coverage_unverified'});
+  classification='transactions';
+  await assert.rejects(vision.extractPage(image),{message:'possible_missing_transaction_rows'});
+  classification='no_transactions';
+  assert.deepEqual(await vision.extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null,coverage:'no_transactions'});
+  assert.equal(fetch.mock.callCount(),6);
+});
+
+
+test('explicit recovery sends bounded detail and adjacent evidence once, without automatic replay',async context=>{
+  const fetch=context.mock.method(globalThis,'fetch',async (_url,init)=>{
+    const body=JSON.parse(init.body);
+    assert.equal(body.max_completion_tokens,9000);
+    const items=body.messages[0].content;
+    assert.equal(items.filter(i=>i.type==='image_url').length,3);
+    assert.ok(items.some(i=>i.type==='text'&&i.text.includes('Never import a transaction from an adjacent page')&&i.text.includes('Synthetic continuation')));
+    return result({rows:[['2026-11-01','Synthetic continuation','1.00',null]]});
+  });
+  const vision=createStatementVision(environment);
+  const extracted=await vision.extractPage(image,undefined,'Page text',{
+    recoverTruncation:true,detailImages:[image,image],boundaryContext:{previous:'Synthetic continuation',next:''}
+  });
+  assert.equal(extracted.rows.length,1);
+  assert.equal(fetch.mock.callCount(),1);
+  await assert.rejects(vision.extractPage(image,undefined,'',{boundaryContext:{previous:'x'.repeat(2001)}}),{message:'invalid_boundary_context'});
+  assert.equal(fetch.mock.callCount(),1);
+});
+
+test('high-confidence independent count disagreement blocks final page acceptance',async context=>{
+  context.mock.method(console,'info',()=>{});
+  let confidence=.95;
+  const fetch=context.mock.method(globalThis,'fetch',async url=>{
+    if(url.endsWith('/@cf/cloudflare/clef'))return Response.json({success:true,result:{answers:{kind:{choice:'transactions'},row_count:{choice:'moderate',confidence}}}});
+    return result({rows:[['2026-11-01','Synthetic transfer','1.00',null]]});
+  });
+  const vision=createStatementVision(environment,{requireEmptyEvidence:true});
+  await assert.rejects(vision.extractPage(image),{message:'page_row_count_disagreement'});
+  confidence=.3;
+  assert.equal((await vision.extractPage(image)).rows.length,1);
+  assert.equal(fetch.mock.callCount(),4);
+});
+
+
+test('region reconciliation keeps repeated rows at distinct anchors and rejects missing overlap evidence',async context=>{
+  const identical=['2026-11-01','Repeated transfer','1.00',null];
+  const upper=[['200',...identical],['450',...identical],['500',...identical]];
+  const lower=[['450',...identical],['500',...identical],['800',...identical]];
+  let response={region_rows:{upper,lower}};
+  const fetch=context.mock.method(globalThis,'fetch',async (_url,init)=>{
+    const body=JSON.parse(init.body);
+    assert.equal(body.max_completion_tokens,9000);
+    assert.equal(body.messages[0].content.filter(i=>i.type==='image_url').length,3);
+    return result(response);
+  });
+  const vision=createStatementVision(environment);
+  const options={detailImages:[image,image],regionOwnership:true};
+  assert.deepEqual((await vision.extractPage(image,undefined,'',options)).rows,Array.from({length:4},()=>identical));
+  for(const invalid of [
+    {upper,lower:lower.slice(1)},
+    {upper,lower:[['450',...identical],['500','2026-11-01','Repeated transfer','2.00',null],lower[2]]},
+    {upper,lower:[lower[0],lower[0],lower[1],lower[2]]},
+    {upper,lower:[['399',...identical],...lower]},
+    {upper:[upper[1],upper[0],upper[2]],lower},
+  ]){
+    response={region_rows:invalid};
+    await assert.rejects(vision.extractPage(image,undefined,'',options),{message:'region_ownership_unverified'});
+  }
+  assert.equal(fetch.mock.callCount(),6);
+  await assert.rejects(vision.extractPage(image,undefined,'',{regionOwnership:true}),{message:'region_ownership_unverified'});
+  assert.equal(fetch.mock.callCount(),6);
+});
+
+test('boundary images are explicitly labeled context and do not trigger additional extraction requests',async context=>{
+  const fetch=context.mock.method(globalThis,'fetch',async (_url,init)=>{
+    const content=JSON.parse(init.body).messages[0].content;
+    assert.equal(content.filter(i=>i.type==='image_url').length,3);
+    assert.ok(content.some(i=>i.type==='text'&&i.text.includes('Previous page bottom edge: context only')));
+    assert.ok(content.some(i=>i.type==='text'&&i.text.includes('Next page top edge: context only')));
+    return result({rows:[['2026-11-01','Synthetic continuation','1.00',null]]});
+  });
+  const vision=createStatementVision(environment);
+  assert.equal((await vision.extractPage(image,undefined,'',{boundaryContext:{previousImage:image,nextImage:image}})).rows.length,1);
+  assert.equal(fetch.mock.callCount(),1);
+});

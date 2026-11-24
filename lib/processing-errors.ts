@@ -5,6 +5,13 @@ export function isLegacyLayoutProviderError(code:string|null|undefined){
 export function isRecoverableAIProviderError(code:string|null|undefined){
   const value=String(code||'');
   if([
+    'provider_timeout',
+    'provider_unreachable',
+    'provider_cancelled',
+    'worker_deadline_exceeded',
+    'checkpoint_lookup_failed',
+    'checkpoint_write_failed',
+    'checkpoint_continuation_failed',
     'ai_provider_network_error',
     'ai_provider_unavailable',
     'ai_provider_timeout',
@@ -26,6 +33,10 @@ export function sourceNeedsReplacement(code:string|null|undefined){
 }
 
 const EXTRACTION_HINTS:Record<string,string>={
+ page_checkpoint_incomplete:'Not every source page has a verified checkpoint. Your saved statement remains available for recovery.',
+ page_row_count_disagreement:'An independent page count conflicts with extracted rows. Review the affected statement.',
+ page_coverage_unverified:'The reader could not confirm that a page is empty. Review or retry the affected page.',
+ extraction_balance_mismatch:'Extracted values conflict with the available balances. Review the original before relying on these results.',
  layout_inference_rejected:'This statement stopped on the previous layout reader. Retry once with the updated local reader; your original remains saved.',
  semantic_layout_word_limit:'This page exceeds the current layout interpretation capacity. Your original remains available for format review.',
  layout_provider_configuration_error:'This statement stopped on the previous layout reader. Retry once with the updated local reader; your original remains saved.',

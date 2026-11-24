@@ -95,10 +95,23 @@ test('sends the rendered page to vision and stops after a provider error', async
   assert.equal(fetch.mock.callCount(), 1);
 });
 
-test('the queue verifies the lease and stored source before paid OCR and stops after a paid failure', async () => {
+test('the queue verifies the lease and stored source before paid OCR and stops after a paid failure', async context => {
   const [{default:Module}, {readFileSync}, {default:ts}, provider] = await Promise.all([
     import('node:module'), import('node:fs'), import('typescript'), import('../lib/processing/workers-ai.mjs'),
   ]);
+  const checkpointModule=await import('../lib/processing/page-checkpoint.mjs');
+  const completenessModule=await import('../lib/processing/statement-completeness.mjs');
+  const previousKey=process.env.BANKVERTO_PROCESSING_INPUT_KEY;
+  process.env.BANKVERTO_PROCESSING_INPUT_KEY='11'.repeat(32);
+  context.after(()=>{if(previousKey===undefined)delete process.env.BANKVERTO_PROCESSING_INPUT_KEY;else process.env.BANKVERTO_PROCESSING_INPUT_KEY=previousKey;});
+  const previousFinalizer=process.env.BANKVERTO_CHECKPOINT_FINALIZER;
+  process.env.BANKVERTO_CHECKPOINT_FINALIZER='0';
+  context.after(()=>{if(previousFinalizer===undefined)delete process.env.BANKVERTO_CHECKPOINT_FINALIZER;else process.env.BANKVERTO_CHECKPOINT_FINALIZER=previousFinalizer;});
+  let finalizerReady=false;
+  let chunks=[], continuationUnits=0, continuations=0;
+  let longPages=0, failPage=0, paidPages=[], clock=Date.now();
+  const now=Date.now.bind(Date);
+  context.mock.method(Date,'now',()=>longPages?clock:now());
   const bytes = Buffer.from(fixturePdf());
   const hash = createHash('sha256').update(bytes).digest('hex');
   const calls = [];
@@ -110,23 +123,43 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       calls.push(name);
       if (name === 'validate_processing_dispatch') return {data:dispatchAuthorized};
       if (name === 'claim_processing_job') return {data:{id:args.p_job_id,document_id:'document',workspace_id:'workspace',
-        worker_id:args.p_worker_id,status:'processing',progress:stage,attempts:1}};
+        worker_id:args.p_worker_id,status:'processing',progress:stage,attempts:1,continuation_units:continuationUnits,continuations}};
+      if (name === 'cloudflare_statement_finalizer_ready') return {data:finalizerReady};
       if (name === 'claim_statement_category_candidates') return {data:null};
+      if(name==='yield_processing_job'){
+        const units=chunks.filter(c=>c.status==='completed').length;
+        assert.ok(units>continuationUnits);
+        continuationUnits=units;continuations++;
+        return {data:null};
+      }
+      if (name === 'prepare_processing_chunks') {
+        chunks=Array.from({length:args.p_page_count},(_,i)=>({id:'chunk-'+i,chunk_index:i,page_start:i+1,page_end:i+1,status:'queued',attempts:0,checkpoint:null}));
+        return {data:null};
+      }
       if (name === 'update_processing_job') {
         stage = args.p_patch.progress;
+        if(args.p_chunk_id){const chunk=chunks.find(c=>c.id===args.p_chunk_id);assert.ok(chunk);Object.assign(chunk,args.p_chunk_patch);}
         calls.push(args.p_patch.status);
         return {data:true};
       }
-      assert.equal(name,'finalize_groq_statement');
+      assert.equal(name,process.env.BANKVERTO_CHECKPOINT_FINALIZER==='1'?'finalize_cloudflare_statement_checkpoints':'finalize_groq_statement');
+      assert.ok(args.p_worker_id.startsWith(process.env.BANKVERTO_CHECKPOINT_FINALIZER==='1'?'cloudflare-vision:':'groq-vision:'));
       assert.equal(args.p_source_sha256,hash);
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
       assert.equal(args.p_rows[0].label,'Card purchase');
       assert.deepEqual(args.p_financial,{currency:'INR',verification:'model_extracted',model:'qwen/qwen3.8-27b',opening_balance:null,closing_balance:null,opening_balance_source:null,closing_balance_source:null,opening_balance_check:'unavailable',closing_balance_check:'unavailable',net_change_check:'unavailable'});
       assert.equal(args.p_rows[0].balance,null);
+      assert.ok(chunks.every(c=>c.status==='completed'&&c.checkpoint));
+      assert.equal(args.p_rows.length,longPages||1);
+      assert.deepEqual(args.p_rows.map(r=>r.page),Array.from({length:longPages||1},(_,i)=>i+1));
+      chunks=[]; // the production completion trigger removes checkpoints
+      continuationUnits=0;continuations=0;
       return {data:args.p_rows.length};
     },
-    from:()=>{
+    from:table=>{
+      if(table==='processing_chunks'){const q={select:()=>q,eq:()=>q,order:async()=>({data:structuredClone(chunks)})};return q;}
+      assert.equal(table,'documents');
       const q = {select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{
         storage_path:'workspace/document.pdf',source_sha256:hash,byte_size:bytes.length,mime_type:'application/pdf',uploaded_by:'fixture-uploader',
       }})};
@@ -140,7 +173,12 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === 'node:crypto') return {createHash,randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === '../supabase/service-admin') return {createServiceAdmin:()=>service};
     if (name === '../statement-processing-formats') return {isNativeStatementMime:()=>false,isVisualStatementMime:()=>true};
-    if (name === './source-rendering') return {readStatementPdf,readStatementImage};
+    if (name === './page-checkpoint.mjs') return checkpointModule;
+    if (name === './statement-completeness.mjs') return completenessModule;
+    if (name === './source-rendering') return {readStatementImage,readStatementPdf:async function*(...args){
+      if(!longPages){yield* readStatementPdf(...args);return;}
+      for(let p=1;p<=longPages;p++)yield {pageNumber:p,pageCount:longPages,jpeg:Buffer.alloc(0),text:args[4]?.(p)?'':String(p)};
+    }};
     if (name === './vision-consent') return {hasStatementVisionConsent:async (_db,document,uploader)=>{
       assert.equal(document,'document');
       assert.equal(uploader,'fixture-uploader');
@@ -149,8 +187,14 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === '../transaction-intelligence.mjs') return {merchantEvidenceForAi:()=>null};
     if (name === './workers-ai.mjs') return {
       ...provider,createStatementVision:()=>({
-        model:'qwen/qwen3.8-27b',
+        model:'qwen/qwen3.8-27b',timeoutMs:120000,
         extractPage:async (jpeg,_signal,text)=>{
+          if(longPages){
+            const page=Number(text);assert.ok(page>=1&&page<=longPages);
+            paidPages.push(page);clock+=115000;
+            if(page===failPage)throw Error('provider_rate_limited');
+            return {currency:'INR',openingBalance:null,closingBalance:null,coverage:'transactions',rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
+          }
           assert.equal(text,'Debit 25.00');
           assert.equal(stage,30);
           providerCalls++;
@@ -158,15 +202,15 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
           renderHeights.push((await sharp(jpeg).metadata()).height);
           if (emptyReads > 0) {
             emptyReads--;
-            return {currency:'USD',openingBalance:null,closingBalance:null,rows:[]};
+            return {currency:'USD',openingBalance:null,closingBalance:null,rows:[],coverage:'no_transactions'};
           }
-          return {currency:'INR',openingBalance:null,closingBalance:null,rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
+          return {currency:'INR',openingBalance:null,closingBalance:null,coverage:'transactions',rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
         },
       }),
       createStatementWorkersAi:()=>({
         suggestDescriptionCues:async rows=>{
-          assert.deepEqual(rows,[{direction:'debit',minimizedNarration:'card purchase'}]);
-          return [{index:0,cue:'card_purchase'}];
+          assert.ok(rows.length>0&&rows.every(r=>r.direction==='debit'&&r.minimizedNarration==='card purchase'));
+          return rows.map((_,index)=>({index,cue:'card_purchase'}));
         },
       }),
     };
@@ -205,4 +249,37 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.deepEqual(renderHeights,[2500,2500]);
   assert.equal(finalizations(),completedBeforeEmpty);
   assert.equal(downloads,downloadsBeforeEmpty + 1);
+
+  // A missing database migration must fail before invoking the model.
+  process.env.BANKVERTO_CHECKPOINT_FINALIZER='1';
+  chunks=[];stage=5;continuationUnits=0;continuations=0;
+  const beforeGate=providerCalls;
+  assert.equal(await run(message),'terminal');
+  assert.equal(providerCalls,beforeGate);
+  assert.ok(calls.includes('cloudflare_statement_finalizer_ready'));
+  finalizerReady=true;
+  stage=5;
+  assert.equal(await run(message),'completed');
+  assert.equal(providerCalls,beforeGate+1);
+  assert.ok(calls.includes('finalize_cloudflare_statement_checkpoints'));
+
+  for(const count of [50,200]){
+    longPages=count;failPage=38;paidPages=[];chunks=[];stage=5;continuationUnits=0;continuations=0;
+    let status;
+    for(let invocation=0;invocation<count+2;invocation++){
+      status=await run(message);if(status!=='deferred')break;
+    }
+    assert.equal(status,'terminal');
+    assert.deepEqual(paidPages,Array.from({length:38},(_,i)=>i+1));
+    assert.equal(chunks.filter(c=>c.status==='completed').length,37);
+    assert.equal(await run(message),'terminal');
+    assert.equal(paidPages.length,38,'redelivery must not replay the interrupted page');
+    // Simulate the explicitly authorized retry reset, retaining durable page ciphertext.
+    stage=5;continuationUnits=0;continuations=0;failPage=0;
+    for(let invocation=0;invocation<count+2;invocation++){
+      status=await run(message);if(status!=='deferred')break;
+    }
+    assert.equal(status,'completed');
+    assert.deepEqual(paidPages,[...Array.from({length:38},(_,i)=>i+1),...Array.from({length:count-37},(_,i)=>i+38)]);
+  }
 });

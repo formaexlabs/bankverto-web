@@ -22,19 +22,20 @@ function openStatementPdf(data: Uint8Array, password?: string) {
 const maxVisionSide = 2500;
 const maxPageTextLength = 8000;
 
-async function readEmbeddedPageText(page: PDFPageProxy) {
+async function readEmbeddedPageText(page: PDFPageProxy, tail=false) {
   try {
     const content = await page.getTextContent();
     let text = '';
     for (const item of content.items) {
       if (!('str' in item)) continue;
+      if(tail){text=(text+item.str+(item.hasEOL?'\n':' ')).slice(-maxPageTextLength);continue;}
       text += item.str.slice(0, maxPageTextLength - text.length);
       if (text.length >= maxPageTextLength) break;
       text += item.hasEOL ? '\n' : ' ';
     }
     return text.trim();
   } catch {
-    // Image-only and unreadable text layers still use Groq vision.
+    // Image-only and unreadable text layers still use Cloudflare Gemma vision.
     return '';
   }
 }
@@ -111,6 +112,7 @@ export async function* readStatementPdf(
   manifest: SourceManifest,
   maxPages: number,
   password?: string,
+  skipPageRender?: (pageNumber: number) => boolean,
 ) {
   verifyStatementSource(bytes, manifest);
   if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') throw new Error('invalid_pdf_source');
@@ -121,9 +123,48 @@ export async function* readStatementPdf(
     const document = await task.promise;
     if (document.numPages > maxPages) throw new Error('statement_page_limit');
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
-      yield {pageNumber, pageCount: document.numPages, ...await renderStatementPage(document, pageNumber)};
+      // Completed pages are supplied by authenticated checkpoints; do not re-render them.
+      const readBoundaryContext = async (includeImages=false) => {
+        async function adjacentText(number:number, edge:'start'|'end') {
+          if(number<1||number>document.numPages)return '';
+          const adjacent=await document.getPage(number);
+          try {
+            const text=await readEmbeddedPageText(adjacent,edge==='end');
+            return edge==='start'?text.slice(0,2000):text.slice(-2000);
+          } finally {adjacent.cleanup();}
+        }
+        const context={previous:await adjacentText(pageNumber-1,'end'),next:await adjacentText(pageNumber+1,'start')};
+        async function boundaryImage(number:number,edge:'start'|'end'){
+          if(!includeImages||number<1||number>document.numPages)return undefined;
+          const {jpeg}=await renderStatementPage(document,number);
+          const {width,height}=await sharp(jpeg).metadata();
+          if(!width||!height)return undefined;
+          const cropHeight=Math.max(1,Math.ceil(height*0.25));
+          return sharp(jpeg).extract({left:0,top:edge==='end'?height-cropHeight:0,width,height:cropHeight}).jpeg({quality:90}).toBuffer();
+        }
+        return {...context,previousImage:await boundaryImage(pageNumber-1,'end'),nextImage:await boundaryImage(pageNumber+1,'start')};
+      };
+      yield {pageNumber, pageCount: document.numPages, readBoundaryContext, ...(
+        skipPageRender?.(pageNumber) ? {jpeg:Buffer.alloc(0),text:''} : await renderStatementPage(document,pageNumber)
+      )};
     }
   } finally {
     await task.destroy();
   }
+}
+
+
+/** Overlapping full-width detail views, never independent ledgers. The original
+ * page is also supplied so a row crossing the overlap is read exactly once. */
+export async function renderPageDetailViews(jpeg:Buffer):Promise<Buffer[]> {
+  const {width,height}=await sharp(jpeg,{limitInputPixels:25_000_000}).metadata();
+  if(!width||!height||height<160)return [];
+  const overlap=Math.ceil(height*0.10);
+  const midpoint=Math.floor(height/2);
+  const topEnd=Math.min(height,midpoint+overlap);
+  const bottomStart=Math.max(0,midpoint-overlap);
+  return Promise.all([
+    sharp(jpeg).extract({left:0,top:0,width,height:topEnd}).jpeg({quality:95}).toBuffer(),
+    sharp(jpeg).extract({left:0,top:bottomStart,width,height:height-bottomStart}).jpeg({quality:95}).toBuffer(),
+  ]);
 }

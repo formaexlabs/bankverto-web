@@ -214,3 +214,12 @@ No applied database version ID or pinned historical SQL was edited or repaired.
 Post-apply checks confirmed numeric(20,4), seven-day rollout grace, retry-table RLS
 and service-only worker RPC access. Mandatory external AI enrichment remains
 enforced. Apply/list future migrations using these actual recorded filenames.
+
+
+## 24 November 2026 checkpoint finalizer (installed; worker disabled)
+
+`20261124134449_finalize_cloudflare_statement_checkpoints.sql` introduces the separate service-only `finalize_cloudflare_statement_checkpoints` ledger finalizer (leaving the existing Cloudflare and Groq RPCs unchanged), preserving the existing financial and quota checks. It requires all planned page checkpoints to exist, raises the bounded row ceiling to 10,000 and caps the JSON input at 24 MiB. The application must authenticate the checkpoint ciphertext before finalizing. The SQL checks the checkpoint manifest; it does not decrypt it. Existing workers and historical metadata remain compatible. The isolated regression uses synthetic rows and an in-memory database with stubbed downstream ledger persistence; it is not a full production-schema or load test.
+
+Keep `BANKVERTO_CHECKPOINT_FINALIZER=0` (the default) until the canonical migration is reviewed, replayed and applied through the documented migration procedure. Then verify the service-only readiness RPC and both workspace flows before enabling it. Never replay an applied migration or bypass quota/lease checks. The new worker fails closed before paid extraction if readiness is unavailable. Run `node tests/db/cloudflare-statement-finalization.mjs` and `npm run test:statement-workers`.
+
+The additive migration was applied through the connected migration service on 24 November 2026. Its recorded version is 20261124134449; the previously unapplied local filename was aligned to that version without changing the SQL. Production RPC readiness is true and execution remains service-only. Do not replay the earlier filename. Full-schema replay and actual workspace tests remain outstanding.
