@@ -288,3 +288,23 @@ test('classifies interrupted response bodies instead of reporting malformed prov
   await assert.rejects(createStatementVision(environment).extractPage(image),{message:'provider_timeout'});
   assert.equal(fetch.mock.callCount(),1);
 });
+
+
+test('strict statement jobs reject uncorroborated empty pages without automatic replay',async context=>{
+  context.mock.method(console,'info',()=>{});
+  let classification='unavailable';
+  const fetch=context.mock.method(globalThis,'fetch',async url=>{
+    if(url.endsWith('/@cf/cloudflare/clef')){
+      if(classification==='unavailable')return new Response(null,{status:503});
+      return Response.json({success:true,result:{answers:{kind:{choice:classification}}}});
+    }
+    return result({rows:[]});
+  });
+  const vision=createStatementVision(environment,{requireEmptyEvidence:true});
+  await assert.rejects(vision.extractPage(image),{message:'page_coverage_unverified'});
+  classification='transactions';
+  await assert.rejects(vision.extractPage(image),{message:'possible_missing_transaction_rows'});
+  classification='no_transactions';
+  assert.deepEqual(await vision.extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null,coverage:'no_transactions'});
+  assert.equal(fetch.mock.callCount(),6);
+});
