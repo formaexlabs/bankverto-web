@@ -18,7 +18,7 @@ html{scroll-padding-top:88px}
 .bv-tap-feedback{transition:transform var(--motion-feedback) var(--ease-out-quart),background-color var(--motion-feedback) var(--ease-out-quart)}
 .bv-tap-feedback:active:not(:disabled){transform:scale(var(--press-scale))}
 .bv-state-enter{animation:bv-state-reveal var(--duration-state) var(--ease-out-quart) both}
-@keyframes bv-state-reveal{from{opacity:0;transform:translateY(6px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes bv-state-reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 .bv-overlay-enter{transform-origin:top right;animation:bv-overlay-reveal var(--duration-overlay) var(--ease-out-quart) both}
 @keyframes bv-overlay-reveal{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 .bv-sheet-enter{animation:bv-sheet-reveal var(--duration-sheet-in) var(--ease-ios-sheet) both}
@@ -72,7 +72,7 @@ html{scroll-padding-top:88px}
 .upload-surface .upload-format-guide h2{letter-spacing:-.035em}
 .upload-surface .upload-route{border:1px solid var(--line-soft);border-radius:12px;background:#f7f9f4}
 .upload-surface .upload-route :is(span,b){font-variant-numeric:tabular-nums}
-.upload-surface .batch-files>li{border:1px solid var(--line-soft);background:var(--paper);border-radius:12px;animation:bv-state-reveal 200ms var(--ease-out-quart) both}
+.upload-surface .batch-files>li{border:1px solid var(--line-soft);background:var(--paper);border-radius:12px;animation:bv-state-reveal var(--duration-state) var(--ease-out-quart) both}
 .upload-surface .batch-file-heading{overflow-wrap:anywhere}
 .upload-surface .batch-file-heading strong{letter-spacing:-.02em}
 .upload-surface .batch-progress{accent-color:var(--bv-forest);height:7px}
@@ -132,11 +132,10 @@ html{scroll-padding-top:88px}
 }
 @media(hover:none){:where(.app-root) :is(a,button,summary){-webkit-tap-highlight-color:transparent}}
 @media(prefers-reduced-motion:reduce){
- .bv-state-enter,.bv-overlay-enter,.bv-sheet-enter,.upload-surface .batch-files>li{animation:bv-opacity-in 120ms linear both;transform:none;filter:none}
+ .bv-state-enter,.bv-overlay-enter,.bv-sheet-enter,.upload-surface .batch-files>li{animation:none;transform:none;filter:none}
  .bv-tap-feedback,:where(.app-root) :is(.btn,.button){transition:background-color 120ms linear,color 120ms linear,border-color 120ms linear}
  .bv-tap-feedback:active,:where(.app-root) :is(.btn,.button):active{transform:none}
 }
-@keyframes bv-opacity-in{from{opacity:0}to{opacity:1}}
 
 /* Actual backend stages, never illustrative loading percentages. */
 .bv-operate-journey :is(.processing-status,.batch-files>li){min-width:0}
