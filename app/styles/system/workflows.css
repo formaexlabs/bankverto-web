@@ -231,8 +231,6 @@
 }
 :is(.has-persistent-nav,.support-page) .analytics-stat>span {font:500 11px/1.6 var(--sans);letter-spacing:0;text-transform:none;color:var(--steel);min-height:20px;font-size:12px
 }
-:is(.has-persistent-nav,.support-page) .upload-drop {border-color:var(--line);background:var(--paper);margin:0 0 20px;border:1px dashed var(--line);border-radius:12px;padding:36px 24px
-}
 :is(.has-persistent-nav,.support-page) .upload-allowance {margin:0 0 12px;font-size:13px;color:var(--steel)
 }
 :is(.has-persistent-nav,.support-page) #upload-processing-info {margin:0;font-size:13px;line-height:1.6;text-decoration:underline;text-underline-offset:3px
@@ -309,7 +307,7 @@
 
 .upload-intake{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);gap:24px;align-items:stretch}
 .upload-surface>.upload-allowance-note{margin:16px 0 0}
-:is(.has-persistent-nav,.support-page) .upload-drop{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;min-height:350px;padding:40px 24px;background:var(--paper);border:1px dashed var(--control-border);border-radius:12px;outline-offset:5px;text-align:center;margin:0;transition:background-color 140ms ease-out,border-color 140ms ease-out}
+:is(.has-persistent-nav,.support-page) .upload-drop{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;min-height:350px;padding:40px 24px;background:var(--paper);border:1px dashed var(--control-border);border-radius:12px;outline-offset:5px;text-align:center;margin:0;transition:background-color var(--motion-feedback) var(--ease-out-quart),border-color var(--motion-feedback) var(--ease-out-quart)}
 :is(.has-persistent-nav,.support-page) .upload-drop[data-dragging=true]{border-color:var(--orange-deep);background:var(--orange-soft);outline:2px solid var(--orange-deep);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){:is(.has-persistent-nav,.support-page) .upload-drop{transition:none}}
 :is(.has-persistent-nav,.support-page) .upload-drop::before{content:none}
@@ -317,7 +315,7 @@
 .upload-file-art>svg{box-sizing:content-box;padding:18px;background:var(--orange-soft);border:1px solid #efc9b5;border-radius:14px}
 .upload-file-art>svg+svg{background:var(--green);border-color:#c1d6bd;color:var(--green-ink);margin-top:20px}
 :is(.has-persistent-nav,.support-page) .upload-drop>.upload-choose{display:inline-flex;gap:10px;align-items:center;justify-content:center;min-height:46px;padding:12px 22px;background:var(--ink);color:var(--paper);border-radius:8px;font-size:15px!important;font-weight:600;margin:0}
-.upload-format-guide{padding:28px;background:transparent;border:1px solid var(--line);border-radius:12px;min-width:0}
+.upload-format-guide{padding:28px;background:transparent;border:1px solid var(--line);border-radius:var(--radius-panel);min-width:0}
 .upload-format-guide h2{font-size:19px;line-height:1.4;margin:0 0 10px}
 .upload-format-guide>p{font-size:14px;line-height:1.65;margin:0 0 24px;color:var(--steel)}
 .upload-format-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
