@@ -7,5 +7,6 @@ export default defineConfig([
   // current client loaders. Keep this compiler performance advice visible;
   // hook ordering, dependencies, purity and Next.js correctness stay enforced.
   { files: ['**/*.{js,jsx,mjs,ts,tsx}'], rules: { 'react-hooks/set-state-in-effect': 'warn' } },
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),
+  // Declaration-only .d.mts files are parsed by TypeScript, not as executable JS.
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', '**/*.d.mts']),
 ]);

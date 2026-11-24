@@ -269,7 +269,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     <div className={sourceSelection?'source-review-layout':''}>
     {!noFinalizedRows&&<TableFrame label="Transactions" className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger transaction-ledger mobile-card-table'>
-        <thead><tr>{!readOnly&&<th id={ledgerId+'-select'} scope='col'>Select</th>}<th id={ledgerId+'-date'} scope="col">Date</th><th id={ledgerId+'-description'} scope="col">Transaction description</th><th id={ledgerId+'-narration'} scope="col">Original bank narration</th><th id={ledgerId+'-category'} scope="col">Category</th><th id={ledgerId+'-amount'} scope="col" className="numeric">Amount</th><th id={ledgerId+'-action'} scope="col">Action</th></tr></thead>
+        <thead><tr>{!readOnly&&<th id={ledgerId+'-select'} scope='col'>Select</th>}<th id={ledgerId+'-date'} scope="col">Date</th><th id={ledgerId+'-description'} scope="col">Transaction description</th><th id={ledgerId+'-narration'} scope="col">Original bank narration</th><th id={ledgerId+'-category'} scope="col">Category</th><th id={ledgerId+'-posting-type'} scope="col">Transaction type</th><th id={ledgerId+'-amount'} scope="col" className="numeric">Amount</th><th id={ledgerId+'-action'} scope="col">Action</th></tr></thead>
         <tbody>
           {visible.map(row=>{
             const meaning=meanings.get(row.id)!;
@@ -291,8 +291,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     {caWorkspaceId&&meaning.reference&&<i>Ref {meaning.reference}</i>}
                     {caWorkspaceId&&meaning.maskedIdentifier&&<i>{meaning.maskedIdentifier}</i>}
                     {meaning.conflict&&<i>Check transaction direction</i>}
-                    {row.payment_rail&&<i>{railLabel(row.payment_rail)}</i>}
-                    {row.transaction_type&&<i>{typeLabel(row.transaction_type)}</i>}
                   </span>
                 </div>
                 {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
@@ -350,12 +348,18 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             <td headers={ledgerId+'-category'} data-label='Category'>
               <div className='category-cell'>
                 <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null||bulkBusy||!categoriesLoaded} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
-                  <option value=''>Uncategorized</option>
+                  <option value=''>Needs category review</option>
                   {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
                 {row.category_id&&row.category_review_required&&<span className='needs-review'>Suggested · Confirm category</span>}
                 {row.category_review_required&&row.category_rationale&&<small className='muted desktop-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
+              </div>
+            </td>
+            <td headers={ledgerId+'-posting-type'} data-label='Transaction type' className='transaction-type-cell'>
+              <div className='transaction-posting-type'>
+                <strong>{row.direction==='debit'?'Debit posted':row.direction==='credit'?'Credit posted':'Direction needs review'}</strong>
+                {(row.transaction_type||row.payment_rail)&&<span>{[row.transaction_type?typeLabel(row.transaction_type):null,row.payment_rail?railLabel(row.payment_rail):null].filter(Boolean).join(' · ')}</span>}
               </div>
             </td>
             <td headers={ledgerId+'-amount'} data-label='Amount' role='cell'>

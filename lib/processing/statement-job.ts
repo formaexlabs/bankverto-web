@@ -5,6 +5,7 @@ import {readStatementImage, readStatementPdf} from './source-rendering';
 import {isNativeStatementMime,isVisualStatementMime} from '../statement-processing-formats';
 import {hasStatementVisionConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
+import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
 const maxPages = 200;
@@ -47,6 +48,20 @@ const narrationLabels: Record<string, readonly [flow: NarrationRow['direction'],
 type NarrationRow = {description: string; direction: 'debit' | 'credit'};
 type LedgerRow = NarrationRow & {date: string; amount: string; balance: string | null; page: number; pageRow: number; currency: string | null};
 
+// All monetary reconciliation is exact at the statement's four-decimal precision.
+function scaledMoney(value: string): bigint {
+  const match=/^(-?)([0-9]{1,16})(?:\.([0-9]{1,4}))?$/.exec(value);
+  if (!match) throw new Error('invalid_statement_balance');
+  const magnitude=BigInt(match[2])*BigInt(10000)+BigInt((match[3]||'').padEnd(4,'0'));
+  return match[1]==='-'?-magnitude:magnitude;
+}
+function labelBalance(values: string[]) {
+  if (!values.length) return {value:null as string|null,ambiguous:false};
+  const first=scaledMoney(values[0]);
+  if (values.some(value=>scaledMoney(value)!==first)) return {value:null,ambiguous:true};
+  return {value:values[0],ambiguous:false};
+}
+
 function narrationCandidates(rows: NarrationRow[]) {
   return rows.flatMap((row, index) => {
     const evidence = row.description.split(/(?:^|[\s/|;])(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i, 1)[0];
@@ -84,11 +99,69 @@ async function descriptionCues(
   return labels;
 }
 
+/**
+ * Best-effort second pass, deliberately after the verified ledger is committed.
+ * One call per batch of unknown commercial merchants only. No money or payee
+ * identifiers leave this process; output never silently finalizes accounting.
+ */
+async function enrichUnknownMerchantCategories(
+  db: ReturnType<typeof createServiceAdmin>, documentId:string, signal:AbortSignal,
+) {
+  const budget=AbortSignal.any([signal,AbortSignal.timeout(18_000)]);
+  const provider=createStatementWorkersAi();
+  let lastSequence=0;
+  let acquired=false;
+  for(let batchNumber=0;batchNumber<6 && !budget.aborted;batchNumber++){
+    const fetched=await db.rpc('claim_statement_category_candidates',{
+      p_document_id:documentId,p_after_sequence:lastSequence,
+    });
+    if(fetched.error||!fetched.data||!Array.isArray(fetched.data.rows))return;
+    const claim=fetched.data as {source_sha256:string;rows:Array<{
+      statement_sequence:number; direction:'credit'|'debit'; narration:string;
+    }>};
+    if(!/^[a-f0-9]{64}$/.test(claim.source_sha256)||!claim.rows.length)return;
+    const last=claim.rows[claim.rows.length-1].statement_sequence;
+    if(!Number.isInteger(last)||last<=lastSequence||last>10000)return;
+    lastSequence=last;
+    const eligible=claim.rows.flatMap(row=>{
+      if(!Number.isInteger(row.statement_sequence)||!['debit','credit'].includes(row.direction))return [];
+      const recognized=merchantEvidenceForAi(row.narration);
+      return recognized?[{sequence:row.statement_sequence, original:row.narration,
+        merchant:recognized.merchant,rail:recognized.rail,direction:row.direction}]:[];
+    });
+    if(!eligible.length)continue;
+    if(!acquired){
+      const started=await db.rpc('begin_statement_category_ai_attempt',{
+        p_document_id:documentId,p_source_sha256:claim.source_sha256,
+      });
+      if(started.error||started.data!==true)return;
+      acquired=true;
+    }
+    const proposals=await provider.suggestMerchantCategories(eligible,budget);
+    if(!proposals.length)continue;
+    const save=await db.rpc('save_statement_category_suggestions',{
+      p_document_id:documentId,p_source_sha256:claim.source_sha256,
+      p_proposals:proposals.map(p=>({sequence:eligible[p.index].sequence,
+        category:p.category,evidence:p.evidence})),
+    });
+    if(save.error)throw Error('category_proposal_save_failed');
+  }
+}
+
 /** Resume enrichment after an existing statement's final review item is confirmed. */
 export async function enrichReviewedStatement(documentId: string) {
   const deadline = AbortSignal.timeout(25_000);
   const db = createServiceAdmin(deadline);
   const provider = createStatementWorkersAi();
+  // The uploader must have accepted the current processing notice before any
+  // separately requested AI merchant classification, even for native files.
+  try {
+    const doc=await db.from('documents').select('uploaded_by').eq('id',documentId).maybeSingle();
+    if(!doc.error&&doc.data?.uploaded_by&&
+      await hasStatementVisionConsent(db,documentId,doc.data.uploaded_by)){
+      await enrichUnknownMerchantCategories(db,documentId,deadline);
+    }
+  } catch { /* Optional AI categorization must not block review or exports. */ }
   const claimed = await db.rpc('claim_modal_description_enrichment',{p_document_id:documentId});
   if (claimed.error || !claimed.data || !Array.isArray(claimed.data.rows)) return;
   const claim = claimed.data;
@@ -178,6 +251,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         ...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,
       });
       if (finalized.error || finalized.data !== native.rows.length) throw Error('ledger_write_failed');
+      try {
+        if(await hasStatementVisionConsent(db,job.document_id,source.uploaded_by)){
+          await enrichUnknownMerchantCategories(db,job.document_id,deadline);
+        }
+      } catch { /* Native financial result is authoritative; AI is optional. */ }
       return 'completed';
     }
 
@@ -188,6 +266,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       [await readStatementImage(bytes, manifest, source.mime_type)];
     const rows: LedgerRow[] = [];
     const currencies = new Set<string>();
+    const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
     let pageCount = 0;
     for await (const page of await readPages()) {
       deadline.throwIfAborted();
@@ -199,6 +278,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const extracted = await provider.extractPage(page.jpeg, deadline, page.text);
       visionPage = null;
       if (extracted.currency) currencies.add(extracted.currency);
+      if (extracted.openingBalance !== null) openingBalanceLabels.push(extracted.openingBalance);
+      if (extracted.closingBalance !== null) closingBalanceLabels.push(extracted.closingBalance);
       for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
         if (!date || !signed || !description?.trim()) throw Error('unreadable_transaction_fields');
         rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
@@ -208,6 +289,14 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
     const currency = currencies.size === 1 ? [...currencies][0] : null;
+    const opening = labelBalance(openingBalanceLabels), closing = labelBalance(closingBalanceLabels);
+    const canCheckTotals = opening.value !== null && closing.value !== null &&
+      currency !== null && rows.every(row=>!row.currency||row.currency===currency);
+    const netChangeCheck = canCheckTotals
+      ? (scaledMoney(opening.value!) + rows.reduce((sum,row)=>
+          sum+(row.direction==='credit'?scaledMoney(row.amount):-scaledMoney(row.amount)),BigInt(0))===scaledMoney(closing.value!)
+          ? 'matched':'mismatch')
+      : 'unavailable';
     let labels = new Map<number, string>();
     try {
       const cues = await descriptionCues(rows, createStatementWorkersAi(), deadline);
@@ -218,9 +307,19 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const finalized = await db.rpc('finalize_groq_statement', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
-      p_financial: {currency, verification:'model_extracted',model:provider.model.replace(/^@/, '')},
+      p_financial: {
+        currency, verification:'model_extracted', model:provider.model.replace(/^@/, ''),
+        opening_balance:opening.value, closing_balance:closing.value,
+        opening_balance_source:opening.value?'statement_label_model':null,
+        closing_balance_source:closing.value?'statement_label_model':null,
+        opening_balance_check:opening.ambiguous?'ambiguous':opening.value?(netChangeCheck==='unavailable'?'unverifiable':netChangeCheck):'unavailable',
+        closing_balance_check:closing.ambiguous?'ambiguous':closing.value?(netChangeCheck==='unavailable'?'unverifiable':netChangeCheck):'unavailable',
+        net_change_check:netChangeCheck,
+      },
     });
     if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');
+    try { await enrichUnknownMerchantCategories(db,job.document_id,deadline); }
+    catch { /* Never fail a verified financial import due to category suggestions. */ }
     return 'completed';
   } catch (failure) {
     const error = failure instanceof Error ? failure : null;

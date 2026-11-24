@@ -47,6 +47,7 @@ try {
   await db.exec(readFileSync(fixture + migration, 'utf8'));
   await db.exec(readFileSync(fixture + modelMigration, 'utf8'));
   await db.exec(readFileSync(fixture + groqMigration, 'utf8'));
+  await db.exec(readFileSync(fixture + '20261124051905_preserve_model_extracted_statement_balances.sql','utf8'));
 
   for (const role of ['anon', 'authenticated', 'service_role']) {
     const privilege = await db.query(
@@ -95,14 +96,19 @@ try {
   const groqSql = 'select public.finalize_groq_statement($1,$2,$3,$4,$5,$6) as count';
   const groqWorker = 'groq-vision:' + id(1);
   await db.query('update public.processing_jobs set worker_id=$1 where id=$2',[groqWorker,groqJob]);
-  const args = [groqJob,groqWorker,sha,2,JSON.stringify(rows),JSON.stringify({model:'qwen/qwen3.8-27b',currency:'KWD'})];
+  const args = [groqJob,groqWorker,sha,2,JSON.stringify(rows),JSON.stringify({model:'qwen/qwen3.8-27b',currency:'KWD',opening_balance:'100.0001',closing_balance:'102.0002',opening_balance_source:'statement_label_model',closing_balance_source:'statement_label_model',opening_balance_check:'matched',closing_balance_check:'matched',net_change_check:'matched'})];
   await db.exec('set role authenticated');
   await assert.rejects(db.query(groqSql,args),/permission denied/);
   await db.exec('reset role; set role service_role');
+  await assert.rejects(db.query(groqSql,[...args.slice(0,5),JSON.stringify({model:'qwen/qwen3.8-27b',currency:'KWD',opening_balance:'not-an-amount'})]),/invalid_cloudflare_statement/);
   assert.equal((await db.query(groqSql,args)).rows[0].count,2);
   await db.exec('reset role');
   const provenance = await db.query('select extraction_engine,extraction_version from public.documents where id=$1',[groqDocument]);
   assert.deepEqual(provenance.rows,[{extraction_engine:'groq',extraction_version:'qwen/qwen3.8-27b'}]);
+  const storedBalances=(await db.query('select statement_metadata from public.documents where id=$1',[groqDocument])).rows[0].statement_metadata;
+  assert.equal(storedBalances.opening_balance,'100.0001');
+  assert.equal(storedBalances.closing_balance,'102.0002');
+  assert.equal(storedBalances.net_change_check,'matched');
   console.log('PASS Cloudflare and Groq finalizer service role, lease, checksum, exact ledger, tenant boundaries, and replay rejection');
 } finally {
   await db.close();

@@ -111,6 +111,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       if (name === 'validate_processing_dispatch') return {data:dispatchAuthorized};
       if (name === 'claim_processing_job') return {data:{id:args.p_job_id,document_id:'document',workspace_id:'workspace',
         worker_id:args.p_worker_id,status:'processing',progress:stage,attempts:1}};
+      if (name === 'claim_statement_category_candidates') return {data:null};
       if (name === 'update_processing_job') {
         stage = args.p_patch.progress;
         calls.push(args.p_patch.status);
@@ -121,7 +122,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
       assert.equal(args.p_rows[0].label,'Card purchase');
-      assert.deepEqual(args.p_financial,{currency:'INR',verification:'model_extracted',model:'qwen/qwen3.8-27b'});
+      assert.deepEqual(args.p_financial,{currency:'INR',verification:'model_extracted',model:'qwen/qwen3.8-27b',opening_balance:null,closing_balance:null,opening_balance_source:null,closing_balance_source:null,opening_balance_check:'unavailable',closing_balance_check:'unavailable',net_change_check:'unavailable'});
       assert.equal(args.p_rows[0].balance,null);
       return {data:args.p_rows.length};
     },
@@ -145,6 +146,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       assert.equal(uploader,'fixture-uploader');
       return consent;
     }};
+    if (name === '../transaction-intelligence.mjs') return {merchantEvidenceForAi:()=>null};
     if (name === './workers-ai.mjs') return {
       ...provider,createStatementVision:()=>({
         model:'qwen/qwen3.8-27b',
@@ -156,9 +158,9 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
           renderHeights.push((await sharp(jpeg).metadata()).height);
           if (emptyReads > 0) {
             emptyReads--;
-            return {currency:'USD',rows:[]};
+            return {currency:'USD',openingBalance:null,closingBalance:null,rows:[]};
           }
-          return {currency:'INR',rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
+          return {currency:'INR',openingBalance:null,closingBalance:null,rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
         },
       }),
       createStatementWorkersAi:()=>({

@@ -37,7 +37,7 @@ test('routes page images and minimized narration to their own accounts', async c
       assert.match(body.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
       assert.match(body.messages[0].content[2].text,/Embedded PDF text.*source data/);
       assert.ok(body.messages[0].content[2].text.endsWith(JSON.stringify('Credit 2.20')));
-      return result({currency:'INR',rows:[{date:'2026-11-01',narration:'Credit',amount:'2.20',balance:'10.00 DR'},{date:'2026-11-02',narration:'Grocery',amount:'0.10 DR',balance:null}]});
+      return result({currency:'INR',opening_balance:'12.20',closing_balance:'12.10',rows:[{date:'2026-11-01',narration:'Credit',amount:'2.20',balance:'10.00 DR'},{date:'2026-11-02',narration:'Grocery',amount:'0.10 DR',balance:null}]});
     }
     assert.equal(body.store,false);
     assert.ok(url.endsWith('/@cf/qwen/qwen3.8-27b'));
@@ -50,6 +50,8 @@ test('routes page images and minimized narration to their own accounts', async c
   const client = createStatementWorkersAi(environment);
   const extraction = await createStatementVision(environment).extractPage(image, undefined, 'Credit 2.20');
   assert.equal(extraction.currency,'INR');
+  assert.equal(extraction.openingBalance,'12.20');
+  assert.equal(extraction.closingBalance,'12.10');
   assert.deepEqual(extraction.rows,[['2026-11-01','Credit','2.20','-10.00'],['2026-11-02','Grocery','-0.10',null]]);
   assert.deepEqual(await client.suggestDescriptionCues([{...row,amount:'200.00',account:'test'}]), [
     {index:0,cue:'upi_in'},
@@ -69,6 +71,41 @@ test('rejects descriptions that contradict direction or repeat a row', async con
   const client = createStatementWorkersAi(environment);
   await assert.rejects(client.suggestDescriptionCues([row]), { message: 'invalid_output' });
   await assert.rejects(client.suggestDescriptionCues([row, row]), { message: 'invalid_output' });
+});
+
+test('AI suggestions see only minimized merchant, without account or reference data',async context=>{
+  const raw='PRCR/ZEPTO MARKETPLACE P/560068';
+  const row={direction:'debit',merchant:'ZEPTO MARKETPLACE',
+    original:raw,rail:'card'};
+  const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body);
+    assert.match(url,/@cf\/qwen\/qwen3.8-27b$/);
+    const modelInput=JSON.parse(body.messages[1].content);
+    assert.deepEqual(modelInput,[{index:0,direction:'debit',merchant:'ZEPTO MARKETPLACE',rail:'card'}]);
+    assert(!JSON.stringify(modelInput).includes('560068'));
+    assert(!JSON.stringify(modelInput).includes('PRCR/'));
+    assert.equal(body.store,false);
+    assert.equal(body.chat_template_kwargs.enable_thinking,false);
+    return result([[0,'Groceries','ZEPTO']]);
+  });
+  assert.deepEqual(await createStatementWorkersAi(environment).suggestMerchantCategories([row]),
+    [{index:0,category:'Groceries',evidence:'ZEPTO'}]);
+  assert.equal(fetch.mock.callCount(),1);
+});
+test('AI category parser rejects unknown enums, duplicate results and ungrounded evidence',async context=>{
+  const reply=[
+    [[0,'Crypto trading','ZEPTO']],
+    [[0,'Groceries','NOT PRINTED']],
+    [[0,'Income','ZEPTO']],
+    [[0,'Groceries','ZEPTO'],[0,'Food & Dining','ZEPTO']],
+  ];
+  context.mock.method(globalThis,'fetch',async()=>result(reply.shift()));
+  const row={direction:'debit',merchant:'ZEPTO MARKETPLACE',
+    original:'PRCR/ZEPTO MARKETPLACE P/560068',rail:'card'};
+  const provider=createStatementWorkersAi(environment);
+  for(let i=0;i<4;i++){
+    await assert.rejects(provider.suggestMerchantCategories([row]),{message:'invalid_output'});
+  }
 });
 
 test('allows an unreported currency and dates printed out of order without reconciliation', async context => {
@@ -114,10 +151,10 @@ test('Clef runs before Gemma on every page and never changes shadow-mode extract
     order.push('gemma');
     return result({rows:[]});
   });
-  assert.deepEqual(await createStatementVision(environment).extractPage(image),{rows:[],currency:null});
+  assert.deepEqual(await createStatementVision(environment).extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null});
   assert.equal(shadowCalls,0);
   const vision = createStatementVision({...environment,BANKVERTO_ZERO_ROW_SHADOW_MODEL:undefined});
-  for (let i=0;i<2;i++) assert.deepEqual(await vision.extractPage(image),{rows:[],currency:null});
+  for (let i=0;i<2;i++) assert.deepEqual(await vision.extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null});
   assert.equal(shadowCalls,2);
   assert.deepEqual(order,['gemma','clef','gemma','clef','gemma']);
   assert.deepEqual(log.mock.calls[0].arguments,['statement_page_preflight',{model:'clef',outcome:'transactions'}]);
@@ -137,7 +174,7 @@ test('review mode stops on a suspected missed page but tolerates a Clef outage',
   const env = {...environment,BANKVERTO_ZERO_ROW_SHADOW_MODEL:'clef-omni',BANKVERTO_ZERO_ROW_REVIEW:'1'};
   await assert.rejects(createStatementVision(env).extractPage(image), {message:'possible_missing_transaction_rows'});
   classificationAvailable = false;
-  assert.deepEqual(await createStatementVision(env).extractPage(image),{rows:[],currency:null});
+  assert.deepEqual(await createStatementVision(env).extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null});
 });
 
 test('normalizes named vision rows and unicode minus without guessing ambiguous amounts', () => {
