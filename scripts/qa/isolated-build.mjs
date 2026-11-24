@@ -9,7 +9,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='qa/redesign-local-browser-2026-11-24')throw Error('Verification runner must run only in the dedicated Preview branch');
 const root=process.cwd(),temp=mkdtempSync(join(tmpdir(),'bankverto-browser-qa-'));
-const cleanEnv={PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:temp,NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1',CI:'1',VERCEL_ENV:'preview',BANKVERTO_DESIGN_PREVIEW:'1'};
+const cleanEnv={PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:temp,LANG:'C.UTF-8',NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1',CI:'1',VERCEL_ENV:'preview',BANKVERTO_DESIGN_PREVIEW:'1',PLAYWRIGHT_BROWSERS_PATH:join(temp,'browsers')};
 const widths=[320,375,390,660,768,1024,1440,1920];
 const routes=['/','/features','/personal-finance','/accountant-workspace','/pricing','/bank-statement-converter','/features/pdf-bank-statement-converter','/features/image-bank-statement-converter','/features/bank-export-converter','/features/bank-statement-to-tally-xml','/personal-finance/subscription-tracker','/personal-finance/ai-money-assistant','/privacy','/terms','/refunds','/cookies','/contact','/subprocessors'];
 const fixture={"package.json":"{\n  \"name\": \"bankverto-astryx-pilot\",\n  \"version\": \"0.0.1\",\n  \"private\": true,\n  \"scripts\": {\n    \"dev\": \"next dev --hostname 127.0.0.1\",\n    \"build\": \"next build\",\n    \"start\": \"next start --hostname 127.0.0.1\"\n  },\n  \"dependencies\": {\n    \"@astryxdesign/core\": \"0.7.16\",\n    \"@astryxdesign/theme-neutral\": \"0.7.16\",\n    \"@stylexjs/stylex\": \"0.19.1\",\n    \"next\": \"16.4.6\",\n    \"react\": \"19.2.0\",\n    \"react-dom\": \"19.2.0\"\n  }\n}\n","app/layout.jsx":"import '@astryxdesign/core/astryx.css';\nimport '@astryxdesign/theme-neutral/theme.css';\nimport './pilot.css';\nexport const metadata={title:'Bankverto | isolated Astryx pilot',robots:{index:false,follow:false}};\nexport default function Layout({children}){return <html lang=\"en\"><body>{children}</body></html>;}\n","app/page.jsx":"'use client';\nimport {useState} from 'react';\nimport {Theme} from '@astryxdesign/core/theme';\nimport {neutralTheme} from '@astryxdesign/theme-neutral/built';\nimport {Button} from '@astryxdesign/core/Button';\n\nconst entries=[{name:'Office supplies',direction:'Debit',amount:'₹1,250.00'},{name:'Client payment',direction:'Credit',amount:'₹8,000.00'}];\n\nexport default function Pilot(){\n const [selected,setSelected]=useState(0);\n const [reviewed,setReviewed]=useState([]);\n const entry=entries[selected];\n return <main className=\"pilot\">\n  <p className=\"kicker\">BANKVERTO / COMPONENT LAB</p>\n  <h1>Review a financial record.</h1>\n  <p>Local synthetic fixture. No customer information, network requests or persisted changes.</p>\n  <Theme theme={neutralTheme}>\n   <section className=\"panel\" aria-labelledby=\"record-heading\">\n    <h2 id=\"record-heading\">Statement review</h2>\n    <div role=\"group\" aria-label=\"Sample records\" className=\"records\">{entries.map((item,i)=><Button key={item.name} label={item.name} variant={i===selected?'secondary':'ghost'} onClick={()=>setSelected(i)} aria-pressed={i===selected}/>)}</div>\n    <dl><div><dt>Description</dt><dd>{entry.name}</dd></div><div><dt>Direction</dt><dd>{entry.direction}</dd></div><div><dt>Amount</dt><dd className=\"money\">{entry.amount}</dd></div></dl>\n    <div className=\"actions\"><Button label=\"Mark sample reviewed\" variant=\"primary\" isDisabled={reviewed.includes(selected)} onClick={()=>setReviewed(prev=>prev.includes(selected)?prev:[...prev,selected])}/><Button label=\"Reset sample\" variant=\"secondary\" onClick={()=>{setReviewed([]);setSelected(0);}}/></div>\n    <p role=\"status\" aria-live=\"polite\">{reviewed.length} of {entries.length} sample records reviewed.</p>\n   </section>\n  </Theme>\n </main>;\n}\n","app/pilot.css":":root{font-family:system-ui,sans-serif;color:#191b1a;background:#f7f6f2;--ink:#191b1a;--paper:#fff;--line:#d9ddd6;--accent:#a73500;--feedback:140ms}\n*{box-sizing:border-box}body{margin:0}.pilot{width:min(100% - 32px,760px);margin:48px auto;min-width:0}.pilot h1{font-size:clamp(30px,5vw,52px);letter-spacing:-.035em;line-height:1.1;margin:12px 0}.kicker{font-size:12px;letter-spacing:.08em;color:var(--accent);font-weight:700}.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:24px;margin:24px 0;min-width:0}.panel h2{font-size:20px;margin:0 0 18px}.records,.actions{display:flex;flex-wrap:wrap;gap:8px}.panel button{min-height:44px;max-width:100%;font:inherit;transition:background-color var(--feedback) ease-out,transform var(--feedback) ease-out}.panel button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.panel button[aria-pressed=\"true\"]{outline:1px solid var(--accent);outline-offset:-1px}.panel button:active:not(:disabled):not([aria-disabled=\"true\"]){transform:scale(.97)}.panel dl{margin:24px 0}.panel dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-bottom:1px solid var(--line);padding:12px 0}.panel dd{margin:0;text-align:right;overflow-wrap:anywhere}.money{font-variant-numeric:tabular-nums;font-weight:700}.panel [role=status]{font-size:14px;color:#514b45;margin:16px 0 0}@media(max-width:480px){.pilot{margin:24px auto}.panel{padding:16px}.records,.actions{flex-direction:column}.panel button{width:100%}}@media(prefers-reduced-motion:reduce){.panel button{transition:none!important;animation:none!important;transform:none!important}}\n"};
@@ -28,8 +28,7 @@ async function start(cwd,port){
  throw Error('Local Next startup did not return HTTP 200');
 }
 async function isolatedContext(port,width){
- // The bundled serverless Chromium uses single-process mode. Reusing it
- // after a context is closed can terminate the browser. Own one process per viewport.
+ // Each viewport owns an independent browser process.
  if(browser)await browser.close().catch(()=>{});
  browser=await launchBrowser();
  if(!browser.isConnected())throw Error('Chromium disconnected before context creation');
@@ -119,15 +118,18 @@ async function astryxQA(expect){
  console.log('ASTRYX BROWSER MATRIX '+passed+'/5');
 }
 try{
- const deps=join(temp,'browser');mkdirSync(deps,{recursive:true});writeFileSync(join(deps,'package.json'),JSON.stringify({private:true,dependencies:{'@playwright/test':'1.56.1','@sparticuz/chromium':'141.0.0'}}));
+ const deps=join(temp,'browser');mkdirSync(deps,{recursive:true});writeFileSync(join(deps,'package.json'),JSON.stringify({private:true,dependencies:{'@playwright/test':'1.56.1'}}));
  run('npm',['install','--no-audit','--no-fund'],deps);
- const require=createRequire(join(deps,'package.json'));const {chromium,expect}=require('@playwright/test');const bundled=require('@sparticuz/chromium');
- const executablePath=await bundled.executablePath();
- // Use the bundled headless-shell flags, but don't force single-process or
- // disable zygote: these are unnecessary on the Linux build machine.
- const args=bundled.args.filter(arg=>arg!=='--single-process'&&arg!=='--no-zygote');
- launchBrowser=async()=>chromium.launch({executablePath,args,headless:true,env:cleanEnv,timeout:20000});
- console.log('LOCAL CHROMIUM BINARY READY');
+ // Use the browser release supported by the pinned Playwright version.
+ run(process.execPath,[join(deps,'node_modules/playwright/cli.js'),'install','--only-shell','chromium'],deps);
+ const require=createRequire(join(deps,'package.json'));
+ process.env.PLAYWRIGHT_BROWSERS_PATH=cleanEnv.PLAYWRIGHT_BROWSERS_PATH;
+ const {chromium,expect}=require('@playwright/test');
+ launchBrowser=async()=>chromium.launch({headless:true,env:cleanEnv,timeout:30000});
+ // Fail once at preflight instead of reporting 149 unexecuted checks as failures.
+ browser=await launchBrowser();
+ const preflight=await browser.newPage();await preflight.setContent('<h1>Browser ready</h1>');await expect(preflight.getByRole('heading',{name:'Browser ready'})).toBeVisible();
+ await browser.close();browser=undefined;console.log('PLAYWRIGHT CHROMIUM PREFLIGHT PASS');
  try{await publicQA(expect)}catch(e){failed++;console.log('PUBLIC QA BLOCKER '+String(e.message).slice(0,400))}
  try{await astryxQA(expect)}catch(e){failed++;console.log('ASTRYX QA BLOCKER '+String(e.message).slice(0,400))}
 }finally{
