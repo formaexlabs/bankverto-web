@@ -71,7 +71,25 @@ try {
       ('Groceries','expense'),('Food & Dining','expense'),('Subscriptions','expense'),
       ('Transport','expense'),('Shopping','expense'),('Travel','expense');
   `);
+  // A preexisting completed statement without a reviewed category must reopen
+  // review if backfill supplies an evidence-led suggestion.
+  await db.exec(`
+    insert into transactions(document_id,workspace_id,merchant_raw,direction,review_required,category_review_required)
+    values ('00000000-0000-0000-0000-000000000001',
+      '00000000-0000-0000-0000-000000000010',
+      'PRCR/ZEPTO MARKETPLACE P/560068','debit',false,false);
+  `);
   await db.exec(await readFile(new URL('../../database/supabase/migrations/20261123191500_evidence_led_merchant_category_suggestions.sql',import.meta.url),'utf8'));
+  const legacy=(await db.query(`
+    select category_source,review_required,category_review_required
+    from transactions where document_id='00000000-0000-0000-0000-000000000001'
+      and merchant_raw='PRCR/ZEPTO MARKETPLACE P/560068'
+    order by id desc limit 1
+  `)).rows[0];
+  assert.equal(legacy.category_source,'deterministic_merchant');
+  assert.equal(legacy.category_review_required,true);
+  assert.equal(legacy.review_required,true,'suggestion backfills must reopen transaction review');
+
   await db.exec(`
     insert into transactions (merchant_raw,direction,processing_version,review_required,category_review_required) values
       ('PRCR/ZEPTO MARKETPLACE P/560068','debit','bankverto-groq-v1',false,false),
@@ -175,6 +193,17 @@ try {
       category_review_required=false,review_required=false where id=$1
   `,[pending.id]);
   assert.equal((await db.query('select review_required from transactions where id=$1',[pending.id])).rows[0].review_required,false);
+  await db.exec(`
+    insert into transactions(merchant_raw,direction,category_id,category_review_required,review_required)
+    values('PRCR/REVIEWABLE MERCHANT/999','debit',
+      (select id from categories where name='Shopping'),true,false);
+  `);
+  const suggested=(await db.query('select id,review_required from transactions order by id desc limit 1')).rows[0];
+  assert.equal(suggested.review_required,true,'populated but unconfirmed categories still require review');
+  await db.query('update transactions set review_required=false where id=$1',[suggested.id]);
+  assert.equal((await db.query('select review_required from transactions where id=$1',[suggested.id])).rows[0].review_required,true);
+  await db.query('update transactions set category_review_required=false,review_required=false where id=$1',[suggested.id]);
+  assert.equal((await db.query('select review_required from transactions where id=$1',[suggested.id])).rows[0].review_required,false);
   console.log('PASS explicit purpose, direction, ambiguity, original narration, existing review and manual edits');
 } finally {
   await db.close();
