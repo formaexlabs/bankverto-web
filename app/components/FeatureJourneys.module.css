@@ -170,6 +170,9 @@
  .converterIntro h1,.practiceTitle h1,.personalTitle h1{font-size:clamp(32px,9vw,38px)}
  .converterHero,.practiceHero{padding-inline:12px}
  .personalHero{padding-inline:13px}
+ .personalCanvas{grid-template-columns:minmax(0,1fr);gap:18px}
+ .personalTitle,.personalDashboard{min-width:0;max-width:100%}
+ .sampleLine{text-align:start;overflow-wrap:anywhere}
  .personalPlan,.practiceCapabilities{padding-inline:14px}
  .converterTrack{padding:10px}
  .practiceFooter{gap:9px}
