@@ -302,3 +302,9 @@ assert(categoryMigration.includes('new.review_required and new.category_review_r
  'Ambiguous narration must retain a human verification step');
 
 console.log('PASS premium workspace section navigation, owner-gated settings, mobile ledger disclosures, CA source actions, verified overview metrics, readable cash-flow reports and scoped category display');
+
+// Responsive controls preserve keyboard focus, local CSS module ownership and reduced motion.
+assert(deskCss.includes('.invoiceDesk :global(.ca-invoices-detail)>.registerHeading')&&!deskCss.includes(':global(.ca-invoices-detail>.registerHeading)'));
+assert(deskCss.includes('.desk .header>:not(:first-child)')&&deskCss.includes('.clientEditor :global(summary:focus-visible)'));
+assert(tasksCss.includes('.createDisclosure>summary:focus-visible')&&tasksCss.includes('transition:border-color var(--motion-feedback)'));
+assert(recordWorkbenchCss.includes('.views a{overflow-wrap:anywhere;text-align:center}'));
