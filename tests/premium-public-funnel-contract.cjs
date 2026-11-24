@@ -81,16 +81,22 @@ assert(prices.includes('className="pricing-tier-label">Suggested</span>'));
 assert(auth.includes('className="auth-confirmation-steps"')&&auth.includes('restoreEmailFocus.current=true')&&auth.includes('emailInput.current?.focus()'));
 assert(auth.includes('confirmAdult:adult')&&auth.includes('!accepted||!adult'),'consent and age requirements remain unchanged');
 
-// Footer offers one clear conversion action without replacing support or legal routes.
+// Keep the footer strictly navigational; the requested redundant conversion banner is removed.
 const footer=read('app/components/Footer.tsx');
 const footerCss=read('app/styles/system/public.css');
 parse('app/components/Footer.tsx');
-assert(footer.includes('className="footer-intro"'),'public footer needs a single editorial CTA');
-assert(footer.includes('href="/upload" className="footer-intro-action"'),'footer action must lead to the actual upload flow');
+assert(!footer.includes('footer-intro')&&!footer.includes('Your statement is the starting point.'),'remove the redundant shared footer CTA');
 assert(!footer.includes('footer-callouts')&&!footer.includes('footer-wordmark'),'remove decorative promotional-card clutter');
 assert(!footerCss.includes('.reference-footer .footer-callout{'),'delete superseded footer styles rather than hiding old cards');
 assert(!footerCss.includes('.reference-footer .footer-wordmark{'));
-assert(footerCss.includes('.reference-footer .footer-intro-action{'));
+assert(!footerCss.includes('footer-intro'),'remove unused banner CSS including responsive overrides');
+const homeCss=read('app/components/HomeExperience.module.css');
+const home=read('app/components/HomeExperience.tsx');
+assert(home.includes('<h2>Before you start.</h2><div className={styles.faq}>'));
+assert(homeCss.includes('.questions>h2{font-size:36px;align-self:center;justify-self:center;text-align:center;margin:0}'),'center FAQ heading within its desktop column');
+assert(homeCss.includes('.questions{grid-template-columns:1fr;gap:24px}'),'preserve stacked FAQ layout at narrow widths');
+assert.equal((home.match(/<details><summary>/g)||[]).length,5,'keep the five FAQ entries intact');
+assert(home.includes('href="/upload"')&&home.includes('href="/signup"'),'preserve actual upload and signup actions elsewhere');
 assert(footer.includes('href={helpHref}'),'practice support route remains scoped');
 assert(footer.includes('["Privacy policy","/privacy"]')&&footer.includes('["Terms & software licence","/terms"]')&&footer.includes('["Refunds & cancellation","/refunds"]'));
 assert(footer.includes('<details key={group.title}><summary>'),'accessible mobile footer link groups remain');
