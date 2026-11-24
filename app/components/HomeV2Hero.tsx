@@ -66,7 +66,7 @@ export default function HomeV2Hero(){
        {transactions.map((row,index)=><button key={row.iso} type="button" className={index===selected?styles.selectedRow:undefined} aria-pressed={index===selected} onMouseEnter={()=>setSelected(index)} onFocus={()=>setSelected(index)} onClick={()=>setSelected(index)}>
         <span className={styles.rowDate}>{row.date}</span><span className={styles.rowDescription}><strong>{row.description}</strong><small>{row.category} · Source row {index+1}</small></span><b className={row.amount>=0?styles.positive:undefined}>{signedRupees(row.amount)}</b>
        </button>)}
-      </div>:<pre className={styles.codePreview}>{format==='CSV'?csvRows:jsonRows}</pre>}
+      </div>:<pre className={styles.codePreview} tabIndex={0} aria-label={format+" sample, scroll to read all fields"}>{format==='CSV'?csvRows:jsonRows}</pre>}
      </div>
      <div className={styles.sourceDetail}>
       <div className={styles.evidenceToolbar}><span>ORIGINAL BANK NARRATION · Row {selected+1} of {transactions.length}</span><div role="group" aria-label="Inspect source rows"><button type="button" aria-label="Previous source row" disabled={selected===0} onClick={()=>setSelected(index=>Math.max(0,index-1))}><ArrowLeft size={16} aria-hidden="true"/></button><button type="button" aria-label="Next source row" disabled={selected===transactions.length-1} onClick={()=>setSelected(index=>Math.min(transactions.length-1,index+1))}><ArrowRight size={16} aria-hidden="true"/></button></div></div>
