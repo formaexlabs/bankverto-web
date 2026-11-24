@@ -48,8 +48,7 @@ html{scroll-padding-top:88px}
 .has-persistent-nav{--cream:#f8f7f3;--canvas:#f8f7f3;--paper:#fffefa;--surface:#f1f2ed;--surface-2:#f6f7f3;--line:#dce1d8;--line-soft:#e7ebe3;--radius-card:16px;--radius-panel:16px;--radius-control:10px}
 .has-persistent-nav .root-content{background:var(--canvas)}
 .has-persistent-nav .persistent-nav{background:#f5efe7;border-right:1px solid var(--bv-hairline-light)}
-.has-persistent-nav .app-nav{background:transparent;box-shadow:none}
-.has-persistent-nav .app-nav-link{border-radius:9px;min-height:42px}
+.has-persistent-nav .workspace-navigation.app-nav{box-shadow:none}
 .has-persistent-nav :is(.page-header,.section-head){letter-spacing:-.015em}
 .has-persistent-nav :is(.page-header,.section-head) h1{font-size:clamp(29px,2.8vw,41px);line-height:1.08;font-weight:750;letter-spacing:-.045em}
 .has-persistent-nav :is(.page-header,.section-head) p{color:#697469}
