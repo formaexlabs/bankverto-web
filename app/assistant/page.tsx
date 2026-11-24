@@ -1,6 +1,7 @@
 "use client";
 import BudgetTemplate from '@/app/components/BudgetTemplate';
 import PageHeader from '@/app/components/PageHeader';
+import styles from '@/app/components/WorkspaceDesk.module.css';
 
 import {useState} from "react";
 import Link from "next/link";
@@ -11,19 +12,25 @@ export default function AssistantPage(){
  const [from,setFrom]=useState(""),[to,setTo]=useState("");
  const [question,setQuestion]=useState(""); const [answer,setAnswer]=useState(""); const [loading,setLoading]=useState(false); const [error,setError]=useState("");
  const [scope,setScope]=useState<{from:string;to:string}|null>(null);
+ const [submittedQuestion,setSubmittedQuestion]=useState("");
  async function ask(q=question){
    const value=q.trim(); if(!value||loading)return;
-   setLoading(true);setError("");setAnswer("");setScope(null);
-   try{const r=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:value,from:from||null,to:to||null})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to answer.");setAnswer(d.answer||"No answer available.");if(d.date_range)setScope(d.date_range);}
+   setLoading(true);setError("");setAnswer("");setScope(null);setSubmittedQuestion(value);
+   try{const r=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:value,from:from||null,to:to||null})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to answer.");if(typeof d.answer!=="string"||!d.answer.trim())throw Error("No verified answer was returned. Try again.");setAnswer(d.answer);if(d.date_range)setScope(d.date_range);}
    catch(e){setError(e instanceof Error?e.message:"Unable to answer.");}finally{setLoading(false);}
  }
- return <main className="shell dashboard">
- <PageHeader iconKey="assistant"><div><h1>Money Assistant</h1><p className="muted">Review spending and cash flow, or build a budget from imported statements.</p></div></PageHeader>
- <div className="assistant-layout"><section className="card assistant-panel" aria-busy={loading}><div className="form-intro"><h2>Ask about your finances</h2><p className="muted">Leave the dates blank to use the latest transaction and your plan&apos;s history limit. The answer will show the dates used. <Link href="/privacy#money-assistant-processing">Privacy details</Link>.</p></div>
- <div className="analytics-filters"><label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div><label className="assistant-question-label">Your question<textarea className="assistant-question" value={question} onChange={e=>setQuestion(e.target.value)} placeholder="e.g. Where did I spend the most this month?" maxLength={1200} rows={4}/></label>
+ return <main className={"shell dashboard "+styles.desk}>
+ <PageHeader iconKey="assistant" className={styles.header}><div><h1>Money Assistant</h1><p className="muted">Review spending and cash flow, or build a budget from imported statements.</p></div></PageHeader>
+ <div className={styles.assistantLayout}><section className={styles.composer} aria-labelledby="question-heading" aria-busy={loading}><div className="form-intro"><h2 id="question-heading">Ask about your finances</h2><p className="muted">Leave the dates blank to use the latest transaction and your plan&apos;s history limit. The answer will show the dates used. <Link href="/privacy#money-assistant-processing">Privacy details</Link>.</p></div>
+ <div className={styles.dateScope}><label>From<input type="date" value={from} disabled={loading} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" value={to} disabled={loading} onChange={e=>setTo(e.target.value)}/></label></div><label className="assistant-question-label">Your question<textarea className="assistant-question" value={question} disabled={loading} onChange={e=>setQuestion(e.target.value)} placeholder="e.g. Where did I spend the most this month?" maxLength={1200} rows={4}/></label>
+ <div className={styles.promptList}><span>Suggested questions</span>{prompts.map(p=><button key={p} disabled={loading} type="button" onClick={()=>setQuestion(p)}>{p}</button>)}</div>
  <div className="assistant-submit"><span className="muted">{question.length}/1200</span><button className="btn primary" disabled={loading||!question.trim()} onClick={()=>ask()}>{loading?"Checking your transactions…":"Ask Money Assistant"}</button></div>
+ </section><section className={styles.answerPane} aria-labelledby="answer-heading" aria-busy={loading}><div className={styles.panelHead}><h2 id="answer-heading">Financial summary</h2><span>Based on imported records</span></div>
+ {submittedQuestion&&<p className={styles.askedQuestion}>{submittedQuestion}</p>}
+ {loading&&<p className={styles.emptyAnswer} role="status">Checking the selected records…</p>}
+ {!loading&&!answer&&!error&&<div className={styles.emptyAnswer}><h3>No summary yet</h3><p>Choose a question and date range to calculate a summary of your records.</p></div>}
  {error&&<div role="alert" className="assistant-response"><strong>Answer unavailable</strong><p className="muted">{error}</p></div>}
  {answer&&<div role="status" className="assistant-response"><div className="eyebrow">Calculated summary</div>{scope&&<p className="muted">Records from {scope.from} through {scope.to}.</p>}<p>{answer}</p><p className="muted">Answers use your processed transactions. Missing statements can make them incomplete.</p></div>}
- </section><aside className="assistant-suggestions"><h2>Start with a question</h2><div className="assistant-prompts">{prompts.map(p=><button key={p} disabled={loading} className="btn" type="button" onClick={()=>{setQuestion(p);ask(p)}}>{p}</button>)}</div></aside></div><BudgetTemplate/></main>;
+ </section></div><BudgetTemplate/></main>;
 }
 

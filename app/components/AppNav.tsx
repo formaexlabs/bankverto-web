@@ -59,7 +59,6 @@ const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(h
   ||href==="/ca/documents"&&pathname==="/ca/upload"
   ;const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
 const primary=ca?(!accessResolved?[["Overview","/ca"]]:clientAccess?[["Client portal","/ca/portal"],["Documents","/ca/documents"]]:practicePrimary):personalPrimary;
-const personalToolActive=personalMore.some(([,href])=>active(href));
 const navLinks=(items:string[][])=>items.map(([label,href])=>{const Icon=iconForRoute(href);return <Link key={href} className={active(href)?"active":""} aria-current={pathname===href?"page":active(href)?"location":undefined} href={caHref(href)}><Icon size={18} strokeWidth={1.5} aria-hidden="true"/><span>{label}</span></Link>});
 const commandDestinations=[
  ...primary.map(([label,href])=>({label,href:caHref(href)})),
@@ -71,28 +70,25 @@ const commandDestinations=[
  {label:"Help & support",href:ca?caHref("/ca/support"):"/support"},
  {label:"Switch workspace",href:"/workspaces"},
 ];
-return <header ref={navRef} className={`app-nav workspace-navigation ${open?"menu-open":""}`}>
+return <header ref={navRef} className={`app-nav workspace-navigation workbench-navigation ${open?"menu-open":""}`}>
  <Brand href={ca?caHref("/ca"):"/dashboard"}/>
  <div className="workspace-identity" title={ca?workspaceName:"Personal finance"}>{ca?<productIcons.workspace size={18} aria-hidden="true"/>:<productIcons.personal size={18} aria-hidden="true"/>}<span><small>{ca?"CA workspace":"Your workspace"}</small><strong>{ca?workspaceName||"CA practice":"Personal finance"}</strong></span></div>
  <button className="mobile-menu-button" type="button" aria-expanded={open} aria-controls="app-navigation" aria-label={open?"Close navigation":"Open navigation"} onClick={()=>setOpen(v=>!v)}><span className="menu-lines" aria-hidden="true"><i/><i/></span></button>
  <div id="app-navigation" className="app-nav-panel">
   <WorkspaceCommand key={pathname+search} onOpen={()=>setOpen(false)} destinations={commandDestinations}/>
   <p className="mobile-workspace-name">{ca?workspaceName||"CA practice":"Personal finance"}</p>
+  <Link className="app-nav-link workspace-change" href="/workspaces"><SwitchGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Switch workspace</span></Link>
   {(ca?accessResolved&&(!clientAccess||!!clientId):pathname!=="/dashboard"&&pathname!=="/upload"&&pathname!=="/ca/upload")&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><UploadGlyph size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
   <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
    <div className="app-nav-section"><span className="nav-section-label">{ca?"Practice":"Finances"}</span>{navLinks(primary)}</div>
-   {ca&&accessResolved&&!clientAccess&&practiceToolGroups.map(group=>{
-    const groupActive=group.items.some(([,href])=>active(href));
-    return <details className={"app-nav-section nav-fold practice-tool-fold"+(groupActive?" nav-fold-current":"")} key={group.title+"-"+pathname} open={groupActive}><summary>{group.title}<ActionIcon name="disclosure"/></summary>{navLinks(group.items)}</details>;
-   })}
-   {!ca&&<details className={"app-nav-section nav-fold"+(personalToolActive?" nav-fold-current":"")} key={"personal-"+pathname} open={personalToolActive}><summary>Planning &amp; reports<ActionIcon name="disclosure"/></summary>{navLinks(personalMore)}</details>}
+   {ca&&accessResolved&&!clientAccess&&practiceToolGroups.map(group=><div className="app-nav-section workbench-nav-group" key={group.title}><span className="nav-section-label">{group.title}</span>{navLinks(group.items)}</div>)}
+   {!ca&&<div className="app-nav-section workbench-nav-group"><span className="nav-section-label">Planning &amp; reports</span>{navLinks(personalMore)}</div>}
   </nav>
   <div className="app-nav-actions">
    {(!ca||accessResolved&&!clientAccess)&&<Link className={active(ca?"/ca/billing":"/billing")?"app-nav-link active":"app-nav-link"} aria-current={pathname===(ca?"/ca/billing/upgrade":"/billing/upgrade")?"page":active(ca?"/ca/billing":"/billing")?"location":undefined} href={ca?caHref("/ca/billing/upgrade"):"/billing/upgrade"}><productIcons.billing size={18} strokeWidth={1.5} aria-hidden="true"/><span>Plans &amp; billing</span></Link>}
    <Link className={active(ca?"/ca/settings":"/settings")?"app-nav-link active":"app-nav-link"} aria-current={active(ca?"/ca/settings":"/settings")?"page":undefined} href={settingsHref(ca?"ca":"personal",workspace)}><SettingsGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Settings</span></Link>
    <Link className={active(ca?"/ca/support":"/support")?"app-nav-link active":"app-nav-link"} aria-current={active(ca?"/ca/support":"/support")?"page":undefined} href={ca?caHref("/ca/support"):"/support"}><SupportGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Help</span></Link>
    {adminAccess&&<Link className={active("/admin")?"app-nav-link active":"app-nav-link"} aria-current={active("/admin")?"page":undefined} href="/admin"><AdminGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Admin</span></Link>}
-   <Link className="app-nav-link workspace-change" href="/workspaces"><SwitchGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Switch workspace</span></Link>
   </div>
  </div>
  <nav className="mobile-dock" aria-label="Quick navigation">{navLinks(primary.slice(0,3))}<button type="button" aria-expanded={open} aria-controls="app-navigation" onClick={()=>setOpen(value=>!value)}><ActionIcon name={open?'close':'menu'} size={20}/><span>{open?'Close':'Menu'}</span></button></nav>

@@ -4,6 +4,7 @@ import {validAccountRows,validAccountCapacity} from '@/lib/workspace-directory-c
 import RowActions from '@/app/components/RowActions';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
+import styles from '@/app/components/WorkspaceTasks.module.css';
 import {FormEvent,useCallback,useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import ConfirmAction from "../components/ConfirmAction";
@@ -53,13 +54,13 @@ setAccountsReady(true);
 
  async function saveName(account:Account){const newName=rename.trim();if(!newName||newName.length>120)return;setBusy(account.id);setError("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:newName,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Rename failed");setEditing("");setAccounts(items=>items.map(x=>x.id===account.id?{...x,name:newName}:x));setMessage("Account renamed.")}catch(e){setError(e instanceof Error?e.message:"Could not rename account.")}finally{setBusy("")}}
  async function removeAccount(account:Account){setBusy(account.id);setError("");try{const r=await fetch("/api/accounts/"+encodeURIComponent(account.id),{method:"DELETE"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Delete failed");setAccounts(items=>items.filter(x=>x.id!==account.id));setMessage("Account removed. Statements and transactions were preserved and are now unassigned.");return true}catch(e){setError(e instanceof Error?e.message:"Could not delete account.");return false}finally{setBusy("")}}
- return <main className="shell dashboard accounts-page">
-  <PageHeader iconKey="accounts"><div><h1>Financial accounts</h1><p className="muted">Organise your own statements by bank, card or wallet. Client bookkeeping belongs in a CA workspace.</p></div><Link className="btn" href="/statements">Statements</Link></PageHeader>
+ return <main className={"shell dashboard accounts-page "+styles.planning}>
+  <PageHeader iconKey="accounts" className={styles.header}><div><h1>Financial accounts</h1><p className="muted">Organise your own statements by bank, card or wallet. Client bookkeeping belongs in a CA workspace.</p></div><Link className="btn" href="/statements">Statements</Link></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
   {message&&<div role="status" className="status ok">{message}</div>}
 
   {accountsReady&&!loading&&<section className="record-summary" aria-label="Account summary"><div><span>Active accounts</span><strong>{activeCount}</strong></div><div><span>Archived accounts</span><strong>{accounts.length-activeCount}</strong></div><div><span>Plan account limit</span><strong>{capacityReady?capacity?.limit??'No cap':'—'}</strong></div></section>}
-  <details className="account-add-layout account-create" open={!loading&&accountsReady&&accounts.length===0}><summary>Add an account<ActionIcon name="disclosure"/></summary>
+  <div className={styles.directory}><aside className={styles.directoryEditor} aria-label="Account creation"><details className="account-add-layout account-create" open={!loading&&accountsReady&&accounts.length===0}><summary>Add an account<ActionIcon name="disclosure"/></summary>
    <form className="card" onSubmit={create} aria-busy={saving}>
     {capacity?.known&&<p className="muted" role="status">{activeCount.toLocaleString('en-IN')} active {activeCount===1?'account':'accounts'} · {capacity.limit===null?'No plan account cap':`${capacity.limit} allowed on this plan`}</p>}
     {accountsReady&&!capacityReady&&<p className="status warn" role="status">Account capacity could not be verified. Refresh before creating an account. Your existing accounts remain available.</p>}
@@ -71,9 +72,9 @@ setAccountsReady(true);
     <label>Account suffix<input value={last4} onChange={e=>setLast4(e.target.value)} maxLength={8} pattern="[A-Za-z0-9]{2,8}" placeholder="Last 4 digits, optional"/></label>
     <button className="btn primary" disabled={saving||loading||!accountsReady||!capacityReady||atCapacity}>{saving?"Creating…":"Create account"}</button>
    </div></form>
-  </details>
+  </details></aside>
 
-  <section className="card section-space" aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Rename or archive accounts here. Removing an account keeps its statements and transactions.</p></div>{accounts.length>0&&<label>Find an account<input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Name, institution or currency"/></label>}</div>
+  <section className={"card section-space "+styles.directoryRecords} aria-busy={loading}><div className="section-head"><div><h2>Your accounts</h2><p className="muted">Rename or archive accounts here. Removing an account keeps its statements and transactions.</p></div>{accounts.length>0&&<label>Find an account<input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Name, institution or currency"/></label>}</div>
    {accountsReady&&!loading&&accounts.length>0&&<div className="record-filterbar"><div className="record-filters" role="group" aria-label="Account status">{(['all','active','archived'] as const).map(key=><button key={key} type="button" aria-pressed={accountFilter===key} onClick={()=>setAccountFilter(key)}>{key==='all'?'All accounts':key==='active'?'Active':'Archived'}</button>)}</div><span role="status">{visible.length} of {accounts.length} shown</span></div>}
    {loading?<p role="status" className="muted">Loading accounts…</p>:!accountsReady?<div className="empty-state" role="status"><h3>Account list unavailable</h3><p className="muted">Accounts and plan capacity could not be verified. Retry before creating or managing accounts.</p></div>:accounts.length===0?<div className="empty-state"><h3>No accounts yet</h3><p className="muted">Create an account above, then open a statement to assign it.</p></div>:!visible.length?<div className="empty-state"><h3>No accounts match these filters</h3><button type="button" className="btn" onClick={()=>{setSearch('');setAccountFilter('all')}}>Clear filters</button></div>:<TableFrame label="Financial accounts" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Currency</th><th scope="col" className="numeric">Statements</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>{visible.map(a=><tr key={a.id}><td data-label="Account"><Link href={"/accounts/"+a.id}><strong>{a.name}</strong></Link><div className="muted">{a.institution||"Institution not set"}{a.last4?" · •••• "+a.last4:""}</div></td><td data-label="Type">{labels[a.account_type]||a.account_type}</td><td data-label="Currency">{a.currency}</td><td data-label="Statements">{a.statementCount}</td><td data-label="Status">{a.active?"Active":"Archived"}</td><td data-label="Action"><div className="row-actions">
  <Link className="btn small" href={"/accounts/"+a.id}>Overview</Link>
@@ -82,6 +83,6 @@ setAccountsReady(true);
  <ConfirmAction label="Delete" title={"Delete "+a.name+"?"} description="Only the financial account grouping is removed. Existing uploaded statements, transaction history and financial evidence remain stored and become unassigned. This action cannot be undone." confirmLabel="Delete account" disabled={busy===a.id} onConfirm={()=>removeAccount(a)}/>
 </RowActions>
  </div></td></tr>)}</tbody></table></TableFrame>}
-  </section>
+  </section></div>
  </main>;
 }

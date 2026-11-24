@@ -1,4 +1,5 @@
 import FilterPanel from '@/app/components/FilterPanel';
+import styles from '@/app/components/WorkspaceTasks.module.css';
 import {filterRangeError} from '@/lib/transaction-filters';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
@@ -56,9 +57,10 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const reportParams=new URLSearchParams();if(from)reportParams.set('from',from);if(to)reportParams.set('to',to);if(/^[A-Z]{3}$/.test(currency))reportParams.set('currency',currency);
  const reportHref='/reports'+(reportParams.size?'?'+reportParams.toString():'');
 
- return <main className='shell dashboard analytics-page'>
+ return <main className={'shell dashboard analytics-page '+styles.planning}>
   
-  <PageHeader iconKey="analytics"><div><h1>Analytics</h1><p className='muted'>{selectedAccount?.name||'All accounts'} · {dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>{accountId?'Workspace financial report':'Financial report'}</Link>}</PageHeader>
+  <PageHeader iconKey="analytics" className={styles.header}><div><h1>Analytics</h1><p className='muted'>{selectedAccount?.name||'All accounts'} · {dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>{accountId?'Workspace financial report':'Financial report'}</Link>}</PageHeader>
+  <section className={styles.scopePanel} aria-label="Reporting filters"><div className={styles.panelHead}><h2>Report scope</h2><span>Account · Dates · Currency</span></div><div className={styles.scopeBody}>
   <IndiaPeriodLinks path="/analytics" currency={currencies.length?currency:undefined} accountId={accountId||undefined}/>
   <FilterPanel active={Boolean(from||to||params.currency||accountId)}><form className='analytics-filters analytics-account-filters' method='get'>
    <AnalyticsAccountSelect accounts={accounts} accountId={accountId} from={from} to={to}/>
@@ -66,7 +68,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
    <label>To<input type='date' name='to' defaultValue={to}/></label>
    <label>Currency<select name='currency' defaultValue={currencies.length?currency:''} disabled={!currencies.length}>{!currencies.length&&<option value=''>No currencies yet</option>}{(currencies as string[]).map(c=><option key={c} value={c}>{c==='XXX'?'Unidentified currency':c}</option>)}</select></label>
    <div><button className='btn primary' type='submit'>Apply range</button><Link className='btn' href={scopeHref}>Reset range</Link></div>
-  </form></FilterPanel>
+  </form></FilterPanel></div></section>
   {!count?<section className='analytics-empty'><h2>{selectedAccount?'No transactions for this account in this range.':'No transactions in this range.'}</h2><p>{selectedAccount?'Try a wider date range or assign processed statements to this account.':'Try a wider date range or upload a statement.'}</p><Link className='btn primary' href={selectedAccount?'/accounts/'+selectedAccount.id:'/upload'}>{selectedAccount?'View account':'Upload statement'}</Link></section>:<>
    <nav className='record-filters report-jump-links' aria-label='Analytics sections'><a href='#cash-flow-summary'>Cash flow</a><a href='#monthly-movement'>Monthly movement</a><a href='#spending-breakdown'>Spending breakdown</a></nav>
    <div className='report-scope-line'><span>Reporting scope</span><strong>{selectedAccount?.name||'All accounts'}</strong><span>{dateLabel}</span><span>{currency==='XXX'?'Unidentified currency':currency}</span></div>
@@ -78,10 +80,6 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
    </section>
 
    {data.adjusted_income!=null&&<p className='analytics-adjustments'>Income after excluding confirmed transfers, repayments and linked refunds: <strong>{money(String(data.adjusted_income))}</strong>. Bank inflow and outflow above retain every source movement.</p>}
-   {!advanced&&<section className='card section-space'>
-    <div className='section-head'><div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/billing/upgrade'>Upgrade</Link></div>
-   </section>}
-
    {advanced&&annualizedSpending!==null&&<details className='analytics-estimates section-space'><summary>Spending estimate and history depth</summary><section className='summary-strip'>
     <article className='card'><div className='eyebrow'>Annualized spending</div><div className='metric'>{money(annualizedSpending)}</div><p className='muted'>This estimate uses spending in the selected period. It does not predict future spending.</p></article>
     <article className='card'><div className='eyebrow'>History depth</div><div className='metric'>{historyMonths}</div><p className='muted'>Months included in this comparison.</p></article>
@@ -114,6 +112,10 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
      </li>)}</ol>:<p className='muted'>No categorized spending in this range.</p>}
     </div>
    </section>
+   {!advanced&&<section className='card section-space'>
+    <div className='section-head'><div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/billing/upgrade'>Upgrade</Link></div>
+   </section>}
+
   </>}
  </main>;
 }

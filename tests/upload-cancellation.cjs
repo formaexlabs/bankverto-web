@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require(
 global.crypto=require('node:crypto').webcrypto;
 function compile(file,mocks={}){
  const mod=new Module(file,module);mod.filename=file;mod.paths=module.paths;
- mod.require=name=>mocks[name]||require(name);
+ mod.require=name=>mocks[name]||(name.endsWith('.module.css')?{default:{}}:require(name));
  mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return mod.exports;
 }
 const request=compile('lib/upload-request.ts');
