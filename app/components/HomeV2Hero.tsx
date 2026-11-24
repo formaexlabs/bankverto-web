@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import Link from 'next/link';
-import {ArrowRight,Check,Table2} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Check,Table2} from 'lucide-react';
 import ProcessingAvailability from './ProcessingAvailability';
 import styles from './HomeV2Hero.module.css';
 
@@ -68,7 +68,10 @@ export default function HomeV2Hero(){
        </button>)}
       </div>:<pre className={styles.codePreview}>{format==='CSV'?csvRows:jsonRows}</pre>}
      </div>
-     <div className={styles.sourceDetail} aria-live="polite"><span>ORIGINAL BANK NARRATION · ROW {selected+1}</span><code>{transactions[selected].narration}</code></div>
+     <div className={styles.sourceDetail}>
+      <div className={styles.evidenceToolbar}><span>ORIGINAL BANK NARRATION · Row {selected+1} of {transactions.length}</span><div role="group" aria-label="Inspect source rows"><button type="button" aria-label="Previous source row" disabled={selected===0} onClick={()=>setSelected(index=>Math.max(0,index-1))}><ArrowLeft size={16} aria-hidden="true"/></button><button type="button" aria-label="Next source row" disabled={selected===transactions.length-1} onClick={()=>setSelected(index=>Math.min(transactions.length-1,index+1))}><ArrowRight size={16} aria-hidden="true"/></button></div></div>
+      <div className={styles.evidenceContent} aria-live="polite" aria-atomic="true"><code>{transactions[selected].narration}</code><dl><div><dt>Transaction amount</dt><dd>{signedRupees(transactions[selected].amount)}</dd></div><div><dt>Running balance</dt><dd>{formatRupees(transactions[selected].balance)}</dd></div></dl></div>
+     </div>
      <div className={styles.resultFooter}><span>Opening ₹70,000.00</span><strong>Closing ₹1,02,331.00</strong></div>
     </div>
     <div className={styles.stageSteps} aria-hidden="true"><span><b>01</b> Original statement</span><span><b>02</b> Reviewable ledger</span><span><b>03</b> Your export</span></div>
