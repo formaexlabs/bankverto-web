@@ -188,18 +188,22 @@ export default function ProcessingStatus({
      {active&&<span className='processing-eta'>{etaLabel}</span>}{current==='failed'&&<span className='processing-eta'>Stopped · action needed</span>}
     </div>
    </div>
-   {!terminal&&<div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} aria-hidden='true'>
+   {!terminal&&<div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} role={determinate?'progressbar':undefined} aria-hidden={!determinate} aria-label={determinate?'Statement processing progress':undefined} aria-valuemin={determinate?0:undefined} aria-valuemax={determinate?100:undefined} aria-valuenow={determinate?Math.round(percent):undefined}>
     <span style={determinate?{transform:`scaleX(${percent/100})`}:undefined}/>
    </div>}
    {!compact&&<div className='processing-facts'>
     <span>{queued?'Queued':step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:current==='completed'?'7 of 7 stages complete':checkpointLabel}</span>
     <span>{step>0&&!terminal?checkpointLabel:''}{attemptCount>1?` · Attempt ${attemptCount}`:''}</span>
    </div>}
-   {!compact&&!terminal&&current!=='awaiting_upload'&&!queued&&<ol className='processing-stages' aria-label='Processing stages'>
-    {PIPELINE.map((item,itemIndex)=><li key={item.key} className={item.key===current?'active':itemIndex<index?'done':''}>
-     <span className='processing-step-number'>{itemIndex+1}</span>
-     <span className='processing-step-label'>{item.label}</span>
-    </li>)}
+   {!compact&&(current==='completed'||!terminal&&current!=='awaiting_upload'&&!queued)&&<ol className='processing-stages' aria-label='Processing stages'>
+    {PIPELINE.map((item,itemIndex)=>{
+     const done=current==='completed'||itemIndex<index;
+     const activeStep=item.key===current;
+     return <li key={item.key} className={activeStep?'active':done?'done':''} aria-current={activeStep?'step':undefined}>
+      <span className='processing-step-number' aria-hidden='true'>{done?'✓':itemIndex+1}</span>
+      <span className='processing-step-label'>{item.label}<span className='sr-only'>{done?', complete':activeStep?', in progress':', pending'}</span></span>
+     </li>
+    })}
    </ol>}
   </div>;
 }
