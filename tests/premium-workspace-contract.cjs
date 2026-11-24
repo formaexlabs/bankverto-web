@@ -229,6 +229,8 @@ assert(!designRevamp.includes('--duration-press:140ms')&&!designRevamp.includes(
 assert(shellCss.includes('--cream:#f8f7f3')&&shellCss.includes('--radius-control:8px'));
 assert(componentCss.includes('transform var(--motion-feedback) var(--ease-out-quart)'));
 assert(!typographyMotion.includes('.btn:active:not(:disabled){transform:scale(.96)}'));
+const lateInteractionCss=read('app/styles/experience-polish.css');
+assert(!lateInteractionCss.includes('--motion-feedback:')&&lateInteractionCss.includes('transition-duration:var(--motion-feedback)'));
 assert(!designRevamp.includes('.upload-surface .upload-drop{position:relative')&&!designRevamp.includes('.upload-surface .upload-format-guide{border:'));
 assert(workflowCss.includes('.upload-drop[data-dragging=true]')&&workflowCss.includes('var(--motion-feedback)'));
 assert(!designRevamp.includes('.legal-card .policy-index a{min-height:36px'));
