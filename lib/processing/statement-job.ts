@@ -177,13 +177,14 @@ export async function enrichReviewedStatement(documentId: string) {
 
 /** Jobs share the existing identity, retry accounting and fenced worker lease. */
 export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken: string}): Promise<CloudflareDispatchStatus> {
+  const jobDeadlineAt = Date.now() + 250_000;
   const deadline = AbortSignal.timeout(250_000);
   const db = createServiceAdmin(deadline);
   const validation = await db.rpc('validate_processing_dispatch', {p_job_id: message.jobId, p_token: message.dispatchToken});
   if (validation.error) throw new Error('dispatch_authorization_unavailable');
   if (validation.data !== true) return 'terminal';
 
-  const worker = 'groq-vision:' + randomUUID();
+  const worker = 'cloudflare-vision:' + randomUUID();
   const lease = {p_job_id: message.jobId, p_worker_id: worker};
   const claim = await db.rpc('claim_processing_job', lease);
   if (claim.error) throw new Error('processing_claim_unavailable');
@@ -269,7 +270,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
     let pageCount = 0;
     for await (const page of await readPages()) {
-      deadline.throwIfAborted();
+      // Do not start another paid page when the job cannot give it a useful budget.
+      if (deadline.aborted || jobDeadlineAt - Date.now() < 30_000) throw Error('worker_deadline_exceeded');
       if (!paidReadingStarted) {
         if (!await update('processing', 'groq_parsing', 30, null, null)) return 'deferred';
         paidReadingStarted = true;
@@ -353,7 +355,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const diagnostics = new Map([
       ['output_truncated', 'The extraction response ended before the page was fully read.'],
       ['invalid_output', 'The extraction service returned an unreadable response.'],
-      ['provider_unreachable', 'The extraction service did not respond in time.'],
+      ['provider_timeout', 'The extraction service exceeded its response deadline. Your statement is saved for manual retry.'],
+      ['worker_deadline_exceeded', 'Processing reached its execution deadline. Your statement is saved for manual retry.'],
+      ['provider_cancelled', 'The extraction request was interrupted. Your statement is saved for manual retry.'],
+      ['provider_unreachable', 'The extraction service could not be reached. Your statement is saved for manual retry.'],
       ['provider_access_denied', 'The extraction service rejected the request.'],
       ['provider_failed', 'The extraction service returned an error.'],
       ['provider_setup_pending', 'The extraction service is temporarily unavailable.'],
