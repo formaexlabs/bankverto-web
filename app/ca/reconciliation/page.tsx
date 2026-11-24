@@ -127,9 +127,9 @@ setQueueReady(true);
           <div className="empty-state"><h2>{page>1?"No items on this page":`No ${filter} items`}</h2><p className="muted">{page>1?"Try the previous page.":filter==="open"?"No unresolved reconciliation exceptions remain.":"No items have this status."}</p>{page>1&&<button type="button" className="btn small" onClick={()=>setPage(p=>Math.max(1,p-1))}>Previous page</button>}</div>
           :<>{items.map(item=>{
             const tx=item.transactions;
-            return <button type="button" key={item.id} className={selected?.id===item.id?"active":""} onClick={()=>setSelectedId(item.id)}>
+            return <button type="button" key={item.id} className={selected?.id===item.id?"active":""} aria-pressed={selected?.id===item.id} disabled={Boolean(updating)} onClick={()=>setSelectedId(item.id)}>
               <span><strong>{tx?.merchant_name||tx?.description||"Unidentified counterparty"}</strong><small>{tx?.transaction_date||"—"} · {railLabel(tx?.payment_rail)}</small></span>
-              <b>{tx?.direction==="debit"?"−":"+"}{tx?.currency||"XXX"} {formatDecimal(tx?.amount??"0")}</b>
+              <b>{tx?.amount==null?"Amount unavailable":`${tx.direction==="debit"?"−":tx.direction==="credit"?"+":""}${tx.currency||"XXX"} ${formatDecimal(tx.amount)}`}</b>
             </button>;
           })}
           {total!==null&&total>0&&<nav className="recon-pagination" aria-label="Reconciliation pages">
