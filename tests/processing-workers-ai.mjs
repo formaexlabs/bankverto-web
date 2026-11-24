@@ -342,3 +342,46 @@ test('high-confidence independent count disagreement blocks final page acceptanc
   assert.equal((await vision.extractPage(image)).rows.length,1);
   assert.equal(fetch.mock.callCount(),4);
 });
+
+
+test('region reconciliation keeps repeated rows at distinct anchors and rejects missing overlap evidence',async context=>{
+  const identical=['2026-11-01','Repeated transfer','1.00',null];
+  const upper=[['200',...identical],['450',...identical],['500',...identical]];
+  const lower=[['450',...identical],['500',...identical],['800',...identical]];
+  let response={region_rows:{upper,lower}};
+  const fetch=context.mock.method(globalThis,'fetch',async (_url,init)=>{
+    const body=JSON.parse(init.body);
+    assert.equal(body.max_completion_tokens,9000);
+    assert.equal(body.messages[0].content.filter(i=>i.type==='image_url').length,3);
+    return result(response);
+  });
+  const vision=createStatementVision(environment);
+  const options={detailImages:[image,image],regionOwnership:true};
+  assert.deepEqual((await vision.extractPage(image,undefined,'',options)).rows,Array.from({length:4},()=>identical));
+  for(const invalid of [
+    {upper,lower:lower.slice(1)},
+    {upper,lower:[['450',...identical],['500','2026-11-01','Repeated transfer','2.00',null],lower[2]]},
+    {upper,lower:[lower[0],lower[0],lower[1],lower[2]]},
+    {upper,lower:[['399',...identical],...lower]},
+    {upper:[upper[1],upper[0],upper[2]],lower},
+  ]){
+    response={region_rows:invalid};
+    await assert.rejects(vision.extractPage(image,undefined,'',options),{message:'region_ownership_unverified'});
+  }
+  assert.equal(fetch.mock.callCount(),6);
+  await assert.rejects(vision.extractPage(image,undefined,'',{regionOwnership:true}),{message:'region_ownership_unverified'});
+  assert.equal(fetch.mock.callCount(),6);
+});
+
+test('boundary images are explicitly labeled context and do not trigger additional extraction requests',async context=>{
+  const fetch=context.mock.method(globalThis,'fetch',async (_url,init)=>{
+    const content=JSON.parse(init.body).messages[0].content;
+    assert.equal(content.filter(i=>i.type==='image_url').length,3);
+    assert.ok(content.some(i=>i.type==='text'&&i.text.includes('Previous page bottom edge: context only')));
+    assert.ok(content.some(i=>i.type==='text'&&i.text.includes('Next page top edge: context only')));
+    return result({rows:[['2026-11-01','Synthetic continuation','1.00',null]]});
+  });
+  const vision=createStatementVision(environment);
+  assert.equal((await vision.extractPage(image,undefined,'',{boundaryContext:{previousImage:image,nextImage:image}})).rows.length,1);
+  assert.equal(fetch.mock.callCount(),1);
+});
