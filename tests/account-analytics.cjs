@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
-function compile(path,imports){const m=new Module(path,module);m.paths=module.paths;const original=m.require.bind(m);m.require=name=>name in imports?imports[name]:original(name);m._compile(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,path);return m.exports;}
+function compile(path,imports){const m=new Module(path,module);m.paths=module.paths;const original=m.require.bind(m);m.require=name=>name in imports?imports[name]:name==='@/app/components/WorkspaceTasks.module.css'?{default:{}}:original(name);m._compile(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,path);return m.exports;}
 function nodes(tree){const list=[];function visit(node){if(!node||typeof node!=='object')return;if(Array.isArray(node))return node.forEach(visit);list.push(node);visit(node.props?.children);}visit(tree);return list;}
 const accountId='00000000-0000-4000-8000-000000000001',foreign='00000000-0000-4000-8000-000000000002';
 const component=()=>null;

@@ -1,6 +1,7 @@
 "use client";
 import RowActions from '@/app/components/RowActions';
 import PageHeader from '@/app/components/PageHeader';
+import styles from '@/app/components/WorkspaceDesk.module.css';
 import FeatureAccess from "../../components/FeatureAccess";
 import ConfirmAction from '../../components/ConfirmAction';
 import {FormEvent,useCallback,useEffect,useRef,useState} from "react";
@@ -76,12 +77,12 @@ setCats(categories.categories||[]);
  }
  const enabledCount=items.filter(item=>item.enabled).length;
  const visibleRules=items.filter(item=>(ruleFilter==='all'||item.enabled===(ruleFilter==='enabled'))&&[item.name,item.pattern,item.merchant_name||'',cats.find(category=>category.id===item.category_id)?.name||''].some(value=>value.toLowerCase().includes(ruleSearch.trim().toLowerCase())));
- return <main className="page ca-page"><PageHeader iconKey="rules"><div><h1>Saved rules</h1><p className="muted">Reuse a name or category for a recurring description in future statements.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Open review</Link></div></PageHeader>
+ return <main className={"page ca-page "+styles.desk}><PageHeader iconKey="rules" className={styles.header}><div><h1>Saved rules</h1><p className="muted">Reuse a name or category for a recurring description in future statements.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/review">Open review</Link></div></PageHeader>
  {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your rule library…</p></div>:restricted?<FeatureAccess feature="Custom rules" plan="CA Solo" description="Preview and save category and merchant corrections for future client statements." planRequired={planRequired}/>:!ready?<section className="card" role="alert"><h2>Rules unavailable</h2><p className="muted">{error||'The saved rule library and category choices could not be verified.'} No rules were changed.</p><button type="button" className="btn" onClick={()=>void load()}>Retry loading rules</button></section>:<>
  {error&&<div role="alert" className="status warn">{error}{!items.length&&<button type="button" className="btn small" onClick={()=>void load()}>Retry</button>}</div>}{message&&<div role="status" className="status ok">{message}</div>}
  <section className="record-summary" aria-label="Rule library summary"><div><span>Saved rules</span><strong>{items.length}</strong></div><div><span>Enabled</span><strong>{enabledCount}</strong></div><div><span>Disabled</span><strong>{items.length-enabledCount}</strong></div></section>
- <div className="rule-library-layout">
-  <section className="card rule-editor"><div className="rule-editor-heading"><h2>{editing?'Edit rule':'Create a rule'}</h2><p className="muted">Use text you can verify from the source. New and edited rules apply to future processing.</p></div>
+ <div className={"rule-library-layout "+styles.libraryDesk}>
+  <section className="card rule-editor"><div className={styles.registerHeading}><h3>Rule editor</h3><span>Future statements only</span></div><div className="rule-editor-heading"><h2>{editing?'Edit rule':'Create a rule'}</h2><p className="muted">Use text you can verify from the source. New and edited rules apply to future processing.</p></div>
    <form onSubmit={save} aria-busy={busy==='save'} onChange={invalidate}>
     <fieldset disabled={Boolean(busy)} className="rule-fields">
      <label>Rule name<input ref={nameInput} required maxLength={200} value={name} onChange={e=>setName(e.target.value)} placeholder="Monthly office rent"/></label>

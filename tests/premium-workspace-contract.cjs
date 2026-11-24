@@ -54,7 +54,8 @@ assert(appNav.includes('caNavigationMembership<')&&appNav.includes('encodeURICom
 assert(appNav.includes('mobileTrigger?.focus({preventScroll:true})')&&appNav.includes('!items.includes(document.activeElement as HTMLElement)'));
 assert(appNav.includes('pathname===href?"page":active(href)?"location":undefined'));
 assert(contextBar.includes('parent&&<><Link href={href(parent)}>')&&contextBar.includes("new URLSearchParams({workspaceId})"));
-assert(shellCss.includes('.nav-fold.nav-fold-current>summary')&&shellCss.includes('box-shadow:inset 2px 0 var(--orange-deep)'));
+assert(shellCss.includes('.workspace-navigation.workbench-navigation .app-nav-section>a.active')&&shellCss.includes('box-shadow:inset 2px 0 var(--orange-deep)'));
+assert(appNav.indexOf('className="app-nav-link workspace-change"')<appNav.indexOf('className="app-nav-main"'),'workspace switch precedes tool navigation');
 
 // Shared workspace search and wide-table navigation remain keyboard-accessible.
 const command=read('app/components/WorkspaceCommand.tsx');
@@ -143,10 +144,11 @@ assert(caHome.includes("href={hrefFor('/ca/review',workspaceId)}"),
 assert(caHome.includes('In pipeline'),'uploaded statements must not be mislabeled as active processing');
 assert(caHome.includes('summaryError')&&caHome.includes("=>result.error?"),
  'CA count query errors must not masquerade as zero');
-assert(overviewCss.includes('.has-persistent-nav .dashboard-brutalist .overview-summary{display:grid;grid-template-columns:minmax(0,1.3fr)')&&overviewCss.includes('.overview-ingest{min-height:0;grid-column:1;grid-row:span 2'),
- 'Personal dashboard should place the next-action workbench beside a clear financial summary on desktop');
-assert(overviewCss.includes('.has-persistent-nav .ca-home .practice-totals dt a'),
- 'CA overview totals should expose visible drilldown targets');
+const workbenchCss=read('app/components/WorkspaceOverview.module.css');
+assert(personalHome.includes('styles.summary')&&personalHome.includes('styles.taskRail')&&personalHome.includes('styles.records')&&!personalHome.includes('overview-ingest'),'Personal overview replaces promotional block with real activity, tasks and records');
+assert(caHome.includes('styles.summary')&&caHome.includes('styles.taskRail')&&caHome.includes('styles.records')&&caHome.includes('hrefFor("/ca/reconciliation",workspaceId)'),'CA overview exposes scoped practice workflows');
+assert(workbenchCss.includes('.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))')&&workbenchCss.includes('grid-template-areas:"records tasks"')&&workbenchCss.includes('@media(max-width:359px)'),'new workbench must retain compact desktop and narrow responsive layout');
+assert(workbenchCss.includes('@media(prefers-reduced-motion:reduce)')&&workbenchCss.includes('.metrics a:focus-visible'),'workbench motion and focus remain accessible');
 assert(overviewCss.includes('@media(max-width:1180px)')&&overviewCss.includes('@media(max-width:660px)'),
  'workspace overview metrics must adapt on tablet and phone');
 assert.equal((overviewCss.match(/\{/g)||[]).length,(overviewCss.match(/\}/g)||[]).length,
@@ -192,8 +194,23 @@ assert(accountsPage.includes('saving||loading||!accountsReady||!capacityReady||a
 assert(budgetsPage.includes('<meter min={0} max={100}')&&budgetsPage.includes("utilization===null"));
 assert(budgetsPage.includes('sumDecimals(total.limits)'),'currency-separated exact totals remain');
 assert(subscriptionsPage.includes('id="subscription-calendar"')&&subscriptionsPage.includes('id="recurring-activity"'));
+const deskCss=read('app/components/WorkspaceDesk.module.css');
+const moneyDesk=read('app/assistant/page.tsx');
+assert(moneyDesk.includes('styles.composer')&&moneyDesk.includes('styles.answerPane')&&moneyDesk.includes('setSubmittedQuestion(value)')&&moneyDesk.includes('No verified answer was returned'));
+assert(subscriptionsPage.includes('styles.recurringSummary')&&subscriptionsPage.includes('styles.recurringDesk'));
+assert(read('app/ca/clients/page.tsx').includes('styles.clientDesk')&&read('app/ca/clients/page.tsx').includes('data-manage={canManageClients}'));
+assert(r.includes('setQueueReady(false)')&&r.includes('Review queue unavailable')&&r.includes('selected!==data.workspace.workspace_id')&&r.includes('visible.map(x=>')&&r.includes('balanceDeltas(items)'));
+assert(deskCss.includes('@media(max-width:660px)')&&deskCss.includes('@media(prefers-reduced-motion:reduce)'));
+assert(p.includes('styles.settingsDesk')&&c.includes('styles.settingsDesk'));
+assert(read('app/billing/page.tsx').includes('Payment records unavailable')&&read('app/billing/page.tsx').includes('Subscription records unavailable'));
+assert(read('app/ca/billing/page.tsx').includes('styles.billingSummary')&&read('app/ca/billing/page.tsx').includes('data?.workspace?.is_owner===true'));
+assert(read('app/components/WorkspaceUpgrade.tsx').includes('styles.planContext')&&read('app/components/WorkspaceUpgrade.tsx').includes('canPurchase={canPurchase}'));
 assert(invoicePage.includes('visibleInvoices.find(x=>x.id===selectedId)')&&invoicePage.includes('invoiceSearch.trim().toLowerCase()'));
 assert(invoicePage.includes("'/api/ca/invoices/match'+suffix")&&invoicePage.includes('if(!current||busy||!ready)return'));
+assert(invoicePage.includes('styles.invoiceFilterPanel')&&invoicePage.includes('styles.invoiceDesk')&&invoicePage.includes('Matching evidence'));
+assert(deskCss.includes('grid-template-areas:"library editor"')&&deskCss.includes('.desk .invoiceDesk'));
+assert(read('app/ca/ledger/page.tsx').includes('styles.libraryDesk')&&read('app/ca/rules/page.tsx').includes('styles.libraryDesk'));
+assert(read('app/ca/ledger/page.tsx').includes('function edit(mapping:Mapping){if(editor.current)editor.current.open=true;'));
 assert(reconciliationPage.includes('aria-pressed={selected?.id===item.id}')&&reconciliationPage.includes('Amount unavailable'));
 assert(workflowCss.includes('.budget-usage meter')&&workflowCss.includes('.record-filterbar'));
 
@@ -237,6 +254,13 @@ assert(workflowCss.includes('minmax(280px,.85fr);gap:16px')&&workflowCss.include
 assert(systemResponsive.includes('@media(max-width:920px){.upload-surface .upload-intake{grid-template-columns:minmax(0,1fr)}}')&&systemResponsive.includes('.upload-surface .upload-drop{min-height:246px;border-radius:14px}'));
 assert(workflowCss.includes('@media(prefers-reduced-motion:reduce){.upload-surface .batch-files>li{animation:none;transform:none;filter:none}}'));
 assert(workflowCss.includes('.upload-drop[data-dragging=true]')&&workflowCss.includes('var(--motion-feedback)'));
+const tasksCss=read('app/components/WorkspaceTasks.module.css');
+assert(uploadClient.includes('styles.batchPanel')&&uploadClient.includes('styles.batchFooter')&&uploadClient.includes('No files selected')&&uploadClient.includes('!processingReady||!entries.some'));
+assert(read('app/ca/upload/page.tsx').includes('validClientDirectory(data,id)')&&read('app/ca/upload/page.tsx').includes('setWorkspaceId(data.workspaceId)'));
+assert(processingStatus.includes('styles.processing')&&processingStatus.includes("compact?'processing-compact':styles.processing"));
+assert(analytics.includes('styles.scopePanel')&&analytics.indexOf('id=\'spending-breakdown\'')<analytics.indexOf('More history when you need it'),'analytics results precede upgrade promotion');
+assert(accountsPage.includes('styles.directoryRecords')&&budgetsPage.includes('styles.directoryRecords')&&budgetsPage.includes('styles.createDisclosure'));
+assert(tasksCss.includes('grid-template-areas:"records editor"')&&tasksCss.includes('@media(max-width:660px)')&&tasksCss.includes('@media(prefers-reduced-motion:reduce)'));
 assert(!designRevamp.includes('.legal-card .policy-index a{min-height:36px'));
 assert(!designRevamp.includes('filter:blur(4px)')&&!designRevamp.includes('bv-opacity-in'),'state entrances avoid raster blur and are disabled for reduced motion');
 assert(designRevamp.includes('animation:bv-state-reveal var(--duration-state) var(--ease-out-quart) both'));
@@ -267,9 +291,20 @@ assert(transactionUpdate.includes("rpc('update_transaction_review'"),
  'Review edits must go through the validated database function');
 assert(personalTransactionPage.includes("rpc('search_personal_transactions'"),
  'Personal transaction list must load server-filtered statement rows');
+const recordWorkbenchCss=read('app/components/RecordWorkbench.module.css');
+assert(personalTransactionPage.includes('aria-label="Transaction views"')&&personalTransactionPage.includes("new URLSearchParams(href(1).split('?')[1]||'')")&&personalTransactionPage.includes("params.delete('review');params.delete('flow')"),'quick views preserve other server filters and reset pagination');
+const personalStatementsPage=read('app/statements/page.tsx');
+assert(personalStatementsPage.includes('styles.recordPanel')&&personalStatementsPage.includes('<StatementCompleteness/>')&&personalStatementsPage.includes('<ExportControls/>'),'statement workbench keeps source checks and export');
+assert(recordWorkbenchCss.includes('.views a[aria-current=page]')&&recordWorkbenchCss.includes('@media(max-width:660px)')&&recordWorkbenchCss.includes('@media(prefers-reduced-motion:reduce)'));
 assert(categoryMigration.includes('new.category_id is null and new.category_source is null'),
  'Narration suggestions must not overwrite existing manual categories');
 assert(categoryMigration.includes('new.review_required and new.category_review_required'),
  'Ambiguous narration must retain a human verification step');
 
 console.log('PASS premium workspace section navigation, owner-gated settings, mobile ledger disclosures, CA source actions, verified overview metrics, readable cash-flow reports and scoped category display');
+
+// Responsive controls preserve keyboard focus, local CSS module ownership and reduced motion.
+assert(deskCss.includes('.invoiceDesk :global(.ca-invoices-detail)>.registerHeading')&&!deskCss.includes(':global(.ca-invoices-detail>.registerHeading)'));
+assert(deskCss.includes('.desk .header>:not(:first-child)')&&deskCss.includes('.clientEditor :global(summary:focus-visible)'));
+assert(tasksCss.includes('.createDisclosure>summary:focus-visible')&&tasksCss.includes('transition:border-color var(--motion-feedback)'));
+assert(recordWorkbenchCss.includes('.views a{overflow-wrap:anywhere;text-align:center}'));

@@ -83,3 +83,17 @@
 .workspace-navigation .practice-tool-fold.nav-fold-current>summary{color:var(--orange-deep)}
 .workspace-navigation .practice-tool-fold>a.active{background:var(--orange-soft);color:var(--orange-deep)}
 .workspace-navigation .mobile-dock :is(a,button):focus-visible{outline-color:var(--orange-deep);outline-offset:-4px}
+
+/* Authenticated workbench navigation: direct destinations, a visible workspace switch,
+   and a quieter rail. Keep the existing role-gated navigation and mobile menu. */
+.workspace-navigation.workbench-navigation .workspace-change{flex:none;min-height:44px;padding:9px 12px;margin:0;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.workspace-navigation.workbench-navigation .workspace-change:hover{background:var(--surface);border-color:var(--control-border)}
+.workspace-navigation.workbench-navigation .app-nav-section>a{font-weight:550;transition:color var(--motion-feedback),background-color var(--motion-feedback)}
+.workspace-navigation.workbench-navigation .app-nav-section>a.active{background:var(--paper);color:var(--ink);box-shadow:inset 2px 0 var(--orange-deep);font-weight:700}
+.workspace-navigation.workbench-navigation .app-nav-section>a.active svg{color:var(--orange-deep)}
+.workspace-navigation.workbench-navigation .workbench-nav-group{border-top:1px solid var(--line);padding-top:12px}
+.workspace-navigation.workbench-navigation .app-nav-main{gap:12px}
+.workspace-navigation.workbench-navigation .nav-section-label{font-size:11px;font-weight:650;padding-bottom:4px}
+@media(min-width:1024px){.workspace-navigation.workbench-navigation .app-nav-panel{gap:10px}.workspace-navigation.workbench-navigation .brand-lockup{margin-bottom:16px}.workspace-navigation.workbench-navigation .workspace-identity{margin-bottom:12px}.workspace-navigation.workbench-navigation .app-nav-section>a,.workspace-navigation.workbench-navigation .app-nav-actions>a{min-height:36px;padding:7px 10px}.workspace-navigation.workbench-navigation .app-nav-actions{padding-top:10px}}
+@media(max-width:1023px){.workspace-navigation.workbench-navigation .workspace-change{min-height:44px}.workspace-navigation.workbench-navigation .workbench-nav-group{padding-top:12px}.workspace-navigation.workbench-navigation .app-nav-section>a{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.workspace-navigation.workbench-navigation .app-nav-section>a{transition:none}}

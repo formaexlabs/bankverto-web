@@ -3,6 +3,7 @@ import ActionIcon from '@/app/components/ActionIcon';
 import RowActions from '@/app/components/RowActions';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
+import styles from '@/app/components/WorkspaceDesk.module.css';
 import {FormEvent,useCallback,useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import FeatureAccess from '../../components/FeatureAccess';
@@ -40,7 +41,7 @@ setCats(categoryData.categories||[]);
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
  function retry(){setReady(false);setLoading(true);setError('');void load()}
  function reset(){setEditing('');setCategory('');setAccount('');setTax('')}
- function edit(mapping:Mapping){setEditing(mapping.id);setCategory(mapping.category_id);setAccount(mapping.ledger_account);setTax(mapping.tax_code||'');setError('');setMessage('');requestAnimationFrame(()=>{accountInput.current?.focus();accountInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
+ function edit(mapping:Mapping){if(editor.current)editor.current.open=true;setEditing(mapping.id);setCategory(mapping.category_id);setAccount(mapping.ledger_account);setTax(mapping.tax_code||'');setError('');setMessage('');requestAnimationFrame(()=>{accountInput.current?.focus();accountInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
  async function save(event:FormEvent){
   event.preventDefault();if(busy||loading||!ready)return;setBusy('save');setError('');setMessage('');
   try{
@@ -65,12 +66,12 @@ setCats(categoryData.categories||[]);
  const unmapped=cats.filter(item=>!mappedIds.has(item.id));
  const available=editing?cats.filter(item=>item.id===category):unmapped;
  function startMapping(id:string){if(busy||!ready)return;setEditing('');setCategory(id);setAccount('');setTax('');setError('');setMessage('');if(editor.current)editor.current.open=true;requestAnimationFrame(()=>{if(editor.current)editor.current.open=true;accountInput.current?.focus();accountInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
- return <main className="page ca-page"><PageHeader iconKey="ledger"><div><h1>Account mapping</h1><p className="muted">Choose the account in your books for each transaction category.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></PageHeader>
+ return <main className={"page ca-page "+styles.desk}><PageHeader iconKey="ledger" className={styles.header}><div><h1>Account mapping</h1><p className="muted">Choose the account in your books for each transaction category.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></PageHeader>
  {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your ledger mappings…</p></div>:restricted?<FeatureAccess feature="Ledger mapping" plan="CA Solo" description="Assign accounting ledgers and tax codes to transaction categories before export." planRequired={planRequired}/>:!ready?<section className="card" role="alert"><h2>Ledger mappings unavailable</h2><p className="muted">{error||'The practice mappings and available categories could not be verified.'} No mappings have been changed.</p><button type="button" className="btn" onClick={retry}>Retry loading mappings</button></section>:<>
  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" disabled={Boolean(busy)} onClick={retry}>Reload mappings</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
  <section className="record-summary" aria-label="Category mapping library summary"><div><span>Mapped categories</span><strong>{cats.length-unmapped.length}</strong></div><div><span>Unmapped categories</span><strong>{unmapped.length}</strong></div><div><span>Saved mappings</span><strong>{items.length}</strong></div></section>
  <details className="mapping-coverage"><summary>Review unmapped categories ({unmapped.length})</summary><p className="muted">This is the available category library, not a check of any particular export. Review the export preflight separately.</p>{unmapped.length?<ul>{unmapped.map(item=><li key={item.id}><span>{item.name}</span><button type="button" className="btn small" disabled={Boolean(busy)} onClick={()=>startMapping(item.id)}>Map category</button></li>)}</ul>:<p className="muted">All available categories have mappings.</p>}</details>
- <div className="rule-library-layout mapping-library">
+ <div className={"rule-library-layout mapping-library "+styles.libraryDesk}>
   <details ref={editor} className="mapping-editor" open={items.length===0||Boolean(editing)}><summary>{editing?'Edit mapping':'Add a mapping'}<ActionIcon name="disclosure"/></summary><section className="card rule-editor"><div className="rule-editor-heading"><p className="muted">One mapping per category. Changes apply to new exports; saved export snapshots keep their original values.</p></div>
    <form className="workflow-form" onSubmit={save} aria-busy={busy==='save'}><fieldset disabled={Boolean(busy)} className="rule-fields">
     <label>Category<select required disabled={Boolean(editing)} value={category} onChange={e=>setCategory(e.target.value)}><option value="">Choose an unmapped category</option>{available.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>{editing&&<span className="field-hint">To map a different category, create a separate mapping.</span>}</label>

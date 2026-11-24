@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const Module=require('node:module');
 const ts=require('typescript');
-function compile(path,imports){const m=new Module(path,module);m.paths=module.paths;const original=m.require.bind(m);m.require=name=>name in imports?imports[name]:original(name);m._compile(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,path);return m.exports;}
+function compile(path,imports){const m=new Module(path,module);m.paths=module.paths;const original=m.require.bind(m);m.require=name=>name in imports?imports[name]:name.endsWith('.module.css')?{default:{}}:original(name);m._compile(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,path);return m.exports;}
 const filters=compile('lib/transaction-filters.ts',{});
 function text(node){if(Array.isArray(node))return node.map(text).join(' ');if(node&&typeof node==='object')return text(node.props?.children);return node==null?'':String(node)}
 async function verify(path,params,expectedError){
