@@ -52,7 +52,7 @@ type LedgerRow = NarrationRow & {date: string; amount: string; balance: string |
 function scaledMoney(value: string): bigint {
   const match=/^(-?)([0-9]{1,16})(?:\.([0-9]{1,4}))?$/.exec(value);
   if (!match) throw new Error('invalid_statement_balance');
-  const magnitude=BigInt(match[2])*10000n+BigInt((match[3]||'').padEnd(4,'0'));
+  const magnitude=BigInt(match[2])*BigInt(10000)+BigInt((match[3]||'').padEnd(4,'0'));
   return match[1]==='-'?-magnitude:magnitude;
 }
 function labelBalance(values: string[]) {
@@ -294,7 +294,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       currency !== null && rows.every(row=>!row.currency||row.currency===currency);
     const netChangeCheck = canCheckTotals
       ? (scaledMoney(opening.value!) + rows.reduce((sum,row)=>
-          sum+(row.direction==='credit'?scaledMoney(row.amount):-scaledMoney(row.amount)),0n)===scaledMoney(closing.value!)
+          sum+(row.direction==='credit'?scaledMoney(row.amount):-scaledMoney(row.amount)),BigInt(0))===scaledMoney(closing.value!)
           ? 'matched':'mismatch')
       : 'unavailable';
     let labels = new Map<number, string>();
