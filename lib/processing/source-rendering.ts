@@ -22,12 +22,13 @@ function openStatementPdf(data: Uint8Array, password?: string) {
 const maxVisionSide = 2500;
 const maxPageTextLength = 8000;
 
-async function readEmbeddedPageText(page: PDFPageProxy) {
+async function readEmbeddedPageText(page: PDFPageProxy, tail=false) {
   try {
     const content = await page.getTextContent();
     let text = '';
     for (const item of content.items) {
       if (!('str' in item)) continue;
+      if(tail){text=(text+item.str+(item.hasEOL?'\n':' ')).slice(-maxPageTextLength);continue;}
       text += item.str.slice(0, maxPageTextLength - text.length);
       if (text.length >= maxPageTextLength) break;
       text += item.hasEOL ? '\n' : ' ';
@@ -123,16 +124,25 @@ export async function* readStatementPdf(
     if (document.numPages > maxPages) throw new Error('statement_page_limit');
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
       // Completed pages are supplied by authenticated checkpoints; do not re-render them.
-      const readBoundaryContext = async () => {
+      const readBoundaryContext = async (includeImages=false) => {
         async function adjacentText(number:number, edge:'start'|'end') {
           if(number<1||number>document.numPages)return '';
           const adjacent=await document.getPage(number);
           try {
-            const text=await readEmbeddedPageText(adjacent);
+            const text=await readEmbeddedPageText(adjacent,edge==='end');
             return edge==='start'?text.slice(0,2000):text.slice(-2000);
           } finally {adjacent.cleanup();}
         }
-        return {previous:await adjacentText(pageNumber-1,'end'),next:await adjacentText(pageNumber+1,'start')};
+        const context={previous:await adjacentText(pageNumber-1,'end'),next:await adjacentText(pageNumber+1,'start')};
+        async function boundaryImage(number:number,edge:'start'|'end'){
+          if(!includeImages||number<1||number>document.numPages)return undefined;
+          const {jpeg}=await renderStatementPage(document,number);
+          const {width,height}=await sharp(jpeg).metadata();
+          if(!width||!height)return undefined;
+          const cropHeight=Math.max(1,Math.ceil(height*0.25));
+          return sharp(jpeg).extract({left:0,top:edge==='end'?height-cropHeight:0,width,height:cropHeight}).jpeg({quality:90}).toBuffer();
+        }
+        return {...context,previousImage:await boundaryImage(pageNumber-1,'end'),nextImage:await boundaryImage(pageNumber+1,'start')};
       };
       yield {pageNumber, pageCount: document.numPages, readBoundaryContext, ...(
         skipPageRender?.(pageNumber) ? {jpeg:Buffer.alloc(0),text:''} : await renderStatementPage(document,pageNumber)
