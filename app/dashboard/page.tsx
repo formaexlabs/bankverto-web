@@ -4,6 +4,8 @@ import PageHeader from '@/app/components/PageHeader';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import DashboardLive from './DashboardLive';
+import styles from '@/app/components/WorkspaceOverview.module.css';
+import {FileUp,ArrowUpRight,Wallet,ChartNoAxesCombined,ListChecks,CalendarClock} from 'lucide-react';
 
 function nextMonthlyResetLabel(now=new Date()){
  const reset=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1));
@@ -41,26 +43,35 @@ export default async function Dashboard(){
  const activeJobs=processingError?null:(processingCount??0);
  const resetLabel=nextMonthlyResetLabel();
 
- return <main className='shell dashboard dashboard-brutalist'>
-  
-  <PageHeader iconKey="overview">
-   <div className='workbench-title'><span className='workbench-kicker'>PERSONAL FINANCE / WORKSPACE</span><h1>Overview</h1><p className='muted'>Your financial records, processing progress and anything that needs your attention.</p></div>
-   
+ return <main className={'shell dashboard '+styles.overview}>
+  <PageHeader iconKey="overview" className={styles.header}>
+   <div className='workbench-title'><span className='workbench-kicker'>Personal Finance</span><h1>Overview</h1><p className='muted'>Your statements, financial records and tasks that need attention.</p></div>
+   <div className={styles.headerActions}><Link className={styles.primaryAction} href='/upload'><FileUp size={18} aria-hidden="true"/>Upload statement <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
   </PageHeader>
-  <section className='overview-summary'>
-   <article className='overview-ingest'><div><span className='workbench-kicker workbench-kicker-inverse'>YOUR NEXT STEP</span><h2>Give every statement a place.</h2><p>Import a statement, review its transactions and follow its progress from one workspace.</p></div><Link className='btn primary' href='/upload'>Upload statement <ActionIcon name="external"/></Link></article>
-   <article className='overview-metric'><span className='eyebrow'>Statements</span><div className='metric'>{documentsError?'—':documentCount??0}</div><Link className='overview-metric-action' href='/statements'>All statements <ActionIcon name="external"/></Link></article>
-   <article className='overview-metric quota-metric'>
-    <span className='eyebrow'>Monthly uploads</span>
-    <div className='metric'>{adminAllowed===true?'∞':plan&&!usageError&&!planError?`${monthlyUploads}/${uploadLimit??'∞'}`:'—'}</div>
-    <p className='muted'>{adminAllowed===true?'Unlimited uploads':plan&&!usageError&&!planError?`${monthlyPages}/${pageLimit??'∞'} pages used · Resets ${resetLabel}`:'Usage information unavailable'}</p>
-    {adminAllowed!==true&&plan&&!usageError&&!planError&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='overview-metric-action' href='/billing'>View usage <ActionIcon name="external"/></Link>}
-   </article>
-   <article className='overview-metric'><span className='eyebrow'>In pipeline</span><div className='metric'>{activeJobs??'—'}</div><Link className='overview-metric-action' href='/statements'>View processing <ActionIcon name="external"/></Link></article>
-   <article className='overview-metric'><span className='eyebrow'>Needs attention</span><div className='metric'>{attention??'—'}</div><p className='muted'>{processingIssues===null?'Statement status unavailable':`${processingIssues} statement ${processingIssues===1?'issue':'issues'}`} · {reviewError?'Review status unavailable':`${reviewCount??0} ${(reviewCount??0)===1?'transaction':'transactions'} to review`}</p>{!reviewError&&(reviewCount??0)>0&&<Link className='overview-metric-action' href='/transactions?review=1'>Review transactions <ActionIcon name="external"/></Link>}{!issueError&&(issueCount??0)>0&&<Link className='overview-metric-action' href='/statements'>Review statement issues <ActionIcon name="external"/></Link>}</article>
+  <section className={styles.summary} aria-labelledby="overview-metrics"><div className={styles.panelHeading}><h2 id="overview-metrics">Statement activity</h2><span>All records in this workspace</span></div>
+   <dl className={styles.metrics}>
+    <div><dt>Statements</dt><dd>{documentsError?'—':documentCount??0}</dd><Link className='overview-metric-action' href='/statements'>All statements <ActionIcon name="external"/></Link></div>
+    <div><dt>In pipeline</dt><dd>{activeJobs??'—'}</dd><Link className='overview-metric-action' href='/statements'>View processing <ActionIcon name="external"/></Link></div>
+    <div data-attention={attention===null?'unknown':attention>0?'required':'clear'}><dt>Needs attention</dt><dd>{attention??'—'}</dd><p>{processingIssues===null?'Statement status unavailable':`${processingIssues} statement ${processingIssues===1?'issue':'issues'}`} · {reviewError?'Review status unavailable':`${reviewCount??0} ${(reviewCount??0)===1?'transaction':'transactions'} to review`}</p></div>
+    <div><dt>Monthly uploads</dt><dd>{adminAllowed===true?'∞':plan&&!usageError&&!planError?`${monthlyUploads}/${uploadLimit??'∞'}`:'—'}</dd><p>{adminAllowed===true?'Unlimited uploads':plan&&!usageError&&!planError?`${monthlyPages}/${pageLimit??'∞'} pages used · Resets ${resetLabel}`:'Usage information unavailable'}</p>{adminAllowed!==true&&plan&&!usageError&&!planError&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='overview-metric-action' href='/billing'>View usage <ActionIcon name="external"/></Link>}</div>
+   </dl>
   </section>
   {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}
   {(processingError||issueError||reviewError||planError||usageError)&&<p role='status' className='status warn'>Some workspace or plan counts are unavailable. Refresh to try again; missing counts are shown as a dash.</p>}
-  <DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/>
+  <div className={styles.workArea}>
+   <aside className={styles.taskRail} aria-label="Workspace tasks">
+    <section className={styles.taskPanel}><div className={styles.panelHeading}><h2>Review queue</h2><ListChecks size={18} aria-hidden="true"/></div>
+     {attention===null?<p className={styles.note}>Review counts unavailable. Refresh to check current status.</p>:attention===0?<p className={styles.note}>No statements or transactions currently waiting for review.</p>:null}
+     {!reviewError&&(reviewCount??0)>0&&<Link className={styles.taskLink} href='/transactions?review=1'><span><strong>Review transactions</strong><small>{reviewCount} flagged for review</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>}
+     {!issueError&&(issueCount??0)>0&&<Link className={styles.taskLink} href='/statements'><span><strong>Review statement issues</strong><small>{issueCount} statement issues</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>}
+    </section>
+    <section className={styles.taskPanel}><div className={styles.panelHeading}><h2>Manage your finances</h2></div>
+     <Link className={styles.taskLink} href='/accounts'><Wallet size={18} aria-hidden="true"/><span><strong>Accounts</strong><small>Organise your financial records</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+     <Link className={styles.taskLink} href='/analytics'><ChartNoAxesCombined size={18} aria-hidden="true"/><span><strong>Cash flow &amp; spending</strong><small>Explore your imported transactions</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+     <Link className={styles.taskLink} href='/budgets'><CalendarClock size={18} aria-hidden="true"/><span><strong>Budgets</strong><small>View your spending plans</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+    </section>
+   </aside>
+   <div className={styles.records}><DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/></div>
+  </div>
  </main>;
 }
