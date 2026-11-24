@@ -309,7 +309,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         }
         assertPagePlan(page.pageCount,chunks);
       }
-      if (page.pageNumber!==pageEvidence.length+1 || (pageCount!==0 && page.pageCount!==pageCount)) throw Error('incomplete_statement_pages');
+      if (page.pageNumber!==pageEvidence.length+1 || (pageCount!==0 && page.pageCount!==pageCount)) throw Error('page_checkpoint_incomplete');
       const chunk = chunks[page.pageNumber-1];
       if (!chunk) throw Error('checkpoint_integrity_failed');
       const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
@@ -348,7 +348,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       pageEvidence.push({number:page.pageNumber,count:page.pageCount,rowCount:extracted.rows.length,coverage:extracted.coverage});
       pageCount = page.pageCount;
     }
-    if (completedCount !== pageCount) throw Error('incomplete_statement_pages');
+    if (completedCount !== pageCount) throw Error('page_checkpoint_incomplete');
     assertPageCoverage(pageCount,pageEvidence,rows);
     if (deadline.aborted || jobDeadlineAt-Date.now()<40_000) return await yieldIfProgressed();
     const durableChunks=await loadChunks();
@@ -371,8 +371,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           sum+(row.direction==='credit'?scaledMoney(row.amount):-scaledMoney(row.amount)),BigInt(0))===scaledMoney(closing.value!)
           ? 'matched':'mismatch')
       : 'unavailable';
-    if (opening.ambiguous || closing.ambiguous || netChangeCheck==='mismatch') throw Error('conflicting_source_balances');
-    if (currencies.size<=1 && checkRunningBalances(rows,opening.value,closing.value)==='mismatch') throw Error('conflicting_source_balances');
+    if (opening.ambiguous || closing.ambiguous || netChangeCheck==='mismatch') throw Error('extraction_balance_mismatch');
+    if (currencies.size<=1 && checkRunningBalances(rows,opening.value,closing.value)==='mismatch') throw Error('extraction_balance_mismatch');
     // Existing atomic SQL finalizer has a verified upper bound; fail explicitly rather than truncate.
     if (rows.length>4000) throw Error('transaction_limit_exceeded');
     let labels = new Map<number, string>();
@@ -425,7 +425,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       'transaction_limit_exceeded','native_transaction_requires_review','native_statement_needs_review',
     ].includes(error.message) ? error.message : null;
     const missingRows = error?.message === 'possible_missing_transaction_rows';
-    const completenessReview = ['incomplete_statement_pages','page_coverage_unverified','conflicting_source_balances'].includes(error?.message ?? '');
+    const completenessReview = ['page_checkpoint_incomplete','page_coverage_unverified','extraction_balance_mismatch'].includes(error?.message ?? '');
     const unreadable = error?.message === 'unreadable_transaction_fields';
     const empty = error?.message === 'no_transactions_detected';
     const rateLimited = error?.message === 'provider_rate_limited';
@@ -444,9 +444,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['checkpoint_setup_pending', 'Page recovery storage is temporarily unavailable.'],
       ['checkpoint_write_failed', 'The last page could not be confirmed as saved. Manual recovery is required.'],
       ['checkpoint_continuation_failed', 'Processing could not safely continue. Your completed pages remain saved.'],
-      ['incomplete_statement_pages', 'Not every source page has a verified checkpoint. No incomplete ledger was finalized.'],
+      ['page_checkpoint_incomplete', 'Not every source page has a verified checkpoint. No incomplete ledger was finalized.'],
       ['page_coverage_unverified', 'The reader could not independently establish that an empty page contains no transactions. Review is required.'],
-      ['conflicting_source_balances', 'The extracted amounts conflict with available source balances. No ledger was finalized.'],
+      ['extraction_balance_mismatch', 'The extracted amounts conflict with available source balances. No ledger was finalized.'],
       ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
     ]);
     const diagnostic = diagnostics.get(error?.message ?? '');
