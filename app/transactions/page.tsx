@@ -7,6 +7,7 @@ import {createClient} from '@/lib/supabase/server';
 import TransactionTable from './TransactionTable';
 import {redirect} from 'next/navigation';
 import {filterRangeError} from '@/lib/transaction-filters';
+import styles from '@/app/components/RecordWorkbench.module.css';
 
 type Params={
  page?:string;
@@ -68,15 +69,23 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
   return '/transactions'+(query?'?'+query:'');
  };
 
+ const viewHref=(view:'all'|'credit'|'debit'|'review')=>{
+  const params=new URLSearchParams(href(1).split('?')[1]||'');
+  params.delete('review');params.delete('flow');
+  if(view==='review')params.set('review','1');else if(view!=='all')params.set('flow',view);
+  const query=params.toString();return '/transactions'+(query?'?'+query:'');
+ };
+ const selectedView=review?'review':flow||'all';
+ const views=[['all','All transactions'],['credit','Money in'],['debit','Money out'],['review','Needs review']] as const;
  const resultLabel=count
   ?'Showing '+String((page-1)*size+1)+'–'+String(Math.min(page*size,count))+' of '+String(count)
   :'No matching records';
  const lastPage=Math.max(1,Math.ceil(count/size));
  if(validRange&&!result.error&&page>lastPage)redirect(href(lastPage));
 
- return <main className='shell dashboard transactions-page'>
+ return <main className={'shell dashboard transactions-page '+styles.workbench}>
   
-  <PageHeader iconKey="transactions">
+  <PageHeader iconKey="transactions" className={styles.header}>
    <div><h1>Transactions</h1><p className='muted'>Search your transactions and correct names or categories. Original bank descriptions stay available.</p></div>
   </PageHeader>
 
@@ -84,8 +93,9 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
   {result.error&&<p role='alert' className='status warn'>Transactions could not load. Refresh to try again.</p>}
 
   <>
-   <section className='ledger-shell'>
-    <div className='ledger-toolbar-head'><div><strong>{validRange&&!result.error?`${count} matching record${count===1?'':'s'}`:'Adjust filters'}</strong></div><ExportControls/></div>
+   <section className={'ledger-shell '+styles.recordPanel} aria-label="Transaction records">
+    <div className={styles.toolbar}><nav className={styles.views} aria-label="Transaction views">{views.map(([view,label])=><Link key={view} href={viewHref(view)} aria-current={selectedView===view?'page':undefined}>{label}</Link>)}</nav><ExportControls/></div>
+    <div className={styles.filterTitle}><strong>{validRange&&!result.error?`${count} matching record${count===1?'':'s'}`:'Adjust filters'}</strong>{filtered&&<Link href='/transactions'>Reset all filters</Link>}</div>
     <FilterPanel active={Boolean(filtered)} invalid={Boolean(validationError)}><form className='ledger-filters ledger-server-filters' method='get'>
      <label className='ledger-search'><span>Search all records</span><span className='search-control'><input name='q' defaultValue={q} maxLength={200} placeholder='Counterparty or bank reference'/></span></label>
      <label><span>From</span><input type='date' name='from' defaultValue={from}/></label>
