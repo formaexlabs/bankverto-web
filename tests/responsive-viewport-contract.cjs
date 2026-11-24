@@ -37,7 +37,23 @@ assert(features.includes('@media(max-width:600px){.proofGrid{grid-template-colum
  features.includes('.proofArrow{min-height:28px;transform:rotate(90deg)')&&
  !features.includes('.storyFrame{'),
  'Synthetic statement artwork must reflow into complete, readable proof panels on narrow covers');
-assert(modules['app/components/FeatureJourneys.module.css'].includes('.orbitIncome,.orbitBudget,.orbitWorth{position:static'),'planning illustration labels must not overlap on narrow covers');
+// The Personal hero now uses a real, clearly disclosed sample dashboard rather than an orbit illustration.
+const journeyCss=modules['app/components/FeatureJourneys.module.css'];
+const landingCss=modules['app/components/FeatureLanding.module.css'];
+const journey=read('app/components/FeatureJourneys.tsx');
+const landing=read('app/components/FeatureLanding.tsx');
+assert(journey.includes('<figure className={styles.personalDashboard}>')&&journey.includes('<figcaption className={styles.sampleLine}>Illustrative data'),
+ 'The mobile dashboard retains its sample-data disclosure');
+assert(landing.includes('aria-label="Illustrative personal finance overview"')&&landing.includes('SAMPLE DATA · INR'),
+ 'The financial preview must not imply real user records');
+assert(!/planningOrbit|orbitIncome|orbitBudget|orbitWorth/.test(journey+journeyCss),
+ 'Do not bring back overlapping decorative orbit labels');
+assert(journeyCss.includes('@media(max-width:390px)')&&journeyCss.includes('.personalCanvas{grid-template-columns:minmax(0,1fr);gap:18px}')&&journeyCss.includes('.personalTitle,.personalDashboard{min-width:0;max-width:100%}'),
+ 'Narrow covers stack the Personal hero with shrinkable title and dashboard tracks');
+assert(journeyCss.includes('.personalQuickLinks{grid-template-columns:minmax(0,1fr)}')&&journeyCss.includes('.personalQuickLinks>a,.personalQuickLinks>a:first-child{padding:13px 0;min-height:64px}')&&journeyCss.includes('overflow-wrap:anywhere'),
+ 'Quick-link labels must wrap with generous touch targets in one column');
+assert(landingCss.includes('@media(max-width:360px)')&&landingCss.includes('.personalSurface .metricGrid{grid-template-columns:minmax(0,1fr);gap:7px}')&&landingCss.includes('.personalSurface .previewHeading{align-items:flex-start;flex-wrap:wrap;gap:8px}')&&landingCss.includes('.personalSurface .categoryRow>div:first-child{flex-wrap:wrap;gap:4px 10px}'),
+ 'Financial sample headings, totals and category labels reflow instead of clipping on narrow covers');
 assert(modules['app/pricing/PricingExperience.module.css'].includes('.intro{padding:19px 0 14px}')&&read('app/styles/pricing-system.css').includes('@container(max-width:300px)'),'compact pricing intro and plan cards must reflow on 280px screens');
 for(const path of ['app/components/HomeExperience.module.css','app/features/FeaturesPage.module.css','app/components/FeatureJourneys.module.css','app/pricing/PricingExperience.module.css']){
  assert(modules[path].includes('horizontal-viewport-segments:2'),'supported spanned dual displays should avoid a central hinge: '+path);
