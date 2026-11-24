@@ -66,5 +66,6 @@ export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:
 export const dynamic="force-dynamic";
 
 export default function RootLayout({children}:{children:React.ReactNode}){
- return <html lang="en-IN" className={neueCorp.variable}><body><PersistentShell>{children}</PersistentShell><OptionalAnalytics/></body></html>;
+ const designPreview=process.env.VERCEL_ENV==='preview'&&process.env.BANKVERTO_DESIGN_PREVIEW==='1';
+ return <html lang="en-IN" className={neueCorp.variable}><body>{designPreview&&<aside role="note" className="status warn">Design-only preview · No customer data, account access or payments.</aside>}<PersistentShell>{children}</PersistentShell>{!designPreview&&<OptionalAnalytics/>}</body></html>;
 }
