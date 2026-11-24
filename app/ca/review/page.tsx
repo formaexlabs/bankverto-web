@@ -3,9 +3,11 @@ import TableFrame from "@/app/components/TableFrame";
 import {financialFaultLabel,reviewFieldLabel} from '@/lib/extraction-evidence';
 import {balanceDeltas} from '@/lib/balance-deltas';
 import PageHeader from '@/app/components/PageHeader';
+import styles from '@/app/components/WorkspaceDesk.module.css';
+import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import {formatCurrencyDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
 import SourceReview,{type SourceSelection} from '../../components/SourceReview';
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 import {transactionDisplayName,transactionMeaning} from '@/lib/transaction-meaning';
@@ -18,16 +20,23 @@ function confidence(value:number|null){if(value==null||!Number.isFinite(Number(v
 export default function CAReview(){
  const [items,setItems]=useState<Item[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [workspaceId,setWorkspaceId]=useState<string|undefined>(undefined);
+ const [queueReady,setQueueReady]=useState(false);
+ const [filter,setFilter]=useState<"all"|"duplicates"|"financial">("all");
+ const request=useRef<AbortController|null>(null);
  const [sourceReview,setSourceReview]=useState<{documentId:string;selection:SourceSelection}|null>(null);
  const loadData=useCallback(()=>{
-return fetch("/api/ca/review"+window.location.search,{cache:"no-store"}).then(async (response)=>{
-const data=await response.json().catch(()=>({}));
-if(!response.ok)throw Error(data.error||"Could not load review queue.");
-setItems(data.transactions||[]);
-setWorkspaceId(data.workspace?.workspace_id);
-}).catch(e=>{setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{setLoading(false)});},[]);
+ request.current?.abort();const controller=new AbortController();request.current=controller;
+ setQueueReady(false);setSourceReview(null);setItems([]);setWorkspaceId(undefined);setFilter("all");
+ const selected=new URLSearchParams(window.location.search).get("workspaceId")||workspaceCookieValue(document.cookie);
+ return fetch("/api/ca/review"+window.location.search,{cache:"no-store",signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])}).then(async response=>{
+ const data=await response.json().catch(()=>({}));
+ if(controller.signal.aborted)return;
+ if(!response.ok)throw Error(data?.error||"Could not load review queue.");
+ if(typeof data?.workspace?.workspace_id!=="string"||!data.workspace.workspace_id||selected&&selected!==data.workspace.workspace_id||!Array.isArray(data.transactions)||!data.transactions.every((row:Item)=>row&&typeof row.id==="string"&&typeof row.document_id==="string"))throw Error("The selected practice’s review queue could not be verified.");
+ setItems(data.transactions);setWorkspaceId(data.workspace.workspace_id);setQueueReady(true);
+ }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[]);
  const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
- useEffect(()=>{void loadData()},[loadData]);
+ useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
  function inspect(x:Item){
   setSourceReview({documentId:x.document_id,selection:{
@@ -37,12 +46,15 @@ setWorkspaceId(data.workspace?.workspace_id);
  }
 
  const deltas=balanceDeltas(items);
- return <main className="page ca-page">
-  <PageHeader iconKey="review"><div><h1>Transactions to review</h1><p className="muted">Check flagged names, amounts and possible duplicates against your original statement.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/documents">Documents</Link><Link className="btn" href="/ca/reconciliation">Reconciliation</Link></div></PageHeader>
+ const financial=(x:Item)=>Boolean(financialFaultLabel(x.extraction_evidence))||(deltas.has(x.id)&&deltas.get(x.id)!=="0");
+ const visible=items.filter(x=>filter==="all"||filter==="duplicates"&&x.duplicate_candidate||filter==="financial"&&financial(x));
+ return <main className={"page ca-page "+styles.desk}>
+  <PageHeader iconKey="review" className={styles.header}><div><h1>Transactions to review</h1><p className="muted">Check flagged names, amounts and possible duplicates against your original statement.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/documents">Documents</Link><Link className="btn" href="/ca/reconciliation">Reconciliation</Link></div></PageHeader>
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
+  {queueReady&&!loading&&<section className={styles.queueToolbar} aria-label="Loaded review queue"><div><strong>{items.length} loaded for review</strong><small>Showing up to 200 flagged records, not the practice total.</small></div><div className="record-filters" role="group" aria-label="Review filters">{(["all","duplicates","financial"] as const).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setSourceReview(null)}}>{key==="all"?"All loaded":key==="duplicates"?"Possible duplicates":"Financial evidence"}</button>)}</div><span role="status">{visible.length} shown</span></section>}
   <div className={sourceReview?"source-review-layout":""}>
   <section className="card" aria-busy={loading}>
-   {loading?<p role="status" className="muted">Loading review queue…</p>:items.length===0?<div className="empty-state"><h2>Review queue is clear</h2><p className="muted">No transactions you can access need review.</p><Link className="btn" href="/ca/documents">Open client documents</Link></div>:<TableFrame label="Review queue" className="table-wrap"><table className="identity-ledger mobile-card-table ca-review-table"><thead><tr><th scope="col">Date</th><th scope="col">Counterparty / evidence</th><th scope="col">What happened</th><th scope="col" className="numeric">Amount</th><th scope="col">Document</th><th scope="col">Review reason</th><th scope="col">Action</th></tr></thead><tbody>{items.map(x=><tr key={x.id}>
+   {loading?<p role="status" className="muted">Loading review queue…</p>:!queueReady?<div className="empty-state" role="status"><h2>Review queue unavailable</h2><p>Retry loading before inspecting records. An unavailable queue is not a cleared queue.</p></div>:items.length===0?<div className="empty-state"><h2>Review queue is clear</h2><p className="muted">No transactions you can access need review.</p><Link className="btn" href="/ca/documents">Open client documents</Link></div>:visible.length===0?<div className="empty-state"><h2>No loaded records match this filter</h2><button type="button" className="btn" onClick={()=>setFilter("all")}>Show all loaded records</button></div>:<TableFrame label="Review queue" className="table-wrap"><table className="identity-ledger mobile-card-table ca-review-table"><thead><tr><th scope="col">Date</th><th scope="col">Counterparty / evidence</th><th scope="col">What happened</th><th scope="col" className="numeric">Amount</th><th scope="col">Document</th><th scope="col">Review reason</th><th scope="col">Action</th></tr></thead><tbody>{visible.map(x=><tr key={x.id}>
     <td data-label="Date"><div className="statement-date"><strong>{x.transaction_date}</strong>{x.transaction_time&&<span>{x.transaction_time}</span>}{x.value_date&&x.value_date!==x.transaction_date&&<span>Value {x.value_date}</span>}</div></td>
     <td data-label="Counterparty"><div className="merchant-cell"><span className="evidence-label">{identityRole(x.identity_type)}</span><strong>{x.merchant_name?transactionDisplayName(x.merchant_name):x.description||"—"}</strong><span className={"name-quality "+(x.merchant_name_incomplete?"needs-review":"")}>{merchantQualityLabel(x.merchant_name_source,x.merchant_name_incomplete)}</span>{x.merchant_raw&&<details className="bank-narration"><summary>View source evidence</summary><span>{x.merchant_raw}</span><div className="transaction-audit-meta">{x.bank_reference&&<p><b>Bank reference</b>{x.bank_reference}</p>}{x.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(x.running_balance,x.currency||"XXX")}</p>}<p><b>Statement position</b>{x.statement_sequence?"Row "+x.statement_sequence:"Source row "+(x.source_row??"—")}{x.source_page?" · Page "+x.source_page:""}</p></div></details>}</div></td>
     <td data-label="Transaction"><div className="transaction-meaning"><strong>{transactionMeaning(x).title}</strong><span><i>{railLabel(x.payment_rail)}</i><i>{typeLabel(x.transaction_type)}</i></span></div></td>
