@@ -80,6 +80,17 @@
 .positive{color:#18713b}
 .codePreview{margin:0;max-height:218px;overflow:auto;white-space:pre;word-break:normal;padding:14px;font-size:10px;line-height:1.55;color:#40382d;background:#fffbf6}
 .sourceDetail{display:grid;gap:5px;padding:11px 13px;border-top:1px solid #e8dfd4;background:#fbf4ec}
+.evidenceToolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.evidenceToolbar>div{display:flex;gap:4px;flex:none}
+.evidenceToolbar button{display:grid;place-items:center;width:44px;height:44px;border:1px solid #dfd3c5;border-radius:8px;background:#fffefa;color:#403029;cursor:pointer;transition:background-color 140ms var(--ease-out-quart,ease-out),transform 140ms var(--ease-out-quart,ease-out)}
+.evidenceToolbar button:hover:not(:disabled){background:#fff0e3}
+.evidenceToolbar button:active:not(:disabled){transform:translateY(1px)}
+.evidenceToolbar button:disabled{opacity:.45;cursor:default}
+.evidenceContent{display:grid;gap:8px;min-width:0}
+.evidenceContent dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding-top:8px;border-top:1px solid #e8dfd4}
+.evidenceContent dt{font-size:10px;color:#61594f;line-height:1.4}
+.evidenceContent dd{margin:3px 0 0;font-size:12px;color:#332920;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.evidenceToolbar button{transition:none}.evidenceToolbar button:active:not(:disabled){transform:none}}
 .sourceDetail span{color:#7f7162;font-size:9px;letter-spacing:.06em;font-weight:800}
 .sourceDetail code{overflow-wrap:anywhere;font:10px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;color:#493b2f}
 .resultFooter{padding:11px 13px;border-top:1px solid #e8dfd4;display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;font-size:10px;color:#6c6155;font-variant-numeric:tabular-nums}
