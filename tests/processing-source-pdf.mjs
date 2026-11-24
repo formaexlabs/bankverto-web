@@ -95,10 +95,16 @@ test('sends the rendered page to vision and stops after a provider error', async
   assert.equal(fetch.mock.callCount(), 1);
 });
 
-test('the queue verifies the lease and stored source before paid OCR and stops after a paid failure', async () => {
+test('the queue verifies the lease and stored source before paid OCR and stops after a paid failure', async context => {
   const [{default:Module}, {readFileSync}, {default:ts}, provider] = await Promise.all([
     import('node:module'), import('node:fs'), import('typescript'), import('../lib/processing/workers-ai.mjs'),
   ]);
+  const checkpointModule=await import('../lib/processing/page-checkpoint.mjs');
+  const completenessModule=await import('../lib/processing/statement-completeness.mjs');
+  const previousKey=process.env.BANKVERTO_PROCESSING_INPUT_KEY;
+  process.env.BANKVERTO_PROCESSING_INPUT_KEY='11'.repeat(32);
+  context.after(()=>{if(previousKey===undefined)delete process.env.BANKVERTO_PROCESSING_INPUT_KEY;else process.env.BANKVERTO_PROCESSING_INPUT_KEY=previousKey;});
+  let chunks=[];
   const bytes = Buffer.from(fixturePdf());
   const hash = createHash('sha256').update(bytes).digest('hex');
   const calls = [];
@@ -112,8 +118,13 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       if (name === 'claim_processing_job') return {data:{id:args.p_job_id,document_id:'document',workspace_id:'workspace',
         worker_id:args.p_worker_id,status:'processing',progress:stage,attempts:1}};
       if (name === 'claim_statement_category_candidates') return {data:null};
+      if (name === 'prepare_processing_chunks') {
+        chunks=Array.from({length:args.p_page_count},(_,i)=>({id:'chunk-'+i,chunk_index:i,page_start:i+1,page_end:i+1,status:'queued',attempts:0,checkpoint:null}));
+        return {data:null};
+      }
       if (name === 'update_processing_job') {
         stage = args.p_patch.progress;
+        if(args.p_chunk_id){const chunk=chunks.find(c=>c.id===args.p_chunk_id);assert.ok(chunk);Object.assign(chunk,args.p_chunk_patch);}
         calls.push(args.p_patch.status);
         return {data:true};
       }
@@ -124,9 +135,13 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       assert.equal(args.p_rows[0].label,'Card purchase');
       assert.deepEqual(args.p_financial,{currency:'INR',verification:'model_extracted',model:'qwen/qwen3.8-27b',opening_balance:null,closing_balance:null,opening_balance_source:null,closing_balance_source:null,opening_balance_check:'unavailable',closing_balance_check:'unavailable',net_change_check:'unavailable'});
       assert.equal(args.p_rows[0].balance,null);
+      assert.ok(chunks.every(c=>c.status==='completed'&&c.checkpoint));
+      chunks=[]; // the production completion trigger removes checkpoints
       return {data:args.p_rows.length};
     },
-    from:()=>{
+    from:table=>{
+      if(table==='processing_chunks'){const q={select:()=>q,eq:()=>q,order:async()=>({data:structuredClone(chunks)})};return q;}
+      assert.equal(table,'documents');
       const q = {select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{
         storage_path:'workspace/document.pdf',source_sha256:hash,byte_size:bytes.length,mime_type:'application/pdf',uploaded_by:'fixture-uploader',
       }})};
@@ -140,6 +155,8 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === 'node:crypto') return {createHash,randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === '../supabase/service-admin') return {createServiceAdmin:()=>service};
     if (name === '../statement-processing-formats') return {isNativeStatementMime:()=>false,isVisualStatementMime:()=>true};
+    if (name === './page-checkpoint.mjs') return checkpointModule;
+    if (name === './statement-completeness.mjs') return completenessModule;
     if (name === './source-rendering') return {readStatementPdf,readStatementImage};
     if (name === './vision-consent') return {hasStatementVisionConsent:async (_db,document,uploader)=>{
       assert.equal(document,'document');
@@ -149,7 +166,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === '../transaction-intelligence.mjs') return {merchantEvidenceForAi:()=>null};
     if (name === './workers-ai.mjs') return {
       ...provider,createStatementVision:()=>({
-        model:'qwen/qwen3.8-27b',
+        model:'qwen/qwen3.8-27b',timeoutMs:120000,
         extractPage:async (jpeg,_signal,text)=>{
           assert.equal(text,'Debit 25.00');
           assert.equal(stage,30);
@@ -158,9 +175,9 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
           renderHeights.push((await sharp(jpeg).metadata()).height);
           if (emptyReads > 0) {
             emptyReads--;
-            return {currency:'USD',openingBalance:null,closingBalance:null,rows:[]};
+            return {currency:'USD',openingBalance:null,closingBalance:null,rows:[],coverage:'no_transactions'};
           }
-          return {currency:'INR',openingBalance:null,closingBalance:null,rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
+          return {currency:'INR',openingBalance:null,closingBalance:null,coverage:'transactions',rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
         },
       }),
       createStatementWorkersAi:()=>({
