@@ -23,7 +23,7 @@ try {
     grant select on processing_chunks,transactions to service_role;
     grant insert on transactions to service_role;
   `);
-  await db.exec(readFileSync('database/supabase/migrations/20261124133730_finalize_cloudflare_statement_checkpoints.sql','utf8'));
+  await db.exec(readFileSync('database/supabase/migrations/20261124134449_finalize_cloudflare_statement_checkpoints.sql','utf8'));
   for(const role of ['anon','authenticated','service_role']){
     const result=await db.query("select has_function_privilege($1,'public.finalize_cloudflare_statement_checkpoints(uuid,text,text,integer,jsonb,jsonb)','execute') as allowed",[role]);
     assert.equal(result.rows[0].allowed,role==='service_role');
