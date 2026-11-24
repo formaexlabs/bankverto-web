@@ -234,6 +234,10 @@ assert(!lateInteractionCss.includes('--motion-feedback:')&&lateInteractionCss.in
 assert(!designRevamp.includes('.upload-surface .upload-drop{position:relative')&&!designRevamp.includes('.upload-surface .upload-format-guide{border:'));
 assert(workflowCss.includes('.upload-drop[data-dragging=true]')&&workflowCss.includes('var(--motion-feedback)'));
 assert(!designRevamp.includes('.legal-card .policy-index a{min-height:36px'));
+assert(!designRevamp.includes('filter:blur(4px)')&&!designRevamp.includes('bv-opacity-in'),'state entrances avoid raster blur and are disabled for reduced motion');
+assert(designRevamp.includes('animation:bv-state-reveal var(--duration-state) var(--ease-out-quart) both'));
+const journeyMotionCss=read('app/components/FeatureJourneys.module.css');
+assert(journeyMotionCss.includes('animation:journeyEnter var(--duration-sheet-in)')&&journeyMotionCss.includes('transform:scale(var(--press-scale))'),'public journey motion follows shared tokens');
 
 // Category assignment must use stored IDs and authorized workspace options,
 // not fabricate a spending purpose from payment rails or counterparties.
