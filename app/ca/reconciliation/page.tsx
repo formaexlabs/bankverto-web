@@ -1,6 +1,7 @@
 "use client";
 
 import PageHeader from '@/app/components/PageHeader';
+import styles from '@/app/components/WorkspaceDesk.module.css';
 import {useCallback,useEffect,useRef,useState} from "react";
 import Link from "../CAWorkspaceLink";
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
@@ -97,9 +98,9 @@ setQueueReady(true);
   const selected=items.find(item=>item.id===selectedId)||items[0]||null;
   const transaction=selected?.transactions||null;
 
-  return <main className="page ca-reconciliation-page">
+  return <main className={"page ca-reconciliation-page "+styles.desk}>
     
-    <PageHeader iconKey="reconciliation">
+    <PageHeader iconKey="reconciliation" className={styles.header}>
       <div>
 
         <h1>Statement checks</h1>
@@ -116,11 +117,11 @@ setQueueReady(true);
     {error&&<div role="alert" className="status warn">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>}
     {message&&<div role="status" className="status ok">{message}</div>}
 
-    <div className="recon-filter-tabs" role="group" aria-label="Reconciliation status">
-      {(["open","matched","ignored"] as const).map(value=><button key={value} type="button" disabled={Boolean(updating)} aria-pressed={filter===value} className={filter===value?"active":""} onClick={()=>{setPage(1);setFilter(value)}}>{value}</button>)}
-    </div>
+    <div className={styles.reconToolbar}><div><strong>Statement exceptions</strong><small>Manual decisions · source evidence retained</small></div><div className="recon-filter-tabs" role="group" aria-label="Reconciliation status">
+      {(["open","matched","ignored"] as const).map(value=><button key={value} type="button" disabled={Boolean(updating)} aria-pressed={filter===value} className={filter===value?"active":""} onClick={()=>{setPage(1);setFilter(value)}}>{value==="open"?"Open":value==="matched"?"Matched manually":"Ignored"}</button>)}
+    </div></div>
 
-    <section className="recon-workspace" aria-busy={loading}>
+    <section className={"recon-workspace "+styles.reconDesk} aria-busy={loading}>
       <aside className="recon-list">
         <div className="recon-list-head"><span>QUEUE · {filter}</span><b>{loading?"…":queueReady?total??"—":"—"}</b></div>
         {loading?<div className="recon-loading" role="status" aria-label="Loading reconciliation items"><i/><i/><i/></div>:!queueReady?<div className="empty-state" role="status"><h2>Queue unavailable</h2><p className="muted">The queue could not be verified. An unavailable list does not mean all exceptions are resolved.</p></div>:items.length===0?
