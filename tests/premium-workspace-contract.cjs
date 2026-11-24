@@ -239,6 +239,13 @@ assert(workflowCss.includes('minmax(280px,.85fr);gap:16px')&&workflowCss.include
 assert(systemResponsive.includes('@media(max-width:920px){.upload-surface .upload-intake{grid-template-columns:minmax(0,1fr)}}')&&systemResponsive.includes('.upload-surface .upload-drop{min-height:246px;border-radius:14px}'));
 assert(workflowCss.includes('@media(prefers-reduced-motion:reduce){.upload-surface .batch-files>li{animation:none;transform:none;filter:none}}'));
 assert(workflowCss.includes('.upload-drop[data-dragging=true]')&&workflowCss.includes('var(--motion-feedback)'));
+const tasksCss=read('app/components/WorkspaceTasks.module.css');
+assert(uploadClient.includes('styles.batchPanel')&&uploadClient.includes('styles.batchFooter')&&uploadClient.includes('No files selected')&&uploadClient.includes('!processingReady||!entries.some'));
+assert(read('app/ca/upload/page.tsx').includes('validClientDirectory(data,id)')&&read('app/ca/upload/page.tsx').includes('setWorkspaceId(data.workspaceId)'));
+assert(processingStatus.includes('styles.processing')&&processingStatus.includes("compact?'processing-compact':styles.processing"));
+assert(analytics.includes('styles.scopePanel')&&analytics.indexOf('id=\'spending-breakdown\'')<analytics.indexOf('More history when you need it'),'analytics results precede upgrade promotion');
+assert(accountsPage.includes('styles.directoryRecords')&&budgetsPage.includes('styles.directoryRecords')&&budgetsPage.includes('styles.createDisclosure'));
+assert(tasksCss.includes('grid-template-areas:"records editor"')&&tasksCss.includes('@media(max-width:660px)')&&tasksCss.includes('@media(prefers-reduced-motion:reduce)'));
 assert(!designRevamp.includes('.legal-card .policy-index a{min-height:36px'));
 assert(!designRevamp.includes('filter:blur(4px)')&&!designRevamp.includes('bv-opacity-in'),'state entrances avoid raster blur and are disabled for reduced motion');
 assert(designRevamp.includes('animation:bv-state-reveal var(--duration-state) var(--ease-out-quart) both'));
