@@ -68,3 +68,28 @@
 @media(max-width:900px){.desk .invoiceDesk{grid-template-columns:minmax(0,1fr)}.invoiceDesk :global(.ca-invoices-list){max-height:360px}}
 @media(max-width:660px){.invoiceFilterPanel{padding:12px}.libraryDesk :global(.rule-editor){padding:14px}.registerHeading{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.invoiceDesk :global(.ca-invoices-list>button){transition:none}}
+
+/* Settings and billing: explicit scope, navigable sections and separate account controls. */
+.settingsDesk{width:100%;max-width:1200px}
+.settingsDesk :global(.settings-section-stack){border:1px solid var(--line);border-radius:12px;background:var(--paper);max-width:none;min-width:0;padding:0 20px}
+.settingsDesk :global(.settings-jump-nav){background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px}
+.settingsDesk :global(.settings-section){padding:20px 0;scroll-margin-top:88px}
+.settingsDesk :global(.settings-section-heading h2){font-size:18px;line-height:1.4}
+.settingsDesk :global(.settings-section-body .muted){font-size:13px;line-height:1.65}
+.settingsDesk :global(.settings-danger-row){gap:14px;flex-wrap:wrap}
+.settingsDesk :global(.practice-delete-section){border-top:1px solid var(--line)}
+.billingDesk{min-width:0}
+.billingDesk .billingSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden}
+.billingDesk .billingSummary>:global(.card){min-width:0;margin:0;border:0;border-left:1px solid var(--line);border-radius:0;padding:18px;box-shadow:none;background:transparent}
+.billingDesk .billingSummary>:first-child{border-left:0}
+.billingLinks{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:18px 0}
+.billingLinks a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;color:var(--steel);font-size:13px;text-decoration:none}
+.billingLinks a:hover{color:var(--orange-deep);background:var(--paper)}
+.billingLinks a:focus-visible{outline:2px solid var(--orange-deep);outline-offset:-2px}
+.billingHistory{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.billingHistory>:global(.card){min-width:0;margin:0;scroll-margin-top:88px}
+.planContext{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:14px 18px;margin-bottom:20px}
+.planContext>div{display:grid;gap:4px;min-width:0}.planContext small,.planContext>span{color:var(--steel);font-size:12px;overflow-wrap:anywhere}
+@media(min-width:1400px){.billingHistory{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+@media(max-width:850px){.settingsDesk :global(.settings-jump-nav){border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:4px 0 10px}.settingsDesk :global(.settings-section-stack){padding:0 14px}}
+@media(max-width:660px){.billingDesk .billingSummary{grid-template-columns:minmax(0,1fr)}.billingDesk .billingSummary>:global(.card){border-left:0;border-top:1px solid var(--line);padding:14px}.billingDesk .billingSummary>:first-child{border-top:0}.planContext{padding:12px}.settingsDesk :global(.settings-section){padding:16px 0}}
