@@ -24,7 +24,7 @@
 .primary,.secondary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:11px 19px;border:1px solid var(--orange);border-radius:8px;font-size:14px;font-weight:600;line-height:1.4;text-align:center;text-decoration:none;transition:background var(--motion-feedback),transform var(--motion-feedback)}
 .primary{background:var(--orange);color:var(--ink)}
 .primary:hover{background:#ff7433;border-color:#ff7433;text-decoration:none}
-.primary:active,.secondary:active{transform:translateY(1px)}
+.primary:active,.secondary:active{transform:scale(var(--press-scale))}
 .secondary{background:transparent;border-color:var(--line);color:var(--ink)}
 .secondary:hover{background:var(--cream-panel);text-decoration:none}
 .mobileNav{display:none;position:relative}
@@ -44,7 +44,7 @@
 .practiceNote>strong{font-size:14px}
 .practiceNote>p{font-size:14px;line-height:1.6;margin:8px 0 16px}
 .practiceNote>div{display:flex;gap:10px;flex-wrap:wrap}
-.practiceNote :is(.primary,.secondary){font-size:12px;min-height:40px;padding:10px 15px}
+.practiceNote :is(.primary,.secondary){font-size:12px;min-height:var(--target-size);padding:10px 15px}
 .converter{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
 .converterHeading{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:16px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--steel)}
 .converterHeading strong{font-weight:600}.converterHeading>span{flex:none}
