@@ -1,7 +1,8 @@
 // Verification-only Vercel build runner. Never merge this branch.
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
-import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync,readFileSync,existsSync,readdirSync} from 'node:fs';
+import {brotliDecompressSync} from 'node:zlib';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {createRequire} from 'node:module';
@@ -118,13 +119,27 @@ async function astryxQA(expect){
  console.log('ASTRYX BROWSER MATRIX '+passed+'/5');
 }
 try{
- const deps=join(temp,'browser');mkdirSync(deps,{recursive:true});writeFileSync(join(deps,'package.json'),JSON.stringify({private:true,dependencies:{'@playwright/test':'1.56.1'}}));
- run('npm',['install','--no-audit','--no-fund'],deps);
+ const deps=join(temp,'browser');mkdirSync(deps,{recursive:true});writeFileSync(join(deps,'package.json'),JSON.stringify({private:true,dependencies:{'@playwright/test':'1.56.1','@sparticuz/chromium':'141.0.0'}}));
+ run('npm',['install','--ignore-scripts','--no-audit','--no-fund'],deps);
  // Use the browser release supported by the pinned Playwright version.
  run(process.execPath,[join(deps,'node_modules/playwright/cli.js'),'install','--only-shell','chromium'],deps);
  const require=createRequire(join(deps,'package.json'));
  process.env.PLAYWRIGHT_BROWSERS_PATH=cleanEnv.PLAYWRIGHT_BROWSERS_PATH;
  const {chromium,expect}=require('@playwright/test');
+ // Vercel's AL2023 build image lacks NSS and NSPR. Extract the AL2023
+ // compatibility libraries from the pinned npm archive into temporary storage.
+ // Do not replace the Playwright-managed executable or change system packages.
+ const archive=join(deps,'node_modules/@sparticuz/chromium/bin/al2023.tar.br');
+ assert(existsSync(archive),'Pinned AL2023 library archive missing');
+ const libRoot=join(temp,'al2023-deps');mkdirSync(libRoot,{recursive:true});
+ const tar=join(temp,'al2023.tar');writeFileSync(tar,brotliDecompressSync(readFileSync(archive)));
+ run('tar',['-xf',tar,'-C',libRoot],deps);
+ const candidates=[libRoot,join(libRoot,'lib'),join(libRoot,'al2023','lib'),join(libRoot,'lib64')];
+ const libDir=candidates.find(dir=>existsSync(join(dir,'libnss3.so'))&&existsSync(join(dir,'libnspr4.so')));
+ assert(libDir,'AL2023 NSS/NSPR libraries not found after extraction: '+readdirSync(libRoot).join(','));
+ cleanEnv.LD_LIBRARY_PATH=[libDir,process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
+ process.env.LD_LIBRARY_PATH=cleanEnv.LD_LIBRARY_PATH;
+ console.log('AL2023 NSS AND NSPR LIBRARIES AVAILABLE');
  launchBrowser=async()=>chromium.launch({headless:true,env:cleanEnv,timeout:30000});
  // Fail once at preflight instead of reporting 149 unexecuted checks as failures.
  browser=await launchBrowser();
