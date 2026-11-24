@@ -1,56 +1,10 @@
 {
-  "framework": "nextjs",
+  "framework": null,
   "regions": [
     "bom1"
   ],
   "trailingSlash": false,
-  "functions": {
-    "app/api/queues/process/route.ts": {
-      "maxDuration": 300,
-      "experimentalTriggers": [
-        {
-          "type": "queue/v2beta",
-          "topic": "bankverto-ocr-standalone"
-        }
-      ]
-    },
-    "app/api/queues/export/route.ts": {
-      "maxDuration": 300,
-      "experimentalTriggers": [
-        {
-          "type": "queue/v2beta",
-          "topic": "bankverto-exports"
-        }
-      ]
-    },
-    "app/api/queues/process-priority/route.ts": {
-      "maxDuration": 300,
-      "experimentalTriggers": [
-        {
-          "type": "queue/v2beta",
-          "topic": "bankverto-ocr-standalone-priority"
-        }
-      ]
-    },
-    "app/api/queues/export-schedules/route.ts": {
-      "maxDuration": 300,
-      "experimentalTriggers": [
-        {
-          "type": "queue/v2beta",
-          "topic": "bankverto-export-schedules"
-        }
-      ]
-    }
-  },
-  "crons": [
-    {
-      "path": "/api/cron/source-cleanup",
-      "schedule": "30 3 * * *"
-    },
-    {
-      "path": "/api/cron/exports",
-      "schedule": "0 4 * * *"
-    }
-  ],
-  "ignoreCommand": "case \"$VERCEL_ENV:$BANKVERTO_DESIGN_PREVIEW:$VERCEL_GIT_COMMIT_REF\" in production:*|preview:1:design/visible-notion-rebuild-2026-11-24|preview:1:design/authenticated-workbench-v3-2026-11-24) exit 1;; *) exit 0;; esac"
+  "ignoreCommand": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" = \"qa/workbench-v3-browser-2026-11-24\" ]; then exit 1; else exit 0; fi",
+  "outputDirectory": "qa-result",
+  "buildCommand": "node scripts/qa/workbench-v3-browser.mjs && mkdir -p qa-result && echo 'Isolated workbench verification passed' > qa-result/index.html"
 }
