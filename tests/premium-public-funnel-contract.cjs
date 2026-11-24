@@ -73,6 +73,14 @@ assert(auth.includes("remaining>0"),'verification resend cooldown remains enforc
 assert(authCss.includes('.auth-ledger-art>div{display:grid;grid-template-columns:30px'),'sign-in supporting information uses flat rows');
 assert(revampCss.includes('.auth-shell .auth-card{border:0;box-shadow:none;border-radius:0;background:transparent}'),'account entry should not contain a redundant nested panel');
 
+// State-driven controls share one spatial indicator without changing checkout selection logic.
+assert(prices.includes('data-annual={annual}')&&prices.includes('data-family={family}'));
+assert(priceCss.includes('.pricing-period[data-annual="true"]::before')&&priceCss.includes('.pricing-family-options[data-family="ca"]::before'));
+assert(priceCss.includes('.pricing-period::before,.pricing-system[data-pricing-context="public"] .pricing-family-options::before{transition:none}'));
+assert(prices.includes('className="pricing-tier-label">Suggested</span>'));
+assert(auth.includes('className="auth-confirmation-steps"')&&auth.includes('restoreEmailFocus.current=true')&&auth.includes('emailInput.current?.focus()'));
+assert(auth.includes('confirmAdult:adult')&&auth.includes('!accepted||!adult'),'consent and age requirements remain unchanged');
+
 // Footer offers one clear conversion action without replacing support or legal routes.
 const footer=read('app/components/Footer.tsx');
 const footerCss=read('app/styles/system/public.css');
