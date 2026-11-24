@@ -27,7 +27,7 @@ begin
     end if;
     merchant:=btrim(coalesce(fields[position_no],''));
     if not commercial and (rail not in ('UPI','BHIM')
-      or merchant !~* '\m(marketplace|supermarket|stores?|shops?|restaurant|pharmacy|retail|services|technologies|limited|ltd|llp|inc|corp|online|digital)\M')
+      or merchant !~* '\m(marketplace|supermarket|stores?|shops?|restaurant|pharmacy|retail|services|technologies|limited|ltd|llp|inc|corp|gmbh|pty|sarl|online|digital|clinic|hospital|medical|diagnostic|laboratory|university|college|school|hotel|airline|insurance|telecom|bookstore|dental|fitness|gym)\M')
       then return null; end if;
   else return null;
   end if;
