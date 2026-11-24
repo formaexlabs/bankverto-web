@@ -1,0 +1,50 @@
+/* Page-scoped working desks for financial insights and CA review. */
+.desk{min-width:0}
+.desk .header{padding:0 0 20px;margin:0 0 24px;border-bottom:1px solid var(--line);align-items:center}
+.desk .header>div:first-child{display:block}
+.desk .header :global(.page-symbol){display:none}
+.desk .header h1{font-size:clamp(32px,3.5vw,48px);line-height:1.1;letter-spacing:-.045em;font-weight:750;margin:0}
+.desk .header p{margin:8px 0 0;max-width:65ch}
+.assistantLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start;margin-bottom:24px}
+.composer,.answerPane{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.composer{padding:20px;display:grid;gap:16px}
+.composer h2,.panelHead h2{font-size:16px;line-height:1.4;margin:0 0 6px;font-weight:700}
+.composer p{font-size:13px;line-height:1.6}
+.dateScope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dateScope label{display:grid;gap:6px;min-width:0}
+.dateScope input{width:100%;min-width:0}
+.promptList{display:flex;flex-wrap:wrap;gap:8px}
+.promptList>span{flex-basis:100%;font-size:12px;color:var(--steel)}
+.promptList button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--cream);color:var(--ink);text-align:left;font:inherit;font-size:12px;cursor:pointer;transition:background-color var(--motion-feedback)}
+.promptList button:hover:not(:disabled){background:var(--orange-soft)}
+.promptList button:focus-visible{outline:2px solid var(--orange-deep);outline-offset:2px}
+.panelHead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.panelHead h2{margin:0}.panelHead>span{font-size:12px;color:var(--steel)}
+.emptyAnswer,.askedQuestion{padding:18px 20px;margin:0;font-size:13px;line-height:1.65;color:var(--steel);overflow-wrap:anywhere}
+.emptyAnswer h3{margin:0 0 8px;color:var(--ink);font-size:16px}
+.askedQuestion{color:var(--ink);font-weight:650;border-bottom:1px solid var(--line)}
+.answerPane :global(.assistant-response){margin:16px 20px;padding:0;border:0;background:transparent;white-space:pre-wrap;overflow-wrap:anywhere}
+.recurringSummary,.directorySummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:0 0 20px;overflow:hidden}
+.recurringSummary>:global(.card),.directorySummary>div{padding:18px;border:0;border-left:1px solid var(--line);border-radius:0;margin:0;min-width:0;box-shadow:none}
+.recurringSummary>:first-child,.directorySummary>:first-child{border-left:0}
+.directorySummary dt{font-size:12px;color:var(--steel);line-height:1.4}.directorySummary dd{font-size:clamp(20px,2.5vw,32px);font-weight:700;margin:8px 0 0;letter-spacing:-.03em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.recurringDesk{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.desk .calendar,.desk .recurringRecords{margin:0;min-width:0}
+.jumpLinks{margin-bottom:16px}
+.clientDesk{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.clientEditor,.clientRecords{min-width:0}
+.clientEditor :global(.ca-create-panel){margin:0}
+.clientEditor :global(.ca-create-panel>summary){min-height:44px;background:var(--paper);padding:12px 16px;border:1px solid var(--line);border-radius:8px}
+.queueToolbar,.reconToolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:12px;margin:0 0 16px;min-width:0}
+.queueToolbar>div:first-child,.reconToolbar>div:first-child{display:grid;gap:4px;min-width:0}
+.queueToolbar strong,.reconToolbar strong{font-size:14px}.queueToolbar small,.reconToolbar small,.queueToolbar>span{font-size:12px;color:var(--steel)}
+.reconToolbar :global(.recon-filter-tabs){margin:0;flex-wrap:wrap}
+.reconDesk{min-width:0}
+.reconDesk :global(.recon-list){min-width:0}
+.reconDesk :global(.recon-list>button){min-height:64px;gap:8px}
+.reconDesk :global(.recon-list>button.active){box-shadow:inset 3px 0 var(--orange-deep);background:var(--orange-soft)}
+.reconDesk :global(.recon-detail){min-width:0}
+@media(min-width:1500px){.clientDesk[data-manage=true]{grid-template-columns:minmax(0,1fr) minmax(250px,300px);grid-template-areas:"records editor"}.clientRecords{grid-area:records}.clientEditor{grid-area:editor}}
+@media(max-width:1180px){.assistantLayout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:660px){.desk .header{padding-bottom:16px;margin-bottom:16px}.composer,.panelHead{padding:14px}.dateScope{grid-template-columns:minmax(0,1fr)}.recurringSummary,.directorySummary{grid-template-columns:minmax(0,1fr)}.recurringSummary>:global(.card),.directorySummary>div{border-left:0;border-bottom:1px solid var(--line);padding:14px}.recurringSummary>:last-child,.directorySummary>:last-child{border-bottom:0}.queueToolbar,.reconToolbar{padding:12px}.queueToolbar :global(.record-filters){width:100%}}
+@media(prefers-reduced-motion:reduce){.promptList button{transition:none}}
