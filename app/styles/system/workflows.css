@@ -364,3 +364,26 @@
 .settings-page .settings-section .settings-danger-row { gap: 12px; flex-wrap: wrap; }
 .settings-link-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .settings-page .settings-section .settings-action-row:has(> button:only-child) { justify-content: flex-end; }
+
+/* Shared record-list controls: flat numeric summaries and honest budget usage. */
+.record-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);margin-block:20px;min-width:0}
+.record-summary>div{display:grid;gap:6px;padding:14px 16px;min-width:0}
+.record-summary>div+div{border-inline-start:1px solid var(--line)}
+.record-summary span{font-size:12px;color:var(--steel)}
+.record-summary strong{font-size:clamp(18px,2.5vw,28px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.record-filterbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.record-filterbar>span{font-size:12px;color:var(--steel)}
+.record-filters{display:flex;gap:4px;flex-wrap:wrap;min-width:0}
+.record-filters>:is(button,a){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--steel);font-size:13px;text-decoration:none;cursor:pointer}
+.record-filters>button[aria-pressed=true]{background:var(--orange-soft);border-color:var(--orange-deep);color:var(--orange-deep);font-weight:700}
+.record-filters>:is(button,a):focus-visible{outline:2px solid var(--orange-deep);outline-offset:2px}
+.subscription-jump-links{margin-block:16px}
+.subscriptions-page section[id]{scroll-margin-top:100px}
+.budget-usage{display:grid;gap:4px;min-width:100px}
+.budget-usage strong{font-variant-numeric:tabular-nums}
+.budget-usage meter{width:100%;height:9px;accent-color:var(--orange-deep)}
+.budget-usage meter::-webkit-meter-bar{background:var(--cream-panel);border:0;border-radius:3px}
+.budget-usage meter::-webkit-meter-optimum-value{background:var(--orange-deep);border-radius:3px}
+.budget-usage meter::-moz-meter-bar{background:var(--orange-deep)}
+.budget-usage small{font-size:11px;color:var(--steel)}
+@media(max-width:480px){.record-summary>div{padding:12px 8px}.record-summary span{font-size:11px}.record-filters>:is(button,a){padding-inline:9px;font-size:12px}}
