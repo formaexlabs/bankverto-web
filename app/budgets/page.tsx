@@ -2,6 +2,7 @@
 import {indiaCalendarDate} from '@/lib/india';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
+import styles from '@/app/components/WorkspaceTasks.module.css';
 import {FormEvent,useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import {formatCurrencyDecimal,sumDecimals} from "@/lib/decimal-format";
@@ -86,11 +87,11 @@ setDataReady(true);
   return [...totals.entries()].map(([currencyCode,total])=>[currencyCode,{limit:sumDecimals(total.limits),count:total.count}] as const).sort(([a],[b])=>a.localeCompare(b));
  },[budgets]);
 
- return <main className="shell dashboard budgets-page">
-  <PageHeader iconKey="budgets"><div><h1>Budgets</h1><p className="muted">Set a monthly budget and compare it with categorised spending. Transaction amounts stay unchanged.</p></div><Link className="btn" href="/analytics">Open analytics</Link></PageHeader>
+ return <main className={"shell dashboard budgets-page "+styles.planning}>
+  <PageHeader iconKey="budgets" className={styles.header}><div><h1>Budgets</h1><p className="muted">Set a monthly budget and compare it with categorised spending. Transaction amounts stay unchanged.</p></div><Link className="btn" href="/analytics">Open analytics</Link></PageHeader>
 
-  <section className="card">
-   <div className="section-head"><div><h2>Month</h2><p className="muted">Spending is calculated in each budget&apos;s currency; currencies are never combined.</p></div><label>Budget month<input type="month" required value={month} onChange={e=>{if(e.target.value)setMonth(e.target.value)}} max={monthKey()}/></label></div>
+  <section className={styles.scopePanel}>
+   <div className={styles.monthScope}><div><h2>Month</h2><p className="muted">Spending is calculated in each budget&apos;s currency; currencies are never combined.</p></div><label>Budget month<input type="month" required value={month} onChange={e=>{if(e.target.value)setMonth(e.target.value)}} max={monthKey()}/></label></div>
   </section>
 
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
@@ -98,8 +99,8 @@ setDataReady(true);
 
   <BudgetTemplate onApplied={load}/>
 
-  <section className="grid grid2 section-space">
-   <form className="card" onSubmit={create} aria-busy={saving}>
+  <section className={styles.budgetSummary} aria-label="Monthly budget limits"><div className="card"><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Separate limits by currency. Because budgets can overlap, spent amounts are not summed here.</p><div className="metric">{dataReady?budgets.length:'—'}</div><p className="muted">{dataReady?`active budget${budgets.length===1?'':'s'}`:'Budget counts unavailable'}</p>{dataReady&&currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit,currencyCode)} across {total.count} budget{total.count===1?'':'s'} · Combined limits, not unique spending</dd></div>)}</dl>}</div></section>
+  <div className={styles.directory}><aside className={styles.directoryEditor} aria-label="Budget creation"><details className={styles.createDisclosure} open={dataReady&&budgets.length===0}><summary>Create a budget</summary>   <form className="card" onSubmit={create} aria-busy={saving}>
     <h2>Create a limit</h2>
     <div className="form-stack">
      <label>Budget name<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Food & dining"/></label>
@@ -109,14 +110,13 @@ setDataReady(true);
      <button className="btn primary" disabled={saving||loading||!dataReady||(!advancedBudgeting&&activeBudgetLimit!==null&&budgets.length>=activeBudgetLimit)}>{saving?"Saving…":"Create budget"}</button>
      {!advancedBudgeting&&<p className="muted">Free includes up to {activeBudgetLimit??3} active budgets. <Link href="/billing/upgrade">Plus removes the active-budget limit.</Link></p>}
     </div>
-   </form>
-   <div className="card"><h2>{new Date(month+"-01T00:00:00Z").toLocaleDateString("en",{month:"long",year:"numeric",timeZone:"UTC"})}</h2><p className="muted">Separate limits by currency. Because budgets can overlap, spent amounts are not summed here.</p><div className="metric">{dataReady?budgets.length:'—'}</div><p className="muted">{dataReady?`active budget${budgets.length===1?'':'s'}`:'Budget counts unavailable'}</p>{dataReady&&currencyTotals.length>0&&<dl className="report-facts">{currencyTotals.map(([currencyCode,total])=><div key={currencyCode}><dt>{currencyCode}</dt><dd>{formatCurrencyDecimal(total.limit,currencyCode)} across {total.count} budget{total.count===1?'':'s'} · Combined limits, not unique spending</dd></div>)}</dl>}</div>
-  </section>
+   </form></details></aside>
 
-  <section className="card section-space" aria-busy={loading}>
+
+  <section className={"card section-space "+styles.directoryRecords} aria-busy={loading}>
    <div className="section-head"><div><h2>Budget progress</h2><p className="muted">Confirmed transfers and card repayments are excluded from spending. Linked purchase refunds reduce spending when received.</p></div></div>
    {loading?<p role="status" className="muted">Loading budgets…</p>:!dataReady?<div className="empty-state" role="status"><h3>Budget summary unavailable</h3><p className="muted">Monthly limits and spending could not be verified. Use Retry above rather than treating these figures as zero.</p></div>:budgets.length===0?<div className="empty-state"><h3>No budgets yet</h3><p className="muted">Add a monthly budget above. Your existing transactions will stay unchanged.</p></div>:<TableFrame label="Budget records" className="table-wrap"><table className="mobile-card-table"><thead><tr><th scope="col">Budget</th><th scope="col" className="numeric">Available</th><th scope="col" className="numeric">Spent</th><th scope="col" className="numeric">Remaining</th><th scope="col" className="numeric">Usage</th><th scope="col">Actions</th></tr></thead><tbody>{budgets.map(b=>{const reported=Number(b.utilization);const utilization=b.utilization!=null&&String(b.utilization).trim()!==''&&Number.isFinite(reported)?Math.max(0,reported):null;return <tr key={b.budget_id}><td data-label="Budget"><strong>{b.name}</strong><div className="muted">{b.category_name}{b.rollover?" · Rollover":""}</div>{b.rollover&&<div className="field-hint">Carry: {currency(b.carry||"0",b.currency)}</div>}</td><td data-label="Limit">{currency(b.allowance||b.monthly_limit,b.currency)}</td><td data-label="Spent">{currency(b.spent,b.currency)}</td><td data-label="Remaining" className={Number(b.remaining)<0?"negative":""}>{currency(b.remaining,b.currency)}</td><td data-label="Usage">{utilization===null?<span className="muted">Unavailable</span>:<div className="budget-usage" data-over-limit={utilization>100}><strong>{Math.round(utilization)}%</strong><meter min={0} max={100} value={Math.min(100,utilization)} aria-label={b.name+' budget usage'} aria-valuetext={Math.round(utilization)+' percent used'}/>{utilization>100&&<small>Over limit</small>}</div>}</td><td data-label="Action"><ConfirmAction label="Delete" title="Delete this budget?" description="The budget limit will be removed. Your transaction data and categories are not changed." confirmLabel="Delete budget" error={error} busy={busy===b.budget_id} disabled={Boolean(busy&&busy!==b.budget_id)} onConfirm={()=>remove(b.budget_id)}/></td></tr>})}</tbody></table></TableFrame>}
-  </section>
+  </section></div>
  <PersonalPlanning mode="goals"/>
  </main>;
 }
