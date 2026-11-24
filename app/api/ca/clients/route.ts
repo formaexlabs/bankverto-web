@@ -11,7 +11,7 @@ export async function GET(request:Request){
  const workspace=await currentWorkspace(s,requestedCAWorkspace(request));if(!workspace)return NextResponse.json({error:"CA Workspace not found"},{status:404});
  let query=s.from("ca_clients").select("id,name,email,status,created_at,deletion_started_at").eq("workspace_id",workspace.id).order("created_at",{ascending:false});
  if(!["admin","owner"].includes(workspace.role)){
-  if(!workspace.clientId)return NextResponse.json({clients:[]});
+  if(!workspace.clientId)return NextResponse.json({clients:[],workspaceId:workspace.id,canManageClients:false});
   query=query.eq("id",workspace.clientId);
  }
  const {data:clients,error}=await query;

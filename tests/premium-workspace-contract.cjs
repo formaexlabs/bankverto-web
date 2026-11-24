@@ -44,6 +44,49 @@ assert(settingsCss.includes('@media(max-width:850px)')&&settingsCss.includes('ov
  'mobile settings links should be reachable without wrapping into a tall card');
 assert(settingsCss.includes('.settings-page .settings-jump-nav>a:focus-visible'),'keyboard focus must remain visible');
 
+// Navigation presents the authorized route families without duplicating report destinations.
+const appNav=read('app/components/AppNav.tsx'),contextBar=read('app/components/WorkspaceContextBar.tsx'),shellCss=read('app/styles/system/shell.css');
+tsx('app/components/AppNav.tsx');tsx('app/components/WorkspaceContextBar.tsx');
+assert(appNav.includes('title:"Accounting"')&&appNav.includes('title:"Practice tools"'));
+assert(appNav.includes('["Financial reports","/reports"]')&&appNav.includes('Planning &amp; reports'));
+assert(appNav.includes('accessResolved&&!clientAccess&&practiceToolGroups.map'));
+assert(appNav.includes('caNavigationMembership<')&&appNav.includes('encodeURIComponent(workspace)'));
+assert(appNav.includes('mobileTrigger?.focus({preventScroll:true})')&&appNav.includes('!items.includes(document.activeElement as HTMLElement)'));
+assert(appNav.includes('pathname===href?"page":active(href)?"location":undefined'));
+assert(contextBar.includes('parent&&<><Link href={href(parent)}>')&&contextBar.includes("new URLSearchParams({workspaceId})"));
+assert(shellCss.includes('.nav-fold.nav-fold-current>summary')&&shellCss.includes('box-shadow:inset 2px 0 var(--orange-deep)'));
+
+// Shared workspace search and wide-table navigation remain keyboard-accessible.
+const command=read('app/components/WorkspaceCommand.tsx');
+const commandCss=read('app/components/WorkspaceCommand.module.css');
+const tableFrame=read('app/components/TableFrame.tsx');
+const componentCss=read('app/styles/system/components.css');
+tsx('app/components/WorkspaceCommand.tsx');tsx('app/components/TableFrame.tsx');
+assert(command.includes("words.every(word=>item.label.toLowerCase().includes(word))"),'search only authorized destination labels');
+assert(command.includes("event.key==='Enter'&&searching&&links.length")&&command.includes('links[0]?.click()'),'Enter from the search field opens the first result');
+assert(command.includes('event.nativeEvent.isComposing')&&command.includes('aria-haspopup="dialog"'),'search respects IME and exposes modal semantics');
+assert(commandCss.includes('.resultHeading')&&commandCss.includes('.dialog[open]{animation:none}'));
+assert(tableFrame.includes('new MutationObserver(observeTable)')&&tableFrame.includes('observer.unobserve(observed)'),'replaced tables must remain measured');
+assert(tableFrame.includes('aria-label="Scroll columns left"')&&tableFrame.includes('aria-label="Scroll columns right"'),'both horizontal actions must be labeled');
+assert(tableFrame.includes('aria-disabled={atStart}')&&tableFrame.includes('aria-disabled={atEnd}')&&tableFrame.includes('prefers-reduced-motion: reduce'));
+assert(componentCss.includes('.table-scroll-actions button:focus-visible'));
+
+// Shared document workflow distinguishes source loading from failure and shows only actual progress.
+const uploadClient=read('app/upload/UploadClient.tsx');
+const workflowCss=read('app/styles/system/workflows.css');
+const sourceReview=read('app/components/SourceReview.tsx');
+const sourceReviewCss=read('app/styles/review-planning.css');
+const processingStatus=read('app/components/ProcessingStatus.tsx');
+for(const file of ['app/upload/UploadClient.tsx','app/components/SourceReview.tsx','app/components/ProcessingStatus.tsx'])tsx(file);
+assert(uploadClient.includes('data-dragging={draggingFiles&&!busy&&!!allowance}')&&uploadClient.includes('choose(e.dataTransfer.files)'));
+assert(workflowCss.includes('.upload-drop[data-dragging=true]'));
+assert(sourceReview.includes('Opening source evidence…')&&sourceReview.includes('className="source-load-error"')&&sourceReview.includes('Original bank narration'));
+assert(sourceReview.includes('returnFocus.current?.isConnected')&&sourceReview.includes('heading.current?.focus()'));
+assert(sourceReview.includes('encodeURIComponent(workspaceId)')&&sourceReview.includes('referrerPolicy="no-referrer"'));
+assert(sourceReviewCss.includes('.source-narration-section'));
+assert(processingStatus.includes("aria-current={activeStep?'step':undefined}")&&processingStatus.includes("aria-valuenow={determinate?Math.round(percent):undefined}"));
+assert(processingStatus.includes("const done=current==='completed'||itemIndex<index"));
+
 // Existing desktop columns and financial updates must not be changed by mobile presentation.
 assert(imports.indexOf('styles/mobile-ledger.css')>imports.indexOf('styles/system/responsive.css'));
 assert(t.includes('className=\'transaction-ledger')||t.includes('className="transaction-ledger')||t.includes('transaction-ledger mobile-card-table'),
@@ -100,8 +143,8 @@ assert(caHome.includes("href={hrefFor('/ca/review',workspaceId)}"),
 assert(caHome.includes('In pipeline'),'uploaded statements must not be mislabeled as active processing');
 assert(caHome.includes('summaryError')&&caHome.includes("=>result.error?"),
  'CA count query errors must not masquerade as zero');
-assert(overviewCss.includes('.has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:repeat(4,'),
- 'Personal dashboard should show a compact financial summary on desktop');
+assert(overviewCss.includes('.has-persistent-nav .dashboard-brutalist .overview-summary{display:grid;grid-template-columns:minmax(0,1.3fr)')&&overviewCss.includes('.overview-ingest{min-height:0;grid-column:1;grid-row:span 2'),
+ 'Personal dashboard should place the next-action workbench beside a clear financial summary on desktop');
 assert(overviewCss.includes('.has-persistent-nav .ca-home .practice-totals dt a'),
  'CA overview totals should expose visible drilldown targets');
 assert(overviewCss.includes('@media(max-width:1180px)')&&overviewCss.includes('@media(max-width:660px)'),
@@ -127,7 +170,7 @@ assert(analytics.includes("p_workspace_id:workspaceId,p_feature_key:'advanced_re
  'Advanced reporting must remain plan-gated');
 assert(reports.includes("className=\"page ca-page ca-reports-page\""),
  'Report styles must not bleed into other CA pages');
-assert(reports.includes("const count=(index:number,value:number|null)=>results[index].error?'—':value??0"),
+assert(reports.includes("const count=(index:number,value:number|null)=>results[index].error||value===null||!Number.isSafeInteger(value)||value<0?'—'"),
  'A failed report query must display an unavailable value, not a fake zero');
 assert(reports.includes('ExportControls workspaceId={workspaceId}'),
  'Report exports must retain the selected CA workspace');
@@ -140,6 +183,65 @@ assert(overviewCss.includes('.has-persistent-nav .ca-reports-page .summary-strip
 assert(overviewCss.includes('.analytics-data-details>summary:focus-visible'),
  'Data-table disclosure must have a visible keyboard focus state');
 
+
+// Personal and CA records: filters are presentation-only, totals remain authoritative.
+const accountsPage=read('app/accounts/page.tsx'),budgetsPage=read('app/budgets/page.tsx'),subscriptionsPage=read('app/subscriptions/page.tsx'),invoicePage=read('app/ca/invoices/page.tsx'),reconciliationPage=read('app/ca/reconciliation/page.tsx');
+for(const path of ['app/accounts/page.tsx','app/budgets/page.tsx','app/subscriptions/page.tsx','app/ca/invoices/page.tsx','app/ca/reconciliation/page.tsx'])tsx(path);
+assert(accountsPage.includes("accountFilter==='all'||account.active===(accountFilter==='active')"));
+assert(accountsPage.includes('saving||loading||!accountsReady||!capacityReady||atCapacity'));
+assert(budgetsPage.includes('<meter min={0} max={100}')&&budgetsPage.includes("utilization===null"));
+assert(budgetsPage.includes('sumDecimals(total.limits)'),'currency-separated exact totals remain');
+assert(subscriptionsPage.includes('id="subscription-calendar"')&&subscriptionsPage.includes('id="recurring-activity"'));
+assert(invoicePage.includes('visibleInvoices.find(x=>x.id===selectedId)')&&invoicePage.includes('invoiceSearch.trim().toLowerCase()'));
+assert(invoicePage.includes("'/api/ca/invoices/match'+suffix")&&invoicePage.includes('if(!current||busy||!ready)return'));
+assert(reconciliationPage.includes('aria-pressed={selected?.id===item.id}')&&reconciliationPage.includes('Amount unavailable'));
+assert(workflowCss.includes('.budget-usage meter')&&workflowCss.includes('.record-filterbar'));
+
+// Report scopes and accounting-library filters preserve source boundaries.
+const personalReports=read('app/reports/page.tsx'),mappingPage=read('app/ca/ledger/page.tsx'),rulesPage=read('app/ca/rules/page.tsx');
+for(const path of ['app/reports/page.tsx','app/ca/ledger/page.tsx','app/ca/rules/page.tsx'])tsx(path);
+assert(analytics.includes("id='cash-flow-summary'")&&analytics.includes("id='monthly-movement'")&&analytics.includes("id='spending-breakdown'"));
+assert(personalReports.includes('Export controls have their own date range.')&&personalReports.includes('id="report-source-quality"'));
+assert(reports.includes('value===null||!Number.isSafeInteger(value)||value<0')&&reports.includes('encodeURIComponent(workspaceId)'));
+assert(mappingPage.includes('const unmapped=cats.filter(item=>!mappedIds.has(item.id))')&&mappingPage.includes('onClick={()=>startMapping(item.id)}'));
+assert(mappingPage.includes('not a check of any particular export')&&mappingPage.includes("if(busy||!ready)return"));
+assert(rulesPage.includes("ruleFilter==='all'||item.enabled===(ruleFilter==='enabled')")&&rulesPage.includes('visibleRules.map(rule=>'));
+assert(rulesPage.includes("action:'preview'")&&rulesPage.includes('ruleApi+suffix'));
+assert(workflowCss.includes('.report-scope-line')&&workflowCss.includes('.mapping-coverage'));
+
+// Support, settings and policy navigation preserve authorized actions and honest data states.
+const supportClient=read('app/support/SupportClient.tsx'),supportInbox=read('app/admin/SupportInbox.tsx'),adminPage=read('app/admin/page.tsx'),legalLayout=read('app/components/LegalLayout.tsx');
+for(const path of ['app/support/SupportClient.tsx','app/admin/SupportInbox.tsx','app/admin/page.tsx','app/components/LegalLayout.tsx'])tsx(path);
+assert(supportClient.includes('!historyReady?')&&supportClient.includes('Request history unavailable'));
+assert(supportClient.includes("threadState[x.id]==='error'")&&supportClient.includes("threadState[x.id]!=='ready'"));
+assert(supportClient.includes('submissionId.current??')&&supportClient.includes("'/api/support/messages?ticketId='+encodeURIComponent(id)"));
+assert(supportInbox.includes('latest loaded requests (up to 100)')&&supportInbox.includes('visible.map(t=>'));
+assert(adminPage.includes("supabase.rpc('is_admin')")&&adminPage.includes('result.error||result.count===null'));
+assert(legalLayout.includes('headings.map(item=>')&&legalLayout.includes('href="#policy-top"'));
+assert(p.includes('aria-invalid={Boolean(confirm&&password!==confirm)}'));
+assert(c.includes('onClick={()=>setName(savedName)}'));
+
+// Design-token ownership and shared feedback must not drift into another overlay.
+const designGlobals=read('app/globals.css'),designRevamp=read('app/styles/revamp-v2.css'),typographyMotion=read('app/styles/typography-motion.css');
+assert(designGlobals.includes('--duration-press:140ms')&&designGlobals.includes('--motion-feedback:var(--duration-press)'));
+assert(designGlobals.includes('--bv-ember:var(--orange)')&&designGlobals.includes('--press-scale:.97'));
+assert(!designRevamp.includes('--duration-press:140ms')&&!designRevamp.includes('--cream:#f8f7f3'));
+assert(shellCss.includes('--cream:#f8f7f3')&&shellCss.includes('--radius-control:8px'));
+assert(componentCss.includes('transform var(--motion-feedback) var(--ease-out-quart)'));
+assert(!typographyMotion.includes('.btn:active:not(:disabled){transform:scale(.96)}'));
+const lateInteractionCss=read('app/styles/experience-polish.css');
+assert(!lateInteractionCss.includes('--motion-feedback:')&&lateInteractionCss.includes('transition-duration:var(--motion-feedback)'));
+assert(!/\.upload-surface\s+\.(?:upload-(?:drop|intake|choose|route|format-guide)|batch-)/.test(designRevamp),'Upload-specific presentation belongs to workflow and responsive owners');
+const systemResponsive=read('app/styles/system/responsive.css');
+assert(workflowCss.includes('minmax(280px,.85fr);gap:16px')&&workflowCss.includes('.upload-surface .upload-drop:focus-within')&&workflowCss.includes(".upload-surface .batch-files>li[data-stage='error']"));
+assert(systemResponsive.includes('@media(max-width:920px){.upload-surface .upload-intake{grid-template-columns:minmax(0,1fr)}}')&&systemResponsive.includes('.upload-surface .upload-drop{min-height:246px;border-radius:14px}'));
+assert(workflowCss.includes('@media(prefers-reduced-motion:reduce){.upload-surface .batch-files>li{animation:none;transform:none;filter:none}}'));
+assert(workflowCss.includes('.upload-drop[data-dragging=true]')&&workflowCss.includes('var(--motion-feedback)'));
+assert(!designRevamp.includes('.legal-card .policy-index a{min-height:36px'));
+assert(!designRevamp.includes('filter:blur(4px)')&&!designRevamp.includes('bv-opacity-in'),'state entrances avoid raster blur and are disabled for reduced motion');
+assert(designRevamp.includes('animation:bv-state-reveal var(--duration-state) var(--ease-out-quart) both'));
+const journeyMotionCss=read('app/components/FeatureJourneys.module.css');
+assert(journeyMotionCss.includes('animation:journeyEnter var(--duration-sheet-in)')&&journeyMotionCss.includes('transform:scale(var(--press-scale))'),'public journey motion follows shared tokens');
 
 // Category assignment must use stored IDs and authorized workspace options,
 // not fabricate a spending purpose from payment rails or counterparties.

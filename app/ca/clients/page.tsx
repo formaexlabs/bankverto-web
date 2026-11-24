@@ -1,5 +1,6 @@
 "use client";
 import RowActions from '@/app/components/RowActions';
+import {validClientDirectory} from '@/lib/workspace-directory-contract';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import {workspaceCookieValue} from "@/lib/ca-workspace-request";
@@ -35,10 +36,11 @@ const selected=params.get("workspaceId")||workspaceCookieValue(document.cookie);
 return fetch("/api/ca/clients"+window.location.search,{cache:"no-store",signal:controller.signal}).then(async (response)=>{
 const data=await response.json().catch(()=>({})) as Payload;
 if(controller.signal.aborted)return;
-if(!response.ok)throw Error(data.error||"Could not load clients.");
-setWorkspaceId(data.workspaceId||selected);
-setCanManageClients(Boolean(data.canManageClients));
-setClients(data.clients||[]);
+if(!response.ok)throw Error(data?.error||"Could not load clients.");
+if(!validClientDirectory(data,selected))throw Error("The selected practice’s client directory could not be verified. Please retry.");
+setWorkspaceId(data.workspaceId!);
+setCanManageClients(data.canManageClients===true);
+setClients(data.clients!);
 setDirectoryReady(true);
 }).catch(e=>{
  if(controller.signal.aborted)return;

@@ -18,7 +18,7 @@ assert(account.includes('signal:controller.signal')&&account.includes('request.c
  'Account loads must abort stale requests');
 assert(account.includes('!accountsReady?<div className="empty-state"'),
  'Unknown accounts must not be presented as an empty bank list');
-assert(account.includes('if(saving||loading||!accountsReady||!capacityReady)return'),
+assert(account.includes('if(saving||loading||!accountsReady||!capacityReady||atCapacity)return'),
  'A missing account-capacity decision must block account creation');
 assert(account.includes('accountsReady&&!capacityReady&&<p className="status warn"'),
  'Plan-capacity failure must be explained rather than implying unlimited accounts');
@@ -50,4 +50,24 @@ assert(budgets.includes("dataReady?budgets.length:'—'"),
  'Budget count must not show zero when the data service failed');
 assert(budgets.includes('!dataReady?<div className="empty-state"'),
  'Unavailable budgets must never be represented as zero spending');
+// Exercise the actual pure response guards with synthetic records.
+const Module=require('node:module');
+const helper='lib/workspace-directory-contract.ts';
+const fixture=new Module(helper,module);fixture.filename=helper;fixture.paths=module.paths;
+fixture._compile(ts.transpileModule(read(helper),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,helper);
+const {validAccountRows,validAccountCapacity,validClientDirectory}=fixture.exports;
+const accountRow={id:'fixture-account',name:'Synthetic salary',account_type:'bank',currency:'INR',institution:null,last4:null,active:true,statementCount:2};
+assert(validAccountRows([accountRow])&&validAccountRows([]));
+for(const rows of [undefined,null,{},[null],[{...accountRow,statementCount:-1}],[{...accountRow,active:'true'}],[accountRow,accountRow]])assert(!validAccountRows(rows),'malformed account rows must be unavailable');
+assert(validAccountCapacity({known:true,limit:3,planCode:'personal_plus'}));
+assert(validAccountCapacity({known:false,limit:null,planCode:null}));
+for(const value of [undefined,{known:'true',limit:null,planCode:null},{known:true,limit:-1,planCode:null},{known:true,limit:1.5,planCode:null}])assert(!validAccountCapacity(value));
+const clientRow={id:'fixture-client',name:'Synthetic client',email:null,status:'active',created_at:'2026-11-01'};
+const directory={workspaceId:'fixture-practice-a',canManageClients:true,clients:[clientRow]};
+assert(validClientDirectory(directory,'fixture-practice-a'));
+assert(validClientDirectory({...directory,canManageClients:false,clients:[]},'fixture-practice-a'));
+for(const value of [null,{}, {...directory,workspaceId:'fixture-practice-b'}, {...directory,canManageClients:'false'}, {...directory,clients:[null]}, {...directory,clients:[clientRow,clientRow]}])assert(!validClientDirectory(value,'fixture-practice-a'));
+assert(account.includes('validAccountRows(d.accounts)')&&account.includes('validAccountCapacity(d.capacity)'));
+assert(clients.includes('validClientDirectory(data,selected)')&&!clients.includes('setWorkspaceId(data.workspaceId||selected)'));
+assert(read('app/api/ca/clients/route.ts').includes('{clients:[],workspaceId:workspace.id,canManageClients:false}'));
 console.log('PASS CA practice/client/reconciliation and Personal budget/account fail-closed status contracts');

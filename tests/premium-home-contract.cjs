@@ -68,6 +68,9 @@ assert(heroStyle.includes('.paperRows p:not(.paperCurrent){display:none}'),'mobi
 assert(!heroStyle.includes('.paperRows p:not(:first-child){display:none}'),'regression: fixed-first-row mobile presentation');
 assert(heroStyle.includes('.paperMeta:last-child{display:flex'),'mobile source must retain closing balance');
 assert(heroStyle.includes('.outputTable button:focus-visible'),'keyboard selection needs a clear focus outline');
+assert(hero.includes('tabIndex={0} aria-label={format+" sample, scroll to read all fields"}'),'code sample must be keyboard-scrollable');
+assert(heroStyle.includes('.rowDescription strong{font-size:12px;font-weight:750;line-height:1.25;overflow-wrap:anywhere}'),'sample transaction names must wrap rather than truncate');
+assert(heroStyle.includes('animation:heroReveal var(--duration-sheet-in)')&&!heroStyle.includes('fadeOnly'),'hero respects shared timing and fully disables reduced motion');
 
 assert(home.includes('className={styles.trustStrip}'),'homepage should communicate source review near the hero');
 assert(home.includes('href="/privacy#statement-processing"'),'retention/processing details must be discoverable');
@@ -80,4 +83,19 @@ assert(homeStyle.includes('.featureRows>li:first-child{border-top:1px'),'task li
 assert(!homeStyle.includes('.windowBar i{'),'decorative faux-window dots should be removed');
 assert(homeStyle.includes('@media(max-width:660px)'),'phone treatment must remain explicit');
 
+assert(hero.includes('Every statement.<span>A clearer record.</span>'),'Hero needs a visibly different headline, not a recycled design');
+assert(hero.includes('aria-label="Explore Bankverto workspaces"')&&hero.includes('href="/personal-finance"')&&hero.includes('href="/accountant-workspace"'),'New hero must expose distinct and real Personal / CA routes');
+assert(heroStyle.includes('.headline span:after')&&heroStyle.includes('.workspaceRoutes{display:grid;'),'Editorial hierarchy and workspace routes must be present in final CSS');
+assert(heroStyle.includes('@media(max-width:510px){.workspaceRoutes{grid-template-columns:minmax(0,1fr)'),'Workspace routes must remain usable on phones');
+for(const chapter of ['01 / CONVERSION WORKFLOW','02 / TRANSACTION REVIEW','03 / PRACTICE DESK','04 / SUPPORTED SOURCES']){
+ assert(home.includes(chapter),'Homepage chapters should be visibly organized: '+chapter);
+}
+assert(homeStyle.includes('.sectionIndex{display:inline-flex'),'Editorial section labels must be styled');
+assert(homeStyle.includes('.audiences article+article{border-left:1px'),'Workspace comparison should use a unified flat panel');
+assert(homeStyle.includes('.audiences article+article{border-left:0;border-top:1px'),'Workspace panel must stack accessibly on phones');
+
+assert(hero.includes('aria-label="Previous source row"')&&hero.includes('aria-label="Next source row"'),'source evidence must remain navigable in every preview format');
+assert(hero.includes('disabled={selected===0}')&&hero.includes('disabled={selected===transactions.length-1}'),'source navigation must stop at sample boundaries');
+assert(hero.includes('formatRupees(transactions[selected].balance)'),'selected running balance must derive from the same sample row');
+assert(heroStyle.includes('width:44px;height:44px')&&heroStyle.includes('.evidenceToolbar button{transition:none}'),'evidence controls need touch targets and reduced motion');
 console.log('PASS premium homepage source integrity, TSX syntax, mobile evidence selection, honest samples, numeric balance chain and design-system contracts');

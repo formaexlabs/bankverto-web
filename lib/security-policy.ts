@@ -1,6 +1,16 @@
 /** One policy per response; the proxy supplies an unpredictable request nonce. */
-export function securityPolicy(nonce:string,supabaseUrl:string,development=false){
+export function securityPolicy(nonce:string,supabaseUrl:string,development=false,designPreview=false){
  if(!/^[A-Za-z0-9+/=_-]{20,128}$/.test(nonce))throw Error('Invalid CSP nonce');
+ // The explicitly enabled, credential-free design preview never permits provider connections.
+ if(designPreview)return [
+  "default-src 'self'",
+  `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+  `style-src 'self' 'nonce-${nonce}'`,
+  "style-src-attr 'unsafe-inline'",
+  "connect-src 'self'", "img-src 'self' data: blob:", "font-src 'self'",
+  "frame-src 'none'", "worker-src 'self' blob:", "object-src 'none'",
+  "base-uri 'self'", "form-action 'none'", "frame-ancestors 'none'", "upgrade-insecure-requests",
+ ].join('; ');
  const url=new URL(supabaseUrl);
  if(url.protocol!=='https:'||url.username||url.password)throw Error('Invalid Supabase origin');
  const origin=url.origin, websocket='wss://'+url.host;

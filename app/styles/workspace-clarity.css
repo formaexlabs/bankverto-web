@@ -59,3 +59,39 @@
 .reports-page .report-facts dd{font-variant-numeric:tabular-nums}
 .reports-page .report-ranking b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media(max-width:660px){.reports-page .report-summary,.reports-page .report-quality-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Section-aware settings navigation: visual location feedback without a new runtime dependency. */
+.settings-page .settings-jump-nav>a{
+ transition:background-color 140ms var(--ease-out-quart,cubic-bezier(.165,.84,.44,1)),color 140ms var(--ease-out-quart,cubic-bezier(.165,.84,.44,1)),border-color 140ms var(--ease-out-quart,cubic-bezier(.165,.84,.44,1));
+}
+.settings-page .settings-panel-grid:not(:has(.settings-section:target)) .settings-jump-nav>a:first-child,
+.settings-page .settings-panel-grid:has(#account:target) .settings-jump-nav>a[href="#account"],
+.settings-page .settings-panel-grid:has(#practice:target) .settings-jump-nav>a[href="#practice"],
+.settings-page .settings-panel-grid:has(#billing:target) .settings-jump-nav>a[href="#billing"],
+.settings-page .settings-panel-grid:has(#support:target) .settings-jump-nav>a[href="#support"],
+.settings-page .settings-panel-grid:has(#session:target) .settings-jump-nav>a[href="#session"],
+.settings-page .settings-panel-grid:has(#sign-in:target) .settings-jump-nav>a[href="#sign-in"],
+.settings-page .settings-panel-grid:has(#delete-workspace:target) .settings-jump-nav>a[href="#delete-workspace"]{
+ background:var(--orange-soft);
+ color:var(--orange-deep);
+ border-left-color:var(--orange-deep);
+}
+@media(max-width:850px){
+ .settings-page .settings-panel-grid:not(:has(.settings-section:target)) .settings-jump-nav>a:first-child,
+ .settings-page .settings-panel-grid:has(.settings-section:target) .settings-jump-nav>a[href]{
+  border-left-color:var(--line);
+ }
+ .settings-page .settings-panel-grid:has(#account:target) .settings-jump-nav>a[href="#account"],
+ .settings-page .settings-panel-grid:has(#practice:target) .settings-jump-nav>a[href="#practice"],
+ .settings-page .settings-panel-grid:has(#billing:target) .settings-jump-nav>a[href="#billing"],
+ .settings-page .settings-panel-grid:has(#support:target) .settings-jump-nav>a[href="#support"],
+ .settings-page .settings-panel-grid:has(#session:target) .settings-jump-nav>a[href="#session"],
+ .settings-page .settings-panel-grid:has(#sign-in:target) .settings-jump-nav>a[href="#sign-in"],
+ .settings-page .settings-panel-grid:has(#delete-workspace:target) .settings-jump-nav>a[href="#delete-workspace"]{
+  border-color:var(--orange-deep);
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .settings-page .settings-jump-nav>a{transition:none}
+}

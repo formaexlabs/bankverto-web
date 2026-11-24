@@ -50,7 +50,11 @@
 .pricing-system .pricing-period{display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;justify-self:start;width:min(100%,360px);padding:4px;border:1px solid var(--pricing-border);border-radius:12px;background:#f4eee7}
 .pricing-system .pricing-period-option{min-height:45px;padding:9px 12px;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;border:1px solid transparent;border-radius:9px;background:transparent;font-size:13px;font-weight:730;line-height:1.3;color:#63594d;cursor:pointer}
 .pricing-system .pricing-period-option span{font-size:10px;line-height:1.4;color:#70655a;font-weight:570}
-.pricing-system .pricing-period-option.selected{border-color:#e1d8cc;background:#fffdfa;color:#28231f}
+.pricing-system .pricing-period{position:relative;isolation:isolate}
+.pricing-system .pricing-period::before{content:"";position:absolute;z-index:-1;inset-block:4px;left:4px;width:calc((100% - 12px)/2);border:1px solid #e1d8cc;border-radius:8px;background:var(--pricing-paper);pointer-events:none;transition:transform 200ms cubic-bezier(.16,1,.3,1)}
+.pricing-system .pricing-period[data-annual="true"]::before{transform:translateX(calc(100% + 4px))}
+.pricing-system .pricing-period-option.selected{border-color:transparent;background:transparent;color:#28231f}
+@media(forced-colors:active){.pricing-system .pricing-period-option.selected{outline:2px solid Highlight;outline-offset:-2px}}
 .pricing-system .pricing-period-option:disabled{opacity:1;color:#847a71;cursor:not-allowed;background:transparent}
 .pricing-system .pricing-purchase-notice{margin:0 0 11px;padding:0;max-width:85ch;color:var(--pricing-muted);font-size:12px;line-height:1.6}
 .pricing-system .billing-currency{margin:0 0 24px;padding-left:13px;border-left:2px solid #d6b7a0;color:#61584f;font-size:12px;line-height:1.55;max-width:85ch}
@@ -85,7 +89,7 @@
   margin:0!important;
   overflow:clip;
   border:1px solid #ded8cf!important;
-  border-radius:14px!important;
+  border-radius:12px!important;
   background:#fffdfa!important;
   box-shadow:none!important;
 }
@@ -101,7 +105,8 @@
   line-height:1.18!important;font-weight:780!important;letter-spacing:-.045em!important;
   margin:0 0 7px!important;overflow-wrap:break-word;
 }
-.pricing-system .pricing-plan .current-plan{position:static!important;flex:none;max-width:105px;align-self:flex-start;margin:0!important;padding:6px 8px!important;color:#8d3c09!important;border:1px solid #e7c4a8!important;border-radius:999px!important;background:#fff0df!important;font-size:10px!important;font-weight:740!important;text-align:center;line-height:1.2}
+.pricing-system .pricing-plan .current-plan{position:static!important;flex:none;max-width:105px;align-self:flex-start;margin:0!important;padding:6px 8px!important;color:#8d3c09!important;border:1px solid #e7c4a8!important;border-radius:6px!important;background:#fff0df!important;font-size:10px!important;font-weight:740!important;text-align:center;line-height:1.2}
+.pricing-system .pricing-tier-label{flex:none;align-self:flex-start;padding:5px 7px;border:1px solid #e7c4a8;border-radius:6px;color:#8d3c09;font-size:10px;line-height:1.4;font-weight:700}
 .pricing-system .pricing-plan .plan-audience{margin:0;color:var(--pricing-muted);font-size:12px;line-height:1.55}
 .pricing-system .pricing-price-line{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:6px;row-gap:1px;min-width:0;margin-top:23px}
 .pricing-system .pricing-plan .plan-price,
@@ -112,7 +117,7 @@
 }
 .pricing-system .pricing-period-suffix{color:#70665b;font-size:12px;line-height:1.35}
 .pricing-system .pricing-price-context{font-size:11px;line-height:1.55;color:var(--pricing-muted);margin:8px 0 0}
-.pricing-system .pricing-allowances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0 22px;background:#f9f3eb;border:1px solid #ebe2d6;border-radius:10px}
+.pricing-system .pricing-allowances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0 22px;background:transparent;border-block:1px solid var(--pricing-border);border-radius:0}
 .pricing-system .pricing-allowances>div{display:grid;gap:5px;align-content:start;min-width:0;padding:13px 12px}
 .pricing-system .pricing-allowances>div+div{border-left:1px solid #e6dacc}
 .pricing-system .pricing-allowances>div:nth-child(3){grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-left:0;border-top:1px solid #e6dacc}
@@ -190,7 +195,7 @@
  .pricing-system .pricing-family-option strong{font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){
- .pricing-system .pricing-family-option{transition:none}
+ .pricing-system .pricing-family-option,.pricing-system .pricing-period::before,.pricing-system[data-pricing-context="public"] .pricing-family-options::before{transition:none}
 }
 
 /* Public /pricing: the workspace switch and billing interval are one compact
@@ -209,6 +214,10 @@
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-width:480px;width:100%;
  padding:4px;border:1px solid var(--pricing-border);border-radius:11px;background:#f3ebe0;
 }
+.pricing-system[data-pricing-context="public"] .pricing-family-options{position:relative;isolation:isolate}
+.pricing-system[data-pricing-context="public"] .pricing-family-options::before{content:"";position:absolute;z-index:-1;inset-block:4px;left:4px;width:calc((100% - 13px)/2);border:1px solid #e3cabc;border-radius:8px;background:var(--pricing-paper);pointer-events:none;transition:transform 200ms cubic-bezier(.16,1,.3,1)}
+.pricing-system[data-pricing-context="public"] .pricing-family-options[data-family="ca"]::before{transform:translateX(calc(100% + 5px))}
+@media(forced-colors:active){.pricing-system[data-pricing-context="public"] .pricing-family-option.selected{outline:2px solid Highlight;outline-offset:-2px}}
 .pricing-system[data-pricing-context="public"] .pricing-family-option{
  min-width:0;min-height:44px;padding:9px 12px;border:1px solid transparent;
  border-radius:8px;display:flex;align-items:center;justify-content:center;
@@ -218,7 +227,7 @@
  font-size:13px;line-height:1.3;letter-spacing:-.01em;font-weight:740;
 }
 .pricing-system[data-pricing-context="public"] .pricing-family-option.selected{
- border-color:#e3cabc;background:#fffdfa;box-shadow:none;color:#a63e09;
+ border-color:transparent;background:transparent;box-shadow:none;color:var(--orange-deep);
 }
 .pricing-system[data-pricing-context="public"] .pricing-period{
  width:220px;min-height:53px;

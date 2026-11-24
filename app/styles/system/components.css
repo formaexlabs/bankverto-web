@@ -120,9 +120,7 @@
 }
 :is(.has-persistent-nav,.support-page) .card h3 {font:600 15px/1.5 var(--sans);letter-spacing:-.01em
 }
-:is(.has-persistent-nav,.support-page) .btn {min-height:44px;padding:10px 16px;font-size:14px;font-weight:600;letter-spacing:0;line-height:1.5;box-shadow:none;transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease);border-radius:8px
-}
-:is(.has-persistent-nav,.support-page) .btn:active:not(:disabled) {transform:scale(.96)
+:is(.has-persistent-nav,.support-page) .btn {min-height:44px;padding:10px 16px;font-size:14px;font-weight:600;letter-spacing:0;line-height:1.5;box-shadow:none;transition:background-color var(--motion-feedback) var(--ease-out-quart),border-color var(--motion-feedback) var(--ease-out-quart),color var(--motion-feedback) var(--ease-out-quart),transform var(--motion-feedback) var(--ease-out-quart);border-radius:var(--radius-control)
 }
 :is(.has-persistent-nav,.support-page) :is(input,select,textarea) {border-radius:var(--radius-control);background:var(--paper);border-color:var(--control-border);transition:border-color .18s var(--ease),box-shadow .18s var(--ease)
 }
@@ -170,12 +168,14 @@
 }
 .data-table-frame>.table-wrap:focus-visible {outline:2px solid var(--orange-deep);outline-offset:3px
 }
-.table-scroll-cue {display:none;margin:8px 0 0;font-size:12px;color:var(--steel);text-align:right;line-height:1.5
-}
-.table-scroll-cue>span {margin-left:6px
-}
-.data-table-frame[data-overflow=true]>.table-scroll-cue {display:block
-}
+.table-scroll-cue {display:none;margin:8px 0 0;font-size:12px;color:var(--steel);line-height:1.5}
+.data-table-frame[data-overflow=true]>.table-scroll-cue {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.table-scroll-actions{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
+.table-scroll-actions button{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--paper);color:var(--ink);cursor:pointer}
+.table-scroll-actions button[aria-disabled=true]{color:var(--muted);opacity:.6;cursor:default}
+.table-scroll-actions button:hover:not([aria-disabled=true]){background:var(--cream-panel)}
+.table-scroll-actions button:focus-visible{outline:2px solid var(--orange-deep);outline-offset:2px}
+.table-scroll-prev{display:grid;place-items:center;transform:rotate(180deg)}
 
 .record-selection{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border-radius:6px;cursor:pointer}
 .record-selection:has(input:focus-visible){outline:2px solid var(--orange-deep);outline-offset:2px}

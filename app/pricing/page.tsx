@@ -11,13 +11,18 @@ import styles from './PricingExperience.module.css';
 
 const CATALOG_CODES=['personal_free','personal_plus','personal_pro','personal_plus_annual','personal_pro_annual','ca_free','ca_solo','ca_practice','ca_firm','ca_solo_annual','ca_practice_annual','ca_firm_annual'];
 
-export default async function Pricing(){
+async function loadCatalog(){
  const s=createPublicCatalogClient();
- const [plans,packs]=await Promise.all([
+ return Promise.all([
   s.from('billing_plans').select('code,name,family,billing_interval,amount_inr_paise,page_limit,upload_limit,seat_limit,client_limit,active,razorpay_plan_id').in('code',CATALOG_CODES).order('sort_order'),
   s.from('payg_packs').select('code,name,pages,amount_inr_paise,active').order('sort_order')
  ]);
- const paymentReady=liveBillingReadiness().ready;
+}
+
+export default async function Pricing(){
+ // Missing configuration and catalog outages must render an honest unavailable state.
+ const [plans,packs]=await loadCatalog().catch(()=>[{data:null,error:true},{data:null,error:true}] as const);
+ const paymentReady=!plans.error&&!packs.error&&liveBillingReadiness().ready;
  return <main className={"marketing-shell pricing-shell "+styles.page}>
   <header className={styles.header}><div className={styles.headerInside}>
    <Brand/>
@@ -33,7 +38,7 @@ export default async function Pricing(){
    </section>
    <section id="compare-plans" className={styles.checkout} aria-labelledby="compare-heading">
     <h2 id="compare-heading" className={styles.visuallyHidden}>Compare Bankverto plans</h2>
-    {plans.error?<p role="alert" className="status warn">Plans could not load. Please refresh before making a purchase.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} paymentReady={paymentReady}/>}
+    {plans.error||packs.error?<p role="alert" className="status warn">Plans could not load. Please refresh before making a purchase.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} paymentReady={paymentReady}/>}
    </section>
   </div>
  </main>;

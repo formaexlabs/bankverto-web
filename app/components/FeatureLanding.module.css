@@ -211,9 +211,15 @@
  .ledgerCard{padding:10px}
  .ledgerRow>span{font-size:10px}
  .caRecords{padding:11px}
- .metricGrid{gap:7px}
+ .personalSurface .previewHeading{align-items:flex-start;flex-wrap:wrap;gap:8px}
+ .personalSurface .previewHeading>div{min-width:0;overflow-wrap:anywhere}
+ .personalSurface .metricGrid{grid-template-columns:minmax(0,1fr);gap:7px}
  .metricGrid>div{padding:10px}
  .metricGrid strong{font-size:clamp(18px,6vw,22px)}
+ .personalSurface .metricGrid strong{overflow-wrap:anywhere}
+ .personalSurface .categoryRow>div:first-child{flex-wrap:wrap;gap:4px 10px}
+ .personalSurface .categoryRow>div:first-child>span{min-width:0;overflow-wrap:anywhere}
+ .personalSurface .personalFoot>span{min-width:0;overflow-wrap:anywhere}
 }
 
 /* Financial preview contrast: light work surfaces must not inherit pale text

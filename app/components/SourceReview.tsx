@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { financialFaultLabel, narrationReadings } from "@/lib/extraction-evidence";
 
 export type SourceSelection = {
@@ -40,6 +40,14 @@ export default function SourceReview({
   selection: SourceSelection;
   onClose: () => void;
 }) {
+  const headingId=useId();
+  const heading=useRef<HTMLHeadingElement>(null);
+  const returnFocus=useRef<HTMLElement|null>(null);
+  useEffect(()=>{
+    returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    heading.current?.focus();
+    return()=>{if(returnFocus.current?.isConnected)returnFocus.current.focus({preventScroll:true})};
+  },[]);
   const [source, setSource] = useState<{
     url: string;
     mime: string;
@@ -101,17 +109,17 @@ export default function SourceReview({
     : [];
 
   return (
-    <aside className="source-review" aria-label="Statement source">
+    <aside className="source-review" aria-labelledby={headingId}>
       <div className="section-head">
-        <h3>Source evidence</h3>
+        <h3 id={headingId} ref={heading} tabIndex={-1}>Source evidence</h3>
         <button type="button" className="btn small quiet" onClick={onClose}>
           Close source
         </button>
       </div>
       {fault&&<p className="status warn" role="note">{fault}. Compare the printed source; no correction was applied.</p>}
-      <p>
-        <strong>{selection.name}</strong>
-      </p>
+      <div className="source-record-heading">
+      <p className="source-record-label">Selected transaction</p>
+      <p className="source-record-name"><strong>{selection.name}</strong></p>
       <p className="muted">
         {selection.page
           ? "Page " + selection.page
@@ -121,12 +129,17 @@ export default function SourceReview({
           ? " · Printed no. " + selection.sourceSerial
           : ""}
       </p>
+      </div>
 
       {removed ? (
         <p className="muted">
           The original file was removed after successful processing. Compare the
           extracted narration and source references below with your own copy.
         </p>
+      ) : error ? (
+        <div className="source-load-error" role="alert"><p>{error}</p><button type="button" className="btn small" onClick={()=>setRetry(n=>n+1)}>Retry source</button></div>
+      ) : !source ? (
+        <p className="source-loading" role="status">Opening source evidence…</p>
       ) : selection.hasCrop && !cropFailed && source ? (
         <figure className="source-crop">
           <figcaption>Exact extracted row</figcaption>
@@ -146,9 +159,12 @@ export default function SourceReview({
         </p>
       )}
 
-      <blockquote className="source-narration">
-        {selection.narration || "Original narration unavailable."}
-      </blockquote>
+      <div className="source-narration-section">
+        <p className="source-record-label">Original bank narration</p>
+        <blockquote className="source-narration">
+          {selection.narration || "Original narration unavailable."}
+        </blockquote>
+      </div>
 
       {readings.length > 0 && (
         <details className="source-reading-comparison" open>

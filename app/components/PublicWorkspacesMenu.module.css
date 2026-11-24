@@ -1,7 +1,7 @@
 .menu{position:relative;flex:none;min-width:0}
 .trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 12px;border-radius:8px;color:var(--steel);font:500 14px/1.3 var(--sans);letter-spacing:-.015em;white-space:nowrap;cursor:pointer;list-style:none;user-select:none;transition:background-color var(--motion-feedback,.15s),color var(--motion-feedback,.15s)}
 .trigger::-webkit-details-marker{display:none}
-.trigger>svg{flex:none;transition:transform .15s ease}
+.trigger>svg{flex:none;transition:transform var(--motion-feedback) var(--ease-out-quart)}
 .menu[open] .trigger>svg{transform:rotate(180deg)}
 .menu[open]>.trigger,.trigger:hover,.trigger:focus-visible,.menu[data-active="true"]>.trigger{background:var(--cream-panel);color:var(--ink)}
 .menu[data-active="true"]>.trigger{font-weight:600}
@@ -35,7 +35,7 @@
 }
 
 /* V2: calm contextual disclosure. Opacity animation preserves centered mobile positioning. */
-.menu[open]>.panel{animation:bvMenuReveal 180ms var(--ease-out-quart,cubic-bezier(.165,.84,.44,1)) both;box-shadow:0 17px 30px -22px rgba(32,37,31,.35)}
+.menu[open]>.panel{animation:bvMenuReveal var(--duration-overlay) var(--ease-out-quart) both;box-shadow:none}
 .choice:active{background:#edf3e9}
-@keyframes bvMenuReveal{from{opacity:0;filter:blur(2px)}to{opacity:1;filter:blur(0)}}
-@media(prefers-reduced-motion:reduce){.menu[open]>.panel{animation:bvMenuFade 120ms linear both}@keyframes bvMenuFade{from{opacity:0}to{opacity:1}}}
+@keyframes bvMenuReveal{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.menu[open]>.panel{animation:none}}

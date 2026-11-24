@@ -124,18 +124,18 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
  const annualAvailable=plans.some(p=>p.family===family&&p.active&&p.billing_interval==='yearly');
  const workspaceIsPaid=lockedFamily==='ca'&&!!currentPlanCode&&currentPlanCode!=='ca_free';
  const hasPaidPlan=Boolean(currentPlanCode&&currentPlanCode!==(family==='ca'?'ca_free':'personal_free'));
- return <section className="plan-comparison pricing-system" data-pricing-family={family} data-pricing-context={lockedFamily?'workspace':'public'}>
+ return <section className="plan-comparison pricing-system" data-pricing-family={family} data-pricing-context={lockedFamily?'workspace':'public'} aria-label="Compare workspace plans">
   {!lockedFamily&&<div className="pricing-public-toolbar">
    <div className="pricing-public-field">
     <span className="pricing-public-label">Workspace</span>
-    <div className="pricing-family-options" role="group" aria-label="Product">
+    <div className="pricing-family-options" data-family={family} role="group" aria-label="Workspace type">
      <button type="button" className={`pricing-family-option ${family==='personal'?'selected':''}`} aria-pressed={family==='personal'} onClick={()=>{setFamily('personal');setAnnual(false);setError('')}}><strong>Personal Finance</strong></button>
      <button type="button" className={`pricing-family-option ${family==='ca'?'selected':''}`} aria-pressed={family==='ca'} onClick={()=>{setFamily('ca');setAnnual(false);setError('')}}><strong>CA Workspace</strong></button>
     </div>
    </div>
    <div className="pricing-public-field">
     <span className="pricing-public-label">Billing</span>
-    <div className="pricing-period" role="group" aria-label="Billing interval">
+    <div className="pricing-period" data-annual={annual} role="group" aria-label="Billing interval">
      <button type="button" className={`pricing-period-option ${!annual?'selected':''}`} aria-pressed={!annual} onClick={()=>setAnnual(false)}>Monthly</button>
      <button type="button" className={`pricing-period-option ${annual?'selected':''}`} aria-pressed={annual} disabled={!annualAvailable} onClick={()=>setAnnual(true)}>Yearly</button>
     </div>
@@ -150,7 +150,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     <span className="pricing-step-number">01</span>
     <div><h3>Choose your billing interval</h3><p>Processing and upload limits reset monthly, even on yearly plans.</p></div>
    </div>
-   <div className="pricing-period" role="group" aria-label="Billing interval">
+   <div className="pricing-period" data-annual={annual} role="group" aria-label="Billing interval">
     <button type="button" className={`pricing-period-option ${!annual?'selected':''}`} aria-pressed={!annual} onClick={()=>setAnnual(false)}>Monthly</button>
     <button type="button" className={`pricing-period-option ${annual?'selected':''}`} aria-pressed={annual} disabled={!annualAvailable} onClick={()=>setAnnual(true)}>Yearly <span>Billed annually</span></button>
    </div>
@@ -178,6 +178,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    <p>Paid plan prices are shown for comparison only. Purchases are unavailable while payment setup or service availability is being checked. Your current plan and records remain available.</p>
   </aside>}
   {lockedFamily&&<div className="pricing-results-head"><div><span className="pricing-context-eyebrow">02 / YOUR OPTIONS</span><h3>{family==='personal'?'Personal Finance plans':'CA Workspace plans'}</h3></div><p>Compare price, monthly allowances and what each tier includes.</p></div>}
+  {!lockedFamily&&<div className="pricing-results-head"><div><span className="pricing-context-eyebrow">WORKSPACE PLANS</span><h3>{family==='personal'?'Personal Finance':'CA Workspace'}</h3></div><p>Compare {annual?'yearly':'monthly'} prices and monthly processing allowances.</p></div>}
   <div className={`pricing-grid pricing-grid-${family} pricing-plan-grid`}>
    {visible.map(p=>{
     const code=p.code.replace('_annual','');
@@ -191,7 +192,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
      <div className="pricing-plan-top">
       <div className="plan-heading">
        <div><p className="pricing-plan-family">{family==='ca'?'PRACTICE':'PERSONAL'}</p><h3 className="plan-name">{p.name}</h3></div>
-       {isCurrent?<span className="current-plan">Current plan</span>:isCurrentTier?<span className="current-plan">Your tier</span>:null}
+       {isCurrent?<span className="current-plan">Current plan</span>:isCurrentTier?<span className="current-plan">Your tier</span>:isSuggested?<span className="pricing-tier-label">Suggested</span>:null}
       </div>
       <p className="plan-audience">{planAudience[code]||'Statement processing'}</p>
       <div className="pricing-price-line"><p className="plan-price">{isFree?'Free':localPrice?formatMinor(localPrice.amount_minor,currency):`Unavailable in ${currency}`}</p>

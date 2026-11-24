@@ -38,12 +38,12 @@ function CAInvoiceRegister({query}:{query:string}){
  const [form,setForm]=useState(initial);
  const [showCreate,setShowCreate]=useState(false),[deleteId,setDeleteId]=useState('');
  const [agingFilter,setAgingFilter]=useState<'all'|InvoiceAgingStatus>('all');
+ const [invoiceSearch,setInvoiceSearch]=useState('');
  const today=localCalendarDay(new Date());
  const matchedIds=new Set(matches.map(x=>x.invoice_id));
  const statusOf=(invoice:Invoice)=>invoiceAgingStatus(invoice,matchedIds,today);
- const visibleInvoices=agingFilter==='all'?invoices:invoices.filter(i=>statusOf(i)===agingFilter);
- const selectedInvoice=invoices.find(x=>x.id===selectedId)||null;
- const current=selectedInvoice&&(agingFilter==='all'||statusOf(selectedInvoice)===agingFilter)?selectedInvoice:null;
+ const visibleInvoices=invoices.filter(i=>(agingFilter==='all'||statusOf(i)===agingFilter)&&[i.invoice_number,i.counterparty,i.currency,clients.find(c=>c.id===i.client_id)?.name||''].some(value=>value.toLowerCase().includes(invoiceSearch.trim().toLowerCase())));
+ const current=visibleInvoices.find(x=>x.id===selectedId)||null;
  const match=matches.find(x=>x.invoice_id===selectedId);
  const hasMatch=Boolean(match);
  const matchedTransaction=match?(Array.isArray(match.transactions)?match.transactions[0]:match.transactions):null;
@@ -95,7 +95,7 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,dueDate:form.dueDate||null})});
    const data=await response.json().catch(()=>({})) as {invoiceId?:string;error?:string};
    if(!response.ok)throw Error(data.error||'Could not register invoice.');
-   setSelectedId(data.invoiceId||'');setForm(initial);setShowCreate(false);
+   setAgingFilter('all');setInvoiceSearch('');setSelectedId(data.invoiceId||'');setForm(initial);setShowCreate(false);
    setMessage('Invoice registered. Select a statement transaction to confirm an exact match.');
    await load();
   }catch(e){setError(e instanceof Error?e.message:'Could not register invoice.')}
@@ -149,7 +149,7 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   <div className="ca-invoices-toolbar"><div><h2>Invoice register</h2><p className="muted">Up to 250 invoices per practice.</p></div><button className="btn primary" type="button" onClick={()=>setShowCreate(v=>!v)} aria-expanded={showCreate} aria-controls="invoice-create-form">{showCreate?'Close form':'Add invoice'}</button></div>
   <div className="ca-invoices-aging-filters" role="group" aria-label="Invoice follow-up queues">
    {([['all','All invoices',total],['overdue','Overdue',overdue],['due_soon','Due in 7 days',dueSoon],['unmatched','Other unmatched',Math.max(0,total-matched-overdue-dueSoon)],['matched','Matched',matched]] as const).map(([key,label,count])=>
-    <button key={key} type="button" aria-pressed={agingFilter===key} className={agingFilter===key?'active':''} onClick={()=>{setAgingFilter(key);setSelectedId((key==='all'?invoices:invoices.filter(i=>statusOf(i)===key))[0]?.id||'')}}>{label}<span>{count}</span></button>)}
+    <button key={key} type="button" aria-pressed={agingFilter===key} disabled={busy} className={agingFilter===key?'active':''} onClick={()=>{setAgingFilter(key);setInvoiceSearch('');setDeleteId('');setSelectedId((key==='all'?invoices:invoices.filter(i=>statusOf(i)===key))[0]?.id||'')}}>{label}<span>{count}</span></button>)}
   </div>
   <p className="muted ca-invoices-aging-note">Follow-up status is based on due dates and confirmed matches. No client messages are sent.</p>
   {showCreate&&<form id="invoice-create-form" className="card ca-invoices-create" onSubmit={createInvoice} aria-busy={busy}>
@@ -165,12 +165,13 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
     <label>Statement direction<select value={form.direction} onChange={e=>setForm(p=>({...p,direction:e.target.value as 'receivable'|'payable'}))}><option value="receivable">Receivable — incoming credit</option><option value="payable">Payable — outgoing debit</option></select></label>
    </div><div className="section-actions"><button className="btn primary" disabled={busy||loading||clients.length===0}>{busy?'Saving…':'Register invoice'}</button><button className="btn" type="button" onClick={()=>setShowCreate(false)}>Cancel</button></div>
   </form>}
+  <div className="invoice-register-search"><label>Find an invoice<input type="search" value={invoiceSearch} disabled={busy||loading} onChange={e=>{setInvoiceSearch(e.target.value);setDeleteId('')}} placeholder="Invoice number, client, counterparty or currency"/></label><p role="status">{visibleInvoices.length} of {total} invoices shown</p></div>
   <section className="ca-invoices-workspace" aria-busy={loading}>
    <aside className="ca-invoices-list" aria-label="Registered invoices">
     {loading?<p className="muted" role="status">Loading invoices…</p>:invoices.length===0?
      <div className="empty-state"><h3>No invoices registered</h3><p>Register an invoice to begin manual matching.</p></div>:
-     visibleInvoices.length===0?<div className="empty-state"><h3>Queue is clear</h3><p>No invoices match this follow-up filter.</p></div>:
-     visibleInvoices.map(item=><button type="button" key={item.id} className={selectedId===item.id?'active':''} aria-pressed={selectedId===item.id} onClick={()=>{setSelectedId(item.id);setDeleteId('');setError('')}}><span><strong>{item.invoice_number}</strong><small>{clientName(item.client_id)} · {item.counterparty}</small><small>{formatDate(item.invoice_date)} · {statusOf(item)==='overdue'?'Overdue':statusOf(item)==='due_soon'?'Due soon':statusOf(item)==='matched'?'Matched':'Unmatched'}</small></span><span className="ca-invoices-list-money"><strong>{amount(item.amount,item.currency)}</strong><small>{matches.some(m=>m.invoice_id===item.id)?'Matched':'To review'}</small></span></button>)
+     visibleInvoices.length===0?<div className="empty-state"><h3>{invoiceSearch?'No matching invoices':'Queue is clear'}</h3><p>{invoiceSearch?'Try another search or clear the search.':'No invoices match this follow-up filter.'}</p>{invoiceSearch&&<button type="button" className="btn small" onClick={()=>setInvoiceSearch('')}>Clear search</button>}</div>:
+     visibleInvoices.map(item=><button type="button" key={item.id} className={selectedId===item.id?'active':''} aria-pressed={selectedId===item.id} disabled={busy} onClick={()=>{setSelectedId(item.id);setDeleteId('');setError('')}}><span><strong>{item.invoice_number}</strong><small>{clientName(item.client_id)} · {item.counterparty}</small><small>{formatDate(item.invoice_date)} · {statusOf(item)==='overdue'?'Overdue':statusOf(item)==='due_soon'?'Due soon':statusOf(item)==='matched'?'Matched':'Unmatched'}</small></span><span className="ca-invoices-list-money"><strong>{amount(item.amount,item.currency)}</strong><small>{matches.some(m=>m.invoice_id===item.id)?'Matched':'To review'}</small></span></button>)
     }
    </aside>
    <article className="card ca-invoices-detail">

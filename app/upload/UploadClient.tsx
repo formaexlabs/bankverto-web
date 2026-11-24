@@ -31,6 +31,8 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  const [allowanceResult,setAllowanceResult]=useState<{url:string;value:UploadAllowance}|null>(null),[allowanceError,setAllowanceError]=useState(''),[allowanceVersion,setAllowanceVersion]=useState(0);
  useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setProcessingReady(b.ready===true)}}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setReadinessChecked(true)});return()=>controller.abort()},[]);
  const [workspaceId,setWorkspaceId]=useState(caContext?.workspaceId||'');
+ const [draggingFiles,setDraggingFiles]=useState(false);
+ const dragDepth=useRef(0);
  const running=useRef(false);
  const batchController=useRef<AbortController|null>(null);
  const expiredResumeIds=useRef(new Set<string>());
@@ -157,10 +159,14 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  const form=<section className='upload-surface bv-operate-journey'>
   {!caContext?<PageHeader iconKey="upload"><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Import statements, identify names and review transactions before exporting.</p></div></PageHeader>:<p className='muted'>Add statements for this client, then review the extracted records.</p>}
   <div className='upload-intake'>
-  <label className='drop upload-drop' onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();choose(e.dataTransfer.files)}}>
+  <label className='drop upload-drop' data-dragging={draggingFiles&&!busy&&!!allowance}
+   onDragEnter={e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();if(busy||!allowance)return;dragDepth.current++;setDraggingFiles(true)}}
+   onDragOver={e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();e.dataTransfer.dropEffect=busy||!allowance?'none':'copy'}}
+   onDragLeave={()=>{dragDepth.current=Math.max(0,dragDepth.current-1);if(!dragDepth.current)setDraggingFiles(false)}}
+   onDrop={e=>{e.preventDefault();dragDepth.current=0;setDraggingFiles(false);choose(e.dataTransfer.files)}}>
    <input type='file' aria-label='Choose statement files' aria-describedby='upload-allowance' multiple disabled={busy||!allowance} accept='.pdf,.csv,.jpg,.jpeg,.png,.ofx,.qfx,.xml,.mt940,.sta,.xlsx,.xls' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
    <span className='upload-file-art' aria-hidden='true'><FileText size={38}/><FileSpreadsheet size={38}/></span>
-   <strong>Drop your statements here</strong><span className='upload-choose'><UploadIcon size={18} aria-hidden='true'/>Choose files</span><span className='muted' id='upload-allowance' role='status'>{allowance?uploadAllowanceLabel(allowance):allowanceError?'Upload allowance unavailable · 25 MB per file':'Checking your upload allowance…'}</span>
+   <strong>{draggingFiles&&!busy&&allowance?'Release to add statements':'Drop your statements here'}</strong><span className='upload-choose'><UploadIcon size={18} aria-hidden='true'/>Choose files</span><span className='muted' id='upload-allowance' role='status'>{allowance?uploadAllowanceLabel(allowance):allowanceError?'Upload allowance unavailable · 25 MB per file':'Checking your upload allowance…'}</span>
   </label>
   <aside className='upload-format-guide' aria-label='Supported statement formats'><h2>Made for your statements</h2><p>Indian and international records, in the currency printed on the statement.</p><div className='upload-format-grid'>{[[FileText,'PDF','Statements'],[FileSpreadsheet,'CSV & Excel','Spreadsheets'],[Code2,'OFX / QFX','Bank exports'],[Code2,'camt.053 XML','ISO statements'],[FileText,'MT940','Bank exports'],[ImageIcon,'JPG & PNG','Statement images']].map(([Icon,label,detail])=>{const FormatIcon=Icon as typeof FileText;return <div key={String(label)}><FormatIcon size={22} aria-hidden='true'/><span><strong>{String(label)}</strong><small>{String(detail)}</small></span></div>})}</div></aside>
   </div>

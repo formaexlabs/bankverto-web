@@ -44,11 +44,11 @@ export default async function Dashboard(){
  return <main className='shell dashboard dashboard-brutalist'>
   
   <PageHeader iconKey="overview">
-   <div><h1>Overview</h1><p className='muted'>Your statements, processing progress and monthly allowance.</p></div>
+   <div className='workbench-title'><span className='workbench-kicker'>PERSONAL FINANCE / WORKSPACE</span><h1>Overview</h1><p className='muted'>Your financial records, processing progress and anything that needs your attention.</p></div>
    
   </PageHeader>
   <section className='overview-summary'>
-   <article className='overview-ingest'><div><h2>Add your next statement</h2><p>Upload a statement and check its progress here.</p></div><Link className='btn primary' href='/upload'>Upload statement <ActionIcon name="external"/></Link></article>
+   <article className='overview-ingest'><div><span className='workbench-kicker workbench-kicker-inverse'>YOUR NEXT STEP</span><h2>Give every statement a place.</h2><p>Import a statement, review its transactions and follow its progress from one workspace.</p></div><Link className='btn primary' href='/upload'>Upload statement <ActionIcon name="external"/></Link></article>
    <article className='overview-metric'><span className='eyebrow'>Statements</span><div className='metric'>{documentsError?'—':documentCount??0}</div><Link className='overview-metric-action' href='/statements'>All statements <ActionIcon name="external"/></Link></article>
    <article className='overview-metric quota-metric'>
     <span className='eyebrow'>Monthly uploads</span>

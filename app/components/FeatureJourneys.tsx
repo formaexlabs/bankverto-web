@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type {ReactNode} from 'react';
 import type {LucideIcon} from 'lucide-react';
-import {ArrowRight,BookOpen,ChevronDown,Landmark,ScanLine,Users,WalletCards} from 'lucide-react';
+import {ArrowRight,BookOpen,ChevronDown,Landmark,ScanLine,Users} from 'lucide-react';
 import type {PublicProductPage} from '@/lib/public-product-pages';
 import styles from './FeatureJourneys.module.css';
 import BenefitReveal from './BenefitReveal';
@@ -38,7 +38,7 @@ function Converter({copy,page,preview,evidence}:Props){
      {copy.steps.map((step,i)=><div key={step.title} className={styles.trackStep}><b>0{i+1}</b><div><strong>{step.title}</strong><small>{step.body}</small></div><step.Icon size={20} aria-hidden="true"/></div>)}
      <Action copy={copy}/><p className={styles.notice}>{copy.note}</p>
     </div>
-    <div className={styles.converterPreview}>{preview}<div className={styles.converterMotion} aria-hidden="true"><span/><span/><span/></div></div>
+    <div className={styles.converterPreview}>{preview}</div>
    </div>
    <div className={styles.converterBottom}><span>SUPPORTED BANK STATEMENTS</span><b>PDF</b><b>Scans</b><b>Bank exports</b><span>ILLUSTRATIVE PREVIEW</span></div>
   </section>
@@ -52,13 +52,18 @@ function Converter({copy,page,preview,evidence}:Props){
 function Personal({copy,page,preview}:Props){
  return <article className={styles.personal}>
   <section className={styles.personalHero} aria-labelledby="feature-headline">
-   <div className={styles.personalTitle}><p className={styles.overline}>A SPACE FOR EVERYDAY MONEY</p><h1 id="feature-headline">Make sense of <em>your money.</em></h1>
-    <p>{page.intro}</p><div className={styles.personalActions}><Action copy={copy}/><a href="#your-tools" className={styles.secondary}>Discover your tools <ArrowRight size={17} aria-hidden="true"/></a></div><small>{copy.note}</small>
+   <div className={styles.personalMast}><span>PERSONAL FINANCE / WORKSPACE</span><span>ACCOUNTS · SPENDING · PLANNING</span></div>
+   <div className={styles.personalCanvas}>
+    <div className={styles.personalTitle}><p className={styles.overline}>KNOW WHERE YOUR MONEY GOES</p><h1 id="feature-headline">Make sense of <em>your money.</em></h1>
+     <p>{page.intro}</p><div className={styles.personalActions}><Action copy={copy}/><a href="#your-tools" className={styles.secondary}>Discover your tools <ArrowRight size={17} aria-hidden="true"/></a></div><small>{copy.note}</small>
+    </div>
+    <figure className={styles.personalDashboard}>{preview}<figcaption className={styles.sampleLine}>Illustrative data · Personal Finance workspace</figcaption></figure>
    </div>
-   <div className={styles.personalCanvas} aria-label="Illustrative money planning scene"><div className={styles.planningOrbit}><span className={styles.orbitCenter}><WalletCards size={42} strokeWidth={1.5} aria-hidden="true"/></span><span className={styles.orbitIncome}>YOUR ACCOUNTS</span><span className={styles.orbitBudget}>BUDGETS</span><span className={styles.orbitWorth}>SUBSCRIPTIONS</span></div>
-    <div className={styles.personalDashboard}>{preview}</div>
-   </div>
-   <p className={styles.sampleLine}>Illustrative data · Personal Finance workspace</p>
+   <nav className={styles.personalQuickLinks} aria-label="Explore Personal Finance tools">
+    <a href="#your-tools"><span>01 / WORKSPACE</span><strong>Explore your tools</strong><ArrowRight size={18} aria-hidden="true"/></a>
+    <Link href="/personal-finance/subscription-tracker"><span>02 / RECURRING PAYMENTS</span><strong>Subscription tracker</strong><ArrowRight size={18} aria-hidden="true"/></Link>
+    <Link href="/personal-finance/ai-money-assistant"><span>03 / MONEY QUESTIONS</span><strong>Money Assistant</strong><ArrowRight size={18} aria-hidden="true"/></Link>
+   </nav>
   </section>
   <section className={styles.personalEditorial} id="your-tools"><div className={styles.personalLabel}><p className={styles.overline}>INSIDE PERSONAL FINANCE</p><h2>{copy.featuresTitle}</h2><p>{copy.featuresIntro}</p></div>
    <div className={styles.personalList}>{copy.features.map((item,i)=><article key={item.title}><span>0{i+1}</span><div><h3>{item.title}</h3><p>{item.body}</p></div><item.Icon size={23} aria-hidden="true"/></article>)}</div>

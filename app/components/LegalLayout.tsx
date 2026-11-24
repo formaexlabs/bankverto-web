@@ -19,17 +19,19 @@ export default function LegalLayout({title,children,summary,version,reviewed,sho
   if(label)headings.push({id,label});
   return cloneElement(child,{id});
  });
- const links=contents||headings;
+ const labels=new Map(contents?.map(item=>[item.id,item.label]));
+ const links=[...headings.map(item=>({...item,label:labels.get(item.id)||item.label})),...(contents||[]).filter(item=>!headings.some(heading=>heading.id===item.id))];
  const indexLinks=<ul>{links.map(({id,label})=><li key={id}><a href={'#'+id}>{label}</a></li>)}</ul>;
  return <main className="shell legal-page">
   <nav className="nav" aria-label="Policy navigation"><Brand/><Link href="/policies">All policies</Link><Link href="/contact">Contact</Link></nav>
   <article className="card legal-card">
-   <header className="policy-heading"><span className="policy-symbol" aria-hidden="true"><BookOpen size={28}/></span><div><h1>{title}</h1><p className="muted">Version: {version}{reviewed&&reviewed!==version&&<> · Last reviewed: {reviewed}</>}</p></div></header>
+   <header className="policy-heading" id="policy-top"><span className="policy-symbol" aria-hidden="true"><BookOpen size={28}/></span><div><h1>{title}</h1><p className="muted">Version: {version}{reviewed&&reviewed!==version&&<> · Last reviewed: {reviewed}</>}</p></div></header>
    {summary&&<aside className="legal-summary" aria-label="At a glance"><p>{summary}</p></aside>}
    <div className={links.length?'policy-layout':'policy-layout policy-layout-simple'}>
    {links.length>0&&<aside className="policy-index"><nav className="policy-index-desktop" aria-label="On this page"><h2>On this page</h2>{indexLinks}</nav><details className="policy-index-mobile"><summary>On this page<ChevronDown size={18} aria-hidden="true"/></summary><nav aria-label="On this page">{indexLinks}</nav></details></aside>}
    <div className="policy-body">{body}{showContact&&<><BusinessDisclosure/><SupportContact/></>}</div>
    </div>
+   <div className="policy-end"><a href="#policy-top">Back to top ↑</a></div>
    <hr/><nav className="auth-legal" aria-label="Related policies"><Link href="/terms">Terms & software licence</Link><Link href="/privacy">Privacy</Link><Link href="/subprocessors">Service providers</Link><Link href="/refunds">Refunds & cancellation</Link><Link href="/cookies">Cookies</Link><Link href="/contact">Contact</Link></nav>
   </article>
  </main>;

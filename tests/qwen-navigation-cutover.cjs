@@ -8,7 +8,7 @@ const footer=read('app/components/Footer.tsx');
 const sql=read('supabase/migrations/20261012065000_qwen3_financial_finalization.sql');
 assert(nav.includes('href==="/statements"&&pathname==="/upload"&&!ca'),'personal Upload must highlight Statements');
 assert(nav.includes('href==="/ca/documents"&&pathname==="/ca/upload"'),'CA Upload must highlight Documents');
-assert(nav.includes('aria-current={active(href)?"page":undefined}'),'primary active navigation must be announced');
+assert(nav.includes('aria-current={pathname===href?"page":active(href)?"location":undefined}'),'primary active navigation must be announced');
 assert(nav.includes('active("/admin")'),'admin page should highlight owner-only Admin entry');
 assert(nav.includes('pathname!=="/upload"&&pathname!=="/ca/upload"'),'upload routes must not show duplicate upload CTA');
 assert(upload.includes("if(entries.length===1){router.push(href(id));return;}"),'single upload should navigate to processing status');

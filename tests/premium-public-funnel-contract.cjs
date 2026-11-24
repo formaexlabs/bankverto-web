@@ -73,6 +73,14 @@ assert(auth.includes("remaining>0"),'verification resend cooldown remains enforc
 assert(authCss.includes('.auth-ledger-art>div{display:grid;grid-template-columns:30px'),'sign-in supporting information uses flat rows');
 assert(revampCss.includes('.auth-shell .auth-card{border:0;box-shadow:none;border-radius:0;background:transparent}'),'account entry should not contain a redundant nested panel');
 
+// State-driven controls share one spatial indicator without changing checkout selection logic.
+assert(prices.includes('data-annual={annual}')&&prices.includes('data-family={family}'));
+assert(priceCss.includes('.pricing-period[data-annual="true"]::before')&&priceCss.includes('.pricing-family-options[data-family="ca"]::before'));
+assert(priceCss.includes('.pricing-period::before,.pricing-system[data-pricing-context="public"] .pricing-family-options::before{transition:none}'));
+assert(prices.includes('className="pricing-tier-label">Suggested</span>'));
+assert(auth.includes('className="auth-confirmation-steps"')&&auth.includes('restoreEmailFocus.current=true')&&auth.includes('emailInput.current?.focus()'));
+assert(auth.includes('confirmAdult:adult')&&auth.includes('!accepted||!adult'),'consent and age requirements remain unchanged');
+
 // Footer offers one clear conversion action without replacing support or legal routes.
 const footer=read('app/components/Footer.tsx');
 const footerCss=read('app/styles/system/public.css');
@@ -86,5 +94,17 @@ assert(footerCss.includes('.reference-footer .footer-intro-action{'));
 assert(footer.includes('href={helpHref}'),'practice support route remains scoped');
 assert(footer.includes('["Privacy policy","/privacy"]')&&footer.includes('["Terms & software licence","/terms"]')&&footer.includes('["Refunds & cancellation","/refunds"]'));
 assert(footer.includes('<details key={group.title}><summary>'),'accessible mobile footer link groups remain');
+
+
+// Public product journeys: product evidence takes precedence over decorative illustration.
+const journeys=read('app/components/FeatureJourneys.tsx');
+const journeyCss=read('app/components/FeatureJourneys.module.css');
+parse('app/components/FeatureJourneys.tsx');
+assert(journeys.includes('aria-label="Explore Personal Finance tools"'));
+assert(journeys.includes('href="/personal-finance/subscription-tracker"')&&journeys.includes('href="/personal-finance/ai-money-assistant"'),'quick links must point to actual public tool pages');
+assert(journeys.includes('<figure className={styles.personalDashboard}>')&&journeys.includes('<figcaption className={styles.sampleLine}>'),'sample disclosure belongs beside the product proof');
+assert(!/planningOrbit|orbitCenter|orbitIncome|orbitBudget|orbitWorth|converterMotion/.test(journeys+journeyCss),'remove decorative orbit and detached particles rather than hiding them');
+assert(journeyCss.includes('.personalQuickLinks{grid-template-columns:minmax(0,1fr)}'),'tool links must stack on mobile');
+assert(journeyCss.includes('.converterPreview>div:first-child,.practiceDashboard,.personalDashboard{animation:none}'),'every product proof honors reduced motion');
 
 console.log('PASS premium conversion guides, accessible editorial feature rows, real CTA routing, responsive layout, flat auth, quiet footer and protected checkout presentation');

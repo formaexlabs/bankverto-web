@@ -23,7 +23,6 @@
 .global-footer nav a:hover,.global-footer nav a:focus-visible{color:#fff}
 .global-footer-bottom{row-gap:14px}
 .global-footer-bottom>div{flex-wrap:wrap}
-.btn:active:not(:disabled){transform:scale(.96)}
 .cookie-consent,.confirm-dialog,.app-nav-menu{animation:surface-arrive .2s var(--ease) both}
 .confirm-backdrop{animation:backdrop-arrive .16s ease-out both}
 .root-content>main{animation:none}
@@ -110,6 +109,9 @@
 
 .analytics-filters label,.statement-controls label,.filters label{font:600 14px/1.45 var(--sans);letter-spacing:0;text-transform:none}
 .processing-status .processing-stages{grid-template-columns:repeat(4,minmax(0,1fr))}
+.processing-status .processing-stages>li{min-width:0}
+.processing-status .processing-stages>li[aria-current=step] .processing-step-label{font-weight:700;color:var(--ink)}
+.processing-status .processing-stages>li.done .processing-step-number{font-weight:700;font-variant-numeric:tabular-nums}
 .processing-status .processing-step-label{white-space:normal;overflow:visible;line-height:1.4}
 .processing-status .processing-step-number{font-size:11px}
 .ledger-readonly-note,.quota-retention-note{font-size:13px;line-height:1.6}

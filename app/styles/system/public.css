@@ -254,6 +254,12 @@
 .auth-aside{background:var(--cream);color:var(--ink)}
 .auth-aside .brand-lockup,.auth-story h2{color:var(--ink)}
 .auth-story>p,.auth-aside-foot{color:var(--steel)}
+.auth-story .auth-story-kicker{font-size:11px;font-weight:700;letter-spacing:.09em;line-height:1.5;color:var(--orange-deep);margin:0 0 16px}
+.auth-confirmation .auth-confirmation-steps{list-style:none;counter-reset:confirmation-step;padding:0;margin:24px 0;border-top:1px solid var(--line)}
+.auth-confirmation .auth-confirmation-steps li{counter-increment:confirmation-step;display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;row-gap:2px;padding:13px 0;border-bottom:1px solid var(--line)}
+.auth-confirmation .auth-confirmation-steps li::before{content:counter(confirmation-step,decimal-leading-zero);grid-row:1/3;color:var(--orange-deep);font-size:12px;font-variant-numeric:tabular-nums;font-weight:700}
+.auth-confirmation .auth-confirmation-steps strong{grid-column:2;font-size:14px;color:var(--ink)}
+.auth-confirmation .auth-confirmation-steps span{grid-column:2;font-size:13px;color:var(--steel);line-height:1.55}
 .auth-ledger-art{display:grid;gap:0;margin-top:32px;border-top:1px solid var(--line)}
 .auth-ledger-art>div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:3px 14px;align-items:center;padding:17px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
 .auth-ledger-art svg{grid-column:1;grid-row:1/span 2;color:var(--orange-deep)}
@@ -430,3 +436,7 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
 :is(.pricing-content,.workspace-picker-heading) h1{letter-spacing:-.025em}
 .brand-lockup .brand-word,.footer-brand .brand-word{font-weight:500;letter-spacing:0}
 @media(max-width:660px){.marketing-nav .btn{font-size:13px;line-height:1.4}}
+
+.legal-page #policy-top{scroll-margin-top:20px}
+.legal-page .policy-end{display:flex;justify-content:flex-end;border-top:1px solid var(--line);margin-top:32px;padding-top:8px}
+.legal-page .policy-end>a{display:inline-flex;align-items:center;min-height:44px;color:var(--orange-deep);font-size:14px;text-decoration:underline;text-underline-offset:3px}

@@ -29,17 +29,31 @@ function privateResponse(response:NextResponse){
 
 export async function proxy(request:NextRequest){
  const nonce=Buffer.from(crypto.randomUUID()).toString('base64');
- const policy=securityPolicy(nonce,process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NODE_ENV==='development');
+ // Only an explicitly flagged Vercel Preview may render without database credentials.
+ // A mistaken flag on Production is ignored; a credentialed Preview with this flag is blocked.
+ const designPreview=process.env.VERCEL_ENV==='preview'&&process.env.BANKVERTO_DESIGN_PREVIEW==='1';
+ const policy=securityPolicy(nonce,process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NODE_ENV==='development',designPreview);
  // Always replace client-supplied CSP/nonce headers before Next renders scripts.
  const headers=new Headers(request.headers);
  headers.set('x-nonce',nonce);headers.set('Content-Security-Policy',policy);
- const response=await handleRequest(request,headers);
+ const response=designPreview?handleDesignPreview(request,headers):await handleRequest(request,headers);
  response.headers.set('Content-Security-Policy',policy);
  // HTML nonces cannot be reused by a CDN cache.
  response.headers.set('Cache-Control','private, no-store, max-age=0');
  response.headers.set('CDN-Cache-Control','no-store');
  response.headers.set('Vercel-CDN-Cache-Control','no-store');
  return response;
+}
+
+function handleDesignPreview(request:NextRequest,headers:Headers){
+ const path=request.nextUrl.pathname;
+ const isolated=!process.env.NEXT_PUBLIC_SUPABASE_URL&&!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY&&!process.env.SUPABASE_SERVICE_ROLE_KEY;
+ const read=request.method==='GET'||request.method==='HEAD';
+ if(path==='/admin'||path.startsWith('/admin/'))return privateResponse(new NextResponse(null,{status:404}));
+ if(isolated&&read&&path==='/robots.txt')return privateResponse(new NextResponse('User-agent: *\nDisallow: /\n',{headers:{'Content-Type':'text/plain; charset=utf-8'}}));
+ if(isolated&&read&&(publicFastPaths.has(path)||path==='/sitemap.xml'||path==='/manifest.webmanifest'||path==='/opengraph-image'))
+  return privateResponse(NextResponse.next({request:{headers}}));
+ return privateResponse(new NextResponse('Design-only preview. Accounts, financial data, payments and other services are unavailable.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}}));
 }
 
 async function handleRequest(request:NextRequest,headers:Headers){
