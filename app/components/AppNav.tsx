@@ -8,9 +8,10 @@ import {iconForRoute,productIcons} from './icons/iconRegistry';
 const {upload:UploadGlyph,settings:SettingsGlyph,support:SupportGlyph,admin:AdminGlyph,switchWorkspace:SwitchGlyph}=productIcons;
 import {NavigationContext} from "./NavigationContext";
 import WorkspaceCommand from "./WorkspaceCommand";
-const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"]];const personalMore=[["Money Assistant","/assistant"],["Budgets","/budgets"],["Subscriptions","/subscriptions"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Statements","/ca/documents"],["Review","/ca/review"]];
+const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"]];const personalMore=[["Money Assistant","/assistant"],["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Financial reports","/reports"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Statements","/ca/documents"],["Review","/ca/review"]];
 const practiceToolGroups=[
- {title:"More tools",items:[["Statement checks","/ca/reconciliation"],["Match invoices","/ca/invoices"],["Saved rules","/ca/rules"],["Account mapping","/ca/ledger"],["Reports","/ca/reports"],["Activity history","/ca/audit"]]},
+ {title:"Accounting",items:[["Reconciliation","/ca/reconciliation"],["Invoice matching","/ca/invoices"],["Account mapping","/ca/ledger"]]},
+ {title:"Practice tools",items:[["Saved rules","/ca/rules"],["Reports","/ca/reports"],["Activity history","/ca/audit"]]},
 ];
 const practiceMore=practiceToolGroups.flatMap(group=>group.items);
 const subscribeWorkspace=(notify:()=>void)=>{window.addEventListener('popstate',notify);window.addEventListener('focus',notify);return()=>{window.removeEventListener('popstate',notify);window.removeEventListener('focus',notify)}};
@@ -33,7 +34,9 @@ useEffect(()=>{
  const media=window.matchMedia("(max-width:1023px)");
  if(!media.matches)return;
  const previous=document.body.style.overflow;
+ const mobileTrigger=navRef.current?.querySelector<HTMLButtonElement>(".mobile-menu-button");
  document.body.style.overflow="hidden";
+ mobileTrigger?.focus({preventScroll:true});
  const close=()=>{setOpen(false);navRef.current?.querySelector<HTMLButtonElement>(".mobile-menu-button")?.focus()};
  const onKey=(event:KeyboardEvent)=>{
   if(event.key==="Escape"){event.preventDefault();close();return}
@@ -41,6 +44,7 @@ useEffect(()=>{
   const items=[...navRef.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),summary')].filter(item=>item.getClientRects().length>0);
   const first=items[0],last=items[items.length-1];
   if(!first||!last)return;
+  if(!items.includes(document.activeElement as HTMLElement)){event.preventDefault();(event.shiftKey?last:first).focus();return}
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
  };
@@ -53,13 +57,13 @@ useEffect(()=>{if(!ca)return;const controller=new AbortController();fetch("/api/
 const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/")
   ||href==="/statements"&&pathname==="/upload"&&!ca
   ||href==="/ca/documents"&&pathname==="/ca/upload"
-  ||href==="/analytics"&&pathname==="/reports";const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
+  ;const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
 const primary=ca?(!accessResolved?[["Overview","/ca"]]:clientAccess?[["Client portal","/ca/portal"],["Documents","/ca/documents"]]:practicePrimary):personalPrimary;
-const navLinks=(items:string[][])=>items.map(([label,href])=>{const Icon=iconForRoute(href);return <Link key={href} className={active(href)?"active":""} aria-current={active(href)?"page":undefined} href={caHref(href)}><Icon size={18} strokeWidth={1.5} aria-hidden="true"/><span>{label}</span></Link>});
+const personalToolActive=personalMore.some(([,href])=>active(href));
+const navLinks=(items:string[][])=>items.map(([label,href])=>{const Icon=iconForRoute(href);return <Link key={href} className={active(href)?"active":""} aria-current={pathname===href?"page":active(href)?"location":undefined} href={caHref(href)}><Icon size={18} strokeWidth={1.5} aria-hidden="true"/><span>{label}</span></Link>});
 const commandDestinations=[
  ...primary.map(([label,href])=>({label,href:caHref(href)})),
  ...(ca?accessResolved&&!clientAccess?practiceMore.map(([label,href])=>({label,href:caHref(href)})):[]:personalMore.map(([label,href])=>({label,href}))),
- ...(!ca?[{label:"Financial reports",href:"/reports"}]:[]),
  ...(!ca||accessResolved&&(!clientAccess||clientId)?[{label:"Upload statements",href:ca?clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload"):"/upload"}]:[]),
  ...(!ca||accessResolved&&!clientAccess?[{label:"Billing & usage",href:ca?caHref("/ca/billing"):"/billing"}]:[]),
  ...(!ca||accessResolved&&!clientAccess?[{label:"Compare plans",href:ca?caHref("/ca/billing/upgrade"):"/billing/upgrade"}]:[]),
@@ -81,10 +85,10 @@ return <header ref={navRef} className={`app-nav workspace-navigation ${open?"men
     const groupActive=group.items.some(([,href])=>active(href));
     return <details className={"app-nav-section nav-fold practice-tool-fold"+(groupActive?" nav-fold-current":"")} key={group.title+"-"+pathname} open={groupActive}><summary>{group.title}<ActionIcon name="disclosure"/></summary>{navLinks(group.items)}</details>;
    })}
-   {!ca&&<details className="app-nav-section nav-fold" key={"personal-"+pathname} open={personalMore.some(([,href])=>active(href))}><summary>More tools<ActionIcon name="disclosure"/></summary>{navLinks(personalMore)}</details>}
+   {!ca&&<details className={"app-nav-section nav-fold"+(personalToolActive?" nav-fold-current":"")} key={"personal-"+pathname} open={personalToolActive}><summary>Planning &amp; reports<ActionIcon name="disclosure"/></summary>{navLinks(personalMore)}</details>}
   </nav>
   <div className="app-nav-actions">
-   {(!ca||accessResolved&&!clientAccess)&&<Link className={active(ca?"/ca/billing":"/billing")?"app-nav-link active":"app-nav-link"} aria-current={pathname===(ca?"/ca/billing/upgrade":"/billing/upgrade")?"page":undefined} href={ca?caHref("/ca/billing/upgrade"):"/billing/upgrade"}><productIcons.billing size={18} strokeWidth={1.5} aria-hidden="true"/><span>Plans &amp; billing</span></Link>}
+   {(!ca||accessResolved&&!clientAccess)&&<Link className={active(ca?"/ca/billing":"/billing")?"app-nav-link active":"app-nav-link"} aria-current={pathname===(ca?"/ca/billing/upgrade":"/billing/upgrade")?"page":active(ca?"/ca/billing":"/billing")?"location":undefined} href={ca?caHref("/ca/billing/upgrade"):"/billing/upgrade"}><productIcons.billing size={18} strokeWidth={1.5} aria-hidden="true"/><span>Plans &amp; billing</span></Link>}
    <Link className={active(ca?"/ca/settings":"/settings")?"app-nav-link active":"app-nav-link"} aria-current={active(ca?"/ca/settings":"/settings")?"page":undefined} href={settingsHref(ca?"ca":"personal",workspace)}><SettingsGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Settings</span></Link>
    <Link className={active(ca?"/ca/support":"/support")?"app-nav-link active":"app-nav-link"} aria-current={active(ca?"/ca/support":"/support")?"page":undefined} href={ca?caHref("/ca/support"):"/support"}><SupportGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Help</span></Link>
    {adminAccess&&<Link className={active("/admin")?"app-nav-link active":"app-nav-link"} aria-current={active("/admin")?"page":undefined} href="/admin"><AdminGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Admin</span></Link>}
