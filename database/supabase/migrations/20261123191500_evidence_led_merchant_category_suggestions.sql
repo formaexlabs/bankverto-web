@@ -266,14 +266,13 @@ revoke all on function public.statement_merchant_category(text,text) from public
 revoke all on function public.suggest_statement_narration_category() from public,anon,authenticated;
 grant execute on function public.statement_merchant_category(text,text) to service_role;
 
--- Keep new and edited transactions with a required but missing category
--- under review. This also applies to direct RPC calls, not only the React form.
+-- Keep all unconfirmed category suggestions under review, whether the
+-- category is absent or populated. This includes direct RPC calls.
 create or replace function public.keep_uncategorized_transactions_under_review()
 returns trigger language plpgsql set search_path = ''
 as $function$
 begin
-  if new.category_id is null
-     and new.category_review_required
+  if new.category_review_required
      and new.review_required is distinct from true then
     new.review_required:=true;
   end if;
@@ -336,6 +335,7 @@ update public.transactions t
 set category_id=s.category_id,category_source=s.source,
     category_confidence=null,
     category_review_required=true,
+    review_required=true,
     category_rationale=case when s.source='deterministic_event'
       then 'Suggested from an explicit transaction purpose in the bank narration'
       else 'Suggested from the merchant; verify the actual purchase purpose' end
