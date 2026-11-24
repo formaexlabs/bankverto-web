@@ -52,5 +52,6 @@
       "schedule": "0 4 * * *"
     }
   ],
-  "ignoreCommand": "if [ \"$VERCEL_ENV\" = \"production\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"design/visible-notion-rebuild-2026-11-24\" ]; then exit 1; else exit 0; fi"
+  "ignoreCommand": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" = \"qa/redesign-local-browser-2026-11-24\" ]; then exit 1; else exit 0; fi",
+  "buildCommand": "npm run build && node scripts/qa/isolated-build.mjs"
 }
