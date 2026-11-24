@@ -52,5 +52,5 @@
       "schedule": "0 4 * * *"
     }
   ],
-  "ignoreCommand": "if [ \"$VERCEL_ENV\" = \"production\" ] || { [ \"$VERCEL_ENV\" = \"preview\" ] && [ \"$BANKVERTO_DESIGN_PREVIEW\" = \"1\" ] && { [ \"$VERCEL_GIT_COMMIT_REF\" = \"design/visible-notion-rebuild-2026-11-24\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"design/authenticated-workbench-v3-2026-11-24\" ]; }; }; then exit 1; else exit 0; fi"
+  "ignoreCommand": "case \"$VERCEL_ENV:$BANKVERTO_DESIGN_PREVIEW:$VERCEL_GIT_COMMIT_REF\" in production:*|preview:1:design/visible-notion-rebuild-2026-11-24|preview:1:design/authenticated-workbench-v3-2026-11-24) exit 1;; *) exit 0;; esac"
 }
