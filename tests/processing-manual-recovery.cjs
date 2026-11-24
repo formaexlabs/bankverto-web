@@ -44,8 +44,10 @@ assert(dashboard.includes('>Review issue</Link>'),
 // start a second paid extraction without an explicit user recovery decision.
 const worker=read('lib/processing/statement-job.ts');
 const consumer=read('app/api/queues/process/route.ts');
-assert(worker.includes("if (job.progress >= 30) {")&&worker.includes('Processing stopped after reading started. Start processing to retry manually.'),
- 'A previously started read must be terminal, never automatically re-extracted');
+assert(worker.includes('if (!isSafeContinuation(job,chunks))')&&worker.includes('Processing stopped after reading started. Start processing to retry manually.'),
+ 'Previously started paid reads must stop unless durable continuation is verified');
+assert(worker.includes("rpc('yield_processing_job',lease)")&&worker.includes('completedCount <= (job.continuation_units ?? 0)'),
+ 'Only a completed checkpoint can authorize continuation');
 assert(worker.includes('if (!paidReadingStarted && job.attempts < 5 &&'),
  'Automatic retry must be bounded and restricted to failures before paid reading');
 assert(worker.includes("'source_lookup_unavailable', 'source_download_unavailable','statement_notice_lookup_unavailable'"),
