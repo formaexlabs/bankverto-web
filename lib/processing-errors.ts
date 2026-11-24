@@ -5,6 +5,13 @@ export function isLegacyLayoutProviderError(code:string|null|undefined){
 export function isRecoverableAIProviderError(code:string|null|undefined){
   const value=String(code||'');
   if([
+    'provider_timeout',
+    'provider_unreachable',
+    'provider_cancelled',
+    'worker_deadline_exceeded',
+    'checkpoint_lookup_failed',
+    'checkpoint_write_failed',
+    'checkpoint_continuation_failed',
     'ai_provider_network_error',
     'ai_provider_unavailable',
     'ai_provider_timeout',
