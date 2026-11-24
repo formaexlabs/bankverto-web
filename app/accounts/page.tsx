@@ -1,5 +1,6 @@
 "use client";
 import ActionIcon from '@/app/components/ActionIcon';
+import {validAccountRows,validAccountCapacity} from '@/lib/workspace-directory-contract';
 import RowActions from '@/app/components/RowActions';
 import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
@@ -32,8 +33,10 @@ setAccountsReady(false);
 return fetch("/api/accounts",{cache:"no-store",signal:controller.signal}).then(async (r)=>{
 const d=await r.json().catch(()=>({})) as Payload;
 if(controller.signal.aborted)return;
-if(!r.ok)throw Error(d.error||"Could not load accounts.");
-setAccounts(d.accounts||[]);
+if(!r.ok)throw Error(d?.error||"Could not load accounts.");
+if(!d||!validAccountRows(d.accounts))throw Error("Account records could not be verified. Please retry.");
+setAccounts(d.accounts!);
+if(!validAccountCapacity(d.capacity))d.capacity=undefined;
 setCapacity(d.capacity);
 setAccountsReady(true);
 }).catch(e=>{
@@ -44,7 +47,7 @@ setAccountsReady(true);
  const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
- async function create(e:FormEvent){e.preventDefault();if(saving||loading||!accountsReady||!capacityReady)return;setSaving(true);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,institution:institution||null,accountType:type,currency,last4:last4||null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not create account.");setName("");setInstitution("");setLast4("");setMessage("Financial account created.");await load()}catch(e){setError(e instanceof Error?e.message:"Could not create account.")}finally{setSaving(false)}}
+ async function create(e:FormEvent){e.preventDefault();if(saving||loading||!accountsReady||!capacityReady||atCapacity)return;setSaving(true);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,institution:institution||null,accountType:type,currency,last4:last4||null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not create account.");setName("");setInstitution("");setLast4("");setMessage("Financial account created.");await load()}catch(e){setError(e instanceof Error?e.message:"Could not create account.")}finally{setSaving(false)}}
 
  async function toggle(account:Account){setBusy(account.id);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:account.name,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:!account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not update account.");setAccounts(items=>items.map(x=>x.id===account.id?{...x,active:!x.active}:x));setMessage(account.active?"Account archived. Existing statement links are preserved.":"Account restored.")}catch(e){setError(e instanceof Error?e.message:"Could not update account.")}finally{setBusy("")}}
 
