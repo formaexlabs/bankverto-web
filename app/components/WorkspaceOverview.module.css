@@ -52,3 +52,8 @@
 @media(max-width:660px){.overview .header{align-items:stretch;flex-direction:column;gap:14px;padding-bottom:18px;margin-bottom:18px}.headerActions{width:100%}.primaryAction{flex:1}.summary{margin-bottom:16px}.panelHeading{padding:14px}.panelHeading>span{font-size:11px}.metrics>div{padding:14px}.metrics dd{font-size:28px}.taskRail{grid-template-columns:minmax(0,1fr);gap:12px}.workArea{gap:12px}.records :global(.statements-card),.records :global(.practice-recent){padding:14px}}
 @media(max-width:359px){.metrics{grid-template-columns:minmax(0,1fr)}.metrics>div{border-left:0}.metrics>div+div{border-top:1px solid var(--line)}}
 @media(prefers-reduced-motion:reduce){.primaryAction,.taskLink{transition:none}.overview .primaryAction:active{transform:none}}
+
+/* Keep the record panel and task links reachable without text overflow. */
+.overview .header>:not(:first-child),.taskPanel,.records{max-width:100%}
+.taskLink>span{overflow-wrap:anywhere}
+@media(max-width:660px){.overview .header h1{overflow-wrap:anywhere}.overview .panelHeading{flex-wrap:wrap;gap:6px}.overview .panelHeading>span{text-align:left}.metrics :global(.overview-metric-action){max-width:100%;overflow-wrap:anywhere}.metrics :global(.overview-metric-action svg){flex:none}}
