@@ -209,6 +209,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
   let paidReadingStarted = job.progress >= 30;
   let visionPage: number | null = null;
+  let latestProgress = Math.max(job.progress, 5);
   try {
     const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at,uploaded_by,original_filename')
       .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
@@ -308,6 +309,14 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           chunks = await loadChunks();
         }
         assertPagePlan(page.pageCount,chunks);
+        // Only a new or explicitly reset job may clear an interrupted chunk.
+        // Preserve the recovery reason and completed ciphertext; never reset paid work on redelivery.
+        if (job.progress < 30) {
+          for (const pending of chunks.filter(c=>c.status==='processing'||c.status==='failed'||c.status==='retrying')) {
+            await persistChunk(pending,{status:'queued',progress:0,checkpoint:null,completed_at:null},job.progress);
+            pending.status='queued';
+          }
+        }
       }
       if (page.pageNumber!==pageEvidence.length+1 || (pageCount!==0 && page.pageCount!==pageCount)) throw Error('page_checkpoint_incomplete');
       const chunk = chunks[page.pageNumber-1];
@@ -347,6 +356,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         await persistChunk(chunk,{status:'completed',attempts:chunk.attempts+1,progress:100,
           completed_at:new Date().toISOString(),checkpoint,error_code:null,error_message:null},progress(completedCount+1));
         completedCount++;
+        latestProgress=progress(completedCount);
         visionPage=null;
       }
       if (extracted.currency) currencies.add(extracted.currency);
@@ -467,7 +477,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     ]);
     const diagnostic = diagnostics.get(error?.message ?? '');
     if (diagnostic) console.warn('statement_processing_diagnostic', {code:error?.message, page:visionPage, reason:error?.message === 'invalid_output' ? error.cause : undefined});
-    const changed = await update('failed', missingRows || unreadable || completenessReview || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? Math.max(job.progress,30) : 5,
+    const changed = await update('failed', missingRows || unreadable || completenessReview || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? Math.max(latestProgress,30) : 5,
       nativeReview ?? (missingRows ? 'possible_missing_transaction_rows' : unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : diagnostic ? error?.message ?? 'processing_failed' : 'processing_failed'),
       missingRows ? 'A page appears to contain transactions, but extraction found no rows on that page. Review the statement before relying on these results.' :
       unreadable ? 'The model could not read a required transaction field.' :
