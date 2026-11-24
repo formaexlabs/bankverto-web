@@ -63,20 +63,6 @@ html{scroll-padding-top:88px}
 :where(.table,.identity-ledger) :is(.amount-cell,.ledger-amount,.numeric){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 :where(.table,.identity-ledger) :is(th.amount-column,th.numeric){text-align:right}
 :where(.ledger-shell) .ledger-toolbar-head{padding-bottom:16px;border-bottom:1px solid var(--line-soft)}
-/* Dropzone and upload progress are a spatially continuous flow rather than disconnected cards. */
-.upload-surface{--radius-card:16px}
-.upload-intake{gap:16px}
-.upload-surface .upload-drop:focus-within{border-color:var(--bv-ember);outline:2px solid rgba(252,80,0,.3);outline-offset:3px}
-.upload-surface .upload-drop strong{letter-spacing:-.035em}
-.upload-surface .upload-choose{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
-.upload-surface .upload-format-guide h2{letter-spacing:-.035em}
-.upload-surface .upload-route{border:1px solid var(--line-soft);border-radius:12px;background:#f7f9f4}
-.upload-surface .upload-route :is(span,b){font-variant-numeric:tabular-nums}
-.upload-surface .batch-files>li{border:1px solid var(--line-soft);background:var(--paper);border-radius:12px;animation:bv-state-reveal var(--duration-state) var(--ease-out-quart) both}
-.upload-surface .batch-file-heading{overflow-wrap:anywhere}
-.upload-surface .batch-file-heading strong{letter-spacing:-.02em}
-.upload-surface .batch-progress{accent-color:var(--bv-forest);height:7px}
-.upload-surface .batch-summary{display:flex;flex-wrap:wrap;gap:10px;font-variant-numeric:tabular-nums}
 /* Auth, settings, marketing, policies all share one physical material language. */
 .auth-shell,.legal-page,.support-page,.marketing-shell{background:var(--bv-paper)}
 .legal-card,.recovery-panel,.account-panel{border:1px solid var(--bv-hairline-light);box-shadow:none;background:var(--bv-surface)}
@@ -114,16 +100,12 @@ html{scroll-padding-top:88px}
 /* Optical geometry and accessibility across narrow screens. */
 @media(max-width:920px){
  .has-persistent-nav :is(.shell,.page){max-width:100%;min-width:0}
- .upload-surface .upload-intake{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:660px){
  :root{--page-gutter:16px}
  .has-persistent-nav :is(.page-header,.section-head) h1{font-size:clamp(27px,7.3vw,34px)}
  :where(.app-root) :is(a.btn,button.btn,summary){min-height:44px}
  :where(.app-root) :is(input,select,textarea){font-size:16px}
- .upload-surface .upload-drop{min-height:246px;border-radius:14px}
- .upload-surface .upload-route{display:flex;flex-wrap:wrap;gap:10px}
- .upload-surface .batch-files>li{padding:14px}
  .legal-card{padding:clamp(16px,4vw,24px)}
  .legal-card .policy-body{min-width:0}
  .legal-card .policy-body :is(a,code){overflow-wrap:anywhere}
@@ -132,7 +114,7 @@ html{scroll-padding-top:88px}
 }
 @media(hover:none){:where(.app-root) :is(a,button,summary){-webkit-tap-highlight-color:transparent}}
 @media(prefers-reduced-motion:reduce){
- .bv-state-enter,.bv-overlay-enter,.bv-sheet-enter,.upload-surface .batch-files>li{animation:none;transform:none;filter:none}
+ .bv-state-enter,.bv-overlay-enter,.bv-sheet-enter{animation:none;transform:none;filter:none}
  .bv-tap-feedback,:where(.app-root) :is(.btn,.button){transition:background-color 120ms linear,color 120ms linear,border-color 120ms linear}
  .bv-tap-feedback:active,:where(.app-root) :is(.btn,.button):active{transform:none}
 }
@@ -150,11 +132,6 @@ html{scroll-padding-top:88px}
 .bv-operate-journey .statement-resume{border-top:1px solid var(--line-soft);padding-top:20px}
 .bv-operate-journey .statement-resume :is(input,select){font-size:16px;min-height:44px}
 .bv-operate-journey .statement-resume :is(input,select):focus-visible{outline:2px solid var(--bv-ember);outline-offset:2px}
-.upload-surface .batch-files>li[data-stage='uploading']{border-left:3px solid var(--bv-forest);background:#fff8ef}
-.upload-surface .batch-files>li[data-stage='queued']{border-left:3px solid var(--bv-forest)}
-.upload-surface .batch-files>li[data-stage='error']{border-left:3px solid #c76c32;background:#fffaf1}
-.upload-surface .batch-files>li[data-stage='preparing'],.upload-surface .batch-files>li[data-stage='starting']{border-left:3px solid #839887}
-.upload-surface .batch-files>li .batch-file-heading>strong{overflow-wrap:anywhere}
 .transaction-ledger th.numeric,.transaction-ledger td[data-label='Amount']{text-align:end;font-variant-numeric:tabular-nums}
 .transaction-ledger td[data-label='Original bank narration']{overflow-wrap:anywhere;word-break:break-word}
 .transaction-ledger td[data-label='Transaction description']{overflow-wrap:anywhere}
