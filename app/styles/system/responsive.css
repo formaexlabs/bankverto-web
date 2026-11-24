@@ -298,6 +298,7 @@
 @media(prefers-reduced-motion:reduce){.workspace-navigation .nav-fold>summary>.ui-icon{transition:none}}
 
 /* Phone composition: one task per surface, reachable primary navigation. */
+@media(max-width:920px){.upload-surface .upload-intake{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){
  .upload-intake{grid-template-columns:minmax(0,1fr)}
  .upload-format-guide{padding:24px}
@@ -335,6 +336,8 @@
  :is(.has-persistent-nav,.support-page) .practice-totals dt{font-size:12px;line-height:1.5}
  :is(.has-persistent-nav,.support-page) .practice-totals dd{font-size:28px;line-height:1.3;margin:8px 0 0}
  :is(.has-persistent-nav,.support-page) .upload-drop{min-height:310px;padding:28px 20px;gap:18px}
+ .upload-surface .upload-drop{min-height:246px;border-radius:14px}
+ .upload-surface .batch-files>li{padding:14px}
  :is(.has-persistent-nav,.support-page) .upload-drop>strong{font-size:21px;line-height:1.4}
  .upload-file-art>svg{padding:14px;width:30px;height:30px}
  .upload-format-guide{padding:22px}
@@ -343,6 +346,7 @@
  .upload-format-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
  .upload-format-grid small{display:none}
  .upload-route{gap:10px;margin:24px 0;font-size:12px;justify-content:space-between}
+ .upload-surface .upload-route{display:flex;flex-wrap:wrap;gap:10px}
  .upload-route>svg{width:13px}
  .upload-route span{display:grid;gap:4px;text-align:center}
  .upload-actions .btn{width:100%;min-height:50px}
