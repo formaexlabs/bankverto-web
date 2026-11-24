@@ -38,7 +38,7 @@ try {
     grant insert on transactions,ca_reconciliation_items to service_role;
   `);
   await db.exec(readFileSync(directory+file,'utf8'));
-  await db.exec(readFileSync(directory+'20261123193300_native_worker_lease_alignment.sql','utf8'));
+  await db.exec(readFileSync(directory+'20261124051913_native_worker_lease_alignment.sql','utf8'));
 
   for(const role of ['anon','authenticated','service_role']){
     const res=await db.query("select has_function_privilege($1,'public.finalize_native_statement(uuid,text,text,text,jsonb)','execute') as allowed",[role]);
