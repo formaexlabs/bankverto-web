@@ -9,6 +9,10 @@ assert(!policy.split(';').find(x=>x.trim().startsWith('script-src')).includes('u
 assert(securityPolicy(nonce,'https://synthetic.supabase.co',true).includes('unsafe-eval'));
 assert.throws(()=>securityPolicy("' injected",'https://synthetic.supabase.co'));
 assert.throws(()=>securityPolicy(nonce,'http://synthetic.supabase.co'));
+assert.throws(()=>securityPolicy(nonce,undefined),'missing production URL never falls through to preview');
+const previewPolicy=securityPolicy(nonce,undefined,false,true);
+assert(previewPolicy.includes("connect-src 'self'")&&previewPolicy.includes("form-action 'none'")&&previewPolicy.includes("frame-src 'none'"));
+assert(!/supabase|razorpay|posthog|unsafe-eval/.test(previewPolicy));
 assert(!JSON.parse(fs.readFileSync('vercel.json')).headers,'static headers have a single owner');
 const proxy=fs.readFileSync('proxy.ts','utf8');
 assert(proxy.includes("crypto.randomUUID()"));assert(proxy.includes("headers.set('x-nonce',nonce)"));assert(proxy.includes("response.headers.set('Content-Security-Policy',policy)"));
