@@ -440,7 +440,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       'transaction_limit_exceeded','native_transaction_requires_review','native_statement_needs_review',
     ].includes(error.message) ? error.message : null;
     const missingRows = error?.message === 'possible_missing_transaction_rows';
-    const completenessReview = ['page_checkpoint_incomplete','page_coverage_unverified','extraction_balance_mismatch'].includes(error?.message ?? '');
+    const completenessReview = ['page_checkpoint_incomplete','page_coverage_unverified','page_row_count_disagreement','extraction_balance_mismatch'].includes(error?.message ?? '');
     const unreadable = error?.message === 'unreadable_transaction_fields';
     const empty = error?.message === 'no_transactions_detected';
     const rateLimited = error?.message === 'provider_rate_limited';
@@ -460,6 +460,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['checkpoint_write_failed', 'The last page could not be confirmed as saved. Manual recovery is required.'],
       ['checkpoint_continuation_failed', 'Processing could not safely continue. Your completed pages remain saved.'],
       ['page_checkpoint_incomplete', 'Not every source page has a verified checkpoint. No incomplete ledger was finalized.'],
+      ['page_row_count_disagreement', 'An independent page count conflicts with the extracted rows. Review is required.'],
       ['page_coverage_unverified', 'The reader could not independently establish that an empty page contains no transactions. Review is required.'],
       ['extraction_balance_mismatch', 'The extracted amounts conflict with available source balances. No ledger was finalized.'],
       ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
