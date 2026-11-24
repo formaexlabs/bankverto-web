@@ -10,7 +10,10 @@ class ResponseMock{
   static rewrite(url){return new ResponseMock(null,{status:200,headers:{'x-rewrite-url':String(url)}})}
 }
 const policyModule=new Module('policy',module);policyModule._compile(ts.transpileModule(fs.readFileSync('lib/security-policy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'policy');
-const priorSupabase=process.env.NEXT_PUBLIC_SUPABASE_URL;process.env.NEXT_PUBLIC_SUPABASE_URL='https://synthetic.supabase.co';
+const previewEnvKeys=['VERCEL_ENV','BANKVERTO_DESIGN_PREVIEW','NEXT_PUBLIC_SUPABASE_URL','NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','SUPABASE_SERVICE_ROLE_KEY'];
+const priorEnv=Object.fromEntries(previewEnvKeys.map(key=>[key,process.env[key]]));
+delete process.env.BANKVERTO_DESIGN_PREVIEW;
+process.env.NEXT_PUBLIC_SUPABASE_URL='https://synthetic.supabase.co';
 const path='proxy.ts',mod=new Module(path,module);
 mod.filename=path;mod.paths=module.paths;
 let sessionLookups=0;
@@ -88,6 +91,27 @@ function request(route,host='bankverto.com'){
  for(const path of ['/api/check','/auth/callback']){
   assert.equal((await mod.exports.proxy(request(path,'bankverto.vercel.app'))).headers.get('location'),null);
  }
- if(priorSupabase===undefined)delete process.env.NEXT_PUBLIC_SUPABASE_URL;else process.env.NEXT_PUBLIC_SUPABASE_URL=priorSupabase;
+ // Credential-free design previews permit only explicit public reads; no auth or machine path runs.
+ process.env.VERCEL_ENV='preview';process.env.BANKVERTO_DESIGN_PREVIEW='1';
+ for(const key of previewEnvKeys.slice(2))delete process.env[key];
+ const beforePreview=sessionLookups;
+ for(const path of ['/','/features','/personal-finance','/accountant-workspace','/pricing','/robots.txt','/sitemap.xml']){
+  const result=await mod.exports.proxy(request(path));
+  assert.equal(result.status,200,path+' renders read-only in design preview');
+  assert.equal(result.headers.get('X-Robots-Tag'),'noindex, nofollow');
+  assert.match(result.headers.get('Content-Security-Policy'),/connect-src 'self';/);
+ }
+ for(const path of ['/login','/signup','/dashboard','/ca','/upload','/api/upload','/api/queues/process','/api/cron/exports','/auth/callback','/unknown']){
+  assert.equal((await mod.exports.proxy(request(path))).status,503,path+' cannot execute in design preview');
+ }
+ assert.equal((await mod.exports.proxy(request('/admin'))).status,404);
+ const mutation=request('/features');mutation.method='POST';
+ assert.equal((await mod.exports.proxy(mutation)).status,503);
+ process.env.NEXT_PUBLIC_SUPABASE_URL='https://synthetic.supabase.co';
+ assert.equal((await mod.exports.proxy(request('/'))).status,503,'credentialed design preview fails closed');
+ assert.equal(sessionLookups,beforePreview,'design mode cannot access auth');
+ process.env.VERCEL_ENV='production';
+ assert.equal((await mod.exports.proxy(request('/dashboard'))).status,307,'production ignores preview flag and enforces normal auth');
+ for(const [key,value] of Object.entries(priorEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
  console.log('PASS anonymous private-route redirects, owner-only /admin 404, noindex and no-store');
 })().catch(error=>{console.error(error);process.exitCode=1});
