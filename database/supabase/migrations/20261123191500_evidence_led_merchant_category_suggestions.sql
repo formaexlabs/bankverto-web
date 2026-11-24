@@ -19,7 +19,7 @@ begin
   rail:=upper(btrim(fields[1]));
   if rail in ('PRCR','POS','ECOM','E-COM','CARD','CARD PURCHASE','PURCHASE','PCD') then
     merchant:=btrim(coalesce(fields[2],''));
-  elsif rail in ('UPI','BHIM','PIX','SPEI','PAYNOW','INTERAC','FAST','FASTER PAYMENTS','ACH','SEPA','BACS','DIRECT DEBIT') then
+  elsif rail in ('UPI','BHIM','NEFT','IMPS','RTGS','WIRE','SWIFT','CHAPS','FEDWIRE','PIX','SPEI','PAYNOW','INTERAC','FAST','FASTER PAYMENTS','ACH','SEPA','BACS','DIRECT DEBIT','ZELLE') then
     if coalesce(fields[position_no],'') ~ '^[0-9]{10,18}$' then position_no:=position_no+1; end if;
     if upper(btrim(coalesce(fields[position_no],''))) in ('DR','CR','DEBIT','CREDIT') then position_no:=position_no+1; end if;
     if upper(btrim(coalesce(fields[position_no],''))) in ('P2M','MERCHANT','BILLER') then
