@@ -263,6 +263,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return 'completed';
     }
 
+    if(!/^[0-9a-f]{64}$/i.test(process.env.BANKVERTO_PROCESSING_INPUT_KEY?.trim()??''))throw Error('checkpoint_setup_pending');
     const provider = createStatementVision(process.env,{requireEmptyEvidence:true});
     const transactionLimit=checkpointFinalizer?10000:4000;
     // Probe the new RPC contract before any paid reading. Missing migrations
@@ -347,16 +348,17 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           started_at:new Date().toISOString(),completed_at:null,checkpoint:null,error_code:null,error_message:null},progress(completedCount));
         try {
           const recoverTruncation=chunk.error_code==='output_truncated';
-          const recoverBoundary=['unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified'].includes(chunk.error_code??'');
+          const recoverBoundary=['unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'].includes(chunk.error_code??'');
           const detailImages=(recoverTruncation||recoverBoundary)?await renderPageDetailViews(page.jpeg):[];
           const boundaryContext=recoverBoundary && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
-            ? await page.readBoundaryContext():undefined;
-          extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext});
+            ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1'):undefined;
+          const regionOwnership=process.env.BANKVERTO_REGION_OWNERSHIP==='1' && detailImages.length===2;
+          extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,regionOwnership});
           if (extracted.rows.some(([date,description,signed])=>!date||!signed||!description?.trim())) throw Error('unreadable_transaction_fields');
         } catch (error) {
           // Persist the failure reason with the fenced lease. A later explicit
           // retry can adapt the request; a queue redelivery cannot replay it.
-          if(error instanceof Error && ['output_truncated','unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified'].includes(error.message)){
+          if(error instanceof Error && ['output_truncated','unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'].includes(error.message)){
             await persistChunk(chunk,{status:'failed',attempts:chunk.attempts+1,progress:0,
               checkpoint:null,error_code:error.message,error_message:null},progress(completedCount));
           }
@@ -461,7 +463,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       'transaction_limit_exceeded','native_transaction_requires_review','native_statement_needs_review',
     ].includes(error.message) ? error.message : null;
     const missingRows = error?.message === 'possible_missing_transaction_rows';
-    const completenessReview = ['page_checkpoint_incomplete','page_coverage_unverified','page_row_count_disagreement','extraction_balance_mismatch'].includes(error?.message ?? '');
+    const completenessReview = ['region_ownership_unverified','page_checkpoint_incomplete','page_coverage_unverified','page_row_count_disagreement','extraction_balance_mismatch'].includes(error?.message ?? '');
     const unreadable = error?.message === 'unreadable_transaction_fields';
     const empty = error?.message === 'no_transactions_detected';
     const rateLimited = error?.message === 'provider_rate_limited';
@@ -483,6 +485,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['checkpoint_continuation_failed', 'Processing could not safely continue. Your completed pages remain saved.'],
       ['page_checkpoint_incomplete', 'Not every source page has a verified checkpoint. No incomplete ledger was finalized.'],
       ['page_row_count_disagreement', 'An independent page count conflicts with the extracted rows. Review is required.'],
+      ['region_ownership_unverified', 'Overlapping page regions disagree about transaction ownership. Review is required.'],
       ['page_coverage_unverified', 'The reader could not independently establish that an empty page contains no transactions. Review is required.'],
       ['extraction_balance_mismatch', 'The extracted amounts conflict with available source balances. No ledger was finalized.'],
       ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
