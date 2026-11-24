@@ -34,7 +34,7 @@ async function readEmbeddedPageText(page: PDFPageProxy) {
     }
     return text.trim();
   } catch {
-    // Image-only and unreadable text layers still use Groq vision.
+    // Image-only and unreadable text layers still use Cloudflare Gemma vision.
     return '';
   }
 }
@@ -111,6 +111,7 @@ export async function* readStatementPdf(
   manifest: SourceManifest,
   maxPages: number,
   password?: string,
+  skipPageRender?: (pageNumber: number) => boolean,
 ) {
   verifyStatementSource(bytes, manifest);
   if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') throw new Error('invalid_pdf_source');
@@ -121,7 +122,10 @@ export async function* readStatementPdf(
     const document = await task.promise;
     if (document.numPages > maxPages) throw new Error('statement_page_limit');
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
-      yield {pageNumber, pageCount: document.numPages, ...await renderStatementPage(document, pageNumber)};
+      // Completed pages are supplied by authenticated checkpoints; do not re-render them.
+      yield {pageNumber, pageCount: document.numPages, ...(
+        skipPageRender?.(pageNumber) ? {jpeg:Buffer.alloc(0),text:''} : await renderStatementPage(document,pageNumber)
+      )};
     }
   } finally {
     await task.destroy();
