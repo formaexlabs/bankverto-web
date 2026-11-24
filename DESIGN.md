@@ -17,7 +17,7 @@ The product's visual test is *jo dikhta hai, woh bikta hai*: show evidence of th
 
 **Optical & mobile contract:** 1px alpha hairline outlines, 16px minimum mobile inputs, 44×44px targets, 100dvh panels, mobile reflow at 375px and desktop 1440px. Numeric values use tabular digits and numeric columns align with headers. True overlays may have elevation shadows, static work surfaces must not. Retain the shared PageHeader, TableFrame, routing and existing source-evidence affordances.
 
-**Change boundary:** V2 hero is in `app/components/HomeV2Hero.tsx` / `.module.css`; shared tokens in `app/styles/revamp-v2.css`, imported last from `app/layout.tsx`. All other routes receive measured cross-cutting presentation without changes to data authority. This is a staged implementation; visual QA and functional CI must pass before production promotion.
+**Change boundary:** V2 hero is in `app/components/HomeV2Hero.tsx` / `.module.css`; shared root tokens in `app/globals.css`, workspace-scoped tokens in `app/styles/system/shell.css`, canonical controls in `app/styles/system/components.css` and workflow surfaces in `app/styles/system/workflows.css`. `revamp-v2.css` remains a transitional route-presentation layer, not a token owner. All other routes receive measured cross-cutting presentation without changes to data authority. This is a staged implementation; visual QA and functional CI must pass before production promotion.
 
 **Rollback:** Annotated tag `v-backup-pre-revamp` and immutable-intent branch `backup/pre-ui-motion-revamp` point to `7766d4b3c6f779f10b466f18e1ae1c23bc198191`. Never change either ref. Local rollback: `git checkout main && git reset --hard v-backup-pre-revamp`. Production redeployment requires separate Vercel action.
 
@@ -100,3 +100,8 @@ Restore the inset homepage header with centred desktop navigation, the original 
 Keep scope to fixes and acceptance of existing features. The CA navigation offers its existing Upload statement destination on every CA route once membership is resolved, retaining workspace and client scope. Personal upload placement stays unchanged. The public footer brand panel contains only the centred logo and wordmark.
 
 Policy pages share one canonical reading contract in system/public.css: inset document padding, a stacked directory introduction, readable 16px body copy, a single-column provider list and a mobile section index below 1024px. Phone headers stack their symbol above the title. Remove superseded policy overrides instead of layering contradictory card widths and padding. Policy wording, acceptance versions and server checks stay unchanged.
+
+
+## 2026-11-24 consolidation pass
+
+Root semantic colors, editorial aliases, feedback duration and press scale have one shared owner (`app/globals.css`). The shell owns workspace surfaces and radii. Keep button feedback consistent with `--motion-feedback`, `--press-scale` and the existing reduced-motion rule. Upload intake geometry and format-guide surfaces belong to `system/workflows.css`; do not add competing broad upload selectors to the revamp layer. Keep native focus indicators and 44px policy navigation targets. Do not migrate the remaining cascade wholesale until preview tests confirm route-specific behavior. Astryx is not installed; an isolated compatibility pilot must verify React 19, CSS scope, CSP, accessibility and build output before production integration.
