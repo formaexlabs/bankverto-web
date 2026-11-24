@@ -54,7 +54,8 @@ assert(appNav.includes('caNavigationMembership<')&&appNav.includes('encodeURICom
 assert(appNav.includes('mobileTrigger?.focus({preventScroll:true})')&&appNav.includes('!items.includes(document.activeElement as HTMLElement)'));
 assert(appNav.includes('pathname===href?"page":active(href)?"location":undefined'));
 assert(contextBar.includes('parent&&<><Link href={href(parent)}>')&&contextBar.includes("new URLSearchParams({workspaceId})"));
-assert(shellCss.includes('.nav-fold.nav-fold-current>summary')&&shellCss.includes('box-shadow:inset 2px 0 var(--orange-deep)'));
+assert(shellCss.includes('.workspace-navigation.workbench-navigation .app-nav-section>a.active')&&shellCss.includes('box-shadow:inset 2px 0 var(--orange-deep)'));
+assert(appNav.indexOf('className="app-nav-link workspace-change"')<appNav.indexOf('className="app-nav-main"'),'workspace switch precedes tool navigation');
 
 // Shared workspace search and wide-table navigation remain keyboard-accessible.
 const command=read('app/components/WorkspaceCommand.tsx');
@@ -268,6 +269,11 @@ assert(transactionUpdate.includes("rpc('update_transaction_review'"),
  'Review edits must go through the validated database function');
 assert(personalTransactionPage.includes("rpc('search_personal_transactions'"),
  'Personal transaction list must load server-filtered statement rows');
+const recordWorkbenchCss=read('app/components/RecordWorkbench.module.css');
+assert(personalTransactionPage.includes('aria-label="Transaction views"')&&personalTransactionPage.includes("new URLSearchParams(href(1).split('?')[1]||'')")&&personalTransactionPage.includes("params.delete('review');params.delete('flow')"),'quick views preserve other server filters and reset pagination');
+const personalStatementsPage=read('app/statements/page.tsx');
+assert(personalStatementsPage.includes('styles.recordPanel')&&personalStatementsPage.includes('<StatementCompleteness/>')&&personalStatementsPage.includes('<ExportControls/>'),'statement workbench keeps source checks and export');
+assert(recordWorkbenchCss.includes('.views a[aria-current=page]')&&recordWorkbenchCss.includes('@media(max-width:660px)')&&recordWorkbenchCss.includes('@media(prefers-reduced-motion:reduce)'));
 assert(categoryMigration.includes('new.category_id is null and new.category_source is null'),
  'Narration suggestions must not overwrite existing manual categories');
 assert(categoryMigration.includes('new.review_required and new.category_review_required'),
