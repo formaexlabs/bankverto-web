@@ -95,7 +95,7 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,dueDate:form.dueDate||null})});
    const data=await response.json().catch(()=>({})) as {invoiceId?:string;error?:string};
    if(!response.ok)throw Error(data.error||'Could not register invoice.');
-   setSelectedId(data.invoiceId||'');setForm(initial);setShowCreate(false);
+   setAgingFilter('all');setInvoiceSearch('');setSelectedId(data.invoiceId||'');setForm(initial);setShowCreate(false);
    setMessage('Invoice registered. Select a statement transaction to confirm an exact match.');
    await load();
   }catch(e){setError(e instanceof Error?e.message:'Could not register invoice.')}
@@ -149,7 +149,7 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   <div className="ca-invoices-toolbar"><div><h2>Invoice register</h2><p className="muted">Up to 250 invoices per practice.</p></div><button className="btn primary" type="button" onClick={()=>setShowCreate(v=>!v)} aria-expanded={showCreate} aria-controls="invoice-create-form">{showCreate?'Close form':'Add invoice'}</button></div>
   <div className="ca-invoices-aging-filters" role="group" aria-label="Invoice follow-up queues">
    {([['all','All invoices',total],['overdue','Overdue',overdue],['due_soon','Due in 7 days',dueSoon],['unmatched','Other unmatched',Math.max(0,total-matched-overdue-dueSoon)],['matched','Matched',matched]] as const).map(([key,label,count])=>
-    <button key={key} type="button" aria-pressed={agingFilter===key} className={agingFilter===key?'active':''} onClick={()=>{setAgingFilter(key);setInvoiceSearch('');setDeleteId('');setSelectedId((key==='all'?invoices:invoices.filter(i=>statusOf(i)===key))[0]?.id||'')}}>{label}<span>{count}</span></button>)}
+    <button key={key} type="button" aria-pressed={agingFilter===key} disabled={busy} className={agingFilter===key?'active':''} onClick={()=>{setAgingFilter(key);setInvoiceSearch('');setDeleteId('');setSelectedId((key==='all'?invoices:invoices.filter(i=>statusOf(i)===key))[0]?.id||'')}}>{label}<span>{count}</span></button>)}
   </div>
   <p className="muted ca-invoices-aging-note">Follow-up status is based on due dates and confirmed matches. No client messages are sent.</p>
   {showCreate&&<form id="invoice-create-form" className="card ca-invoices-create" onSubmit={createInvoice} aria-busy={busy}>
