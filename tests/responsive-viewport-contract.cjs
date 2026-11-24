@@ -32,6 +32,10 @@ const features=modules['app/features/FeaturesPage.module.css'];
 const lastHero=features.lastIndexOf('.hero{min-height:0;');
 const fullEditorial=features.indexOf('/* Editorial catalogue, not a repeated dashboard hero. */');
 assert(lastHero>fullEditorial,'mobile editorial hero must override the final desktop hero, not vice versa');
+const desktopHeroType=features.lastIndexOf('font-size:clamp(49px,5.5vw,78px)');
+const compactHeroType=features.lastIndexOf('font-size:clamp(32px,9vw,37px)');
+assert(desktopHeroType>fullEditorial&&compactHeroType>desktopHeroType,'desktop headline scale cannot override narrow cover typography');
+assert(menu.includes('animation:bvMenuReveal var(--duration-overlay)')&&menu.includes('.menu[open]>.panel{animation:none}')&&!menu.includes('filter:blur(2px)'),'menu shares overlay timing and disables nonessential reduced-motion effects');
 assert(features.includes('@media(max-width:600px){.proofGrid{grid-template-columns:minmax(0,1fr)')&&
  features.includes('.proofPane{min-height:0;padding:15px}')&&
  features.includes('.proofArrow{min-height:28px;transform:rotate(90deg)')&&
