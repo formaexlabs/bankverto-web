@@ -228,12 +228,13 @@
 
 /* Editorial catalogue, not a repeated dashboard hero. */
 .hero{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:clamp(23px,3vw,48px);min-height:520px;padding-top:40px}
-.hero h1{max-width:15ch;font-size:clamp(39px,4.6vw,63px)}
+.hero h1{max-width:15ch;font-size:clamp(49px,5.5vw,78px);line-height:1.005;font-weight:825;letter-spacing:-.067em}
+.hero h1 em{color:var(--orange-deep)}
 .heroVisual{padding:0}
 .heroVisual:before{display:none}
 .sectionNav{border-radius:14px}
 /* Feature lists are editorial rows, never nested colored cards. */
-@media(max-width:960px){.hero{grid-template-columns:1fr;gap:25px}}
+@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr);gap:25px;min-height:0}.hero h1{font-size:clamp(42px,7vw,64px);max-width:17ch}}
 /* The final editorial hero overrides the original mobile hero declarations
    above; restore compact sizing after that override for narrow screens. */
 @media(max-width:560px){
@@ -259,8 +260,6 @@
 }
 
 /* Revamp V2: make the three-step process read like a sequence, not a card template. */
-.hero h1{font-size:clamp(49px,5.5vw,78px);line-height:1.005;font-weight:825;letter-spacing:-.067em}
-.hero h1 em{color:#e94c0b}
 .threeSteps{grid-template-columns:minmax(0,1fr)}
 .threeSteps>article{display:grid;grid-template-columns:80px minmax(0,1fr) minmax(0,.7fr);align-items:start;column-gap:24px;min-height:0;border:0;border-top:1px solid var(--line);border-radius:0;padding:26px 10px;background:transparent}
 .threeSteps>article:last-child{border-bottom:1px solid var(--line)}
