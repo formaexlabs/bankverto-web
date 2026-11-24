@@ -1,5 +1,6 @@
 "use client";
 import PageHeader from '@/app/components/PageHeader';
+import styles from '@/app/components/WorkspaceDesk.module.css';
 import CAWorkspaceSwitcher from '../CAWorkspaceSwitcher';
 import Link from '../CAWorkspaceLink';
 import {formatDecimal} from '@/lib/decimal-format';
@@ -128,13 +129,13 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   }catch(e){setError(e instanceof Error?e.message:'Could not delete invoice.')}
   finally{setBusy(false)}
  }
- if(!ready)return <main className="page ca-page ca-invoices-page"><PageHeader iconKey="invoices"><div><h1>Invoice matching</h1><p className="muted">Review manually registered invoices and exact statement candidates.</p></div><CAWorkspaceSwitcher/></PageHeader>{loading?<section className="card" role="status">Loading practice invoices…</section>:<section className="card" role="alert"><h2>Invoice register unavailable</h2><p className="muted">{error||'The practice invoice list, client directory and matches could not be verified.'} Your saved invoices have not been changed.</p><button className="btn" type="button" onClick={()=>void load()}>Retry loading invoices</button></section>}</main>;
+ if(!ready)return <main className={"page ca-page ca-invoices-page "+styles.desk}><PageHeader iconKey="invoices" className={styles.header}><div><h1>Invoice matching</h1><p className="muted">Review manually registered invoices and exact statement candidates.</p></div><CAWorkspaceSwitcher/></PageHeader>{loading?<section className="card" role="status">Loading practice invoices…</section>:<section className="card" role="alert"><h2>Invoice register unavailable</h2><p className="muted">{error||'The practice invoice list, client directory and matches could not be verified.'} Your saved invoices have not been changed.</p><button className="btn" type="button" onClick={()=>void load()}>Retry loading invoices</button></section>}</main>;
  const total=invoices.length, matched=matches.length;
  const overdue=invoices.filter(i=>statusOf(i)==='overdue').length;
  const dueSoon=invoices.filter(i=>statusOf(i)==='due_soon').length;
- return <main className="page ca-page ca-invoices-page">
+ return <main className={"page ca-page ca-invoices-page "+styles.desk}>
   
-  <PageHeader iconKey="invoices">
+  <PageHeader iconKey="invoices" className={styles.header}>
    <div><h1>Invoice matching</h1><p className="muted">Match manually entered invoices to individual bank transactions, then review the evidence.</p></div>
    <div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/clients">Clients</Link></div>
   </PageHeader>
@@ -147,11 +148,11 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
    <div><span>Overdue</span><strong>{overdue}</strong><small>Unmatched past due date</small></div>
   </section>
   <div className="ca-invoices-toolbar"><div><h2>Invoice register</h2><p className="muted">Up to 250 invoices per practice.</p></div><button className="btn primary" type="button" onClick={()=>setShowCreate(v=>!v)} aria-expanded={showCreate} aria-controls="invoice-create-form">{showCreate?'Close form':'Add invoice'}</button></div>
-  <div className="ca-invoices-aging-filters" role="group" aria-label="Invoice follow-up queues">
+  <div className={styles.invoiceFilterPanel}><div className="ca-invoices-aging-filters" role="group" aria-label="Invoice follow-up queues">
    {([['all','All invoices',total],['overdue','Overdue',overdue],['due_soon','Due in 7 days',dueSoon],['unmatched','Other unmatched',Math.max(0,total-matched-overdue-dueSoon)],['matched','Matched',matched]] as const).map(([key,label,count])=>
     <button key={key} type="button" aria-pressed={agingFilter===key} disabled={busy} className={agingFilter===key?'active':''} onClick={()=>{setAgingFilter(key);setInvoiceSearch('');setDeleteId('');setSelectedId((key==='all'?invoices:invoices.filter(i=>statusOf(i)===key))[0]?.id||'')}}>{label}<span>{count}</span></button>)}
   </div>
-  <p className="muted ca-invoices-aging-note">Follow-up status is based on due dates and confirmed matches. No client messages are sent.</p>
+  <p className="muted ca-invoices-aging-note">Follow-up status is based on due dates and confirmed matches. No client messages are sent.</p></div>
   {showCreate&&<form id="invoice-create-form" className="card ca-invoices-create" onSubmit={createInvoice} aria-busy={busy}>
    <div><h3>Register an invoice</h3><p className="muted">Enter invoice details you are authorized to handle. Invoice PDFs and partial-payment matching are not supported; keep the original invoice in your records.</p></div>
    <div className="ca-invoices-fields">
@@ -166,15 +167,15 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
    </div><div className="section-actions"><button className="btn primary" disabled={busy||loading||clients.length===0}>{busy?'Saving…':'Register invoice'}</button><button className="btn" type="button" onClick={()=>setShowCreate(false)}>Cancel</button></div>
   </form>}
   <div className="invoice-register-search"><label>Find an invoice<input type="search" value={invoiceSearch} disabled={busy||loading} onChange={e=>{setInvoiceSearch(e.target.value);setDeleteId('')}} placeholder="Invoice number, client, counterparty or currency"/></label><p role="status">{visibleInvoices.length} of {total} invoices shown</p></div>
-  <section className="ca-invoices-workspace" aria-busy={loading}>
-   <aside className="ca-invoices-list" aria-label="Registered invoices">
+  <section className={"ca-invoices-workspace "+styles.invoiceDesk} aria-busy={loading}>
+   <aside className="ca-invoices-list" aria-label="Registered invoices"><div className={styles.registerHeading}><h3>Invoices</h3><span>{visibleInvoices.length} shown</span></div>
     {loading?<p className="muted" role="status">Loading invoices…</p>:invoices.length===0?
      <div className="empty-state"><h3>No invoices registered</h3><p>Register an invoice to begin manual matching.</p></div>:
      visibleInvoices.length===0?<div className="empty-state"><h3>{invoiceSearch?'No matching invoices':'Queue is clear'}</h3><p>{invoiceSearch?'Try another search or clear the search.':'No invoices match this follow-up filter.'}</p>{invoiceSearch&&<button type="button" className="btn small" onClick={()=>setInvoiceSearch('')}>Clear search</button>}</div>:
      visibleInvoices.map(item=><button type="button" key={item.id} className={selectedId===item.id?'active':''} aria-pressed={selectedId===item.id} disabled={busy} onClick={()=>{setSelectedId(item.id);setDeleteId('');setError('')}}><span><strong>{item.invoice_number}</strong><small>{clientName(item.client_id)} · {item.counterparty}</small><small>{formatDate(item.invoice_date)} · {statusOf(item)==='overdue'?'Overdue':statusOf(item)==='due_soon'?'Due soon':statusOf(item)==='matched'?'Matched':'Unmatched'}</small></span><span className="ca-invoices-list-money"><strong>{amount(item.amount,item.currency)}</strong><small>{matches.some(m=>m.invoice_id===item.id)?'Matched':'To review'}</small></span></button>)
     }
    </aside>
-   <article className="card ca-invoices-detail">
+   <article className="card ca-invoices-detail"><div className={styles.registerHeading}><h3>Matching evidence</h3><span>Manual confirmation</span></div>
     {!current?<div className="empty-state"><h3>Select an invoice</h3><p>Choose a registered invoice to view matching statement candidates.</p></div>:<>
      <div className="ca-invoices-detail-header"><div><span className="eyebrow">{clientName(current.client_id)}</span><h2>{current.invoice_number}</h2><p className="muted">{current.counterparty}</p></div><span className="ca-invoices-status">{match?'Matched':'Awaiting match'}</span></div>
      <dl className="ca-invoices-facts"><div><dt>Amount</dt><dd>{amount(current.amount,current.currency)}</dd></div><div><dt>Statement direction</dt><dd>{current.direction==='receivable'?'Incoming credit':'Outgoing debit'}</dd></div><div><dt>Issued</dt><dd>{formatDate(current.invoice_date)}</dd></div><div><dt>Due</dt><dd>{current.due_date?formatDate(current.due_date):'Not specified'}</dd></div></dl>
