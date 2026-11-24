@@ -203,6 +203,10 @@ assert(r.includes('setQueueReady(false)')&&r.includes('Review queue unavailable'
 assert(deskCss.includes('@media(max-width:660px)')&&deskCss.includes('@media(prefers-reduced-motion:reduce)'));
 assert(invoicePage.includes('visibleInvoices.find(x=>x.id===selectedId)')&&invoicePage.includes('invoiceSearch.trim().toLowerCase()'));
 assert(invoicePage.includes("'/api/ca/invoices/match'+suffix")&&invoicePage.includes('if(!current||busy||!ready)return'));
+assert(invoicePage.includes('styles.invoiceFilterPanel')&&invoicePage.includes('styles.invoiceDesk')&&invoicePage.includes('Matching evidence'));
+assert(deskCss.includes('grid-template-areas:"library editor"')&&deskCss.includes('.desk .invoiceDesk'));
+assert(read('app/ca/ledger/page.tsx').includes('styles.libraryDesk')&&read('app/ca/rules/page.tsx').includes('styles.libraryDesk'));
+assert(read('app/ca/ledger/page.tsx').includes('function edit(mapping:Mapping){if(editor.current)editor.current.open=true;'));
 assert(reconciliationPage.includes('aria-pressed={selected?.id===item.id}')&&reconciliationPage.includes('Amount unavailable'));
 assert(workflowCss.includes('.budget-usage meter')&&workflowCss.includes('.record-filterbar'));
 
