@@ -100,8 +100,8 @@ assert(caHome.includes("href={hrefFor('/ca/review',workspaceId)}"),
 assert(caHome.includes('In pipeline'),'uploaded statements must not be mislabeled as active processing');
 assert(caHome.includes('summaryError')&&caHome.includes("=>result.error?"),
  'CA count query errors must not masquerade as zero');
-assert(overviewCss.includes('.has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:repeat(4,'),
- 'Personal dashboard should show a compact financial summary on desktop');
+assert(overviewCss.includes('.has-persistent-nav .dashboard-brutalist .overview-summary{display:grid;grid-template-columns:minmax(0,1.3fr)')&&overviewCss.includes('.overview-ingest{min-height:0;grid-column:1;grid-row:span 2'),
+ 'Personal dashboard should place the next-action workbench beside a clear financial summary on desktop');
 assert(overviewCss.includes('.has-persistent-nav .ca-home .practice-totals dt a'),
  'CA overview totals should expose visible drilldown targets');
 assert(overviewCss.includes('@media(max-width:1180px)')&&overviewCss.includes('@media(max-width:660px)'),
