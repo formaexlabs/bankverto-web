@@ -414,3 +414,16 @@
 .rule-library-filters{display:grid;gap:12px}
 .rule-library-filters input{min-height:44px;width:100%;min-width:0}
 @media(max-width:660px){.report-scope-line{gap:6px 12px}.report-followup{grid-template-columns:minmax(0,1fr)}.report-followup>div+div{border-inline-start:0;border-top:1px solid var(--line)}.report-followup>div{padding-inline:0}}
+
+/* Support and operations use the same record-list control system. */
+.support-history .record-filterbar,.support-inbox .record-filterbar{margin-block:12px 16px}
+:is(.support-history,.support-inbox) .record-row{padding-block:18px;border-bottom:1px solid var(--line)}
+:is(.support-history,.support-inbox) .record-row:last-child{border-bottom:0}
+:is(.support-history,.support-inbox) .request-message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+:is(.support-history,.support-inbox) .request-deadline{font-size:12px;line-height:1.6;color:var(--steel)}
+:is(.support-history,.support-inbox) .row-actions .btn{min-height:44px}
+:is(.support-history,.support-inbox) .support-thread{min-width:0;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--cream)}
+.admin-page .admin-summary .metric{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.admin-page .service-counts>summary{min-height:44px;padding-block:12px;cursor:pointer;font-weight:650}
+.admin-page .service-counts>summary:focus-visible{outline:2px solid var(--orange-deep);outline-offset:3px}
+@media(max-width:660px){:is(.support-history,.support-inbox) .support-thread{padding:12px}}
