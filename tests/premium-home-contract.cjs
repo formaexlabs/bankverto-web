@@ -68,6 +68,9 @@ assert(heroStyle.includes('.paperRows p:not(.paperCurrent){display:none}'),'mobi
 assert(!heroStyle.includes('.paperRows p:not(:first-child){display:none}'),'regression: fixed-first-row mobile presentation');
 assert(heroStyle.includes('.paperMeta:last-child{display:flex'),'mobile source must retain closing balance');
 assert(heroStyle.includes('.outputTable button:focus-visible'),'keyboard selection needs a clear focus outline');
+assert(hero.includes('tabIndex={0} aria-label={format+" sample, scroll to read all fields"}'),'code sample must be keyboard-scrollable');
+assert(heroStyle.includes('.rowDescription strong{font-size:12px;font-weight:750;line-height:1.25;overflow-wrap:anywhere}'),'sample transaction names must wrap rather than truncate');
+assert(heroStyle.includes('animation:heroReveal var(--duration-sheet-in)')&&!heroStyle.includes('fadeOnly'),'hero respects shared timing and fully disables reduced motion');
 
 assert(home.includes('className={styles.trustStrip}'),'homepage should communicate source review near the hero');
 assert(home.includes('href="/privacy#statement-processing"'),'retention/processing details must be discoverable');
