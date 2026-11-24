@@ -79,7 +79,7 @@ try {
       '00000000-0000-0000-0000-000000000010',
       'PRCR/ZEPTO MARKETPLACE P/560068','debit',false,false);
   `);
-  await db.exec(await readFile(new URL('../../database/supabase/migrations/20261123191500_evidence_led_merchant_category_suggestions.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../database/supabase/migrations/20261124051847_evidence_led_merchant_category_suggestions.sql',import.meta.url),'utf8'));
   const legacy=(await db.query(`
     select category_source,review_required,category_review_required
     from transactions where document_id='00000000-0000-0000-0000-000000000001'
