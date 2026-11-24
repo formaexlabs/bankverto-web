@@ -247,3 +247,44 @@ test('maps provider-declared column roles in any order and rejects conflicting a
   data.columns.push('amount');
   await assert.rejects(vision.extractPage(image),{cause:'invalid_columns'});
 });
+
+
+test('distinguishes transport, provider timeout and cancellation without repeating paid extraction', async context => {
+  let failure = new TypeError('synthetic network failure');
+  const fetch = context.mock.method(globalThis, 'fetch', async () => { throw failure; });
+  const vision = createStatementVision(environment);
+  await assert.rejects(vision.extractPage(image), {message:'provider_unreachable'});
+  failure = new DOMException('synthetic timeout','TimeoutError');
+  await assert.rejects(vision.extractPage(image), {message:'provider_timeout'});
+  failure = new DOMException('synthetic cancellation','AbortError');
+  await assert.rejects(vision.extractPage(image), {message:'provider_cancelled'});
+  assert.equal(fetch.mock.callCount(),3);
+});
+
+test('an exhausted job deadline or caller cancellation never sends a paid request', async context => {
+  const fetch = context.mock.method(globalThis, 'fetch', async () => result({rows:[]}));
+  const vision = createStatementVision(environment);
+  await assert.rejects(vision.extractPage(image, AbortSignal.abort(new DOMException('deadline','TimeoutError'))), {message:'worker_deadline_exceeded'});
+  await assert.rejects(vision.extractPage(image, AbortSignal.abort()), {message:'provider_cancelled'});
+  assert.equal(fetch.mock.callCount(),0);
+});
+
+test('vision timeout is configurable and bounded without changing enrichment timeout', async context => {
+  const observed = [];
+  const original = AbortSignal.timeout;
+  context.mock.method(AbortSignal, 'timeout', ms => { observed.push(ms); return original(ms); });
+  context.mock.method(globalThis, 'fetch', async url => url.includes('/@cf/google/') ? result({rows:[]}) : result([[0,'upi_in']]));
+  for (const override of [undefined,'90000','0','999999','bad']) {
+    await createStatementVision({...environment,BANKVERTO_VISION_TIMEOUT_MS:override}).extractPage(image);
+  }
+  await createStatementWorkersAi(environment).suggestDescriptionCues([row]);
+  assert.deepEqual(observed,[120000,90000,120000,120000,120000,50000]);
+});
+
+test('classifies interrupted response bodies instead of reporting malformed provider output', async context => {
+  const fetch = context.mock.method(globalThis,'fetch',async()=>({
+    ok:true,status:200,json:async()=>{throw new DOMException('response interrupted','TimeoutError');},
+  }));
+  await assert.rejects(createStatementVision(environment).extractPage(image),{message:'provider_timeout'});
+  assert.equal(fetch.mock.callCount(),1);
+});
