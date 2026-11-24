@@ -4,54 +4,6 @@
     "bom1"
   ],
   "trailingSlash": false,
-  "functions": {
-    "app/api/queues/process/route.ts": {
-      "maxDuration": 300,
-      "experimentalTriggers": [
-        {
-          "type": "queue/v2beta",
-          "topic": "bankverto-ocr-standalone"
-        }
-      ]
-    },
-    "app/api/queues/export/route.ts": {
-      "maxDuration": 300,
-      "experimentalTriggers": [
-        {
-          "type": "queue/v2beta",
-          "topic": "bankverto-exports"
-        }
-      ]
-    },
-    "app/api/queues/process-priority/route.ts": {
-      "maxDuration": 300,
-      "experimentalTriggers": [
-        {
-          "type": "queue/v2beta",
-          "topic": "bankverto-ocr-standalone-priority"
-        }
-      ]
-    },
-    "app/api/queues/export-schedules/route.ts": {
-      "maxDuration": 300,
-      "experimentalTriggers": [
-        {
-          "type": "queue/v2beta",
-          "topic": "bankverto-export-schedules"
-        }
-      ]
-    }
-  },
-  "crons": [
-    {
-      "path": "/api/cron/source-cleanup",
-      "schedule": "30 3 * * *"
-    },
-    {
-      "path": "/api/cron/exports",
-      "schedule": "0 4 * * *"
-    }
-  ],
   "ignoreCommand": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" = \"qa/redesign-local-browser-2026-11-24\" ]; then exit 1; else exit 0; fi",
   "buildCommand": "npm run build && node scripts/qa/isolated-build.mjs"
 }
