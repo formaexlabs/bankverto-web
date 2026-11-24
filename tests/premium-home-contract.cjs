@@ -91,4 +91,8 @@ assert(homeStyle.includes('.sectionIndex{display:inline-flex'),'Editorial sectio
 assert(homeStyle.includes('.audiences article+article{border-left:1px'),'Workspace comparison should use a unified flat panel');
 assert(homeStyle.includes('.audiences article+article{border-left:0;border-top:1px'),'Workspace panel must stack accessibly on phones');
 
+assert(hero.includes('aria-label="Previous source row"')&&hero.includes('aria-label="Next source row"'),'source evidence must remain navigable in every preview format');
+assert(hero.includes('disabled={selected===0}')&&hero.includes('disabled={selected===transactions.length-1}'),'source navigation must stop at sample boundaries');
+assert(hero.includes('formatRupees(transactions[selected].balance)'),'selected running balance must derive from the same sample row');
+assert(heroStyle.includes('width:44px;height:44px')&&heroStyle.includes('.evidenceToolbar button{transition:none}'),'evidence controls need touch targets and reduced motion');
 console.log('PASS premium homepage source integrity, TSX syntax, mobile evidence selection, honest samples, numeric balance chain and design-system contracts');
