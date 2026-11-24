@@ -27,11 +27,14 @@ try {
   for(const role of ['anon','authenticated','service_role']){
     const result=await db.query("select has_function_privilege($1,'public.finalize_cloudflare_statement(uuid,text,text,integer,jsonb,jsonb)','execute') as allowed",[role]);
     assert.equal(result.rows[0].allowed,role==='service_role');
+    const probe=await db.query("select has_function_privilege($1,'public.cloudflare_statement_finalizer_ready()','execute') as allowed",[role]);
+    assert.equal(probe.rows[0].allowed,role==='service_role');
   }
   const [workspace,document,job,foreign]=Array.from({length:4},()=>randomUUID());
   const worker='cloudflare-vision:'+randomUUID();
   await db.query("insert into documents(id,workspace_id,source_sha256,status) values($1,$2,$3,'processing')",[document,workspace,source]);
   await db.query("insert into processing_jobs(id,document_id,workspace_id,status,worker_id,lease_until) values($1,$2,$3,'processing',$4,now()+interval '10 minutes')",[job,document,workspace,worker]);
+  assert.equal((await db.query('select public.cloudflare_statement_finalizer_ready() as ready')).rows[0].ready,true);
   const checkpoint=JSON.stringify({version:'gemma-page-v1',nonce:'a'.repeat(16),ciphertext:'b'.repeat(30)});
   await db.query("insert into processing_chunks select $1::uuid,$2::uuid,$3::uuid,'completed',100,n,n,n-1,$4::jsonb from generate_series(1,50)n",[job,document,workspace,checkpoint]);
   const rows=Array.from({length:10000},(_,i)=>({date:'2026-11-20',description:'Synthetic transaction',direction:'credit',amount:'1.0001',currency:'KWD',balance:null,page:Math.floor(i/200)+1,pageRow:i%200+1}));
