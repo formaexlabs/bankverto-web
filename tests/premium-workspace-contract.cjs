@@ -172,6 +172,19 @@ assert(overviewCss.includes('.analytics-data-details>summary:focus-visible'),
  'Data-table disclosure must have a visible keyboard focus state');
 
 
+// Personal and CA records: filters are presentation-only, totals remain authoritative.
+const accountsPage=read('app/accounts/page.tsx'),budgetsPage=read('app/budgets/page.tsx'),subscriptionsPage=read('app/subscriptions/page.tsx'),invoicePage=read('app/ca/invoices/page.tsx'),reconciliationPage=read('app/ca/reconciliation/page.tsx');
+for(const path of ['app/accounts/page.tsx','app/budgets/page.tsx','app/subscriptions/page.tsx','app/ca/invoices/page.tsx','app/ca/reconciliation/page.tsx'])tsx(path);
+assert(accountsPage.includes("accountFilter==='all'||account.active===(accountFilter==='active')"));
+assert(accountsPage.includes('saving||loading||!accountsReady||!capacityReady||atCapacity'));
+assert(budgetsPage.includes('<meter min={0} max={100}')&&budgetsPage.includes("utilization===null"));
+assert(budgetsPage.includes('sumDecimals(total.limits)'),'currency-separated exact totals remain');
+assert(subscriptionsPage.includes('id="subscription-calendar"')&&subscriptionsPage.includes('id="recurring-activity"'));
+assert(invoicePage.includes('visibleInvoices.find(x=>x.id===selectedId)')&&invoicePage.includes('invoiceSearch.trim().toLowerCase()'));
+assert(invoicePage.includes("'/api/ca/invoices/match'+suffix")&&invoicePage.includes('if(!current||busy||!ready)return'));
+assert(reconciliationPage.includes('aria-pressed={selected?.id===item.id}')&&reconciliationPage.includes('Amount unavailable'));
+assert(workflowCss.includes('.budget-usage meter')&&workflowCss.includes('.record-filterbar'));
+
 // Category assignment must use stored IDs and authorized workspace options,
 // not fabricate a spending purpose from payment rails or counterparties.
 const personalCategoryApi=read('app/api/categories/route.ts');
