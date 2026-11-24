@@ -27,3 +27,5 @@
 .toolbar :global(.documents-toolbar input){width:100%}
 @media(max-width:660px){.workbench .header{padding-bottom:16px;margin-bottom:16px}.toolbar{padding:12px;gap:10px;align-items:stretch}.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.views a{font-size:12px;padding:8px}.toolbar>:global(.export-tools-group){width:100%;flex:1 1 100%}.filterTitle{padding:8px 12px}.recordPanel>:global(.filter-panel){padding:0 12px 12px}.statementList{padding:12px}.toolbar :global(.documents-toolbar .filters label){flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.views a{transition:none}}
+
+@media(max-width:660px){.workbench .header{flex-wrap:wrap;align-items:stretch;gap:12px}.workbench .header>:not(:first-child){max-width:100%;min-width:0;width:100%}.views a{overflow-wrap:anywhere;text-align:center}.filterTitle>a{max-width:100%;overflow-wrap:anywhere}.toolbar :global(.documents-toolbar .filters>*){max-width:100%;min-width:0}}
