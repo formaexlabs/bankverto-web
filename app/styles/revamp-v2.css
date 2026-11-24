@@ -194,14 +194,20 @@ html{scroll-padding-top:88px}
 }
 
 
+/* Editorial workspace header and factual metric workbench. Keep totals server-owned. */
+.has-persistent-nav .workbench-title{min-width:0;max-width:800px}
+.has-persistent-nav .workbench-kicker{display:block;margin-bottom:10px;color:#8a4a28;font-size:10px;line-height:1.45;letter-spacing:.13em;font-weight:800}
+.has-persistent-nav .workbench-title h1{font-size:clamp(34px,3.8vw,54px);line-height:1.08;letter-spacing:-.05em;font-weight:690;margin-bottom:10px}
+.has-persistent-nav .workbench-title p{font-size:15px;line-height:1.65;max-width:62ch}
+.has-persistent-nav .workbench-kicker-inverse{color:#9b4c1c;margin-bottom:22px}
 /* Verified overview metrics: task-led financial summaries rather than floating KPI cards.
    Scope to overview routes; all counts and permissions remain server-owned. */
-.has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-bottom:10px}
-.has-persistent-nav .dashboard-brutalist .overview-ingest{min-height:164px;grid-column:1/-1;margin-bottom:20px;padding:30px 34px;border-radius:12px}
-.has-persistent-nav .dashboard-brutalist .overview-ingest h2{font-size:clamp(28px,3.2vw,42px);line-height:1.1;font-weight:750;letter-spacing:-.04em}
-.has-persistent-nav .dashboard-brutalist .overview-ingest p{line-height:1.6;font-size:14px}
-.has-persistent-nav .dashboard-brutalist .overview-metric{display:flex;flex-direction:column;align-items:flex-start;min-height:154px;padding:20px 18px 16px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;min-width:0}
-.has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(n+3){border-left:1px solid var(--line);padding-left:19px}
+.has-persistent-nav .dashboard-brutalist .overview-summary{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(172px,auto));gap:12px;margin-bottom:24px;align-items:stretch}
+.has-persistent-nav .dashboard-brutalist .overview-ingest{min-height:0;grid-column:1;grid-row:span 2;margin:0;padding:35px 34px;border:1px solid #d9d4ca;border-radius:12px;background:#eae7de;color:#302b26;display:flex;flex-direction:column;justify-content:space-between;gap:26px}
+.has-persistent-nav .dashboard-brutalist .overview-ingest h2{font-size:clamp(31px,3.5vw,49px);line-height:1.08;font-weight:690;letter-spacing:-.045em;max-width:15ch}
+.has-persistent-nav .dashboard-brutalist .overview-ingest p{line-height:1.63;font-size:14px;max-width:40ch}
+.has-persistent-nav .dashboard-brutalist .overview-metric{display:flex;flex-direction:column;align-items:flex-start;min-height:172px;padding:22px;border:1px solid #e2dfd7;border-radius:12px;background:#fff;min-width:0}
+.has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(n+3){border-left:1px solid #e2dfd7;padding-left:22px}
 .has-persistent-nav .dashboard-brutalist .overview-metric .eyebrow{font-size:12px;line-height:1.5;color:var(--steel);font-weight:650;flex:none}
 .has-persistent-nav .dashboard-brutalist .overview-metric .metric{font-size:clamp(29px,2.7vw,41px);line-height:1.15;font-weight:700;letter-spacing:-.045em;margin:10px 0 5px;overflow-wrap:anywhere}
 .has-persistent-nav .dashboard-brutalist .overview-metric .muted{margin:7px 0 0;color:var(--steel);font-size:12px;line-height:1.6}
@@ -211,36 +217,37 @@ html{scroll-padding-top:88px}
 .has-persistent-nav .dashboard-brutalist .overview-metric-action:focus-visible{outline:2px solid var(--orange-deep);outline-offset:3px}
 
 /* The CA practice summary uses the same flat instrument panel, with scoped links. */
-.has-persistent-nav .ca-home .practice-workload{background:transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:20px 0 24px;margin-bottom:28px}
-.has-persistent-nav .ca-home .practice-workload-heading{margin-bottom:14px}
-.has-persistent-nav .ca-home .practice-workload h2{font-size:12px;line-height:1.5;letter-spacing:.07em;text-transform:uppercase;font-weight:750;color:var(--steel)}
-.has-persistent-nav .ca-home .practice-totals{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
-.has-persistent-nav .ca-home .practice-totals>div{min-width:0;padding:8px 20px;border-left:1px solid var(--line);background:transparent}
-.has-persistent-nav .ca-home .practice-totals>div:first-child{padding-left:0;border-left:0}
+.has-persistent-nav .ca-home .practice-workload{background:#f1efe9;border:1px solid #dedad1;border-radius:12px;padding:27px;margin-bottom:28px}
+.has-persistent-nav .ca-home .practice-workload-heading{margin-bottom:21px}
+.has-persistent-nav .ca-home .practice-workload h2{font-size:15px;line-height:1.5;letter-spacing:-.01em;text-transform:none;font-weight:700;color:#3a332c}
+.has-persistent-nav .ca-home .practice-totals{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.has-persistent-nav .ca-home .practice-totals>div{min-width:0;padding:16px 18px;border:1px solid #e2ded5;border-radius:9px;background:#fff}
+.has-persistent-nav .ca-home .practice-totals>div:first-child{padding-left:18px;border-left:1px solid #e2ded5}
 .has-persistent-nav .ca-home .practice-totals dt a{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:12px;line-height:1.5;font-weight:650;color:var(--steel);text-decoration:none}
 .has-persistent-nav .ca-home .practice-totals dt a:hover{color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px}
 .has-persistent-nav .ca-home .practice-totals dt a:focus-visible{outline:2px solid var(--orange-deep);outline-offset:3px}
 .has-persistent-nav .ca-home .practice-totals dt a svg{flex:none;color:var(--orange-deep)}
 .has-persistent-nav .ca-home .practice-totals dd{margin:5px 0 0;font-size:clamp(29px,2.7vw,38px);line-height:1.13;letter-spacing:-.045em;font-variant-numeric:tabular-nums;font-weight:700}
 @media(max-width:1180px){
- .has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
- .has-persistent-nav .dashboard-brutalist .overview-metric{min-height:138px;border-bottom:1px solid var(--line)}
- .has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(n+3){border-left:0;padding-left:18px}
- .has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(odd):not(:first-child){border-left:1px solid var(--line)}
- .has-persistent-nav .ca-home .practice-totals{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}
- .has-persistent-nav .ca-home .practice-totals>div:nth-child(odd){padding-left:0;border-left:0}
+ .has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
+ .has-persistent-nav .dashboard-brutalist .overview-ingest{grid-column:1/-1;grid-row:auto;padding:27px 29px}
+ .has-persistent-nav .dashboard-brutalist .overview-metric{min-height:150px;border-bottom:1px solid #e2dfd7}
+ .has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(n+3){border-left:1px solid #e2dfd7;padding-left:22px}
+ .has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(odd):not(:first-child){border-left:1px solid #e2dfd7}
+ .has-persistent-nav .ca-home .practice-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .has-persistent-nav .ca-home .practice-totals>div:nth-child(odd){padding-left:18px;border-left:1px solid #e2ded5}
 }
 @media(max-width:660px){
- .has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:minmax(0,1fr);gap:0}
- .has-persistent-nav .dashboard-brutalist .overview-ingest{padding:24px 21px;margin-bottom:12px;min-height:0}
+ .has-persistent-nav .dashboard-brutalist .overview-summary{grid-template-columns:minmax(0,1fr);gap:9px}
+ .has-persistent-nav .dashboard-brutalist .overview-ingest{padding:25px 22px;margin-bottom:0;min-height:0}
  .has-persistent-nav .dashboard-brutalist .overview-ingest h2{font-size:clamp(26px,7vw,35px)}
- .has-persistent-nav .dashboard-brutalist .overview-metric{min-height:0;padding:16px 0 18px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
- .has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(n+3),.has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(odd):not(:first-child){border-left:0;padding-left:0}
+ .has-persistent-nav .dashboard-brutalist .overview-metric{min-height:0;padding:19px;border:1px solid #e2dfd7;border-radius:9px;background:#fff}
+ .has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(n+3),.has-persistent-nav .dashboard-brutalist .overview-metric:nth-child(odd):not(:first-child){border-left:1px solid #e2dfd7;padding-left:19px}
  .has-persistent-nav .dashboard-brutalist .overview-metric .metric{font-size:32px;margin:4px 0}
  .has-persistent-nav .dashboard-brutalist .overview-metric-action{margin-top:2px}
- .has-persistent-nav .ca-home .practice-workload{padding:16px 0 20px}
- .has-persistent-nav .ca-home .practice-totals>div{padding:9px 14px}
- .has-persistent-nav .ca-home .practice-totals>div:nth-child(odd){padding-left:0}
+ .has-persistent-nav .ca-home .practice-workload{padding:19px}
+ .has-persistent-nav .ca-home .practice-totals>div{padding:13px 14px}
+ .has-persistent-nav .ca-home .practice-totals>div:nth-child(odd){padding-left:14px}
  .has-persistent-nav .ca-home .practice-totals dd{font-size:30px}
 }
 
