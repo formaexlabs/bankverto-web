@@ -34,6 +34,7 @@ export function sourceNeedsReplacement(code:string|null|undefined){
 
 const EXTRACTION_HINTS:Record<string,string>={
  page_checkpoint_incomplete:'Not every source page has a verified checkpoint. Your saved statement remains available for recovery.',
+ page_row_count_disagreement:'An independent page count conflicts with extracted rows. Review the affected statement.',
  page_coverage_unverified:'The reader could not confirm that a page is empty. Review or retry the affected page.',
  extraction_balance_mismatch:'Extracted values conflict with the available balances. Review the original before relying on these results.',
  layout_inference_rejected:'This statement stopped on the previous layout reader. Retry once with the updated local reader; your original remains saved.',
