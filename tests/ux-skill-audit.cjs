@@ -29,7 +29,9 @@ assert(layout.indexOf('experience-layout.css')>layout.indexOf('experience-polish
 assert(composition.includes('.page-header-copy>h1')&&composition.includes('.empty-state,.analytics-empty')&&composition.includes('.table-wrap'),"shared layout standard must cover headings, empty states and tabular data");
 assert(composition.includes('@media(max-width:390px)'),"shared design must remain readable on narrow phone and foldable covers");
 assert(composition.includes('.legal-page .legal-card')&&composition.includes('.auth-shell{border-radius:16px'),"legal, account entry and signed-in pages share deliberate layout rules");
-assert(polish.includes("--ease:cubic-bezier(.22,1,.36,1)")&&polish.includes("--motion-feedback:250ms"),"weighted deceleration and deliberate feedback");
+const tokens=read("app/globals.css");
+assert(tokens.includes("--duration-press:140ms")&&tokens.includes("--motion-feedback:var(--duration-press)")&&polish.includes("transition-duration:var(--motion-feedback)")&&polish.includes("transition-timing-function:var(--ease-out-quart)"),"weighted deceleration and canonical feedback duration");
+assert(!polish.includes("--motion-feedback:"),"late polish must not replace canonical duration");
 assert(polish.includes(":focus-visible")&&polish.includes("outline:2px solid var(--orange-deep)"),"visible keyboard focus");
 assert(polish.includes("prefers-reduced-motion:reduce")&&polish.includes("transition:none!important"),"reduced motion keeps every control usable");
 assert(polish.includes("touch-action:manipulation"),"touch controls should respond without unnecessary gestural delay");
