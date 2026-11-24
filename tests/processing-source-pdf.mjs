@@ -104,6 +104,10 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const previousKey=process.env.BANKVERTO_PROCESSING_INPUT_KEY;
   process.env.BANKVERTO_PROCESSING_INPUT_KEY='11'.repeat(32);
   context.after(()=>{if(previousKey===undefined)delete process.env.BANKVERTO_PROCESSING_INPUT_KEY;else process.env.BANKVERTO_PROCESSING_INPUT_KEY=previousKey;});
+  const previousFinalizer=process.env.BANKVERTO_CHECKPOINT_FINALIZER;
+  process.env.BANKVERTO_CHECKPOINT_FINALIZER='0';
+  context.after(()=>{if(previousFinalizer===undefined)delete process.env.BANKVERTO_CHECKPOINT_FINALIZER;else process.env.BANKVERTO_CHECKPOINT_FINALIZER=previousFinalizer;});
+  let finalizerReady=false;
   let chunks=[], continuationUnits=0, continuations=0;
   let longPages=0, failPage=0, paidPages=[], clock=Date.now();
   const now=Date.now.bind(Date);
@@ -120,6 +124,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       if (name === 'validate_processing_dispatch') return {data:dispatchAuthorized};
       if (name === 'claim_processing_job') return {data:{id:args.p_job_id,document_id:'document',workspace_id:'workspace',
         worker_id:args.p_worker_id,status:'processing',progress:stage,attempts:1,continuation_units:continuationUnits,continuations}};
+      if (name === 'cloudflare_statement_finalizer_ready') return {data:finalizerReady};
       if (name === 'claim_statement_category_candidates') return {data:null};
       if(name==='yield_processing_job'){
         const units=chunks.filter(c=>c.status==='completed').length;
@@ -137,7 +142,8 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
         calls.push(args.p_patch.status);
         return {data:true};
       }
-      assert.equal(name,'finalize_groq_statement');
+      assert.equal(name,process.env.BANKVERTO_CHECKPOINT_FINALIZER==='1'?'finalize_cloudflare_statement':'finalize_groq_statement');
+      assert.ok(args.p_worker_id.startsWith(process.env.BANKVERTO_CHECKPOINT_FINALIZER==='1'?'cloudflare-vision:':'groq-vision:'));
       assert.equal(args.p_source_sha256,hash);
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
@@ -243,6 +249,19 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.deepEqual(renderHeights,[2500,2500]);
   assert.equal(finalizations(),completedBeforeEmpty);
   assert.equal(downloads,downloadsBeforeEmpty + 1);
+
+  // A missing database migration must fail before invoking the model.
+  process.env.BANKVERTO_CHECKPOINT_FINALIZER='1';
+  chunks=[];stage=5;continuationUnits=0;continuations=0;
+  const beforeGate=providerCalls;
+  assert.equal(await run(message),'terminal');
+  assert.equal(providerCalls,beforeGate);
+  assert.ok(calls.includes('cloudflare_statement_finalizer_ready'));
+  finalizerReady=true;
+  stage=5;
+  assert.equal(await run(message),'completed');
+  assert.equal(providerCalls,beforeGate+1);
+  assert.ok(calls.includes('finalize_cloudflare_statement'));
 
   for(const count of [50,200]){
     longPages=count;failPage=38;paidPages=[];chunks=[];stage=5;continuationUnits=0;continuations=0;
