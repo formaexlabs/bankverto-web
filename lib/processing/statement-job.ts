@@ -263,10 +263,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     const provider = createStatementVision(process.env,{requireEmptyEvidence:true});
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
-    type Chunk = {id:string;chunk_index:number;page_start:number;page_end:number;status:string;attempts:number;checkpoint:unknown};
+    type Chunk = {id:string;chunk_index:number;page_start:number;page_end:number;status:string;attempts:number;checkpoint:unknown;error_code?:string|null};
     async function loadChunks(): Promise<Chunk[]> {
       const result = await db.from('processing_chunks')
-        .select('id,chunk_index,page_start,page_end,status,attempts,checkpoint')
+        .select('id,chunk_index,page_start,page_end,status,attempts,checkpoint,error_code')
         .eq('job_id',job.id).eq('document_id',job.document_id).eq('workspace_id',job.workspace_id)
         .order('chunk_index');
       if (result.error || !Array.isArray(result.data)) throw Error('checkpoint_lookup_failed');
@@ -328,7 +328,18 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         visionPage=page.pageNumber;
         await persistChunk(chunk,{status:'processing',attempts:chunk.attempts+1,progress:0,
           started_at:new Date().toISOString(),completed_at:null,checkpoint:null,error_code:null,error_message:null},progress(completedCount));
-        extracted=await provider.extractPage(page.jpeg,deadline,page.text);
+        try {
+          extracted=await provider.extractPage(page.jpeg,deadline,page.text,
+            {recoverTruncation:chunk.error_code==='output_truncated'});
+        } catch (error) {
+          // Persist the failure reason with the fenced lease. A later explicit
+          // retry can adapt the request; a queue redelivery cannot replay it.
+          if(error instanceof Error && error.message==='output_truncated'){
+            await persistChunk(chunk,{status:'failed',attempts:chunk.attempts+1,progress:0,
+              checkpoint:null,error_code:'output_truncated',error_message:null},progress(completedCount));
+          }
+          throw error;
+        }
         // Never mark an incomplete or unreadable result as reusable.
         if (extracted.rows.some(([date,description,signed])=>!date||!signed||!description?.trim())) throw Error('unreadable_transaction_fields');
         const checkpoint=sealPageCheckpoint(binding,extracted);
@@ -345,6 +356,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
           balance, page:page.pageNumber, pageRow:index + 1, currency:extracted.currency});
       }
+      if (rows.length>4000) throw Error('transaction_limit_exceeded');
       pageEvidence.push({number:page.pageNumber,count:page.pageCount,rowCount:extracted.rows.length,coverage:extracted.coverage,
         digest:createHash('sha256').update(JSON.stringify(extracted)).digest('hex')});
       pageCount = page.pageCount;
