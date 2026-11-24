@@ -3,6 +3,7 @@
 import {useState} from 'react';
 import Link from 'next/link';
 import PageHeader from '@/app/components/PageHeader';
+import styles from '@/app/components/WorkspaceDesk.module.css';
 import ConfirmAction from '@/app/components/ConfirmAction';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 
@@ -52,8 +53,8 @@ export default function CASettingsClient({workspaceId,workspaceName,isOwner,canM
   }catch(e){setError(e instanceof Error?e.message:'Could not delete this practice. Please retry.');return false}finally{setRemoving(false)}
  }
 
- return <div className="settings-layout practice-settings"><div className="settings-content">
-  <PageHeader iconKey="settings"><div><h1>CA workspace settings</h1><p className="muted">{savedName}</p></div></PageHeader>
+ return <div className={"settings-layout practice-settings "+styles.desk+" "+styles.settingsDesk}><div className="settings-content">
+  <PageHeader iconKey="settings" className={styles.header}><div><h1>CA workspace settings</h1><p className="muted">{savedName}</p></div></PageHeader>
   {error&&<p className="status warn settings-feedback" role="alert">{error}</p>}
   {message&&<p className="status ok settings-feedback" role="status">{message}</p>}
   {pendingDeletion&&<p className="status warn" role="status">Deletion has started. This practice is reserved for cleanup; resume deletion below.</p>}
