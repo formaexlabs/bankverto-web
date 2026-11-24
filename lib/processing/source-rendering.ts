@@ -123,7 +123,18 @@ export async function* readStatementPdf(
     if (document.numPages > maxPages) throw new Error('statement_page_limit');
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
       // Completed pages are supplied by authenticated checkpoints; do not re-render them.
-      yield {pageNumber, pageCount: document.numPages, ...(
+      const readBoundaryContext = async () => {
+        async function adjacentText(number:number, edge:'start'|'end') {
+          if(number<1||number>document.numPages)return '';
+          const adjacent=await document.getPage(number);
+          try {
+            const text=await readEmbeddedPageText(adjacent);
+            return edge==='start'?text.slice(0,2000):text.slice(-2000);
+          } finally {adjacent.cleanup();}
+        }
+        return {previous:await adjacentText(pageNumber-1,'end'),next:await adjacentText(pageNumber+1,'start')};
+      };
+      yield {pageNumber, pageCount: document.numPages, readBoundaryContext, ...(
         skipPageRender?.(pageNumber) ? {jpeg:Buffer.alloc(0),text:''} : await renderStatementPage(document,pageNumber)
       )};
     }
