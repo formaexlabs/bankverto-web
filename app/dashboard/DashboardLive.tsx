@@ -59,7 +59,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
     }
   }
 
-  return <section className='card statements-card' style={{marginTop:18}}>
+  return <section className='card statements-card' aria-label='Recent statements'>
     <div className='section-head'><div><h2>Recent statements</h2><p className='muted'>Processing status updates automatically.</p></div><div className='row-actions'><Link className='btn' href='/statements'>All statements</Link><button className='btn' onClick={()=>void refresh().catch(()=>setActionError('Could not load statements.'))}>Refresh</button></div></div>
     {actionError&&<div className='status warn' style={{marginBottom:12}}>{actionError}</div>}
     {docs.length?<TableFrame label="Recent statements" className='table-wrap'><table className='table statement-table mobile-card-table'><thead><tr><th scope="col">File</th><th scope="col">Processing</th><th scope="col">Created</th><th scope="col"><span className='sr-only'>Actions</span></th></tr></thead><tbody>
@@ -69,7 +69,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
         <td data-label="Created">{formatDateTime(d.created_at)}</td>
         <td data-label='Actions'><div className='row-actions'>{awaiting&&<Link className='btn small' href={'/statements/'+d.id}>Enter password</Link>}{(d.status==='failed'||j?.status==='failed')&&<Link className='btn small' href={'/statements/'+d.id}>Review issue</Link>}<ConfirmAction label='Delete' title='Delete this statement?' description='The source file and processed transactions will be removed. Monthly quota already consumed by the upload is not restored.' confirmLabel='Delete statement' error={actionError} busy={deletingId===d.id} disabled={Boolean(deletingId&&deletingId!==d.id)} onConfirm={()=>deleteDocument(d.id)}/></div></td>
       </tr>})}
-    </tbody></table></TableFrame>:<p className='muted'>No statements yet. Upload your first one.</p>}
+    </tbody></table></TableFrame>:<div className='statement-overview-empty'><h3>No statements yet</h3><p className='muted'>Upload your first bank statement to see its processing progress and review the transactions.</p><Link className='btn primary' href='/upload'>Upload statement</Link></div>}
 
   </section>;
 }
