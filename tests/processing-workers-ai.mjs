@@ -308,3 +308,37 @@ test('strict statement jobs reject uncorroborated empty pages without automatic 
   assert.deepEqual(await vision.extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null,coverage:'no_transactions'});
   assert.equal(fetch.mock.callCount(),6);
 });
+
+
+test('explicit recovery sends bounded detail and adjacent evidence once, without automatic replay',async context=>{
+  const fetch=context.mock.method(globalThis,'fetch',async (_url,init)=>{
+    const body=JSON.parse(init.body);
+    assert.equal(body.max_tokens,9000);
+    const items=body.messages[0].content;
+    assert.equal(items.filter(i=>i.type==='image_url').length,3);
+    assert.ok(items.some(i=>i.type==='text'&&i.text.includes('Never import a transaction from an adjacent page')&&i.text.includes('Synthetic continuation')));
+    return result({rows:[['2026-11-01','Synthetic continuation','1.00',null]]});
+  });
+  const vision=createStatementVision(environment);
+  const extracted=await vision.extractPage(image,undefined,'Page text',{
+    recoverTruncation:true,detailImages:[image,image],boundaryContext:{previous:'Synthetic continuation',next:''}
+  });
+  assert.equal(extracted.rows.length,1);
+  assert.equal(fetch.mock.callCount(),1);
+  await assert.rejects(vision.extractPage(image,undefined,'',{boundaryContext:{previous:'x'.repeat(2001)}}),{message:'invalid_boundary_context'});
+  assert.equal(fetch.mock.callCount(),1);
+});
+
+test('high-confidence independent count disagreement blocks final page acceptance',async context=>{
+  context.mock.method(console,'info',()=>{});
+  let confidence=.95;
+  const fetch=context.mock.method(globalThis,'fetch',async url=>{
+    if(url.endsWith('/@cf/cloudflare/clef'))return Response.json({success:true,result:{answers:{kind:{choice:'transactions'},row_count:{choice:'moderate',confidence}}}});
+    return result({rows:[['2026-11-01','Synthetic transfer','1.00',null]]});
+  });
+  const vision=createStatementVision(environment,{requireEmptyEvidence:true});
+  await assert.rejects(vision.extractPage(image),{message:'page_row_count_disagreement'});
+  confidence=.3;
+  assert.equal((await vision.extractPage(image)).rows.length,1);
+  assert.equal(fetch.mock.callCount(),4);
+});
