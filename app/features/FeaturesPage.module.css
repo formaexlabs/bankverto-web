@@ -272,5 +272,5 @@
 @media(max-width:760px){.threeSteps>article{grid-template-columns:54px minmax(0,1fr);column-gap:14px}.threeSteps .stepBadge{grid-column:1;grid-row:1 / span 4}.threeSteps .stepNumber,.threeSteps h3,.threeSteps p,.threeSteps .stepTag{grid-column:2;grid-row:auto}}
 
 /* Keep the feature tour static on touch and when reduced motion is requested. */
-@media (pointer:coarse){.heroVisual:before,.heroVisual>*,.storyFrames{animation:none!important}}
-@media(prefers-reduced-motion:reduce){.heroVisual:before,.heroVisual>*,.storyFrames{animation:none!important}}
+@media (pointer:coarse){.heroVisual:before,.heroVisual>*,.proofGrid{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.heroVisual:before,.heroVisual>*,.proofGrid{animation:none!important}}
