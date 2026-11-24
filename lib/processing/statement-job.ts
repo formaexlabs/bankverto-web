@@ -339,19 +339,22 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           started_at:new Date().toISOString(),completed_at:null,checkpoint:null,error_code:null,error_message:null},progress(completedCount));
         try {
           const recoverTruncation=chunk.error_code==='output_truncated';
-          const detailImages=recoverTruncation?await renderPageDetailViews(page.jpeg):[];
-          extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages});
+          const recoverBoundary=['unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified'].includes(chunk.error_code??'');
+          const detailImages=(recoverTruncation||recoverBoundary)?await renderPageDetailViews(page.jpeg):[];
+          const boundaryContext=recoverBoundary && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
+            ? await page.readBoundaryContext():undefined;
+          extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext});
+          if (extracted.rows.some(([date,description,signed])=>!date||!signed||!description?.trim())) throw Error('unreadable_transaction_fields');
         } catch (error) {
           // Persist the failure reason with the fenced lease. A later explicit
           // retry can adapt the request; a queue redelivery cannot replay it.
-          if(error instanceof Error && error.message==='output_truncated'){
+          if(error instanceof Error && ['output_truncated','unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified'].includes(error.message)){
             await persistChunk(chunk,{status:'failed',attempts:chunk.attempts+1,progress:0,
-              checkpoint:null,error_code:'output_truncated',error_message:null},progress(completedCount));
+              checkpoint:null,error_code:error.message,error_message:null},progress(completedCount));
           }
           throw error;
         }
         // Never mark an incomplete or unreadable result as reusable.
-        if (extracted.rows.some(([date,description,signed])=>!date||!signed||!description?.trim())) throw Error('unreadable_transaction_fields');
         const checkpoint=sealPageCheckpoint(binding,extracted);
         await persistChunk(chunk,{status:'completed',attempts:chunk.attempts+1,progress:100,
           completed_at:new Date().toISOString(),checkpoint,error_code:null,error_message:null},progress(completedCount+1));
