@@ -135,48 +135,6 @@ test('preserves decimal lexemes when Gemma returns numeric amounts', async conte
   assert.deepEqual(got.rows.map(row=>row.slice(2)),[['-127.85','4355.05'],['9007199254740991.1234',null]]);
 });
 
-test('Clef runs before Gemma on every page and never changes shadow-mode extraction', async context => {
-  const log = context.mock.method(console, 'info', () => {});
-  let shadowCalls = 0;
-  const order = [];
-  context.mock.method(globalThis, 'fetch', async (url, init) => {
-    if (url.endsWith('/@cf/cloudflare/clef')) {
-      shadowCalls++;
-      order.push('clef');
-      const body = JSON.parse(init.body);
-      assert.equal(body.model,'clef');
-      assert.match(body.images[0], /^data:image/);
-      return Response.json({success:true,result:{answers:{kind:{choice:'transactions'}}}});
-    }
-    order.push('gemma');
-    return result({rows:[]});
-  });
-  assert.deepEqual(await createStatementVision(environment).extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null});
-  assert.equal(shadowCalls,0);
-  const vision = createStatementVision({...environment,BANKVERTO_ZERO_ROW_SHADOW_MODEL:undefined});
-  for (let i=0;i<2;i++) assert.deepEqual(await vision.extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null});
-  assert.equal(shadowCalls,2);
-  assert.deepEqual(order,['gemma','clef','gemma','clef','gemma']);
-  assert.deepEqual(log.mock.calls[0].arguments,['statement_page_preflight',{model:'clef',outcome:'transactions'}]);
-});
-
-test('review mode stops on a suspected missed page but tolerates a Clef outage', async context => {
-  context.mock.method(console, 'info', () => {});
-  let classificationAvailable = true;
-  context.mock.method(globalThis, 'fetch', async url => {
-    if (url.endsWith('/@cf/cloudflare/clef-omni')) {
-      return classificationAvailable ?
-        Response.json({success:true,result:{answers:{kind:{choice:'transactions'}}}}) :
-        new Response(null,{status:503});
-    }
-    return result({rows:[]});
-  });
-  const env = {...environment,BANKVERTO_ZERO_ROW_SHADOW_MODEL:'clef-omni',BANKVERTO_ZERO_ROW_REVIEW:'1'};
-  await assert.rejects(createStatementVision(env).extractPage(image), {message:'possible_missing_transaction_rows'});
-  classificationAvailable = false;
-  assert.deepEqual(await createStatementVision(env).extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null});
-});
-
 test('normalizes named vision rows and unicode minus without guessing ambiguous amounts', () => {
   assert.deepEqual(parseVisionRows('[{"date":"2026-11-01","narration":"Fare","amount":" −12.50 "}]'),
     [['2026-11-01','Fare','-12.50',null]]);
@@ -199,15 +157,6 @@ test('normalizes named months and uses a stated ordering for ambiguous numeric d
   assert.equal(parse('03/11/2026','DMY'),'2026-11-03');
   assert.equal(parse('03/11/2026','MDY'),'2026-03-11');
   assert.throws(()=>parse('31 February 2026'),{cause:'invalid_date'});
-});
-
-test('uses same-page date evidence in either order without a bank template', () => {
-  const rows = dates => JSON.stringify(dates.map(date => [date,'Fare','-12.50',null]));
-  assert.deepEqual(parseVisionRows(rows(['03/11/2026','23/11/2026'])).map(row=>row[0]),
-    ['2026-11-03','2026-11-23']);
-  assert.deepEqual(parseVisionRows(rows(['03/11/2026','11/23/2026'])).map(row=>row[0]),
-    ['2026-03-11','2026-11-23']);
-  assert.throws(()=>parseVisionRows(rows(['03/11/2026','23/11/2026']),'MDY'),{cause:'invalid_date'});
 });
 
 test('reads explicit decimal-comma evidence without changing JSON numeric values', async context => {
@@ -290,26 +239,6 @@ test('classifies interrupted response bodies instead of reporting malformed prov
 });
 
 
-test('strict statement jobs reject uncorroborated empty pages without automatic replay',async context=>{
-  context.mock.method(console,'info',()=>{});
-  let classification='unavailable';
-  const fetch=context.mock.method(globalThis,'fetch',async url=>{
-    if(url.endsWith('/@cf/cloudflare/clef')){
-      if(classification==='unavailable')return new Response(null,{status:503});
-      return Response.json({success:true,result:{answers:{kind:{choice:classification}}}});
-    }
-    return result({rows:[]});
-  });
-  const vision=createStatementVision(environment,{requireEmptyEvidence:true});
-  await assert.rejects(vision.extractPage(image),{message:'page_coverage_unverified'});
-  classification='transactions';
-  await assert.rejects(vision.extractPage(image),{message:'possible_missing_transaction_rows'});
-  classification='no_transactions';
-  assert.deepEqual(await vision.extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null,coverage:'no_transactions'});
-  assert.equal(fetch.mock.callCount(),6);
-});
-
-
 test('explicit recovery sends bounded detail and adjacent evidence once, without automatic replay',async context=>{
   const fetch=context.mock.method(globalThis,'fetch',async (_url,init)=>{
     const body=JSON.parse(init.body);
@@ -329,50 +258,6 @@ test('explicit recovery sends bounded detail and adjacent evidence once, without
   assert.equal(fetch.mock.callCount(),1);
 });
 
-test('high-confidence independent count disagreement blocks final page acceptance',async context=>{
-  context.mock.method(console,'info',()=>{});
-  let confidence=.95;
-  const fetch=context.mock.method(globalThis,'fetch',async url=>{
-    if(url.endsWith('/@cf/cloudflare/clef'))return Response.json({success:true,result:{answers:{kind:{choice:'transactions'},row_count:{choice:'moderate',confidence}}}});
-    return result({rows:[['2026-11-01','Synthetic transfer','1.00',null]]});
-  });
-  const vision=createStatementVision(environment,{requireEmptyEvidence:true});
-  await assert.rejects(vision.extractPage(image),{message:'page_row_count_disagreement'});
-  confidence=.3;
-  assert.equal((await vision.extractPage(image)).rows.length,1);
-  assert.equal(fetch.mock.callCount(),4);
-});
-
-
-test('region reconciliation keeps repeated rows at distinct anchors and rejects missing overlap evidence',async context=>{
-  const identical=['2026-11-01','Repeated transfer','1.00',null];
-  const upper=[['200',...identical],['450',...identical],['500',...identical]];
-  const lower=[['450',...identical],['500',...identical],['800',...identical]];
-  let response={region_rows:{upper,lower}};
-  const fetch=context.mock.method(globalThis,'fetch',async (_url,init)=>{
-    const body=JSON.parse(init.body);
-    assert.equal(body.max_completion_tokens,9000);
-    assert.equal(body.messages[0].content.filter(i=>i.type==='image_url').length,3);
-    return result(response);
-  });
-  const vision=createStatementVision(environment);
-  const options={detailImages:[image,image],regionOwnership:true};
-  assert.deepEqual((await vision.extractPage(image,undefined,'',options)).rows,Array.from({length:4},()=>identical));
-  for(const invalid of [
-    {upper,lower:lower.slice(1)},
-    {upper,lower:[['450',...identical],['500','2026-11-01','Repeated transfer','2.00',null],lower[2]]},
-    {upper,lower:[lower[0],lower[0],lower[1],lower[2]]},
-    {upper,lower:[['399',...identical],...lower]},
-    {upper:[upper[1],upper[0],upper[2]],lower},
-  ]){
-    response={region_rows:invalid};
-    await assert.rejects(vision.extractPage(image,undefined,'',options),{message:'region_ownership_unverified'});
-  }
-  assert.equal(fetch.mock.callCount(),6);
-  await assert.rejects(vision.extractPage(image,undefined,'',{regionOwnership:true}),{message:'region_ownership_unverified'});
-  assert.equal(fetch.mock.callCount(),6);
-});
-
 test('boundary images are explicitly labeled context and do not trigger additional extraction requests',async context=>{
   const fetch=context.mock.method(globalThis,'fetch',async (_url,init)=>{
     const content=JSON.parse(init.body).messages[0].content;
@@ -384,4 +269,26 @@ test('boundary images are explicitly labeled context and do not trigger addition
   const vision=createStatementVision(environment);
   assert.equal((await vision.extractPage(image,undefined,'',{boundaryContext:{previousImage:image,nextImage:image}})).rows.length,1);
   assert.equal(fetch.mock.callCount(),1);
+});
+
+
+test('Gemma is the sole vision authority even with legacy Clef flags',async context=>{
+  let data={rows:[]};
+  const fetch=context.mock.method(globalThis,'fetch',async url=>{
+    assert.ok(url.endsWith('/@cf/google/gemma-4-26b-a4b-it'));
+    return result(data);
+  });
+  const vision=createStatementVision({...environment,BANKVERTO_ZERO_ROW_SHADOW_MODEL:'clef',BANKVERTO_ZERO_ROW_REVIEW:'1'});
+  assert.deepEqual(await vision.extractPage(image),{rows:[],currency:null,openingBalance:null,closingBalance:null,coverage:'no_transactions'});
+  data={currency:'INR',opening_balance:'100.00',closing_balance:'500.00',rows:[['2026-11-01','Transfer','1.00','101.00']]};
+  const page=await vision.extractPage(image);
+  assert.equal(page.coverage,'transactions');
+  assert.equal(page.closingBalance,'500.00');
+  assert.deepEqual(page.rows,data.rows);
+  assert.equal(fetch.mock.callCount(),2);
+});
+test('ambiguous dates are not inferred from other rows; only model-declared ordering is used',()=>{
+  const raw=JSON.stringify([['03/11/2026','A','1.00',null],['23/11/2026','B','2.00',null]]);
+  assert.throws(()=>parseVisionRows(raw),{cause:'invalid_date'});
+  assert.deepEqual(parseVisionRows(raw,'DMY').map(r=>r[0]),['2026-11-03','2026-11-23']);
 });

@@ -116,7 +116,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const hash = createHash('sha256').update(bytes).digest('hex');
   const calls = [];
   let stage = 5, ocrFails = false, dispatchAuthorized = true, providerCalls = 0;
-  let consent = true, downloads = 0, emptyReads = 0;
+  let consent = true, downloads = 0, emptyReads = 0, balanceConflict = false;
   const renderHeights = [];
   const service = {
     rpc:async (name, args)=>{
@@ -148,7 +148,15 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
       assert.equal(args.p_rows[0].label,'Card purchase');
-      assert.deepEqual(args.p_financial,{currency:'INR',verification:'model_extracted',model:'qwen/qwen3.8-27b',opening_balance:null,closing_balance:null,opening_balance_source:null,closing_balance_source:null,opening_balance_check:'unavailable',closing_balance_check:'unavailable',net_change_check:'unavailable'});
+      if(balanceConflict){
+        assert.equal(args.p_financial.net_change_check,'mismatch');
+        assert.equal(args.p_financial.verification,'model_extracted');
+        assert.equal(args.p_financial.opening_balance,'100.00');
+        assert.equal(args.p_financial.closing_balance,'500.00');
+        assert.equal(args.p_rows[0].amount,'10.25');
+      }else{
+        assert.deepEqual(args.p_financial,{currency:'INR',verification:'model_extracted',model:'qwen/qwen3.8-27b',opening_balance:null,closing_balance:null,opening_balance_source:null,closing_balance_source:null,opening_balance_check:'unavailable',closing_balance_check:'unavailable',net_change_check:'unavailable'});
+      }
       assert.equal(args.p_rows[0].balance,null);
       assert.ok(chunks.every(c=>c.status==='completed'&&c.checkpoint));
       assert.equal(args.p_rows.length,longPages||1);
@@ -204,7 +212,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
             emptyReads--;
             return {currency:'USD',openingBalance:null,closingBalance:null,rows:[],coverage:'no_transactions'};
           }
-          return {currency:'INR',openingBalance:null,closingBalance:null,coverage:'transactions',rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
+          return {currency:'INR',openingBalance:balanceConflict?'100.00':null,closingBalance:balanceConflict?'500.00':null,coverage:'transactions',rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
         },
       }),
       createStatementWorkersAi:()=>({
@@ -262,6 +270,14 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.equal(await run(message),'completed');
   assert.equal(providerCalls,beforeGate+1);
   assert.ok(calls.includes('finalize_cloudflare_statement_checkpoints'));
+
+  // A saved extraction with contradictory balance labels must still finalize
+  // on the upgraded path, without altering amounts or repeating model inference.
+  balanceConflict=true;stage=5;chunks=[];
+  const beforeConflict=providerCalls;
+  assert.equal(await run(message),'completed');
+  assert.equal(providerCalls,beforeConflict+1);
+  balanceConflict=false;
 
   for(const count of [50,200]){
     longPages=count;failPage=38;paidPages=[];chunks=[];stage=5;continuationUnits=0;continuations=0;
