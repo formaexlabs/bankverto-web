@@ -1,4 +1,4 @@
--- PROPOSED ONLY. Not an applied migration; generate a canonical migration using the repository CLI procedure after review.
+-- Pending forward migration. Apply before enabling BANKVERTO_CHECKPOINT_FINALIZER.
 -- Preserve existing ledger metadata compatibility until all consumers are audited.
 CREATE OR REPLACE FUNCTION public.finalize_cloudflare_statement(p_job_id uuid, p_worker_id text, p_source_sha256 text, p_page_count integer, p_rows jsonb, p_financial jsonb)
  RETURNS integer
