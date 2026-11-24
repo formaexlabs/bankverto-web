@@ -17,6 +17,7 @@ const fixture={"package.json":"{\n  \"name\": \"bankverto-astryx-pilot\",\n  \"v
 let browser,launchBrowser;
 const servers=[];
 let failed=0;
+const results={public:{passed:0,attempted:0,total:widths.length*routes.length,failures:[]},astryx:{passed:0,attempted:0,total:5,failures:[]}};
 const run=(cmd,args,cwd)=>execFileSync(cmd,args,{cwd,env:cleanEnv,stdio:'inherit',timeout:240000});
 async function start(cwd,port){
  const child=spawn(process.execPath,[join(cwd,'node_modules/next/dist/bin/next'),'start','--hostname','127.0.0.1','--port',String(port)],{cwd,env:cleanEnv,stdio:['ignore','inherit','inherit']});
@@ -60,9 +61,10 @@ async function publicQA(expect){
  let passed=0;
  for(const width of widths){
   let session;
-  try{session=await isolatedContext(3210,width)}catch(e){failed+=routes.length;console.log('PUBLIC CHROMIUM STARTUP FAIL '+width+': '+String(e.message).slice(0,600));continue}
+  try{session=await isolatedContext(3210,width)}catch(e){failed+=routes.length;results.public.failures.push({width,stage:'browser-startup'});console.log('PUBLIC CHROMIUM STARTUP FAIL '+width+': '+String(e.message).slice(0,600));continue}
   const {context,page,origin}=session;
   for(const path of routes){
+   results.public.attempted++;
    try{
     const response=await page.goto(origin+path,{waitUntil:'domcontentloaded',timeout:15000});assert.equal(response.status(),200);
     await expect(page.getByText('Design-only preview · No customer data, account access or payments.',{exact:true})).toBeVisible({timeout:5000});
@@ -74,8 +76,8 @@ async function publicQA(expect){
     if(width<=390){const rect=await heading.boundingBox();assert(rect&&rect.x>=-2&&rect.x+rect.width<=width+2,'heading outside viewport')}
     if(path==='/')await checkSample(page,expect);
     assert.deepEqual(await page.evaluate(()=>window.__qaCsp),[],'unexpected CSP violation');
-    passed++;console.log('QA PASS '+width+' '+path);
-   }catch(e){failed++;console.log('QA FAIL '+width+' '+path+': '+String(e.message).slice(0,280))}
+    passed++;results.public.passed++;
+   }catch(e){failed++;const detail=String(e.message).split('\n')[0].slice(0,180);results.public.failures.push({width,path,detail});console.log('QA FAIL '+width+' '+path+': '+detail)}
   }
   await context.close().catch(()=>{});await browser.close().catch(()=>{});browser=undefined;
  }
@@ -100,20 +102,22 @@ async function astryxQA(expect){
  let passed=0;
  for(const width of [320,375,768,1024,1440]){
   let session;
-  try{session=await isolatedContext(3211,width)}catch(e){failed++;console.log('ASTRYX CHROMIUM STARTUP FAIL '+width+': '+String(e.message).slice(0,600));continue}
+  try{session=await isolatedContext(3211,width)}catch(e){failed++;results.astryx.failures.push({width,stage:'browser-startup'});console.log('ASTRYX CHROMIUM STARTUP FAIL '+width+': '+String(e.message).slice(0,600));continue}
   const {context,page,origin}=session;
+  results.astryx.attempted++;
   try{
    const res=await page.goto(origin,{waitUntil:'domcontentloaded'});assert.equal(res.status(),200);
    const select=page.getByRole('button',{name:'Client payment'}),mark=page.getByRole('button',{name:'Mark sample reviewed'}),reset=page.getByRole('button',{name:'Reset sample'});
    await select.focus();await page.keyboard.press('Enter');await expect(select).toHaveAttribute('aria-pressed','true');
    await expect(page.getByText('₹8,000.00',{exact:true})).toBeVisible();
-   await mark.click();await expect(mark).toHaveAttribute('aria-disabled','true');await expect(page.getByRole('status')).toContainText('1 of 2');
-   await reset.click();await expect(page.getByRole('status')).toContainText('0 of 2');
+   const counter=page.locator('section.panel > p[role="status"]');await expect(counter).toHaveCount(1);await expect(counter).toHaveText('0 of 2 sample records reviewed.');
+   await mark.click();await expect(mark).toHaveAttribute('aria-disabled','true');await expect(counter).toHaveText('1 of 2 sample records reviewed.');
+   await reset.click();await expect(counter).toHaveText('0 of 2 sample records reviewed.');await expect(mark).not.toHaveAttribute('aria-disabled','true');
    const dims=await mark.boundingBox();assert(dims&&dims.height>=43,'touch target');
    const size=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(size.scroll<=size.viewport+2,'overflow');
    assert.deepEqual(await page.evaluate(()=>window.__qaCsp),[],'CSP violation');
-   passed++;console.log('ASTRYX QA PASS '+width);
-  }catch(e){failed++;console.log('ASTRYX QA FAIL '+width+': '+String(e.message).slice(0,280))}
+   passed++;results.astryx.passed++;console.log('ASTRYX QA PASS '+width);
+  }catch(e){failed++;results.astryx.failures.push({width,detail:String(e.message).split('\n')[0].slice(0,180)});console.log('ASTRYX QA FAIL '+width+': '+String(e.message).slice(0,280))}
   finally{await context.close().catch(()=>{});await browser.close().catch(()=>{});browser=undefined}
  }
  console.log('ASTRYX BROWSER MATRIX '+passed+'/5');
@@ -150,4 +154,6 @@ try{
 }finally{
  if(browser)await browser.close().catch(()=>{});for(const child of servers)child.kill('SIGTERM');rmSync(temp,{recursive:true,force:true});
 }
+console.log('FINAL QA SUMMARY '+JSON.stringify(results));
+assert.equal(results.public.passed,results.public.total,'Public matrix incomplete');assert.equal(results.astryx.passed,results.astryx.total,'Astryx matrix incomplete');
 if(failed)throw Error('Verification failed: '+failed+' checks');console.log('ALL ISOLATED QA CHECKS PASSED');
