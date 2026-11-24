@@ -44,6 +44,18 @@ assert(settingsCss.includes('@media(max-width:850px)')&&settingsCss.includes('ov
  'mobile settings links should be reachable without wrapping into a tall card');
 assert(settingsCss.includes('.settings-page .settings-jump-nav>a:focus-visible'),'keyboard focus must remain visible');
 
+// Navigation presents the authorized route families without duplicating report destinations.
+const appNav=read('app/components/AppNav.tsx'),contextBar=read('app/components/WorkspaceContextBar.tsx'),shellCss=read('app/styles/system/shell.css');
+tsx('app/components/AppNav.tsx');tsx('app/components/WorkspaceContextBar.tsx');
+assert(appNav.includes('title:"Accounting"')&&appNav.includes('title:"Practice tools"'));
+assert(appNav.includes('["Financial reports","/reports"]')&&appNav.includes('Planning &amp; reports'));
+assert(appNav.includes('accessResolved&&!clientAccess&&practiceToolGroups.map'));
+assert(appNav.includes('caNavigationMembership<')&&appNav.includes('encodeURIComponent(workspace)'));
+assert(appNav.includes('mobileTrigger?.focus({preventScroll:true})')&&appNav.includes('!items.includes(document.activeElement as HTMLElement)'));
+assert(appNav.includes('pathname===href?"page":active(href)?"location":undefined'));
+assert(contextBar.includes('parent&&<><Link href={href(parent)}>')&&contextBar.includes("new URLSearchParams({workspaceId})"));
+assert(shellCss.includes('.nav-fold.nav-fold-current>summary')&&shellCss.includes('box-shadow:inset 2px 0 var(--orange-deep)'));
+
 // Shared workspace search and wide-table navigation remain keyboard-accessible.
 const command=read('app/components/WorkspaceCommand.tsx');
 const commandCss=read('app/components/WorkspaceCommand.module.css');
