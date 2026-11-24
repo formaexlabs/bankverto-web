@@ -58,11 +58,11 @@
 .desk .invoiceDesk{gap:16px;grid-template-columns:minmax(235px,.85fr) minmax(0,1.5fr)}
 .invoiceDesk :global(.ca-invoices-list>button){min-height:76px;padding:12px 14px;gap:10px;transition:background-color var(--motion-feedback)}
 .invoiceDesk :global(.ca-invoices-list-money){white-space:normal;min-width:0;overflow-wrap:anywhere}
-.invoiceDesk :global(.ca-invoices-detail>.registerHeading){padding:0 0 12px;margin:0 0 18px}
+.invoiceDesk :global(.ca-invoices-detail)>.registerHeading{padding:0 0 12px;margin:0 0 18px}
 .desk .libraryDesk{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .libraryDesk>:global(.rule-list),.libraryDesk>:global(.rule-editor),.libraryDesk>:global(.mapping-editor){min-width:0;margin:0}
 .libraryDesk :global(.saved-rule-list>li){padding:14px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;overflow-wrap:anywhere}
-.libraryDesk :global(.rule-editor>.registerHeading){padding:0 0 12px}
+.libraryDesk :global(.rule-editor)>.registerHeading{padding:0 0 12px}
 .libraryDesk :global(.rule-fields){min-width:0}
 @media(min-width:1300px){.desk .libraryDesk{grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);grid-template-areas:"library editor"}.libraryDesk>:global(.rule-list){grid-area:library}.libraryDesk>:global(.rule-editor),.libraryDesk>:global(.mapping-editor){grid-area:editor}}
 @media(max-width:900px){.desk .invoiceDesk{grid-template-columns:minmax(0,1fr)}.invoiceDesk :global(.ca-invoices-list){max-height:360px}}
@@ -93,3 +93,10 @@
 @media(min-width:1400px){.billingHistory{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
 @media(max-width:850px){.settingsDesk :global(.settings-jump-nav){border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:4px 0 10px}.settingsDesk :global(.settings-section-stack){padding:0 14px}}
 @media(max-width:660px){.billingDesk .billingSummary{grid-template-columns:minmax(0,1fr)}.billingDesk .billingSummary>:global(.card){border-left:0;border-top:1px solid var(--line);padding:14px}.billingDesk .billingSummary>:first-child{border-top:0}.planContext{padding:12px}.settingsDesk :global(.settings-section){padding:16px 0}}
+
+/* Keyboard and pointer feedback stays local to the redesigned desks. */
+.desk :is(.billingLinks,.promptList) :is(a,button),.invoiceDesk :global(.ca-invoices-list>button){transition:background-color var(--motion-feedback) var(--ease-out-quart),color var(--motion-feedback) var(--ease-out-quart)}
+.desk :is(.billingLinks,.promptList) :is(a,button):focus-visible,.libraryDesk :global(summary:focus-visible),.clientEditor :global(summary:focus-visible){outline:2px solid var(--orange-deep);outline-offset:2px}
+.desk .header>:not(:first-child){min-width:0;max-width:100%}
+@media(max-width:660px){.desk .header{flex-wrap:wrap;align-items:stretch;gap:12px}.desk .header>:not(:first-child){width:100%}.desk .header :global(.section-actions){flex-wrap:wrap;gap:8px}.desk .header :global(.section-actions>*){min-width:0;max-width:100%}.desk .header :global(select){max-width:100%;min-height:44px}.promptList button{flex:1 1 160px}.registerHeading{overflow-wrap:anywhere}.invoiceDesk :global(.ca-invoices-list>button){flex-wrap:wrap}.invoiceDesk :global(.ca-invoices-list-money){text-align:left}.libraryDesk :global(.rule-list){padding:14px}}
+@media(prefers-reduced-motion:reduce){.desk :is(.billingLinks,.promptList) :is(a,button),.invoiceDesk :global(.ca-invoices-list>button){transition:none}}
