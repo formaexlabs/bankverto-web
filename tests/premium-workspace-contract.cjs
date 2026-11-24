@@ -59,6 +59,22 @@ assert(tableFrame.includes('aria-label="Scroll columns left"')&&tableFrame.inclu
 assert(tableFrame.includes('aria-disabled={atStart}')&&tableFrame.includes('aria-disabled={atEnd}')&&tableFrame.includes('prefers-reduced-motion: reduce'));
 assert(componentCss.includes('.table-scroll-actions button:focus-visible'));
 
+// Shared document workflow distinguishes source loading from failure and shows only actual progress.
+const uploadClient=read('app/upload/UploadClient.tsx');
+const workflowCss=read('app/styles/system/workflows.css');
+const sourceReview=read('app/components/SourceReview.tsx');
+const sourceReviewCss=read('app/styles/review-planning.css');
+const processingStatus=read('app/components/ProcessingStatus.tsx');
+for(const file of ['app/upload/UploadClient.tsx','app/components/SourceReview.tsx','app/components/ProcessingStatus.tsx'])tsx(file);
+assert(uploadClient.includes('data-dragging={draggingFiles&&!busy&&!!allowance}')&&uploadClient.includes('choose(e.dataTransfer.files)'));
+assert(workflowCss.includes('.upload-drop[data-dragging=true]'));
+assert(sourceReview.includes('Opening source evidence…')&&sourceReview.includes('className="source-load-error"')&&sourceReview.includes('Original bank narration'));
+assert(sourceReview.includes('returnFocus.current?.isConnected')&&sourceReview.includes('heading.current?.focus()'));
+assert(sourceReview.includes('encodeURIComponent(workspaceId)')&&sourceReview.includes('referrerPolicy="no-referrer"'));
+assert(sourceReviewCss.includes('.source-narration-section'));
+assert(processingStatus.includes("aria-current={activeStep?'step':undefined}")&&processingStatus.includes("aria-valuenow={determinate?Math.round(percent):undefined}"));
+assert(processingStatus.includes("const done=current==='completed'||itemIndex<index"));
+
 // Existing desktop columns and financial updates must not be changed by mobile presentation.
 assert(imports.indexOf('styles/mobile-ledger.css')>imports.indexOf('styles/system/responsive.css'));
 assert(t.includes('className=\'transaction-ledger')||t.includes('className="transaction-ledger')||t.includes('transaction-ledger mobile-card-table'),
