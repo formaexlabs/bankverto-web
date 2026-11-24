@@ -68,7 +68,9 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
    <div><button className='btn primary' type='submit'>Apply range</button><Link className='btn' href={scopeHref}>Reset range</Link></div>
   </form></FilterPanel>
   {!count?<section className='analytics-empty'><h2>{selectedAccount?'No transactions for this account in this range.':'No transactions in this range.'}</h2><p>{selectedAccount?'Try a wider date range or assign processed statements to this account.':'Try a wider date range or upload a statement.'}</p><Link className='btn primary' href={selectedAccount?'/accounts/'+selectedAccount.id:'/upload'}>{selectedAccount?'View account':'Upload statement'}</Link></section>:<>
-   <section className='analytics-bento' aria-label='Cash flow summary'>
+   <nav className='record-filters report-jump-links' aria-label='Analytics sections'><a href='#cash-flow-summary'>Cash flow</a><a href='#monthly-movement'>Monthly movement</a><a href='#spending-breakdown'>Spending breakdown</a></nav>
+   <div className='report-scope-line'><span>Reporting scope</span><strong>{selectedAccount?.name||'All accounts'}</strong><span>{dateLabel}</span><span>{currency==='XXX'?'Unidentified currency':currency}</span></div>
+   <section id='cash-flow-summary' className='analytics-bento' aria-label='Cash flow summary'>
     <article className='card analytics-stat analytics-stat-net'><span>Net account movement</span><strong className={Number(netMovement)<0?'negative':''}>{money(netMovement)}</strong><small>Money in minus all money out</small></article>
     <article className='card analytics-stat'><span>Money in</span><strong>{money(inflow)}</strong><small>{credits} credits</small></article>
     <article className='card analytics-stat'><span>Money out</span><strong>{money(outflow)}</strong><small>{debits} debits · includes transfers and cash movement</small></article>
@@ -85,7 +87,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
     <article className='card'><div className='eyebrow'>History depth</div><div className='metric'>{historyMonths}</div><p className='muted'>Months included in this comparison.</p></article>
    </section></details>}
 
-   <section className='analytics-flow' aria-labelledby='cash-flow-title'>
+   <section id='monthly-movement' className='analytics-flow' aria-labelledby='cash-flow-title'>
     <div className='analytics-section-title'>
      <div><h2 id='cash-flow-title'>{advanced?'Monthly movement':'Recent movement'}</h2><p>{advanced?'Up to eight most recent months with recorded transactions.':'Up to three most recent months with recorded transactions on Free.'}</p></div>
      <div className='chart-legend' aria-label='Chart legend'><span><i className='inflow-key'/>Money in</span><span><i className='outflow-key'/>Money out</span></div>
@@ -98,7 +100,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
     </div>)}</div><details className='analytics-data-details'><summary>View exact monthly values</summary><TableFrame label="Chart data" className='table-wrap chart-values'><table className='mobile-card-table'><caption>Monthly chart values · {currency}</caption><thead><tr><th scope='col'>Month</th><th scope='col' className="numeric">Money in</th><th scope='col' className="numeric">Money out</th><th scope='col' className="numeric">Net movement</th><th scope='col' className="numeric">Transactions</th></tr></thead><tbody>{months.map(month=><tr key={month.key}><th scope='row'>{month.label}</th><td data-label='Money in'>{money(month.inflow)}</td><td data-label='Money out'>{money(month.outflow)}</td><td data-label='Net movement'>{money(sumDecimals([month.inflow,'-'+month.outflow]))}</td><td data-label='Transactions'>{Number(month.count).toLocaleString('en-IN')}</td></tr>)}</tbody></table></TableFrame></details></>:<p className='muted'>Monthly data will appear after transactions are processed.</p>}
    </section>
 
-   <section className='analytics-rankings'>
+   <section id='spending-breakdown' className='analytics-rankings' aria-label='Spending breakdown'>
     <div className='ranking-panel'>
      <div className='analytics-section-title'><div><h2>Top spending counterparties</h2><p>{advanced?'Top 8 actual-spending counterparties.':'Top 3 actual-spending counterparties on Free.'} Transfers, cash withdrawals, investments and reversals are excluded.</p></div></div>
      {merchants.length?<ol>{merchants.map((merchant,index)=><li key={merchant.name} style={barStyle(merchant.amount,merchantMax)}>
