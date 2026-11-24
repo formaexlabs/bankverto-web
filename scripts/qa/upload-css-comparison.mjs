@@ -23,10 +23,29 @@ const props=['display','grid-template-columns','gap','min-height','padding','bor
 async function snapshot(page,old,family){
  await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css(old)+'</style></head><body>'+markup(family)+'</body></html>');
  const take=()=>page.evaluate(({selectors,props})=>Object.fromEntries(selectors.map(s=>{const el=document.querySelector(s);if(!el)throw Error('Missing '+s);const c=getComputedStyle(el);return [s,Object.fromEntries(props.map(p=>[p,c.getPropertyValue(p)]))]})),{selectors,props});
+ // Compare settled CSS, not arbitrary intermediate frames. Keep animation and
+ // transition declarations in the sampled properties; do not turn motion off.
+ const settle=()=>page.evaluate(async()=>{
+  const target=document.querySelector('.upload-drop');
+  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  await frame();await frame();
+  // Flush pending style changes before capturing actual transition objects.
+  getComputedStyle(target).borderColor;
+  const transitions=target.getAnimations().filter(a=>a instanceof CSSTransition);
+  if(transitions.length){
+   let timeout;
+   try{await Promise.race([Promise.all(transitions.map(a=>a.finished.catch(()=>{}))),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Upload transition did not settle')),2000)})]);}
+   finally{clearTimeout(timeout)}
+  }
+  await frame();await frame();
+ });
+ await settle();
  const idle=await take();
  await page.locator('.upload-drop input').focus();
+ await settle();
  const focus=await take();
  await page.locator('.upload-drop').evaluate(el=>el.setAttribute('data-dragging','true'));
+ await settle();
  const dragging=await take();
  return {idle,focus,dragging};
 }
@@ -69,7 +88,7 @@ try{
     await context.route('**/*',r=>r.abort());const page=await context.newPage();
     const before=await snapshot(page,true,family),after=await snapshot(page,false,family);
     const diff=[];for(const mode of Object.keys(before))for(const sel of selectors)for(const prop of props)if(before[mode][sel][prop]!==after[mode][sel][prop])diff.push({mode,sel,prop,before:before[mode][sel][prop],after:after[mode][sel][prop]});
-    if(diff.length)failures.push({width,family,reducedMotion,count:diff.length,diff:diff.slice(0,5)});else passed++;
+    if(diff.length){const failure={width,family,reducedMotion,count:diff.length,diff:diff.slice(0,5)};failures.push(failure);console.log('CSS DIFF '+JSON.stringify(failure));}else passed++;
    }catch(e){failures.push({width,family,reducedMotion,error:String(e.message).slice(0,220)})}
    finally{await context.close()}
   }}finally{await instance.close()}
