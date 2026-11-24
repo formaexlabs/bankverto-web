@@ -17,6 +17,7 @@ type NarrationEvent = {
 };
 
 const explicitNarrationEvents: NarrationEvent[] = [
+  {pattern:/^ACH[ /:-]+(?:CR|CREDIT)[ /:-]+(?:PAYROLL|SALARY|WAGES)\b/i,credit:'Payroll received'},
   {pattern:/^(?:(?:RUPAY )?NCMC (?:AUTO[- ]?)?(?:RECHARGE|TOP[ -]?UP|REPLENISHMENT))\b/i,debit:'NCMC balance top-up'},
   {pattern:/^(?:(?:RUPAY )?NCMC (?:BALANCE )?REFUND)\b/i,credit:'NCMC balance refunded'},
   {pattern:/^(?:AEPS (?:CASH )?(?:DEP|DEPOSIT))\b/i,credit:'AePS cash deposit'},
