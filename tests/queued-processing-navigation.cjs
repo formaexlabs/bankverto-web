@@ -3,7 +3,7 @@ const Module=require('node:module');const ts=require('typescript');const React=r
 const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
 assert(!nav.includes('setCaUpload('),'CA upload navigation must derive exclusively from route, not stale local state');
 assert(nav.includes('pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1"'));
-function compile(file,overrides={}){const mod=new Module(file,module);mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=name=>overrides[name]||original(name);mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return mod.exports;}
+function compile(file,overrides={}){const mod=new Module(file,module);mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=name=>overrides[name]||(name==='./WorkspaceTasks.module.css'?{default:{processing:'fixture-processing'}}:original(name));mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return mod.exports;}
 const Status=compile('app/components/ProcessingStatus.tsx',{'@/lib/enrichment-progress':compile('lib/enrichment-progress.ts'),'@/lib/processing-errors':compile('lib/processing-errors.ts'),'@/lib/browser-clock':{useBrowserClock:()=>0}}).default;
 for(const progress of [0,5,35])for(const stage of ['queued','retrying','extracting']){
  const html=renderToStaticMarkup(React.createElement(Status,{status:'queued',stage,progress}));
