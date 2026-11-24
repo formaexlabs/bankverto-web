@@ -4,6 +4,7 @@ import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '@/lib/enrichme
 import {useMemo,useState} from 'react';
 import {extractionErrorHint,isRecoverableAIProviderError,isExtractionFailure} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
+import styles from './WorkspaceTasks.module.css';
 
 const PIPELINE=[
  {key:'uploading',label:'Upload'},
@@ -175,10 +176,10 @@ export default function ProcessingStatus({
   return `Status updated ${mins}m ago`;
  },[updatedAt,continuationCount,clock]);
 
- return <div className={`processing-status ${compact?'processing-compact':''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}`}>
+ return <div className={`processing-status ${compact?'processing-compact':styles.processing} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}`}>
    <div className='processing-head'>
     <div className='processing-copy'>
-     {!compact&&<span className='processing-kicker'>Statement processing</span>}
+     {!compact&&<span className='processing-kicker'>Processing workspace</span>}
      <strong>{label}</strong>
      {!compact&&<small>{queued?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.':supportingCopy(current,attemptCount,errorCode)}</small>}
      {coverageLabel&&<small>{coverageLabel}</small>}
