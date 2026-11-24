@@ -2,28 +2,7 @@
    Visual language: Swiss archival ledger x warm editorial instrument.
    Preserve brand assets, backend authority and route-specific layouts.
    Persuade: Poised/Editorial/Choreographed. Operate: Calm/Uniform/Tactile. */
-:root{
-  --ease-out-cubic:cubic-bezier(.215,.61,.355,1);
-  --ease-out-quart:cubic-bezier(.165,.84,.44,1);
-  --ease-out-expo:cubic-bezier(.19,1,.22,1);
-  --ease-ios-sheet:cubic-bezier(.32,.72,0,1);
-  --duration-quick:100ms;
-  --duration-press:140ms;
-  --duration-overlay:180ms;
-  --duration-state:200ms;
-  --duration-sheet-in:260ms;
-  --duration-sheet-out:180ms;
-  --duration-ui-max:300ms;
-  --bv-hairline-light:rgba(32,37,31,.10);
-  --bv-hairline-dark:rgba(255,255,255,.10);
-  --bv-ink:#28231f;
-  --bv-paper:#fbf7f0;
-  --bv-surface:#fffaf3;
-  --bv-deep:#403029;
-  --bv-forest:#285f46;
-  --bv-ember:#fc5000;
-  --bv-number:var(--font-neue-corp),ui-sans-serif,system-ui,sans-serif;
-}
+/* Shared material and motion tokens are defined in app/globals.css. */
 html{scroll-padding-top:88px}
 :focus-visible{outline:3px solid var(--orange-deep,#a73500);outline-offset:3px}
 :is(button,input,select,textarea){-webkit-tap-highlight-color:transparent}
@@ -36,16 +15,16 @@ html{scroll-padding-top:88px}
 :where(.page,.shell) :is(.transaction-ledger,.practice-recent-table) :is(th,td){font-variant-numeric:tabular-nums}
 .bv-financial-number,.bv-financial-header,.bv-financial-date,.bv-row-counter,.bv-processing-timer{font-variant-numeric:tabular-nums}
 .bv-financial-number,.bv-financial-header{text-align:end}
-.bv-tap-feedback{transition:transform 140ms var(--ease-out-quart),background-color 140ms var(--ease-out-quart)}
-.bv-tap-feedback:active:not(:disabled){transform:scale(.97)}
-.bv-state-enter{animation:bv-state-reveal 200ms var(--ease-out-quart) both}
+.bv-tap-feedback{transition:transform var(--motion-feedback) var(--ease-out-quart),background-color var(--motion-feedback) var(--ease-out-quart)}
+.bv-tap-feedback:active:not(:disabled){transform:scale(var(--press-scale))}
+.bv-state-enter{animation:bv-state-reveal var(--duration-state) var(--ease-out-quart) both}
 @keyframes bv-state-reveal{from{opacity:0;transform:translateY(6px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
-.bv-overlay-enter{transform-origin:top right;animation:bv-overlay-reveal 180ms var(--ease-out-quart) both}
+.bv-overlay-enter{transform-origin:top right;animation:bv-overlay-reveal var(--duration-overlay) var(--ease-out-quart) both}
 @keyframes bv-overlay-reveal{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-.bv-sheet-enter{animation:bv-sheet-reveal 260ms var(--ease-ios-sheet) both}
+.bv-sheet-enter{animation:bv-sheet-reveal var(--duration-sheet-in) var(--ease-ios-sheet) both}
 @keyframes bv-sheet-reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 /* Applied consistently to the shared product shell without forcing full-page transitions. */
-.has-persistent-nav{--cream:#f8f7f3;--canvas:#f8f7f3;--paper:#fffefa;--surface:#f1f2ed;--surface-2:#f6f7f3;--line:#dce1d8;--line-soft:#e7ebe3;--radius-card:16px;--radius-panel:16px;--radius-control:10px}
+
 .has-persistent-nav .root-content{background:var(--canvas)}
 .has-persistent-nav .persistent-nav{background:#f5efe7;border-right:1px solid var(--bv-hairline-light)}
 .has-persistent-nav .workspace-navigation.app-nav{box-shadow:none}
@@ -69,8 +48,8 @@ html{scroll-padding-top:88px}
 .has-persistent-nav .status.warn{border-color:#ecd9aa;background:#fff8e9;color:#695124}
 .has-persistent-nav .status[role='alert']{overflow-wrap:anywhere}
 /* Consistent action hierarchy; no shadows unless the surface actually floats. */
-:where(.app-root) :is(.btn,.button){transition:background-color 140ms var(--ease-out-quart),border-color 140ms var(--ease-out-quart),color 140ms var(--ease-out-quart),transform 140ms var(--ease-out-quart)}
-:where(.app-root) :is(.btn,.button):active:not(:disabled){transform:scale(.97)}
+:where(.app-root) .button{transition:background-color var(--motion-feedback) var(--ease-out-quart),border-color var(--motion-feedback) var(--ease-out-quart),color var(--motion-feedback) var(--ease-out-quart),transform var(--motion-feedback) var(--ease-out-quart)}
+:where(.app-root) .button:active:not(:disabled){transform:scale(var(--press-scale))}
 :where(.app-root) :is(.btn,.button):focus-visible{outline:3px solid var(--orange-deep);outline-offset:3px}
 :where(.app-root) .btn.primary{background:var(--bv-ember);border-color:var(--bv-ember);color:#241d15;font-weight:750}
 @media(hover:hover) and (pointer:fine){:where(.app-root) .btn.primary:hover:not(:disabled){background:#df4700;border-color:#df4700;color:#fff}}
@@ -87,11 +66,9 @@ html{scroll-padding-top:88px}
 /* Dropzone and upload progress are a spatially continuous flow rather than disconnected cards. */
 .upload-surface{--radius-card:16px}
 .upload-intake{gap:16px}
-.upload-surface .upload-drop{position:relative;background:#fffaf2;border:1px dashed #b5a89a;border-radius:18px;min-height:300px;transition:border-color 140ms var(--ease-out-quart),background-color 140ms var(--ease-out-quart)}
 .upload-surface .upload-drop:focus-within{border-color:var(--bv-ember);outline:2px solid rgba(252,80,0,.3);outline-offset:3px}
 .upload-surface .upload-drop strong{letter-spacing:-.035em}
 .upload-surface .upload-choose{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
-.upload-surface .upload-format-guide{border:1px solid var(--bv-hairline-light);border-radius:18px;background:#f7eee3}
 .upload-surface .upload-format-guide h2{letter-spacing:-.035em}
 .upload-surface .upload-route{border:1px solid var(--line-soft);border-radius:12px;background:#f7f9f4}
 .upload-surface .upload-route :is(span,b){font-variant-numeric:tabular-nums}
@@ -111,7 +88,6 @@ html{scroll-padding-top:88px}
 .legal-card{border-radius:18px}
 .legal-card h1{letter-spacing:-.045em;line-height:1.06;font-weight:800}
 .legal-card :is(p,li){overflow-wrap:anywhere}
-.legal-card .policy-index a{min-height:36px;display:inline-flex;align-items:center}
 .legal-card .policy-layout{gap:clamp(18px,3vw,42px)}
 .legal-card .legal-summary{background:#f4f6ef;border:1px solid var(--line-soft);border-left:3px solid var(--bv-ember);border-radius:10px}
 :where(.pricing-shell,.pricing-content) .plan-card{border:1px solid var(--bv-hairline-light);box-shadow:none}
