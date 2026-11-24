@@ -1,5 +1,6 @@
 import {liveBillingReadiness} from '@/lib/billing-readiness';
 import PageHeader from '@/app/components/PageHeader';
+import styles from '@/app/components/WorkspaceDesk.module.css';
 import Link from 'next/link';
 import {cookies} from 'next/headers';
 import {redirect} from 'next/navigation';
@@ -31,7 +32,8 @@ export default async function WorkspaceUpgrade({family,requestedWorkspace}:{fami
   family==='ca'?s.from('payg_packs').select('code,name,pages,amount_inr_paise,active').eq('active',true).order('sort_order'):Promise.resolve({data:[],error:null}),
  ]);
  const paymentReady=liveBillingReadiness().ready;
- return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page':'')}><PageHeader iconKey="billing"><div><h1>{family==='ca'?'CA plans':'Personal Finance plans'}</h1><p className="muted">{family==='ca'?`Compare plans and extra-page options for ${workspaceName}.`:'Compare Personal Finance features, limits and prices.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></PageHeader>
+ return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page ':'')+styles.desk+' '+styles.billingDesk}><PageHeader iconKey="billing" className={styles.header}><div><h1>{family==='ca'?'CA plans':'Personal Finance plans'}</h1><p className="muted">{family==='ca'?`Compare plans and extra-page options for ${workspaceName}.`:'Compare Personal Finance features, limits and prices.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></PageHeader>
+ <div className={styles.planContext}><div><strong>{family==='ca'?workspaceName:'Personal Finance'}</strong><small>Plans apply only to this workspace.</small></div><span>{usageError?'Current plan unavailable':'Current plan: '+currentCode.replace(/^(personal|ca)_/,'').replaceAll('_',' ')}</span></div>
  {!canPurchase&&<p className="status">The practice owner manages purchases. You can compare plans here.</p>}
  {plans.error||packs.error||usageError?<p role="alert" className="status warn">Upgrades could not load. Refresh to try again.</p>:<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} lockedFamily={family} lockedWorkspaceId={workspaceId||undefined} currentPlanCode={currentCode} canPurchase={canPurchase} paymentReady={paymentReady}/>}
  </main>;
