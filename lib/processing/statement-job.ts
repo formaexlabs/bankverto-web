@@ -418,7 +418,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     } catch {
       // Description credentials are optional for statement extraction.
     }
-    const finalized = await db.rpc(checkpointFinalizer?'finalize_cloudflare_statement':'finalize_groq_statement', {
+    const finalized = await db.rpc(checkpointFinalizer?'finalize_cloudflare_statement_checkpoints':'finalize_groq_statement', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
       p_financial: {

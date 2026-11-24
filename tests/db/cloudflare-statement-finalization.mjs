@@ -5,7 +5,7 @@ import {PGlite} from '@electric-sql/pglite';
 
 const db=new PGlite();
 const source='a'.repeat(64);
-const call='select public.finalize_cloudflare_statement($1,$2,$3,$4,$5,$6) as count';
+const call='select public.finalize_cloudflare_statement_checkpoints($1,$2,$3,$4,$5,$6) as count';
 try {
   await db.exec(`
     create role anon; create role authenticated; create role service_role;
@@ -25,7 +25,7 @@ try {
   `);
   await db.exec(readFileSync('database/supabase/migrations/20261124133730_finalize_cloudflare_statement_checkpoints.sql','utf8'));
   for(const role of ['anon','authenticated','service_role']){
-    const result=await db.query("select has_function_privilege($1,'public.finalize_cloudflare_statement(uuid,text,text,integer,jsonb,jsonb)','execute') as allowed",[role]);
+    const result=await db.query("select has_function_privilege($1,'public.finalize_cloudflare_statement_checkpoints(uuid,text,text,integer,jsonb,jsonb)','execute') as allowed",[role]);
     assert.equal(result.rows[0].allowed,role==='service_role');
     const probe=await db.query("select has_function_privilege($1,'public.cloudflare_statement_finalizer_ready()','execute') as allowed",[role]);
     assert.equal(probe.rows[0].allowed,role==='service_role');

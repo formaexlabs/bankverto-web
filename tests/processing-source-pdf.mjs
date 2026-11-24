@@ -142,7 +142,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
         calls.push(args.p_patch.status);
         return {data:true};
       }
-      assert.equal(name,process.env.BANKVERTO_CHECKPOINT_FINALIZER==='1'?'finalize_cloudflare_statement':'finalize_groq_statement');
+      assert.equal(name,process.env.BANKVERTO_CHECKPOINT_FINALIZER==='1'?'finalize_cloudflare_statement_checkpoints':'finalize_groq_statement');
       assert.ok(args.p_worker_id.startsWith(process.env.BANKVERTO_CHECKPOINT_FINALIZER==='1'?'cloudflare-vision:':'groq-vision:'));
       assert.equal(args.p_source_sha256,hash);
       assert.equal(args.p_rows[0].amount,'10.25');
@@ -261,7 +261,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   stage=5;
   assert.equal(await run(message),'completed');
   assert.equal(providerCalls,beforeGate+1);
-  assert.ok(calls.includes('finalize_cloudflare_statement'));
+  assert.ok(calls.includes('finalize_cloudflare_statement_checkpoints'));
 
   for(const count of [50,200]){
     longPages=count;failPage=38;paidPages=[];chunks=[];stage=5;continuationUnits=0;continuations=0;
