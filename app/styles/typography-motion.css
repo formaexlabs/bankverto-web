@@ -23,7 +23,6 @@
 .global-footer nav a:hover,.global-footer nav a:focus-visible{color:#fff}
 .global-footer-bottom{row-gap:14px}
 .global-footer-bottom>div{flex-wrap:wrap}
-.btn:active:not(:disabled){transform:scale(.96)}
 .cookie-consent,.confirm-dialog,.app-nav-menu{animation:surface-arrive .2s var(--ease) both}
 .confirm-backdrop{animation:backdrop-arrive .16s ease-out both}
 .root-content>main{animation:none}
