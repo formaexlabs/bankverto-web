@@ -13,7 +13,7 @@ const save='select public.save_statement_category_suggestions($1,$2,$3::jsonb) s
 const finalize='select public.finalize_cloudflare_statement_checkpoints($1,$2,$3,$4,$5,$6) count';
 try{
   await db.exec(`
-  create role anon;create role authenticated;create role service_role;
+  create role anon;create role authenticated;create role service_role bypassrls;
   create schema auth;
   create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
   create type public.transaction_direction as enum('credit','debit');
