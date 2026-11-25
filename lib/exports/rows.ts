@@ -2,7 +2,7 @@ export const exportHeaders = ['Statement row', 'Transaction date', 'Time', 'Tran
 
 export function transactionExportRow(row: Record<string, unknown>): unknown[] {
   return [row.statement_sequence, row.transaction_date, row.transaction_time,
-    row.transaction_label, row.merchant_raw, row.amount, row.transaction_type];
+    typeof row.description==='string'&&row.description.trim()&&typeof row.merchant_raw==='string'&&row.description.trim()!==row.merchant_raw.trim()?row.description:row.transaction_label, row.merchant_raw, row.amount, row.transaction_type];
 }
 
 export function csvCell(value: unknown): string {
