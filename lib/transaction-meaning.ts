@@ -4,6 +4,7 @@ type TransactionMeaningInput = {
   merchant_name_source?: string | null;
   merchant_raw?: string | null;
   description?: string | null;
+  manual_description?: string | null;
   bank_reference?: string | null;
   direction?: string | null;
   payment_rail?: string | null;
@@ -274,7 +275,7 @@ export function transactionMeaning(row:TransactionMeaningInput){
   ].includes(meaning);
   const genericSaved=/^(?:UPI payment(?: (?:sent|received))?|Bank transfer (?:sent|received)|Card purchase|Direct debit payment|Automated (?:debit|credit)|Transaction|Payment (?:sent|received))$/i.test(saved);
   const specificSaved=!cancelled&&!conflict&&saved&&!genericSaved?cleanSavedLabel(saved):null;
-  const customDescription=description&&narration&&description!==narration?row.description!.trim():null;
+  const customDescription=row.manual_description?.trim()||null;
   const title=customDescription||upi?.title||(specific&&(meaning||directionTitle))||
     (!genericEvent&&meaning)||specificSaved||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
