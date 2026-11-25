@@ -52,3 +52,9 @@ test('refunds and income require explicit economic evidence even when amount dir
   const refund={direction:'credit',merchant:'RETAIL REFUND',original:'POS/RETAIL REFUND/101'};
   assert.equal(validCategoryProposal({index:0,category:'Refunds & Reversals',evidence:'RETAIL REFUND'},refund),true);
 });
+
+test('payment gateway prefixes are removed from commercial evidence without exposing source identifiers',()=>{
+  const raw='PRCR/PAY*Swiggy/BANGALORE';
+  assert.deepEqual(merchantEvidenceForAi(raw),{merchant:'Swiggy',rail:'card'});
+  assert.equal(validCategoryProposal({index:0,category:'Food & Dining',evidence:'Swiggy'},{direction:'debit',merchant:'Swiggy',original:raw}),true);
+});

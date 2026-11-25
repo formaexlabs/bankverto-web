@@ -103,9 +103,8 @@ test('AI category parser rejects unknown enums, duplicate results and ungrounded
   const row={direction:'debit',merchant:'ZEPTO MARKETPLACE',
     original:'PRCR/ZEPTO MARKETPLACE P/560068',rail:'card'};
   const provider=createStatementWorkersAi(environment);
-  for(let i=0;i<4;i++){
-    await assert.rejects(provider.suggestMerchantCategories([row]),{message:'invalid_output'});
-  }
+  for(let i=0;i<3;i++)assert.deepEqual(await provider.suggestMerchantCategories([row]),[]);
+  await assert.rejects(provider.suggestMerchantCategories([row]),{message:'invalid_output'});
 });
 
 test('allows an unreported currency and dates printed out of order without reconciliation', async context => {

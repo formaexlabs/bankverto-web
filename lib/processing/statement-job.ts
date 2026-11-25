@@ -23,7 +23,7 @@ const descriptorWords = new Set([
   'atm', 'bank', 'bill', 'card', 'cash', 'charge', 'charged', 'charges', 'cheque', 'credit', 'debit', 'deposit',
   'dividend', 'fee', 'interest', 'investment', 'loan', 'maturity', 'neft', 'direct', 'paid', 'payroll',
   'principal', 'proceeds', 'purchase', 'received', 'recovery', 'redemption', 'refund', 'repayment', 'reversal', 'salary', 'sent', 'tax',
-  'transfer', 'upi', 'withdrawal', 'zelle',
+  'transfer', 'upi', 'withdrawal', 'zelle', 'ach', 'nach', 'ecs', 'emi', 'sip', 'mutual', 'fund', 'gst', 'tds', 'statutory', 'subscription', 'clearing', 'reimbursement', 'brokerage', 'insurance', 'premium', 'settlement',
 ]);
 const narrationLabels: Record<string, readonly [flow: NarrationRow['direction'], label: string, ...required: string[]]> = {
   interest_credit: ['credit', 'Bank interest credited','interest','credit'], interest_debit: ['debit', 'Bank interest charged','interest','charged'],
@@ -68,7 +68,12 @@ function narrationCandidates(rows: NarrationRow[]) {
   return rows.flatMap((row, index) => {
     const evidence = row.description.split(/(?:^|[\s/|;])(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i, 1)[0];
     if (/\b(?:failed|cancelled|canceled|pending|rejected|requested|declined)\b/i.test(evidence)) return [];
-    const words = evidence.toLowerCase().match(/[a-z]+/g) ?? [];
+    // Expand only explicit bank shorthand for the minimized enrichment input.
+    // This is separate from extraction, and never changes the ledger narration.
+    const semanticText=evidence.replace(/\bINT\.?\s*PD\b/gi,'interest credit')
+      .replace(/\bINT\.?\s*COLL\b/gi,'interest charged')
+      .replace(/\bCHRG\b/gi,'charge').replace(/\bWDL\b/gi,'withdrawal');
+    const words = semanticText.toLowerCase().match(/[a-z]+/g) ?? [];
     const minimizedNarration = words.filter(word => descriptorWords.has(word)).slice(0, 16).join(' ');
     return minimizedNarration ? [{index, direction: row.direction, minimizedNarration}] : [];
   });
