@@ -66,3 +66,8 @@ test('explicit bank events can be categorized with no account or reference discl
   assert.equal(validCategoryProposal({index:0,category:'Interest Income',evidence:'Int.Pd'},row),true);
   assert.equal(validCategoryProposal({index:0,category:'Salary & Payroll',evidence:'Int.Pd'},row),false);
 });
+
+test('only explicit refund context is forwarded without private identifiers',()=>{
+  assert.equal(merchantEvidenceForAi('UPI/412345678901/DR/P2M/REFUND'),null);
+  assert.deepEqual(merchantEvidenceForAi('REFUND RECEIVED 412345678901'),{merchant:'REFUND',rail:'bank_event'});
+});

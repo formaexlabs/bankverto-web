@@ -296,7 +296,7 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const genericSaved=/^(?:UPI payment(?: (?:sent|received))?|Bank transfer (?:sent|received)|Card purchase|Direct debit payment|Automated (?:debit|credit)|Transaction|Payment (?:sent|received))$/i.test(saved);
   const specificSaved=!cancelled&&!conflict&&saved&&!genericSaved?cleanSavedLabel(saved):null;
   const customDescription=row.manual_description?.trim()||null;
-  const title=customDescription||(!cancelled&&!conflict&&row.transaction_label&&row.transaction_label===saved&&!genericSaved&&!upi?.conflict?specificSaved:null)||upi?.title||(specific&&(meaning||fallback))||
+  const title=customDescription||upi?.title||(specific&&(meaning||fallback))||
     (!genericEvent&&meaning)||specificSaved||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
     (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||
