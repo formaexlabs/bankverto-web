@@ -13,6 +13,7 @@ const MACHINE_ROUTES = new Set([
   "/api/queues/process-priority",
   "/api/queues/export",
   "/api/queues/export-schedules",
+  "/api/queues/semantic-enrichment",
   "/api/cron/exports",
   "/api/cron/source-cleanup",
 ]);
