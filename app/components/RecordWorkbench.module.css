@@ -6,7 +6,7 @@
 .workbench .header h1{font-size:clamp(32px,3.5vw,48px);font-weight:750;letter-spacing:-.045em;margin:0;line-height:1.1}
 .workbench .header p{margin:8px 0 0;max-width:65ch}
 .workbench .recordPanel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:0;min-width:0;overflow:visible}
-.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line);min-width:0}
+.toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line);min-width:0}
 .toolbar>:global(.export-tools-group){flex:0 1 auto;width:auto;margin:0;min-width:0;max-width:100%}
 .views{display:flex;gap:4px;flex-wrap:wrap;min-width:0}
 .views a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 12px;border-radius:7px;color:var(--steel);font-size:13px;line-height:1.4;font-weight:600;text-decoration:none;transition:background-color var(--motion-feedback),color var(--motion-feedback)}
@@ -29,3 +29,10 @@
 @media(prefers-reduced-motion:reduce){.views a{transition:none}}
 
 @media(max-width:660px){.workbench .header{flex-wrap:wrap;align-items:stretch;gap:12px}.workbench .header>:not(:first-child){max-width:100%;min-width:0;width:100%}.views a{overflow-wrap:anywhere;text-align:center}.filterTitle>a{max-width:100%;overflow-wrap:anywhere}.toolbar :global(.documents-toolbar .filters>*){max-width:100%;min-width:0}}
+
+/* Keep the search control and export triggers on the same baseline, with a clean wrap. */
+.toolbar :global(.documents-toolbar .filters){background:transparent;padding:0;align-items:flex-end}
+.toolbar :global(.documents-toolbar .filters>label){display:grid;gap:6px}
+.toolbar :global(.documents-toolbar input),.toolbar :global(.documents-toolbar .btn),.toolbar>:global(.export-tools-group) :global(.btn){min-height:44px;box-sizing:border-box}
+.toolbar>:global(.export-tools-group){display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;align-self:flex-end}
+@media(max-width:660px){.toolbar>:global(.export-tools-group){justify-content:flex-start}.toolbar :global(.documents-toolbar .filters>label){flex-basis:100%}}
