@@ -108,5 +108,62 @@ try{
   await flags(c.tx,false,false,false);
   await db.query('update transactions set category_review_required=false where id=$1',[old]);
   await flags(old,true,false,null);
+  // Exercise the actual new claim/save functions against the same finalizer and review triggers.
+  await db.exec(readFileSync(directory+'20261125183000_unified_semantic_enrichment.sql','utf8'));
+  const claimSemantic='select public.claim_statement_semantic_batch($1) result';
+  const saveSemantic='select public.save_statement_semantic_batch($1,$2,$3,$4::jsonb) saved';
+  for(const role of ['anon','authenticated','service_role']){
+    for(const name of ['claim_statement_semantic_batch(uuid)','save_statement_semantic_batch(uuid,text,uuid,jsonb)']){
+      assert.equal((await db.query('select has_function_privilege($1,$2,$3) allowed',[role,'public.'+name,'execute'])).rows[0].allowed,role==='service_role');
+    }
+    assert.equal((await db.query("select has_table_privilege($1,'public.statement_semantic_ai_attempts','select') allowed",[role])).rows[0].allowed,role==='service_role');
+  }
+  const claimBatch=async doc=>{
+    await db.exec('reset role;set role service_role');
+    const result=(await db.query(claimSemantic,[doc])).rows[0].result;
+    await db.exec('reset role');return result;
+  };
+  const saveBatch=async(doc,batch,proposals,hash=source)=>{
+    await db.exec('reset role;set role service_role');
+    const result=(await db.query(saveSemantic,[doc,hash,batch,JSON.stringify(proposals)])).rows[0].saved;
+    await db.exec('reset role');return result;
+  };
+  const proposal={sequence:1,category:'Interest Income',title:'Monthly deposit interest',evidence:'Savings interest credited',kind:'bank_event',is_p2p:false,confidence:0.95};
+  const e=await make(personal);
+  const eBatch=await claimBatch(e.doc);
+  assert.equal(eBatch.rows.length,1);
+  assert.equal(await claimBatch(e.doc),null);
+  assert.equal(await saveBatch(e.doc,eBatch.batch_id,[proposal],'b'.repeat(64)),0);
+  assert.equal(await saveBatch(e.doc,randomUUID(),[proposal]),0);
+  assert.equal(await saveBatch(e.doc,eBatch.batch_id,[proposal]),1);
+  assert.equal(await saveBatch(e.doc,eBatch.batch_id,[proposal]),0);
+  await flags(e.tx,false,false,false);
+  assert.equal((await state(e.tx)).amount,'1.0001');
+  assert.equal((await state(e.tx)).description,'Savings interest credited');
+  assert.equal((await db.query('select transaction_label from transactions where id=$1',[e.tx])).rows[0].transaction_label,'Monthly deposit interest');
+  const g=await make(ca);
+  const gBatch=await claimBatch(g.doc);
+  assert.equal(await saveBatch(g.doc,gBatch.batch_id,[proposal]),1);
+  await flags(g.tx,true,true,true);
+  const h=await make(personal);
+  const hBatch=await claimBatch(h.doc);
+  await db.query("update transactions set manual_description='My manual title' where id=$1",[h.tx]);
+  assert.equal(await saveBatch(h.doc,hBatch.batch_id,[proposal]),0);
+  assert.equal((await db.query('select manual_description from transactions where id=$1',[h.tx])).rows[0].manual_description,'My manual title');
+  const i=await make(personal);
+  const iBatch=await claimBatch(i.doc);
+  assert.equal(await saveBatch(i.doc,iBatch.batch_id,[{...proposal,evidence:'invented merchant'}]),0);
+  await flags(i.tx,true,true,false);
+  const k=await make(personal);
+  const kBatch=await claimBatch(k.doc);
+  assert.equal(await saveBatch(k.doc,kBatch.batch_id,[{...proposal,is_p2p:true,title:'Transfer received'}]),1);
+  await flags(k.tx,true,true,false);
+  assert.equal((await state(k.tx)).category_source,null);
+  const m=await make(personal);
+  await db.query("update documents set locked=true where id=$1",[m.doc]);
+  await db.exec('set role service_role');
+  await assert.rejects(db.query(claimSemantic,[m.doc]),/document_locked/);
+  await db.exec('reset role');
+  console.log('PASS unified semantic batch claims and persistence: source and batch fencing, replay prevention, personal and CA review flags, manual edit preservation, exact money, lock and role checks');
   console.log('PASS real review and category RPCs with checkpoint finalizer and shared writer fixture: personal, CA, independent flags, legacy, exact amounts and authorization');
 }finally{await db.close();}

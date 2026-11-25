@@ -56,3 +56,7 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/FOO MARKET/101',dire
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/FOO MARKET/101',direction:'debit',category_source:'ai',transaction_label:'Grocery purchase',manual_description:'My groceries'}).title,'My groceries');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/FOO MARKET/101',direction:'debit',category_source:'ai',transaction_label:'Card purchase',merchant_name:'Corrected Store',merchant_name_source:'manual'}).title,'Spent on Corrected Store');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'credit',category_source:'ai',transaction_label:'Grocery purchase'}).conflict,true);
+
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit',category_source:'ai',transaction_label:'Grocery purchase'}).title,'Grocery purchase');
+assert.equal(meaning.transactionMeaning({merchant_raw:'SCHOOL FEES PAID',direction:'debit',transaction_label:'Generic bill payment'}).title,'Education fees paid');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'credit',category_source:'ai',transaction_label:'Grocery purchase'}).conflict,true);

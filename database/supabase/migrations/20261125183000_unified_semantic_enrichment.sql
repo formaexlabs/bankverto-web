@@ -18,7 +18,7 @@ returns jsonb language plpgsql security invoker set search_path='' as $$
 declare doc public.documents%rowtype; b uuid:=gen_random_uuid(); payload jsonb;
 begin
   select * into doc from public.documents where id=p_document_id and status='completed' for update;
-  if not found or doc.source_sha256 !~ '^[0-9a-f]{64}$'
+  if not found or doc.source_sha256 is null or doc.source_sha256 !~ '^[0-9a-f]{64}$'
     or not exists(select 1 from public.processing_jobs j where j.document_id=doc.id and j.workspace_id=doc.workspace_id and j.status='completed' and j.completed_at=doc.extracted_at)
     or not exists(select 1 from public.workspaces w where w.id=doc.workspace_id and w.workspace_type in ('personal','ca'))
   then return null;end if;
@@ -55,7 +55,7 @@ declare doc public.documents%rowtype; p jsonb; seq integer; conf numeric; title 
 begin
   if jsonb_typeof(p_proposals) is distinct from 'array' or jsonb_array_length(p_proposals)>20 then raise exception 'invalid_semantic_batch';end if;
   select * into doc from public.documents where id=p_document_id and status='completed' for update;
-  if not found or doc.source_sha256 is distinct from p_source_sha256
+  if not found or p_source_sha256 is null or doc.source_sha256 is distinct from p_source_sha256
     or not exists(select 1 from public.processing_jobs j where j.document_id=doc.id and j.workspace_id=doc.workspace_id and j.status='completed' and j.completed_at=doc.extracted_at)
   then return 0;end if;
   perform public.assert_financial_document_unlocked(doc.id);
@@ -71,7 +71,7 @@ begin
       conf:=(p->>'confidence')::numeric;
       if conf not between 0 and 1 then conf:=null;end if;
     end if;
-    if p->'is_p2p'='false'::jsonb and coalesce(p->>'kind','unknown') not in ('unknown','p2p_transfer') then
+    if p->'is_p2p'='false'::jsonb and p->>'kind' in ('merchant_purchase','bank_event','financial_obligation','investment','tax_or_govt','income','refund_or_reversal','cash','transfer') then
       select c.id into cat from public.categories c
       where c.workspace_id is null and c.name=p->>'category' and c.name<>'Other'
         and exists(select 1 from public.transactions t where t.document_id=doc.id and t.workspace_id=doc.workspace_id and t.statement_sequence=seq and

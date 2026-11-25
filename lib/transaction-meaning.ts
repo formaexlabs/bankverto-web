@@ -302,9 +302,9 @@ export function transactionMeaning(row:TransactionMeaningInput){
   // conflict, adjustment, or user-curated merchant. Manual descriptions win.
   // Keep explicit UPI counterparty/reversal descriptions and source event labels.
   const aiDisplay=!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict
-    && row.category_source==='ai' && !upi && (!meaning||genericEvent)
+    && row.category_source==='ai' && (!meaning||genericEvent)
     ?specificSaved:null;
-  const title=customDescription||((!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict)?specificSaved:null)||upi?.title||aiDisplay||(specific&&(meaning||fallback))||
+  const title=customDescription||aiDisplay||upi?.title||(specific&&(meaning||fallback))||
     (!genericEvent&&meaning)||specificSaved||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
     (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||
