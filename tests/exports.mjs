@@ -45,4 +45,6 @@ assert.deepEqual(transactionExportRow({statement_sequence:3,transaction_date:'20
 assert.equal(transactionExportRow({}).length,7);
 console.log('PASS transaction exports contain exactly the seven requested columns in order');
 
-assert.deepEqual(transactionExportRow({statement_sequence:1,transaction_date:'2026-11-01',transaction_label:'UPI payment sent',description:'Monthly groceries',merchant_raw:'BANK RAW',amount:'10.01',transaction_type:'transfer'}),[1,'2026-11-01',undefined,'Monthly groceries','BANK RAW','10.01','transfer']);
+assert.deepEqual(transactionExportRow({statement_sequence:1,transaction_date:'2026-11-01',transaction_label:'UPI payment sent',manual_description:'Monthly groceries',merchant_raw:'BANK RAW',amount:'10.01',transaction_type:'transfer'}),[1,'2026-11-01',undefined,'Monthly groceries','BANK RAW','10.01','transfer']);
+
+assert.equal(transactionExportRow({description:'Historical extracted text',merchant_raw:'Original',transaction_label:'Payment'})[3],'Payment');
