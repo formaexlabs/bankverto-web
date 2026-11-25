@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {merchantEvidenceForAi,validCategoryProposal,AI_CATEGORY_KINDS}
+import {merchantEvidenceForAi,validCategoryProposal,AI_CATEGORY_KINDS,safeAiTitle}
   from '../lib/transaction-intelligence.mjs';
 
 test('merchant normalization ignores reference numbers across bank formats',()=>{
@@ -70,4 +70,28 @@ test('explicit bank events can be categorized with no account or reference discl
 test('only explicit refund context is forwarded without private identifiers',()=>{
   assert.equal(merchantEvidenceForAi('UPI/412345678901/DR/P2M/REFUND'),null);
   assert.deepEqual(merchantEvidenceForAi('REFUND RECEIVED 412345678901'),{merchant:'REFUND',rail:'bank_event'});
+});
+
+test('explicit purpose phrases broaden minimized evidence without forwarding identifiers',()=>{
+  const cases=[
+    ['RENT PAYMENT REF: 123456789012','RENT PAYMENT','Housing'],
+    ['ELECTRICITY BILL PAID 123456789012','ELECTRICITY BILL PAID','Utilities'],
+    ['TUITION FEES PAID 123456789012','TUITION FEES PAID','Education'],
+    ['PHARMACY PURCHASE 123456789012','PHARMACY PURCHASE','Healthcare'],
+    ['FOOD DELIVERY PAYMENT 123456789012','FOOD DELIVERY PAYMENT','Food & Dining'],
+    ['SOFTWARE SUBSCRIPTION RENEWAL 123456789012','SOFTWARE SUBSCRIPTION RENEWAL','Software & SaaS'],
+  ];
+  for(const [original,merchant,category] of cases){
+    const recognized=merchantEvidenceForAi(original);
+    assert.deepEqual(recognized,{merchant,rail:'bank_event'});
+    assert.equal(validCategoryProposal({index:0,category,evidence:merchant},{...recognized,original,direction:'debit'}),true);
+  }
+  assert.equal(merchantEvidenceForAi('UPI/123456789012/DR/PRIVATE PERSON'),null);
+});
+
+test('expanded titles support explicit purposes without introducing identifiers',()=>{
+  assert.equal(safeAiTitle('Electricity bill paid','ELECTRICITY BILL PAID'),'Electricity bill paid');
+  assert.equal(safeAiTitle('Tuition fees paid','TUITION FEES PAID'),'Tuition fees paid');
+  assert.equal(safeAiTitle('Pharmacy purchase 123456','PHARMACY PURCHASE'),null);
+  assert.equal(safeAiTitle('Payment to Unknown Person','RENT PAYMENT'),null);
 });

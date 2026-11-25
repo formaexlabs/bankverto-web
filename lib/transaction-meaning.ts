@@ -2,6 +2,7 @@ type TransactionMeaningInput = {
   transaction_label?: string | null;
   merchant_name?: string | null;
   merchant_name_source?: string | null;
+  category_source?: string | null;
   merchant_raw?: string | null;
   description?: string | null;
   manual_description?: string | null;
@@ -296,7 +297,13 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const genericSaved=/^(?:UPI payment(?: (?:sent|received))?|Bank transfer (?:sent|received)|Card purchase|Direct debit payment|Automated (?:debit|credit)|Transaction|Payment (?:sent|received))$/i.test(saved);
   const specificSaved=!cancelled&&!conflict&&saved&&!genericSaved?cleanSavedLabel(saved):null;
   const customDescription=row.manual_description?.trim()||null;
-  const title=customDescription||upi?.title||(specific&&(meaning||fallback))||
+  // A saved AI enrichment label can lead the display when there is no source
+  // conflict, adjustment, or user-curated merchant. Manual descriptions win.
+  // Keep explicit UPI counterparty/reversal descriptions and source event labels.
+  const aiDisplay=!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict
+    && row.category_source==='ai' && !upi && (!meaning||genericEvent)
+    ?specificSaved:null;
+  const title=customDescription||upi?.title||aiDisplay||(specific&&(meaning||fallback))||
     (!genericEvent&&meaning)||specificSaved||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
     (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||
