@@ -41,12 +41,12 @@ type BalanceRow={statement_sequence:number|null;transaction_date:string;running_
 function scaledBalance(value:unknown):bigint|null{
  if(typeof value!=='string'||! /^-?\d{1,16}(?:\.\d{1,4})?$/.test(value))return null;
  const [whole,fraction='']=value.replace(/^-/,'').split('.');
- const scaled=BigInt(whole)*10000n+BigInt(fraction.padEnd(4,'0'));
+ const scaled=BigInt(whole)*BigInt(10000)+BigInt(fraction.padEnd(4,'0'));
  return value.startsWith('-')?-scaled:scaled;
 }
 function balanceText(value:bigint):string{
- const sign=value<0n?'-':'',absolute=value<0n?-value:value;
- return sign+(absolute/10000n).toString()+'.'+(absolute%10000n).toString().padStart(4,'0').replace(/0+$/,'').padEnd(2,'0');
+ const sign=value<BigInt(0)?'-':'',absolute=value<BigInt(0)?-value:value;
+ return sign+(absolute/BigInt(10000)).toString()+'.'+(absolute%BigInt(10000)).toString().padStart(4,'0').replace(/0+$/,'').padEnd(2,'0');
 }
 /** Advisory arithmetic from the complete stored ledger, never independent source verification. */
 export function calculatedStatementBalances(rows:BalanceRow[],expectedCount:number,metadata:Record<string,any>){
@@ -58,7 +58,7 @@ export function calculatedStatementBalances(rows:BalanceRow[],expectedCount:numb
  for(const [i,row] of sorted.entries()){
   if(row.statement_sequence!==i+1||row.currency!==currency||!['credit','debit'].includes(row.direction)||!/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date))return null;
   const amount=scaledBalance(row.amount),balance=scaledBalance(row.running_balance);
-  if(amount===null||amount<=0n||balance===null)return null;
+  if(amount===null||amount<=BigInt(0)||balance===null)return null;
   amounts.push(row.direction==='credit'?amount:-amount);balances.push(balance);
  }
  function endpoints(reverse:boolean){
