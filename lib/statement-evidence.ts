@@ -21,11 +21,11 @@ export function missingCheckLabels(metadata:Record<string,any>):string[]{
  return Array.isArray(checks)?checks.filter((item):item is string=>typeof item==='string'&&Object.hasOwn(checkLabels,item)&&(item!=='transaction_year'||pending.some(row=>row.review_pending_fields.includes('transaction_date')))&&(item!=='direction'||pending.some(row=>row.review_pending_fields.includes('direction')))).map(item=>checkLabels[item]):[];
 }
 
-/** Modal stores independently reconciled endpoints in a nested record. */
+/** Older processing versions store reconciled endpoints in a nested record. */
 export function statementBalanceEvidence(metadata:Record<string,any>){
  const reconciliation=metadata.balance_reconciliation;
  if(!reconciliation||!['ascending','descending'].includes(reconciliation.printed_order)
-   ||![reconciliation.opening,reconciliation.closing].every(value=>typeof value==='string'&&/^-?[0-9]{1,16}[.][0-9]{2}$/.test(value)))return metadata;
+   ||![reconciliation.opening,reconciliation.closing].every(value=>typeof value==='string'&&/^-?[0-9]{1,16}(?:[.][0-9]{1,4})?$/.test(value)))return metadata;
  return {
   ...metadata,
   balance_verification_method:reconciliation.method==='statement_totals'?'statement_totals':'running_balance',
