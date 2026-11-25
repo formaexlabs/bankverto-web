@@ -69,8 +69,8 @@ test('rejects descriptions that contradict direction or repeat a row', async con
   const responses = [[[0, 'upi_out']], [[0, 'upi_in'], [0, 'upi_in']]];
   context.mock.method(globalThis, 'fetch', async () => result(responses.shift()));
   const client = createStatementWorkersAi(environment);
-  await assert.rejects(client.suggestDescriptionCues([row]), { message: 'invalid_output' });
-  await assert.rejects(client.suggestDescriptionCues([row, row]), { message: 'invalid_output' });
+  assert.deepEqual(await client.suggestDescriptionCues([row]), []);
+  assert.deepEqual(await client.suggestDescriptionCues([row, row]), []);
 });
 
 test('AI suggestions see only minimized merchant, without account or reference data',async context=>{
@@ -103,8 +103,7 @@ test('AI category parser rejects unknown enums, duplicate results and ungrounded
   const row={direction:'debit',merchant:'ZEPTO MARKETPLACE',
     original:'PRCR/ZEPTO MARKETPLACE P/560068',rail:'card'};
   const provider=createStatementWorkersAi(environment);
-  for(let i=0;i<3;i++)assert.deepEqual(await provider.suggestMerchantCategories([row]),[]);
-  await assert.rejects(provider.suggestMerchantCategories([row]),{message:'invalid_output'});
+  for(let i=0;i<4;i++)assert.deepEqual(await provider.suggestMerchantCategories([row]),[]);
 });
 
 test('allows an unreported currency and dates printed out of order without reconciliation', async context => {
@@ -299,4 +298,33 @@ test('model titles and confidence remain optional enrichment metadata',async con
     return result([[0,'Interest Income','Int.Pd','Savings interest credited',0.92]]);
   });
   assert.deepEqual(await createStatementWorkersAi(environment).suggestMerchantCategories([{original,merchant:'Int.Pd',rail:'bank_event',direction:'credit'}]),[{index:0,category:'Interest Income',evidence:'Int.Pd',title:'Savings interest credited',confidence:0.92}]);
+});
+
+test('unified JSON classification covers unfamiliar rails and isolates invalid rows',async context=>{
+  const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body);
+    assert.deepEqual(body.response_format,{type:'json_object'});
+    assert.equal(body.store,false);
+    const inputs=JSON.parse(body.messages[1].content);
+    assert.equal(inputs.length,3);
+    assert.ok(inputs.every(x=>Object.keys(x).sort().join(',')==='direction,index,narration'));
+    assert.doesNotMatch(JSON.stringify(inputs),/123456789012|privatehandle|1700\.00|@/);
+    return result({items:[
+      {index:0,kind:'investment',category:'Investments',title:'Monthly brokerage',is_p2p:false,confidence:.9,evidence:'BROKERAGE'},
+      {index:1,kind:'bank_event',category:'Interest Income',title:'Deposit interest credited',is_p2p:false,confidence:.9,evidence:'Int'},
+      {index:2,kind:'merchant_purchase',category:'Food & Dining',title:'Invented merchant',is_p2p:false,confidence:.9,evidence:'NOT PRINTED'},
+    ]});
+  });
+  const proposals=await createStatementWorkersAi(environment).classifyTransactions([
+    {direction:'debit',rawNarration:'SEPA BROKERAGE 123456789012'},
+    {direction:'credit',rawNarration:'123456789012 Int:1700.00 and TAX:0.00'},
+    {direction:'debit',rawNarration:'UPI/privatehandle@bank'}
+  ]);
+  assert.equal(fetch.mock.callCount(),1);
+  assert.deepEqual(proposals.map(p=>[p.index,p.category,p.title]),[[0,'Investments','Monthly brokerage'],[1,'Interest Income','Deposit interest credited']]);
+});
+test('legacy JSON object wrappers and four-field results are accepted',async context=>{
+  context.mock.method(globalThis,'fetch',async()=>result({items:[[0,'Groceries','ZEPTO','Grocery purchase']]}));
+  const proposal=await createStatementWorkersAi(environment).suggestMerchantCategories([{direction:'debit',merchant:'ZEPTO MARKETPLACE',original:'PRCR/ZEPTO MARKETPLACE/123456789012',rail:'card'}]);
+  assert.deepEqual(proposal,[{index:0,category:'Groceries',evidence:'ZEPTO',title:'Grocery purchase'}]);
 });

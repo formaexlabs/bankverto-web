@@ -203,7 +203,7 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
     .replace(/[._-]+/g,' ').trim();
   const hint=handle&&usableUpiName(handle)?transactionDisplayName(handle):null;
   return {title:payee?title+' '+(incoming?'from':'to')+' '+transactionDisplayName(payee)
-    :hint&&!refund?title+' ('+hint+' (UPI)'+'' :title,conflict:false,payee};
+    :hint&&!refund?title+' ('+hint+')' :title,conflict:false,payee};
 }
 
 
