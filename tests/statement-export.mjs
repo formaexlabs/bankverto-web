@@ -16,14 +16,27 @@ insert into documents values('${doc}','20000000-0000-4000-8000-000000000001','co
 insert into transactions select ('40000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'${doc}','20000000-0000-4000-8000-000000000001','2026-10-24',n,'12:30','Payment','Original narration',9007199254740.11,'transfer' from generate_series(1,251) n;
 insert into transactions select '40000000-0000-4000-8000-000000000999','${other}','20000000-0000-4000-8000-000000000001','2026-10-24',1,null,'Other statement','Excluded',1,'transfer';`);
 await db.exec(fs.readFileSync('database/supabase/migrations/20261024094446_statement_transaction_export.sql','utf8'));
+await db.exec('alter table transactions add column manual_description text');
+const migrationFiles=fs.readdirSync('database/supabase/migrations').filter(name=>name.endsWith('_manual_transaction_descriptions.sql'));
+assert.equal(migrationFiles.length,1);
+const migration=fs.readFileSync('database/supabase/migrations/'+migrationFiles[0],'utf8');
+const snapshot=migration.match(/CREATE OR REPLACE FUNCTION public\.export_statement_transaction_snapshot[\s\S]*?\$function\$;/i);
+assert(snapshot,'forward migration must contain statement export RPC');
+await db.exec(snapshot[0]);
+await db.query('update transactions set manual_description=$1 where document_id=$2 and statement_sequence=251',['Reviewed description',doc]);
 await db.exec(`set role authenticated;select set_config('test.user','30000000-0000-4000-8000-000000000001',false);select set_config('test.plan','yes',false);`);
 const result=await db.query('select export_statement_transaction_snapshot($1,$2) rows',[doc,'csv_export']);
 assert.equal(result.rows[0].rows.length,251,'all pages from selected statement only');
 assert.equal(result.rows[0].rows[0].amount,'9007199254740.11');
 assert.equal(result.rows[0].rows[0].statement_sequence,251);
+assert.equal(result.rows[0].rows[0].manual_description,'Reviewed description');
+assert.equal(result.rows[0].rows[0].merchant_raw,'Original narration');
+assert.equal(result.rows[0].rows[1].manual_description,null);
 for(const [id,feature] of [[foreign,'csv_export'],[doc,'invalid'],[doc,null]])await assert.rejects(db.query('select export_statement_transaction_snapshot($1,$2)',[id,feature]),/export_access_denied/);
 await db.exec("select set_config('test.plan','no',false)");
 await assert.rejects(db.query('select export_statement_transaction_snapshot($1,$2)',[doc,'xlsx_export']),/export_access_denied/);
 await db.exec('reset role;set role anon');
 await assert.rejects(db.query('select export_statement_transaction_snapshot($1,$2)',[doc,'csv_export']),/permission denied/);
 await db.close();console.log('PASS complete statement snapshot, other-statement exclusion, exact amounts, RLS and plan boundaries');
+
+await import('./manual-description.mjs');

@@ -21,6 +21,9 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'NEFT TRANSFER',direction:
 assert.equal(meaning.transactionMeaning({merchant_raw:'WIRE/123456789012/CLIENT LTD',direction:'credit'}).title,'WIRE transfer received from Client Ltd');
 assert.equal(meaning.transactionMeaning({merchant_raw:'CARD PURCHASE/FOO MARKET/1010',direction:'debit'}).title,'Spent on Foo Market');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/ZEPTO MARKETPLACE P/560068',merchant_name:'Corrected Store',merchant_name_source:'manual',direction:'debit'}).title,'Spent on Corrected Store');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',manual_description:'Monthly groceries',direction:'debit'}).title,'Monthly groceries');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',description:'UPI/123456789012/DR/SHOP',direction:'debit'}).title,meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit'}).title);
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',description:'Historical text',direction:'debit'}).title,meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit'}).title);
 const Table=compile('app/transactions/TransactionTable.tsx',{
  '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
  '@/lib/transaction-meaning':meaning,
@@ -40,7 +43,7 @@ for(const readOnly of [false,true]){
  assert.match(html,/<details class="bank-narration transaction-review-details">/);
  assert.match(html,/Inferred columns<\/b>date, running balance/);
  assert.match(html,/Check payee name/);assert.match(html,/Synthetic review reason/);
- assert.equal(html.includes('type="checkbox"'),!readOnly);assert.equal(html.includes('View only'),readOnly);
+ assert.equal(html.includes('type="checkbox"'),!readOnly);assert.equal(html.includes('View only'),readOnly);assert.equal(html.includes('Edit description'),!readOnly);
 }
 const empty=renderToStaticMarkup(React.createElement(Table,{initialRows:[],hideFilters:true}));assert(!empty.includes('<table'));assert.match(empty,/No matching transactions/);
 console.log('PASS synthetic ledger column associations, Action header, keyboard narration access, collapsed details, read-only and empty markup');

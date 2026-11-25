@@ -56,7 +56,7 @@
   .transaction-ledger.mobile-card-table .ledger-amount strong { font-size: 16px; line-height: 1.25; white-space: nowrap; }
   .transaction-ledger.mobile-card-table .ledger-amount-values > span { font-size: 12px; }
 
-  .transaction-ledger.mobile-card-table .merchant-cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title title" "chips quality" "review review"; gap: 4px; }
+  .transaction-ledger.mobile-card-table .merchant-cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title title" "chips quality" "edit edit" "review review"; gap: 4px; }
   .transaction-ledger.mobile-card-table .transaction-meaning { display: contents; }
   .transaction-ledger.mobile-card-table .transaction-meaning > strong { grid-area: title; }
   .transaction-ledger.mobile-card-table .transaction-meaning > span { grid-area: chips; align-self: center; }
@@ -165,3 +165,10 @@
   .transaction-ledger.mobile-card-table .transaction-posting-type strong { font-size: 12px; }
   .transaction-ledger.mobile-card-table .transaction-posting-type span { font-size: 10px; max-width: 126px; }
 }
+
+/* Description editing stays in its own ledger cell; never changes the original narration. */
+.transaction-ledger .transaction-description-editor{display:grid;gap:6px;min-width:0;max-width:100%;text-align:left}
+.transaction-ledger .transaction-description-editor textarea{width:100%;min-width:0;resize:vertical}
+.transaction-ledger .transaction-description-editor .row-actions{justify-content:flex-start;flex-wrap:wrap}
+.transaction-ledger .ledger-description-cell .merchant-cell>.btn{justify-self:start;max-width:100%;white-space:normal}
+@media(max-width:660px){.transaction-ledger.mobile-card-table .transaction-description-editor,.transaction-ledger.mobile-card-table .ledger-description-cell .merchant-cell>.btn{grid-area:edit;grid-column:1/-1}}

@@ -11,10 +11,15 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const body=await req.json().catch(()=>null);
  if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Invalid payload'},{status:400});
 
- const allowed=new Set(['merchant_name','description','category_id','review_required']);
+ const allowed=new Set(['merchant_name','description','manual_description','category_id','review_required']);
  const patch:Record<string,unknown>={};
  for(const [key,value] of Object.entries(body))if(allowed.has(key))patch[key]=value;
  if(!Object.keys(patch).length)return NextResponse.json({error:'Nothing to update'},{status:400});
+
+ if('manual_description' in patch&&patch.manual_description!==null){
+  if(typeof patch.manual_description!=='string'||!patch.manual_description.trim()||patch.manual_description.trim().length>2000)return NextResponse.json({error:'Description must be 1–2,000 characters.'},{status:400});
+  patch.manual_description=patch.manual_description.trim();
+ }
 
  const {data:before}=await supabase.from('transactions')
   .select('id,workspace_id,merchant_raw,merchant_name,category_id')
@@ -31,7 +36,7 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
   if(message.includes('review_period_locked'))return NextResponse.json({error:'Reopen the statement or its review period before making corrections.'},{status:409});
   if(message.includes('transaction_not_found')||message.includes('transaction_access_denied'))return NextResponse.json({error:'Transaction not found'},{status:404});
   if(message.includes('invalid_merchant_name'))return NextResponse.json({error:'Counterparty name must be 1–300 characters.'},{status:400});
-  if(message.includes('invalid_description'))return NextResponse.json({error:'Description is too long.'},{status:400});
+  if(message.includes('invalid_description'))return NextResponse.json({error:'Description must be 1–2,000 characters.'},{status:400});
   if(message.includes('invalid_review_flag'))return NextResponse.json({error:'Invalid review flag.'},{status:400});
   if(message.includes('invalid_category')||message.includes('category_not_available'))return NextResponse.json({error:'Category not available in this workspace.'},{status:400});
   return NextResponse.json({error:'Transaction update rejected'},{status:503});

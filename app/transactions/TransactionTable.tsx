@@ -43,6 +43,7 @@ type Row={
   merchant_name_incomplete:boolean;
   merchant_raw:string|null;
   description:string|null;
+  manual_description?:string|null;
   amount:number|string;
   currency:string;
   direction:string;
@@ -73,6 +74,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [rows,setRows]=useState<Row[]>(initialRows);
   const deltas=useMemo(()=>balanceDeltas(rows,documentId),[rows,documentId]);
   const [draftNames,setDraftNames]=useState<Record<string,string>>({});
+  const [descriptionEditor,setDescriptionEditor]=useState<{id:string;value:string}|null>(null);
+  const [descriptionError,setDescriptionError]=useState('');
   const [categories,setCategories]=useState<Category[]>([]);
   const [categoriesLoaded,setCategoriesLoaded]=useState(false);
   const [categoryError,setCategoryError]=useState('');
@@ -89,7 +92,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [error,setError]=useState('');
 
   const [renderedRows,setRenderedRows]=useState(initialRows);
-  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setSourceSelection(null);setUndo(null);}
+  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setSourceSelection(null);setUndo(null);}
   const categoryKey=JSON.stringify([caWorkspaceId,categoryRetry]);
   const [renderedCategories,setRenderedCategories]=useState(categoryKey);
   if(renderedCategories!==categoryKey){setRenderedCategories(categoryKey);setCategories([]);setCategoriesLoaded(false);setCategoryError('');}
@@ -146,6 +149,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     try{
       const response=await fetch('/api/transactions/'+id,{
         method:'PATCH',
+        signal:AbortSignal.timeout(15000),
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify(patch),
       });
@@ -153,7 +157,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       const data=(body&&typeof body==='object'?body:{}) as {transaction?:Partial<Row>;error?:string};
       if(!response.ok)throw new Error(data.error||'Could not save transaction. Please try again.');
       const previous=rows.find(row=>row.id===id);
-      if(previous)setUndo({id,patch:Object.fromEntries(Object.keys(patch).map(key=>[key,previous[key as keyof Row]]))});
+      if(previous)setUndo({id,patch:Object.fromEntries(Object.keys(patch).map(key=>[key,key==='manual_description'?(previous.manual_description??null):previous[key as keyof Row]]))});
       setRows(currentRows=>currentRows.map(row=>row.id===id?{...row,...(data.transaction||{})}:row));
       setLastSaved(id);
       if('merchant_name' in patch){
@@ -293,6 +297,16 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     {meaning.conflict&&<i>Check transaction direction</i>}
                   </span>
                 </div>
+                {!readOnly&&(descriptionEditor?.id===row.id?<div className='transaction-description-editor' onKeyDown={event=>{if(event.key==='Escape'&&saving===null){setDescriptionEditor(null);setDescriptionError('')}}}>
+                  <label htmlFor={ledgerId+'-edit-'+row.id}>Transaction description</label>
+                  <textarea id={ledgerId+'-edit-'+row.id} rows={2} maxLength={2000} value={descriptionEditor.value} disabled={saving!==null||bulkBusy} onChange={event=>{setDescriptionEditor({id:row.id,value:event.target.value});setDescriptionError('')}}/>
+                  {descriptionError&&<p role='alert' className='error'>{descriptionError}</p>}
+                  <div className='row-actions'>
+                    <button type='button' className='btn small primary' disabled={saving!==null||bulkBusy} onClick={async()=>{const description=descriptionEditor.value.trim();if(!description){setDescriptionError('Enter a transaction description.');return}if(await update(row.id,{manual_description:description})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be saved. Try again.')}}>{saving===row.id?'Saving…':'Save description'}</button>
+                    <button type='button' className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>{setDescriptionEditor(null);setDescriptionError('')}}>Cancel</button>
+                    {row.manual_description&&<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={async()=>{if(await update(row.id,{manual_description:null})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be reset. Try again.')}}>Reset to automatic</button>}
+                  </div>
+                </div>:<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={()=>{setDescriptionEditor({id:row.id,value:meaning.title});setDescriptionError('')}}>Edit description</button>)}
                 {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
                 <details className='bank-narration transaction-review-details'>
                   <summary>{caWorkspaceId?'Review evidence':'Payee and review details'}</summary>

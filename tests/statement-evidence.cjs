@@ -7,6 +7,18 @@ function load(file,client){const m=new Module(file,module);m.filename=file;m.pat
  assert.deepEqual(evidence.inferredColumnNames(null),[]);
  assert.deepEqual(evidence.pendingStatementRows({review_pending_rows:[null,{}, {statement_sequence:1,review_pending_fields:['direction']}]}).length,1);
  assert.deepEqual(evidence.missingCheckLabels({review_pending_rows:[],extraction_quality:{missing_checks:['transaction_year','direction','running_balance_chain','evil']}}),['The running balance chain is unavailable or incomplete.']);
+ const rows=[
+  {statement_sequence:1,transaction_date:'2026-11-01',running_balance:'100.0001',amount:'10.0001',direction:'credit',currency:'KWD'},
+  {statement_sequence:2,transaction_date:'2026-11-02',running_balance:'99.0000',amount:'1.0001',direction:'debit',currency:'KWD'},
+ ];
+ assert.deepEqual(evidence.calculatedStatementBalances(rows,2,{}),{opening:'90.00',closing:'99.00',currency:'KWD'});
+ const reversed=rows.toReversed().map((row,index)=>({...row,statement_sequence:index+1}));
+ assert.deepEqual(evidence.calculatedStatementBalances(reversed,2,{}),{opening:'90.00',closing:'99.00',currency:'KWD'});
+ assert.equal(evidence.calculatedStatementBalances(rows,3,{}),null);
+ assert.equal(evidence.calculatedStatementBalances(rows,2,{opening_balance:'91.00'}),null);
+ assert.equal(evidence.calculatedStatementBalances(rows,2,{review_pending_count:1}),null);
+ for(const patch of [{running_balance:null},{running_balance:'98.99'},{statement_sequence:3},{currency:'USD'}])assert.equal(evidence.calculatedStatementBalances([rows[0],{...rows[1],...patch}],2,{}),null);
+ assert.equal(evidence.statementBalanceEvidence({balance_reconciliation:{printed_order:'ascending',opening:'1.0001',closing:'2.0001'}}).opening_balance,'1.0001');
  let calls=[];const s={auth:{getUser:async()=>({data:{user:{id:'owner'}}})},rpc:async(name,args)=>{calls.push([name,args]);return {data:'transaction'}}};
  const POST=load('app/api/statement-review-row/route.ts',s).POST;
  const body={documentId:'11111111-1111-4111-8111-111111111111',sequence:1,date:'2026-10-13',direction:null,confirmColumns:false,reason:'Verified against the paper statement'};
