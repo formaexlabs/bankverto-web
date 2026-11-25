@@ -24,7 +24,7 @@ try {
   await db.query("insert into processing_jobs select gen_random_uuid(),id,workspace_id,'completed',extracted_at from documents");
   await db.query("insert into transactions(document_id,workspace_id,statement_sequence,merchant_raw,description,direction,processing_version,category_review_required,review_required) values($1,$2,1,'PRCR/NEW MARKETPLACE/123','PRCR/NEW MARKETPLACE/123','debit','bankverto-groq-v1',true,true),($1,$2,2,'PRCR/OTHER STORE/101','PRCR/OTHER STORE/101','debit','bankverto-groq-v1',true,true),($1,$2,2,'PRCR/OTHER STORE/102','PRCR/OTHER STORE/102','debit','bankverto-groq-v1',true,true),($3,$4,1,'PRCR/NEW MARKETPLACE/123','PRCR/NEW MARKETPLACE/123','debit','bankverto-groq-v1',true,true)",[d1,w1,d2,w2]);
   await db.exec(readFileSync(migration,'utf8'));
-  await db.exec(readFileSync('database/supabase/migrations/20261125140258_semantic_category_enrichment.sql','utf8'));
+  await db.exec(readFileSync('database/supabase/migrations/20261125141907_semantic_category_enrichment.sql','utf8'));
   for(const role of ['anon','authenticated','service_role']){
     const allowed=(await db.query("select has_function_privilege($1,'public.save_statement_category_suggestions(uuid,text,jsonb)','execute') as allowed",[role])).rows[0].allowed;
     assert.equal(allowed,role==='service_role');
