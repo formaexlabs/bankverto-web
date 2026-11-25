@@ -1,0 +1,6 @@
+export const TRANSACTION_KINDS:readonly string[];
+export function minimizeNarrationForAi(raw:unknown):string|null;
+export function safeSemanticTitle(value:unknown):string|null;
+export type SemanticClassification={index:number;kind:string;category:string|null;title:string|null;counterparty:string|null;isP2p:boolean;confidence:number|null;evidence:string;needsReview:boolean};
+export function validateClassificationProposal(candidate:unknown,row:{direction:string;original:string;scrubbedNarration:string}):SemanticClassification|null;
+export function linkStatementAdjustments(rows:Array<{narration?:string;original?:string;description?:string;amount:string;currency:string|null;direction:string}>):Map<number,{linkedIndex:number;kind:'possible_adjustment'}>;

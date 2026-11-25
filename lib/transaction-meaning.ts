@@ -22,7 +22,8 @@ const explicitNarrationEvents: NarrationEvent[] = [
   // Display descriptions only; never alter Gemma's financial fields.
   {pattern:/^(?:\d{6,18}\s*:\s*)?INT\.?\s*PD\b/i,credit:'Savings interest credited'},
   {pattern:/^(?:\d{6,18}\s*:\s*)?INT\.?\s*COLL\b/i,debit:'Bank interest collected'},
-  {pattern:/^(?:SMS(?: ALERT)? (?:CHRG|CHARGE)|MIN BAL (?:CHRG|CHARGE)|IMPS (?:CHRG|CHARGE)|FOREX MARKUP)\b/i,debit:'Bank service charge'},
+  {pattern:/^(?:SMS(?: ALERT)? (?:CHRG|CHARGES?)|MIN BAL (?:CHRG|CHARGE)|IMPS (?:CHRG|CHARGE)|FOREX MARKUP)\b/i,debit:'Bank service charge'},
+  {pattern:/^(?:\d{6,18}\s*:?\s*)?INT\s*:\s*\d+(?:\.\d+)?\s+AND\s+TAX\s*:/i,credit:'Deposit interest credited'},
   {pattern:/^(?:REV[- /]+UPI|REV[- /]+POS)\b/i,credit:'Payment reversal credited'},
   {pattern:/^(?:ATM[- /]+WDL|NFS\/CASH WDL)\b/i,debit:'ATM cash withdrawal'},
   {pattern:/^ACH[ /:-]+(?:CR|CREDIT)[ /:-]+(?:PAYROLL|SALARY|WAGES)\b/i,credit:'Payroll received'},
@@ -202,7 +203,7 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
     .replace(/[._-]+/g,' ').trim();
   const hint=handle&&usableUpiName(handle)?transactionDisplayName(handle):null;
   return {title:payee?title+' '+(incoming?'from':'to')+' '+transactionDisplayName(payee)
-    :hint&&!refund?title+' ('+hint+'; handle)'+'' :title,conflict:false,payee};
+    :hint&&!refund?title+' ('+hint+' (UPI)'+'' :title,conflict:false,payee};
 }
 
 

@@ -101,6 +101,7 @@ async function descriptionCues(
       }
     }
   } catch {
+    console.warn('statement_enrichment_diagnostic',{stage:'description',code:'description_provider_failed'});
     // Financial persistence can proceed after Qwen becomes unavailable.
   }
   return labels;
@@ -122,7 +123,8 @@ async function enrichUnknownMerchantCategories(
     const fetched=await db.rpc('claim_statement_category_candidates',{
       p_document_id:documentId,p_after_sequence:lastSequence,
     });
-    if(fetched.error||!fetched.data||!Array.isArray(fetched.data.rows))return;
+    if(fetched.error){console.warn('statement_enrichment_diagnostic',{stage:'claim',code:'category_claim_failed'});return;}
+    if(!fetched.data||!Array.isArray(fetched.data.rows))return;
     const claim=fetched.data as {source_sha256:string;rows:Array<{
       statement_sequence:number; direction:'credit'|'debit'; narration:string;
     }>};
@@ -442,7 +444,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     });
     if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');
     try { await enrichUnknownMerchantCategories(db,job.document_id,deadline); }
-    catch { /* Never fail a verified financial import due to category suggestions. */ }
+    catch { console.warn('statement_enrichment_diagnostic',{stage:'category',code:'category_enrichment_failed'}); /* Never fail a financial import due to category suggestions. */ }
     return 'completed';
   } catch (failure) {
     const error = failure instanceof Error ? failure : null;
