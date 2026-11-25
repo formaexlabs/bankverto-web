@@ -73,6 +73,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [rows,setRows]=useState<Row[]>(initialRows);
   const deltas=useMemo(()=>balanceDeltas(rows,documentId),[rows,documentId]);
   const [draftNames,setDraftNames]=useState<Record<string,string>>({});
+  const [descriptionEditor,setDescriptionEditor]=useState<{id:string;value:string}|null>(null);
+  const [descriptionError,setDescriptionError]=useState('');
   const [categories,setCategories]=useState<Category[]>([]);
   const [categoriesLoaded,setCategoriesLoaded]=useState(false);
   const [categoryError,setCategoryError]=useState('');
@@ -89,7 +91,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [error,setError]=useState('');
 
   const [renderedRows,setRenderedRows]=useState(initialRows);
-  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setSourceSelection(null);setUndo(null);}
+  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setSourceSelection(null);setUndo(null);}
   const categoryKey=JSON.stringify([caWorkspaceId,categoryRetry]);
   const [renderedCategories,setRenderedCategories]=useState(categoryKey);
   if(renderedCategories!==categoryKey){setRenderedCategories(categoryKey);setCategories([]);setCategoriesLoaded(false);setCategoryError('');}
@@ -146,6 +148,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     try{
       const response=await fetch('/api/transactions/'+id,{
         method:'PATCH',
+        signal:AbortSignal.timeout(15000),
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify(patch),
       });
@@ -293,6 +296,16 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     {meaning.conflict&&<i>Check transaction direction</i>}
                   </span>
                 </div>
+                {!readOnly&&(descriptionEditor?.id===row.id?<div className='transaction-description-editor' onKeyDown={event=>{if(event.key==='Escape'&&saving===null){setDescriptionEditor(null);setDescriptionError('')}}}>
+                  <label htmlFor={ledgerId+'-edit-'+row.id}>Transaction description</label>
+                  <textarea id={ledgerId+'-edit-'+row.id} rows={2} maxLength={2000} value={descriptionEditor.value} disabled={saving!==null||bulkBusy} onChange={event=>{setDescriptionEditor({id:row.id,value:event.target.value});setDescriptionError('')}}/>
+                  {descriptionError&&<p role='alert' className='error'>{descriptionError}</p>}
+                  <div className='row-actions'>
+                    <button type='button' className='btn small primary' disabled={saving!==null||bulkBusy} onClick={async()=>{const description=descriptionEditor.value.trim();if(!description){setDescriptionError('Enter a transaction description.');return}if(await update(row.id,{description})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be saved. Try again.')}}>{saving===row.id?'Saving…':'Save description'}</button>
+                    <button type='button' className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>{setDescriptionEditor(null);setDescriptionError('')}}>Cancel</button>
+                    {row.description&&row.merchant_raw&&row.description!==row.merchant_raw&&<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={async()=>{if(await update(row.id,{description:row.merchant_raw})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be reset. Try again.')}}>Reset to automatic</button>}
+                  </div>
+                </div>:<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={()=>{setDescriptionEditor({id:row.id,value:meaning.title});setDescriptionError('')}}>Edit description</button>)}
                 {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
                 <details className='bank-narration transaction-review-details'>
                   <summary>{caWorkspaceId?'Review evidence':'Payee and review details'}</summary>
