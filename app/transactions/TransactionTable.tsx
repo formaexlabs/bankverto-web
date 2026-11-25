@@ -157,7 +157,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       const data=(body&&typeof body==='object'?body:{}) as {transaction?:Partial<Row>;error?:string};
       if(!response.ok)throw new Error(data.error||'Could not save transaction. Please try again.');
       const previous=rows.find(row=>row.id===id);
-      if(previous)setUndo({id,patch:Object.fromEntries(Object.keys(patch).map(key=>[key,previous[key as keyof Row]??null]))});
+      if(previous)setUndo({id,patch:Object.fromEntries(Object.keys(patch).map(key=>[key,key==='manual_description'?(previous.manual_description??null):previous[key as keyof Row]]))});
       setRows(currentRows=>currentRows.map(row=>row.id===id?{...row,...(data.transaction||{})}:row));
       setLastSaved(id);
       if('merchant_name' in patch){
