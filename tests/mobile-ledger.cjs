@@ -21,8 +21,9 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'NEFT TRANSFER',direction:
 assert.equal(meaning.transactionMeaning({merchant_raw:'WIRE/123456789012/CLIENT LTD',direction:'credit'}).title,'WIRE transfer received from Client Ltd');
 assert.equal(meaning.transactionMeaning({merchant_raw:'CARD PURCHASE/FOO MARKET/1010',direction:'debit'}).title,'Spent on Foo Market');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/ZEPTO MARKETPLACE P/560068',merchant_name:'Corrected Store',merchant_name_source:'manual',direction:'debit'}).title,'Spent on Corrected Store');
-assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',description:'Monthly groceries',direction:'debit'}).title,'Monthly groceries');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',manual_description:'Monthly groceries',direction:'debit'}).title,'Monthly groceries');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',description:'UPI/123456789012/DR/SHOP',direction:'debit'}).title,meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit'}).title);
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',description:'Historical text',direction:'debit'}).title,meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit'}).title);
 const Table=compile('app/transactions/TransactionTable.tsx',{
  '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
  '@/lib/transaction-meaning':meaning,
