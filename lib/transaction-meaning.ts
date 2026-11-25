@@ -18,6 +18,12 @@ type NarrationEvent = {
 };
 
 const explicitNarrationEvents: NarrationEvent[] = [
+  // Display descriptions only; never alter Gemma's financial fields.
+  {pattern:/^(?:\d{6,18}\s*:\s*)?INT\.?\s*PD\b/i,credit:'Savings interest credited'},
+  {pattern:/^(?:\d{6,18}\s*:\s*)?INT\.?\s*COLL\b/i,debit:'Bank interest collected'},
+  {pattern:/^(?:SMS(?: ALERT)? (?:CHRG|CHARGE)|MIN BAL (?:CHRG|CHARGE)|IMPS (?:CHRG|CHARGE)|FOREX MARKUP)\b/i,debit:'Bank service charge'},
+  {pattern:/^(?:REV[- /]+UPI|REV[- /]+POS)\b/i,credit:'Payment reversal credited'},
+  {pattern:/^(?:ATM[- /]+WDL|NFS\/CASH WDL)\b/i,debit:'ATM cash withdrawal'},
   {pattern:/^ACH[ /:-]+(?:CR|CREDIT)[ /:-]+(?:PAYROLL|SALARY|WAGES)\b/i,credit:'Payroll received'},
   {pattern:/^(?:(?:RUPAY )?NCMC (?:AUTO[- ]?)?(?:RECHARGE|TOP[ -]?UP|REPLENISHMENT))\b/i,debit:'NCMC balance top-up'},
   {pattern:/^(?:(?:RUPAY )?NCMC (?:BALANCE )?REFUND)\b/i,credit:'NCMC balance refunded'},
@@ -189,7 +195,13 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
   if(!refund&&saved&&saved!==source&&!upiGenericLabel.test(saved))return null;
   const title=refund?(incoming?'UPI refund received':'UPI refund sent')
     :(incoming?'UPI payment received':'UPI payment sent');
-  return {title:payee?`${title} ${incoming?'from':'to'} ${transactionDisplayName(payee)}`:title,conflict:false,payee};
+  // A truncated handle is a display hint, not a verified legal counterparty.
+  const truncated=narration.match(/(?:^|\/)([a-z][a-z0-9._-]{2,79})@$/i)?.[1];
+  const handle=truncated?.replace(/\.(?:paytm|ok(?:axis|icici|hdfcbank|sbi)|ybl|ibl|axl)\d*$/i,'')
+    .replace(/[._-]+/g,' ').trim();
+  const hint=handle&&usableUpiName(handle)?transactionDisplayName(handle):null;
+  return {title:payee?title+' '+(incoming?'from':'to')+' '+transactionDisplayName(payee)
+    :hint&&!refund?title+' ('+hint+'; handle)'+'' :title,conflict:false,payee};
 }
 
 
@@ -210,7 +222,7 @@ function purchaseMerchant(raw:string){
   if(!purchaseFieldPrefix.test(raw))return null;
   const fields=raw.split(/[/|:]/);
   if(fields.length<2)return null;
-  return safeMerchant(fields[1].replace(/\s+[A-Z]$/,'').trim(),raw);
+  return safeMerchant(fields[1].replace(/^(?:PAY|RZP|RAZORPAY|PYU|PAYU|CASHFREE|BPPY|BILLDESK)\*/i,'').replace(/\s+[A-Z]$/,'').trim(),raw);
 }
 
 const transferPrefix=/^(NEFT|RTGS|IMPS|ACH|BACS|WIRE|SEPA|PIX|SPEI|PAYNOW|INTERAC)[/|:]/i;
@@ -254,7 +266,15 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const meaning=eligibleEvent
     ?row.direction==='credit'?event.credit:row.direction==='debit'?event.debit:undefined
     :undefined;
-  const directionTitle='Transaction needs review';
+  const directionTitle=row.direction==='credit'?'Bank credit':row.direction==='debit'?'Bank debit':'Bank transaction';
+  // Never expose long identifiers in a primary title. Keep original narration separately.
+  const snippet=source.replace(/\b\d{5,}\b/g,' ').replace(/\b\d{2}:\d{2}:\d{2}\b/g,' ')
+    .replace(/[\p{L}\p{N}._+-]+@[\p{L}\p{N}._-]*/gu,' ')
+    .replace(/\b[A-Z]{4}0[A-Z0-9]{6}\b/gi,' ')
+    .replace(/^(?:UPI|IMPS|NEFT|RTGS|POS|PRCR)[ /:-]+/i,'')
+    .replace(/[/|:]+/g,' ').replace(/\s+/g,' ').trim();
+  const fallback=snippet.length>=3&&!/^(?:unknown|na|none|not available)$/i.test(snippet)
+    && /\p{L}/u.test(snippet)?cleanSavedLabel(snippet.slice(0,64)):directionTitle;
   const transferRail=evidence.match(/^(?:(?:TO|BY) TRANSFER[- :]+)?(NEFT|RTGS|IMPS|ACH|BACS|WIRE|SEPA|PIX|SPEI|PAYNOW|INTERAC)(?=[ /:|-])/i)?.[1].toUpperCase();
   const transferMeaning=transferRail&&!isAdjustment&&!cancelled
     ?row.direction==='credit'?`${transferRail} transfer received`:row.direction==='debit'?`${transferRail} transfer sent`:undefined
@@ -276,12 +296,12 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const genericSaved=/^(?:UPI payment(?: (?:sent|received))?|Bank transfer (?:sent|received)|Card purchase|Direct debit payment|Automated (?:debit|credit)|Transaction|Payment (?:sent|received))$/i.test(saved);
   const specificSaved=!cancelled&&!conflict&&saved&&!genericSaved?cleanSavedLabel(saved):null;
   const customDescription=row.manual_description?.trim()||null;
-  const title=customDescription||upi?.title||(specific&&(meaning||directionTitle))||
+  const title=customDescription||upi?.title||(specific&&(meaning||fallback))||
     (!genericEvent&&meaning)||specificSaved||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
     (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||
     meaning||(!cancelled&&!conflict&&merchantMeaning)||
-    (!cancelled&&!conflict&&saved&&cleanSavedLabel(saved))||directionTitle;
+    (!cancelled&&!conflict&&saved&&cleanSavedLabel(saved))||fallback;
   const payee=normalized(row.merchant_name);
   const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
   const maskedIdentifier=meaning==='Bill payment'?source.match(maskedSuffix)?.[1]:undefined;

@@ -52,3 +52,22 @@ test('refunds and income require explicit economic evidence even when amount dir
   const refund={direction:'credit',merchant:'RETAIL REFUND',original:'POS/RETAIL REFUND/101'};
   assert.equal(validCategoryProposal({index:0,category:'Refunds & Reversals',evidence:'RETAIL REFUND'},refund),true);
 });
+
+test('payment gateway prefixes are removed from commercial evidence without exposing source identifiers',()=>{
+  const raw='PRCR/PAY*Swiggy/BANGALORE';
+  assert.deepEqual(merchantEvidenceForAi(raw),{merchant:'Swiggy',rail:'card'});
+  assert.equal(validCategoryProposal({index:0,category:'Food & Dining',evidence:'Swiggy'},{direction:'debit',merchant:'Swiggy',original:raw}),true);
+});
+
+test('explicit bank events can be categorized with no account or reference disclosure',()=>{
+  const original='123456789012:Int.Pd:01-11-2025';
+  const row={...merchantEvidenceForAi(original),original,direction:'credit'};
+  assert.deepEqual(merchantEvidenceForAi(original),{merchant:'Int.Pd',rail:'bank_event'});
+  assert.equal(validCategoryProposal({index:0,category:'Interest Income',evidence:'Int.Pd'},row),true);
+  assert.equal(validCategoryProposal({index:0,category:'Salary & Payroll',evidence:'Int.Pd'},row),false);
+});
+
+test('only explicit refund context is forwarded without private identifiers',()=>{
+  assert.equal(merchantEvidenceForAi('UPI/412345678901/DR/P2M/REFUND'),null);
+  assert.deepEqual(merchantEvidenceForAi('REFUND RECEIVED 412345678901'),{merchant:'REFUND',rail:'bank_event'});
+});

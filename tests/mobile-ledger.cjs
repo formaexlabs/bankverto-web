@@ -6,12 +6,12 @@ const meaning=compile('lib/transaction-meaning.ts');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/aNuJ sHaH',direction:'debit'}).title,'UPI payment sent to Anuj Shah');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/aNuJ sHaH',direction:'credit'}).conflict,true);
 assert.equal(meaning.transactionMeaning({merchant_raw:'SCHOOL FEES PAID',direction:'debit',transaction_label:'GENERIC BILL PAYMENT'}).title,'Education fees paid');
-assert.equal(meaning.transactionMeaning({merchant_raw:'SALARY CREDIT CANCELLED',direction:'credit',transaction_label:'PAYROLL RECEIVED'}).title,'Transaction needs review');
+assert.equal(meaning.transactionMeaning({merchant_raw:'SALARY CREDIT CANCELLED',direction:'credit',transaction_label:'PAYROLL RECEIVED'}).title,'Salary credit cancelled');
 assert.equal(meaning.transactionMeaning({merchant_raw:'GENERIC BANK NARRATION',direction:'credit',transaction_label:'UPI PAYMENT rECEIVED'}).title,'UPI payment received');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/ZEPTO MARKETPLACE P/560068',direction:'debit',transaction_label:'Debit posted'}).title,'Spent on Zepto Marketplace');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/NETFLIX/328',direction:'debit',transaction_label:'Card purchase'}).title,'Spent on Netflix');
 assert.equal(meaning.transactionMeaning({merchant_raw:'NEFT/123456789012',merchant_name:'John P',direction:'debit'}).title,'NEFT transfer sent to John P');
-assert.equal(meaning.transactionMeaning({merchant_raw:'UNKNOWN 23456',direction:'debit',transaction_label:'Debit out'}).title,'Transaction needs review');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UNKNOWN 23456',direction:'debit',transaction_label:'Debit out'}).title,'Bank debit');
 assert.equal(meaning.transactionMeaning({merchant_raw:'ACH/123456789012/SERVICE CORP',direction:'debit'}).title,'ACH transfer sent to Service Corp');
 assert.equal(meaning.transactionMeaning({merchant_raw:'ACH CREDIT SALARY',direction:'credit',payment_rail:'ach'}).title,'Payroll received');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/UTILITY BILL',direction:'debit',payment_rail:'upi',transaction_label:'Utility bill paid'}).title,'Utility bill paid');
@@ -47,3 +47,7 @@ for(const readOnly of [false,true]){
 }
 const empty=renderToStaticMarkup(React.createElement(Table,{initialRows:[],hideFilters:true}));assert(!empty.includes('<table'));assert.match(empty,/No matching transactions/);
 console.log('PASS synthetic ledger column associations, Action header, keyboard narration access, collapsed details, read-only and empty markup');
+
+assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/PAY*Swiggy/BANGALORE',direction:'debit'}).title,'Spent on Swiggy');
+assert.equal(meaning.transactionMeaning({merchant_raw:'123456789012:Int.Pd:01-11-2025 to 31-01-2026',direction:'credit'}).title,'Savings interest credited');
+assert.match(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/08:31:43/UPI/poweraccess.paytm3@',direction:'credit'}).title,/Poweraccess; handle/);

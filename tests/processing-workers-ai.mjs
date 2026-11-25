@@ -103,9 +103,8 @@ test('AI category parser rejects unknown enums, duplicate results and ungrounded
   const row={direction:'debit',merchant:'ZEPTO MARKETPLACE',
     original:'PRCR/ZEPTO MARKETPLACE P/560068',rail:'card'};
   const provider=createStatementWorkersAi(environment);
-  for(let i=0;i<4;i++){
-    await assert.rejects(provider.suggestMerchantCategories([row]),{message:'invalid_output'});
-  }
+  for(let i=0;i<3;i++)assert.deepEqual(await provider.suggestMerchantCategories([row]),[]);
+  await assert.rejects(provider.suggestMerchantCategories([row]),{message:'invalid_output'});
 });
 
 test('allows an unreported currency and dates printed out of order without reconciliation', async context => {
@@ -291,4 +290,13 @@ test('ambiguous dates are not inferred from other rows; only model-declared orde
   const raw=JSON.stringify([['03/11/2026','A','1.00',null],['23/11/2026','B','2.00',null]]);
   assert.throws(()=>parseVisionRows(raw),{cause:'invalid_date'});
   assert.deepEqual(parseVisionRows(raw,'DMY').map(r=>r[0]),['2026-11-03','2026-11-23']);
+});
+
+test('model titles and confidence remain optional enrichment metadata',async context=>{
+  const original='123456789012:Int.Pd:01-11-2025';
+  context.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.deepEqual(JSON.parse(JSON.parse(init.body).messages[1].content),[{index:0,direction:'credit',merchant:'Int.Pd',rail:'bank_event'}]);
+    return result([[0,'Interest Income','Int.Pd','Savings interest credited',0.92]]);
+  });
+  assert.deepEqual(await createStatementWorkersAi(environment).suggestMerchantCategories([{original,merchant:'Int.Pd',rail:'bank_event',direction:'credit'}]),[{index:0,category:'Interest Income',evidence:'Int.Pd',title:'Savings interest credited',confidence:0.92}]);
 });
