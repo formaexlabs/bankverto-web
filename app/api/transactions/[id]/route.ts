@@ -15,6 +15,10 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const patch:Record<string,unknown>={};
  for(const [key,value] of Object.entries(body))if(allowed.has(key))patch[key]=value;
  if(!Object.keys(patch).length)return NextResponse.json({error:'Nothing to update'},{status:400});
+ if('description' in patch){
+  if(typeof patch.description!=='string'||!patch.description.trim()||patch.description.trim().length>2000)return NextResponse.json({error:'Description must be 1–2,000 characters.'},{status:400});
+  patch.description=patch.description.trim();
+ }
 
  const {data:before}=await supabase.from('transactions')
   .select('id,workspace_id,merchant_raw,merchant_name,category_id')
