@@ -17,7 +17,9 @@ insert into transactions select ('40000000-0000-4000-8000-'||lpad(n::text,12,'0'
 insert into transactions select '40000000-0000-4000-8000-000000000999','${other}','20000000-0000-4000-8000-000000000001','2026-10-24',1,null,'Other statement','Excluded',1,'transfer';`);
 await db.exec(fs.readFileSync('database/supabase/migrations/20261024094446_statement_transaction_export.sql','utf8'));
 await db.exec('alter table transactions add column manual_description text');
-const migration=fs.readFileSync('database/supabase/migrations/20261125123500_manual_transaction_descriptions.sql','utf8');
+const migrationFiles=fs.readdirSync('database/supabase/migrations').filter(name=>name.endsWith('_manual_transaction_descriptions.sql'));
+assert.equal(migrationFiles.length,1);
+const migration=fs.readFileSync('database/supabase/migrations/'+migrationFiles[0],'utf8');
 const snapshot=migration.match(/CREATE OR REPLACE FUNCTION public\.export_statement_transaction_snapshot[\s\S]*?\$function\$;/i);
 assert(snapshot,'forward migration must contain statement export RPC');
 await db.exec(snapshot[0]);
