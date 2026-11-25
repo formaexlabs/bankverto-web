@@ -165,3 +165,10 @@
   .transaction-ledger.mobile-card-table .transaction-posting-type strong { font-size: 12px; }
   .transaction-ledger.mobile-card-table .transaction-posting-type span { font-size: 10px; max-width: 126px; }
 }
+
+/* Description editing stays in its own ledger cell; never changes the original narration. */
+.transaction-ledger .transaction-description-editor{display:grid;gap:6px;min-width:0;max-width:100%;text-align:left}
+.transaction-ledger .transaction-description-editor textarea{width:100%;min-width:0;resize:vertical}
+.transaction-ledger .transaction-description-editor .row-actions{justify-content:flex-start;flex-wrap:wrap}
+.transaction-ledger .ledger-description-cell .merchant-cell>.btn{justify-self:start;max-width:100%;white-space:normal}
+@media(max-width:660px){.transaction-ledger.mobile-card-table .transaction-description-editor,.transaction-ledger.mobile-card-table .ledger-description-cell .merchant-cell>.btn{grid-column:1/-1}}
