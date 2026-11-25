@@ -12,7 +12,7 @@ try {
   `);
   // Test the actual provenance DDL in isolation. Existing RPC bodies require the
   // full Bankverto schema and are separately covered by the full database suite.
-  const sql=readFileSync('database/supabase/migrations/20261125150000_transaction_review_provenance.sql','utf8');
+  const sql=readFileSync('database/supabase/migrations/20261125160149_transaction_review_provenance.sql','utf8');
   const marker=sql.indexOf('CREATE OR REPLACE FUNCTION public.update_transaction_review');
   assert.ok(marker>0);
   await db.exec(sql.slice(0,marker));
