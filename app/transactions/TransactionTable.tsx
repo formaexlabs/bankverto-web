@@ -43,6 +43,7 @@ type Row={
   merchant_name_incomplete:boolean;
   merchant_raw:string|null;
   description:string|null;
+  manual_description?:string|null;
   amount:number|string;
   currency:string;
   direction:string;
@@ -156,7 +157,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       const data=(body&&typeof body==='object'?body:{}) as {transaction?:Partial<Row>;error?:string};
       if(!response.ok)throw new Error(data.error||'Could not save transaction. Please try again.');
       const previous=rows.find(row=>row.id===id);
-      if(previous)setUndo({id,patch:Object.fromEntries(Object.keys(patch).map(key=>[key,previous[key as keyof Row]]))});
+      if(previous)setUndo({id,patch:Object.fromEntries(Object.keys(patch).map(key=>[key,previous[key as keyof Row]??null]))});
       setRows(currentRows=>currentRows.map(row=>row.id===id?{...row,...(data.transaction||{})}:row));
       setLastSaved(id);
       if('merchant_name' in patch){
@@ -301,9 +302,9 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   <textarea id={ledgerId+'-edit-'+row.id} rows={2} maxLength={2000} value={descriptionEditor.value} disabled={saving!==null||bulkBusy} onChange={event=>{setDescriptionEditor({id:row.id,value:event.target.value});setDescriptionError('')}}/>
                   {descriptionError&&<p role='alert' className='error'>{descriptionError}</p>}
                   <div className='row-actions'>
-                    <button type='button' className='btn small primary' disabled={saving!==null||bulkBusy} onClick={async()=>{const description=descriptionEditor.value.trim();if(!description){setDescriptionError('Enter a transaction description.');return}if(await update(row.id,{description})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be saved. Try again.')}}>{saving===row.id?'Saving…':'Save description'}</button>
+                    <button type='button' className='btn small primary' disabled={saving!==null||bulkBusy} onClick={async()=>{const description=descriptionEditor.value.trim();if(!description){setDescriptionError('Enter a transaction description.');return}if(await update(row.id,{manual_description:description})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be saved. Try again.')}}>{saving===row.id?'Saving…':'Save description'}</button>
                     <button type='button' className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>{setDescriptionEditor(null);setDescriptionError('')}}>Cancel</button>
-                    {row.description&&row.merchant_raw&&row.description!==row.merchant_raw&&<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={async()=>{if(await update(row.id,{description:row.merchant_raw})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be reset. Try again.')}}>Reset to automatic</button>}
+                    {row.manual_description&&<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={async()=>{if(await update(row.id,{manual_description:null})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be reset. Try again.')}}>Reset to automatic</button>}
                   </div>
                 </div>:<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={()=>{setDescriptionEditor({id:row.id,value:meaning.title});setDescriptionError('')}}>Edit description</button>)}
                 {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
