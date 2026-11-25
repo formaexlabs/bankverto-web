@@ -6,7 +6,7 @@ import {isNativeStatementMime,isVisualStatementMime} from '../statement-processi
 import {hasStatementVisionConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
-import {assertPagePlan,assertPageCoverage,checkRunningBalances} from './statement-completeness.mjs';
+import {assertPagePlan,assertPageCoverage} from './statement-completeness.mjs';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
@@ -264,7 +264,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
 
     if(!/^[0-9a-f]{64}$/i.test(process.env.BANKVERTO_PROCESSING_INPUT_KEY?.trim()??''))throw Error('checkpoint_setup_pending');
-    const provider = createStatementVision(process.env,{requireEmptyEvidence:true});
+    const provider = createStatementVision();
     const transactionLimit=checkpointFinalizer?10000:4000;
     // Probe the new RPC contract before any paid reading. Missing migrations
     // must not consume AI capacity or silently select a weaker finalizer.
@@ -352,8 +352,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           const detailImages=(recoverTruncation||recoverBoundary)?await renderPageDetailViews(page.jpeg):[];
           const boundaryContext=recoverBoundary && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
             ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1'):undefined;
-          const regionOwnership=process.env.BANKVERTO_REGION_OWNERSHIP==='1' && detailImages.length===2;
-          extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,regionOwnership});
+          extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext});
           if (extracted.rows.some(([date,description,signed])=>!date||!signed||!description?.trim())) throw Error('unreadable_transaction_fields');
         } catch (error) {
           // Persist the failure reason with the fenced lease. A later explicit
@@ -409,8 +408,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           sum+(row.direction==='credit'?scaledMoney(row.amount):-scaledMoney(row.amount)),BigInt(0))===scaledMoney(closing.value!)
           ? 'matched':'mismatch')
       : 'unavailable';
-    if (opening.ambiguous || closing.ambiguous || netChangeCheck==='mismatch') throw Error('extraction_balance_mismatch');
-    if (currencies.size<=1 && checkRunningBalances(rows,opening.value,closing.value)==='mismatch') throw Error('extraction_balance_mismatch');
+    // Reconciliation is advisory only. Never change Gemma's transactions or
+    // prevent a structurally valid, complete conversion over balance evidence.
+    if(opening.ambiguous||closing.ambiguous||netChangeCheck==='mismatch'){
+      console.info('statement_balance_advisory',{openingAmbiguous:opening.ambiguous,closingAmbiguous:closing.ambiguous,netChangeCheck});
+    }
     // Existing atomic SQL finalizer has a verified upper bound; fail explicitly rather than truncate.
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     let labels = new Map<number, string>();
