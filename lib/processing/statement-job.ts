@@ -107,6 +107,26 @@ async function descriptionCues(
   return labels;
 }
 
+// Release gate: the broader narration disclosure must be approved and its
+// migration tested before production activation. No automatic paid replay.
+function unifiedSemanticEnabled(){return process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT==='1';}
+
+async function enrichUnifiedSemantics(db:ReturnType<typeof createServiceAdmin>,documentId:string,signal:AbortSignal){
+  const budget=AbortSignal.any([signal,AbortSignal.timeout(45_000)]);
+  const provider=createStatementWorkersAi();
+  for(let batch=0;batch<6&&!budget.aborted;batch++){
+    const claim=await db.rpc('claim_statement_semantic_batch',{p_document_id:documentId});
+    if(claim.error)throw Error('semantic_claim_failed');
+    if(!claim.data)return;
+    const payload=claim.data as {batch_id:string;source_sha256:string;rows:Array<{statement_sequence:number;direction:'credit'|'debit';narration:string}>};
+    if(!Array.isArray(payload.rows)||!payload.rows.length||payload.rows.length>20||!payload.batch_id||!/^[a-f0-9]{64}$/.test(payload.source_sha256))throw Error('semantic_claim_invalid');
+    const proposals=await provider.classifyTransactions(payload.rows.map(row=>({direction:row.direction,rawNarration:row.narration})),budget);
+    const result=await db.rpc('save_statement_semantic_batch',{p_document_id:documentId,p_source_sha256:payload.source_sha256,p_batch_id:payload.batch_id,p_proposals:proposals.map(p=>({sequence:payload.rows[p.index].statement_sequence,category:p.category,title:p.title,evidence:p.evidence,kind:p.kind,is_p2p:p.isP2p,confidence:p.confidence}))});
+    if(result.error)throw Error('semantic_save_failed');
+    console.info('statement_enrichment_diagnostic',{stage:'semantic',requested:payload.rows.length,proposed:proposals.length,saved:result.data});
+  }
+}
+
 /**
  * Best-effort second pass, deliberately after the verified ledger is committed.
  * One call per batch of unknown commercial merchants only. No money or payee
@@ -115,6 +135,7 @@ async function descriptionCues(
 async function enrichUnknownMerchantCategories(
   db: ReturnType<typeof createServiceAdmin>, documentId:string, signal:AbortSignal,
 ) {
+  if(unifiedSemanticEnabled())return enrichUnifiedSemantics(db,documentId,signal);
   const budget=AbortSignal.any([signal,AbortSignal.timeout(18_000)]);
   const provider=createStatementWorkersAi();
   let lastSequence=0;
@@ -171,6 +192,7 @@ export async function enrichReviewedStatement(documentId: string) {
       await enrichUnknownMerchantCategories(db,documentId,deadline);
     }
   } catch { /* Optional AI categorization must not block review or exports. */ }
+  if(unifiedSemanticEnabled())return;
   const claimed = await db.rpc('claim_modal_description_enrichment',{p_document_id:documentId});
   if (claimed.error || !claimed.data || !Array.isArray(claimed.data.rows)) return;
   const claim = claimed.data;
@@ -424,7 +446,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     let labels = new Map<number, string>();
     try {
-      const cues = await descriptionCues(rows, createStatementWorkersAi(), deadline);
+      const cues = unifiedSemanticEnabled()?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(), deadline);
       labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
     } catch {
       // Description credentials are optional for statement extraction.

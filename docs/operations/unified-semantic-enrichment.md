@@ -1,0 +1,7 @@
+# Unified semantic enrichment (draft release)
+
+The current production pipeline has separate, restrictive cue and category calls. This branch introduces a single JSON-object classifier, exact-source evidence checks, a service-only persistence contract, and durable batch claims. It never changes dates, signed values, balances, or original narration. It does not overwrite a manually curated description, merchant or category. Model-derived labels are suggestions and not independently verified. CA category reviews remain required.
+
+Do not set BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT=1 until the migration, full application build, privacy/consent review and both authenticated workspace tests pass. Redaction is minimization, not anonymization: names and addresses in plain text can survive. The new request scope is broader than the legacy merchant filter. Confirm the processing notice covers this scope, and do not silently send previously processed statements.
+
+The worker processes at most six batches per invocation within its remaining deadline. Claims persist before inference; an ambiguous interruption is not replayed automatically. The durable claims permit subsequent invocation for unattempted rows, but a dedicated long-document enrichment continuation and explicit user recovery UX are still required. Cross-row reference matching is currently an isolated helper, not an active classifier input. No production migration or historical re-enrichment is implied by this draft.

@@ -304,7 +304,7 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const aiDisplay=!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict
     && row.category_source==='ai' && !upi && (!meaning||genericEvent)
     ?specificSaved:null;
-  const title=customDescription||upi?.title||aiDisplay||(specific&&(meaning||fallback))||
+  const title=customDescription||((!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict)?specificSaved:null)||upi?.title||aiDisplay||(specific&&(meaning||fallback))||
     (!genericEvent&&meaning)||specificSaved||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
     (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||
