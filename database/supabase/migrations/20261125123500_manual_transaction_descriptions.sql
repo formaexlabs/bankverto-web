@@ -237,3 +237,68 @@ REVOKE ALL ON FUNCTION public.search_personal_transactions(integer,integer,text,
 GRANT EXECUTE ON FUNCTION public.search_personal_transactions(integer,integer,text,boolean,text,date,date,numeric,numeric) TO authenticated,service_role;
 REVOKE ALL ON FUNCTION public.export_statement_transaction_snapshot(uuid,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.export_statement_transaction_snapshot(uuid,text) TO authenticated,service_role;
+
+-- Background and scheduled export consumers may read transaction_label directly.
+-- Override that field in the immutable export snapshot only, never in the ledger.
+CREATE OR REPLACE FUNCTION public.prepare_transaction_export(p_workspace_id uuid, p_format text, p_from date DEFAULT NULL::date, p_to date DEFAULT NULL::date, p_client_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+ v_user uuid:=auth.uid();v_feature text;v_type text;v_owner uuid;v_client uuid;v_export uuid;v_count integer;
+begin
+ if v_user is null then raise exception 'authentication_required'; end if;
+ if not public.consume_api_quota('export') then raise exception 'api_rate_limited'; end if;
+ v_feature:=case p_format when 'csv' then 'csv_export' when 'xlsx' then 'xlsx_export' when 'json' then 'json_export' else null end;
+ if v_feature is null then raise exception 'invalid_export_format'; end if;
+ if p_from is not null and p_to is not null and p_from>p_to then raise exception 'invalid_date_range'; end if;
+ select workspace_type,owner_id into v_type,v_owner from public.workspaces where id=p_workspace_id;
+ if v_type is null then raise exception 'workspace_not_found'; end if;
+ if not public.has_plan_feature(v_user,p_workspace_id,v_feature) then raise exception 'export_access_denied'; end if;
+
+ if v_type='personal' then
+  if v_owner<>v_user and not public.is_admin() then raise exception 'export_access_denied'; end if;
+  if p_client_id is not null then raise exception 'invalid_client'; end if;
+ elsif v_type='ca' then
+  if public.is_ca_workspace_manager(p_workspace_id) or public.is_admin() then
+   if p_client_id is not null and not exists(select 1 from public.ca_clients where id=p_client_id and workspace_id=p_workspace_id) then raise exception 'invalid_client'; end if;
+   v_client:=p_client_id;
+  else
+   select client_id into v_client from public.workspace_members where workspace_id=p_workspace_id and user_id=v_user;
+   if v_client is null then raise exception 'client_access_required'; end if;
+   if p_client_id is not null and p_client_id<>v_client then raise exception 'client_access_denied'; end if;
+  end if;
+ else raise exception 'workspace_not_found';
+ end if;
+
+ insert into public.exports(workspace_id,requested_by,format,status,from_date,to_date,client_id,expires_at)
+ values(p_workspace_id,v_user,p_format,'queued',p_from,p_to,v_client,now()+interval '7 days') returning id into v_export;
+
+ insert into public.export_snapshot_rows(export_id,ordinal,payload)
+ select v_export,row_number() over(order by t.transaction_date desc,t.statement_sequence desc nulls last,t.id),
+  to_jsonb(t)||jsonb_build_object(
+   'transaction_label',coalesce(t.manual_description,t.transaction_label),
+   'amount',t.amount::text,'running_balance',t.running_balance::text,'category_name',c.name,
+   'ledger_account',l.ledger_account,'tax_code',l.tax_code
+  )
+ from public.transactions t
+ left join public.categories c on c.id=t.category_id
+ left join public.ca_ledger_mappings l on l.workspace_id=t.workspace_id and l.category_id=t.category_id
+ where t.workspace_id=p_workspace_id
+  and (p_from is null or t.transaction_date>=p_from)
+  and (p_to is null or t.transaction_date<=p_to)
+  and (v_client is null or exists(
+   select 1 from public.client_documents d join public.ca_clients cl on cl.id=d.client_id
+   where d.document_id=t.document_id and cl.id=v_client and cl.workspace_id=p_workspace_id
+  ))
+ order by t.transaction_date desc,t.statement_sequence desc nulls last,t.id
+ limit 100001;
+ get diagnostics v_count=row_count;
+ if v_count>100000 then raise exception 'export_row_limit'; end if;
+ update public.exports set row_count=v_count where id=v_export;
+ return v_export;
+end; $function$;
+REVOKE ALL ON FUNCTION public.prepare_transaction_export(uuid,text,date,date,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.prepare_transaction_export(uuid,text,date,date,uuid) TO authenticated,service_role;
