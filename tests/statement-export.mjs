@@ -38,3 +38,5 @@ await assert.rejects(db.query('select export_statement_transaction_snapshot($1,$
 await db.exec('reset role;set role anon');
 await assert.rejects(db.query('select export_statement_transaction_snapshot($1,$2)',[doc,'csv_export']),/permission denied/);
 await db.close();console.log('PASS complete statement snapshot, other-statement exclusion, exact amounts, RLS and plan boundaries');
+
+await import('./manual-description.mjs');
