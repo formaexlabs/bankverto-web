@@ -40,6 +40,15 @@
           "topic": "bankverto-export-schedules"
         }
       ]
+    },
+    "app/api/queues/semantic-enrichment/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "bankverto-semantic-enrichment"
+        }
+      ]
     }
   },
   "crons": [
