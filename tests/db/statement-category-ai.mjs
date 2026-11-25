@@ -15,7 +15,7 @@ try {
     'create table processing_jobs(id uuid,document_id uuid,workspace_id uuid,status text,completed_at timestamptz);',
     'create table workspaces(id uuid,workspace_type text);',
     'create table categories(id uuid default gen_random_uuid(),workspace_id uuid,name text,kind text);',
-    'create table transactions(id uuid default gen_random_uuid(),document_id uuid,workspace_id uuid,statement_sequence integer,merchant_raw text,description text,direction text,processing_version text,category_id uuid,category_source text,category_confidence numeric,category_review_required boolean,category_rationale text,review_required boolean,ai_provider text,ai_model text);',
+    'create table transactions(id uuid default gen_random_uuid(),document_id uuid,workspace_id uuid,statement_sequence integer,merchant_raw text,description text,direction text,processing_version text,category_id uuid,category_source text,category_confidence numeric,category_review_required boolean,category_rationale text,review_required boolean,ai_provider text,ai_model text,transaction_label text,manual_description text);',
     'create function public.assert_financial_document_unlocked(uuid) returns void language plpgsql as $$ begin end $$;',
   ].join('\n'));
   await db.query('insert into workspaces values($1,$2),($3,$4)',[w1,'personal',w2,'ca']);
@@ -24,6 +24,7 @@ try {
   await db.query("insert into processing_jobs select gen_random_uuid(),id,workspace_id,'completed',extracted_at from documents");
   await db.query("insert into transactions(document_id,workspace_id,statement_sequence,merchant_raw,description,direction,processing_version,category_review_required,review_required) values($1,$2,1,'PRCR/NEW MARKETPLACE/123','PRCR/NEW MARKETPLACE/123','debit','bankverto-groq-v1',true,true),($1,$2,2,'PRCR/OTHER STORE/101','PRCR/OTHER STORE/101','debit','bankverto-groq-v1',true,true),($1,$2,2,'PRCR/OTHER STORE/102','PRCR/OTHER STORE/102','debit','bankverto-groq-v1',true,true),($3,$4,1,'PRCR/NEW MARKETPLACE/123','PRCR/NEW MARKETPLACE/123','debit','bankverto-groq-v1',true,true)",[d1,w1,d2,w2]);
   await db.exec(readFileSync(migration,'utf8'));
+  await db.exec(readFileSync('database/supabase/migrations/20261125140258_semantic_category_enrichment.sql','utf8'));
   for(const role of ['anon','authenticated','service_role']){
     const allowed=(await db.query("select has_function_privilege($1,'public.save_statement_category_suggestions(uuid,text,jsonb)','execute') as allowed",[role])).rows[0].allowed;
     assert.equal(allowed,role==='service_role');
@@ -44,5 +45,16 @@ try {
   assert.deepEqual(saved,{category_source:'ai',category_review_required:true,review_required:true});
   const isolation=(await db.query('select count(*)::int n from transactions where document_id=$1 and category_source is not null',[d2])).rows[0].n;
   assert.equal(isolation,0);
+  for(const [doc,workspace,hash] of [[d1,w1,'a'.repeat(64)],[d2,w2,'b'.repeat(64)]]){
+    await db.query("insert into transactions(document_id,workspace_id,statement_sequence,merchant_raw,description,direction,processing_version,category_review_required,review_required) values($1,$2,3,'123456789012:Int.Pd:01-11-2025','original','credit','bankverto-groq-v1',true,true)",[doc,workspace]);
+    assert.equal((await db.query(save,[doc,hash,JSON.stringify([{sequence:3,category:'Interest Income',evidence:'Int.Pd',title:'Savings interest credited',confidence:0.92}])])).rows[0].saved,1);
+    const actual=(await db.query('select category_review_required,review_required,description,transaction_label,category_confidence from transactions where document_id=$1 and statement_sequence=3',[doc])).rows[0];
+    assert.equal(actual.category_review_required,workspace===w2);
+    assert.equal(actual.review_required,true);
+    assert.equal(actual.description,'original');
+    assert.equal(actual.transaction_label,'Savings interest credited');
+    assert.equal(Number(actual.category_confidence),0.92);
+  }
+  assert.equal((await db.query("select count(*)::int n from categories where name='Credit Card Payments' and kind='transfer'")).rows[0].n,1);
   console.log('PASS AI category idempotency, validated source evidence, per-workspace isolation and unique positions');
 } finally {await db.close();}

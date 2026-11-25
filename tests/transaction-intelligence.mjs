@@ -58,3 +58,11 @@ test('payment gateway prefixes are removed from commercial evidence without expo
   assert.deepEqual(merchantEvidenceForAi(raw),{merchant:'Swiggy',rail:'card'});
   assert.equal(validCategoryProposal({index:0,category:'Food & Dining',evidence:'Swiggy'},{direction:'debit',merchant:'Swiggy',original:raw}),true);
 });
+
+test('explicit bank events can be categorized with no account or reference disclosure',()=>{
+  const original='123456789012:Int.Pd:01-11-2025';
+  const row={...merchantEvidenceForAi(original),original,direction:'credit'};
+  assert.deepEqual(merchantEvidenceForAi(original),{merchant:'Int.Pd',rail:'bank_event'});
+  assert.equal(validCategoryProposal({index:0,category:'Interest Income',evidence:'Int.Pd'},row),true);
+  assert.equal(validCategoryProposal({index:0,category:'Salary & Payroll',evidence:'Int.Pd'},row),false);
+});

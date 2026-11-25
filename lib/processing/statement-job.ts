@@ -149,7 +149,7 @@ async function enrichUnknownMerchantCategories(
     const save=await db.rpc('save_statement_category_suggestions',{
       p_document_id:documentId,p_source_sha256:claim.source_sha256,
       p_proposals:proposals.map(p=>({sequence:eligible[p.index].sequence,
-        category:p.category,evidence:p.evidence})),
+        category:p.category,evidence:p.evidence,...(p.title?{title:p.title}:{}),...(p.confidence!==undefined?{confidence:p.confidence}:{})})),
     });
     if(save.error)throw Error('category_proposal_save_failed');
   }

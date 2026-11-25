@@ -291,3 +291,12 @@ test('ambiguous dates are not inferred from other rows; only model-declared orde
   assert.throws(()=>parseVisionRows(raw),{cause:'invalid_date'});
   assert.deepEqual(parseVisionRows(raw,'DMY').map(r=>r[0]),['2026-11-03','2026-11-23']);
 });
+
+test('model titles and confidence remain optional enrichment metadata',async context=>{
+  const original='123456789012:Int.Pd:01-11-2025';
+  context.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.deepEqual(JSON.parse(JSON.parse(init.body).messages[1].content),[{index:0,direction:'credit',merchant:'Int.Pd',rail:'bank_event'}]);
+    return result([[0,'Interest Income','Int.Pd','Savings interest credited',0.92]]);
+  });
+  assert.deepEqual(await createStatementWorkersAi(environment).suggestMerchantCategories([{original,merchant:'Int.Pd',rail:'bank_event',direction:'credit'}]),[{index:0,category:'Interest Income',evidence:'Int.Pd',title:'Savings interest credited',confidence:0.92}]);
+});

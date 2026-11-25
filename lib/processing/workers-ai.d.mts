@@ -9,5 +9,5 @@ export function createStatementVision(env?: Record<string, string | undefined>):
 };
 export function createStatementWorkersAi(env?: Record<string, string | undefined>): {
   suggestDescriptionCues(rows: Array<{direction: 'debit' | 'credit'; minimizedNarration: string}>, signal?: AbortSignal): Promise<Array<{index: number; cue: string}>>;
-  suggestMerchantCategories(rows: Array<{direction:'debit'|'credit'; merchant:string; rail:'card'|'upi'|'commercial_transfer'; original:string}>, signal?: AbortSignal): Promise<Array<{index:number;category:string;evidence:string}>>;
+  suggestMerchantCategories(rows: Array<{direction:'debit'|'credit'; merchant:string; rail:'card'|'upi'|'commercial_transfer'|'bank_event'; original:string}>, signal?: AbortSignal): Promise<Array<{index:number;category:string;evidence:string;title?:string;confidence?:number}>>;
 };
