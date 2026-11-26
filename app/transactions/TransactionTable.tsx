@@ -15,7 +15,7 @@ import {
   typeLabel,
 } from '@/lib/transaction-identity';
 import {formatDate} from '@/lib/display-date';
-import {transactionMeaning,matchingUpiCategoryRows,recurringUpiTransferHints} from '@/lib/transaction-meaning';
+import {transactionMeaning,upiReviewHints} from '@/lib/transaction-meaning';
 import ConfirmAction from '../components/ConfirmAction';
 import TransactionAccounting from '../components/TransactionAccounting';
 import SourceReview,{type SourceSelection} from '../components/SourceReview';
@@ -118,8 +118,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
 
 
   const meanings=useMemo(()=>new Map(rows.map(row=>[row.id,transactionMeaning(row)])),[rows]);
-  const recurringHints=useMemo(()=>recurringUpiTransferHints(rows),[rows]);
-  const upiMatches=useMemo(()=>new Map(rows.map(row=>[row.id,matchingUpiCategoryRows(row,rows)])),[rows]);
 
   const visible=useMemo(()=>{
     if(hideFilters)return rows;
@@ -143,6 +141,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         &&(max===null||Number.isNaN(max)||amount<=max);
     });
   },[rows,meanings,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
+
+  const relatedUpi=useMemo(()=>upiReviewHints(documentId?visible:[]),[documentId,visible]);
 
   async function update(id:string,patch:Record<string,unknown>){
     if(saving)return false;
@@ -205,18 +205,13 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     }finally{setBulkBusy(false);}
   }
 
-  async function applyMatchingCategory(row:Row){
-    const matches=upiMatches.get(row.id)||[];
-    if(!row.category_id||!matches.length||bulkBusy||saving)return false;
+  async function applyRelatedCategory(categoryId:string,ids:string[]){
     setBulkBusy(true);setBulkMessage('');
     let saved=0;
     try{
-      for(const match of matches.slice(0,50)){
-        if(await update(match.id,{category_id:row.category_id}))saved++;
-      }
-      const attempted=Math.min(matches.length,50);
-      setBulkMessage(`${saved} of ${attempted} matching loaded transactions updated. No other review flags or financial values were changed.`);
-      return saved===attempted;
+      for(const id of ids)if(await update(id,{category_id:categoryId}))saved++;
+      setBulkMessage(`${saved} of ${ids.length} matching visible transactions categorized. Financial values and financial-review flags were not changed.`);
+      return saved===ids.length;
     }finally{setBulkBusy(false);}
   }
 
@@ -294,6 +289,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         <tbody>
           {visible.map(row=>{
             const meaning=meanings.get(row.id)!;
+            const upiHint=relatedUpi.get(row.id);
             return <tr key={row.id}>
             {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
             <td headers={ledgerId+'-date'} data-label='Date'>
@@ -312,7 +308,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     {caWorkspaceId&&meaning.reference&&<i>Ref {meaning.reference}</i>}
                     {caWorkspaceId&&meaning.maskedIdentifier&&<i>{meaning.maskedIdentifier}</i>}
                     {meaning.conflict&&<i>Check transaction direction</i>}
-                    {recurringHints.has(row.id)&&<i>Possible recurring monthly transfer — confirm purpose</i>}
                   </span>
                 </div>
                 {!readOnly&&(descriptionEditor?.id===row.id?<div className='transaction-description-editor' onKeyDown={event=>{if(event.key==='Escape'&&saving===null){setDescriptionEditor(null);setDescriptionError('')}}}>
@@ -384,12 +379,9 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
+                {upiHint?.recurring&&row.category_review_required&&<small className='muted' role='note'>Possible recurring monthly UPI payment — confirm the purpose.</small>}
+                {!readOnly&&row.category_id&&!row.category_review_required&&['user','manual'].includes(row.category_source||'')&&upiHint&&upiHint.otherIds.length>0&&<ConfirmAction label={`Apply category to ${upiHint.otherIds.length} matching visible rows`} title='Apply this category to matching UPI payments?' description='These visible transactions have the same complete payee address, direction, currency and memo purpose (when present). A payee can have several purposes; confirm the category fits every matching row. No future rule will be created.' confirmLabel='Apply category' disabled={saving!==null} busy={bulkBusy} onConfirm={()=>applyRelatedCategory(row.category_id!,upiHint.otherIds)}/>}
                 {row.category_id&&row.category_review_required&&<span className='needs-review'>Suggested · Confirm category</span>}
-                {!readOnly&&(upiMatches.get(row.id)?.length||0)>0&&<ConfirmAction
-                  className='btn small quiet' label={`Apply to ${Math.min(upiMatches.get(row.id)!.length,50)} matching loaded transactions`}
-                  title='Apply this category to matching payments?'
-                  description='Only loaded, unconfirmed transactions with the same complete UPI handle, direction, currency and stated purpose qualify. Check that the purpose is correct for each payment. Names, amounts and other review flags will not change. This does not create a new future-payment rule.'
-                  confirmLabel='Apply category' disabled={saving!==null||bulkBusy} onConfirm={()=>applyMatchingCategory(row)}/>}
                 {row.category_review_required&&row.category_rationale&&<small className='muted desktop-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
               </div>
             </td>

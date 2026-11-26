@@ -1,4 +1,4 @@
-import {hasGenuineDirectionConflict,parseUpiNarration} from './transaction-intelligence.mjs';
+import {hasGenuineDirectionConflict,parseUpiNarration,upiReviewIdentity} from './transaction-intelligence.mjs';
 type TransactionMeaningInput = {
   transaction_label?: string | null;
   merchant_name?: string | null;
@@ -174,20 +174,21 @@ function usableUpiName(value:string){
 }
 
 function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
-  if(!upiPrefix.test(source)&&row.payment_rail?.toLowerCase()!=='upi'&&!parseUpiNarration(source))return null;
+  const parsed=parseUpiNarration(source);
+  if(!parsed&&!upiPrefix.test(source)&&row.payment_rail?.toLowerCase()!=='upi')return null;
   if(upiSpecificLabel.test(saved)||/^UPI[ /|:_-]+(?:LITE|AUTO[- ]?PAY|CASHBACK|SETTLEMENT|CREDIT LINE)\b/i.test(source))return null;
   const narration=source.split(/(?:^|[\s/|;])(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i,1)[0];
   const body=narration.replace(upiPrefix,'').replace(/^[\s/|:_-]+/,'');
   const hyphenated=/^\d{10,18}-/.test(body)&&!/[\/|:]/.test(body);
   // A hyphen-only format can split a VPA or a name. Use it for status, without extracting a name.
-  const fields=body.split(hyphenated?/-/:/\s*[/|]\s*/).map(normalized).filter(Boolean);
+  const fields=body.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g,'').split(hyphenated?/-/:/\s*[/|:]\s*/).map(normalized).filter(Boolean);
   const marker=fields[0]?.match(upiDirection)?.[1] ||
     (upiReference.test(fields[0]||'')?fields[1]?.match(upiDirection)?.[1]:undefined);
   const actionFields=marker?fields.filter((_,index)=>index!==(upiReference.test(fields[0]||'')?1:0)):fields;
   const incoming=row.direction==='credit';
   const outgoing=row.direction==='debit';
   const directionTitle='UPI payment needs review';
-  const conflict=Boolean(marker&&(incoming!==/^CR/i.test(marker)))||
+  const conflict=hasGenuineDirectionConflict(source,row.direction)||Boolean(marker&&(incoming!==/^CR/i.test(marker)))||
     (actionFields.some(field=>/^CRADJ$/i.test(field))&&!incoming)||
     (actionFields.some(field=>/^DRADJ$/i.test(field))&&!outgoing);
   if(conflict||failedUpi.test(narration)||(!incoming&&!outgoing))return {title:directionTitle,conflict,payee:null};
@@ -211,13 +212,12 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
   const refundParty=!hyphenated&&refundField.test(first)
     ?upiReference.test(second)?actionFields[2]:upiReference.test(actionFields[2]||'')?second:''
     :'';
-  const parsed= parseUpiNarration(narration);
   const savedPayee=normalized(row.merchant_name);
-  const payee=[row.merchant_name_incomplete?'':savedPayee,refundMatch?.[3]||explicitPayment?.[2],refundParty,parsed?.payee,structuredParty]
+  const payee=[row.merchant_name_incomplete?'':savedPayee,refundMatch?.[3]||explicitPayment?.[2],refundParty,parsed?.payee||'',parsed?.hasHandle||parsed?.purpose?'':structuredParty]
     .map(normalized).find(usableUpiName)||null;
   if(reversal)return {title:incoming?'UPI reversal credited':'UPI reversal debited',conflict:false,payee:null};
   // Keep a specific saved purpose, such as a utility bill paid through UPI.
-  if(!refund&&saved&&saved!==source&&!upiGenericLabel.test(saved)&&!(parsed?.purpose&&(parsed.payee||parsed.hint)))return null;
+  if(!refund&&saved&&saved!==source&&!upiGenericLabel.test(saved))return null;
   const title=refund?(incoming?'UPI refund received':'UPI refund sent')
     :(incoming?'UPI payment received':'UPI payment sent');
   // A truncated handle is a display hint, not a verified legal counterparty.
@@ -228,10 +228,10 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
   const noAtHint=narration.match(/\/UPI\/([a-z]{3,30})\.[a-z]{0,12}\d{6,18}$/i)?.[1];
   const handle=truncated?.replace(/\.(?:paytm|ok(?:axis|icici|hdfcbank|sbi)|ybl|ibl|axl)\d*$/i,'')
     .replace(/\d+$/,'').replace(/[._-]+/g,' ').trim();
-  const safeHint=parsed?.brand||parsed?.hint||handle||noAtHint;
+  const safeHint=parsed?.handleHint||handle||noAtHint;
   const hint=safeHint&&usableUpiName(safeHint)?transactionDisplayName(safeHint):null;
-  return {title:payee?title+' '+(incoming?'from':'to')+' '+transactionDisplayName(payee)+(parsed?.purpose&&!refund?' ('+transactionDisplayName(parsed.purpose)+')':'')
-    :hint&&!refund?title+' ('+hint+(parsed?.purpose?' · '+transactionDisplayName(parsed.purpose):'')+')' :title,conflict:false,payee};
+  return {title:payee?title+' '+(incoming?'from':'to')+' '+transactionDisplayName(payee)
+    :hint&&!refund?title+' ('+hint+')' :title,conflict:false,payee};
 }
 
 
@@ -337,18 +337,23 @@ export function transactionMeaning(row:TransactionMeaningInput){
   // A saved AI enrichment label can lead the display when there is no source
   // conflict, adjustment, or user-curated merchant. Manual descriptions win.
   // Keep explicit UPI counterparty/reversal descriptions and source event labels.
-  const explicitUpi=parseUpiNarration(source);
-  const explicitUpiPurpose=upi&&!upi.conflict&&explicitUpi?.purpose&&(explicitUpi.payee||explicitUpi.hint)?upi.title:null;
   const aiDisplay=!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict
     && row.category_source==='ai' && (!meaning||genericEvent)
     ?specificSaved:null;
-  const title=customDescription||explicitUpiPurpose||aiDisplay||upi?.title||(specific&&(meaning||fallback))||
+  let title=customDescription||aiDisplay||upi?.title||(specific&&(meaning||fallback))||
     (!genericEvent&&meaning)||specificSaved||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
     (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||
     meaning||(!cancelled&&!conflict&&merchantMeaning)||
     (!cancelled&&!conflict&&saved&&cleanSavedLabel(saved))||fallback;
-  const payee=normalized(row.merchant_name);
+  // Preserve who the UPI payment was to/from alongside a specific AI purpose.
+  // A handle-derived hint is deliberately parenthesized, not asserted as a legal name.
+  const party=parseUpiNarration(source);
+  if(!customDescription&&!preferSaved&&!conflict&&!upi?.conflict&&party&&!party.blocked&&(party.hasHandle||party.purpose)&&specificSaved){
+    const identity=party.payee||party.handleHint;
+    if(identity&&usableUpiName(identity)&&!evidenceKey(title).includes(evidenceKey(identity)))title+=' ('+transactionDisplayName(identity)+')';
+  }
+  const payee=normalized(row.merchant_name)||upi?.payee||'';
   const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
   const maskedIdentifier=meaning==='Bill payment'?source.match(maskedSuffix)?.[1]:undefined;
   return {
@@ -361,44 +366,51 @@ export function transactionMeaning(row:TransactionMeaningInput){
   };
 }
 
-type UpiReviewRow={id:string;merchant_raw?:string|null;description?:string|null;direction:string;currency:string;amount:string|number;transaction_date:string;category_id:string|null;category_review_required:boolean;category_source:string|null};
-export function upiReviewKey(row:UpiReviewRow){
- const value=parseUpiNarration(row.merchant_raw||row.description);
- if(!value?.handleKey||value.direction&&value.direction!==row.direction||!['credit','debit'].includes(row.direction)||!row.currency)return null;
- // Keep differing explicit purposes apart, even when the recipient is identical.
- return JSON.stringify([value.handleKey,row.direction,row.currency,value.purpose?.toLowerCase()||null]);
-}
-export function matchingUpiCategoryRows<T extends UpiReviewRow>(source:T,rows:readonly T[]){
- const key=upiReviewKey(source);
- if(!key||!source.category_id||source.category_review_required)return [];
- return rows.filter(row=>row.id!==source.id&&row.category_review_required&&
-   !['manual','user','workspace_rule','merchant_memory'].includes(row.category_source||'')&&
-   (!row.category_id||row.category_id===source.category_id)&&upiReviewKey(row)===key);
-}
-export function recurringUpiTransferHints(rows:readonly UpiReviewRow[]){
- const groups=new Map<string,UpiReviewRow[]>(),hints=new Set<string>();
- for(const row of rows){
-  const parsed=parseUpiNarration(row.merchant_raw||row.description);
-  const key=upiReviewKey(row);
-  if(!key||parsed?.brand||parsed?.explicitMerchant||parsed?.purpose||row.direction!=='debit'||row.currency!=='INR')continue;
-  // INR only, exact magnitude, no rounding of different amounts into one group.
-  const m=/^(\d{1,16})(?:\.(\d{1,4}))?$/.exec(String(row.amount));
-  if(!m)continue;
-  const amount=BigInt(m[1])*BigInt(10000)+BigInt((m[2]||'').padEnd(4,'0'));
-  if(amount<BigInt(2000)*BigInt(10000))continue;
-  const date=new Date(row.transaction_date+'T00:00:00Z');
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date)||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==row.transaction_date)continue;
-  const groupKey=key+'|'+amount.toString();
-  groups.set(groupKey,[...(groups.get(groupKey)||[]),row]);
- }
- for(const group of groups.values()){
-  const ordered=[...group].sort((a,b)=>a.transaction_date.localeCompare(b.transaction_date));
-  for(let i=1;i<ordered.length;i++){
-   const a=new Date(ordered[i-1].transaction_date+'T00:00:00Z'),b=new Date(ordered[i].transaction_date+'T00:00:00Z');
-   const months=(b.getUTCFullYear()-a.getUTCFullYear())*12+b.getUTCMonth()-a.getUTCMonth();
-   const days=(b.getTime()-a.getTime())/86400000;
-   if(months===1&&days>=23&&days<=38){hints.add(ordered[i-1].id);hints.add(ordered[i].id);}
+// Current statement only. Matching VPA never implies a common economic purpose.
+// A same-category action remains an explicit correction and a recurring
+// pattern is just a review hint, not an automatic rent/EMI classification.
+type UpiReviewRow=TransactionMeaningInput&{id:string;transaction_date:string;amount:string|number;currency:string;category_id:string|null;category_source:string|null;category_review_required:boolean};
+type UpiReviewHint={otherIds:string[];recurring:boolean};
+export function upiReviewHints(rows:ReadonlyArray<UpiReviewRow>){
+  const groups=new Map<string,UpiReviewRow[]>();
+  for(const row of rows){
+    if(!['credit','debit'].includes(row.direction||'')||!row.currency||row.currency==='XXX')continue;
+    const raw=row.merchant_raw||row.description;
+    const key=upiReviewIdentity(raw,row.direction);
+    if(!key)continue;
+    const purpose=parseUpiNarration(raw)?.purpose?.input.toLowerCase()||'';
+    const signature=JSON.stringify([key,row.direction,row.currency,purpose]);
+    const group=groups.get(signature)||[];
+    group.push(row);groups.set(signature,group);
   }
- }
- return hints;
+  const output=new Map<string,UpiReviewHint>();
+  for(const group of groups.values()){
+    if(group.length<2)continue;
+    const monthly=new Map<string,UpiReviewRow[]>();
+    for(const row of group){
+      if(row.direction!=='debit'||row.currency!=='INR'||!/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date))continue;
+      const amount=String(row.amount);
+      if(!/^\d{1,16}(?:\.\d{1,4})?$/.test(amount))continue;
+      const [whole,fraction='']=amount.split('.');
+      const scaled=BigInt(whole)*BigInt(10000)+BigInt(fraction.padEnd(4,'0'));
+      if(scaled<BigInt(20000000))continue;
+      const key=scaled.toString(),items=monthly.get(key)||[];items.push(row);monthly.set(key,items);
+    }
+    const recurrent=new Set<string>();
+    for(const list of monthly.values()){
+      const ordered=[...list].sort((a,b)=>a.transaction_date.localeCompare(b.transaction_date));
+      for(let i=1;i<ordered.length;i++){
+        const a=ordered[i-1],b=ordered[i];
+        const left=new Date(a.transaction_date+'T00:00:00Z'),right=new Date(b.transaction_date+'T00:00:00Z');
+        if(!Number.isFinite(left.valueOf())||!Number.isFinite(right.valueOf()))continue;
+        const months=(right.getUTCFullYear()-left.getUTCFullYear())*12+right.getUTCMonth()-left.getUTCMonth();
+        if(months===1&&Math.abs(right.getUTCDate()-left.getUTCDate())<=7){recurrent.add(a.id);recurrent.add(b.id);}
+      }
+    }
+    for(const row of group)output.set(row.id,{
+      otherIds:group.filter(other=>other.id!==row.id&&other.category_id===null&&other.category_source===null&&other.category_review_required).slice(0,50).map(other=>other.id),
+      recurring:recurrent.has(row.id)
+    });
+  }
+  return output;
 }

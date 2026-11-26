@@ -386,17 +386,46 @@ test('statement balance labels accept exact aliases and zero while malformed opt
  assert.equal(page.openingBalance,'0.0000');assert.equal(page.closingBalance,'1.0001');assert.equal(page.coverage,'no_transactions');
 });
 
-test('captures zero brought-forward evidence separately from statement labels',async context=>{
- let data={currency:'INR',opening_balance:null,closing_balance:'25.5000',brought_forward_balance:'0.0000',rows:[{date:'2026-11-01',narration:'Synthetic deposit',amount:'25.5000',balance:'25.5000'}]};
- context.mock.method(globalThis,'fetch',async(_url,init)=>{
-  assert.match(JSON.parse(init.body).messages[0].content[0].text,/brought_forward_balance/);
-  return result(data);
- });
- const vision=createStatementVision(environment);
- let page=await vision.extractPage(image);
- assert.equal(page.openingBalance,null);assert.equal(page.broughtForwardBalance,'0.0000');
- assert.equal(page.closingBalance,'25.5000');assert.equal(page.rows.length,1);
- data={...data,broughtForwardBalance:'invalid'};
- page=await vision.extractPage(image);
- assert.equal(page.broughtForwardBalance,undefined);assert.equal(page.rows.length,1);
+test('Gemma resolves merchant-only UPI and memo-based purposes while preserving row identity',async context=>{
+  const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.match(url,/gemma-4-26b-a4b-it$/);
+    const inputs=JSON.parse(JSON.parse(init.body).messages[1].content);
+    assert.deepEqual(inputs,[[0,'d','UPI merchant: Zepto'],[1,'d','UPI explicit memo: Rent'],[2,'d','UPI explicit memo: Education fees']]);
+    assert.doesNotMatch(JSON.stringify(inputs),/@|123456789|SYNTHETIC PERSON|person|fees@sbi/i);
+    return result({r:[[0,0,'Zepto','Zepto',0,96],[1,12,'Rent payment',null,0,95],[2,8,'Education fees',null,0,95]]});
+  });
+  const rows=[
+    {direction:'debit',rawNarration:'UPI/123456789012/21:55:27/UPI/zeptoonline@ybl/UPI'},
+    {direction:'debit',rawNarration:'UPI/DR/123456789013/SYNTHETIC PERSON/HDFC/person@okaxis/Oct Rent'},
+    {direction:'debit',rawNarration:'UPI/DR/123456789014/COLLEGE/fees@sbi/Semester 4 Fees'},
+    {direction:'credit',rawNarration:'UPI/123456789015/08:31:43/UPI/poweraccess.paytm3@'},
+  ];
+  const proposals=await createStatementWorkersAi(environment).classifyTransactions(rows);
+  assert.equal(fetch.mock.callCount(),1);
+  assert.deepEqual(proposals.map(p=>[p.index,p.category,p.title]),[[0,'Groceries','Zepto'],[1,'Housing','Rent payment'],[2,'Education','Education fees']]);
+});
+test('Gemma preserves a separate, exact statement-period brought-forward label',async context=>{
+  context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    assert.match(JSON.stringify(JSON.parse(init.body).messages),/brought_forward_balance/);
+    return result({currency:'CLF',opening_balance:null,closing_balance:'0.0001',brought_forward_balance:'0.0000',rows:[{date:'2026-11-01',narration:'Deposit',amount:'0.0001',balance:'0.0001'}]});
+  });
+  const page=await createStatementVision(environment).extractPage(image);
+  assert.equal(page.openingBalance,null);
+  assert.equal(page.broughtForwardBalance,'0.0000');
+  assert.equal(page.closingBalance,'0.0001');
+});
+
+test('an unfamiliar commercial VPA hint gets a review-only AI suggestion and is never cached',async context=>{
+  const fetch=context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const inputs=JSON.parse(JSON.parse(init.body).messages[1].content);
+    assert.deepEqual(inputs,[[0,'d','UPI unverified merchant hint: examplemarketplace']]);
+    return result({r:[[0,2,'Example Marketplace','Example Marketplace',0,99]]});
+  });
+  const cache={read:async keys=>{assert.deepEqual(keys,[]);return new Map()},write:async()=>assert.fail('uncertain VPA hints must not be cached')};
+  const rows=[{direction:'debit',rawNarration:'UPI/123456789012/21:55:27/UPI/examplemarketplace@ybl/UPI'}];
+  const [proposal]=await createStatementWorkersAi(environment).classifyTransactions(rows,undefined,{cache});
+  assert.equal(fetch.mock.callCount(),1);
+  assert.equal(proposal.category,'Shopping');
+  assert.equal(proposal.confidence,.84);
+  assert.equal(proposal.needsReview,true);
 });

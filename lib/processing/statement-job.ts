@@ -6,7 +6,7 @@ import {isNativeStatementMime,isVisualStatementMime} from '../statement-processi
 import {hasStatementVisionConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
-import {assertPagePlan,assertPageCoverage,resolveStatementBalanceEvidence} from './statement-completeness.mjs';
+import {assertPagePlan,assertPageCoverage,reconcileStatementEndpoints,resolveBroughtForwardOpening} from './statement-completeness.mjs';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
@@ -317,8 +317,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     const rows: LedgerRow[] = [];
     const currencies = new Set<string>();
+    const broughtForwardLabels: {page:number;value:string}[] = [];
     const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
-    const broughtForwardLabels:Array<{page:number;value:string}>=[];
     let pageCount = 0;
     const pageEvidence: Array<{number:number;count:number;rowCount:number;coverage?:string;digest:string}> = [];
     for await (const page of await readPages()) {
@@ -384,8 +384,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       }
       if (extracted.currency) currencies.add(extracted.currency);
       if (extracted.openingBalance !== null) openingBalanceLabels.push(extracted.openingBalance);
+      if(extracted.broughtForwardBalance!=null)broughtForwardLabels.push({page:page.pageNumber,value:extracted.broughtForwardBalance});
       if (extracted.closingBalance !== null) closingBalanceLabels.push(extracted.closingBalance);
-      if(typeof extracted.broughtForwardBalance==='string') broughtForwardLabels.push({page:page.pageNumber,value:extracted.broughtForwardBalance});
       for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
         if (!date || !signed || !description?.trim()) throw Error('unreadable_transaction_fields');
         rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
@@ -412,16 +412,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
     if (deadline.aborted || jobDeadlineAt-Date.now()<25_000) return await yieldIfProgressed();
     const currency = currencies.size === 1 ? [...currencies][0] : null;
-    const opening = labelBalance(openingBalanceLabels), closing = labelBalance(closingBalanceLabels);
-    const comparable=currency!==null&&rows.every(row=>!row.currency||row.currency===currency);
-    const checks=comparable&&!opening.ambiguous&&!closing.ambiguous
-      ?resolveStatementBalanceEvidence(rows,opening.value,closing.value,broughtForwardLabels)
-      :{opening:opening.value,openingCheck:opening.value!==null?'unverifiable':'unavailable',closingCheck:closing.value!==null?'unverifiable':'unavailable',netChangeCheck:'unavailable'};
-    opening.value=checks.opening;
-    const netChangeCheck=checks.netChangeCheck;
+    const printedOpening = labelBalance(openingBalanceLabels), closing = labelBalance(closingBalanceLabels);
+    const broughtForwardOpening=printedOpening.value===null&&!printedOpening.ambiguous?resolveBroughtForwardOpening(rows,closing.value,currency,broughtForwardLabels):null;
+    const opening={...printedOpening,value:printedOpening.value??broughtForwardOpening};
+    const {openingCheck,closingCheck,netChangeCheck}=reconcileStatementEndpoints(rows,opening.value,closing.value,currency);
     // Reconciliation is advisory only. Never change Gemma's transactions or
     // prevent a structurally valid, complete conversion over balance evidence.
-    if(opening.ambiguous||closing.ambiguous||netChangeCheck==='mismatch'){
+    if(opening.ambiguous||closing.ambiguous||openingCheck==='mismatch'||closingCheck==='mismatch'||netChangeCheck==='mismatch'){
       console.info('statement_balance_advisory',{openingAmbiguous:opening.ambiguous,closingAmbiguous:closing.ambiguous,netChangeCheck});
     }
     // Existing atomic SQL finalizer has a verified upper bound; fail explicitly rather than truncate.
@@ -442,8 +439,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         opening_balance:opening.value, closing_balance:closing.value,
         opening_balance_source:opening.value?'statement_label_model':null,
         closing_balance_source:closing.value?'statement_label_model':null,
-        opening_balance_check:opening.ambiguous?'ambiguous':checks.openingCheck,
-        closing_balance_check:closing.ambiguous?'ambiguous':checks.closingCheck,
+        opening_balance_check:opening.ambiguous?'ambiguous':openingCheck,
+        closing_balance_check:closing.ambiguous?'ambiguous':closingCheck,
         net_change_check:netChangeCheck,
       },
     });

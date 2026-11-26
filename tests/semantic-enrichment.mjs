@@ -36,25 +36,41 @@ test('accepts an exact economic-kind annotation without weakening catalogue or d
   assert.equal(validateClassificationProposal(c,{...row,direction:'credit'}).category,null);
 });
 
-test('UPI brand and memo evidence survives privacy minimization, unknown handles remain masked',async()=>{
- const {deduplicateForEnrichment,validateCompactRow,fanOutCompactResult}=await import('../lib/semantic-enrichment.mjs');
- const rows=[
-  {rawNarration:'UPI/123456789012/21:55:27/UPI/zeptoonline@ybl/UPI',direction:'debit'},
-  {rawNarration:'UPI/DR/123456789013/TEST PERSON/HDFC/testperson@okaxis/April Rent',direction:'debit'},
-  {rawNarration:'UPI/DR/123456789014/COLLEGE/fees@sbi/Semester 4 Fees',direction:'debit'},
-  {rawNarration:'UPI/123456789015/21:55:27/UPI/testperson@okaxis/UPI',direction:'debit'},
-  {rawNarration:'UPI/CR/123456789016/UPI/zeptoonline@ybl',direction:'debit'},
- ];
- const groups=deduplicateForEnrichment(rows);
- assert.equal(groups.length,3);
- assert.equal(groups[0].narration,'UPI / Zepto');
- assert.match(groups[1].narration,/Rent/);
- assert.match(groups[2].narration,/Semester Fees/);
- assert.doesNotMatch(JSON.stringify(groups.map(g=>g.narration)),/@|12345678901|21:55:27|testperson/i);
- const result=validateCompactRow([0,0,'Zepto','Zepto',0,97],groups[0],'synthetic');
- assert.equal(fanOutCompactResult(result,groups[0])[0].category,'Groceries');
- const rent=validateCompactRow([0,12,'Rent payment','Test Person',0,96],groups[1],'synthetic');
- assert.equal(fanOutCompactResult(rent,groups[1])[0].category,'Housing');
- const tuition=validateCompactRow([0,8,'Education fees','College',0,96],groups[2],'synthetic');
- assert.equal(fanOutCompactResult(tuition,groups[2])[0].category,'Education');
+test('UPI parsing recovers public merchant names and actual memos without sending full VPAs, references or personal names from memo rows',async()=>{
+  const {parseUpiNarration}=await import('../lib/transaction-intelligence.mjs');
+  const {deduplicateForEnrichment}=await import('../lib/semantic-enrichment.mjs');
+  const rows=[
+    {direction:'debit',rawNarration:'UPI/123456789012/21:55:27/UPI/zeptoonline@ybl/UPI'},
+    {direction:'debit',rawNarration:'UPI/123456789013/09:15:12/UPI/zeptoonline@ybl/UPI'},
+    {direction:'debit',rawNarration:'UPI/DR/123456789014/SYNTHETIC PERSON/HDFC/person@okaxis/Oct Rent'},
+    {direction:'debit',rawNarration:'UPI/DR/123456789015/COLLEGE/fees@sbi/Semester 4 Fees'},
+    {direction:'credit',rawNarration:'UPI/123456789016/08:31:43/UPI/poweraccess.paytm3@'},
+    {direction:'debit',rawNarration:'UPI/DR/123456789017/ACME MARKETPLACE/acmeprivate@ybl'},
+    {direction:'debit',rawNarration:'UPI/DR/123456789018/UPI/9876543210@ybl/UPI'},
+    {direction:'debit',rawNarration:'UPI/CR/123456789019/UPI/zeptoonline@ybl/UPI'},
+    {direction:'debit',rawNarration:'U\nPI/123456789020/UPI/airtelprepaid@ybl/UPI'},
+    {direction:'credit',rawNarration:'UPI/CR/123456789021/UPI/zeptoonline@ybl/REFUND'},
+  ];
+  const groups=deduplicateForEnrichment(rows);
+  assert.deepEqual(groups.map(g=>g.rows.map(r=>r.index)),[[0,1],[2],[3],[5],[8],[9]]);
+  assert.equal(groups[0].narration,'UPI merchant: Zepto');
+  assert.equal(groups[1].narration,'UPI explicit memo: Rent');
+  assert.equal(groups[2].narration,'UPI explicit memo: Education fees');
+  assert.equal(groups[1].cacheAllowed,false);
+  assert.equal(groups[4].narration,'UPI merchant: Airtel');
+  assert.doesNotMatch(JSON.stringify(groups.map(g=>g.narration)),/@|\d{5,}|SYNTHETIC PERSON|person|acmeprivate|poweraccess|zeptoonline/i);
+  assert.equal(parseUpiNarration(rows[4].rawNarration).handleHint,'poweraccess');
+  assert.equal(parseUpiNarration(rows[6].rawNarration).handleHint,null);
+});
+
+test('mixed and opposite direction markers are ineligible for semantic enrichment, but pre-handle memos are eligible',async()=>{
+  const {deduplicateForEnrichment}=await import('../lib/semantic-enrichment.mjs');
+  const groups=deduplicateForEnrichment([
+    {direction:'debit',rawNarration:'UPI/123456789012/DR/ACME STORES/acme@okaxis/CR'},
+    {direction:'debit',rawNarration:'UPI:CR:123456789012:SYNTHETIC PERSON:person@okaxis'},
+    {direction:'debit',rawNarration:'BHIM/CR/123456789012/SYNTHETIC PERSON/person@okaxis/April Rent'},
+    {direction:'debit',rawNarration:'UPI/DR/123456789012/SYNTHETIC PERSON/April Rent/person@okaxis'},
+    {direction:'debit',rawNarration:'UPI/DR/123456789012/SYNTHETIC PERSON/Groceries/person@okaxis'},
+  ]);
+  assert.deepEqual(groups.map(g=>g.narration),['UPI explicit memo: Rent','UPI explicit memo: Groceries']);
 });

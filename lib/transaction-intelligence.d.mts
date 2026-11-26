@@ -9,4 +9,6 @@ export function validCategoryProposal(
 
 export function safeAiTitle(value:unknown,evidence:unknown):string|null;
 
-export function parseUpiNarration(raw:unknown):{brand:string|null;payee:string|null;purpose:string|null;explicitMerchant:boolean;hint:string|null;direction:'debit'|'credit'|null;handleKey:string|null}|null;
+export function parseUpiNarration(raw:unknown):{direction:'credit'|'debit'|null;directionConflict:boolean;blocked:boolean;reuseAmbiguous:boolean;payee:string|null;handleHint:string|null;commercial:string|null;publicMerchant:boolean;commercialUnverified:boolean;merchantEvidence:string|null;purpose:{input:string;evidence:string}|null;hasHandle:boolean}|null;
+
+export function upiReviewIdentity(raw:unknown,direction:unknown):string|null;
