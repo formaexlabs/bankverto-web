@@ -35,6 +35,9 @@ assert(isMachineRoute('/api/cron/exports'),'daily cron must bypass interactive u
 assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/exports')?.schedule,'0 4 * * *');
 assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/source-cleanup')?.schedule,'30 3 * * *');
 assert(isMachineRoute('/api/cron/source-cleanup'),'cleanup cron authenticates in its handler');
+assert(isMachineRoute('/api/cron/semantic-recovery'),'semantic recovery cron authenticates in its handler');
+assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/semantic-recovery')?.schedule,'15 5 * * *');
+assert.match(fs.readFileSync('app/api/cron/semantic-recovery/route.ts','utf8'),/timingSafeEqual/);
 for(const path of ['/api/process','/api/ca/clients','/api/billing/create-subscription',
                    '/api/queues/process/extra','/api/queues/process-priority/extra',
                    '/api/queues/process-priority/','/api/queues/export-schedules/extra','/api/queues/semantic-enrichment/extra','/api/queues/semantic-enrichment/']) {

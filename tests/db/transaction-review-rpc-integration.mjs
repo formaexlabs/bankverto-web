@@ -130,7 +130,43 @@ try{
   assert.deepEqual(await versions(optedUpload),['2026-11-22-groq-vision-6','2026-11-25-unified-semantic-1']);
   assert.deepEqual(await versions(caUpload),['2026-11-22-groq-vision-6','2026-11-25-unified-semantic-1']);
   assert.equal((await db.query("select has_function_privilege('anon','public.prepare_consented_statement_upload(uuid,uuid,text,text,bigint,text,text,uuid,uuid)','execute') allowed")).rows[0].allowed,false);
-  console.log('PASS optional upload acknowledgment and atomic dual-scope recording');
+  const dispatchState=async id=>(await db.query('select state,dispatch_id from statement_semantic_dispatch where document_id=$1',[id])).rows[0]??null;
+  assert.equal(await dispatchState(ordinaryUpload),null);
+  assert.equal((await dispatchState(optedUpload)).state,'pending');
+  assert.equal((await dispatchState(caUpload)).state,'pending');
+  const leaseDispatch=async id=>(await db.query('select public.lease_statement_semantic_dispatch($1) result',[id])).rows[0].result;
+  const startDispatch=async(id,token)=>(await db.query('select public.start_statement_semantic_dispatch($1,$2) result',[id,token])).rows[0].result;
+  const finishDispatch=async(id,token,outcome)=>(await db.query('select public.finish_statement_semantic_dispatch($1,$2,$3) result',[id,token,outcome])).rows[0].result;
+  assert.equal(await leaseDispatch(optedUpload),null,'cannot dispatch an uncompleted upload');
+  await db.query("update documents set status='completed',extracted_at=now() where id=$1",[optedUpload]);
+  await db.query("insert into processing_jobs(id,document_id,workspace_id,status,completed_at) select $1,id,workspace_id,'completed',extracted_at from documents where id=$2",[randomUUID(),optedUpload]);
+  const leased=await leaseDispatch(optedUpload);
+  assert.equal(leased.status,'ready');
+  assert.equal(leased.documentId,optedUpload);
+  assert.equal(await leaseDispatch(optedUpload),null,'active lease prevents duplicate publication');
+  await db.query("update statement_semantic_dispatch set lease_until=now()-interval '1 second' where document_id=$1",[optedUpload]);
+  const recovered=await leaseDispatch(optedUpload);
+  assert.equal(recovered.status,'ready');assert.notEqual(recovered.dispatchId,leased.dispatchId);
+  assert.equal(await startDispatch(optedUpload,leased.dispatchId),false,'expired publication is fenced');
+  assert.equal(await startDispatch(optedUpload,recovered.dispatchId),true);
+  assert.equal(await startDispatch(optedUpload,recovered.dispatchId),false,'duplicate delivery cannot acquire the running lease');
+  assert.equal(await finishDispatch(optedUpload,leased.dispatchId,'complete'),false);
+  assert.equal(await finishDispatch(optedUpload,recovered.dispatchId,'continue'),true);
+  assert.equal((await dispatchState(optedUpload)).state,'pending');
+  const next=await leaseDispatch(optedUpload);
+  assert.equal(await startDispatch(optedUpload,next.dispatchId),true);
+  await db.query("insert into statement_semantic_ai_attempts(document_id,source_sha256,statement_sequence,batch_id) values($1,$2,1,$3)",[optedUpload,source,randomUUID()]);
+  await db.query("update statement_semantic_dispatch set lease_until=now()-interval '1 second' where document_id=$1",[optedUpload]);
+  assert.deepEqual(await leaseDispatch(optedUpload),{status:'interrupted'},'uncertain inference is not automatically replayed');
+  assert.equal(await leaseDispatch(optedUpload),null);
+  assert.equal((await dispatchState(optedUpload)).state,'interrupted');
+  assert.equal(await finishDispatch(optedUpload,next.dispatchId,'complete'),false,'stale worker cannot clear an interruption');
+  for(const role of ['anon','authenticated','service_role']){
+    for(const sig of ['lease_statement_semantic_dispatch(uuid)','start_statement_semantic_dispatch(uuid,uuid)','finish_statement_semantic_dispatch(uuid,uuid,text)'])
+      assert.equal((await db.query('select has_function_privilege($1,$2,$3) allowed',[role,'public.'+sig,'execute'])).rows[0].allowed,role==='service_role');
+    assert.equal((await db.query("select has_table_privilege($1,'public.statement_semantic_dispatch','select') allowed",[role])).rows[0].allowed,role==='service_role');
+  }
+  console.log('PASS optional upload acknowledgment, durable dispatch, expired publication recovery, stale delivery fencing, uncertain inference pause, and service-only permissions');
   const claimSemantic='select public.claim_statement_semantic_batch($1) result';
   const saveSemantic='select public.save_statement_semantic_batch($1,$2,$3,$4::jsonb) saved';
   for(const role of ['anon','authenticated','service_role']){

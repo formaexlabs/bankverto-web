@@ -106,6 +106,71 @@ $$;
 revoke all on function public.save_statement_semantic_batch(uuid,text,uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.save_statement_semantic_batch(uuid,text,uuid,jsonb) to service_role;
 
+
+-- A durable dispatch record is created atomically with the opt-in, before
+-- extraction or queue publication. No raw financial content is stored here.
+create table public.statement_semantic_dispatch (
+  document_id uuid primary key references public.documents(id) on delete cascade,
+  state text not null default 'pending' check(state in ('pending','leased','running','done','interrupted')),
+  dispatch_id uuid,
+  lease_until timestamptz,
+  updated_at timestamptz not null default now(),
+  check ((state in ('leased','running'))=(dispatch_id is not null and lease_until is not null))
+);
+create index statement_semantic_dispatch_due on public.statement_semantic_dispatch(state,updated_at);
+alter table public.statement_semantic_dispatch enable row level security;
+revoke all on public.statement_semantic_dispatch from public,anon,authenticated;
+grant select,insert,update on public.statement_semantic_dispatch to service_role;
+
+-- Lease exactly one due document. An expired delivery without unresolved
+-- inference claims can be republished. Uncertain paid claims are never replayed.
+create function public.lease_statement_semantic_dispatch(p_document_id uuid default null)
+returns jsonb language plpgsql security invoker set search_path='' as $$
+declare target record; token uuid:=gen_random_uuid();
+begin
+  select q.document_id,d.source_sha256 into target
+  from public.statement_semantic_dispatch q join public.documents d on d.id=q.document_id
+  where (p_document_id is null or q.document_id=p_document_id)
+    and (q.state='pending' or (q.state in ('leased','running') and q.lease_until<=now()))
+    and d.status='completed' and d.source_sha256 is not null
+    and exists(select 1 from public.processing_jobs j where j.document_id=d.id and j.workspace_id=d.workspace_id and j.status='completed' and j.completed_at=d.extracted_at)
+    and exists(select 1 from public.document_processing_consents c where c.document_id=d.id and c.user_id=d.uploaded_by and c.notice_version='2026-11-25-unified-semantic-1')
+    and exists(select 1 from public.document_processing_consents c where c.document_id=d.id and c.user_id=d.uploaded_by and c.notice_version='2026-11-22-groq-vision-6')
+  order by q.updated_at,q.document_id limit 1 for update of q skip locked;
+  if not found then return null;end if;
+  if exists(select 1 from public.statement_semantic_ai_attempts a where a.document_id=target.document_id and a.source_sha256=target.source_sha256 and a.completed_at is null) then
+    update public.statement_semantic_dispatch set state='interrupted',dispatch_id=null,lease_until=null,updated_at=now() where document_id=target.document_id;
+    return jsonb_build_object('status','interrupted');
+  end if;
+  update public.statement_semantic_dispatch set state='leased',dispatch_id=token,lease_until=now()+interval '15 minutes',updated_at=now() where document_id=target.document_id;
+  return jsonb_build_object('status','ready','documentId',target.document_id,'dispatchId',token);
+end;
+$$;
+
+create function public.start_statement_semantic_dispatch(p_document_id uuid,p_dispatch_id uuid)
+returns boolean language plpgsql security invoker set search_path='' as $$
+begin
+  update public.statement_semantic_dispatch set state='running',lease_until=now()+interval '15 minutes',updated_at=now()
+  where document_id=p_document_id and dispatch_id=p_dispatch_id and state='leased' and lease_until>now();
+  return found;
+end;
+$$;
+
+create function public.finish_statement_semantic_dispatch(p_document_id uuid,p_dispatch_id uuid,p_outcome text)
+returns boolean language plpgsql security invoker set search_path='' as $$
+declare next_state text;
+begin
+  if p_outcome is null or p_outcome not in ('continue','complete','interrupted','consent_required','disabled') then raise exception 'invalid_semantic_dispatch_outcome';end if;
+  next_state:=case when p_outcome='continue' then 'pending' when p_outcome='complete' then 'done' else 'interrupted' end;
+  if exists(select 1 from public.statement_semantic_ai_attempts a join public.documents d on d.id=a.document_id and d.source_sha256=a.source_sha256 where a.document_id=p_document_id and a.completed_at is null) then next_state:='interrupted';end if;
+  update public.statement_semantic_dispatch set state=next_state,dispatch_id=null,lease_until=null,updated_at=now()
+  where document_id=p_document_id and dispatch_id=p_dispatch_id and state='running';
+  return found;
+end;
+$$;
+revoke all on function public.lease_statement_semantic_dispatch(uuid),public.start_statement_semantic_dispatch(uuid,uuid),public.finish_statement_semantic_dispatch(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.lease_statement_semantic_dispatch(uuid),public.start_statement_semantic_dispatch(uuid,uuid),public.finish_statement_semantic_dispatch(uuid,uuid,text) to service_role;
+
 -- Optional expanded enrichment acknowledgment is recorded by the existing authenticated
 -- upload transaction, after its established workspace/uploader authorization checks.
 -- Retain every existing version; the new scope supplements the original extraction notice.
@@ -143,6 +208,7 @@ begin
     insert into public.document_processing_consents(document_id,user_id,notice_version)
       values(p_document_id,v_user,'2026-11-22-groq-vision-6')
       on conflict(document_id,user_id,notice_version) do nothing;
+    insert into public.statement_semantic_dispatch(document_id) values(p_document_id) on conflict(document_id) do nothing;
   end if;
   return v_result;
 end; $function$;

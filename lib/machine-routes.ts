@@ -16,6 +16,7 @@ const MACHINE_ROUTES = new Set([
   "/api/queues/semantic-enrichment",
   "/api/cron/exports",
   "/api/cron/source-cleanup",
+  "/api/cron/semantic-recovery",
 ]);
 
 export function isMachineRoute(pathname: string): boolean {

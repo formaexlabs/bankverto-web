@@ -1,16 +1,13 @@
-import {handleCallback,send} from '@vercel/queue';
-import {processUnifiedSemanticDelivery,semanticTopic} from '@/lib/processing/semantic-job';
+import {handleCallback} from '@vercel/queue';
+import {processUnifiedSemanticDelivery} from '@/lib/processing/semantic-job';
 export const dynamic='force-dynamic';
 export const maxDuration=300;
-export const POST:(request:Request)=>Promise<Response>=handleCallback(async(message:unknown,metadata)=>{
-  if(!message||typeof message!=='object'||Array.isArray(message)||!('documentId' in message)||
-     Object.keys(message).length!==1||typeof message.documentId!=='string'||
-     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(message.documentId))
-    throw Error('invalid_semantic_message');
-  const result=await processUnifiedSemanticDelivery(message.documentId);
-  if(result==='continue'){
-    await send(semanticTopic,{documentId:message.documentId},{idempotencyKey:'semantic:continue:'+metadata.messageId});
-  }
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const POST:(request:Request)=>Promise<Response>=handleCallback(async(message:unknown)=>{
+  if(!message||typeof message!=='object'||Array.isArray(message)||!('documentId' in message)||!('dispatchId' in message)||
+     Object.keys(message).length!==2||typeof message.documentId!=='string'||typeof message.dispatchId!=='string'||
+     !uuid.test(message.documentId)||!uuid.test(message.dispatchId))throw Error('invalid_semantic_message');
+  const result=await processUnifiedSemanticDelivery(message.documentId,message.dispatchId);
   console.info('statement_enrichment_delivery',{outcome:result});
 },{
   visibilityTimeoutSeconds:300,
