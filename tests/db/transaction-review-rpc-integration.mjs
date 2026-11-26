@@ -113,8 +113,43 @@ try{
   await flags(c.tx,false,false,false);
   await db.query('update transactions set category_review_required=false where id=$1',[old]);
   await flags(old,true,false,null);
-  // Exercise the actual new claim/save functions against the same finalizer and review triggers.
-  await db.exec(readFileSync(directory+'20261125183000_unified_semantic_enrichment.sql','utf8'));
+  // Run the current legacy consent RPC before installing the dormant foundation.
+  const legacyConsent=readFileSync(directory+'20261122051902_groq_statement_vision.sql','utf8').split('-- Finalize model-extracted rows')[0];
+  await db.exec(legacyConsent);
+  const uploadSignature='public.prepare_consented_statement_upload(uuid,uuid,text,text,bigint,text,text,uuid,uuid)';
+  const uploadDefinition=async()=>(await db.query('select pg_get_functiondef($1::regprocedure) definition',[uploadSignature])).rows[0].definition;
+  const beforeUpload=await uploadDefinition();
+  const findMigration=suffix=>{const matches=readdirSync(directory).filter(n=>n.endsWith(suffix));assert.equal(matches.length,1);return directory+matches[0];};
+  await db.exec(readFileSync(findMigration('_semantic_enrichment_foundation.sql'),'utf8'));
+  assert.equal(await uploadDefinition(),beforeUpload,'dormant migration must not replace the legacy upload RPC');
+  assert.equal((await db.query("select to_regprocedure('public.get_statement_semantic_status(uuid)') is null as absent")).rows[0].absent,true);
+  assert.equal((await db.query("select count(*)::int as n from pg_trigger where tgname='wake_semantics_for_new_row'")).rows[0].n,0);
+  for(const table of ['statement_semantic_dispatch','statement_semantic_ai_attempts']){
+    assert.equal((await db.query('select relrowsecurity from pg_class where oid=$1::regclass',['public.'+table])).rows[0].relrowsecurity,true);
+    for(const role of ['anon','authenticated'])for(const privilege of ['select','insert','update','delete'])
+      assert.equal((await db.query('select has_table_privilege($1,$2,$3) allowed',[role,'public.'+table,privilege])).rows[0].allowed,false);
+  }
+  for(const name of ['claim_statement_semantic_batch(uuid,uuid)','save_statement_semantic_batch(uuid,uuid,text,uuid,jsonb)','lease_statement_semantic_dispatch(uuid)','start_statement_semantic_dispatch(uuid,uuid)','finish_statement_semantic_dispatch(uuid,uuid,text)','statement_semantic_consent_valid(uuid)'])
+    for(const role of ['anon','authenticated','service_role'])
+      assert.equal((await db.query('select has_function_privilege($1,$2,$3) allowed',[role,'public.'+name,'execute'])).rows[0].allowed,role==='service_role');
+  const stagedUpload="select public.prepare_consented_statement_upload($1,$2,'synthetic.pdf','application/pdf',100::bigint,$3,$4,null,null)";
+  for(const [workspace,user] of [[personal,owner],[ca,caOwner]]){
+    await asUser(user);
+    const regular=randomUUID(),forged=randomUUID();
+    await db.query(stagedUpload,[regular,workspace,source,'2026-11-22-groq-vision-6']);
+    await assert.rejects(db.query(stagedUpload,[forged,workspace,source,'2026-11-25-unified-semantic-1']),/processing_notice_required/);
+    await db.exec('reset role');
+    assert.equal((await db.query('select count(*)::int n from documents where id=$1',[forged])).rows[0].n,0);
+    assert.deepEqual((await db.query('select notice_version from document_processing_consents where document_id=$1',[regular])).rows.map(r=>r.notice_version),['2026-11-22-groq-vision-6']);
+  }
+  assert.equal((await db.query('select count(*)::int n from statement_semantic_dispatch')).rows[0].n,0);
+  assert.equal((await db.query('select count(*)::int n from statement_semantic_ai_attempts')).rows[0].n,0);
+  await db.exec('set role service_role');
+  assert.equal((await db.query('select public.lease_statement_semantic_dispatch(null) result')).rows[0].result,null);
+  await db.exec('reset role');
+  console.log('PASS dormant foundation: legacy upload RPC unchanged, both workspace uploads retain original notice, expanded notice rejected, no public/authenticated semantic RPC or table access, zero dispatches and claims');
+  // Activate only in the disposable test DB to exercise the complete workflow.
+  await db.exec(readFileSync(findMigration('_enable_unified_semantic_enrichment.sql'),'utf8'));
   // Actual upload-consent RPC, isolated upload preparation fixture.
   const uploadConsent="select public.prepare_consented_statement_upload($1,$2,'synthetic.pdf','application/pdf',100::bigint,$3,$4,null,null)";
   const ordinaryUpload=randomUUID(),optedUpload=randomUUID(),caUpload=randomUUID();
