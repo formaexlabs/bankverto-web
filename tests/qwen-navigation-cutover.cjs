@@ -15,7 +15,10 @@ assert(upload.includes("if(entries.length===1){router.push(href(id));return;}"),
 assert(upload.includes("entry.stage==='queued'?'Track processing"),'batch rows must guide users to status');
 assert(read('app/components/Footer.tsx').includes('href="/privacy"')&&read('app/privacy/page.tsx').includes('Uploading requests statement extraction and external AI enrichment'),'the dedicated statement-processing policy remains accessible through the footer');
 assert(!upload.includes('upload-meta')&&upload.includes('Upload & process'),'remove the annotated uploader copy while retaining an affirmative processing request');
-assert(!upload.includes("type='checkbox'")&&!upload.includes('acknowledged,setAcknowledged'),'remove redundant upload consent checkbox');
+assert(!upload.includes('acknowledged,setAcknowledged'),'do not reintroduce the redundant extraction consent checkbox');
+assert.equal((upload.match(/type='checkbox'/g)||[]).length,1,'only the separate optional semantic enrichment checkbox is permitted');
+assert(upload.includes('[semanticAcknowledged,setSemanticAcknowledged]=useState(false)')&&upload.includes('semanticAvailable&&semanticAcknowledged?'),'expanded narration consent must be explicit and off by default');
+assert(upload.includes('semanticNoticeVersion:UNIFIED_SEMANTIC_NOTICE_VERSION'),'expanded narration must use a separate notice version');
 assert(upload.includes('processingAcknowledged:true'),'only the explicit user-triggered upload action acknowledges the versioned notice');
 assert(!upload.includes('Long references are redacted, but'),'provider technical specifics belong in the full Privacy Policy');
 assert(upload.includes('processingNoticeVersion:PROCESSING_NOTICE_VERSION'),'upload keeps notice-version acceptance');

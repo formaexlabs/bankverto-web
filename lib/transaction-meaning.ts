@@ -22,7 +22,8 @@ const explicitNarrationEvents: NarrationEvent[] = [
   // Display descriptions only; never alter Gemma's financial fields.
   {pattern:/^(?:\d{6,18}\s*:\s*)?INT\.?\s*PD\b/i,credit:'Savings interest credited'},
   {pattern:/^(?:\d{6,18}\s*:\s*)?INT\.?\s*COLL\b/i,debit:'Bank interest collected'},
-  {pattern:/^(?:SMS(?: ALERT)? (?:CHRG|CHARGE)|MIN BAL (?:CHRG|CHARGE)|IMPS (?:CHRG|CHARGE)|FOREX MARKUP)\b/i,debit:'Bank service charge'},
+  {pattern:/^(?:SMS(?: ALERT)? (?:CHRG|CHARGES?)|MIN BAL (?:CHRG|CHARGE)|IMPS (?:CHRG|CHARGE)|FOREX MARKUP)\b/i,debit:'Bank service charge'},
+  {pattern:/^(?:\d{6,18}\s*:?\s*)?INT\s*:\s*\d+(?:\.\d+)?\s+AND\s+TAX\s*:/i,credit:'Deposit interest credited'},
   {pattern:/^(?:REV[- /]+UPI|REV[- /]+POS)\b/i,credit:'Payment reversal credited'},
   {pattern:/^(?:ATM[- /]+WDL|NFS\/CASH WDL)\b/i,debit:'ATM cash withdrawal'},
   {pattern:/^ACH[ /:-]+(?:CR|CREDIT)[ /:-]+(?:PAYROLL|SALARY|WAGES)\b/i,credit:'Payroll received'},
@@ -202,7 +203,7 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
     .replace(/[._-]+/g,' ').trim();
   const hint=handle&&usableUpiName(handle)?transactionDisplayName(handle):null;
   return {title:payee?title+' '+(incoming?'from':'to')+' '+transactionDisplayName(payee)
-    :hint&&!refund?title+' ('+hint+'; handle)'+'' :title,conflict:false,payee};
+    :hint&&!refund?title+' ('+hint+')' :title,conflict:false,payee};
 }
 
 
@@ -301,9 +302,9 @@ export function transactionMeaning(row:TransactionMeaningInput){
   // conflict, adjustment, or user-curated merchant. Manual descriptions win.
   // Keep explicit UPI counterparty/reversal descriptions and source event labels.
   const aiDisplay=!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict
-    && row.category_source==='ai' && !upi && (!meaning||genericEvent)
+    && row.category_source==='ai' && (!meaning||genericEvent)
     ?specificSaved:null;
-  const title=customDescription||upi?.title||aiDisplay||(specific&&(meaning||fallback))||
+  const title=customDescription||aiDisplay||upi?.title||(specific&&(meaning||fallback))||
     (!genericEvent&&meaning)||specificSaved||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
     (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||

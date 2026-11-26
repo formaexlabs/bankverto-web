@@ -101,10 +101,13 @@ async function descriptionCues(
       }
     }
   } catch {
+    console.warn('statement_enrichment_diagnostic',{stage:'description',code:'description_provider_failed'});
     // Financial persistence can proceed after Qwen becomes unavailable.
   }
   return labels;
 }
+
+import {hasUnifiedSemanticConsent, enqueueUnifiedSemantics} from './semantic-job';
 
 /**
  * Best-effort second pass, deliberately after the verified ledger is committed.
@@ -114,6 +117,7 @@ async function descriptionCues(
 async function enrichUnknownMerchantCategories(
   db: ReturnType<typeof createServiceAdmin>, documentId:string, signal:AbortSignal,
 ) {
+  if(await enqueueUnifiedSemantics(documentId))return true;
   const budget=AbortSignal.any([signal,AbortSignal.timeout(18_000)]);
   const provider=createStatementWorkersAi();
   let lastSequence=0;
@@ -122,7 +126,8 @@ async function enrichUnknownMerchantCategories(
     const fetched=await db.rpc('claim_statement_category_candidates',{
       p_document_id:documentId,p_after_sequence:lastSequence,
     });
-    if(fetched.error||!fetched.data||!Array.isArray(fetched.data.rows))return;
+    if(fetched.error){console.warn('statement_enrichment_diagnostic',{stage:'claim',code:'category_claim_failed'});return;}
+    if(!fetched.data||!Array.isArray(fetched.data.rows))return;
     const claim=fetched.data as {source_sha256:string;rows:Array<{
       statement_sequence:number; direction:'credit'|'debit'; narration:string;
     }>};
@@ -166,7 +171,7 @@ export async function enrichReviewedStatement(documentId: string) {
     const doc=await db.from('documents').select('uploaded_by').eq('id',documentId).maybeSingle();
     if(!doc.error&&doc.data?.uploaded_by&&
       await hasStatementVisionConsent(db,documentId,doc.data.uploaded_by)){
-      await enrichUnknownMerchantCategories(db,documentId,deadline);
+      if(await enrichUnknownMerchantCategories(db,documentId,deadline))return;
     }
   } catch { /* Optional AI categorization must not block review or exports. */ }
   const claimed = await db.rpc('claim_modal_description_enrichment',{p_document_id:documentId});
@@ -422,7 +427,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     let labels = new Map<number, string>();
     try {
-      const cues = await descriptionCues(rows, createStatementWorkersAi(), deadline);
+      const unified=await hasUnifiedSemanticConsent(db,job.document_id,source.uploaded_by).catch(()=>false);
+      const cues = unified?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(), deadline);
       labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
     } catch {
       // Description credentials are optional for statement extraction.
@@ -442,7 +448,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     });
     if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');
     try { await enrichUnknownMerchantCategories(db,job.document_id,deadline); }
-    catch { /* Never fail a verified financial import due to category suggestions. */ }
+    catch { console.warn('statement_enrichment_diagnostic',{stage:'category',code:'category_enrichment_failed'}); /* Never fail a financial import due to category suggestions. */ }
     return 'completed';
   } catch (failure) {
     const error = failure instanceof Error ? failure : null;

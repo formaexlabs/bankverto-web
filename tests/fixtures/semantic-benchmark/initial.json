@@ -1,0 +1,33 @@
+{
+  "success": true,
+  "result": {
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\n  \"items\": [\n    {\n      \"index\": 0,\n      \"kind\": \"merchant_purchase\",\n      \"title\": \"Swiggy\",\n      \"counterparty\": null,\n      \"category\": \"Food & Dining (expense)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.9,\n      \"evidence\": \"SWIGGY\"\n    },\n    {\n      \"index\": 1,\n      \"kind\": \"merchant_purchase\",\n      \"title\": \"Swiggy Instamart\",\n      \"counterparty\": null,\n      \"category\": \"Groceries (expense)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"SWIGGY INSTAMART GROCERIES\"\n    },\n    {\n      \"index\": 2,\n      \"kind\": \"financial_obligation\",\n      \"title\": \"Bajaj Finance EMI\",\n      \"counterparty\": null,\n      \"category\": \"Loans & EMIs (transfer)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"BAJAJ FINANCE LOAN EMI\"\n    },\n    {\n      \"index\": 3,\n      \"kind\": \"bank_event\",\n      \"title\": \"Savings Interest\",\n      \"counterparty\": null,\n      \"category\": \"Interest Income (income)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"SAVINGS INTEREST CREDITED\"\n    },\n    {\n      \"index\": 4,\n      \"kind\": \"bank_event\",\n      \"title\": \"SMS Alert Charges\",\n      \"counterparty\": null,\n      \"category\": \"Fees & Charges (expense)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"SMS ALERT CHARGES\"\n    },\n    {\n      \"index\": 5,\n      \"kind\": \"financial_obligation\",\n      \"title\": \"Cred Card Settlement\",\n      \"counterparty\": null,\n      \"category\": \"Credit Card Payments (transfer)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"CRED CREDIT CARD SETTLEMENT\"\n    },\n    {\n      \"index\": 6,\n      \"kind\": \"investment\",\n      \"title\": \"Monthly Brokerage\",\n      \"counterparty\": null,\n      \"category\": \"Investments (transfer)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.9,\n      \"evidence\": \"MONTHLY BROKERAGE\"\n    },\n    {\n      \"index\": 7,\n      \"kind\": \"investment\",\n      \"title\": \"Dividend Receipt\",\n      \"counterparty\": null,\n      \"category\": \"Dividends & Returns (income)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"DIVIDEND RECEIPT\"\n    },\n    {\n      \"index\": 8,\n      \"kind\": \"tax_or_govt\",\n      \"title\": \"GST Tax Payment\",\n      \"counterparty\": null,\n      \"category\": \"Taxes & Government (expense)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"GST TAX PAYMENT\"\n    },\n    {\n      \"index\": 9,\n      \"kind\": \"income\",\n      \"title\": \"Salary Payroll\",\n      \"counterparty\": null,\n      \"category\": \"Salary & Payroll (income)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"SALARY PAYROLL\"\n    },\n    {\n      \"index\": 10,\n      \"kind\": \"merchant_purchase\",\n      \"title\": \"Starbucks London\",\n      \"counterparty\": null,\n      \"category\": \"Food & Dining (expense)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"STARBUCKS LONDON\"\n    },\n    {\n      \"index\": 11,\n      \"kind\": \"financial_obligation\",\n      \"title\": \"Electricity Bill\",\n      \"counterparty\": null,\n      \"category\": \"Utilities (expense)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"ELECTRICITY BILL\"\n    },\n    {\n      \"index\": 12,\n      \"kind\": \"merchant_purchase\",\n      \"title\": \"Pharmacy Purchase\",\n      \"counterparty\": null,\n      \"category\": \"Healthcare (expense)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.9,\n      \"evidence\": \"PHARMACY PURCHASE\"\n    },\n    {\n      \"index\": 13,\n      \"kind\": \"merchant_purchase\",\n      \"title\": \"Netflix Subscription\",\n      \"counterparty\": null,\n      \"category\": \"Subscriptions (expense)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"NETFLIX MONTHLY SUBSCRIPTION\"\n    },\n    {\n      \"index\": 14,\n      \"kind\": \"refund_or_reversal\",\n      \"title\": \"Card Refund\",\n      \"counterparty\": null,\n      \"category\": \"Refunds & Reversals (transfer)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.9,\n      \"evidence\": \"CARD REFUND\"\n    },\n    {\n      \"index\": 15,\n      \"kind\": \"cash\",\n      \"title\": \"ATM Cash Withdrawal\",\n      \"counterparty\": null,\n      \"category\": \"Cash & ATM (expense)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"ATM CASH WITHDRAWAL\"\n    },\n    {\n      \"index\": 16,\n      \"kind\": \"cash\",\n      \"title\": \"Cash Deposit\",\n      \"counterparty\": null,\n      \"category\": \"Cash Deposits (transfer)\",\n      \"is_p2p\": false,\n      \"confidence\": 0.95,\n      \"evidence\": \"CASH DEPOSIT\"\n    },\n    {\n      \"index\": 17,\n      \"kind\": \"p2p_transfer\",\n      \"title\": \"UPI Transfer\",\n      \"counterparty\": null,\n      \"category\": null,\n      \"is_p2p\": true,\n      \"confidence\": 0.8,\n      \"evidence\": \"UPI\"\n    },\n    {\n      \"index\": 18,\n      \"kind\": \"transfer\",\n      \"title\": \"NEFT Transfer\",\n      \"counterparty\": null,\n      \"category\": null,\n      \"is_p2p\": false,\n      \"confidence\": 0.6,\n      \"evidence\": \"NEFT\"\n    },\n    {\n      \"index\": 19,\n      \"kind\": \"unknown\",\n      \"title\": \"CRA Adjustment\",\n      \"counterparty\": null,\n      \"category\": null,\n      \"is_p2p\": false,\n      \"confidence\": 0.5,\n      \"evidence\": \"CRA / ADJ\"\n    }\n  ]\n}",
+          "refusal": null,
+          "annotations": null,
+          "audio": null,
+          "function_call": null,
+          "reasoning": null
+        },
+        "logprobs": null,
+        "finish_reason": "stop",
+        "stop_reason": null,
+        "token_ids": null,
+        "routed_experts": null
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 971,
+      "completion_tokens": 1763,
+      "total_tokens": 2734,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 552.5953979492188
+    }
+  }
+}

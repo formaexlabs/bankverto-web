@@ -50,9 +50,13 @@ console.log('PASS synthetic ledger column associations, Action header, keyboard 
 
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/PAY*Swiggy/BANGALORE',direction:'debit'}).title,'Spent on Swiggy');
 assert.equal(meaning.transactionMeaning({merchant_raw:'123456789012:Int.Pd:01-11-2025 to 31-01-2026',direction:'credit'}).title,'Savings interest credited');
-assert.match(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/08:31:43/UPI/poweraccess.paytm3@',direction:'credit'}).title,/Poweraccess; handle/);
+assert.match(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/08:31:43/UPI/poweraccess.paytm3@',direction:'credit'}).title,/Poweraccess\)/);
 
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/FOO MARKET/101',direction:'debit',category_source:'ai',transaction_label:'Grocery purchase'}).title,'Grocery purchase');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/FOO MARKET/101',direction:'debit',category_source:'ai',transaction_label:'Grocery purchase',manual_description:'My groceries'}).title,'My groceries');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/FOO MARKET/101',direction:'debit',category_source:'ai',transaction_label:'Card purchase',merchant_name:'Corrected Store',merchant_name_source:'manual'}).title,'Spent on Corrected Store');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'credit',category_source:'ai',transaction_label:'Grocery purchase'}).conflict,true);
+
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit',category_source:'ai',transaction_label:'Grocery purchase'}).title,'Grocery purchase');
+assert.equal(meaning.transactionMeaning({merchant_raw:'SCHOOL FEES PAID',direction:'debit',transaction_label:'Generic bill payment'}).title,'Education fees paid');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'credit',category_source:'ai',transaction_label:'Grocery purchase'}).conflict,true);

@@ -7,7 +7,10 @@ const route = new Module('readiness-route',module);
 const requireRoute = route.require.bind(route);
 let authResult = {data:{user:null},error:null};
 let probeCalls = 0;
+const legal=new Module('legal-policy',module);
+legal._compile(ts.transpileModule(fs.readFileSync('lib/legal-policy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,'legal-policy');
 const routeImports = {
+  '@/lib/legal-policy':legal.exports,
   'next/server': {NextResponse},
   '@/lib/supabase/server': {createClient: async()=>({auth:{getUser:async()=>authResult}})},
   '@/lib/processing-readiness': {processingReadiness:async()=>{
@@ -43,8 +46,20 @@ mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','u
   authResult = {data:{user:{id:'fixture'}},error:null};
   const authenticated = await route.exports.GET();
   assert.equal(authenticated.status,200);
-  assert.deepEqual(await authenticated.json(),{ready:true});
-  assert.equal(probeCalls,1);
+  const config={enabled:process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,version:process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION};
+  assert.deepEqual(await authenticated.json(),{ready:true,semanticEnrichmentAvailable:legal.exports.unifiedSemanticScopeConfigured(config.enabled,config.version)});
+  try {
+    process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='1';
+    process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION=legal.exports.PROCESSING_NOTICE_VERSION;
+    assert.equal((await (await route.exports.GET()).json()).semanticEnrichmentAvailable,false);
+    process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION=legal.exports.UNIFIED_SEMANTIC_NOTICE_VERSION;
+    assert.equal((await (await route.exports.GET()).json()).semanticEnrichmentAvailable,true);
+    process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='0';
+    assert.equal((await (await route.exports.GET()).json()).semanticEnrichmentAvailable,false);
+  } finally {
+    for(const [key,value] of [['BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT',config.enabled],['BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION',config.version]])if(value===undefined)delete process.env[key];else process.env[key]=value;
+  }
+  assert.equal(probeCalls,4);
   const originalFetch=global.fetch;
   const configKeys=['BANKVERTO_PROCESSING_INPUT_KEY','NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
   const prior=Object.fromEntries(configKeys.map(key=>[key,process.env[key]]));

@@ -187,6 +187,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       if(!longPages){yield* readStatementPdf(...args);return;}
       for(let p=1;p<=longPages;p++)yield {pageNumber:p,pageCount:longPages,jpeg:Buffer.alloc(0),text:args[4]?.(p)?'':String(p)};
     }};
+    if (name === './semantic-job') return {unifiedSemanticEnabled:()=>false,hasUnifiedSemanticConsent:async()=>false,enqueueUnifiedSemantics:async()=>false};
     if (name === './vision-consent') return {hasStatementVisionConsent:async (_db,document,uploader)=>{
       assert.equal(document,'document');
       assert.equal(uploader,'fixture-uploader');

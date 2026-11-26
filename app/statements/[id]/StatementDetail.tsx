@@ -9,6 +9,8 @@ import {notFound,redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
 import TransactionTable from '../../transactions/TransactionTable';
 import StatementProcessing from './StatementProcessing';
+import SemanticEnrichmentStatus,{type SemanticStatus} from './SemanticEnrichmentStatus';
+import {unifiedSemanticEnabled} from '@/lib/processing/semantic-job';
 import StatementBalanceCard from './StatementBalanceCard';
 import StatementEvidenceReview from '@/app/components/StatementEvidenceReview';
 import {pendingStatementRows,missingCheckLabels,statementBalanceEvidence,calculatedStatementBalances} from '@/lib/statement-evidence';
@@ -81,6 +83,11 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const signedAt=typeof reviewState?.signed_at==='string'?reviewState.signed_at:null;
  const periodLocked=reviewState?.period_locked===true;
  const locked=!!signedAt||periodLocked||!!reviewStateError;
+ let semanticStatus:SemanticStatus|null=null;
+ if(doc.status==='completed'&&doc.uploaded_by===user.id&&unifiedSemanticEnabled()){
+  const {data,error}=await s.rpc('get_statement_semantic_status',{p_document_id:doc.id});
+  if(!error&&data&&['pending','leased','running','done','interrupted'].includes(data.state)&&typeof data.version==='string'&&typeof data.consented==='boolean'&&Number.isInteger(data.uncertain)&&Number.isInteger(data.skipped))semanticStatus=data;
+ }
  const lastPage=Math.max(1,Math.ceil((count||0)/size));
  if(!error&&page>lastPage)redirect(pageHref(lastPage));
  return <main className="shell dashboard"><PageHeader iconKey="statement" className="statement-topline"><div className="statement-heading"><h1 className="filename-heading">{doc.original_filename}</h1><p className="muted">Uploaded {formatDateTime(doc.created_at)} · {doc.page_count??'—'} {doc.page_count===1?'page':'pages'} · {Math.max(1,Math.round(doc.byte_size/1024))} KB</p></div><div className="statement-actions" aria-label="Statement actions"><Link className="btn small quiet" href={ca?'/ca/documents?workspaceId='+doc.workspace_id:'/statements'}><span aria-hidden="true"><ActionIcon name="back"/></span> Statements</Link>{(doc.status!=='completed'||pendingRows.length>0)&&!doc.source_deleted_at&&<a className="btn small primary" href={'/api/documents/'+id}>Download source <span aria-hidden="true"><ActionIcon name="down"/></span></a>}{markdown&&<a className="btn small quiet" href={'/api/documents/'+id+'/markdown'}>Download Markdown</a>}{doc.status==='completed'&&<ExportControls documentId={doc.id} workspaceId={ca?doc.workspace_id:undefined} managerTools={false}/>}{ca&&canEditTransactions&&<DeleteStatementButton documentId={doc.id} filename={doc.original_filename} workspaceId={doc.workspace_id} redirectTo={'/ca/documents?'+new URLSearchParams({workspaceId:doc.workspace_id,...(doc.client_documents?.[0]?.client_id?{clientId:doc.client_documents[0].client_id}:{})})}/>}</div></PageHeader>
@@ -92,6 +99,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  {doc.status==='completed'&&pendingRows.length===0&&canEditTransactions&&!reviewStateError&&<StatementReviewActions documentId={doc.id} workspaceId={ca?doc.workspace_id:undefined} signedAt={signedAt} periodLocked={periodLocked} accountLabel={doc.review_account_label||''} start={doc.review_period_start||evidence.period_start||''} end={doc.review_period_end||evidence.period_end||''}/>}
  {reviewStateError&&<p role='alert' className='status warn'>Could not check review locks. Refresh before making corrections.</p>}
  {!ca&&!locked&&<AccountAssignment documentId={doc.id} value={doc.financial_account_id||null} accounts={(accounts||[]) as any[]}/>}
+ {semanticStatus&&<SemanticEnrichmentStatus documentId={doc.id} status={semanticStatus} locked={locked}/>}
  <StatementProcessing documentId={doc.id} job={displayJob} documentStatus={doc.status} canProcess={canProcess&&!locked} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>
  {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div><TransactionTable key={page} documentId={doc.id} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions||locked}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></>}
  </main>

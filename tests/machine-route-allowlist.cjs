@@ -17,7 +17,13 @@ const vercel = JSON.parse(fs.readFileSync('vercel.json','utf8'));
 const queueFunctions = Object.entries(vercel.functions||{}).filter(([, config]) =>
   config.experimentalTriggers?.some(t => t.type === 'queue/v2beta')
 );
-assert.equal(queueFunctions.length,4,'keep processing/priority/export and schedule-sweep consumers');
+assert.deepEqual(queueFunctions.map(([file])=>file).sort(),[
+  'app/api/queues/process/route.ts','app/api/queues/process-priority/route.ts',
+  'app/api/queues/export/route.ts','app/api/queues/export-schedules/route.ts',
+  'app/api/queues/semantic-enrichment/route.ts',
+].sort(),'keep the exact approved queue consumers');
+assert.equal(vercel.functions['app/api/queues/semantic-enrichment/route.ts'].experimentalTriggers[0].topic,'bankverto-semantic-enrichment');
+assert.match(fs.readFileSync('app/api/queues/semantic-enrichment/route.ts','utf8'),/handleCallback\(/);
 for(const [file, config] of queueFunctions) {
   assert.match(file,/^app\/api\/queues\/[a-z-]+\/route\.ts$/);
   const path = '/' + file.replace(/^app\//,'').replace(/\/route\.ts$/,'');
@@ -29,12 +35,21 @@ assert(isMachineRoute('/api/cron/exports'),'daily cron must bypass interactive u
 assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/exports')?.schedule,'0 4 * * *');
 assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/source-cleanup')?.schedule,'30 3 * * *');
 assert(isMachineRoute('/api/cron/source-cleanup'),'cleanup cron authenticates in its handler');
+assert(isMachineRoute('/api/cron/semantic-recovery'),'semantic recovery cron authenticates in its handler');
+assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/semantic-recovery')?.schedule,'15 5 * * *');
+assert.match(fs.readFileSync('app/api/cron/semantic-recovery/route.ts','utf8'),/timingSafeEqual/);
 for(const path of ['/api/process','/api/ca/clients','/api/billing/create-subscription',
                    '/api/queues/process/extra','/api/queues/process-priority/extra',
-                   '/api/queues/process-priority/','/api/queues/export-schedules/extra']) {
+                   '/api/queues/process-priority/','/api/queues/export-schedules/extra','/api/queues/semantic-enrichment/extra','/api/queues/semantic-enrichment/']) {
   assert.equal(isMachineRoute(path),false,path+' must retain ordinary request protection');
 }
 const proxy = fs.readFileSync('proxy.ts','utf8');
 assert.match(proxy,/const machineRoute=isMachineRoute\(path\)/);
 assert.match(proxy,/if\(machineRoute\)return privateResponse\(response\)/);
 console.log('PASS every Vercel queue callback bypasses interactive proxy; all other routes remain protected');
+
+const legal=loadTs('lib/legal-policy.ts');
+for(const old of [undefined,'',legal.PROCESSING_NOTICE_VERSION,legal.PREVIOUS_PROCESSING_NOTICE_VERSION,'arbitrary'])assert.equal(legal.unifiedSemanticScopeConfigured('1',old),false);
+assert.equal(legal.unifiedSemanticScopeConfigured('0',legal.UNIFIED_SEMANTIC_NOTICE_VERSION),false);
+assert.equal(legal.unifiedSemanticScopeConfigured('1',legal.UNIFIED_SEMANTIC_NOTICE_VERSION),true);
+console.log('PASS unified enrichment requires a distinct exact consent scope and explicit feature flag');
