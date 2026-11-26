@@ -54,11 +54,52 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/PAY*Swiggy/BANGALORE
 assert.equal(meaning.transactionMeaning({merchant_raw:'123456789012:Int.Pd:01-11-2025 to 31-01-2026',direction:'credit'}).title,'Savings interest credited');
 assert.match(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/08:31:43/UPI/poweraccess.paytm3@',direction:'credit'}).title,/Poweraccess\)/);
 
-assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/FOO MARKET/101',direction:'debit',category_source:'ai',transaction_label:'Grocery purchase'}).title,'Grocery purchase');
+assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/FOO MARKET/101',direction:'debit',category_source:'ai',transaction_label:'Grocery purchase'}).title,'Grocery Purchase');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/FOO MARKET/101',direction:'debit',category_source:'ai',transaction_label:'Grocery purchase',manual_description:'My groceries'}).title,'My groceries');
 assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/FOO MARKET/101',direction:'debit',category_source:'ai',transaction_label:'Card purchase',merchant_name:'Corrected Store',merchant_name_source:'manual'}).title,'Spent on Corrected Store');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'credit',category_source:'ai',transaction_label:'Grocery purchase'}).conflict,true);
 
-assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit',category_source:'ai',transaction_label:'Grocery purchase'}).title,'Grocery purchase');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit',category_source:'ai',transaction_label:'Grocery purchase'}).title,'Grocery Purchase');
 assert.equal(meaning.transactionMeaning({merchant_raw:'SCHOOL FEES PAID',direction:'debit',transaction_label:'Generic bill payment'}).title,'Education fees paid');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'credit',category_source:'ai',transaction_label:'Grocery purchase'}).conflict,true);
+
+// Full-conversation Gemini examples: pipeline labels survive the shared display
+// formatter; source-only fallbacks do not expose posting identifiers.
+const nameCases=[
+ ['PRCR/BOOKMYSHOW/1234567890','debit',null,'Spent on BookMyShow'],
+ ['PRCR/BOOKMYSHOW/1234567890','debit','BookMyShow','BookMyShow'],
+ ['PRCR/PAY*Swiggy/BANGALORE','debit','Swiggy','Swiggy'],
+ ['SMS Charges for NOV 25','debit',null,'SMS alert charges'],
+ ['DCARDFEE/7289/MAY25 to APR26','debit',null,'Debit card fee'],
+ ['MINBALCHG','debit',null,'Minimum balance charge'],
+ ['CHQRTNCHG','debit',null,'Cheque return charge'],
+ ['AMCFEE2026','debit',null,'Maintenance fee'],
+ ['FOREXMRKUP','debit',null,'Foreign exchange markup'],
+ ['CRA/123456789012/20-09-2025','debit',null,'Possible bank adjustment'],
+ ['UPI/123456789012/20:49:08/UPI/jpsl.jp123456789012','debit',null,'UPI payment sent (JPSL)'],
+ ['NACH-CAMS-MF-SIP','debit','CAMS Mutual Fund SIP','CAMS Mutual Fund SIP'],
+ ['POS RZP*ZOMATO','debit',null,'Zomato'],
+ ['UNKNOWN 123456789012','debit','Transaction needs review','Bank debit'],
+ ['UNKNOWN 123456789012','credit','Transaction needs review','Bank credit'],
+ ['SERVICE/7289/20-09-2025/08:31:43','debit',null,'Service'],
+ ['UPI/123456789012/08:31:43/UPI/syntheticaccess.paytm3@','credit','UPI payment received (Syntheticaccess; handle)','UPI Payment Received (Syntheticaccess)'],
+];
+for(const [merchant_raw,direction,transaction_label,expected] of nameCases){
+ const row={merchant_raw,direction,transaction_label,...(transaction_label?{category_source:'ai'}:{})};
+ const presented=meaning.transactionMeaning(row);
+ assert.equal(presented.title,expected,merchant_raw);
+ assert.equal(row.merchant_raw,merchant_raw);
+ assert(!/\d{4,}|;\s*handle|Transaction needs review/i.test(presented.title));
+}
+assert.equal(meaning.transactionDisplayName('bOoKmYsHoW'),'BookMyShow');
+assert.equal(meaning.transactionDisplayName('cReD'),'CRED');
+assert.equal(meaning.transactionMeaning({merchant_raw:'OTHER BANK DATA',direction:'debit',category_source:'ai',transaction_label:'Fake reference A12345678'}).title,'Other bank data');
+assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/BOOKMYSHOW/1234567890',direction:'debit',category_source:'ai',transaction_label:'BookMyShow',manual_description:'My own description'}).title,'My own description');
+assert(fs.readFileSync('app/api/ca/review/route.ts','utf8').includes('direction,category_id,category_source,review_required'));
+console.log('PASS Gemini naming examples, acronym and brand case, safe fallback, unverified handle hint, manual label preservation and CA review provenance');
+
+assert.equal(meaning.transactionMeaning({merchant_raw:'POS SYNTHETIC OPENAI',direction:'debit',category_source:'ai',transaction_label:'OpenAI subscription'}).title,'OpenAI Subscription');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/jpsl.jp123456789012',direction:'debit'}).title,'UPI payment sent');
+
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SYNTHETIC PERSON',direction:'debit',transaction_label:'Transfer sent'}).title,'UPI payment sent to Synthetic Person');
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/CR/SYNTHETIC PERSON',direction:'credit',transaction_label:'Transfer received'}).title,'UPI payment received from Synthetic Person');

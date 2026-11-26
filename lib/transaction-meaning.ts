@@ -23,7 +23,14 @@ const explicitNarrationEvents: NarrationEvent[] = [
   // Display descriptions only; never alter Gemma's financial fields.
   {pattern:/^(?:\d{6,18}\s*:\s*)?INT\.?\s*PD\b/i,credit:'Savings interest credited'},
   {pattern:/^(?:\d{6,18}\s*:\s*)?INT\.?\s*COLL\b/i,debit:'Bank interest collected'},
-  {pattern:/^(?:SMS(?: ALERT)? (?:CHRG|CHARGES?)|MIN BAL (?:CHRG|CHARGE)|IMPS (?:CHRG|CHARGE)|FOREX MARKUP)\b/i,debit:'Bank service charge'},
+  {pattern:/^SMS(?: ALERT)? (?:CHRG|CHARGES?)\b/i,debit:'SMS alert charges'},
+  {pattern:/^(?:DCARD[ -]?FEES?|DEBIT CARD (?:ANNUAL )?FEES?)\b/i,debit:'Debit card fee'},
+  {pattern:/^(?:MIN[ -]?BAL[ -]?(?:CHRG|CHGS?|CHARGES?))\b/i,debit:'Minimum balance charge'},
+  {pattern:/^CHQ[ -]?(?:RTN|RET)[ -]?(?:CHRG|CHGS?|FEES?|CHARGES?)\b/i,debit:'Cheque return charge'},
+  {pattern:/^AMC[ -]?FEES?(?=\d{4}\b|\b)/i,debit:'Maintenance fee'},
+  {pattern:/^(?:FOREX[ -]?(?:MRKUP|MARKUP))\b/i,debit:'Foreign exchange markup'},
+  {pattern:/^IMPS (?:CHRG|CHARGE)\b/i,debit:'Bank service charge'},
+  {pattern:/^CRA[ /:-]+\d{8,18}(?=[ /:-]|$)/i,credit:'Possible bank adjustment',debit:'Possible bank adjustment'},
   {pattern:/^(?:\d{6,18}\s*:?\s*)?INT\s*:\s*\d+(?:\.\d+)?\s+AND\s+TAX\s*:/i,credit:'Deposit interest credited'},
   {pattern:/^(?:REV[- /]+UPI|REV[- /]+POS)\b/i,credit:'Payment reversal credited'},
   {pattern:/^(?:ATM[- /]+WDL|NFS\/CASH WDL)\b/i,debit:'ATM cash withdrawal'},
@@ -117,6 +124,8 @@ function normalized(value?: string|null){
 const preferredCase = new Map([
   'ACH','AePS','ATM','BACS','BBPS','CA','CTS','DBT','ECS','EMI','GST','HDFC','ICICI','IFSC','IMPS',
   'KYC','LLC','LLP','NACH','NCMC','NEFT','PAN','POS','RTGS','SBI','SEPA','TDS','UPI','USA','VAT',
+  'AMC','CAMS','CRED','FD','GSTN','HMRC','IRS','JPSL','SIP','SWIFT','UTR','RRN','RBI','USD','EUR',
+  'BookMyShow','JioPay','PayPal','RuPay','YouTube','LinkedIn','iTunes','iCloud','eBay','SaaS',
 ].map(word=>[word.toLowerCase(),word]));
 
 export function transactionDisplayName(value:string){
@@ -126,9 +135,21 @@ export function transactionDisplayName(value:string){
   });
 }
 
+// Model titles already contain meaningful proper-name spelling. Keep
+// conventional camel-case brand spellings without trusting arbitrary mixed case.
+function formatModelTitle(value:string){
+  return value.replace(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}]+)*/gu,word=>{
+    const canonical=preferredCase.get(word.toLowerCase());
+    if(canonical)return canonical;
+    if(/^(?:[A-Z][a-z]{2,}(?:[A-Z][a-z]{2,})+|[A-Z][a-z]{2,}[A-Z]{2,4}|Mc[A-Z][a-z]{2,}|[a-z][A-Z][a-z]{2,})$/.test(word))return word;
+    return transactionDisplayName(word);
+  });
+}
+
 function cleanSavedLabel(value:string){
-  const lower=value.toLowerCase().replace(/\b[a-z]+\b/g,word=>preferredCase.get(word)??word);
-  return lower.charAt(0).toUpperCase()+lower.slice(1);
+  const lower=value.replace(/[\p{L}\p{M}]+/gu,word=>preferredCase.get(word.toLowerCase())??word.toLowerCase());
+  const first=lower.match(/^[\p{L}\p{M}]+/u)?.[0];
+  return first&&preferredCase.has(first.toLowerCase())?lower:lower.charAt(0).toUpperCase()+lower.slice(1);
 }
 
 function evidenceKey(value:string){
@@ -142,12 +163,12 @@ const failedUpi=/\b(?:REJECTED|CANCELLED|FAILED|PENDING|REQUESTED)\b/i;
 const refundField=/^(?:(?:MERCHANT|CUSTOMER|PAYMENT) )?(?:PARTIAL )?REFUND(?:ED)?(?: (CREDIT(?:ED)?|RECEIVED|DEBIT(?:ED)?|SENT|PAID))?(?: (FROM|TO) (.+))?$/i;
 const reversalField=/^(?:PAYMENT )?(?:REVERSAL|REVERSED|CRADJ|DRADJ)$/i;
 const upiSpecificLabel=/^UPI (?:AutoPay|Lite|settlement)\b|^(?:Cashback (?:received|reversed)|Merchant settlement received)$/i;
-const upiGenericLabel=/^(?:UPI (?:payment(?: (?:sent|received))?|refund (?:received|sent)|reversal (?:credited|debited))|Money received by UPI)$/i;
+const upiGenericLabel=/^(?:UPI (?:payment(?: (?:sent|received))?|refund (?:received|sent)|reversal (?:credited|debited))|Money received by UPI|(?:Bank )?transfer (?:sent|received)|Payment (?:sent|received))$/i;
 
 function usableUpiName(value:string){
   return /^[\p{L}\p{M}][\p{L}\p{M}\p{N} .&'’()-]{1,79}$/u.test(value)
     && /\p{L}.*\p{L}/u.test(value)
-    && !/\b\d{5,}\b|^[A-Z]{4}0[A-Z0-9]{6}$|^(?:UPI|BHIM|NA|N A|NONE|UNKNOWN|NOT AVAILABLE|NOT IDENTIFIED|XX+|TRANSFER|PAYMENT|TO|FROM|VPA|P2P|P2M|COLLECT|SBI|HDFC|ICICI|AXIS|KOTAK|YESB|\w*(?:BANK|BK))$|^(?:UPI|REF|UTR|RRN|TXN ID|A\/C|SENT USING|PAID USING)\b/i.test(value)
+    && !/\d{4,}|^[A-Z]{4}0[A-Z0-9]{6}$|^(?:UPI|BHIM|NA|N A|NONE|UNKNOWN|NOT AVAILABLE|NOT IDENTIFIED|XX+|TRANSFER|PAYMENT|TO|FROM|VPA|P2P|P2M|COLLECT|SBI|HDFC|ICICI|AXIS|KOTAK|YESB|\w*(?:BANK|BK))$|^(?:UPI|REF|UTR|RRN|TXN ID|A\/C|SENT USING|PAID USING)\b/i.test(value)
     && !adjustment.test(value) && !failedUpi.test(value)
     && !upiDirection.test(value);
 }
@@ -200,9 +221,14 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
     :(incoming?'UPI payment received':'UPI payment sent');
   // A truncated handle is a display hint, not a verified legal counterparty.
   const truncated=narration.match(/(?:^|\/)([a-z][a-z0-9._-]{2,79})@$/i)?.[1];
+  // A bank may truncate the final VPA before '@'. Only take a source-backed
+  // alphabetic prefix after an explicit repeated UPI field and opaque suffix;
+  // don't infer the legal merchant or expose the numeric handle.
+  const noAtHint=narration.match(/\/UPI\/([a-z]{3,30})\.[a-z]{0,12}\d{6,18}$/i)?.[1];
   const handle=truncated?.replace(/\.(?:paytm|ok(?:axis|icici|hdfcbank|sbi)|ybl|ibl|axl)\d*$/i,'')
-    .replace(/[._-]+/g,' ').trim();
-  const hint=handle&&usableUpiName(handle)?transactionDisplayName(handle):null;
+    .replace(/\d+$/,'').replace(/[._-]+/g,' ').trim();
+  const safeHint=handle||noAtHint;
+  const hint=safeHint&&usableUpiName(safeHint)?transactionDisplayName(safeHint):null;
   return {title:payee?title+' '+(incoming?'from':'to')+' '+transactionDisplayName(payee)
     :hint&&!refund?title+' ('+hint+')' :title,conflict:false,payee};
 }
@@ -210,13 +236,15 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
 
 /** A payment network/ledger flag is not a merchant. Accept a payee only when the
  * source has an actual merchant field, or the previously extracted name is usable. */
-const genericAccountingLabel=/^(?:debit (?:posted|out|entry|transaction)|credit (?:posted|in|entry|transaction|received)|transaction(?: posted)?|payment (?:posted|processed)|(?:money )?(?:inflow|outflow))$/i;
+const genericAccountingLabel=/^(?:transaction needs review|needs review|unknown|uncategorized|other|n\/a|none|debit (?:posted|out|entry|transaction)|credit (?:posted|in|entry|transaction|received)|transaction(?: posted)?|payment (?:posted|processed)|(?:money )?(?:inflow|outflow))$/i;
+const gatewayPrefix=/\b(?:PAY|RZP|RAZORPAY|PYU|PAYU|CASHFREE|BPPY|BILLDESK|STRIPE|SQ|TST|PP|PAYPAL|SP|ADYEN|CRV|CKO|WPY)\s*\*\s*/gi;
+const unsafeSavedLabel=/(?:@[\w.-]*|\d{4,}|\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[\s-]?\d{2,4}\b|[\p{Cc}\p{Cf}])/iu;
 const purchaseFieldPrefix=/^(?:PRCR|POS|ECOM|E-COM|CARD(?: PURCHASE)?|DEBIT CARD(?: PURCHASE)?|PURCHASE)[/|:]/i;
 const genericMerchantField=/^(?:PAYMENT|TRANSFER|UPI|NEFT|RTGS|IMPS|ACH|SEPA|PIX|SPEI|FAST|PAYNOW|REF|REFERENCE|RRN|UTR|UNKNOWN|NA|N A|NONE|CREDIT|DEBIT|DR|CR|CARD|ATM|REVERSAL|REFUND|P2M|P2P)$/i;
 function safeMerchant(value:string,raw:string){
   const cleaned=normalized(value);
   if(!cleaned || genericAccountingLabel.test(cleaned)||genericMerchantField.test(cleaned)||
-      /[/|:@]/.test(cleaned)||/\b\d{5,}\b/.test(cleaned)||
+      /[/|:@]/.test(cleaned)||/\d{4,}/.test(cleaned)||
       !/[\p{L}].*[\p{L}]/u.test(cleaned)||
       evidenceKey(cleaned)===evidenceKey(raw)&&/[/|:]/.test(raw))return null;
   return transactionDisplayName(cleaned);
@@ -225,7 +253,7 @@ function purchaseMerchant(raw:string){
   if(!purchaseFieldPrefix.test(raw))return null;
   const fields=raw.split(/[/|:]/);
   if(fields.length<2)return null;
-  return safeMerchant(fields[1].replace(/^(?:PAY|RZP|RAZORPAY|PYU|PAYU|CASHFREE|BPPY|BILLDESK)\*/i,'').replace(/\s+[A-Z]$/,'').trim(),raw);
+  return safeMerchant(fields[1].replace(gatewayPrefix,'').replace(/\s+[A-Z]$/,'').trim(),raw);
 }
 
 const transferPrefix=/^(NEFT|RTGS|IMPS|ACH|BACS|WIRE|SEPA|PIX|SPEI|PAYNOW|INTERAC)[/|:]/i;
@@ -256,8 +284,8 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const description=normalized(row.description);
   const source=narration||description;
   const sourceKeys=[evidenceKey(narration),evidenceKey(description)];
-  const label=normalized(row.transaction_label);
-  const saved=sourceKeys.includes(evidenceKey(label))||genericAccountingLabel.test(label)?'':label;
+  const label=normalized(row.transaction_label).replace(/;\s*handle(?=\s*\))/gi,'');
+  const saved=sourceKeys.includes(evidenceKey(label))||genericAccountingLabel.test(label)||unsafeSavedLabel.test(label)?'':label.replace(gatewayPrefix,'').trim();
   const upi=upiMeaning(row,source,saved);
   const evidence=source.split(/(?:\s|[/|;])+(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i,1)[0];
   const specific=explicitNarrationEvents.find(({pattern})=>pattern.test(evidence));
@@ -271,12 +299,17 @@ export function transactionMeaning(row:TransactionMeaningInput){
     :undefined;
   const directionTitle=row.direction==='credit'?'Bank credit':row.direction==='debit'?'Bank debit':'Bank transaction';
   // Never expose long identifiers in a primary title. Keep original narration separately.
-  const snippet=source.replace(/\b\d{5,}\b/g,' ').replace(/\b\d{2}:\d{2}:\d{2}\b/g,' ')
+  const snippet=source.replace(gatewayPrefix,'')
     .replace(/[\p{L}\p{N}._+-]+@[\p{L}\p{N}._-]*/gu,' ')
+    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g,' ')
+    .replace(/\b(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})\b/g,' ')
+    .replace(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[\s-]?\d{2,4}\b/gi,' ')
     .replace(/\b[A-Z]{4}0[A-Z0-9]{6}\b/gi,' ')
+    .replace(/[\p{L}\p{N}._-]*\d{4,}[\p{L}\p{N}._-]*/gu,' ')
+    .replace(/\b\d+(?:[.,]\d+)*\b/g,' ')
     .replace(/^(?:UPI|IMPS|NEFT|RTGS|POS|PRCR)[ /:-]+/i,'')
-    .replace(/[/|:]+/g,' ').replace(/\s+/g,' ').trim();
-  const fallback=snippet.length>=3&&!/^(?:unknown|na|none|not available)$/i.test(snippet)
+    .replace(/[/|:]+/g,' ').replace(/\bto\s*$/i,'').replace(/\s+/g,' ').trim();
+  const fallback=snippet.length>=3&&!genericAccountingLabel.test(snippet)&&!/^(?:unknown|na|none|not available)$/i.test(snippet)
     && /\p{L}/u.test(snippet)?cleanSavedLabel(snippet.slice(0,64)):directionTitle;
   const transferRail=evidence.match(/^(?:(?:TO|BY) TRANSFER[- :]+)?(NEFT|RTGS|IMPS|ACH|BACS|WIRE|SEPA|PIX|SPEI|PAYNOW|INTERAC)(?=[ /:|-])/i)?.[1].toUpperCase();
   const transferMeaning=transferRail&&!isAdjustment&&!cancelled
@@ -296,8 +329,9 @@ export function transactionMeaning(row:TransactionMeaningInput){
     'Card purchase','Direct debit payment','Bill payment',
     'Bank transfer received','Bank transfer sent','Automated debit','Automated credit',
   ].includes(meaning);
-  const genericSaved=/^(?:UPI payment(?: (?:sent|received))?|Bank transfer (?:sent|received)|Card purchase|Direct debit payment|Automated (?:debit|credit)|Transaction|Payment (?:sent|received))$/i.test(saved);
-  const specificSaved=!cancelled&&!conflict&&saved&&!genericSaved?cleanSavedLabel(saved):null;
+  const genericSaved=/^(?:UPI payment(?: (?:sent|received))?|(?:Bank )?transfer (?:sent|received)|Card purchase|Direct debit payment|Automated (?:debit|credit)|Transaction|Payment (?:sent|received))$/i.test(saved);
+  const specificSaved=!cancelled&&!conflict&&saved&&!genericSaved?
+    (row.category_source==='ai'?formatModelTitle(saved):cleanSavedLabel(saved)):null;
   const customDescription=row.manual_description?.trim()||null;
   // A saved AI enrichment label can lead the display when there is no source
   // conflict, adjustment, or user-curated merchant. Manual descriptions win.
