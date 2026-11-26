@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "result": {
+    "choices": [
+      {
+        "message": {
+          "content": "{\"r\":[[0,14,\"Debit Card Fee\",null,0,100],[1,14,\"Minimum Balance Fee\",null,0,100],[2,14,\"AMC Fee\",null,0,100],[3,14,\"Cheque Return Fee\",null,0,100],[4,21,\"Interest Income\",null,0,100],[5,21,\"Fixed Deposit Interest\",null,0,100],[6,1,\"Zomato\",null,0,100],[7,1,\"Chipotle\",null,0,100],[8,6,\"Spotify\",null,0,100],[9,5,\"Vodafone Direct Debit\",null,0,100],[10,29,\"Chase Card Servicing\",null,0,100],[11,16,\"HMRC VAT Payment\",null,0,100],[12,null,\"UPI Transfer\",null,1,100],[13,null,\"Zelle Payment\",null,1,100],[14,28,\"NACH SIP\",null,0,100],[15,29,\"Cred Club Payment\",null,0,100],[16,12,\"Rental Payment\",null,0,100],[17,5,\"City Utilities Direct Debit\",null,0,100],[18,14,\"Account Maintenance Commission\",null,0,100]]}"
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 928,
+      "completion_tokens": 276,
+      "total_tokens": 1204,
+      "neurons": 15.150400000000001
+    }
+  }
+}
