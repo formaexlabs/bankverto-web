@@ -256,8 +256,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       paidReadingStarted = true;
       const {parseNativeStatement} = await import('./native-import');
       const native = await parseNativeStatement(bytes, source.original_filename, source.mime_type, inputs, deadline);
-      const finalized = await db.rpc('finalize_native_statement',{
-        ...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,
+      const finalized = await db.rpc('finalize_native_statement_with_balances',{
+        ...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,p_balances:native.balances,
       });
       if (finalized.error || finalized.data !== native.rows.length) throw Error('ledger_write_failed');
       try {

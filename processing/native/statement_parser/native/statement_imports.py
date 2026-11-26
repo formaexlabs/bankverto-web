@@ -142,6 +142,9 @@ def _finish(rows, kind, *, opening=None, closing=None, period=None):
     return validate_extraction_confidence(rows), {
         'format':kind, 'pages':None, 'engine':kind+'-parser',
         'extractor_version':'native-statements-v1', '_quality_text':'\n'.join(markers),
+        'balance_evidence':{'currency':currency,
+                            'opening_balance':format(opening, 'f') if opening is not None else None,
+                            'closing_balance':format(closing, 'f') if closing is not None else None},
         'native_import':{'version':1, 'records':len(rows), 'account_scope':'single',
                          'balance_verified':opening is not None and closing is not None},
     }
@@ -211,6 +214,12 @@ def parse_ofx(data):
     start, end = _ofx_date(_value(transactions,'DTSTART')), _ofx_date(_value(transactions,'DTEND'))
     if start > end:
         raise ValueError('invalid_transaction_date')
+    # An OFX ledger balance is an as-of balance; it may be newer than the
+    # requested transaction period. Never present that as the period end.
+    if ledger is not None:
+        as_of = _value(ledger, 'DTASOF', optional=True)
+        if not as_of or _ofx_date(as_of) != end or any(not start <= r.transaction_date <= end for r in rows):
+            closing = None
     return _finish(rows,'ofx',closing=closing,period=(start,end))
 
 

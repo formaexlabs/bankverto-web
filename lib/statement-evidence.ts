@@ -24,6 +24,9 @@ export function missingCheckLabels(metadata:Record<string,any>):string[]{
 /** Older processing versions store reconciled endpoints in a nested record. */
 export function statementBalanceEvidence(metadata:Record<string,any>){
  const reconciliation=metadata.balance_reconciliation;
+ // Historical native/OCR metadata used shorter check names. Never label a
+ // computed advisory as source-verified.
+ metadata={...metadata,opening_balance_check:metadata.opening_balance_check??metadata.opening_check,closing_balance_check:metadata.closing_balance_check??metadata.closing_check};
  if(!reconciliation||!['ascending','descending'].includes(reconciliation.printed_order)
    ||![reconciliation.opening,reconciliation.closing].every(value=>typeof value==='string'&&/^-?[0-9]{1,16}(?:[.][0-9]{1,4})?$/.test(value)))return metadata;
  return {
@@ -50,31 +53,52 @@ function balanceText(value:bigint):string{
 }
 /** Advisory arithmetic from the complete stored ledger, never independent source verification. */
 export function calculatedStatementBalances(rows:BalanceRow[],expectedCount:number,metadata:Record<string,any>){
- if(rows.length!==expectedCount||rows.length<2||rows.length>10000||pendingStatementRows(metadata).length||Number(metadata.review_pending_count||0)>0)return null;
+ if(rows.length!==expectedCount||rows.length<1||rows.length>10000||pendingStatementRows(metadata).length||Number(metadata.review_pending_count||0)>0)return null;
  const sorted=[...rows].sort((a,b)=>(a.statement_sequence??0)-(b.statement_sequence??0));
  const currency=sorted[0].currency;
  if(!/^[A-Z]{3}$/.test(currency)||currency==='XXX'||(metadata.currency&&metadata.currency!==currency))return null;
- const amounts:bigint[]=[],balances:bigint[]=[];
+ const amounts:bigint[]=[],balances:(bigint|null)[]=[];
+ if(['ambiguous','mismatch'].includes(metadata.opening_balance_check)||['ambiguous','mismatch'].includes(metadata.closing_balance_check)||metadata.net_change_check==='mismatch')return null;
+ const explicitOpening=metadata.opening_balance==null?null:scaledBalance(String(metadata.opening_balance));
+ const explicitClosing=metadata.closing_balance==null?null:scaledBalance(String(metadata.closing_balance));
+ if((metadata.opening_balance!=null&&explicitOpening===null)||(metadata.closing_balance!=null&&explicitClosing===null))return null;
  for(const [i,row] of sorted.entries()){
   if(row.statement_sequence!==i+1||row.currency!==currency||!['credit','debit'].includes(row.direction)||!/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date))return null;
+  const date=new Date(row.transaction_date+'T00:00:00Z');
+  if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==row.transaction_date)return null;
   const amount=scaledBalance(row.amount),balance=scaledBalance(row.running_balance);
-  if(amount===null||amount<=BigInt(0)||balance===null)return null;
+  if(amount===null||amount<BigInt(0)||(row.running_balance!=null&&balance===null))return null;
   amounts.push(row.direction==='credit'?amount:-amount);balances.push(balance);
  }
+ const total=amounts.reduce((sum,amount)=>sum+amount,BigInt(0));
+ const anchorCount=balances.filter(value=>value!==null).length;
+ if(!anchorCount&&explicitOpening===null&&explicitClosing===null)return null;
+ // Every running balance constrains the same opening value: posted balance
+ // minus cumulative signed transactions. Missing running balances don't
+ // invent new anchors; two inconsistent candidates invalidate that order.
  function endpoints(reverse:boolean){
   const order=sorted.map((_,i)=>reverse?sorted.length-1-i:i);
-  for(let i=1;i<order.length;i++){
-   const prev=order[i-1],next=order[i];
-   if(sorted[prev].transaction_date>sorted[next].transaction_date||balances[prev]+amounts[next]!==balances[next])return null;
+  let opening=explicitOpening??(explicitClosing===null?null:explicitClosing-total);
+  let delta=BigInt(0);
+  for(let i=0;i<order.length;i++){
+   const next=order[i];
+   if(anchorCount&&i>0&&sorted[order[i-1]].transaction_date>sorted[next].transaction_date)return null;
+   delta+=amounts[next];
+   const balance=balances[next];
+   if(balance!==null){
+    const candidate=balance-delta;
+    if(opening!==null&&opening!==candidate)return null;
+    opening=candidate;
+   }
   }
-  const first=order[0],last=order[order.length-1];
-  return {opening:balances[first]-amounts[first],closing:balances[last]};
+  if(opening===null||explicitClosing!==null&&opening+total!==explicitClosing)return null;
+  return {opening,closing:opening+total};
  }
  const forward=endpoints(false),reverse=endpoints(true);
  if((!forward&&!reverse)||(forward&&reverse&&(forward.opening!==reverse.opening||forward.closing!==reverse.closing)))return null;
  const result=(forward||reverse)!;
- if(metadata.opening_balance!=null&&scaledBalance(String(metadata.opening_balance))!==result.opening)return null;
- if(metadata.closing_balance!=null&&scaledBalance(String(metadata.closing_balance))!==result.closing)return null;
- if(metadata.opening_balance_check==='ambiguous'||metadata.closing_balance_check==='ambiguous'||metadata.net_change_check==='mismatch')return null;
- return {opening:balanceText(result.opening),closing:balanceText(result.closing),currency};
+ // Don't display a computed balance beyond the supported monetary precision.
+ if([result.opening,result.closing].some(value=>value<=-BigInt("100000000000000000000")||value>=BigInt("100000000000000000000")))return null;
+ const basis=anchorCount===rows.length&&rows.length>1?'full_running_balance':anchorCount>1?'partial_running_balance':anchorCount===1?'single_running_balance':'statement_endpoint';
+ return {opening:balanceText(result.opening),closing:balanceText(result.closing),currency,basis} as const;
 }

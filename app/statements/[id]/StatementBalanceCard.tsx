@@ -1,0 +1,47 @@
+import {formatCurrencyDecimal} from '@/lib/decimal-format';
+import type {calculatedStatementBalances} from '@/lib/statement-evidence';
+
+const labels:Record<string,string>={
+  matched:'Matches extracted transactions',
+  mismatch:'Does not match — review statement',
+  ambiguous:'Multiple or unclear source balances',
+  unverifiable:'Not enough evidence to verify',
+  unavailable:'Not available from source or recorded balance evidence',
+};
+type Calculated=ReturnType<typeof calculatedStatementBalances>;
+const calculatedLabels={
+  full_running_balance:'Calculated from the complete recorded running-balance chain',
+  partial_running_balance:'Calculated from consistent available running balances and all transactions',
+  single_running_balance:'Calculated from one recorded running balance and all transactions',
+  statement_endpoint:'Calculated from the other statement balance and all transactions',
+};
+
+/** Shared by Personal Finance and CA statement detail; no provider requests. */
+export default function StatementBalanceCard({evidence,calculated,advisory}:{evidence:Record<string,any>;calculated:Calculated;advisory:string}){
+  const explanation=evidence.verification==='model_extracted'
+    ? 'Source balances were read by AI and must be confirmed against the original document. Missing balances may be calculated from available balance evidence and the complete recorded ledger; they are advisory.'
+    : evidence.balance_verification_method==='statement_totals'
+      ? 'The statement totals reconcile with the opening and closing balances.'
+      : 'Printed balances are shown when available. Missing balances may be calculated from recorded balance evidence and all transactions; calculated figures are labeled separately.';
+  return <section className="card statement-balances" aria-label="Statement balance checks">
+    <h2>Statement balance checks</h2><p className="muted">{explanation}</p>
+    {advisory&&<p className="status warn" role="note">{advisory}</p>}
+    <div className="balance-check-grid">{(['opening','closing'] as const).map(kind=>{
+      const source=evidence[kind+'_balance_source'];
+      const check=evidence[kind+'_balance_check']??evidence[kind+'_check'];
+      const value=evidence[kind+'_balance'];
+      const derived=value==null?calculated:null;
+      const detail=derived?calculatedLabels[derived.basis]+'; not independently verified'
+        :source==='verified_ledger'?(kind==='opening'?'Verified from first running balance + first transaction':'Verified from final running balance and full ledger chain')
+        :source==='native_statement_label'?'Read from the native statement'
+        :source==='statement_label_model'?'Read by AI from the statement'
+        :value!=null?'Stored balance; source verification status unavailable':'No usable balance evidence recorded';
+      return <div key={kind}>
+        <h3>{kind==='opening'?'Opening balance':'Closing balance'}</h3>
+        <strong>{value!=null?formatCurrencyDecimal(value,evidence.currency||'XXX'):derived?formatCurrencyDecimal(derived[kind],derived.currency):'Not available'}</strong>
+        <p className={['mismatch','ambiguous'].includes(check)?'status warn':'muted'}>{detail}{!derived&&labels[check]&&<> · {labels[check]}</>}</p>
+      </div>;
+    })}</div>
+    {evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className={evidence.net_change_check==='mismatch'?'status warn':'muted'}>Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'mismatch — review recommended; conversion is complete'}</p>}
+  </section>;
+}
