@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {createStatementWorkersAi,DESCRIPTION_PRIMARY_MODEL,DESCRIPTION_FALLBACK_MODEL} from '../../lib/processing/workers-ai.mjs';
+import {runSemanticBatches} from '../../lib/processing/semantic-batches.mjs';
 import {readFileSync,readdirSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
@@ -444,6 +446,40 @@ try{
   await db.exec('reset role');
   assert.ok(modelSave.rows[0].saved>0);
   assert.ok((await db.query("select semantic_model from transactions where document_id=$1 and semantic_model='@cf/zai-org/glm-4.7-flash'",[modelFixture.doc])).rows.length>0);
+  const qaEnv={BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-only'};
+  const realFetch=globalThis.fetch;
+  const qaStatus='select public.get_statement_semantic_status($1) result';
+  for(const [workspace,user,other] of [[personal,owner,caOwner],[ca,caOwner,owner]]){
+    for(const [model,captureName] of [[DESCRIPTION_PRIMARY_MODEL,'gemma-core'],[DESCRIPTION_FALLBACK_MODEL,'glm-edge']]){
+      await asUser(user);await db.query(setPref,[true,accountNotice]);await db.exec('reset role');
+      const row=await make(workspace);const token=await activate(row.doc);
+      const response=JSON.parse(readFileSync('tests/fixtures/semantic-benchmark/'+captureName+'.json','utf8'));
+      const tuple=JSON.parse(response.result.choices[0].message.content).r.find(t=>t[1]===21);
+      assert.ok(tuple);response.result.choices[0].message.content=JSON.stringify({r:[[0,...tuple.slice(1)]]});
+      let requests=0,fallback=0;
+      globalThis.fetch=async(url,options)=>{
+        requests++;assert.equal(JSON.parse(JSON.parse(options.body).messages[1].content).length,1);
+        if(model===DESCRIPTION_FALLBACK_MODEL&&url.endsWith('/'+DESCRIPTION_PRIMARY_MODEL))return new Response(null,{status:429});
+        assert.ok(url.endsWith('/'+model));
+        if(model===DESCRIPTION_FALLBACK_MODEL)fallback++;
+        return Response.json(response);
+      };
+      try{
+        const outcome=await runSemanticBatches({signal:AbortSignal.timeout(20000),maxBatches:2,consent:()=>consentValid(row.doc),
+          claim:()=>claimBatch(row.doc),classify:rows=>createStatementWorkersAi(qaEnv).classifyTransactions(rows,undefined,{authorize:()=>consentValid(row.doc)}),
+          save:(payload,proposals)=>saveBatch(row.doc,payload.batch_id,proposals)});
+        assert.equal(outcome,'complete');assert.equal(requests,model===DESCRIPTION_FALLBACK_MODEL?2:1);
+        assert.equal(fallback,model===DESCRIPTION_FALLBACK_MODEL?1:0);assert.equal(await finishDispatch(row.doc,token,'complete'),true);
+        const persisted=(await db.query("select t.semantic_model,t.transaction_label,t.amount::text amount,t.description,c.name category from transactions t join categories c on c.id=t.category_id where t.id=$1",[row.tx])).rows[0];
+        assert.equal(persisted.semantic_model,model);assert.equal(persisted.category,'Interest Income');assert.ok(persisted.transaction_label);
+        assert.equal(persisted.amount,'1.0001');assert.equal(persisted.description,'Savings interest credited');
+        await flags(row.tx,...(workspace===ca?[true,true,true]:[false,false,false]));
+        await asUser(user);const summary=(await db.query(qaStatus,[row.doc])).rows[0].result;assert.ok(summary);assert.equal(summary.state,'done');
+        await asUser(other);assert.equal((await db.query(qaStatus,[row.doc])).rows[0].result,null);await db.exec('reset role');
+        console.log('PASS capture-to-persistence and authenticated scope',workspace===ca?'CA':'Personal',model);
+      }finally{globalThis.fetch=realFetch;await db.exec('reset role');}
+    }
+  }
   console.log('PASS compact cache: same authorized scope, tenant/client isolation, expiry, withdrawal, no anonymous or authenticated cache access, distinct model provenance');
 
   console.log('PASS signup account opt-in, default off, both workspace upload scopes, disabled feature, no retroactive opt-in, preference RLS, withdrawal and re-enable fencing');
