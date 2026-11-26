@@ -65,32 +65,37 @@ export async function reconcileSemanticDispatches(){
 }
 export async function processUnifiedSemanticDelivery(documentId:string,dispatchId:string){
   if(!unifiedSemanticEnabled())return 'disabled' as const;
+  const provider=createStatementWorkersAi();
   const control=createServiceAdmin(AbortSignal.timeout(10_000));
   const started=await control.rpc('start_statement_semantic_dispatch',{p_document_id:documentId,p_dispatch_id:dispatchId});
   if(started.error)throw Error('semantic_dispatch_start_failed');
   if(started.data!==true)return 'stale' as const;
-  const budget=AbortSignal.timeout(45_000);
+  // The live 20-row model request took ~75 seconds. Reserve a complete
+  // inference window before claiming a batch, and leave time for dispatch finalization.
+  const deadline=Date.now()+260_000;
+  const budget=AbortSignal.timeout(260_000);
   const db=createServiceAdmin(budget);
-  const provider=createStatementWorkersAi();
   const outcome=await runSemanticBatches({
     signal:budget,
+    maxBatches:2,
+    mayClaim:()=>deadline-Date.now()>125_000,
     consent:()=>hasSemanticConsent(db,documentId),
     claim:async()=>{
-      const r=await db.rpc('claim_statement_semantic_batch',{p_document_id:documentId});
+      const r=await db.rpc('claim_statement_semantic_batch',{p_document_id:documentId,p_dispatch_id:dispatchId});
       if(r.error)throw Error('semantic_claim_failed');
       return r.data;
     },
     classify:rows=>provider.classifyTransactions(rows,budget),
     save:async(payload,proposals)=>{
-      const r=await db.rpc('save_statement_semantic_batch',{p_document_id:documentId,p_source_sha256:payload.source_sha256,p_batch_id:payload.batch_id,p_proposals:proposals});
+      const r=await db.rpc('save_statement_semantic_batch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_source_sha256:payload.source_sha256,p_batch_id:payload.batch_id,p_proposals:proposals});
       if(r.error)throw Error('semantic_save_failed');
       return r.data;
     },
     diagnostic:event=>console.info('statement_enrichment_diagnostic',event),
-  });
+  }).catch(()=> 'interrupted' as const);
   // The batch budget may already have expired; use a fresh bounded control client.
   const finished=await createServiceAdmin(AbortSignal.timeout(10_000)).rpc('finish_statement_semantic_dispatch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_outcome:outcome});
   if(finished.error)throw Error('semantic_dispatch_finish_failed');
-  if(finished.data===true&&outcome==='continue')await enqueueUnifiedSemantics(documentId);
+  if(finished.data===true&&(outcome==='continue'||outcome==='complete'))await enqueueUnifiedSemantics(documentId);
   return outcome;
 }

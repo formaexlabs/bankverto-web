@@ -22,6 +22,7 @@ try{
   create table documents(id uuid primary key,uploaded_by uuid,workspace_id uuid,source_sha256 text,status text,password_required boolean,error_code text,error_message text,extracted_at timestamptz,extraction_engine text,extraction_version text,processing_version text,extraction_pipeline_version text,statement_metadata jsonb,page_count int,locked boolean default false);
   create table document_processing_consents(document_id uuid references documents(id),user_id uuid,notice_version text,primary key(document_id,user_id,notice_version),constraint document_processing_consents_notice_version_check check(notice_version in ('2026-11-22-groq-vision-6')));
   create function public.is_workspace_member(w uuid) returns boolean language sql as $$select exists(select 1 from public.workspaces where id=w and owner_id=auth.uid())$$;
+  create function public.can_access_ca_document(d uuid) returns boolean language sql as $$select exists(select 1 from public.documents where id=d and public.is_workspace_member(workspace_id))$$;
   create function public.prepare_statement_upload(d uuid,w uuid,f text,m text,b bigint,s text,c uuid,r uuid) returns jsonb language plpgsql as $$begin if not public.is_workspace_member(w) then raise exception 'access_denied';end if;insert into documents(id,workspace_id,uploaded_by,source_sha256,status) values(d,w,auth.uid(),s,'uploading') on conflict(id) do nothing;return jsonb_build_object('documentId',d);end$$;
   create table processing_jobs(id uuid primary key,document_id uuid,workspace_id uuid,status text,worker_id text,lease_until timestamptz,stage text,progress int,completed_at timestamptz,error_code text,error_message text,input_secret_ciphertext text,input_secret_nonce text,input_secret_expires_at timestamptz);
   create table processing_chunks(job_id uuid,document_id uuid,workspace_id uuid,status text,progress int,page_start int,page_end int,chunk_index int,checkpoint jsonb);
@@ -39,6 +40,7 @@ try{
   revoke all on function public.save_statement_category_suggestions(uuid,text,jsonb) from public,anon,authenticated;
   grant execute on function public.save_statement_category_suggestions(uuid,text,jsonb) to service_role;
   grant select,update on documents,processing_jobs to service_role;
+  grant select on document_processing_consents to service_role;
   grant select on workspaces,processing_chunks,categories to service_role;
   grant select,update on transactions to service_role;
   grant select on transactions to authenticated;
@@ -167,22 +169,32 @@ try{
     assert.equal((await db.query("select has_table_privilege($1,'public.statement_semantic_dispatch','select') allowed",[role])).rows[0].allowed,role==='service_role');
   }
   console.log('PASS optional upload acknowledgment, durable dispatch, expired publication recovery, stale delivery fencing, uncertain inference pause, and service-only permissions');
-  const claimSemantic='select public.claim_statement_semantic_batch($1) result';
-  const saveSemantic='select public.save_statement_semantic_batch($1,$2,$3,$4::jsonb) saved';
+  const claimSemantic='select public.claim_statement_semantic_batch($1,$2) result';
+  const saveSemantic='select public.save_statement_semantic_batch($1,$2,$3,$4,$5::jsonb) saved';
   for(const role of ['anon','authenticated','service_role']){
-    for(const name of ['claim_statement_semantic_batch(uuid)','save_statement_semantic_batch(uuid,text,uuid,jsonb)']){
+    for(const name of ['claim_statement_semantic_batch(uuid,uuid)','save_statement_semantic_batch(uuid,uuid,text,uuid,jsonb)']){
       assert.equal((await db.query('select has_function_privilege($1,$2,$3) allowed',[role,'public.'+name,'execute'])).rows[0].allowed,role==='service_role');
     }
     assert.equal((await db.query("select has_table_privilege($1,'public.statement_semantic_ai_attempts','select') allowed",[role])).rows[0].allowed,role==='service_role');
   }
+  const tokens=new Map();
+  const activate=async doc=>{
+    await db.exec('reset role');
+    await db.query("update documents d set uploaded_by=w.owner_id from workspaces w where d.id=$1 and w.id=d.workspace_id",[doc]);
+    await db.query("insert into document_processing_consents select id,uploaded_by,version from documents cross join (values ('2026-11-22-groq-vision-6'),('2026-11-25-unified-semantic-1')) v(version) where id=$1 on conflict do nothing",[doc]);
+    await db.query("insert into statement_semantic_dispatch(document_id) values($1) on conflict do nothing",[doc]);
+    const lease=await leaseDispatch(doc);assert.equal(lease.status,'ready');assert.equal(await startDispatch(doc,lease.dispatchId),true);
+    tokens.set(doc,lease.dispatchId);return lease.dispatchId;
+  };
   const claimBatch=async doc=>{
+    if(!tokens.has(doc))await activate(doc);
     await db.exec('reset role;set role service_role');
-    const result=(await db.query(claimSemantic,[doc])).rows[0].result;
+    const result=(await db.query(claimSemantic,[doc,tokens.get(doc)])).rows[0].result;
     await db.exec('reset role');return result;
   };
   const saveBatch=async(doc,batch,proposals,hash=source)=>{
     await db.exec('reset role;set role service_role');
-    const result=(await db.query(saveSemantic,[doc,hash,batch,JSON.stringify(proposals)])).rows[0].saved;
+    const result=(await db.query(saveSemantic,[doc,tokens.get(doc),hash,batch,JSON.stringify(proposals)])).rows[0].saved;
     await db.exec('reset role');return result;
   };
   const proposal={sequence:1,category:'Interest Income',title:'Monthly deposit interest',evidence:'Savings interest credited',kind:'bank_event',is_p2p:false,confidence:0.95};
@@ -217,10 +229,78 @@ try{
   await flags(k.tx,true,true,false);
   assert.equal((await state(k.tx)).category_source,null);
   const m=await make(personal);
+  await activate(m.doc);
   await db.query("update documents set locked=true where id=$1",[m.doc]);
   await db.exec('set role service_role');
-  await assert.rejects(db.query(claimSemantic,[m.doc]),/document_locked/);
+  await assert.rejects(db.query(claimSemantic,[m.doc,tokens.get(m.doc)]),/document_locked/);
   await db.exec('reset role');
+  {
+  // All rows participate in the match, including a counterpart beyond the
+  // first 20-row batch. Exact decimal equality is not JS floating point.
+  const a=await make(personal);
+  await db.query("update transactions set description='CRA/123456789012/ADJ',merchant_raw='CRA/123456789012/ADJ',amount=-9007199254740991.1234,currency='INR',direction='debit' where id=$1",[a.tx]);
+  await db.query("insert into transactions(document_id,workspace_id,statement_sequence,description,merchant_raw,amount,currency,direction) values($1,$2,25,'UPI/123456789012/SHOP','UPI/123456789012/SHOP',9007199254740991.1234,'INR','credit')",[a.doc,personal]);
+  // Sequence 25 is outside first claim due to twenty intervening eligible rows.
+  await db.query("insert into transactions(document_id,workspace_id,statement_sequence,description,amount,currency,direction) select $1,$2,n,'Synthetic merchant',-1,'INR','debit' from generate_series(2,21) n",[a.doc,personal]);
+  const ab=await claimBatch(a.doc);
+  assert.equal(ab.rows.length,20);assert.equal(ab.rows[0].possible_adjustment,true);
+  assert.equal(ab.rows.some(row=>row.statement_sequence===25),false);
+  assert.equal((await db.query("select related_statement_sequence from statement_semantic_ai_attempts where document_id=$1 and statement_sequence=1",[a.doc])).rows[0].related_statement_sequence,25);
+  assert.equal(await saveBatch(a.doc,ab.batch_id,[{...proposal,evidence:'CRA',title:'Invented merchant',category:'Interest Income'}]),1);
+  const adjustment=(await db.query('select transaction_label,amount::text amount,description,category_id from transactions where id=$1',[a.tx])).rows[0];
+  assert.deepEqual(adjustment,{transaction_label:'Possible bank adjustment',amount:'-9007199254740991.1234',description:'CRA/123456789012/ADJ',category_id:null});
+  for(const [suffix,amount,currency,direction,duplicate] of [['amount','9007199254740991.1235','INR','credit',false],['currency','9007199254740991.1234','USD','credit',false],['direction','9007199254740991.1234','INR','debit',false],['duplicate','9007199254740991.1234','INR','credit',true]]){
+    const x=await make(personal);
+    await db.query("update transactions set merchant_raw='CRA/123456789012/ADJ',amount=-9007199254740991.1234,currency='INR',direction='debit' where id=$1",[x.tx]);
+    await db.query("insert into transactions(document_id,workspace_id,statement_sequence,merchant_raw,amount,currency,direction) values($1,$2,2,'UPI/123456789012/SHOP',$3,$4,$5)",[x.doc,personal,amount,currency,direction]);
+    if(duplicate)await db.query("insert into transactions(document_id,workspace_id,statement_sequence,merchant_raw,amount,currency,direction) values($1,$2,3,'UPI/123456789012/SHOP',$3,$4,$5)",[x.doc,personal,amount,currency,direction]);
+    assert.equal((await claimBatch(x.doc)).rows[0].possible_adjustment,false,suffix);
+  }
+  // Explicit recovery preserves attempts, rejects stale resumes and outsiders,
+  // and fences an old delivery from claiming or saving new work.
+  const r=await make(ca);const rBatch=await claimBatch(r.doc);const oldToken=tokens.get(r.doc);
+  await db.query("insert into transactions(document_id,workspace_id,statement_sequence,description,amount,currency,direction) values($1,$2,2,'New synthetic row',1,'INR','credit')",[r.doc,ca]);
+  assert.equal(await finishDispatch(r.doc,oldToken,'interrupted'),true);
+  const statusSql='select public.get_statement_semantic_status($1) result';
+  const resumeSql='select public.resume_statement_semantic_dispatch($1,$2) result';
+  await asUser(outsider);
+  assert.equal((await db.query(statusSql,[r.doc])).rows[0].result,null);
+  assert.equal((await db.query(resumeSql,[r.doc,new Date().toISOString()])).rows[0].result,false);
+  await asUser(caOwner);
+  const status=(await db.query(statusSql,[r.doc])).rows[0].result;
+  assert.equal(status.state,'interrupted');assert.equal(status.uncertain,1);
+  assert.equal((await db.query(resumeSql,[r.doc,'2026-01-01T00:00:00Z'])).rows[0].result,false);
+  assert.equal((await db.query(resumeSql,[r.doc,status.version])).rows[0].result,true);
+  assert.equal((await db.query(resumeSql,[r.doc,status.version])).rows[0].result,false);
+  assert.equal((await db.query(statusSql,[r.doc])).rows[0].result.skipped,1);
+  await db.exec('reset role');
+  const fresh=await leaseDispatch(r.doc);assert.equal(await startDispatch(r.doc,fresh.dispatchId),true);
+  tokens.set(r.doc,fresh.dispatchId);
+  await db.exec('set role service_role');
+  await assert.rejects(db.query(claimSemantic,[r.doc,oldToken]),/semantic_dispatch_or_consent_invalid/);
+  await assert.rejects(db.query(saveSemantic,[r.doc,oldToken,source,rBatch.batch_id,JSON.stringify([proposal])]),/semantic_dispatch_or_consent_invalid/);
+  await db.exec('reset role');
+  const later=await claimBatch(r.doc);assert.deepEqual(later.rows.map(row=>row.statement_sequence),[2]);
+  await db.query("delete from document_processing_consents where document_id=$1 and notice_version='2026-11-25-unified-semantic-1'",[r.doc]);
+  await db.exec('set role service_role');
+  await assert.rejects(db.query(saveSemantic,[r.doc,fresh.dispatchId,source,later.batch_id,JSON.stringify([proposal])]),/semantic_dispatch_or_consent_invalid/);
+  await db.exec('reset role');
+  assert.equal((await state(r.tx)).category_source,null);
+  for(const name of ['get_statement_semantic_status(uuid)','resume_statement_semantic_dispatch(uuid,timestamptz)']){
+    assert.equal((await db.query("select has_function_privilege('anon',$1,'execute') allowed",['public.'+name])).rows[0].allowed,false);
+    assert.equal((await db.query("select has_function_privilege('authenticated',$1,'execute') allowed",['public.'+name])).rows[0].allowed,true);
+  }
+  const completed=await make(personal);const completedBatch=await claimBatch(completed.doc);
+  assert.equal(await saveBatch(completed.doc,completedBatch.batch_id,[proposal]),1);
+  assert.equal(await finishDispatch(completed.doc,tokens.get(completed.doc),'complete'),true);
+  assert.equal((await dispatchState(completed.doc)).state,'done');
+  await db.query("insert into transactions(document_id,workspace_id,statement_sequence,description,amount,currency,direction) values($1,$2,2,'Newly confirmed source row',1,'INR','credit')",[completed.doc,personal]);
+  assert.equal((await dispatchState(completed.doc)).state,'pending');
+  const resumed=await leaseDispatch(completed.doc);assert.equal(await startDispatch(completed.doc,resumed.dispatchId),true);
+  tokens.set(completed.doc,resumed.dispatchId);
+  assert.deepEqual((await claimBatch(completed.doc)).rows.map(row=>row.statement_sequence),[2]);
+  console.log('PASS cross-batch adjustment matching, exact precision and ambiguity rejection, authenticated recovery, idempotency, stale dispatch fencing and consent at save boundary');
+  }
   console.log('PASS unified semantic batch claims and persistence: source and batch fencing, replay prevention, personal and CA review flags, manual edit preservation, exact money, lock and role checks');
   console.log('PASS real review and category RPCs with checkpoint finalizer and shared writer fixture: personal, CA, independent flags, legacy, exact amounts and authorization');
 }finally{await db.close();}

@@ -45,3 +45,8 @@ test('budget expiry during the post-inference consent check prevents persistence
   assert.equal(await runSemanticBatches(x.options),'interrupted');
   assert.equal(x.calls(),1);assert.equal(x.saved.size,0);
 });
+test('insufficient remaining inference window does not claim another batch',async()=>{
+  const x=fixture(40);x.options.mayClaim=()=>x.calls()===0;
+  assert.equal(await runSemanticBatches(x.options),'continue');
+  assert.equal(x.attempted.size,20);assert.equal(x.saved.size,20);
+});

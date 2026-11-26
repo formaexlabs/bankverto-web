@@ -8,7 +8,7 @@ export function createStatementVision(env?: Record<string, string | undefined>):
   extractPage(image: Buffer, signal?: AbortSignal, text?: string, options?:VisionRecoveryOptions): Promise<ExtractedPage>;
 };
 export function createStatementWorkersAi(env?: Record<string, string | undefined>): {
-  classifyTransactions(rows:Array<{direction:'debit'|'credit';rawNarration:string}>,signal?:AbortSignal):Promise<import('../semantic-enrichment.mjs').SemanticClassification[]>;
+  classifyTransactions(rows:Array<{direction:'debit'|'credit';rawNarration:string;possibleAdjustment?:boolean}>,signal?:AbortSignal):Promise<import('../semantic-enrichment.mjs').SemanticClassification[]>;
   suggestDescriptionCues(rows: Array<{direction: 'debit' | 'credit'; minimizedNarration: string}>, signal?: AbortSignal): Promise<Array<{index: number; cue: string}>>;
   suggestMerchantCategories(rows: Array<{direction:'debit'|'credit'; merchant:string; rail:'card'|'upi'|'commercial_transfer'|'bank_event'; original:string}>, signal?: AbortSignal): Promise<Array<{index:number;category:string;evidence:string;title?:string;confidence?:number}>>;
 };

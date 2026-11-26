@@ -27,3 +27,11 @@ test('only unique explicit adjustments are linked using exact amounts and curren
   assert.equal(linkStatementAdjustments([...rows,rows[1]]).size,0);
   assert.equal(linkStatementAdjustments([rows[0],{...rows[1],amount:'9007199254740991.1235'}]).size,0);
 });
+test('accepts an exact economic-kind annotation without weakening catalogue or direction checks',()=>{
+  const row={direction:'debit',original:'SWIGGY',scrubbedNarration:'SWIGGY'};
+  const c={index:0,kind:'merchant_purchase',title:'Swiggy',category:'Food & Dining (expense)',is_p2p:false,evidence:'SWIGGY',confidence:.9};
+  assert.equal(validateClassificationProposal(c,row).category,'Food & Dining');
+  assert.equal(validateClassificationProposal({...c,category:'Food & Dining (income)'},row).category,null);
+  assert.equal(validateClassificationProposal({...c,category:'Unknown (expense)'},row).category,null);
+  assert.equal(validateClassificationProposal(c,{...row,direction:'credit'}).category,null);
+});

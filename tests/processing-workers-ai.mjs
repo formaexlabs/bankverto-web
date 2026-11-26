@@ -328,3 +328,16 @@ test('legacy JSON object wrappers and four-field results are accepted',async con
   const proposal=await createStatementWorkersAi(environment).suggestMerchantCategories([{direction:'debit',merchant:'ZEPTO MARKETPLACE',original:'PRCR/ZEPTO MARKETPLACE/123456789012',rail:'card'}]);
   assert.deepEqual(proposal,[{index:0,category:'Groceries',evidence:'ZEPTO',title:'Grocery purchase'}]);
 });
+test('locally matched adjustments are not sent to Qwen and receive a neutral review title',async context=>{
+  const fetch=context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const inputs=JSON.parse(JSON.parse(init.body).messages[1].content);
+    assert.deepEqual(inputs,[{index:1,direction:'debit',narration:'SWIGGY'}]);
+    return result({items:[{index:1,kind:'merchant_purchase',category:'Food & Dining (expense)',title:'Swiggy',is_p2p:false,confidence:.9,evidence:'SWIGGY'}]});
+  });
+  const proposals=await createStatementWorkersAi(environment).classifyTransactions([
+    {direction:'credit',rawNarration:'CRA/123456789012/ADJ',possibleAdjustment:true},
+    {direction:'debit',rawNarration:'SWIGGY'}
+  ]);
+  assert.equal(fetch.mock.callCount(),1);
+  assert.deepEqual(proposals.map(p=>[p.index,p.title,p.category]),[[0,'Possible bank adjustment',null],[1,'Swiggy','Food & Dining']]);
+});
