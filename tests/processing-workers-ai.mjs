@@ -341,3 +341,17 @@ test('locally matched adjustments are not sent to Qwen and receive a neutral rev
   assert.equal(fetch.mock.callCount(),1);
   assert.deepEqual(proposals.map(p=>[p.index,p.title,p.category]),[[0,'Possible bank adjustment',null],[1,'Swiggy','Food & Dining']]);
 });
+
+test('statement balance labels accept exact aliases and zero while malformed optional labels do not discard the ledger',async context=>{
+ let data={currency:'KWD',openingBalance:'0.0000',closing_balance:'1.0001',closingBalance:'1.0001',rows:[{date:'2026-11-01',description:'Deposit',amount:'1.0001',running_balance:'1.0001'}]};
+ context.mock.method(globalThis,'fetch',async()=>result(data));
+ const vision=createStatementVision(environment);
+ let page=await vision.extractPage(image);
+ assert.equal(page.openingBalance,'0.0000');assert.equal(page.closingBalance,'1.0001');assert.equal(page.rows[0][3],'1.0001');
+ data={...data,opening_balance:'unreadable',closingBalance:'1.0002'};
+ page=await vision.extractPage(image);
+ assert.equal(page.openingBalance,null);assert.equal(page.closingBalance,null);assert.equal(page.rows.length,1);
+ data={...data,rows:[],opening_balance:'0.0000',closingBalance:'1.0001'};
+ page=await vision.extractPage(image);
+ assert.equal(page.openingBalance,'0.0000');assert.equal(page.closingBalance,'1.0001');assert.equal(page.coverage,'no_transactions');
+});

@@ -23,6 +23,7 @@ def parse_import(data, filename, mime, inputs):
         if mime == "text/csv":
             rows = validate_extraction_confidence(parse_csv_bytes(data))
             kind = "csv"
+            metadata = {}
         else:
             rows, metadata = parse_native_statement(data, filename, mime)
             kind = metadata["format"]
@@ -50,4 +51,4 @@ def parse_import(data, filename, mime, inputs):
             "extraction_pipeline_version": "native-statements-v1",
         })
         result.append(fields)
-    return kind, result
+    return kind, result, metadata.get("balance_evidence", {})
