@@ -59,3 +59,23 @@ test('runs the native parser without credentials and preserves exact ledger amou
   const bad=await parse('<!DOCTYPE x [<!ENTITY xx SYSTEM "file:///bankverto/input">]>'+xml,'bad.xml','application/xml');
   assert.deepEqual(bad,{error:'native_statement_needs_review'});
 });
+
+test('native imports with valid rows and mathematically inconsistent optional balances still complete',async()=>{
+  for(const [data,filename,mime,kind] of [
+    [csv.replace('108.77','999.77'),'mismatch.csv','text/csv','csv'],
+    [mt940.replace('96,75','999,75'),'mismatch.sta','application/x-mt940','mt940'],
+    [xml.replace('<Ntry>','<Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="USD">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd></Bal><Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="USD">999.75</Amt><CdtDbtInd>CRDT</CdtDbtInd></Bal><Ntry>'),'mismatch.xml','application/xml','camt053'],
+  ]){
+    const got=await parse(data,filename,mime);
+    assert.equal(got.kind,kind,JSON.stringify(got.error));
+    assert.equal(got.rows.length,kind==='csv'?2:1);
+    if(kind==='csv')assert.equal(got.rows[1].running_balance,'999.77');
+    else assert.equal(got.balances.closing_balance,'999.75');
+  }
+});
+
+test('unreadable optional CSV balance cannot reject posted rows',async()=>{
+ const got=await parse(csv.replace('108.77','unknown'),'invalid-balance.csv','text/csv');
+ assert.equal(got.kind,'csv',JSON.stringify(got.error));
+ assert.deepEqual(got.rows.map(row=>[row.amount,row.running_balance]),[['1.23','98.77'],['10.00',null]]);
+});

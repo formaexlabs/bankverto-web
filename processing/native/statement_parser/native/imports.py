@@ -21,7 +21,7 @@ def parse_import(data, filename, mime, inputs):
     decimal_token = set_decimal_separator(inputs.get("decimal_mark"))
     try:
         if mime == "text/csv":
-            rows = validate_extraction_confidence(parse_csv_bytes(data))
+            rows = validate_extraction_confidence(parse_csv_bytes(data, recover_direction=False))
             kind = "csv"
             metadata = {}
         else:

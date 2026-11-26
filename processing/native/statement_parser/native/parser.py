@@ -207,6 +207,9 @@ def _parse_csv_bytes(data, *, source_context="", allow_partial=False, manual_dat
     money_columns = {name: [row.get(column) for row in rows]
                      for name, column in selected.items()
                      if name in ('debit', 'credit', 'amount', 'balance') and column}
+    # Running balance is optional on the native import path. Never let an
+    # unreadable balance select the format of, or reject, actual posted amounts.
+    optional_balances=money_columns.pop('balance',None) if not recover_direction else None
     # Resolve full columns before converting any row. One unambiguous column
     # may corroborate the common table format; balanced rescaling cannot.
     try:
@@ -217,6 +220,13 @@ def _parse_csv_bytes(data, *, source_context="", allow_partial=False, manual_dat
     for name, decision in money_decisions.items():
         if decision.requires_confirmation:
             raise AmbiguousMoneyFormat(money_columns[name], decision)
+
+    if optional_balances is not None:
+        try:
+            optional_decision=resolve_money_columns({'balance':optional_balances},currency=row_currencies,decimal_separator=decimal_separator,formats=money_formats)['balance']
+            if not optional_decision.requires_confirmation:money_decisions['balance']=optional_decision
+        except ValueError:
+            pass
 
     def money(value, column, **kwargs):
         return parse_money(value, money_decisions[column].decimal_separator, **kwargs)
@@ -299,7 +309,15 @@ def _parse_csv_bytes(data, *, source_context="", allow_partial=False, manual_dat
             else:
                 raise ValueError("missing_amount")
             phase = "balance"
-            balance = money(row[balance_col], 'balance', currency=currency) if balance_col and clean(row.get(balance_col)) else None
+            balance = None
+            if balance_col and clean(row.get(balance_col)):
+                if recover_direction:
+                    balance=money(row[balance_col], 'balance', currency=currency)
+                else:
+                    try:
+                        balance=money(row[balance_col], 'balance', currency=currency) if 'balance' in money_decisions else parse_money(row[balance_col],currency=currency)
+                    except ValueError:
+                        pass
             value_date = None
             unverified_value_date = None
             if value_date_col and clean(row.get(value_date_col)):
@@ -921,29 +939,13 @@ def _parse_statement_text(text):
 
 
 def validate_extraction_confidence(rows):
-    """Reconcile adjacent balances in source order; evidence is not a probability."""
-    from .ledger_order import resolve_ledger_order
-    ordered,_ = resolve_ledger_order(rows)
-    previous = None
-    for row in ordered:
+    """Validate storage-safe amounts only. No balance-derived direction or confidence."""
+    for row in rows:
         if not row.amount.is_finite() or row.amount < 0:
             raise ValueError("invalid_transaction_amount")
         row.confidence = min(row.confidence, .90)
         row.review_required = True
-        if previous and previous.running_balance is not None and row.running_balance is not None and row.direction in ('debit','credit'):
-            delta = row.amount if row.direction == "credit" else -row.amount
-            matches = previous.running_balance + delta == row.running_balance
-            same_currency = row.currency == previous.currency and row.currency != "XXX"
-            if matches and same_currency and (row.transaction_date is None or previous.transaction_date is None or row.transaction_date >= previous.transaction_date):
-                row.confidence = .99
-                row.review_required = bool(row.review_fields)
-            elif not matches:
-                row.confidence = min(row.confidence, .50)
-                previous.review_required = True
-                previous.confidence = min(previous.confidence, .50)
-        previous = row
     return rows
-
 
 
 def _confirm_source_currency(rows, source_text):

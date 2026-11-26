@@ -149,7 +149,9 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       assert.equal(args.p_rows[0].pageRow,1);
       assert.equal(args.p_rows[0].label,'Card purchase');
       if(balanceConflict){
-        assert.equal(args.p_financial.net_change_check,'mismatch');
+        assert.equal(args.p_financial.net_change_check,'unavailable');
+        assert.equal(args.p_financial.opening_balance_check,'unverifiable');
+        assert.equal(args.p_financial.closing_balance_check,'unverifiable');
         assert.equal(args.p_financial.verification,'model_extracted');
         assert.equal(args.p_financial.opening_balance,'100.00');
         assert.equal(args.p_financial.closing_balance,'500.00');

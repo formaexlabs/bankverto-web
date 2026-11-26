@@ -429,3 +429,27 @@ test('an unfamiliar commercial VPA hint gets a review-only AI suggestion and is 
   assert.equal(proposal.confidence,.84);
   assert.equal(proposal.needsReview,true);
 });
+
+test('Gemma extraction keeps every valid transaction when optional balances are wrong, malformed or contradictory',async context=>{
+  context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const content=JSON.stringify(JSON.parse(init.body).messages);
+    assert.match(content,/NOT a reason to omit or reject/);
+    assert.match(content,/source page 2 of 3/);
+    return result({currency:'CLF',opening_balance:'0',closing_balance:'999999.99',rows:[
+      {date:'2026-11-05',narration:'Synthetic deposit',amount:'10.0001',balance:'bad balance'},
+      {date:'2026-11-03',narration:'Synthetic payment',amount:'-5.0001',balance:'500.00',running_balance:'n/a'},
+      {date:'2026-11-04',narration:'Synthetic fee',amount:'-1.00',balance:'10.0001',runningBalance:'11.0001'},
+      ['2026-11-01','Synthetic credit','5.00','1000.00'],
+      ['2026-11-02','Synthetic debit','-8.00','99999.99']
+    ]});
+  });
+  const page=await createStatementVision(environment).extractPage(image,undefined,'',{pageNumber:2,pageCount:3});
+  assert.deepEqual(page.rows.map(r=>[r[0],r[2],r[3]]),[
+    ['2026-11-05','10.0001',null],['2026-11-03','-5.0001',null],
+    ['2026-11-04','-1.00',null],['2026-11-01','5.00','1000.00'],['2026-11-02','-8.00','99999.99']
+  ]);
+  assert.equal(page.openingBalance,'0');
+  assert.equal(page.closingBalance,'999999.99');
+  assert.equal(page.coverage,'transactions');
+  assert.throws(()=>parseVisionRows('[["2026-11-01","Synthetic debit","unreadable","100"]]'),{cause:'invalid_money'});
+});

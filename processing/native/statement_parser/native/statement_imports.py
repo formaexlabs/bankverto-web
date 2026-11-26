@@ -129,10 +129,8 @@ def _finish(rows, kind, *, opening=None, closing=None, period=None):
         raise ValueError('duplicate_native_transaction_id')
     markers = [f'@@SOURCE_ROW_COUNT\t{len(rows)}']
     currency = rows[0].currency
-    if opening is not None and closing is not None:
-        net = sum((r.amount if r.direction == 'credit' else -r.amount for r in rows), Decimal(0))
-        if opening + net != closing:
-            raise ValueError('ledger_reconciliation_failed')
+    # Native export balances are optional labels; a partial period or an
+    # inconsistent bank ledger must not discard otherwise valid records.
     for label, value in [('opening', opening), ('closing', closing)]:
         if value is not None:
             markers.append('@@BALANCE\t' + json.dumps({'kind':label, 'amount':str(value),
@@ -146,7 +144,7 @@ def _finish(rows, kind, *, opening=None, closing=None, period=None):
                             'opening_balance':format(opening, 'f') if opening is not None else None,
                             'closing_balance':format(closing, 'f') if closing is not None else None},
         'native_import':{'version':1, 'records':len(rows), 'account_scope':'single',
-                         'balance_verified':opening is not None and closing is not None},
+                         'balance_verified':False},
     }
 
 
@@ -410,7 +408,7 @@ def _sheet_csv(values):
     # Typed Excel numbers already have an explicit decimal representation.
     # Preserve that evidence; localized text cells still need column resolution.
     formats={name:'.' for index,name in numeric_columns.items() if index not in invalid_numeric_columns}
-    return parse_csv_bytes(output.getvalue().encode('utf-8'),money_formats=formats)
+    return parse_csv_bytes(output.getvalue().encode('utf-8'),money_formats=formats,recover_direction=False)
 
 
 def _xlsx_rows(data):
