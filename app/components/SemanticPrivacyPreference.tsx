@@ -3,33 +3,38 @@ import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {ACCOUNT_SEMANTIC_NOTICE_VERSION} from '@/lib/legal-policy';
 
+type Preference={status:'loading'|'signed-out'|'error'}|{status:'ready';enabled:boolean;available:boolean};
+
 export default function SemanticPrivacyPreference(){
- const [ready,setReady]=useState(false),[available,setAvailable]=useState(false),[enabled,setEnabled]=useState(false);
+ const [preference,setPreference]=useState<Preference>({status:'loading'});
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState('');
  useEffect(()=>{
   const controller=new AbortController();
   fetch('/api/legal/semantic-preference',{cache:'no-store',signal:controller.signal}).then(async r=>{
+   if(r.status===401){setPreference({status:'signed-out'});return}
    if(!r.ok)throw Error('Preference could not load.');
-   const data=await r.json();setEnabled(data.enabled===true);setAvailable(data.available===true);setReady(true);
-  }).catch(()=>{if(!controller.signal.aborted)setError('Preference could not load. Refresh to try again.');});
+   const data=await r.json();
+   if(!controller.signal.aborted)setPreference({status:'ready',enabled:data.enabled===true,available:data.available===true});
+  }).catch(()=>{if(!controller.signal.aborted)setPreference({status:'error'});});
   return()=>controller.abort();
  },[]);
- async function save(){
-  if(!ready||busy)return;
+ async function save(nextEnabled:boolean){
+  if(preference.status!=='ready'||busy||(nextEnabled&&!preference.available))return;
   setBusy(true);setError('');setSaved('');
   try{
-   const r=await fetch('/api/legal/semantic-preference',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled,noticeVersion:ACCOUNT_SEMANTIC_NOTICE_VERSION}),signal:AbortSignal.timeout(20000)});
+   const r=await fetch('/api/legal/semantic-preference',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:nextEnabled,noticeVersion:ACCOUNT_SEMANTIC_NOTICE_VERSION}),signal:AbortSignal.timeout(20000)});
+   if(r.status===401){setPreference({status:'signed-out'});return}
    const d=await r.json();if(!r.ok)throw Error(d.error||'Preference could not save.');
-   setEnabled(d.enabled===true);setSaved(d.enabled?'Enhanced AI is enabled for new uploads.':'Enhanced AI is off. Pending expanded processing is no longer authorized.');
+   setPreference({status:'ready',enabled:d.enabled===true,available:d.available===true});
+   setSaved(d.enabled?'Enhanced AI is enabled for new uploads.':'Consent withdrawn. New expanded processing and pending persistence are no longer authorized.');
   }catch(e){setError(e instanceof Error?e.message:'Preference could not save.')}finally{setBusy(false)}
  }
- return <div id="privacy-preferences" className="settings-row"><div>
-  <strong>Enhanced AI transaction naming and categorization</strong>
-  <p className="muted">Optional account-wide preference for future uploads. Cloudflare Workers AI receives minimized narrations and debit/credit direction; personal information can remain. Enable for client records only when authorized. <Link href="/privacy#statement-processing">Privacy details</Link>.</p>
-  <label className="consent-field"><input type="checkbox" checked={enabled} disabled={!ready||busy||(!available&&!enabled)} onChange={e=>{setEnabled(e.target.checked);setSaved('')}}/><span>Enable enhanced AI for future uploads</span></label>
-  {!available&&ready&&<p className="muted">Enhanced AI is currently unavailable. You can still turn off prior consent.</p>}
-  <p className="muted">To withdraw previous optional consent, save with this option unchecked. Previously saved suggestions are not deleted.</p>
-  <button type="button" className="btn" disabled={!ready||busy||(enabled&&!available)} onClick={()=>void save()}>{busy?'Saving…':'Save privacy preference'}</button>
-  {error&&<p className="status warn" role="alert">{error}</p>}{saved&&<p className="status ok" role="status">{saved}</p>}
- </div></div>;
+ return <div className="policy-semantic-choice" aria-busy={busy||preference.status==='loading'}>
+  {preference.status==='loading'?<p role="status">Checking your privacy choice…</p>:preference.status==='signed-out'?<p><Link href="/login?next=%2Fprivacy%23privacy-preferences">Sign in</Link> to review or change your account’s enhanced AI choice.</p>:preference.status==='error'?<p role="alert">Your preference could not load. Refresh this page to try again.</p>:preference.status==='ready'?<>
+   <p><strong>Account choice: {preference.enabled?'Enhanced AI allowed':'Standard processing only'}</strong></p>
+   {!preference.available&&<p className="muted">Enhanced AI is currently unavailable. Any previous consent can still be withdrawn.</p>}
+   {(preference.enabled||preference.available)&&<button type="button" className="btn" disabled={busy} onClick={()=>void save(!preference.enabled)}>{busy?'Saving…':preference.enabled?'Withdraw enhanced AI consent':'Allow enhanced AI for future uploads'}</button>}
+   {error&&<p className="status warn" role="alert">{error}</p>}{saved&&<p className="status ok" role="status">{saved}</p>}
+  </>:null}
+ </div>;
 }
