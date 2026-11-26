@@ -17,7 +17,7 @@ const practiceMore=practiceToolGroups.flatMap(group=>group.items);
 const subscribeWorkspace=(notify:()=>void)=>{window.addEventListener('popstate',notify);window.addEventListener('focus',notify);return()=>{window.removeEventListener('popstate',notify);window.removeEventListener('focus',notify)}};
 const workspaceSnapshot=()=>workspaceCookieValue(document.cookie);
 const emptyWorkspace=()=>'';
-function NavigationContent({admin,caWorkspaceId}:{admin?:boolean;caWorkspaceId?:string}){const pathname=usePathname();const search=useSearchParams().toString();const navRef=useRef<HTMLElement|null>(null);const ca=!!caWorkspaceId||pathname.startsWith("/ca")||pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1";const portal=pathname==="/ca/portal";const routeKey=pathname+'?'+search;
+function NavigationContent({caWorkspaceId}:{caWorkspaceId?:string}){const pathname=usePathname();const search=useSearchParams().toString();const navRef=useRef<HTMLElement|null>(null);const ca=!!caWorkspaceId||pathname.startsWith("/ca")||pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1";const portal=pathname==="/ca/portal";const routeKey=pathname+'?'+search;
 const [openRoute,setOpenRoute]=useState('');const open=openRoute===routeKey;
 const setOpen=useCallback((value:boolean|((previous:boolean)=>boolean))=>setOpenRoute((typeof value==='function'?value(open):value)?routeKey:''),[open,routeKey]);
 const savedWorkspace=useSyncExternalStore(subscribeWorkspace,workspaceSnapshot,emptyWorkspace);
@@ -95,4 +95,4 @@ return <header ref={navRef} className={`app-nav workspace-navigation workbench-n
 </header>}
 
 
-export default function AppNav(props:{admin?:boolean;caWorkspaceId?:string}){const persistent=useContext(NavigationContext);return persistent?null:<Suspense fallback={null}><NavigationContent {...props}/></Suspense>;}
+export default function AppNav(props:{caWorkspaceId?:string}){const persistent=useContext(NavigationContext);return persistent?null:<Suspense fallback={null}><NavigationContent {...props}/></Suspense>;}

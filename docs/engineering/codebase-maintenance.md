@@ -23,3 +23,18 @@ The Next.js application and background workers deploy from the same Vercel proje
 - Filesystem routes, deployment configuration and traced assets can be active even when no source file imports them. The UI uses the licensed WOFF2 assets. The Open Graph renderer uses the OTF variants.
 
 Use [Cloudflare setup](../operations/cloudflare-setup.md), the [email rollout guide](../operations/lifecycle-mail-rollout.md), and the [repository guide](../../README.md) for operator settings. Dated release and audit records under [project records](../README.md#project-records) document earlier decisions.
+
+## Cleanup audit — 26 November 2026
+
+The [private pre-cleanup archive](https://github.com/formaexlabs/bankverto-web/tree/archive/pre-compact-classifier-2026-11-26) preserves historical records, screenshots and old design documents removed in PR #295. The [database record archive](https://github.com/formaexlabs/bankverto-web/tree/c82ccf8cadb758f18591de95c8ce6fd649ad2b2f/database) preserves the four historical database audit/release documents and three obsolete evidence files; the living reconstruction guide and manifest-pinned hosted RLS prerequisite remain on main.
+
+- `DESIGN.md` is the single active design guide. One historical pricing contract is retained because an active regression reads it.
+- `database/supabase/migrations` is canonical. The frozen root migration tree is a reconstruction and regression input, not a second deployment target. Do not remove either.
+- `CLAUDE.md` is an explicit shared-instructions pointer, not duplicated documentation.
+- Retired API routes intentionally reply HTTP 410 via the shared response helper; retired pages redirect through the shared page helper. CA saved-rule previews and assistant replies have active callers.
+- The vendored `xlrd` package is installed into Pyodide by `processing/native/parse.mjs` for .xls imports without a runtime pip download.
+- Statement ISO minor units and the selectable currency list use one snapshot. Billing currency/provider data and historical statement currency recognition have separate purposes.
+- Fiscal-year coverage and OCR checkpoint/page/running-balance completeness are distinct checks and have different callers.
+- Python source semantics and the minimized legacy cue/category flow remain active for structural parsing and non-expanded processing scope. Expanded consent uses compact Gemma/GLM classification; do not send broader narrations or remove the narrower compatibility path to reduce file counts. The plain Node test/benchmark scripts directly execute the .mjs modules, so paired declarations are retained.
+- The development verification scripts now live under `scripts/dev/`. An unused AppNav prop was removed; admin access still comes from the actual server authorization RPC.
+- The offline Knip and Vulture runs cannot start because neither package is installed/cached. The earlier reference and AST sweep and TypeScript unused-local/parameter check are complementary checks, not proof that no unused export or dependency exists. Remove only verified unreachable code; never mechanically delete framework routes, traced native assets, or migrations.
