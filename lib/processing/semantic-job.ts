@@ -4,6 +4,7 @@ import {createServiceAdmin} from '../supabase/service-admin';
 import {hasStatementVisionConsent} from './vision-consent';
 import {UNIFIED_SEMANTIC_NOTICE_VERSION,unifiedSemanticScopeConfigured} from '../legal-policy';
 import {createStatementWorkersAi} from './workers-ai.mjs';
+import {createSemanticCache} from './semantic-cache';
 import {runSemanticBatches} from './semantic-batches.mjs';
 
 export const semanticTopic='bankverto-semantic-enrichment';
@@ -55,6 +56,7 @@ export async function reconcileSemanticDispatches(){
   if(!unifiedSemanticEnabled())return {sent:0,interrupted:0,failed:0,disabled:true};
   const signal=AbortSignal.timeout(25_000);
   const db=createServiceAdmin(signal);
+  await db.rpc('prune_statement_semantic_cache').then(()=>undefined,()=>undefined);
   let sent=0,interrupted=0,failed=0;
   for(let i=0;i<20&&!signal.aborted;i++){
     const d=await leaseDispatch(db,null);
@@ -71,7 +73,8 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   const started=await control.rpc('start_statement_semantic_dispatch',{p_document_id:documentId,p_dispatch_id:dispatchId});
   if(started.error)throw Error('semantic_dispatch_start_failed');
   if(started.data!==true)return 'stale' as const;
-  // The live 20-row model request took ~75 seconds. Reserve a complete
+  // Reserve a bounded primary/fallback/split inference window and time for dispatch finalization.
+  // Reserve a complete
   // inference window before claiming a batch, and leave time for dispatch finalization.
   const deadline=Date.now()+260_000;
   const budget=AbortSignal.timeout(260_000);
@@ -86,7 +89,7 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
       if(r.error)throw Error('semantic_claim_failed');
       return r.data;
     },
-    classify:rows=>provider.classifyTransactions(rows,budget),
+    classify:rows=>provider.classifyTransactions(rows,budget,{authorize:()=>hasSemanticConsent(db,documentId),cache:createSemanticCache(db,documentId),diagnostic:event=>console.info('semantic_model_diagnostic',event)}),
     save:async(payload,proposals)=>{
       const r=await db.rpc('save_statement_semantic_batch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_source_sha256:payload.source_sha256,p_batch_id:payload.batch_id,p_proposals:proposals});
       if(r.error)throw Error('semantic_save_failed');

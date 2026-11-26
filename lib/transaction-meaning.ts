@@ -1,3 +1,4 @@
+import {hasGenuineDirectionConflict} from './transaction-intelligence.mjs';
 type TransactionMeaningInput = {
   transaction_label?: string | null;
   merchant_name?: string | null;
@@ -281,7 +282,7 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const transferMeaning=transferRail&&!isAdjustment&&!cancelled
     ?row.direction==='credit'?`${transferRail} transfer received`:row.direction==='debit'?`${transferRail} transfer sent`:undefined
     :(!isAdjustment&&!cancelled?railFallback(row.payment_rail,row.direction):null);
-  const conflict=Boolean(eligibleEvent&&!meaning);
+  const conflict=hasGenuineDirectionConflict(evidence,row.direction,Boolean(eligibleEvent&&!meaning));
   const sourceMerchant=purchaseMerchant(source);
   const transferParty=transferMerchant(source);
   const savedMerchant=safeMerchant(row.merchant_name||'',source);

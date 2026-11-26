@@ -1,3 +1,5 @@
+export const CANONICAL_CATEGORIES:readonly Readonly<{id:number;name:string;kind:'expense'|'income'|'transfer'}>[];
+export function hasGenuineDirectionConflict(raw:unknown,direction:unknown,explicitSourceConflict?:boolean):boolean;
 export const AI_CATEGORY_KINDS: Readonly<Record<string,'expense'|'income'|'transfer'>>;
 export function merchantEvidenceForAi(raw:unknown): {merchant:string;rail:'card'|'commercial_transfer'|'bank_event'}|null;
 export function validCategoryProposal(

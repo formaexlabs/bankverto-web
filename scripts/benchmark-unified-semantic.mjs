@@ -28,20 +28,43 @@ const cases=[
   ['credit','NEFT 123456789012',null,null],
   ['debit','CRA/123456789012/ADJ',null,/possible bank adjustment/i,true]
 ];
-const rows=cases.map(([direction,rawNarration,,,possibleAdjustment])=>({direction,rawNarration,possibleAdjustment}));
+cases.push(
+ ['debit','DCARDFEE/7289/MAY25 to APR26','Fees & Charges',/fee|charge/i],
+ ['debit','MINBALCHG','Fees & Charges',/balance|charge|fee/i],
+ ['debit','AMCFEE2026','Fees & Charges',/fee|charge/i],
+ ['debit','CHQRTNCHG','Fees & Charges',/charge|fee/i],
+ ['credit','13100300038634 Int:877.00 and TAX:0.00.','Interest Income',/interest/i],
+ ['credit','FD INT CR LESS TDS 10%','Interest Income',/interest/i],
+ ['debit','POS RZP*ZOMATO','Food & Dining',/zomato|food|dining/i],
+ ['debit','TST* CHIPOTLE','Food & Dining',/chipotle|food|dining/i],
+ ['debit','PP*SPOTIFY','Subscriptions',/spotify|subscription/i],
+ ['debit','SEPA DIRECT DEBIT VODAFONE GMBH','Utilities',/vodafone|utility|telecom/i],
+ ['debit','ACH DEBIT CHASE CARD SERV','Credit Card Payments',/card|chase/i],
+ ['debit','FASTER PAYMENTS HMRC VAT','Taxes & Government',/tax|hmrc|vat/i],
+ ['debit','UPI/412345678901/SYNTHETIC PERSON/synthetic98@okicici',null,null],
+ ['debit','ZELLE PAYMENT TO SYNTHETIC PERSON',null,null],
+ ['debit','NACH-CAMS-MF-SIP','Investments',/sip|mutual|invest/i],
+ ['debit','UPI/CRED CLUB/cred@axisb','Credit Card Payments',/cred|card/i],
+ ['debit','VIREMENT SEPA LOYER APPARTEMENT','Housing',/rent|loyer|housing/i],
+ ['debit','LASTSCHRIFT STADTWERKE STROM','Utilities',/electric|strom|utilit/i],
+ ['debit','CARGO COMISION MANTENIMIENTO','Fees & Charges',/fee|charge|comisi/i],
+ ['debit','UPI/123456789012/syntheticaccess.paytm3@',null,null]
+);
+const selection=process.env.BANKVERTO_BENCHMARK_EDGE==='1'?cases.slice(20):cases.slice(0,20);
+const rows=selection.map(([direction,rawNarration,,,possibleAdjustment])=>({direction,rawNarration,possibleAdjustment}));
 const mode=process.argv[2];
 let request;
 const mock=mode==='--request'||mode==='--evaluate';
 const provider=mock?createStatementWorkersAi({BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic'}):createStatementWorkersAi();
 if(mock)globalThis.fetch=async(_url,options)=>{
   request=JSON.parse(options.body);
-  return Response.json(mode==='--request'?{success:true,result:{choices:[{finish_reason:'stop',message:{content:'{"items":[]}'}}]}}:JSON.parse(readFileSync(process.argv[3],'utf8')));
+  return Response.json(mode==='--request'?{success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({r:JSON.parse(request.messages[1].content).map(([id])=>[id,null,'Uncertain transfer',null,1,50])})}}]}}:JSON.parse(readFileSync(process.argv[3],'utf8')));
 };
 const start=performance.now();
 const proposals=await provider.classifyTransactions(rows,AbortSignal.timeout(120_000));
 if(mode==='--request'){console.log(JSON.stringify(request));process.exit(0);}
-const details=cases.map(([,narration,expected,pattern],index)=>{
+const details=selection.map(([,narration,expected,pattern],index)=>{
   const p=proposals.find(x=>x.index===index);
   return {index,narration,expected,category:p?.category??null,title:p?.title??null,categoryPass:(p?.category??null)===expected,titlePass:pattern?pattern.test(p?.title??''):true};
 });
-console.log(JSON.stringify({mode:mock?'captured_live_response':'live',cases:cases.length,proposals:proposals.length,categoryCorrect:details.filter(d=>d.categoryPass).length,titleCorrect:details.filter(d=>d.titlePass).length,titleScored:cases.filter(c=>c[3]).length,scoredTitlesCorrect:details.filter((d,i)=>cases[i][3]&&d.titlePass).length,elapsedMs:Math.round(performance.now()-start),details},null,2));
+console.log(JSON.stringify({mode:mock?'captured_live_response':'live',cases:selection.length,proposals:proposals.length,categoryCorrect:details.filter(d=>d.categoryPass).length,titleCorrect:details.filter(d=>d.titlePass).length,titleScored:selection.filter(c=>c[3]).length,scoredTitlesCorrect:details.filter((d,i)=>selection[i][3]&&d.titlePass).length,elapsedMs:Math.round(performance.now()-start),details},null,2));

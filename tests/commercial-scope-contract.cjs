@@ -24,7 +24,7 @@ assert.match(pricing, /Pages\s*\/\s*month<\/span><strong>\{p\.page_limit/);
 const tally=read('app/api/export/tally/route.ts');
 assert(tally.includes('if(!ctx.ca||!ctx.clientId)'));
 assert(tally.includes("p_feature_key:'ledger_mapping'"));
-const strategy=read('docs/records/commerce/PRICING_REDESIGN_PROPOSAL_2026-10-13.md');
+const strategy=read('docs/engineering/legacy-pricing-catalog-v2.md');
 assert(strategy.toLowerCase().includes('catalog v2'));
 assert(strategy.includes('Paid checkout remains disabled'));
 console.log('PASS CA-only ledger mapping, tenant boundaries and active catalog contract');

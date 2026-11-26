@@ -102,7 +102,7 @@ async function descriptionCues(
     }
   } catch {
     console.warn('statement_enrichment_diagnostic',{stage:'description',code:'description_provider_failed'});
-    // Financial persistence can proceed after Qwen becomes unavailable.
+    // Financial persistence can proceed if the description provider becomes unavailable.
   }
   return labels;
 }

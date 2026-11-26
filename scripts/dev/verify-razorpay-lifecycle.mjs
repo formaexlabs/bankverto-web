@@ -57,7 +57,7 @@ export async function verifyProviderLifecycle({paymentId,amountPaise,mode,env=pr
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [mode,paymentId,rawAmount,...extra]=process.argv.slice(2);
  try{
-  if(extra.length||!/^\d+$/.test(rawAmount||''))throw Error('Usage: node scripts/verify-razorpay-lifecycle.mjs <test|live> <pay_ID> <expected_INR_paise>');
+  if(extra.length||!/^\d+$/.test(rawAmount||''))throw Error('Usage: node scripts/dev/verify-razorpay-lifecycle.mjs <test|live> <pay_ID> <expected_INR_paise>');
   const evidence=await verifyProviderLifecycle({mode,paymentId,amountPaise:Number(rawAmount)});
   console.log(JSON.stringify(evidence,null,2));
   if(!evidence.providerLifecycleVerified)process.exitCode=2;

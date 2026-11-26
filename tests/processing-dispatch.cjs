@@ -43,7 +43,7 @@ const db={
 const route=compile('app/api/process/route.ts',{
  '@/lib/statement-languages':compile('lib/statement-languages.ts'),
  '@/lib/request-body':compile('lib/request-body.ts'),
- '@/lib/statement-currencies':compile('lib/statement-currencies.ts'),
+ '@/lib/statement-currencies':compile('lib/statement-currencies.ts',{'../processing/native/statement_parser/native/iso4217_minor_units.json':{default:require('../processing/native/statement_parser/native/iso4217_minor_units.json')}}),
  'next/server':response,
  '@/lib/supabase/server':{createClient:async()=>db},
  '@/lib/processing-errors':compile('lib/processing-errors.ts'),
