@@ -3,8 +3,8 @@
 Fresh rebuild uses the separate, local-only reconstruction recipe below. The
 recorded production timeline omits historical prerequisites and manual changes;
 copying the canonical directory alone is insufficient. The initial failed run
-is retained in [replay-acceptance-2026-10-22.md](replay-acceptance-2026-10-22.md).
-The superseding result is in [final-audit-2026-10-22.md](final-audit-2026-10-22.md).
+is retained in [replay-acceptance-2026-10-22.md](https://github.com/formaexlabs/bankverto-web/blob/c82ccf8cadb758f18591de95c8ce6fd649ad2b2f/database/replay-acceptance-2026-10-22.md).
+The superseding result is in [final-audit-2026-10-22.md](https://github.com/formaexlabs/bankverto-web/blob/c82ccf8cadb758f18591de95c8ce6fd649ad2b2f/database/final-audit-2026-10-22.md).
 
 Bankverto Web owns schema deployment for the database shared with
 `formaexlabs/bankverto-ocr-standalone`. The canonical Supabase CLI workdir is
@@ -27,8 +27,8 @@ policy pins SHA-256 hashes of the recovered SQL and both repositories pin their
 own historical files. No schema or migration-history rows were changed during
 recovery. No application records or original bank statements were exported.
 
-This is migration history, not a data backup. The canonical directory now has
-176 applied files, including the final-audit foreign-key index migration. The
+This is migration history, not a data backup. At the historical audit checkpoint the canonical directory had
+176 applied files, including the final-audit foreign-key index migration. Additional forward migrations have since been applied. The
 original 175 recovered files and all frozen legacy files retain their hashes.
 
 ## Rebuilding an empty local database

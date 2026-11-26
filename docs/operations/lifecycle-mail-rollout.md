@@ -1,6 +1,6 @@
 # Transactional email rollout
 
-The complete database replay and full-schema trigger/permission test passed on 24 October 2026. The outbox is applied to production as `20261024210656_branded_transactional_notifications.sql`; no historical email was backfilled. Evidence and limits are in [transactional-mail-acceptance-2026-10-24.md](../../database/transactional-mail-acceptance-2026-10-24.md).
+The complete database replay and full-schema trigger/permission test passed on 24 October 2026. The outbox is applied to production as `20261024210656_branded_transactional_notifications.sql`; no historical email was backfilled. Evidence and limits are in [transactional-mail-acceptance-2026-10-24.md](https://github.com/formaexlabs/bankverto-web/blob/c82ccf8cadb758f18591de95c8ce6fd649ad2b2f/database/transactional-mail-acceptance-2026-10-24.md).
 
 Confirmation and reset messages use Supabase Auth SMTP. Welcome and paid-plan messages use the transactional outbox.
 
