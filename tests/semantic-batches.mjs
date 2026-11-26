@@ -32,3 +32,16 @@ test('consent withdrawn after claim prevents paid request',async()=>{
   const x=fixture(20);const claim=x.options.claim;x.options.claim=async()=>{const p=await claim();x.withdraw();return p;};
   assert.equal(await runSemanticBatches(x.options),'interrupted');assert.equal(x.calls(),0);
 });
+
+test('consent withdrawn during inference prevents persistence and leaves the attempt interrupted',async()=>{
+  const x=fixture(40);const classify=x.options.classify;
+  x.options.classify=async rows=>{const result=await classify(rows);x.withdraw();return result;};
+  assert.equal(await runSemanticBatches(x.options),'interrupted');
+  assert.equal(x.calls(),1);assert.equal(x.attempted.size,20);assert.equal(x.saved.size,0);
+});
+test('budget expiry during the post-inference consent check prevents persistence',async()=>{
+  const x=fixture(20);let checks=0;
+  x.options.consent=async()=>{if(++checks===3)x.controller.abort();return true;};
+  assert.equal(await runSemanticBatches(x.options),'interrupted');
+  assert.equal(x.calls(),1);assert.equal(x.saved.size,0);
+});
