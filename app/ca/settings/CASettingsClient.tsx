@@ -1,5 +1,4 @@
 'use client';
-import SemanticPrivacyPreference from '@/app/components/SemanticPrivacyPreference';
 
 import {useState} from 'react';
 import Link from 'next/link';
@@ -65,7 +64,7 @@ export default function CASettingsClient({workspaceId,workspaceName,isOwner,canM
   </div></section>
   {canManageBilling&&<section id="billing" className="settings-section"><div className="settings-section-heading"><h2>Plan and payments</h2></div><div className="settings-section-body"><div className="settings-danger-row"><div><strong>Practice billing</strong><p className="muted">Check allowances, payments and subscription details for this practice.</p></div><div className="settings-link-actions"><Link className="btn" href={href('/ca/billing')}>Billing and usage</Link><Link className="btn primary" href={href('/ca/billing/upgrade')}>Compare CA plans</Link></div></div></div></section>}
   <section id="sign-in" className="settings-section"><div className="settings-section-heading"><h2>Sign-in settings</h2></div><div className="settings-section-body"><p className="muted">Password and account security are managed separately from this practice.</p><Link className="btn" href="/settings#account">Account settings</Link></div></section>
-  <section id="privacy" className="settings-section"><div className="settings-section-heading"><h2>Privacy</h2></div><div className="settings-section-body"><SemanticPrivacyPreference/></div></section>
+  <section id="privacy" className="settings-section"><div className="settings-section-heading"><h2>Privacy</h2></div><div className="settings-section-body"><p><Link href="/privacy#privacy-preferences">Privacy Policy and processing choices</Link></p></div></section>
   {isOwner&&<section id="delete-workspace" className="settings-section practice-delete-section"><div className="settings-section-heading"><h2>Delete workspace</h2><p className="muted">A permanent action for this practice.</p></div><div className="settings-section-body"><p className="muted">Permanently remove this practice’s clients, statements, source files, exports and team access. Your Personal workspace and other practices stay separate. Billing and audit history are retained.</p><label className="practice-delete-confirm" htmlFor="delete-practice-name"><span>Type <strong>{savedName}</strong> to confirm</span><input id="delete-practice-name" autoComplete="off" value={confirmation} onChange={e=>setConfirmation(e.target.value)} disabled={removing||saving}/></label><ConfirmAction label={pendingDeletion?'Resume deletion':'Delete CA workspace'} title={'Delete '+savedName+'?'} description="This permanently removes the data and files in this practice. You cannot undo this action." confirmLabel="Delete workspace" className="btn practice-delete-button" disabled={confirmation!==savedName||saving} busy={removing} error={error} onConfirm={remove}/></div></section>}
  </div></div></div></div>;
 }

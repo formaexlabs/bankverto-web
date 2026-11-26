@@ -7,7 +7,7 @@ const {renderToStaticMarkup}=require('react-dom/server');
 function compile(path,overrides={}){
  const compiled=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  const mod=new Module(path,module);mod.filename=path;mod.paths=module.paths;
- const original=mod.require.bind(mod);mod.require=(name)=>overrides[name]||(name==='@/app/components/SemanticPrivacyPreference'?compile('app/components/SemanticPrivacyPreference.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts')}):null)||(name.endsWith('.module.css')?{default:{}}:null)||(name==='./icons/iconRegistry'?compile('app/components/icons/iconRegistry.ts'):null)||(name==='next/navigation'?{useRouter:()=>({push(){},replace(){},refresh(){}}),useSearchParams:()=>new URLSearchParams()}:null)||(/^@\/app\/components\/(PageHeader|TableFrame|ActionIcon)$/.test(name)?compile(name.replace('@/','')+'.tsx'):original(name));
+ const original=mod.require.bind(mod);mod.require=(name)=>overrides[name]||(name.endsWith('.module.css')?{default:{}}:null)||(name==='./icons/iconRegistry'?compile('app/components/icons/iconRegistry.ts'):null)||(name==='next/navigation'?{useRouter:()=>({push(){},replace(){},refresh(){}}),useSearchParams:()=>new URLSearchParams()}:null)||(/^@\/app\/components\/(PageHeader|TableFrame|ActionIcon)$/.test(name)?compile(name.replace('@/','')+'.tsx'):original(name));
  mod._compile(compiled,path);return mod.exports;
 }
 const {billingDestination}=compile('lib/upgrade-routing.ts');
@@ -73,10 +73,34 @@ const clientSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{
 assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration|href="\/ca\/billing/,'client users cannot access practice billing links');
 assert.doesNotMatch(clientSettings,/Save name|Delete CA workspace/,'non-owner cannot manage workspace lifecycle');
 assert.doesNotMatch(caSettings,/Change password|Review cookie choices|Sign out/,'CA preferences are distinct from global account settings');
-assert.match(caSettings,/Save privacy preference/,'CA settings exposes the account-wide optional processing control');
+assert.match(caSettings,/href="\/privacy#privacy-preferences"/,'CA settings links to account privacy choice');
+assert.doesNotMatch(caSettings,/Save privacy preference|Allow enhanced AI|Withdraw enhanced AI consent/);
 const personalSettings=renderToStaticMarkup(React.createElement(Settings,account));
-assert.match(personalSettings,/Save privacy preference/,'Personal settings exposes the same optional processing control');
+assert.match(personalSettings,/href="\/privacy#privacy-preferences"/,'Personal settings links to account privacy choice');
+assert.doesNotMatch(personalSettings,/Save privacy preference|Allow enhanced AI|Withdraw enhanced AI consent/);
 assert.match(personalSettings,/href="\/billing"/,'personal billing is available through account settings');assert.match(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
+const AuthForm=compile('app/components/AuthForm.tsx',{
+ '@/lib/legal-policy':compile('lib/legal-policy.ts'),
+ '@/lib/navigation':compile('lib/navigation.ts'),
+ '@/lib/supabase/browser':{createClient:()=>{throw Error('render must not create an auth client')}},
+ './Brand':{default:()=>React.createElement('span',null,'Bankverto')},
+}).default;
+const renderAuth=(props)=>renderToStaticMarkup(React.createElement(AuthForm,props));
+const signupMarkup=renderAuth({mode:'signup',semanticAvailable:true});
+assert.match(signupMarkup,/<fieldset[^>]*class="policy-consent-options"/);
+assert.match(signupMarkup,/<legend>Terms and privacy acceptance<\/legend>/);
+assert.equal((signupMarkup.match(/type="radio"/g)||[]).length,2);
+assert.doesNotMatch(signupMarkup,/<input[^>]*type="radio"[^>]*checked/);
+assert.equal((signupMarkup.match(/type="checkbox"/g)||[]).length,1,'only the independent adult confirmation checkbox remains alongside the signup policy choices');
+assert.match(signupMarkup,/<button[^>]*type="submit"[^>]*disabled/);
+assert.match(signupMarkup,/href="\/privacy#privacy-preferences"/);
+const standardSignup=renderAuth({mode:'signup',semanticAvailable:false});
+assert.doesNotMatch(standardSignup,/type="radio"|Allow enhanced AI/);
+assert.equal((standardSignup.match(/type="checkbox"/g)||[]).length,2,'ordinary signup still requires policy and adult confirmation');
+const signinMarkup=renderAuth({mode:'login',next:'/privacy#privacy-preferences'});
+assert.doesNotMatch(signinMarkup,/type="radio"|type="checkbox"/);
+assert.match(signinMarkup,/next=%2Fprivacy%23privacy-preferences/);
+console.log('PASS signup legal choice rendering, no selected optional AI, adult gate, and privacy sign-in return');
 console.log('PASS settings billing isolation and client permission handling');
 const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+'?workspaceId=practice-1'},children);
 const AccessPanel=compile('app/components/AccessPanel.tsx',{'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)}}).default;

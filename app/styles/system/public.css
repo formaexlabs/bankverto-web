@@ -102,7 +102,7 @@
 }
 .auth-card label {font-size:14px;font-weight:500
 }
-.auth-card input:not([type="checkbox"]) {border-color:var(--control-border);min-height:48px;border-radius:8px
+.auth-card input:not([type="checkbox"]):not([type="radio"]) {border-color:var(--control-border);min-height:48px;border-radius:8px
 }
 .auth-card .consent-field {grid-template-columns:20px minmax(0,1fr)!important;align-items:start;gap:12px;min-height:44px;line-height:1.6
 }
@@ -110,6 +110,11 @@
 }
 .auth-card .consent-field a {color:var(--orange-deep);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px
 }
+.auth-card .policy-consent-options{border:0;padding:0;margin:0;min-width:0;display:grid;gap:10px}
+.auth-card .policy-consent-options legend{padding:0;margin-bottom:8px;font-size:14px;font-weight:600}
+.auth-card .policy-consent-options p{margin:0;font-size:13px;line-height:1.6}
+.auth-card .policy-consent-options a{color:var(--orange-deep);text-decoration:underline;text-underline-offset:3px}
+.auth-card .policy-consent-options input[type="radio"]{border-radius:50%}
 .auth-legal {justify-content:center;text-align:center
 }
 .auth-card .btn.primary {min-height:48px;border-radius:8px
@@ -355,6 +360,9 @@ main.legal-page{width:min(1200px,calc(100% - 64px));padding:20px 0 0;margin-inli
 .legal-page .policy-index-mobile{display:none}
 .legal-page .policy-body{min-width:0;max-width:74ch}
 .legal-page .legal-card h2{font-size:22px;line-height:1.4;margin:44px 0 16px;scroll-margin-top:28px;text-wrap:pretty}
+.legal-page .policy-semantic-choice{border:1px solid var(--line);border-radius:8px;padding:16px;margin:20px 0 28px;min-width:0;display:grid;justify-items:start;gap:12px}
+.legal-page .policy-semantic-choice p{margin:0}
+.legal-page .policy-semantic-choice .btn{white-space:normal;text-align:left}
 .legal-page .legal-card h3{font-size:18px;line-height:1.5;margin:32px 0 14px;scroll-margin-top:28px}
 .legal-page .policy-body>h2:first-child{margin-top:0}
 .legal-page .legal-card p,.legal-page .legal-card li{font-size:16px;line-height:1.8;max-width:74ch;overflow-wrap:anywhere}

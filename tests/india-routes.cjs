@@ -9,6 +9,10 @@ function compile(file,overrides={}){
  mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return mod.exports;
 }
 const policy=compile('lib/legal-policy.ts');
+const {safeReturnTo}=compile('lib/navigation.ts');
+assert.equal(safeReturnTo('/privacy#privacy-preferences'),'/privacy#privacy-preferences');
+assert.equal(safeReturnTo('//external.example/privacy#privacy-preferences'),'/workspaces');
+assert.equal(safeReturnTo('/api/legal/semantic-preference'),'/workspaces');
 const billingReadiness=compile('lib/billing-readiness.ts');
 const india=compile('lib/india.ts');
 const response={NextResponse:{json:(body,init={})=>({body,status:init.status||200})}};
@@ -47,6 +51,8 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
  const priorFlags=[process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION];
  try{
   process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='1';process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION=policy.UNIFIED_SEMANTIC_NOTICE_VERSION;
+  assert.equal((await signup.POST(request('/api/auth/signup',{...accepted,semanticOptIn:false}))).status,200);
+  assert.deepEqual(signupCalls.at(-1).options.data,signupCalls[0].options.data,'standard processing does not grant optional AI consent');
   assert.equal((await signup.POST(request('/api/auth/signup',{...accepted,semanticOptIn:true,semanticAccountNoticeVersion:'wrong'}))).status,409);
   assert.equal((await signup.POST(request('/api/auth/signup',{...accepted,semanticOptIn:true,semanticAccountNoticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION}))).status,200);
   assert.equal(signupCalls.at(-1).options.data.semantic_enrichment_opt_in,true);
