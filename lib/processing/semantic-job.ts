@@ -5,6 +5,7 @@ import {hasStatementVisionConsent} from './vision-consent';
 import {UNIFIED_SEMANTIC_NOTICE_VERSION,unifiedSemanticScopeConfigured} from '../legal-policy';
 import {createStatementWorkersAi} from './workers-ai.mjs';
 import {createSemanticCache} from './semantic-cache';
+import {CANONICAL_CATEGORIES} from '../transaction-intelligence.mjs';
 import {runSemanticBatches} from './semantic-batches.mjs';
 
 export const semanticTopic='bankverto-semantic-enrichment';
@@ -79,17 +80,33 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   const deadline=Date.now()+260_000;
   const budget=AbortSignal.timeout(260_000);
   const db=createServiceAdmin(budget);
+  // The catalogue actually available in Postgres is authoritative; preserve
+  // stable protocol IDs for known categories and append any newly added names.
+  let catalogue:ReadonlyArray<{id:number;name:string;kind:'expense'|'income'|'transfer'}>|undefined;
+  async function systemCatalogue(){
+    if(catalogue)return catalogue;
+    const result=await db.from('categories').select('name,kind').is('workspace_id',null).order('name');
+    if(result.error||!Array.isArray(result.data))throw Error('semantic_catalogue_unavailable');
+    const entries=result.data.filter(c=>typeof c.name==='string'&&c.name!=='Other'&&['expense','income','transfer'].includes(c.kind));
+    const byName=new Map(entries.map(c=>[c.name,c]));
+    const known=CANONICAL_CATEGORIES.filter(c=>byName.has(c.name)).map(c=>({...c,kind:byName.get(c.name)!.kind as 'expense'|'income'|'transfer'}));
+    const extra=[...byName.values()].filter(c=>!CANONICAL_CATEGORIES.some(k=>k.name===c.name)).map((c,i)=>({id:CANONICAL_CATEGORIES.length+i,name:c.name,kind:c.kind as 'expense'|'income'|'transfer'}));
+    catalogue=[...known,...extra];
+    if(!catalogue.length)throw Error('semantic_catalogue_unavailable');
+    return catalogue;
+  }
   const outcome=await runSemanticBatches({
     signal:budget,
     maxBatches:2,
     mayClaim:()=>deadline-Date.now()>125_000,
     consent:()=>hasSemanticConsent(db,documentId),
     claim:async()=>{
-      const r=await db.rpc('claim_statement_semantic_batch',{p_document_id:documentId,p_dispatch_id:dispatchId});
+      await systemCatalogue();
+      const r=await db.rpc('claim_statement_semantic_context_batch',{p_document_id:documentId,p_dispatch_id:dispatchId});
       if(r.error)throw Error('semantic_claim_failed');
       return r.data;
     },
-    classify:rows=>provider.classifyTransactions(rows,budget,{authorize:()=>hasSemanticConsent(db,documentId),cache:createSemanticCache(db,documentId),diagnostic:event=>console.info('semantic_model_diagnostic',event)}),
+    classify:async rows=>provider.classifyTransactions(rows,budget,{contextual:true,catalogue:await systemCatalogue(),authorize:()=>hasSemanticConsent(db,documentId),cache:createSemanticCache(db,documentId),diagnostic:event=>console.info('semantic_model_diagnostic',event)}),
     save:async(payload,proposals)=>{
       const r=await db.rpc('save_statement_semantic_batch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_source_sha256:payload.source_sha256,p_batch_id:payload.batch_id,p_proposals:proposals});
       if(r.error)throw Error('semantic_save_failed');

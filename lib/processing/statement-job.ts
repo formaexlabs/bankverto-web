@@ -306,6 +306,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const broughtForwardLabels: string[] = [];
     const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
     let pageCount = 0;
+    let firstPage:Awaited<ReturnType<typeof provider.extractPage>>|undefined,lastPage:Awaited<ReturnType<typeof provider.extractPage>>|undefined;
     const pageEvidence: Array<{number:number;count:number;rowCount:number;coverage?:string;digest:string}> = [];
     for await (const page of await readPages()) {
       if (pageCount === 0) {
@@ -368,6 +369,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         latestProgress=progress(completedCount);
         visionPage=null;
       }
+      firstPage??=extracted;lastPage=extracted;
       if (extracted.currency) currencies.add(extracted.currency);
       if (extracted.openingBalance !== null) openingBalanceLabels.push(extracted.openingBalance);
       if(extracted.broughtForwardBalance!=null)broughtForwardLabels.push(extracted.broughtForwardBalance);
@@ -397,10 +399,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
     if (deadline.aborted || jobDeadlineAt-Date.now()<25_000) return await yieldIfProgressed();
-    const currency = currencies.size === 1 ? [...currencies][0] : null;
+    let currency = currencies.size === 1 ? [...currencies][0] : null;
     // Store the model's source balance labels, even for a non-reconciling
     // ledger. Reconciliation happens only on read after the statement is saved.
-    const statementLabels=collectModelStatementLabels(openingBalanceLabels,closingBalanceLabels,broughtForwardLabels);
+    let summaryOrder:'asc'|'desc'|null=null;
+    let statementLabels=collectModelStatementLabels(openingBalanceLabels,closingBalanceLabels,broughtForwardLabels);
     // Existing atomic SQL finalizer has a verified upper bound; fail explicitly rather than truncate.
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     let labels = new Map<number, string>();
@@ -411,12 +414,25 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     } catch {
       // Description credentials are optional for statement extraction.
     }
+    // Optional, bounded model summary. Never put a new provider failure on the
+    // critical path: retain the original page labels on timeout or malformed output.
+    if(firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&jobDeadlineAt-Date.now()>45_000&&checkpointFinalizer){
+      try{
+        const summary=await provider.resolveStatementSummary({pageCount,firstPage,lastPage,firstRows:rows.slice(0,5),lastRows:rows.slice(-5)},deadline);
+        // Preserve explicit model labels on abstention; never overwrite ledger rows.
+        if(summary.openingBalance!==null)statementLabels={...statementLabels,opening_balance:summary.openingBalance,opening_balance_source:'statement_summary_model',opening_balance_check:'unverifiable'};
+        if(summary.closingBalance!==null)statementLabels={...statementLabels,closing_balance:summary.closingBalance,closing_balance_source:'statement_summary_model',closing_balance_check:'unverifiable'};
+        if(currencies.size===0&&summary.currency)currency=summary.currency;
+        summaryOrder=summary.order;
+      }catch{/* Optional summary failure cannot reject the extracted transactions. */}
+    }
     const finalized = await db.rpc(checkpointFinalizer?'finalize_cloudflare_statement_checkpoints':'finalize_groq_statement', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
       p_financial: {
         currency, verification:'model_extracted', model:provider.model.replace(/^@/, ''),
         ...statementLabels,
+        ...(summaryOrder?{statement_order:summaryOrder}:{}),
       },
     });
     if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');

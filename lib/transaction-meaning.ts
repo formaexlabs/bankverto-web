@@ -4,6 +4,8 @@ type TransactionMeaningInput = {
   merchant_name?: string | null;
   merchant_name_source?: string | null;
   category_source?: string | null;
+  semantic_model?: string | null;
+  semantic_counterparty?: string | null;
   merchant_raw?: string | null;
   description?: string | null;
   manual_description?: string | null;
@@ -337,10 +339,14 @@ export function transactionMeaning(row:TransactionMeaningInput){
   // A saved AI enrichment label can lead the display when there is no source
   // conflict, adjustment, or user-curated merchant. Manual descriptions win.
   // Keep explicit UPI counterparty/reversal descriptions and source event labels.
+  // A persisted unified model title wins over presentation-only regexes.
+  // Manual descriptions and confirmed merchant edits remain authoritative.
+  const unifiedTitle=!preferSaved&&label&&!genericAccountingLabel.test(label)&&!unsafeSavedLabel.test(label)&&['@cf/google/gemma-4-26b-a4b-it','@cf/zai-org/glm-4.7-flash'].includes(row.semantic_model||'')
+    ?formatModelTitle(label):null;
   const aiDisplay=!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict
     && row.category_source==='ai' && (!meaning||genericEvent)
     ?specificSaved:null;
-  let title=customDescription||aiDisplay||upi?.title||(specific&&(meaning||fallback))||
+  let title=customDescription||unifiedTitle||aiDisplay||upi?.title||(specific&&(meaning||fallback))||
     (!genericEvent&&meaning)||specificSaved||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
     (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||
@@ -349,20 +355,23 @@ export function transactionMeaning(row:TransactionMeaningInput){
   // Preserve who the UPI payment was to/from alongside a specific AI purpose.
   // A handle-derived hint is deliberately parenthesized, not asserted as a legal name.
   const party=parseUpiNarration(source);
-  if(!customDescription&&!preferSaved&&!conflict&&!upi?.conflict&&party&&!party.blocked&&(party.hasHandle||party.purpose)&&specificSaved){
+  if(!unifiedTitle&&!customDescription&&!preferSaved&&!conflict&&!upi?.conflict&&party&&!party.blocked&&(party.hasHandle||party.purpose)&&specificSaved){
     const identity=party.payee||party.handleHint;
     if(identity&&usableUpiName(identity)&&!evidenceKey(title).includes(evidenceKey(identity)))title+=' ('+transactionDisplayName(identity)+')';
   }
+  const suggested=unifiedTitle&&!preferSaved&&row.semantic_counterparty&&!unsafeSavedLabel.test(row.semantic_counterparty)?normalized(row.semantic_counterparty):'';
   const payee=normalized(row.merchant_name)||upi?.payee||'';
+  const suggestedCounterparty=suggested&&!evidenceKey(title).includes(evidenceKey(suggested))&&!evidenceKey(payee).includes(evidenceKey(suggested))?formatModelTitle(suggested):null;
   const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
   const maskedIdentifier=meaning==='Bill payment'?source.match(maskedSuffix)?.[1]:undefined;
   return {
     title,
-    purposeUnconfirmed:!upi&&!meaning&&!transferMeaning&&(!saved||Boolean(specific)),
+    purposeUnconfirmed:!unifiedTitle&&!upi&&!meaning&&!transferMeaning&&(!saved||Boolean(specific)),
     payee:payee&&![title,narration,description,upi?.payee||''].some(value=>evidenceKey(value)===evidenceKey(payee)||value.toLowerCase().includes(payee.toLowerCase()))?transactionDisplayName(payee):null,
+    suggestedCounterparty,
     reference:reference&&reference!==title?reference:null,
     maskedIdentifier:maskedIdentifier&&maskedIdentifier!==reference?maskedIdentifier:null,
-    conflict:upi?.conflict??conflict,
+    conflict:unifiedTitle?false:(upi?.conflict??conflict),
   };
 }
 

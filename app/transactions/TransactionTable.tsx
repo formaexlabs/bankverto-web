@@ -54,7 +54,7 @@ type Row={
   category_confidence:number|null;
   category_review_required:boolean;
   category_rationale:string|null;
-  transaction_label:string|null;
+  transaction_label:string|null;semantic_model?:string|null;semantic_counterparty?:string|null;
   transaction_type:string|null;
   payment_rail:string|null;
   identity_type:string|null;
@@ -305,6 +305,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   <strong>{meaning.title}</strong>
                   <span>
                     {meaning.payee&&<i>{meaning.payee}</i>}
+                    {meaning.suggestedCounterparty&&<i>AI suggested: {meaning.suggestedCounterparty}</i>}
                     {caWorkspaceId&&meaning.reference&&<i>Ref {meaning.reference}</i>}
                     {caWorkspaceId&&meaning.maskedIdentifier&&<i>{meaning.maskedIdentifier}</i>}
                     {meaning.conflict&&<i>Check transaction direction</i>}
