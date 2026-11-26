@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertPagePlan,assertPageCoverage,checkRunningBalances} from '../lib/processing/statement-completeness.mjs';
+import {assertPagePlan,assertPageCoverage,collectModelStatementLabels,balanceLabelKey} from '../lib/processing/statement-completeness.mjs';
 
 function fixture(n) {
   const chunks=Array.from({length:n},(_,i)=>({id:'chunk-'+i,chunk_index:i,page_start:i+1,page_end:i+1,status:'completed',checkpoint:{ciphertext:'synthetic'}}));
@@ -34,53 +34,31 @@ test('empty page requires independent negative classification; repeated transact
   }
 });
 
-test('exact four-place arithmetic spans page boundaries and allows reversed printed order',()=>{
-  const rows=[
-    {page:1,amount:'0.0001',direction:'credit',balance:'9007199254740991.0001'},
-    {page:1,amount:'0.0002',direction:'credit',balance:null},
-    {page:2,amount:'0.0001',direction:'debit',balance:'9007199254740991.0002'},
-  ];
-  assert.equal(checkRunningBalances(rows,'9007199254740991.0000','9007199254740991.0002'),'matched');
-  assert.equal(checkRunningBalances([...rows].reverse(),'9007199254740991.0000','9007199254740991.0002'),'matched');
-  assert.equal(checkRunningBalances(rows.filter((_,i)=>i!==1),'9007199254740991.0000','9007199254740991.0002'),'mismatch');
-  assert.equal(checkRunningBalances(rows,null,'9007199254740991.0003'),'mismatch');
-  assert.equal(checkRunningBalances([{amount:'1.00',direction:'debit',balance:null}],null,null),'unavailable');
+test('model-provided balances do not require a running-balance chain or any transactions',()=>{
+  assert.deepEqual(collectModelStatementLabels(['0.0000'],['999.0001'],['0']),{
+    opening_balance:'0.0000',closing_balance:'999.0001',
+    opening_balance_source:'statement_label_model',closing_balance_source:'statement_label_model',
+    opening_balance_check:'unverifiable',closing_balance_check:'unverifiable',net_change_check:'unavailable',
+  });
+  assert.equal(collectModelStatementLabels([],[],['100.00']).opening_balance,'100.00');
+  assert.equal(collectModelStatementLabels([],[],['0']).opening_balance,'0');
+  assert.equal(collectModelStatementLabels([],[],[]).opening_balance_check,'unavailable');
 });
 
-test('net-zero omissions are not proof of completeness and invalid money is rejected',()=>{
-  const rows=[{amount:'10.00',direction:'credit',balance:null},{amount:'10.00',direction:'debit',balance:null}];
-  assert.equal(checkRunningBalances(rows,'100','100'),'matched');
-  assert.equal(checkRunningBalances([],'100','100'),'matched');
-  assert.throws(()=>checkRunningBalances([{amount:'0.00001',direction:'credit',balance:null}],null,null),{message:'invalid_statement_balance'});
+test('ambiguous or malformed optional label evidence is not an extraction failure',()=>{
+  assert.equal(collectModelStatementLabels(['10'],['300'],['20']).opening_balance_check,'ambiguous');
+  assert.equal(collectModelStatementLabels(['10'],['300'],['20']).closing_balance,'300');
+  assert.equal(collectModelStatementLabels(['bad','10'],['unknown']).opening_balance,'10');
+  assert.equal(collectModelStatementLabels(['bad'],['unknown']).closing_balance_check,'unavailable');
+  assert.equal(balanceLabelKey('-00.0000'),'0');
+  assert.equal(balanceLabelKey('9007199254740991.0001'),'9007199254740991.0001');
+  assert.equal(balanceLabelKey('9007199254740991.0002'),'9007199254740991.0002');
 });
 
-test('endpoint checks use exact ledger anchors in either order without inventing missing labels',async()=>{
-  const {reconcileStatementEndpoints}=await import('../lib/processing/statement-completeness.mjs');
-  const rows=[
-    {date:'2026-11-01',direction:'credit',amount:'10.0001',balance:'100.0001',currency:'CLF'},
-    {date:'2026-11-02',direction:'debit',amount:'1.0001',balance:'99.0000',currency:'CLF'},
-  ];
-  const expected={openingCheck:'unavailable',closingCheck:'matched',netChangeCheck:'unavailable'};
-  assert.deepEqual(reconcileStatementEndpoints(rows,null,'99','CLF'),expected);
-  assert.deepEqual(reconcileStatementEndpoints([...rows].reverse(),null,'99','CLF'),expected);
-  assert.equal(reconcileStatementEndpoints(rows,'90','99.0001','CLF').closingCheck,'mismatch');
-  assert.equal(reconcileStatementEndpoints([{...rows[0],balance:'100.0002'},rows[1]],null,'99','CLF').closingCheck,'mismatch');
-  assert.equal(reconcileStatementEndpoints(rows,null,'99','XXX').closingCheck,'unverifiable');
-  assert.equal(reconcileStatementEndpoints([rows[0],{...rows[1],currency:'USD'}],null,'99','CLF').closingCheck,'unverifiable');
-  assert.equal(reconcileStatementEndpoints([rows[1]],null,'99','CLF').closingCheck,'unverifiable');
-  assert.equal(reconcileStatementEndpoints([{date:'2026-11-01',amount:'0.0001',direction:'credit',balance:'0.0001',currency:'CLF'},{date:'2026-11-02',amount:'0.0001',direction:'debit',balance:'0.0000',currency:'CLF'}],'0','0.0000','CLF').openingCheck,'matched');
-});
-
-test('same-date candidate orders must agree with source endpoints before combining B/F evidence',async()=>{
-  const {resolveBroughtForwardOpening,reconcileStatementEndpoints}=await import('../lib/processing/statement-completeness.mjs');
-  const rows=[
-    {date:'2026-11-01',page:1,direction:'credit',amount:'10',balance:'110',currency:'INR'},
-    {date:'2026-11-01',page:2,direction:'credit',amount:'20',balance:null,currency:'INR'},
-  ];
-  assert.equal(reconcileStatementEndpoints(rows,'90','120','INR').openingCheck,'mismatch');
-  assert.equal(resolveBroughtForwardOpening(rows,'130','INR',[{page:1,value:'100'}]),'100.0000');
-  assert.equal(resolveBroughtForwardOpening(rows,'130','INR',[{page:2,value:'100'}]),null);
-  assert.equal(resolveBroughtForwardOpening(rows,null,'INR',[{page:1,value:'100'}]),null);
-  assert.equal(resolveBroughtForwardOpening([...rows].reverse(),'130','INR',[{page:1,value:'100'}]),'100.0000');
-  assert.equal(resolveBroughtForwardOpening([{...rows[0],balance:'10',amount:'10'}],null,'INR',[{page:1,value:'0'}]),'0.0000');
+test('vision worker persistence calls the metadata collector without financial rows or balance arithmetic',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const job=readFileSync(new URL('../lib/processing/statement-job.ts',import.meta.url),'utf8');
+  assert.match(job,/collectModelStatementLabels\(openingBalanceLabels,closingBalanceLabels,broughtForwardLabels\)/);
+  assert.doesNotMatch(job,/checkRunningBalances|reconcileStatementEndpoints|resolveBroughtForwardOpening|extraction_balance_mismatch/);
+  assert.match(job,/p_financial: \{[\s\S]*?\.\.\.statementLabels/);
 });

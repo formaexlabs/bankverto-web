@@ -6,7 +6,7 @@ import {isNativeStatementMime,isVisualStatementMime} from '../statement-processi
 import {hasStatementVisionConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
-import {assertPagePlan,assertPageCoverage,reconcileStatementEndpoints,resolveBroughtForwardOpening} from './statement-completeness.mjs';
+import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './statement-completeness.mjs';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
@@ -49,20 +49,6 @@ const narrationLabels: Record<string, readonly [flow: NarrationRow['direction'],
 };
 type NarrationRow = {description: string; direction: 'debit' | 'credit'};
 type LedgerRow = NarrationRow & {date: string; amount: string; balance: string | null; page: number; pageRow: number; currency: string | null};
-
-// All monetary reconciliation is exact at the statement's four-decimal precision.
-function scaledMoney(value: string): bigint {
-  const match=/^(-?)([0-9]{1,16})(?:\.([0-9]{1,4}))?$/.exec(value);
-  if (!match) throw new Error('invalid_statement_balance');
-  const magnitude=BigInt(match[2])*BigInt(10000)+BigInt((match[3]||'').padEnd(4,'0'));
-  return match[1]==='-'?-magnitude:magnitude;
-}
-function labelBalance(values: string[]) {
-  if (!values.length) return {value:null as string|null,ambiguous:false};
-  const first=scaledMoney(values[0]);
-  if (values.some(value=>scaledMoney(value)!==first)) return {value:null,ambiguous:true};
-  return {value:values[0],ambiguous:false};
-}
 
 function narrationCandidates(rows: NarrationRow[]) {
   return rows.flatMap((row, index) => {
@@ -317,7 +303,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     const rows: LedgerRow[] = [];
     const currencies = new Set<string>();
-    const broughtForwardLabels: {page:number;value:string}[] = [];
+    const broughtForwardLabels: string[] = [];
     const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
     let pageCount = 0;
     const pageEvidence: Array<{number:number;count:number;rowCount:number;coverage?:string;digest:string}> = [];
@@ -363,7 +349,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           const detailImages=(recoverTruncation||recoverBoundary)?await renderPageDetailViews(page.jpeg):[];
           const boundaryContext=recoverBoundary && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
             ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1'):undefined;
-          extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext});
+          extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount});
           if (extracted.rows.some(([date,description,signed])=>!date||!signed||!description?.trim())) throw Error('unreadable_transaction_fields');
         } catch (error) {
           // Persist the failure reason with the fenced lease. A later explicit
@@ -384,7 +370,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       }
       if (extracted.currency) currencies.add(extracted.currency);
       if (extracted.openingBalance !== null) openingBalanceLabels.push(extracted.openingBalance);
-      if(extracted.broughtForwardBalance!=null)broughtForwardLabels.push({page:page.pageNumber,value:extracted.broughtForwardBalance});
+      if(extracted.broughtForwardBalance!=null)broughtForwardLabels.push(extracted.broughtForwardBalance);
       if (extracted.closingBalance !== null) closingBalanceLabels.push(extracted.closingBalance);
       for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
         if (!date || !signed || !description?.trim()) throw Error('unreadable_transaction_fields');
@@ -412,15 +398,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
     if (deadline.aborted || jobDeadlineAt-Date.now()<25_000) return await yieldIfProgressed();
     const currency = currencies.size === 1 ? [...currencies][0] : null;
-    const printedOpening = labelBalance(openingBalanceLabels), closing = labelBalance(closingBalanceLabels);
-    const broughtForwardOpening=printedOpening.value===null&&!printedOpening.ambiguous?resolveBroughtForwardOpening(rows,closing.value,currency,broughtForwardLabels):null;
-    const opening={...printedOpening,value:printedOpening.value??broughtForwardOpening};
-    const {openingCheck,closingCheck,netChangeCheck}=reconcileStatementEndpoints(rows,opening.value,closing.value,currency);
-    // Reconciliation is advisory only. Never change Gemma's transactions or
-    // prevent a structurally valid, complete conversion over balance evidence.
-    if(opening.ambiguous||closing.ambiguous||openingCheck==='mismatch'||closingCheck==='mismatch'||netChangeCheck==='mismatch'){
-      console.info('statement_balance_advisory',{openingAmbiguous:opening.ambiguous,closingAmbiguous:closing.ambiguous,netChangeCheck});
-    }
+    // Store the model's source balance labels, even for a non-reconciling
+    // ledger. Reconciliation happens only on read after the statement is saved.
+    const statementLabels=collectModelStatementLabels(openingBalanceLabels,closingBalanceLabels,broughtForwardLabels);
     // Existing atomic SQL finalizer has a verified upper bound; fail explicitly rather than truncate.
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     let labels = new Map<number, string>();
@@ -436,12 +416,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
       p_financial: {
         currency, verification:'model_extracted', model:provider.model.replace(/^@/, ''),
-        opening_balance:opening.value, closing_balance:closing.value,
-        opening_balance_source:opening.value?'statement_label_model':null,
-        closing_balance_source:closing.value?'statement_label_model':null,
-        opening_balance_check:opening.ambiguous?'ambiguous':openingCheck,
-        closing_balance_check:closing.ambiguous?'ambiguous':closingCheck,
-        net_change_check:netChangeCheck,
+        ...statementLabels,
       },
     });
     if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');
@@ -474,7 +449,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       'transaction_limit_exceeded','native_transaction_requires_review','native_statement_needs_review',
     ].includes(error.message) ? error.message : null;
     const missingRows = error?.message === 'possible_missing_transaction_rows';
-    const completenessReview = ['region_ownership_unverified','page_checkpoint_incomplete','page_coverage_unverified','page_row_count_disagreement','extraction_balance_mismatch'].includes(error?.message ?? '');
+    const completenessReview = ['region_ownership_unverified','page_checkpoint_incomplete','page_coverage_unverified','page_row_count_disagreement'].includes(error?.message ?? '');
     const unreadable = error?.message === 'unreadable_transaction_fields';
     const empty = error?.message === 'no_transactions_detected';
     const rateLimited = error?.message === 'provider_rate_limited';
@@ -498,7 +473,6 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['page_row_count_disagreement', 'An independent page count conflicts with the extracted rows. Review is required.'],
       ['region_ownership_unverified', 'Overlapping page regions disagree about transaction ownership. Review is required.'],
       ['page_coverage_unverified', 'The reader could not independently establish that an empty page contains no transactions. Review is required.'],
-      ['extraction_balance_mismatch', 'The extracted amounts conflict with available source balances. No ledger was finalized.'],
       ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
     ]);
     const diagnostic = diagnostics.get(error?.message ?? '');
