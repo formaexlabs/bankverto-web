@@ -27,7 +27,7 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
  }
  processingReady=false;assert.equal((await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true}))).status,503);assert.equal(rpcCalls.length,0,'missing provider configuration cannot create a document or consume quota');processingReady=true;
  const prepared=await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true}));assert.equal(prepared.status,200);
- assert.equal(rpcCalls[0].name,'prepare_consented_statement_upload');assert.equal(rpcCalls[0].args.p_notice_version,policy.PROCESSING_NOTICE_VERSION);
+ assert.equal(rpcCalls[0].name,'prepare_account_consented_statement_upload');assert.equal(rpcCalls[0].args.p_notice_version,policy.PROCESSING_NOTICE_VERSION);
  signedIn=false;assert.equal((await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true}))).status,401);assert.equal(rpcCalls.length,1);signedIn=true;
  assert.equal((await upload.POST(request('/api/upload',{...uploadBody,extra:'x'.repeat(4096)}))).status,413);
  assert.equal(rpcCalls.length,1,'oversized upload metadata does not reach the reservation RPC');
@@ -44,6 +44,40 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
  }
  assert.equal((await signup.POST(request('/api/auth/signup',accepted))).status,200);
  assert.deepEqual(signupCalls[0].options.data,{terms_accepted:true,terms_version:policy.TERMS_VERSION,privacy_version:policy.PRIVACY_VERSION,adult_confirmed:true});
+ const priorFlags=[process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION];
+ try{
+  process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='1';process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION=policy.UNIFIED_SEMANTIC_NOTICE_VERSION;
+  assert.equal((await signup.POST(request('/api/auth/signup',{...accepted,semanticOptIn:true,semanticAccountNoticeVersion:'wrong'}))).status,409);
+  assert.equal((await signup.POST(request('/api/auth/signup',{...accepted,semanticOptIn:true,semanticAccountNoticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION}))).status,200);
+  assert.equal(signupCalls.at(-1).options.data.semantic_enrichment_opt_in,true);
+  assert.equal(signupCalls.at(-1).options.data.semantic_account_notice_version,policy.ACCOUNT_SEMANTIC_NOTICE_VERSION);
+  assert.equal((await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true,semanticAcknowledged:true,semanticNoticeVersion:'forged'}))).status,200);
+  assert.equal(rpcCalls.at(-1).args.p_notice_version,policy.PROCESSING_NOTICE_VERSION,'browser cannot select a semantic notice');
+  assert.equal(rpcCalls.at(-1).args.p_semantic_available,true);
+ }finally{
+  for(const [i,k] of ['BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT','BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION'].entries())if(priorFlags[i]===undefined)delete process.env[k];else process.env[k]=priorFlags[i];
+ }
+
+ // Preference endpoint is authenticated, versioned, private and fails closed.
+ const prefCalls=[];let prefEnabled=false,prefReadError=false;
+ const prefDb={auth:db.auth,from:table=>{assert.equal(table,'account_semantic_preferences');const q={select:()=>q,eq:(key,value)=>{assert.equal(key,'user_id');assert.equal(value,id);return q},maybeSingle:async()=>({data:{enabled:prefEnabled,notice_version:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION},error:prefReadError?Error('unavailable'):null})};return q},rpc:async(name,args)=>{prefCalls.push({name,args});prefEnabled=args.p_enabled;return {data:prefEnabled,error:null}}};
+ const preferences=compile('app/api/legal/semantic-preference/route.ts',{...common,'@/lib/supabase/server':{createClient:async()=>prefDb}});
+ const savePreference=(body)=>preferences.POST(request('/api/legal/semantic-preference',body));
+ const before=[process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION];
+ try{
+  signedIn=false;assert.equal((await preferences.GET()).status,401);assert.equal((await savePreference({enabled:true,noticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION})).status,401);
+  signedIn=true;process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='0';
+  assert.equal((await savePreference({enabled:true,noticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION})).status,409);
+  assert.equal((await savePreference({enabled:true,noticeVersion:'old'})).status,400);
+  assert.equal(prefCalls.length,0);
+  process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='1';process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION=policy.UNIFIED_SEMANTIC_NOTICE_VERSION;
+  assert.deepEqual((await preferences.GET()).body,{enabled:false,available:true});
+  assert.equal((await savePreference({enabled:true,noticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION})).status,200);
+  assert.deepEqual(prefCalls.at(-1),{name:'set_account_semantic_preference',args:{p_enabled:true,p_notice_version:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION}});
+  process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='0';
+  assert.equal((await savePreference({enabled:false,noticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION})).status,200,'withdrawal remains available even during a provider outage');
+  prefReadError=true;assert.equal((await preferences.GET()).status,503);
+ }finally{for(const [i,k] of ['BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT','BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION'].entries())if(before[i]===undefined)delete process.env[k];else process.env[k]=before[i];}
  const midnightDate=india.indiaCalendarDate(new Date('2026-03-31T18:30:00Z'));
  let planningWrites=0;
  const planningDb={from:()=>({insert:()=>{planningWrites++;return {select:()=>({single:async()=>({data:{id},error:null})})}}})};

@@ -10,6 +10,7 @@ export function validPolicyAcceptance(value:unknown):boolean {
 }
 
 // Reserved draft scope identifier. Not an assertion of legal approval or acceptance.
+export const ACCOUNT_SEMANTIC_NOTICE_VERSION='2026-11-26-account-semantic-1';
 export const UNIFIED_SEMANTIC_NOTICE_VERSION='2026-11-25-unified-semantic-1';
 export function unifiedSemanticScopeConfigured(enabled:unknown,version:unknown):boolean {
   return enabled==='1'&&version===UNIFIED_SEMANTIC_NOTICE_VERSION;
