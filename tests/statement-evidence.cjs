@@ -36,6 +36,8 @@ function load(file,client){const m=new Module(file,module);m.filename=file;m.pat
  const Card=load('app/statements/[id]/StatementBalanceCard.tsx').default;
  const rendered=renderToStaticMarkup(React.createElement(Card,{evidence:{verification:'model_extracted',currency:'KWD',closing_balance:'99.0000',closing_balance_source:'statement_label_model'},calculated:{opening:'90.0000',closing:'99.0000',currency:'KWD',basis:'statement_endpoint'},advisory:''}));
  assert.match(rendered,/Opening balance/);assert.match(rendered,/KWD 90.0000/);assert.match(rendered,/KWD 99.0000/);assert.match(rendered,/not independently verified/);assert.match(rendered,/Read by AI from the statement/);
+ const aiSummary=renderToStaticMarkup(React.createElement(Card,{evidence:{verification:'model_extracted',currency:'KWD',opening_balance:'0.0000',opening_balance_source:'statement_summary_model',opening_balance_check:'unverifiable',closing_balance:'99.1234',closing_balance_source:'statement_summary_model',closing_balance_check:'unverifiable'},calculated:null,advisory:''}));
+ assert.match(aiSummary,/KWD 0.0000/);assert.match(aiSummary,/KWD 99.1234/);assert.match(aiSummary,/Interpreted by AI/);assert.doesNotMatch(aiSummary,/Not enough evidence to verify/);
  const absent=renderToStaticMarkup(React.createElement(Card,{evidence:{},calculated:null,advisory:'No consistent evidence'}));assert.match(absent,/Not available/);assert.doesNotMatch(absent,/KWD/);
  let calls=[];const s={auth:{getUser:async()=>({data:{user:{id:'owner'}}})},rpc:async(name,args)=>{calls.push([name,args]);return {data:'transaction'}}};
  const POST=load('app/api/statement-review-row/route.ts',s).POST;

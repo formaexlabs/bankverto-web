@@ -131,3 +131,13 @@ const distinctPurposes=meaning.upiReviewHints([
   {...recurring[1],merchant_raw:'UPI/DR/123456789012/SYNTHETIC PERSON/Groceries/person@okaxis'}
 ]);
 assert.equal(distinctPurposes.size,0);
+
+// Persisted contextual titles are rendered directly, without UPI/raw-token template replacement.
+const model='@cf/google/gemma-4-26b-a4b-it';
+const aiContext={merchant_raw:'UPI/123456789012/DR/zerodhabrokingsignu@ybl/UPI',direction:'credit',transaction_label:'Zerodha Broking',semantic_model:model};
+assert.equal(meaning.transactionMeaning(aiContext).title,'Zerodha Broking');
+assert.equal(meaning.transactionMeaning(aiContext).conflict,false);
+assert.equal(meaning.transactionMeaning({...aiContext,manual_description:'My own title'}).title,'My own title');
+assert.equal(meaning.transactionMeaning({...aiContext,transaction_label:'Investment Received',category_source:null}).title,'Investment Received');
+
+assert.equal(meaning.transactionMeaning({...aiContext,transaction_label:'Grocery Purchase',semantic_counterparty:'Seven Eleven'}).suggestedCounterparty,'Seven Eleven');

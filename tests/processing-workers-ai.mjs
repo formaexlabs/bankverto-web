@@ -453,3 +453,77 @@ test('Gemma extraction keeps every valid transaction when optional balances are 
   assert.equal(page.coverage,'transactions');
   assert.throws(()=>parseVisionRows('[["2026-11-01","Synthetic debit","unreadable","100"]]'),{cause:'invalid_money'});
 });
+
+
+test('statement summary uses both endpoint pages and no narrations; interprets reverse statement without ledger math',async context=>{
+  const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body), input=JSON.parse(body.messages[1].content);
+    assert.equal(body.store,false);
+    assert.match(url,/gemma-4-26b-a4b-it$/);
+    assert.deepEqual(input.first_page.page_balances,[['C/F','99.1234']]);
+    assert.deepEqual(input.last_page.page_balances,[['B/F','0.0000']]);
+    assert.doesNotMatch(JSON.stringify(input),/PRIVATE_NARRATION|PRIVATE_REFERENCE/);
+    assert.equal(input.first_rows[0][2],'1.1234');
+    return result({currency:'CLF',order:'desc',opening_balance:'0.0000',closing_balance:'99.1234'});
+  });
+  const vision=createStatementVision(environment);
+  const row={date:'2026-11-21',direction:'credit',amount:'1.1234',balance:'999.0000',currency:'CLF',description:'PRIVATE_NARRATION',reference:'PRIVATE_REFERENCE'};
+  const summary=await vision.resolveStatementSummary({pageCount:5,firstPage:{pageBalances:[['C/F','99.1234']]},lastPage:{pageBalances:[['B/F','0.0000']]},firstRows:[row],lastRows:[row]});
+  assert.deepEqual(summary,{currency:'CLF',order:'desc',openingBalance:'0.0000',closingBalance:'99.1234'});
+  assert.equal(fetch.mock.callCount(),1);
+});
+
+test('optional summary falls back on rate limit and ignores unsupported fields',async context=>{
+  let n=0;
+  context.mock.method(globalThis,'fetch',async(url)=>{
+    if(++n===1)return new Response(null,{status:429});
+    assert.match(url,/glm-4.7-flash$/);
+    return result({currency:'invalid',order:'maybe',opening_balance:'n/a',closing_balance:'0.0000'});
+  });
+  const summary=await createStatementVision(environment).resolveStatementSummary({pageCount:1,firstPage:{},lastPage:{},firstRows:[],lastRows:[]});
+  assert.deepEqual(summary,{currency:null,order:null,openingBalance:null,closingBalance:'0.0000'});
+});
+
+test('contextual AI classifies all sixty eligible ordered patterns using actual catalogue and minimized alphanumeric slugs',async context=>{
+  const catalogue=[{id:7,name:'Shopping',kind:'expense'},{id:11,name:'New system category',kind:'transfer'}];
+  const names=Array.from({length:58},(_,i)=>'shop'+String.fromCharCode(65+Math.floor(i/26),65+i%26));
+  const rows=[{direction:'debit',rawNarration:'zomatoonlineord3847'},{direction:'debit',rawNarration:'UPI/CR/123456789012/UPI/zeptoonline@ybl/UPI'},...names.map(rawNarration=>({direction:'debit',rawNarration}))];
+  const fetch=context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const body=JSON.parse(init.body),inputs=JSON.parse(body.messages[1].content);
+    assert.equal(inputs.length,60);
+    assert.match(body.messages[0].content,/11:New system category/);
+    assert.equal(inputs[0][2],'zomatoonlineord');
+    assert.equal(inputs[1][2],'UPI merchant: Zepto');
+    assert.doesNotMatch(JSON.stringify(inputs),/3847|123456789012|@/);
+    return result({r:inputs.map(([id])=>[id,11,id===0?'Zomato Order':'Merchant Payment',null,0,96])});
+  });
+  const proposals=await createStatementWorkersAi(environment).classifyTransactions(rows,undefined,{contextual:true,catalogue});
+  assert.equal(fetch.mock.callCount(),1);
+  assert.equal(proposals.length,60);
+  assert.equal(proposals[0].title,'Zomato Order');
+  assert.equal(proposals[0].category,'New system category');
+});
+
+test('contextual public merchant local parts are minimized before AI and personal handles never leave the worker',async context=>{
+  context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const inputs=JSON.parse(JSON.parse(init.body).messages[1].content);
+    assert.deepEqual(inputs,[[0,'d','UPI merchant: Zerodha Broking'],[1,'d','UPI merchant: Zomato'],[2,'d','UPI [HANDLE]']]);
+    return result({r:[[0,26,'Zerodha Broking',null,0,96],[1,1,'Zomato Order',null,0,96],[2,2,'Unknown shopping',null,0,99]]});
+  });
+  const rows=['UPI/123456789012/UPI/zerodhabrokingsignu@ybl/UPI','UPI/123456789013/UPI/zomatoonlineord3847@ybl/UPI','UPI/123456789014/UPI/synthetic.private@ybl/UPI'].map(rawNarration=>({direction:'debit',rawNarration}));
+  const results=await createStatementWorkersAi(environment).classifyTransactions(rows,undefined,{contextual:true});
+  assert.deepEqual(results.map(r=>[r.index,r.category,r.title]),[[0,'Investments','Zerodha Broking'],[1,'Food & Dining','Zomato Order']]);
+});
+
+test('batch-local aliases retain repeated-reference context without sending references or trusting opaque predictions',async context=>{
+  context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const input=JSON.parse(JSON.parse(init.body).messages[1].content);
+    assert.deepEqual(input,[[0,'c','CRA / ADJ | opaque tokens: T1'],[1,'d','UPI [HANDLE] | opaque tokens: T1']]);
+    assert.doesNotMatch(JSON.stringify(input),/123456789012|privatehandle|@/);
+    return result({r:[[0,25,'Possible Adjustment',null,0,91],[1,2,'Unsupported Shop',null,0,99]]});
+  });
+  const cache={read:async keys=>{assert.equal(keys.length,0);return new Map()},write:async()=>assert.fail('context tokens are not cacheable')};
+  const rows=[{direction:'credit',rawNarration:'CRA/123456789012/ADJ'},{direction:'debit',rawNarration:'UPI/123456789012/privatehandle@ybl'}];
+  const proposals=await createStatementWorkersAi(environment).classifyTransactions(rows,undefined,{contextual:true,cache});
+  assert.deepEqual(proposals.map(p=>[p.index,p.title]),[[0,'Possible Adjustment']]);
+});

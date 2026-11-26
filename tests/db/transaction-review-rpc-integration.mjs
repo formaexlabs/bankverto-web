@@ -402,6 +402,10 @@ try{
   // Apply compact classifier/cache migration against the real preceding functions.
   await db.exec(`create table ca_clients(id uuid primary key,workspace_id uuid references workspaces(id),status text);create table client_documents(document_id uuid references documents(id),client_id uuid references ca_clients(id),primary key(document_id,client_id));grant select on ca_clients,client_documents to service_role;`);
   await db.exec(readFileSync(findMigration('_semantic_compact_classifier_cache.sql'),'utf8'));
+  await db.exec(readFileSync(findMigration('_ai_contextual_summary_and_enrichment.sql'),'utf8'));
+  const summaryFixture=await make(personal,{opening_balance:'0.0000',closing_balance:'999.1234',opening_balance_source:'statement_summary_model',closing_balance_source:'statement_summary_model',opening_balance_check:'unverifiable',closing_balance_check:'unverifiable',statement_order:'desc'});
+  const summaryEvidence=(await db.query('select statement_metadata from documents where id=$1',[summaryFixture.doc])).rows[0].statement_metadata;
+  assert.equal(summaryEvidence.opening_balance,'0.0000');assert.equal(summaryEvidence.closing_balance,'999.1234');assert.equal(summaryEvidence.statement_order,'desc');assert.equal(summaryEvidence.opening_balance_source,'statement_summary_model');
   const seedScope=async(w,u,client=null)=>{
     await asUser(u);await db.query(setPref,[true,accountNotice]);
     const id=randomUUID();await db.query(prep,[id,w,source,baseNotice,true]);await db.exec('reset role');
@@ -446,6 +450,35 @@ try{
   await db.exec('reset role');
   assert.ok(modelSave.rows[0].saved>0);
   assert.ok((await db.query("select semantic_model from transactions where document_id=$1 and semantic_model='@cf/zai-org/glm-4.7-flash'",[modelFixture.doc])).rows.length>0);
+  const contextualFixture=await make(personal);
+  const token=await activate(contextualFixture.doc);
+  await db.query(`insert into transactions(document_id,workspace_id,transaction_date,statement_sequence,description,merchant_raw,amount,currency,direction,category_review_required,review_required) select $1,$2,'2026-11-01',n,'Synthetic merchant','Synthetic merchant',1.0001,'INR','debit',true,true from generate_series(2,65)n`,[contextualFixture.doc,personal]);
+  for(const role of ['anon','authenticated','service_role']){
+    assert.equal((await db.query("select has_function_privilege($1,'public.claim_statement_semantic_context_batch(uuid,uuid)','execute') allowed",[role])).rows[0].allowed,role==='service_role');
+  }
+  const contextClaim='select public.claim_statement_semantic_context_batch($1,$2) result';
+  await db.exec('set role service_role');
+  const first=(await db.query(contextClaim,[contextualFixture.doc,token])).rows[0].result;
+  assert.equal(first.rows.length,60);
+  assert.deepEqual(first.rows.map(r=>r.statement_sequence),Array.from({length:60},(_,i)=>i+1));
+  assert.ok(first.rows.every(r=>!r.possible_adjustment));
+  assert.ok(first.rows.every(r=>!('amount' in r)&&!('date' in r)));
+  const proposals=first.rows.slice(1).map(r=>({sequence:r.statement_sequence,category:null,title:'7-Eleven Shop',counterparty:'Seven Eleven',evidence:'Synthetic merchant',kind:'unknown',is_p2p:false,confidence:.95,model:DESCRIPTION_PRIMARY_MODEL}));
+  assert.equal((await db.query(saveSemantic,[contextualFixture.doc,token,source,first.batch_id,JSON.stringify(proposals)])).rows[0].saved,59);
+  const second=(await db.query(contextClaim,[contextualFixture.doc,token])).rows[0].result;
+  assert.equal(second.rows.length,5);
+  await db.exec('reset role');
+  assert.equal((await db.query("select count(*)::int n from transactions where document_id=$1 and transaction_label='7-Eleven Shop' and semantic_counterparty='Seven Eleven' and amount=1.0001",[contextualFixture.doc])).rows[0].n,59);
+  // The authenticated Personal list uses a projected RPC rather than a direct SELECT.
+  await db.exec('alter table public.workspaces add column if not exists created_at timestamptz default now();grant select on workspaces to authenticated;');
+  await asUser(owner);
+  const personalList=(await db.query("select public.search_personal_transactions(1,100,'Seven Eleven') result")).rows[0].result;
+  assert.equal(personalList.count,59);
+  assert.ok(personalList.rows.every(r=>r.semantic_model===DESCRIPTION_PRIMARY_MODEL&&r.semantic_counterparty==='Seven Eleven'));
+  await asUser(outsider);
+  assert.equal((await db.query("select public.search_personal_transactions(1,100,'Seven Eleven') result")).rows[0].result.count,0);
+  await db.exec('reset role');
+  console.log('PASS 60-row contextual claims, no arithmetic linking, no raw monetary fields in claim payload, model title persistence and exact amounts');
   const qaEnv={BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-only'};
   const realFetch=globalThis.fetch;
   const qaStatus='select public.get_statement_semantic_status($1) result';
