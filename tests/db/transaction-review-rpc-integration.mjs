@@ -15,6 +15,8 @@ try{
   await db.exec(`
   create role anon;create role authenticated;create role service_role bypassrls;
   create schema auth;
+  create table auth.users(id uuid primary key,raw_user_meta_data jsonb);
+  grant usage on schema auth to authenticated,service_role;
   create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
   create type public.transaction_direction as enum('credit','debit');
   create table workspaces(id uuid primary key,workspace_type text,owner_id uuid);
@@ -40,7 +42,7 @@ try{
   revoke all on function public.save_statement_category_suggestions(uuid,text,jsonb) from public,anon,authenticated;
   grant execute on function public.save_statement_category_suggestions(uuid,text,jsonb) to service_role;
   grant select,update on documents,processing_jobs to service_role;
-  grant select on document_processing_consents to service_role;
+  grant select,update on document_processing_consents to service_role;
   grant select on workspaces,processing_chunks,categories to service_role;
   grant select,update on transactions to service_role;
   grant select on transactions to authenticated;
@@ -336,6 +338,65 @@ try{
   assert.deepEqual((await claimBatch(completed.doc)).rows.map(row=>row.statement_sequence),[2]);
   console.log('PASS cross-batch adjustment matching, exact precision and ambiguity rejection, authenticated recovery, idempotency, stale dispatch fencing and consent at save boundary');
   }
+
+  // Account-wide signup and settings preference uses actual new SQL, after
+  // all original per-document consent and worker tests above.
+  await db.exec('reset role');
+  const accountNotice='2026-11-26-account-semantic-1',docNotice='2026-11-25-unified-semantic-1',baseNotice='2026-11-22-groq-vision-6';
+  await db.exec(readFileSync(findMigration('_account_semantic_enrichment_preference.sql'),'utf8'));
+  await db.query("insert into auth.users values($1,'{}'),($2,'{}'),($3,'{}')",[owner,caOwner,outsider]);
+  const signupUser=randomUUID(),declineUser=randomUUID(),wrongVersion=randomUUID();
+  const seedMeta={terms_accepted:true,adult_confirmed:true,semantic_enrichment_opt_in:true,semantic_account_notice_version:accountNotice};
+  await db.query('insert into auth.users values($1,$2::jsonb),($3,$4::jsonb),($5,$6::jsonb)',[signupUser,JSON.stringify(seedMeta),declineUser,JSON.stringify({...seedMeta,semantic_enrichment_opt_in:false}),wrongVersion,JSON.stringify({...seedMeta,semantic_account_notice_version:'old'})]);
+  assert.equal((await db.query('select user_id from account_semantic_preferences')).rows.length,1);
+  assert.equal((await db.query('select enabled from account_semantic_preferences where user_id=$1',[signupUser])).rows[0].enabled,true);
+  await db.query('update auth.users set raw_user_meta_data=$2::jsonb where id=$1',[declineUser,JSON.stringify(seedMeta)]);
+  assert.equal((await db.query('select count(*)::int n from account_semantic_preferences where user_id=$1',[declineUser])).rows[0].n,0,'later metadata edits may not enable processing');
+  const setPref='select public.set_account_semantic_preference($1,$2) result';
+  const prep="select public.prepare_account_consented_statement_upload($1,$2,'synthetic.pdf','application/pdf',100::bigint,$3,$4,null,null,$5) result";
+  const consentValid=async id=>(await db.query('select public.statement_semantic_consent_valid($1) result',[id])).rows[0].result;
+  const scopedDoc=async id=>(await db.query('select count(*)::int n from document_processing_consents where document_id=$1 and notice_version=$2 and semantic_revoked_at is null',[id,docNotice])).rows[0].n;
+  for(const [workspace,user] of [[personal,owner],[ca,caOwner]]){
+    const defaultDoc=randomUUID(),newDoc=randomUUID(),disabledDoc=randomUUID(),newAfterWithdrawal=randomUUID();
+    await asUser(user);
+    await db.query(prep,[defaultDoc,workspace,source,baseNotice,true]);
+    const retiredDoc=randomUUID();await db.query(uploadConsent,[retiredDoc,workspace,source,docNotice]);
+    await db.exec('reset role');assert.equal(await scopedDoc(retiredDoc),0,'cached old upload form cannot grant expanded consent');await asUser(user);
+    await assert.rejects(db.query(setPref,[true,'old']),/semantic_notice_required/);
+    await db.query(setPref,[true,accountNotice]);
+    await db.query(prep,[defaultDoc,workspace,source,baseNotice,true]); // resume must not opt in
+    await db.query(prep,[newDoc,workspace,source,baseNotice,true]);
+    await db.query(prep,[disabledDoc,workspace,source,baseNotice,false]);
+    await db.exec('reset role');
+    assert.equal(await scopedDoc(defaultDoc),0);assert.equal(await scopedDoc(disabledDoc),0);
+    assert.equal(await scopedDoc(newDoc),1);assert.equal(await consentValid(newDoc),true);
+    await asUser(user);
+    assert.equal((await db.query('select count(*)::int n from account_semantic_preferences')).rows[0].n,1,'RLS only reveals own preference');
+    await assert.rejects(db.query('update account_semantic_preferences set enabled=false'),/permission denied/);
+    await db.query(setPref,[false,accountNotice]);
+    await db.exec('reset role');
+    assert.equal(await consentValid(newDoc),false);
+    assert.equal((await db.query('select count(*)::int n from document_processing_consents where document_id=$1 and notice_version=$2 and semantic_revoked_at is not null',[newDoc,docNotice])).rows[0].n,1,'withdrawal preserves evidence');
+    await asUser(user);
+    await db.query(setPref,[true,accountNotice]);
+    await db.query(prep,[newDoc,workspace,source,baseNotice,true]);
+    await db.query(prep,[newAfterWithdrawal,workspace,source,baseNotice,true]);
+    await db.exec('reset role');
+    assert.equal(await consentValid(newDoc),false,'re-enable does not restore old consent');
+    assert.equal(await consentValid(newAfterWithdrawal),true);
+  }
+  for(const name of ['set_account_semantic_preference(boolean,text)','prepare_account_consented_statement_upload(uuid,uuid,text,text,bigint,text,text,uuid,uuid,boolean)']){
+    assert.equal((await db.query("select has_function_privilege('anon',$1,'execute') allowed",['public.'+name])).rows[0].allowed,false);
+    assert.equal((await db.query("select has_function_privilege('authenticated',$1,'execute') allowed",['public.'+name])).rows[0].allowed,true);
+  }
+  const withdrawal=await make(personal);
+  const pending=await claimBatch(withdrawal.doc);
+  await asUser(owner);
+  await db.query(setPref,[false,accountNotice]);
+  await db.exec('reset role;set role service_role');
+  await assert.rejects(db.query(saveSemantic,[withdrawal.doc,tokens.get(withdrawal.doc),source,pending.batch_id,JSON.stringify([proposal])]),/semantic_dispatch_or_consent_invalid/);
+  await db.exec('reset role');
+  console.log('PASS signup account opt-in, default off, both workspace upload scopes, disabled feature, no retroactive opt-in, preference RLS, withdrawal and re-enable fencing');
   console.log('PASS unified semantic batch claims and persistence: source and batch fencing, replay prevention, personal and CA review flags, manual edit preservation, exact money, lock and role checks');
   console.log('PASS real review and category RPCs with checkpoint finalizer and shared writer fixture: personal, CA, independent flags, legacy, exact amounts and authorization');
 }finally{await db.close();}

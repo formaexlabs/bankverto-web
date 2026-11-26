@@ -16,9 +16,12 @@ assert(upload.includes("entry.stage==='queued'?'Track processing"),'batch rows m
 assert(read('app/components/Footer.tsx').includes('href="/privacy"')&&read('app/privacy/page.tsx').includes('Uploading requests statement extraction and external AI enrichment'),'the dedicated statement-processing policy remains accessible through the footer');
 assert(!upload.includes('upload-meta')&&upload.includes('Upload & process'),'remove the annotated uploader copy while retaining an affirmative processing request');
 assert(!upload.includes('acknowledged,setAcknowledged'),'do not reintroduce the redundant extraction consent checkbox');
-assert.equal((upload.match(/type='checkbox'/g)||[]).length,1,'only the separate optional semantic enrichment checkbox is permitted');
-assert(upload.includes('[semanticAcknowledged,setSemanticAcknowledged]=useState(false)')&&upload.includes('semanticAvailable&&semanticAcknowledged?'),'expanded narration consent must be explicit and off by default');
-assert(upload.includes('semanticNoticeVersion:UNIFIED_SEMANTIC_NOTICE_VERSION'),'expanded narration must use a separate notice version');
+assert.equal((upload.match(/type='checkbox'/g)||[]).length,0,'no separate upload checkbox');
+assert(!upload.includes('semanticAcknowledged')&&!upload.includes('semanticNoticeVersion'),'upload presents no separate expanded consent payload');
+const signup=read('app/components/AuthForm.tsx');
+assert(signup.includes('[semanticOptIn,setSemanticOptIn]=useState(false)')&&signup.includes('semanticAvailable&&semanticOptIn?'),'optional signup preference is explicit and off by default');
+assert(signup.includes('semanticAccountNoticeVersion:ACCOUNT_SEMANTIC_NOTICE_VERSION'),'account consent uses a separate version');
+assert(read('app/settings/SettingsClient.tsx').includes('<SemanticPrivacyPreference/>')&&read('app/ca/settings/CASettingsClient.tsx').includes('<SemanticPrivacyPreference/>'),'both workspace settings include withdrawal controls');
 assert(upload.includes('processingAcknowledged:true'),'only the explicit user-triggered upload action acknowledges the versioned notice');
 assert(!upload.includes('Long references are redacted, but'),'provider technical specifics belong in the full Privacy Policy');
 assert(upload.includes('processingNoticeVersion:PROCESSING_NOTICE_VERSION'),'upload keeps notice-version acceptance');

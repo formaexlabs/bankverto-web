@@ -7,7 +7,7 @@ const {renderToStaticMarkup}=require('react-dom/server');
 function compile(path,overrides={}){
  const compiled=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  const mod=new Module(path,module);mod.filename=path;mod.paths=module.paths;
- const original=mod.require.bind(mod);mod.require=(name)=>overrides[name]||(name.endsWith('.module.css')?{default:{}}:null)||(name==='./icons/iconRegistry'?compile('app/components/icons/iconRegistry.ts'):null)||(name==='next/navigation'?{useRouter:()=>({push(){},replace(){},refresh(){}}),useSearchParams:()=>new URLSearchParams()}:null)||(/^@\/app\/components\/(PageHeader|TableFrame|ActionIcon)$/.test(name)?compile(name.replace('@/','')+'.tsx'):original(name));
+ const original=mod.require.bind(mod);mod.require=(name)=>overrides[name]||(name==='@/app/components/SemanticPrivacyPreference'?compile('app/components/SemanticPrivacyPreference.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts')}):null)||(name.endsWith('.module.css')?{default:{}}:null)||(name==='./icons/iconRegistry'?compile('app/components/icons/iconRegistry.ts'):null)||(name==='next/navigation'?{useRouter:()=>({push(){},replace(){},refresh(){}}),useSearchParams:()=>new URLSearchParams()}:null)||(/^@\/app\/components\/(PageHeader|TableFrame|ActionIcon)$/.test(name)?compile(name.replace('@/','')+'.tsx'):original(name));
  mod._compile(compiled,path);return mod.exports;
 }
 const {billingDestination}=compile('lib/upgrade-routing.ts');
@@ -73,7 +73,9 @@ const clientSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{
 assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration|href="\/ca\/billing/,'client users cannot access practice billing links');
 assert.doesNotMatch(clientSettings,/Save name|Delete CA workspace/,'non-owner cannot manage workspace lifecycle');
 assert.doesNotMatch(caSettings,/Change password|Review cookie choices|Sign out/,'CA preferences are distinct from global account settings');
+assert.match(caSettings,/Save privacy preference/,'CA settings exposes the account-wide optional processing control');
 const personalSettings=renderToStaticMarkup(React.createElement(Settings,account));
+assert.match(personalSettings,/Save privacy preference/,'Personal settings exposes the same optional processing control');
 assert.match(personalSettings,/href="\/billing"/,'personal billing is available through account settings');assert.match(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
 console.log('PASS settings billing isolation and client permission handling');
 const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+'?workspaceId=practice-1'},children);

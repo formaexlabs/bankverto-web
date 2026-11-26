@@ -1,5 +1,5 @@
 'use client';
-import {PROCESSING_NOTICE_VERSION,UNIFIED_SEMANTIC_NOTICE_VERSION} from '@/lib/legal-policy';
+import {PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
 import PageHeader from '@/app/components/PageHeader';
 import styles from '@/app/components/WorkspaceTasks.module.css';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
@@ -28,10 +28,9 @@ async function fetchAllowance(url:string,signal?:AbortSignal):Promise<UploadAllo
 export default function Upload({caContext}:{caContext?:{workspaceId:string;clientId:string}}){
  const router=useRouter();
  const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]);
- const [semanticAvailable,setSemanticAvailable]=useState(false),[semanticAcknowledged,setSemanticAcknowledged]=useState(false);
  const [processingReady,setProcessingReady]=useState(false),[readinessChecked,setReadinessChecked]=useState(false);
  const [allowanceResult,setAllowanceResult]=useState<{url:string;value:UploadAllowance}|null>(null),[allowanceError,setAllowanceError]=useState(''),[allowanceVersion,setAllowanceVersion]=useState(0);
- useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setProcessingReady(b.ready===true);setSemanticAvailable(b.semanticEnrichmentAvailable===true)}}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setReadinessChecked(true)});return()=>controller.abort()},[]);
+ useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setProcessingReady(b.ready===true)}}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setReadinessChecked(true)});return()=>controller.abort()},[]);
  const [workspaceId,setWorkspaceId]=useState(caContext?.workspaceId||'');
  const [draggingFiles,setDraggingFiles]=useState(false);
  const dragDepth=useRef(0);
@@ -39,7 +38,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
  const batchController=useRef<AbortController|null>(null);
  const expiredResumeIds=useRef(new Set<string>());
  useEffect(()=>{
-  const logout=()=>{batchController.current?.abort();setEntries([]);setAllowanceResult(null);setSemanticAcknowledged(false)};
+  const logout=()=>{batchController.current?.abort();setEntries([]);setAllowanceResult(null)};
   window.addEventListener(UPLOAD_SESSION_ENDED,logout);
   return()=>{batchController.current?.abort();window.removeEventListener(UPLOAD_SESSION_ENDED,logout)};
  },[]);
@@ -123,7 +122,7 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
      signal.throwIfAborted();rememberUploadResume(key,id);
      savedId=id;
-     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:PROCESSING_NOTICE_VERSION,...(semanticAvailable&&semanticAcknowledged?{semanticAcknowledged:true,semanticNoticeVersion:UNIFIED_SEMANTIC_NOTICE_VERSION}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:PROCESSING_NOTICE_VERSION}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='upload_session_expired'){expiredResumeIds.current.add(id);forgetUploadResume(key);savedId=undefined;patch(entry.key,{id:undefined});}
@@ -194,7 +193,6 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   {entries.some(e=>e.stage==='queued')&&<p role='status' className='status'>File transfer complete. Processing continues on each statement page. Select <strong>Track processing</strong> to follow extraction and review the results when ready.</p>}
   {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
   {!processingReady&&<p role='status' className='status warn'>{readinessChecked?'Statement processing is awaiting service configuration or is temporarily unavailable. Existing records remain available for review, export and deletion. No file will be transferred or allowance used.':'Checking processing availability…'}</p>}
-  {semanticAvailable&&<div className='field-hint'><label><input type='checkbox' disabled={busy} checked={semanticAcknowledged} onChange={e=>setSemanticAcknowledged(e.target.checked)}/> Allow expanded AI transaction naming and categorization for these statements</label><p>Bankverto sends redacted transaction narrations and debit/credit direction to Cloudflare Workers AI (Qwen) for suggested names and categories. Names or other personal information may remain despite redaction. This is optional; leaving it unchecked retains the existing processing workflow. For client records, confirm your authority to request this processing. <Link href='/privacy#statement-processing'>Processing and privacy details</Link>.</p></div>}
   <div className={styles.batchFooter}><div className={styles.batchFooterCopy}><strong>{busy?'Transferring statements':entries.some(e=>e.stage!=='queued')?'Ready to submit selected files':entries.length?'Files transferred':'Add files to continue'}</strong><small>{processingReady?'Processing continues on each saved statement page.':'Processing availability is being checked or is unavailable.'}</small></div><div className='upload-actions'>{busy&&<button type='button' className='btn' onClick={()=>{batchController.current?.abort();setEntries(current=>current.map(entry=>({...entry,password:''})))}}>Stop transfer</button>}<button type='button' className='btn primary' disabled={busy||!processingReady||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry & process remaining':entries.length===1?'Upload & process':'Upload & process batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div></div>
   </section>
  </section>;

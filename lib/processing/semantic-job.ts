@@ -14,9 +14,10 @@ export function unifiedSemanticEnabled(){
 }
 export async function hasUnifiedSemanticConsent(db:ReturnType<typeof createServiceAdmin>,documentId:string,uploaderId:string){
   if(!unifiedSemanticEnabled())return false;
-  const consent=await db.from('document_processing_consents').select('document_id').eq('document_id',documentId).eq('user_id',uploaderId).eq('notice_version',UNIFIED_SEMANTIC_NOTICE_VERSION).maybeSingle();
+  if(!uploaderId)return false;
+  const consent=await db.rpc('statement_semantic_consent_valid',{p_document_id:documentId});
   if(consent.error)throw Error('semantic_notice_lookup_failed');
-  return Boolean(consent.data);
+  return consent.data===true;
 }
 async function hasSemanticConsent(db:ReturnType<typeof createServiceAdmin>,documentId:string){
   const version=process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION;
