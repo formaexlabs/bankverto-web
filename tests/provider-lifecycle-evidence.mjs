@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {verifyProviderLifecycle} from '../scripts/verify-razorpay-lifecycle.mjs';
+import {verifyProviderLifecycle} from '../scripts/dev/verify-razorpay-lifecycle.mjs';
 
 const env={RAZORPAY_KEY_ID:'rzp_test_synthetic',RAZORPAY_KEY_SECRET:'synthetic-secret'};
 const originalPayment={entity:'payment',id:'pay_synthetic',amount:19900,currency:'INR',captured:true,

@@ -2,7 +2,7 @@
 
 Follow-up: the development-only braces advisory recorded below was resolved by
 removing the affected dependency chain. See the
-[remediation and verification](../docs/records/security-and-policy/dependency-advisory-remediation-2026-10-22.md).
+[remediation and verification](https://github.com/formaexlabs/bankverto-web/blob/fdf2a74f1cea95bc97f3d7e983fc0728ec70fd1b/docs/records/security-and-policy/dependency-advisory-remediation-2026-10-22.md).
 The full dependency audit now reports zero vulnerabilities.
 
 The fresh-database blocker is resolved through a separate, reproducible local

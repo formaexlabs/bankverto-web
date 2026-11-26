@@ -27,7 +27,7 @@ test('checks vision and description credentials independently', () => {
 test('routes page images and minimized narration to their own accounts', async context => {
   const fetch = context.mock.method(globalThis, 'fetch', async (url, init) => {
     const body = JSON.parse(init.body);
-    if (url.endsWith('/@cf/google/gemma-4-26b-a4b-it')) {
+    if (url.includes('/accounts/'+environment.BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID+'/')) {
       assert.ok(url.includes(`/accounts/${environment.BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID}/`));
       assert.equal(body.store,false);
       assert.deepEqual(body.response_format,{type:'json_object'});
@@ -40,7 +40,7 @@ test('routes page images and minimized narration to their own accounts', async c
       return result({currency:'INR',opening_balance:'12.20',closing_balance:'12.10',rows:[{date:'2026-11-01',narration:'Credit',amount:'2.20',balance:'10.00 DR'},{date:'2026-11-02',narration:'Grocery',amount:'0.10 DR',balance:null}]});
     }
     assert.equal(body.store,false);
-    assert.ok(url.endsWith('/@cf/qwen/qwen3.8-27b'));
+    assert.ok(url.endsWith('/@cf/google/gemma-4-26b-a4b-it'));
     assert.ok(url.includes(`/accounts/${environment.BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID}/`));
     assert.equal(init.headers.Authorization, 'Bearer synthetic-description-token');
     assert.deepEqual(JSON.parse(body.messages[1].content), [{ index: 0, direction: 'credit', narration: 'UPI CREDIT' }]);
@@ -79,7 +79,7 @@ test('AI suggestions see only minimized merchant, without account or reference d
     original:raw,rail:'card'};
   const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
     const body=JSON.parse(init.body);
-    assert.match(url,/@cf\/qwen\/qwen3.8-27b$/);
+    assert.match(url,/@cf\/google\/gemma-4-26b-a4b-it$/);
     const modelInput=JSON.parse(body.messages[1].content);
     assert.deepEqual(modelInput,[{index:0,direction:'debit',merchant:'ZEPTO MARKETPLACE',rail:'card'}]);
     assert(!JSON.stringify(modelInput).includes('560068'));
@@ -220,7 +220,7 @@ test('vision timeout is configurable and bounded without changing enrichment tim
   const observed = [];
   const original = AbortSignal.timeout;
   context.mock.method(AbortSignal, 'timeout', ms => { observed.push(ms); return original(ms); });
-  context.mock.method(globalThis, 'fetch', async url => url.includes('/@cf/google/') ? result({rows:[]}) : result([[0,'upi_in']]));
+  context.mock.method(globalThis, 'fetch', async url => url.includes('/accounts/'+environment.BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID+'/') ? result({rows:[]}) : result([[0,'upi_in']]));
   for (const override of [undefined,'90000','0','999999','bad']) {
     await createStatementVision({...environment,BANKVERTO_VISION_TIMEOUT_MS:override}).extractPage(image);
   }
@@ -300,39 +300,69 @@ test('model titles and confidence remain optional enrichment metadata',async con
   assert.deepEqual(await createStatementWorkersAi(environment).suggestMerchantCategories([{original,merchant:'Int.Pd',rail:'bank_event',direction:'credit'}]),[{index:0,category:'Interest Income',evidence:'Int.Pd',title:'Savings interest credited',confidence:0.92}]);
 });
 
-test('unified JSON classification covers unfamiliar rails and isolates invalid rows',async context=>{
+test('compact classification deduplicates and validates direction, with redacted IDs and opaque handles',async context=>{
   const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
     const body=JSON.parse(init.body);
+    assert.match(url,/gemma-4-26b-a4b-it$/);
     assert.deepEqual(body.response_format,{type:'json_object'});
-    assert.equal(body.store,false);
+    assert.equal(body.store,false);assert.equal(body.chat_template_kwargs.enable_thinking,false);
     const inputs=JSON.parse(body.messages[1].content);
-    assert.equal(inputs.length,3);
-    assert.ok(inputs.every(x=>Object.keys(x).sort().join(',')==='direction,index,narration'));
+    assert.equal(inputs.length,2);
+    assert.ok(inputs.every(x=>Array.isArray(x)&&x.length===3));
     assert.doesNotMatch(JSON.stringify(inputs),/123456789012|privatehandle|1700\.00|@/);
-    return result({items:[
-      {index:0,kind:'investment',category:'Investments',title:'Monthly brokerage',is_p2p:false,confidence:.9,evidence:'BROKERAGE'},
-      {index:1,kind:'bank_event',category:'Interest Income',title:'Deposit interest credited',is_p2p:false,confidence:.9,evidence:'Int'},
-      {index:2,kind:'merchant_purchase',category:'Food & Dining',title:'Invented merchant',is_p2p:false,confidence:.9,evidence:'NOT PRINTED'},
-    ]});
+    return result({r:[[0,26,'Monthly brokerage',null,0,90],[1,21,'Deposit interest credited',null,0,90]]});
   });
   const proposals=await createStatementWorkersAi(environment).classifyTransactions([
     {direction:'debit',rawNarration:'SEPA BROKERAGE 123456789012'},
     {direction:'credit',rawNarration:'123456789012 Int:1700.00 and TAX:0.00'},
-    {direction:'debit',rawNarration:'UPI/privatehandle@bank'}
+    {direction:'debit',rawNarration:'UPI/privatehandle@bank'},
+    {direction:'debit',rawNarration:'SEPA BROKERAGE 123456789013'}
   ]);
   assert.equal(fetch.mock.callCount(),1);
-  assert.deepEqual(proposals.map(p=>[p.index,p.category,p.title]),[[0,'Investments','Monthly brokerage'],[1,'Interest Income','Deposit interest credited']]);
+  assert.deepEqual(proposals.map(p=>[p.index,p.category,p.title]),[[0,'Investments','Monthly brokerage'],[1,'Interest Income','Deposit interest credited'],[3,'Investments','Monthly brokerage']]);
+});
+test('fallback on malformed JSON and 429; authorization rechecked before fallback',async context=>{
+  let n=0; const fetch=context.mock.method(globalThis,'fetch',async(url)=>{
+    if(++n%2===1){assert.match(url,/gemma-4-26b-a4b-it$/);return n===1?new Response('',{status:429}):result({wrong:[]});}
+    assert.match(url,/glm-4.7-flash$/);return result({r:[[0,1,'Food order','Swiggy',0,96]]});
+  });
+  const client=createStatementWorkersAi(environment),rows=[{direction:'debit',rawNarration:'SWIGGY'}];
+  const a=await client.classifyTransactions(rows);assert.equal(a[0].model,'@cf/zai-org/glm-4.7-flash');
+  const b=await client.classifyTransactions(rows);assert.equal(b[0].category,'Food & Dining');
+  let authorizations=0;await assert.rejects(client.classifyTransactions(rows,undefined,{authorize:async()=>++authorizations===1}),/consent_required/);
+  assert.equal(fetch.mock.callCount(),5);
+});
+test('split malformed/truncated primary and fallback; valid child groups survive',async context=>{
+  let n=0;
+  context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const inputs=JSON.parse(JSON.parse(init.body).messages[1].content);
+    n++;if(inputs.length>5)return result({},'length');
+    return result({r:inputs.map(([id])=>[id,14,'Bank fee',null,0,95])});
+  });
+  const rows=['ALPHA','BRAVO','CHARLIE','DELTA','ECHO','FOXTROT','GOLF','HOTEL','INDIA','JULIET'].map(rawNarration=>({direction:'debit',rawNarration}));
+  const p=await createStatementWorkersAi(environment).classifyTransactions(rows);
+  assert.equal(p.length,10);assert.equal(n,4);
+});
+test('persistable cache uses only high-confidence non-P2P results, no further provider calls on hit',async context=>{
+  const fetch=context.mock.method(globalThis,'fetch',async()=>result({r:[[0,1,'Food order','Swiggy',0,96],[1,null,'Transfer sent',null,1,99],[2,5,'Utility bill',null,0,79]]}));
+  const map=new Map();
+  const cache={read:async()=>map,write:async(entries)=>{for(const [key,entry] of entries)map.set(key,entry);}};
+  const rows=['SWIGGY','ZELLE JOHN DOE','VODAFONE'].map(rawNarration=>({direction:'debit',rawNarration}));
+  const p=await createStatementWorkersAi(environment).classifyTransactions(rows,undefined,{cache});
+  assert.equal(p.length,3);assert.equal(map.size,1);
+  const hit=await createStatementWorkersAi(environment).classifyTransactions([rows[0]],undefined,{cache});
+  assert.equal(hit[0].category,'Food & Dining');assert.equal(fetch.mock.callCount(),1);
 });
 test('legacy JSON object wrappers and four-field results are accepted',async context=>{
   context.mock.method(globalThis,'fetch',async()=>result({items:[[0,'Groceries','ZEPTO','Grocery purchase']]}));
   const proposal=await createStatementWorkersAi(environment).suggestMerchantCategories([{direction:'debit',merchant:'ZEPTO MARKETPLACE',original:'PRCR/ZEPTO MARKETPLACE/123456789012',rail:'card'}]);
   assert.deepEqual(proposal,[{index:0,category:'Groceries',evidence:'ZEPTO',title:'Grocery purchase'}]);
 });
-test('locally matched adjustments are not sent to Qwen and receive a neutral review title',async context=>{
+test('locally matched adjustments are not sent to the model and receive a neutral review title',async context=>{
   const fetch=context.mock.method(globalThis,'fetch',async(_url,init)=>{
     const inputs=JSON.parse(JSON.parse(init.body).messages[1].content);
-    assert.deepEqual(inputs,[{index:1,direction:'debit',narration:'SWIGGY'}]);
-    return result({items:[{index:1,kind:'merchant_purchase',category:'Food & Dining (expense)',title:'Swiggy',is_p2p:false,confidence:.9,evidence:'SWIGGY'}]});
+    assert.deepEqual(inputs,[[0,'d','SWIGGY']]);
+    return result({r:[[0,1,'Swiggy','Swiggy',0,90]]});
   });
   const proposals=await createStatementWorkersAi(environment).classifyTransactions([
     {direction:'credit',rawNarration:'CRA/123456789012/ADJ',possibleAdjustment:true},

@@ -396,6 +396,56 @@ try{
   await db.exec('reset role;set role service_role');
   await assert.rejects(db.query(saveSemantic,[withdrawal.doc,tokens.get(withdrawal.doc),source,pending.batch_id,JSON.stringify([proposal])]),/semantic_dispatch_or_consent_invalid/);
   await db.exec('reset role');
+
+  // Apply compact classifier/cache migration against the real preceding functions.
+  await db.exec(`create table ca_clients(id uuid primary key,workspace_id uuid references workspaces(id),status text);create table client_documents(document_id uuid references documents(id),client_id uuid references ca_clients(id),primary key(document_id,client_id));grant select on ca_clients,client_documents to service_role;`);
+  await db.exec(readFileSync(findMigration('_semantic_compact_classifier_cache.sql'),'utf8'));
+  const seedScope=async(w,u,client=null)=>{
+    await asUser(u);await db.query(setPref,[true,accountNotice]);
+    const id=randomUUID();await db.query(prep,[id,w,source,baseNotice,true]);await db.exec('reset role');
+    await db.query("update documents set status='completed' where id=$1",[id]);
+    if(client)await db.query('insert into client_documents values($1,$2)',[id,client]);
+    return id;
+  };
+  const personalOne=await seedScope(personal,owner),personalTwo=await seedScope(personal,owner);
+  const clientA=randomUUID(),clientB=randomUUID();
+  await db.query("insert into ca_clients values($1,$3,'active'),($2,$3,'active')",[clientA,clientB,ca]);
+  const caOne=await seedScope(ca,caOwner,clientA),caTwo=await seedScope(ca,caOwner,clientA),caOther=await seedScope(ca,caOwner,clientB),caNone=await seedScope(ca,caOwner);
+  const sig='c'.repeat(64),sealed='synthetic-encrypted-opaque-result-'.repeat(3);
+  const cacheWrite='select public.write_statement_semantic_cache($1,$2::jsonb) n';
+  const entries=JSON.stringify([{signature_hash:sig,sealed_result:sealed}]);
+  const cacheRead='select * from public.read_statement_semantic_cache($1,$2::text[])';
+  await db.exec('set role service_role');
+  assert.equal((await db.query(cacheWrite,[personalOne,entries])).rows[0].n,1);
+  assert.equal((await db.query(cacheRead,[personalTwo,[sig]])).rows.length,1);
+  assert.equal((await db.query(cacheRead,[caOne,[sig]])).rows.length,0);
+  assert.equal((await db.query(cacheWrite,[caOne,entries])).rows[0].n,1);
+  assert.equal((await db.query(cacheRead,[caTwo,[sig]])).rows.length,1);
+  assert.equal((await db.query(cacheRead,[caOther,[sig]])).rows.length,0);
+  assert.equal((await db.query(cacheWrite,[caNone,entries])).rows[0].n,0);
+  await db.exec('reset role');
+  await db.query("update semantic_signature_cache set expires_at=now()-interval '1 minute' where user_id=$1",[caOwner]);
+  await db.exec('set role service_role');
+  assert.equal((await db.query(cacheRead,[caTwo,[sig]])).rows.length,0);
+  assert.equal((await db.query('select public.prune_statement_semantic_cache() n')).rows[0].n,1);
+  await asUser(owner);
+  await assert.rejects(db.query(cacheRead,[personalTwo,[sig]]),/permission denied/);
+  await db.query(setPref,[false,accountNotice]);
+  await db.exec('reset role;set role service_role');
+  assert.equal((await db.query(cacheRead,[personalTwo,[sig]])).rows.length,0);
+  assert.equal((await db.query(cacheWrite,[personalTwo,entries])).rows[0].n,0);
+  await db.exec('reset role');
+  assert.equal((await db.query('select count(*)::int n from semantic_signature_cache')).rows[0].n,0);
+  // Model identity is recorded separately from extraction provenance.
+  await asUser(owner);await db.query(setPref,[true,accountNotice]);await db.exec('reset role');
+  const modelFixture=await make(personal);const modelClaim=await claimBatch(modelFixture.doc);
+  await db.exec('set role service_role');
+  const modelSave=await db.query(saveSemantic,[modelFixture.doc,tokens.get(modelFixture.doc),source,modelClaim.batch_id,JSON.stringify([{...proposal,model:'@cf/zai-org/glm-4.7-flash'}])]);
+  await db.exec('reset role');
+  assert.ok(modelSave.rows[0].saved>0);
+  assert.ok((await db.query("select semantic_model from transactions where document_id=$1 and semantic_model='@cf/zai-org/glm-4.7-flash'",[modelFixture.doc])).rows.length>0);
+  console.log('PASS compact cache: same authorized scope, tenant/client isolation, expiry, withdrawal, no anonymous or authenticated cache access, distinct model provenance');
+
   console.log('PASS signup account opt-in, default off, both workspace upload scopes, disabled feature, no retroactive opt-in, preference RLS, withdrawal and re-enable fencing');
   console.log('PASS unified semantic batch claims and persistence: source and batch fencing, replay prevention, personal and CA review flags, manual edit preservation, exact money, lock and role checks');
   console.log('PASS real review and category RPCs with checkpoint finalizer and shared writer fixture: personal, CA, independent flags, legacy, exact amounts and authorization');
