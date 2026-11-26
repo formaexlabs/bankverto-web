@@ -107,7 +107,7 @@ async function descriptionCues(
   return labels;
 }
 
-import {unifiedSemanticEnabled, enqueueUnifiedSemantics} from './semantic-job';
+import {hasUnifiedSemanticConsent, enqueueUnifiedSemantics} from './semantic-job';
 
 /**
  * Best-effort second pass, deliberately after the verified ledger is committed.
@@ -117,7 +117,7 @@ import {unifiedSemanticEnabled, enqueueUnifiedSemantics} from './semantic-job';
 async function enrichUnknownMerchantCategories(
   db: ReturnType<typeof createServiceAdmin>, documentId:string, signal:AbortSignal,
 ) {
-  if(unifiedSemanticEnabled())return enqueueUnifiedSemantics(documentId);
+  if(await enqueueUnifiedSemantics(documentId))return true;
   const budget=AbortSignal.any([signal,AbortSignal.timeout(18_000)]);
   const provider=createStatementWorkersAi();
   let lastSequence=0;
@@ -171,10 +171,9 @@ export async function enrichReviewedStatement(documentId: string) {
     const doc=await db.from('documents').select('uploaded_by').eq('id',documentId).maybeSingle();
     if(!doc.error&&doc.data?.uploaded_by&&
       await hasStatementVisionConsent(db,documentId,doc.data.uploaded_by)){
-      await enrichUnknownMerchantCategories(db,documentId,deadline);
+      if(await enrichUnknownMerchantCategories(db,documentId,deadline))return;
     }
   } catch { /* Optional AI categorization must not block review or exports. */ }
-  if(unifiedSemanticEnabled())return;
   const claimed = await db.rpc('claim_modal_description_enrichment',{p_document_id:documentId});
   if (claimed.error || !claimed.data || !Array.isArray(claimed.data.rows)) return;
   const claim = claimed.data;
@@ -428,7 +427,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     let labels = new Map<number, string>();
     try {
-      const cues = unifiedSemanticEnabled()?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(), deadline);
+      const unified=await hasUnifiedSemanticConsent(db,job.document_id,source.uploaded_by).catch(()=>false);
+      const cues = unified?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(), deadline);
       labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
     } catch {
       // Description credentials are optional for statement extraction.

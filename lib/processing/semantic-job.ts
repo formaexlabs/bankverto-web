@@ -12,6 +12,12 @@ export function unifiedSemanticEnabled(){
   // extraction notice alone cannot authorize expanded narration disclosure.
   return unifiedSemanticScopeConfigured(process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION);
 }
+export async function hasUnifiedSemanticConsent(db:ReturnType<typeof createServiceAdmin>,documentId:string,uploaderId:string){
+  if(!unifiedSemanticEnabled())return false;
+  const consent=await db.from('document_processing_consents').select('document_id').eq('document_id',documentId).eq('user_id',uploaderId).eq('notice_version',UNIFIED_SEMANTIC_NOTICE_VERSION).maybeSingle();
+  if(consent.error)throw Error('semantic_notice_lookup_failed');
+  return Boolean(consent.data);
+}
 async function hasSemanticConsent(db:ReturnType<typeof createServiceAdmin>,documentId:string){
   const version=process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION;
   if(version!==UNIFIED_SEMANTIC_NOTICE_VERSION)return false;
@@ -19,17 +25,14 @@ async function hasSemanticConsent(db:ReturnType<typeof createServiceAdmin>,docum
   if(doc.error)throw Error('semantic_document_lookup_failed');
   if(!doc.data?.uploaded_by||doc.data.status!=='completed')return false;
   if(!await hasStatementVisionConsent(db,documentId,doc.data.uploaded_by))return false;
-  const consent=await db.from('document_processing_consents').select('document_id')
-    .eq('document_id',documentId).eq('user_id',doc.data.uploaded_by)
-    .eq('notice_version',version).maybeSingle();
-  if(consent.error)throw Error('semantic_notice_lookup_failed');
-  return Boolean(consent.data);
+  return hasUnifiedSemanticConsent(db,documentId,doc.data.uploaded_by);
 }
 export async function enqueueUnifiedSemantics(documentId:string){
-  if(!unifiedSemanticEnabled())return;
+  if(!unifiedSemanticEnabled())return false;
   const db=createServiceAdmin(AbortSignal.timeout(10_000));
-  if(!await hasSemanticConsent(db,documentId))return;
+  if(!await hasSemanticConsent(db,documentId))return false;
   await send(semanticTopic,{documentId},{idempotencyKey:'semantic:initial:'+documentId});
+  return true;
 }
 export async function processUnifiedSemanticDelivery(documentId:string){
   if(!unifiedSemanticEnabled())return 'disabled' as const;

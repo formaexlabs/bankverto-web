@@ -105,3 +105,46 @@ end;
 $$;
 revoke all on function public.save_statement_semantic_batch(uuid,text,uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.save_statement_semantic_batch(uuid,text,uuid,jsonb) to service_role;
+
+-- Optional expanded enrichment acknowledgment is recorded by the existing authenticated
+-- upload transaction, after its established workspace/uploader authorization checks.
+-- Retain every existing version; the new scope supplements the original extraction notice.
+alter table public.document_processing_consents drop constraint document_processing_consents_notice_version_check;
+alter table public.document_processing_consents add constraint document_processing_consents_notice_version_check check (notice_version in ('2026-10-10','2026-10-10-cloudflare-1','2026-10-12-layered-2','2026-10-12-upload-action-3','2026-10-15-source-deletion-4','2026-11-21-gemma-vision-5','2026-11-22-groq-vision-6','2026-11-25-unified-semantic-1'));
+CREATE OR REPLACE FUNCTION public.prepare_consented_statement_upload(p_document_id uuid, p_workspace_id uuid, p_filename text, p_mime_type text, p_byte_size bigint, p_sha256 text, p_notice_version text, p_client_id uuid DEFAULT NULL::uuid, p_request_id uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_user uuid := (select auth.uid()); v_result jsonb;
+begin
+  if v_user is null then raise exception 'authentication_required'; end if;
+  if not (
+    p_notice_version in ('2026-10-15-source-deletion-4','2026-11-21-gemma-vision-5', '2026-11-22-groq-vision-6','2026-11-25-unified-semantic-1')
+    or (
+      p_notice_version in ('2026-10-10-cloudflare-1','2026-10-12-layered-2','2026-10-12-upload-action-3')
+      and now() < '2026-10-22T00:00:00Z'::timestamptz
+    )
+  ) then raise exception 'processing_notice_required'; end if;
+  v_result := public.prepare_statement_upload(
+    p_document_id,p_workspace_id,p_filename,p_mime_type,
+    p_byte_size,p_sha256,p_client_id,p_request_id
+  );
+  if not exists (
+    select 1 from public.documents d
+    where d.id=p_document_id and d.uploaded_by=v_user
+      and public.is_workspace_member(d.workspace_id)
+  ) then raise exception 'upload_consent_access_denied'; end if;
+  insert into public.document_processing_consents(document_id,user_id,notice_version)
+    values(p_document_id,v_user,p_notice_version)
+    on conflict(document_id,user_id,notice_version) do nothing;
+  if p_notice_version='2026-11-25-unified-semantic-1' then
+    insert into public.document_processing_consents(document_id,user_id,notice_version)
+      values(p_document_id,v_user,'2026-11-22-groq-vision-6')
+      on conflict(document_id,user_id,notice_version) do nothing;
+  end if;
+  return v_result;
+end; $function$;
+revoke all on function public.prepare_consented_statement_upload(uuid,uuid,text,text,bigint,text,text,uuid,uuid) from public,anon;
+grant execute on function public.prepare_consented_statement_upload(uuid,uuid,text,text,bigint,text,text,uuid,uuid) to authenticated;

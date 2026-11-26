@@ -19,7 +19,10 @@ try{
   create type public.transaction_direction as enum('credit','debit');
   create table workspaces(id uuid primary key,workspace_type text,owner_id uuid);
   create table categories(id uuid primary key,workspace_id uuid,name text,kind text);
-  create table documents(id uuid primary key,workspace_id uuid,source_sha256 text,status text,password_required boolean,error_code text,error_message text,extracted_at timestamptz,extraction_engine text,extraction_version text,processing_version text,extraction_pipeline_version text,statement_metadata jsonb,page_count int,locked boolean default false);
+  create table documents(id uuid primary key,uploaded_by uuid,workspace_id uuid,source_sha256 text,status text,password_required boolean,error_code text,error_message text,extracted_at timestamptz,extraction_engine text,extraction_version text,processing_version text,extraction_pipeline_version text,statement_metadata jsonb,page_count int,locked boolean default false);
+  create table document_processing_consents(document_id uuid references documents(id),user_id uuid,notice_version text,primary key(document_id,user_id,notice_version),constraint document_processing_consents_notice_version_check check(notice_version in ('2026-11-22-groq-vision-6')));
+  create function public.is_workspace_member(w uuid) returns boolean language sql as $$select exists(select 1 from public.workspaces where id=w and owner_id=auth.uid())$$;
+  create function public.prepare_statement_upload(d uuid,w uuid,f text,m text,b bigint,s text,c uuid,r uuid) returns jsonb language plpgsql as $$begin if not public.is_workspace_member(w) then raise exception 'access_denied';end if;insert into documents(id,workspace_id,uploaded_by,source_sha256,status) values(d,w,auth.uid(),s,'uploading') on conflict(id) do nothing;return jsonb_build_object('documentId',d);end$$;
   create table processing_jobs(id uuid primary key,document_id uuid,workspace_id uuid,status text,worker_id text,lease_until timestamptz,stage text,progress int,completed_at timestamptz,error_code text,error_message text,input_secret_ciphertext text,input_secret_nonce text,input_secret_expires_at timestamptz);
   create table processing_chunks(job_id uuid,document_id uuid,workspace_id uuid,status text,progress int,page_start int,page_end int,chunk_index int,checkpoint jsonb);
   create table transactions(id uuid primary key default gen_random_uuid(),document_id uuid,workspace_id uuid,transaction_date date,value_date date,transaction_time text,bank_reference text,running_balance numeric,statement_sequence int,merchant_raw text,merchant_name text,merchant_name_source text,merchant_name_confidence numeric,merchant_name_incomplete boolean,description text,amount numeric,currency text,direction public.transaction_direction,category_id uuid,category_source text,category_confidence numeric,category_review_required boolean,category_rationale text,confidence numeric,source_page int,source_row int,review_required boolean,transaction_type text,transaction_label text,payment_rail text,identity_type text,recurring boolean,subscription boolean,duplicate_candidate boolean,ai_confidence numeric,ai_provider text,ai_model text,processing_version text,extraction_pipeline_version text,manual_description text);
@@ -110,6 +113,24 @@ try{
   await flags(old,true,false,null);
   // Exercise the actual new claim/save functions against the same finalizer and review triggers.
   await db.exec(readFileSync(directory+'20261125183000_unified_semantic_enrichment.sql','utf8'));
+  // Actual upload-consent RPC, isolated upload preparation fixture.
+  const uploadConsent="select public.prepare_consented_statement_upload($1,$2,'synthetic.pdf','application/pdf',100::bigint,$3,$4,null,null)";
+  const ordinaryUpload=randomUUID(),optedUpload=randomUUID(),caUpload=randomUUID();
+  await asUser(owner);
+  await db.query(uploadConsent,[ordinaryUpload,personal,source,'2026-11-22-groq-vision-6']);
+  await db.query(uploadConsent,[optedUpload,personal,source,'2026-11-25-unified-semantic-1']);
+  await db.query(uploadConsent,[optedUpload,personal,source,'2026-11-25-unified-semantic-1']);
+  await asUser(outsider);
+  await assert.rejects(db.query(uploadConsent,[randomUUID(),personal,source,'2026-11-25-unified-semantic-1']),/access_denied/);
+  await asUser(caOwner);
+  await db.query(uploadConsent,[caUpload,ca,source,'2026-11-25-unified-semantic-1']);
+  await db.exec('reset role');
+  const versions=async id=>(await db.query('select notice_version from document_processing_consents where document_id=$1 order by notice_version',[id])).rows.map(r=>r.notice_version);
+  assert.deepEqual(await versions(ordinaryUpload),['2026-11-22-groq-vision-6']);
+  assert.deepEqual(await versions(optedUpload),['2026-11-22-groq-vision-6','2026-11-25-unified-semantic-1']);
+  assert.deepEqual(await versions(caUpload),['2026-11-22-groq-vision-6','2026-11-25-unified-semantic-1']);
+  assert.equal((await db.query("select has_function_privilege('anon','public.prepare_consented_statement_upload(uuid,uuid,text,text,bigint,text,text,uuid,uuid)','execute') allowed")).rows[0].allowed,false);
+  console.log('PASS optional upload acknowledgment and atomic dual-scope recording');
   const claimSemantic='select public.claim_statement_semantic_batch($1) result';
   const saveSemantic='select public.save_statement_semantic_batch($1,$2,$3,$4::jsonb) saved';
   for(const role of ['anon','authenticated','service_role']){
