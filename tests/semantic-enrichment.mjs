@@ -35,3 +35,26 @@ test('accepts an exact economic-kind annotation without weakening catalogue or d
   assert.equal(validateClassificationProposal({...c,category:'Unknown (expense)'},row).category,null);
   assert.equal(validateClassificationProposal(c,{...row,direction:'credit'}).category,null);
 });
+
+test('UPI brand and memo evidence survives privacy minimization, unknown handles remain masked',async()=>{
+ const {deduplicateForEnrichment,validateCompactRow,fanOutCompactResult}=await import('../lib/semantic-enrichment.mjs');
+ const rows=[
+  {rawNarration:'UPI/123456789012/21:55:27/UPI/zeptoonline@ybl/UPI',direction:'debit'},
+  {rawNarration:'UPI/DR/123456789013/TEST PERSON/HDFC/testperson@okaxis/April Rent',direction:'debit'},
+  {rawNarration:'UPI/DR/123456789014/COLLEGE/fees@sbi/Semester 4 Fees',direction:'debit'},
+  {rawNarration:'UPI/123456789015/21:55:27/UPI/testperson@okaxis/UPI',direction:'debit'},
+  {rawNarration:'UPI/CR/123456789016/UPI/zeptoonline@ybl',direction:'debit'},
+ ];
+ const groups=deduplicateForEnrichment(rows);
+ assert.equal(groups.length,3);
+ assert.equal(groups[0].narration,'UPI / Zepto');
+ assert.match(groups[1].narration,/Rent/);
+ assert.match(groups[2].narration,/Semester Fees/);
+ assert.doesNotMatch(JSON.stringify(groups.map(g=>g.narration)),/@|12345678901|21:55:27|testperson/i);
+ const result=validateCompactRow([0,0,'Zepto','Zepto',0,97],groups[0],'synthetic');
+ assert.equal(fanOutCompactResult(result,groups[0])[0].category,'Groceries');
+ const rent=validateCompactRow([0,12,'Rent payment','Test Person',0,96],groups[1],'synthetic');
+ assert.equal(fanOutCompactResult(rent,groups[1])[0].category,'Housing');
+ const tuition=validateCompactRow([0,8,'Education fees','College',0,96],groups[2],'synthetic');
+ assert.equal(fanOutCompactResult(tuition,groups[2])[0].category,'Education');
+});

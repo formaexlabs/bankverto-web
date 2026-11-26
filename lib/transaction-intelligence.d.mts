@@ -8,3 +8,5 @@ export function validCategoryProposal(
 ):boolean;
 
 export function safeAiTitle(value:unknown,evidence:unknown):string|null;
+
+export function parseUpiNarration(raw:unknown):{brand:string|null;payee:string|null;purpose:string|null;explicitMerchant:boolean;hint:string|null;direction:'debit'|'credit'|null;handleKey:string|null}|null;

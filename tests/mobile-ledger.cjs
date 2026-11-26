@@ -103,3 +103,15 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/jpsl.
 
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SYNTHETIC PERSON',direction:'debit',transaction_label:'Transfer sent'}).title,'UPI payment sent to Synthetic Person');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/CR/SYNTHETIC PERSON',direction:'credit',transaction_label:'Transfer received'}).title,'UPI payment received from Synthetic Person');
+
+const upi=(merchant_raw,direction='debit',extra={})=>meaning.transactionMeaning({merchant_raw,direction,...extra}).title;
+assert.equal(upi('UPI/123456789012/21:55:27/UPI/zeptoonline@ybl/UPI'),'UPI payment sent (Zepto)');
+assert.equal(upi('UPI/123456789012/21:55:27/UPI/test.person@okaxis/UPI','credit'),'UPI payment received (Test Person)');
+assert.equal(upi('UPI/DR/123456789012/TEST PERSON/HDFC/testperson@okhdfc/April Rent','debit',{category_source:'ai',transaction_label:'Rent payment'}),'UPI payment sent to Test Person (Rent)');
+assert.doesNotMatch(upi('UPI/123456789012/21:55:27/UPI/9988776655@ybl/UPI'),/9988776655|@/);
+const fixture=(id,date,category_id=null,extra={})=>({id,transaction_date:date,merchant_raw:'UPI/123456789012/UPI/testperson@okaxis/UPI',direction:'debit',currency:'INR',amount:'2500.0000',category_id,category_review_required:category_id===null,category_source:category_id?'manual':null,...extra});
+const rr=[fixture('one','2026-01-05','housing'),fixture('two','2026-02-05'),fixture('three','2026-03-05',null,{merchant_raw:'UPI/123456789014/UPI/testperson@okaxis/April Rent'}),fixture('four','2026-03-06',null,{category_source:'manual'}),fixture('five','2026-02-06',null,{merchant_raw:'UPI/123456789015/UPI/testperson@okicici/UPI'}),fixture('six','2026-02-06',null,{direction:'credit'})];
+assert.deepEqual(meaning.matchingUpiCategoryRows(rr[0],rr).map(r=>r.id),['two']);
+assert.deepEqual([...meaning.recurringUpiTransferHints(rr.slice(0,2))].sort(),['one','two']);
+assert.equal(meaning.recurringUpiTransferHints([rr[0],{...rr[1],amount:'2500.0001'}]).size,0);
+console.log('PASS source-backed UPI display, matching category eligibility and non-classifying recurring hints');

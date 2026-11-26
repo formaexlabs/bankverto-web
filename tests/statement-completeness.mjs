@@ -53,3 +53,24 @@ test('net-zero omissions are not proof of completeness and invalid money is reje
   assert.equal(checkRunningBalances([],'100','100'),'matched');
   assert.throws(()=>checkRunningBalances([{amount:'0.00001',direction:'credit',balance:null}],null,null),{message:'invalid_statement_balance'});
 });
+
+test('printed B/F on the oldest page and exact endpoints across both orientations',async()=>{
+ const {resolveStatementBalanceEvidence:resolve}=await import('../lib/processing/statement-completeness.mjs');
+ const rows=[
+  {page:1,date:'2026-01-01',amount:'0.0001',direction:'credit',balance:'100.0001'},
+  {page:2,date:'2026-02-01',amount:'0.0002',direction:'debit',balance:'99.9999'},
+ ];
+ assert.deepEqual(resolve(rows,null,'99.9999',[{page:1,value:'100'},{page:2,value:'100.0001'}]),{opening:'100.0000',openingCheck:'matched',closingCheck:'matched',netChangeCheck:'matched'});
+ const reverse=rows.slice().reverse().map((r,i)=>({...r,page:i+1}));
+ assert.equal(resolve(reverse,null,'99.9999',[{page:1,value:'100.0001'},{page:2,value:'100'}]).opening,'100.0000');
+ assert.equal(resolve(rows,null,'99.9999',[{page:2,value:'100'}]).opening,null,'intermediate B/F never becomes whole-period opening');
+ assert.equal(resolve(rows,null,'99.9999',[]).closingCheck,'matched','lone printed label reconciles to recorded ledger');
+ assert.equal(resolve(rows,null,'99.9998',[]).closingCheck,'mismatch');
+ assert.equal(resolve(rows,null,null,[{page:1,value:'99.99'}]).opening,null,'contradicting B/F never silently replaces ledger evidence');
+ assert.equal(resolve(rows.map(r=>({...r,balance:null})),null,null,[{page:1,value:'0'}]).opening,'0.0000','zero B/F remains a source value');
+ assert.equal(resolve(rows.map(r=>({...r,balance:null})),null,null,[{page:1,value:'0'}]).openingCheck,'unverifiable');
+ const broken=[rows[0],{...rows[1],balance:'95.9999'}];
+ assert.equal(resolve(broken,null,'95.9999',[]).closingCheck,'mismatch');
+ const sameDate=rows.map(r=>({...r,date:'2026-01-01',balance:null}));
+ assert.equal(resolve(sameDate,null,null,[{page:1,value:'0'}]).opening,null,'ambiguous boundary order is not guessed');
+});

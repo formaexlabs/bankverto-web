@@ -31,6 +31,7 @@ export default function StatementBalanceCard({evidence,calculated,advisory}:{evi
       const check=evidence[kind+'_balance_check']??evidence[kind+'_check'];
       const value=evidence[kind+'_balance'];
       const derived=value==null?calculated:null;
+      const reconciled=value!=null&&calculated&&check==='unverifiable'&&calculated.basis!=='statement_endpoint';
       const detail=derived?calculatedLabels[derived.basis]+'; not independently verified'
         :source==='verified_ledger'?(kind==='opening'?'Verified from first running balance + first transaction':'Verified from final running balance and full ledger chain')
         :source==='native_statement_label'?'Read from the native statement'
@@ -39,7 +40,7 @@ export default function StatementBalanceCard({evidence,calculated,advisory}:{evi
       return <div key={kind}>
         <h3>{kind==='opening'?'Opening balance':'Closing balance'}</h3>
         <strong>{value!=null?formatCurrencyDecimal(value,evidence.currency||'XXX'):derived?formatCurrencyDecimal(derived[kind],derived.currency):'Not available'}</strong>
-        <p className={['mismatch','ambiguous'].includes(check)?'status warn':'muted'}>{detail}{!derived&&labels[check]&&<> · {labels[check]}</>}</p>
+        <p className={['mismatch','ambiguous'].includes(check)?'status warn':'muted'}>{detail}{reconciled?<> · Matches recorded ledger arithmetic</>:!derived&&labels[check]&&<> · {labels[check]}</>}</p>
       </div>;
     })}</div>
     {evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className={evidence.net_change_check==='mismatch'?'status warn':'muted'}>Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'mismatch — review recommended; conversion is complete'}</p>}

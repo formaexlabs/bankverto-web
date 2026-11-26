@@ -15,7 +15,7 @@ import {
   typeLabel,
 } from '@/lib/transaction-identity';
 import {formatDate} from '@/lib/display-date';
-import {transactionMeaning} from '@/lib/transaction-meaning';
+import {transactionMeaning,matchingUpiCategoryRows,recurringUpiTransferHints} from '@/lib/transaction-meaning';
 import ConfirmAction from '../components/ConfirmAction';
 import TransactionAccounting from '../components/TransactionAccounting';
 import SourceReview,{type SourceSelection} from '../components/SourceReview';
@@ -118,6 +118,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
 
 
   const meanings=useMemo(()=>new Map(rows.map(row=>[row.id,transactionMeaning(row)])),[rows]);
+  const recurringHints=useMemo(()=>recurringUpiTransferHints(rows),[rows]);
+  const upiMatches=useMemo(()=>new Map(rows.map(row=>[row.id,matchingUpiCategoryRows(row,rows)])),[rows]);
 
   const visible=useMemo(()=>{
     if(hideFilters)return rows;
@@ -200,6 +202,21 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       }
       setSelected(current=>current.filter(id=>!saved.includes(id)));
       setBulkMessage(`${saved.length} transactions marked reviewed.${failed.length?` ${failed.length} could not be confirmed; check their names and categories and retry.`:''}`);
+    }finally{setBulkBusy(false);}
+  }
+
+  async function applyMatchingCategory(row:Row){
+    const matches=upiMatches.get(row.id)||[];
+    if(!row.category_id||!matches.length||bulkBusy||saving)return false;
+    setBulkBusy(true);setBulkMessage('');
+    let saved=0;
+    try{
+      for(const match of matches.slice(0,50)){
+        if(await update(match.id,{category_id:row.category_id}))saved++;
+      }
+      const attempted=Math.min(matches.length,50);
+      setBulkMessage(`${saved} of ${attempted} matching loaded transactions updated. No other review flags or financial values were changed.`);
+      return saved===attempted;
     }finally{setBulkBusy(false);}
   }
 
@@ -295,6 +312,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     {caWorkspaceId&&meaning.reference&&<i>Ref {meaning.reference}</i>}
                     {caWorkspaceId&&meaning.maskedIdentifier&&<i>{meaning.maskedIdentifier}</i>}
                     {meaning.conflict&&<i>Check transaction direction</i>}
+                    {recurringHints.has(row.id)&&<i>Possible recurring monthly transfer — confirm purpose</i>}
                   </span>
                 </div>
                 {!readOnly&&(descriptionEditor?.id===row.id?<div className='transaction-description-editor' onKeyDown={event=>{if(event.key==='Escape'&&saving===null){setDescriptionEditor(null);setDescriptionError('')}}}>
@@ -367,6 +385,11 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
                 {row.category_id&&row.category_review_required&&<span className='needs-review'>Suggested · Confirm category</span>}
+                {!readOnly&&(upiMatches.get(row.id)?.length||0)>0&&<ConfirmAction
+                  className='btn small quiet' label={`Apply to ${Math.min(upiMatches.get(row.id)!.length,50)} matching loaded transactions`}
+                  title='Apply this category to matching payments?'
+                  description='Only loaded, unconfirmed transactions with the same complete UPI handle, direction, currency and stated purpose qualify. Check that the purpose is correct for each payment. Names, amounts and other review flags will not change. This does not create a new future-payment rule.'
+                  confirmLabel='Apply category' disabled={saving!==null||bulkBusy} onConfirm={()=>applyMatchingCategory(row)}/>}
                 {row.category_review_required&&row.category_rationale&&<small className='muted desktop-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
               </div>
             </td>

@@ -4,7 +4,7 @@ export type SemanticCacheEntry={tuple:[number,number|null,string|null,string|nul
 export type SemanticCache={read(keys:string[]):Promise<Map<string,SemanticCacheEntry>>;write(entries:Map<string,SemanticCacheEntry>):Promise<void>};
 export class WorkersAiError extends Error {}
 export type CandidateRow = [string | null, string | null, string | null, string | null];
-export type ExtractedPage = {rows: CandidateRow[]; currency: string | null; openingBalance: string | null; closingBalance: string | null; coverage?: 'transactions'|'no_transactions'|'unavailable'};
+export type ExtractedPage = {rows: CandidateRow[]; currency: string | null; openingBalance: string | null; closingBalance: string | null; broughtForwardBalance?: string | null; coverage?: 'transactions'|'no_transactions'|'unavailable'};
 export type VisionRecoveryOptions = {recoverTruncation?: boolean; detailImages?: Buffer[]; boundaryContext?: {previous?:string;next?:string;previousImage?:Buffer;nextImage?:Buffer}};
 export function createStatementVision(env?: Record<string, string | undefined>): {
   model: string;

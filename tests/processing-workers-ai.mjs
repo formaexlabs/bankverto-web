@@ -385,3 +385,18 @@ test('statement balance labels accept exact aliases and zero while malformed opt
  page=await vision.extractPage(image);
  assert.equal(page.openingBalance,'0.0000');assert.equal(page.closingBalance,'1.0001');assert.equal(page.coverage,'no_transactions');
 });
+
+test('captures zero brought-forward evidence separately from statement labels',async context=>{
+ let data={currency:'INR',opening_balance:null,closing_balance:'25.5000',brought_forward_balance:'0.0000',rows:[{date:'2026-11-01',narration:'Synthetic deposit',amount:'25.5000',balance:'25.5000'}]};
+ context.mock.method(globalThis,'fetch',async(_url,init)=>{
+  assert.match(JSON.parse(init.body).messages[0].content[0].text,/brought_forward_balance/);
+  return result(data);
+ });
+ const vision=createStatementVision(environment);
+ let page=await vision.extractPage(image);
+ assert.equal(page.openingBalance,null);assert.equal(page.broughtForwardBalance,'0.0000');
+ assert.equal(page.closingBalance,'25.5000');assert.equal(page.rows.length,1);
+ data={...data,broughtForwardBalance:'invalid'};
+ page=await vision.extractPage(image);
+ assert.equal(page.broughtForwardBalance,undefined);assert.equal(page.rows.length,1);
+});
