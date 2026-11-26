@@ -6,4 +6,4 @@ export function validateClassificationProposal(candidate:unknown,row:{direction:
 export function linkStatementAdjustments(rows:Array<{narration?:string;original?:string;description?:string;amount:string;currency:string|null;direction:string}>):Map<number,{linkedIndex:number;kind:'possible_adjustment'}>;
 
 export function normalizeNarrationSignature(raw:unknown):string|null;
-export function deduplicateForEnrichment(rows:Array<{direction:string;rawNarration:string;possibleAdjustment?:boolean}>):Array<{key:string;direction:string;narration:string;rows:Array<{index:number;evidence:string;original:string;scrubbedNarration:string}>}>;
+export function deduplicateForEnrichment(rows:Array<{direction:string;rawNarration:string;possibleAdjustment?:boolean}>):Array<{key:string;direction:string;narration:string;cacheAllowed?:boolean;unverifiedMerchant?:boolean;rows:Array<{index:number;evidence:string;original:string;scrubbedNarration:string}>}>;

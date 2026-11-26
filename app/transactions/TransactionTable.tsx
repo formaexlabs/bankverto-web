@@ -15,7 +15,7 @@ import {
   typeLabel,
 } from '@/lib/transaction-identity';
 import {formatDate} from '@/lib/display-date';
-import {transactionMeaning} from '@/lib/transaction-meaning';
+import {transactionMeaning,upiReviewHints} from '@/lib/transaction-meaning';
 import ConfirmAction from '../components/ConfirmAction';
 import TransactionAccounting from '../components/TransactionAccounting';
 import SourceReview,{type SourceSelection} from '../components/SourceReview';
@@ -142,6 +142,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     });
   },[rows,meanings,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
 
+  const relatedUpi=useMemo(()=>upiReviewHints(documentId?visible:[]),[documentId,visible]);
+
   async function update(id:string,patch:Record<string,unknown>){
     if(saving)return false;
     setSaving(id);
@@ -200,6 +202,16 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       }
       setSelected(current=>current.filter(id=>!saved.includes(id)));
       setBulkMessage(`${saved.length} transactions marked reviewed.${failed.length?` ${failed.length} could not be confirmed; check their names and categories and retry.`:''}`);
+    }finally{setBulkBusy(false);}
+  }
+
+  async function applyRelatedCategory(categoryId:string,ids:string[]){
+    setBulkBusy(true);setBulkMessage('');
+    let saved=0;
+    try{
+      for(const id of ids)if(await update(id,{category_id:categoryId}))saved++;
+      setBulkMessage(`${saved} of ${ids.length} matching visible transactions categorized. Financial values and financial-review flags were not changed.`);
+      return saved===ids.length;
     }finally{setBulkBusy(false);}
   }
 
@@ -277,6 +289,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         <tbody>
           {visible.map(row=>{
             const meaning=meanings.get(row.id)!;
+            const upiHint=relatedUpi.get(row.id);
             return <tr key={row.id}>
             {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
             <td headers={ledgerId+'-date'} data-label='Date'>
@@ -366,6 +379,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
+                {upiHint?.recurring&&row.category_review_required&&<small className='muted' role='note'>Possible recurring monthly UPI payment — confirm the purpose.</small>}
+                {!readOnly&&row.category_id&&!row.category_review_required&&['user','manual'].includes(row.category_source||'')&&upiHint&&upiHint.otherIds.length>0&&<ConfirmAction label={`Apply category to ${upiHint.otherIds.length} matching visible rows`} title='Apply this category to matching UPI payments?' description='These visible transactions have the same complete payee address, direction, currency and memo purpose (when present). A payee can have several purposes; confirm the category fits every matching row. No future rule will be created.' confirmLabel='Apply category' disabled={saving!==null} busy={bulkBusy} onConfirm={()=>applyRelatedCategory(row.category_id!,upiHint.otherIds)}/>}
                 {row.category_id&&row.category_review_required&&<span className='needs-review'>Suggested · Confirm category</span>}
                 {row.category_review_required&&row.category_rationale&&<small className='muted desktop-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
               </div>

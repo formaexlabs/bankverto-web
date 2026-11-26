@@ -95,3 +95,28 @@ test('expanded titles support explicit purposes without introducing identifiers'
   assert.equal(safeAiTitle('Pharmacy purchase 123456','PHARMACY PURCHASE'),null);
   assert.equal(safeAiTitle('Payment to Unknown Person','RENT PAYMENT'),null);
 });
+
+test('standard merchant-only path can use a recognized public VPA brand without exposing the address',()=>{
+  const raw='UPI/123456789012/21:55:27/UPI/zeptoonline@ybl/UPI';
+  const merchant=merchantEvidenceForAi(raw);
+  assert.deepEqual(merchant,{merchant:'Zepto',rail:'commercial_transfer'});
+  assert.equal(validCategoryProposal({index:0,category:'Groceries',evidence:'Zepto'},{...merchant,original:raw,direction:'debit'}),true);
+  assert.equal(merchantEvidenceForAi('UPI/123456789012/UPI/privatehandle@ybl/UPI'),null);
+});
+
+test('UPI direction markers and pre-handle economic evidence share the same structural parser',async()=>{
+  const {parseUpiNarration,hasGenuineDirectionConflict,upiReviewIdentity}=await import('../lib/transaction-intelligence.mjs');
+  const mixed='UPI/123456789012/DR/ACME STORES/acme@okaxis/CR';
+  assert.equal(hasGenuineDirectionConflict(mixed,'debit'),true);
+  assert.equal(hasGenuineDirectionConflict(mixed,'credit'),true);
+  assert.equal(merchantEvidenceForAi(mixed),null);
+  assert.equal(validCategoryProposal({index:0,category:'Groceries',evidence:'ACME STORES'},{direction:'debit',merchant:'ACME STORES',original:mixed}),false);
+  const colon='UPI:CR:123456789012:21:55:27:SYNTHETIC PERSON:person@okaxis';
+  assert.equal(hasGenuineDirectionConflict(colon,'debit'),true);
+  assert.equal(hasGenuineDirectionConflict(colon,'credit'),false);
+  assert.equal(parseUpiNarration(colon).payee,'SYNTHETIC PERSON');
+  assert.equal(upiReviewIdentity(colon,'credit'),'person@okaxis');
+  assert.equal(parseUpiNarration('UPI/DR/123456789012/SYNTHETIC PERSON/April Rent/person@okaxis').purpose.input,'Rent');
+  assert.equal(parseUpiNarration('UPI/DR/123456789012/SYNTHETIC PERSON/Groceries/person@okaxis').purpose.input,'Groceries');
+  assert.equal(upiReviewIdentity('UPI/DR/123456789012/SYNTHETIC PERSON/Other Service/person@okaxis','debit'),null);
+});

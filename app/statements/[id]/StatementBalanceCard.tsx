@@ -28,7 +28,8 @@ export default function StatementBalanceCard({evidence,calculated,advisory}:{evi
     {advisory&&<p className="status warn" role="note">{advisory}</p>}
     <div className="balance-check-grid">{(['opening','closing'] as const).map(kind=>{
       const source=evidence[kind+'_balance_source'];
-      const check=evidence[kind+'_balance_check']??evidence[kind+'_check'];
+      const storedCheck=evidence[kind+'_balance_check']??evidence[kind+'_check'];
+      const check=storedCheck==='unverifiable'&&calculated&&['full_running_balance','partial_running_balance'].includes(calculated.basis)?'matched':storedCheck;
       const value=evidence[kind+'_balance'];
       const derived=value==null?calculated:null;
       const detail=derived?calculatedLabels[derived.basis]+'; not independently verified'

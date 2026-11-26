@@ -103,3 +103,31 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/jpsl.
 
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SYNTHETIC PERSON',direction:'debit',transaction_label:'Transfer sent'}).title,'UPI payment sent to Synthetic Person');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/CR/SYNTHETIC PERSON',direction:'credit',transaction_label:'Transfer received'}).title,'UPI payment received from Synthetic Person');
+
+// Full, truncated and timestamp-prefixed VPAs; people and explicit memos are
+// displayed without posting identifiers or guessing a legal merchant name.
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/21:55:27/UPI/zeptoonline@ybl/UPI',direction:'debit'}).title,'UPI payment sent to Zepto');
+assert.match(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/08:31:43/UPI/poweraccess.paytm3@',direction:'credit'}).title,/UPI payment received \(Poweraccess\)/);
+assert.match(meaning.transactionMeaning({merchant_raw:'UPI/DR/123456789012/SYNTHETIC PERSON/HDFC/person@okaxis/Oct Rent',direction:'debit',category_source:'ai',transaction_label:'Rent payment'}).title,/Rent Payment \(Synthetic Person\)/);
+assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/UPI/9876543210@ybl/UPI',direction:'credit'}).title,'UPI payment received');
+
+const recurring=[
+ {id:'a',merchant_raw:'UPI/123456789012/DR/Synthetic Person/person@okaxis/UPI',direction:'debit',currency:'INR',amount:'2500.0000',transaction_date:'2026-09-02',category_id:'category',category_source:'manual',category_review_required:false},
+ {id:'b',merchant_raw:'UPI/123456789013/DR/Synthetic Person/person@okaxis/UPI',direction:'debit',currency:'INR',amount:'2500',transaction_date:'2026-10-02',category_id:null,category_source:null,category_review_required:true},
+ {id:'c',merchant_raw:'UPI/123456789014/DR/Synthetic Person/person@other/UPI',direction:'debit',currency:'INR',amount:'2500',transaction_date:'2026-10-02',category_id:null,category_source:null,category_review_required:true},
+ {id:'d',merchant_raw:'UPI/123456789015/DR/Synthetic Person/person@okaxis/Oct Rent',direction:'debit',currency:'INR',amount:'2500',transaction_date:'2026-10-02',category_id:null,category_source:null,category_review_required:true}
+];
+const samePayee=meaning.upiReviewHints(recurring);
+assert.deepEqual(samePayee.get('a'),{otherIds:['b'],recurring:true});
+assert.equal(samePayee.has('c'),false);assert.equal(samePayee.has('d'),false);
+assert.doesNotMatch(JSON.stringify([...samePayee]),/@/);
+
+for(const raw of ['UPI/DR/123456789012/ACME STORES/acme@okaxis/CR','BHIM/CR/123456789012/SYNTHETIC PERSON/person@okaxis/April Rent','UPI:CR:123456789012:21:55:27:SYNTHETIC PERSON:person@okaxis']){
+  assert.equal(meaning.transactionMeaning({merchant_raw:raw,direction:'debit'}).conflict,true,raw);
+}
+assert.equal(meaning.transactionMeaning({merchant_raw:'BHIM/CR/123456789012/SYNTHETIC PERSON/person@okaxis/April Rent',direction:'credit'}).conflict,false);
+const distinctPurposes=meaning.upiReviewHints([
+  {...recurring[0],merchant_raw:'UPI/DR/123456789012/SYNTHETIC PERSON/April Rent/person@okaxis'},
+  {...recurring[1],merchant_raw:'UPI/DR/123456789012/SYNTHETIC PERSON/Groceries/person@okaxis'}
+]);
+assert.equal(distinctPurposes.size,0);

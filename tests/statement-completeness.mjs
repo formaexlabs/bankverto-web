@@ -53,3 +53,34 @@ test('net-zero omissions are not proof of completeness and invalid money is reje
   assert.equal(checkRunningBalances([],'100','100'),'matched');
   assert.throws(()=>checkRunningBalances([{amount:'0.00001',direction:'credit',balance:null}],null,null),{message:'invalid_statement_balance'});
 });
+
+test('endpoint checks use exact ledger anchors in either order without inventing missing labels',async()=>{
+  const {reconcileStatementEndpoints}=await import('../lib/processing/statement-completeness.mjs');
+  const rows=[
+    {date:'2026-11-01',direction:'credit',amount:'10.0001',balance:'100.0001',currency:'CLF'},
+    {date:'2026-11-02',direction:'debit',amount:'1.0001',balance:'99.0000',currency:'CLF'},
+  ];
+  const expected={openingCheck:'unavailable',closingCheck:'matched',netChangeCheck:'unavailable'};
+  assert.deepEqual(reconcileStatementEndpoints(rows,null,'99','CLF'),expected);
+  assert.deepEqual(reconcileStatementEndpoints([...rows].reverse(),null,'99','CLF'),expected);
+  assert.equal(reconcileStatementEndpoints(rows,'90','99.0001','CLF').closingCheck,'mismatch');
+  assert.equal(reconcileStatementEndpoints([{...rows[0],balance:'100.0002'},rows[1]],null,'99','CLF').closingCheck,'mismatch');
+  assert.equal(reconcileStatementEndpoints(rows,null,'99','XXX').closingCheck,'unverifiable');
+  assert.equal(reconcileStatementEndpoints([rows[0],{...rows[1],currency:'USD'}],null,'99','CLF').closingCheck,'unverifiable');
+  assert.equal(reconcileStatementEndpoints([rows[1]],null,'99','CLF').closingCheck,'unverifiable');
+  assert.equal(reconcileStatementEndpoints([{date:'2026-11-01',amount:'0.0001',direction:'credit',balance:'0.0001',currency:'CLF'},{date:'2026-11-02',amount:'0.0001',direction:'debit',balance:'0.0000',currency:'CLF'}],'0','0.0000','CLF').openingCheck,'matched');
+});
+
+test('same-date candidate orders must agree with source endpoints before combining B/F evidence',async()=>{
+  const {resolveBroughtForwardOpening,reconcileStatementEndpoints}=await import('../lib/processing/statement-completeness.mjs');
+  const rows=[
+    {date:'2026-11-01',page:1,direction:'credit',amount:'10',balance:'110',currency:'INR'},
+    {date:'2026-11-01',page:2,direction:'credit',amount:'20',balance:null,currency:'INR'},
+  ];
+  assert.equal(reconcileStatementEndpoints(rows,'90','120','INR').openingCheck,'mismatch');
+  assert.equal(resolveBroughtForwardOpening(rows,'130','INR',[{page:1,value:'100'}]),'100.0000');
+  assert.equal(resolveBroughtForwardOpening(rows,'130','INR',[{page:2,value:'100'}]),null);
+  assert.equal(resolveBroughtForwardOpening(rows,null,'INR',[{page:1,value:'100'}]),null);
+  assert.equal(resolveBroughtForwardOpening([...rows].reverse(),'130','INR',[{page:1,value:'100'}]),'100.0000');
+  assert.equal(resolveBroughtForwardOpening([{...rows[0],balance:'10',amount:'10'}],null,'INR',[{page:1,value:'0'}]),'0.0000');
+});

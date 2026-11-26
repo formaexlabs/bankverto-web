@@ -59,7 +59,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const pendingRows=pendingStatementRows(evidence),missingChecks=missingCheckLabels(evidence);
  let calculated:ReturnType<typeof calculatedStatementBalances>=null;
  let balanceAdvisory='';
- if(doc.status==='completed'&&!error&&!pendingRows.length&&count&&(evidence.opening_balance==null||evidence.closing_balance==null)){
+ if(doc.status==='completed'&&!error&&!pendingRows.length&&count&&(evidence.opening_balance==null||evidence.closing_balance==null||evidence.opening_balance_check==='unverifiable'||evidence.closing_balance_check==='unverifiable')){
   const result=await s.rpc('get_statement_balance_advisory',{p_document_id:id});
   if(!result.error&&result.data&&['full_running_balance','partial_running_balance','single_running_balance','statement_endpoint'].includes(result.data.basis))calculated=result.data;
   // Compatibility with an older schema or legacy reconciled metadata only.
@@ -74,7 +74,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
    if(!calculated&&balanceRows.length===count&&(balanceRows.some(row=>row.running_balance!=null)||evidence.opening_balance!=null||evidence.closing_balance!=null))balanceAdvisory='The available balances and transactions cannot establish consistent endpoints. Compare the original statement; no balance has been guessed.';
   }
   if(!calculated&&result.error&&!balanceAdvisory)balanceAdvisory='Balance evidence could not be checked. Refresh to retry.';
-  if(!calculated&&!result.error&&!pendingRows.length)balanceAdvisory='No consistent balance evidence is available for the missing endpoint(s). Compare your original statement; no balance has been guessed.';
+  if(!calculated&&!result.error&&!pendingRows.length)balanceAdvisory='No consistent balance evidence is available for the statement endpoints. Compare your original statement; no balance has been guessed.';
  }
  const reviewPage=Math.max(1,Math.min(Math.max(1,Math.ceil(pendingRows.length/50)),parseInt(query.reviewPage||'1',10)||1));
  const reviewHref=(n:number)=>detailHref+(ca?'&':'?')+'reviewPage='+n;
