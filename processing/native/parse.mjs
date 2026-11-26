@@ -40,10 +40,10 @@ sys.path.insert(0, "/bankverto")
 from statement_parser.native.imports import parse_import
 
 try:
-    source_kind, ledger = parse_import(
+    source_kind, ledger, balances = parse_import(
         Path("/bankverto/input").read_bytes(), original_filename, content_type, json.loads(input_options)
     )
-    result = {"kind": source_kind, "rows": ledger}
+    result = {"kind": source_kind, "rows": ledger, "balances": balances}
 except ValueError as error:
     result = {"error": str(error)}
 json.dumps(result, allow_nan=False, separators=(",", ":"))

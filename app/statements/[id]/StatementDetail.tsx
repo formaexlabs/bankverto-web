@@ -9,7 +9,7 @@ import {notFound,redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
 import TransactionTable from '../../transactions/TransactionTable';
 import StatementProcessing from './StatementProcessing';
-import {formatCurrencyDecimal} from '@/lib/decimal-format';
+import StatementBalanceCard from './StatementBalanceCard';
 import StatementEvidenceReview from '@/app/components/StatementEvidenceReview';
 import {pendingStatementRows,missingCheckLabels,statementBalanceEvidence,calculatedStatementBalances} from '@/lib/statement-evidence';
 import StatementReviewActions from '../../components/StatementReviewActions';
@@ -24,7 +24,6 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  if(docError||!initialDoc)notFound();
  let doc=initialDoc;
  const {data:workspace}=await s.from('workspaces').select('workspace_type').eq('id',doc.workspace_id).single();if(!workspace)notFound();
- const labels:Record<string,string>={matched:'Matches extracted transactions',mismatch:'Does not match — review statement',ambiguous:'Multiple or unclear source balances',unverifiable:'Not enough evidence to verify',unavailable:'Not available from source or a verified running-balance chain'};
  const ca=workspace.workspace_type==='ca';
  if(expectedFamily==='ca'&&(!ca||!query.workspaceId||query.workspaceId!==doc.workspace_id))notFound();
  const detailHref=statementHref(id,ca?'ca':'personal',doc.workspace_id);
@@ -58,15 +57,22 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const pendingRows=pendingStatementRows(evidence),missingChecks=missingCheckLabels(evidence);
  let calculated:ReturnType<typeof calculatedStatementBalances>=null;
  let balanceAdvisory='';
- if(doc.status==='completed'&&!error&&!pendingRows.length&&count&&count<=10000&&(evidence.opening_balance==null||evidence.closing_balance==null)){
-  const balanceRows=[];
-  for(let start=0;start<count;start+=500){
-   const {data:batch,error:balanceError}=await s.from('transactions').select('statement_sequence,transaction_date,running_balance::text,amount::text,direction,currency').eq('document_id',id).eq('workspace_id',doc.workspace_id).order('statement_sequence',{ascending:true}).order('id',{ascending:true}).range(start,Math.min(start+499,count-1));
-   if(balanceError||!batch||batch.length!==Math.min(500,count-start)){balanceRows.length=0;break;}
-   balanceRows.push(...batch);
+ if(doc.status==='completed'&&!error&&!pendingRows.length&&count&&(evidence.opening_balance==null||evidence.closing_balance==null)){
+  const result=await s.rpc('get_statement_balance_advisory',{p_document_id:id});
+  if(!result.error&&result.data&&['full_running_balance','partial_running_balance','single_running_balance','statement_endpoint'].includes(result.data.basis))calculated=result.data;
+  // Compatibility with an older schema or legacy reconciled metadata only.
+  if(!calculated&&count<=10000&&(result.error?.code==='PGRST202'||result.error?.code==='42883'||evidence.balance_reconciliation)){
+   const balanceRows=[];
+   for(let start=0;start<count;start+=500){
+    const {data:batch,error:balanceError}=await s.from('transactions').select('statement_sequence,transaction_date,running_balance::text,amount::text,direction,currency').eq('document_id',id).eq('workspace_id',doc.workspace_id).order('statement_sequence',{ascending:true}).order('id',{ascending:true}).range(start,Math.min(start+499,count-1));
+    if(balanceError||!batch||batch.length!==Math.min(500,count-start)){balanceRows.length=0;break;}
+    balanceRows.push(...batch);
+   }
+   calculated=calculatedStatementBalances(balanceRows,count,evidence);
+   if(!calculated&&balanceRows.length===count&&(balanceRows.some(row=>row.running_balance!=null)||evidence.opening_balance!=null||evidence.closing_balance!=null))balanceAdvisory='The available balances and transactions cannot establish consistent endpoints. Compare the original statement; no balance has been guessed.';
   }
-  calculated=calculatedStatementBalances(balanceRows,count,evidence);
-  if(!calculated&&balanceRows.length===count&&balanceRows.every(row=>row.running_balance!=null))balanceAdvisory='The stored running balances cannot establish consistent opening and closing balances. Compare the transactions with the original statement; no balance has been guessed.';
+  if(!calculated&&result.error&&!balanceAdvisory)balanceAdvisory='Balance evidence could not be checked. Refresh to retry.';
+  if(!calculated&&!result.error&&!pendingRows.length)balanceAdvisory='No consistent balance evidence is available for the missing endpoint(s). Compare your original statement; no balance has been guessed.';
  }
  const reviewPage=Math.max(1,Math.min(Math.max(1,Math.ceil(pendingRows.length/50)),parseInt(query.reviewPage||'1',10)||1));
  const reviewHref=(n:number)=>detailHref+(ca?'&':'?')+'reviewPage='+n;
@@ -82,7 +88,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  {doc.status==='completed'&&pendingRows.length>0&&<><StatementEvidenceReview documentId={doc.id} rows={pendingRows.slice((reviewPage-1)*50,reviewPage*50)} total={pendingRows.length} verified={count||0} canComplete={canProcess&&!locked} checks={missingChecks} expiresAt={evidence.review_source_expires_at}/>{pendingRows.length>50&&<nav className="pagination" aria-label="Source review pages"><span>Review page {reviewPage} of {Math.ceil(pendingRows.length/50)}</span>{reviewPage>1&&<Link className="btn" href={reviewHref(reviewPage-1)}>Previous</Link>}{reviewPage*50<pendingRows.length&&<Link className="btn" href={reviewHref(reviewPage+1)}>Next</Link>}</nav>}</>}
  {doc.status==='completed'&&pendingRows.length===0&&missingChecks.length>0&&<section className="card"><h2>Unavailable source checks</h2><ul>{missingChecks.map(check=><li key={check}>{check}</li>)}</ul></section>}
  {doc.status==='completed'&&evidence.verification==='model_extracted'&&<p className="status warn">AI extracted these transactions. Conversion is complete, but the figures are not independently verified. Compare them with your original statement before relying on them.</p>}
- {doc.status==='completed'&&<section className="card statement-balances"><h2>Statement balance checks</h2><p className="muted">{evidence.verification==='model_extracted'?'Opening and closing balances are shown when explicitly read from the statement. Model-extracted figures require confirmation against the original document. If the full running-balance chain reconciles, a calculated balance is shown separately as an advisory figure.':evidence.balance_verification_method==='statement_totals'?'The statement totals reconcile with the opening and closing balances. This statement does not print a running balance for each transaction.':<>Balances come from the bank&apos;s statement labels. If labels are missing, we calculate them only when every running balance matches the transactions.</>}</p>{balanceAdvisory&&<p className="status warn" role="note">{balanceAdvisory}</p>}<div className="balance-check-grid">{(['opening','closing'] as const).map(kind=>{const source=evidence[kind+'_balance_source'];return <div key={kind}><h3>{kind==='opening'?'Opening balance':'Closing balance'}</h3><strong>{evidence[kind+'_balance']!=null?formatCurrencyDecimal(evidence[kind+'_balance'],evidence.currency||'XXX'):calculated?formatCurrencyDecimal(calculated[kind],calculated.currency):'Not available'}</strong><p className={['mismatch','ambiguous'].includes(evidence[kind+'_check'])?'status warn':'muted'}>{source==='verified_ledger'?(kind==='opening'?'Verified from first running balance + first transaction':'Verified from final running balance and full ledger chain'):evidence[kind+'_balance']==null&&calculated?'Calculated from the complete stored running-balance chain; not independently source-verified':labels[evidence[kind+'_check']]||(evidence[kind+'_balance']!=null?'Stored balance; verification status unavailable':'No balance was recorded during processing')}</p></div>})}</div>{evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className={evidence.net_change_check==='mismatch'?'status warn':'muted'}>Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'mismatch — review recommended; conversion is complete'}</p>}</section>}
+ {doc.status==='completed'&&<StatementBalanceCard evidence={evidence} calculated={calculated} advisory={balanceAdvisory}/>}
  {doc.status==='completed'&&pendingRows.length===0&&canEditTransactions&&!reviewStateError&&<StatementReviewActions documentId={doc.id} workspaceId={ca?doc.workspace_id:undefined} signedAt={signedAt} periodLocked={periodLocked} accountLabel={doc.review_account_label||''} start={doc.review_period_start||evidence.period_start||''} end={doc.review_period_end||evidence.period_end||''}/>}
  {reviewStateError&&<p role='alert' className='status warn'>Could not check review locks. Refresh before making corrections.</p>}
  {!ca&&!locked&&<AccountAssignment documentId={doc.id} value={doc.financial_account_id||null} accounts={(accounts||[]) as any[]}/>}

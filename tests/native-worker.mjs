@@ -48,7 +48,14 @@ test('runs the native parser without credentials and preserves exact ledger amou
     assert.equal(got.rows[0].currency,currency);
     assert.equal(got.rows[0].direction,'debit');
     assert.equal(got.rows[0].processing_version,'bankverto-native-v1');
+    if(kind==='ofx')assert.deepEqual(got.balances,{currency:'USD',opening_balance:null,closing_balance:'96.75'});
+    if(kind==='mt940')assert.deepEqual(got.balances,{currency:'USD',opening_balance:'100.00',closing_balance:'96.75'});
   }
+  const later=await parse(ofx.replace('<DTASOF>20260131','<DTASOF>20260201'),'later.ofx','application/x-ofx');
+  assert.equal(later.balances.closing_balance,null);
+  const camt=xml.replace('<Ntry>','<Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="USD">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd></Bal><Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="USD">96.75</Amt><CdtDbtInd>CRDT</CdtDbtInd></Bal><Ntry>');
+  const camtResult=await parse(camt,'bank.xml','application/xml');
+  assert.deepEqual(camtResult.balances,{currency:'USD',opening_balance:'100.00',closing_balance:'96.75'});
   const bad=await parse('<!DOCTYPE x [<!ENTITY xx SYSTEM "file:///bankverto/input">]>'+xml,'bad.xml','application/xml');
   assert.deepEqual(bad,{error:'native_statement_needs_review'});
 });
