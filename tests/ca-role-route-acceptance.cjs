@@ -30,7 +30,7 @@ const client={
       select:(...args)=>{operations.push({name:'select',args});return q},
       eq:(key,value)=>{operations.push({name:'eq',key,value});return q},
       order:(...args)=>{operations.push({name:'order',args});return q},
-      limit:async limit=>{operations.push({name:'limit',limit});return {data:[{id:item}],error:failDB?{code:'error'}:null}},
+      range:async (from,to)=>{operations.push({name:'range',from,to});return {data:[{id:item}],count:1,error:failDB?{code:'error'}:null}},
       update:patch=>{operations.push({name:'update',patch});return q},
       single:async()=>failDB?{data:null,error:{code:'denied'}}:{data:{id:item},error:null},
     };
@@ -56,7 +56,7 @@ const patch=(workspace=own)=>new Request('https://bankverto.test/api/ca/reconcil
     assert.equal(g.status,200,candidate+' GET');
     assert(operations.some(x=>x.name==='eq'&&x.key==='workspace_id'&&x.value===own),
       'GET always scopes to authorized workspace');
-    assert(operations.some(x=>x.name==='limit'&&x.limit===500),'GET must be bounded');
+    assert(operations.some(x=>x.name==='range'&&x.from===0&&x.to===99),'GET must be bounded');
     operations=[];
     const p=await route.PATCH(patch());
     assert.equal(p.status,200,candidate+' PATCH');
