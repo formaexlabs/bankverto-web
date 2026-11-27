@@ -26,7 +26,7 @@ assert.match(checkout,/priceFor\(currencyCatalog,'packs',p\.code,currency,p\.amo
 assert.match(checkout,/localPrice\?formatMinor\(localPrice\.amount_minor,currency\)/,'Always use the selected currency');
 assert.match(checkout,/onClick=\{\(\)=>checkout\(p\.code,true\)\}/,'Keep the established checkout flow');
 assert.match(checkout,/disabled=\{!!busy\|\|!canPurchase\|\|!p\.active\|\|!currenciesReady\|\|!localPrice\}/,'Never bypass existing purchase gates');
-assert.match(checkout,/family==='ca'&&packs\.length>0&&paymentReady/,'Keep billing readiness gate');
+assert.match(checkout,/family==='ca'&&lockedFamily==='ca'&&packs\.length>0&&paymentReady/,'Keep billing readiness gate');
 assert.match(css,/\.page-pack-grid\{[\s\S]*?display:grid/,'Real grid layout expected');
 assert.match(css,/\.page-pack-card\{[\s\S]*?display:flex/,'Card actions must align');
 assert.match(css,/min-height:44px/,'Tap target must be at least 44px');

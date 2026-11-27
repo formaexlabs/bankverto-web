@@ -21,14 +21,9 @@ for(const path of paths){
 
 const reports=read(paths[0]);
 assert(reports.includes('countsVerified=sourceCounts.every('));
-assert(reports.includes('Number.isSafeInteger(item.count)'));
-for(const [field,error] of [
- ['documents','documentsError'],['completed','completedError'],
- ['failed','failedError'],['reviews','reviewsError'],['duplicates','duplicatesError'],
-]){
- assert(reports.includes('verifiedCount('+field+','+error+')'),
-  field+' failures must show an unavailable value, not an invented zero');
-}
+const reportLoader=read('lib/personal-report.ts');
+assert(reportLoader.includes("Number.isSafeInteger(v)&&v>=0")&&reportLoader.includes("r.error||!count(r.count)?null:r.count"));
+for(let i=0;i<5;i++)assert(reports.includes('verifiedCount(sourceCounts['+i+'])'),'all five source counts show unavailable instead of invented zero');
 assert(reports.includes('role="alert">Some workspace-wide source counts could not be verified.'));
 assert(reports.includes('reports-page')&&reports.includes('report-quality-grid'));
 assert(!reports.includes('<dd>{documents??0}</dd>'));

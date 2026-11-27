@@ -49,9 +49,9 @@ export function accountStatementHealth(sources:Source[],currency:string,today:st
  const balance=history.at(-1)?.date===balanceDate?history.at(-1)?.balance??null:null;
  return {year,through,missingMonths,unknownPeriods,balance,balanceDate,history};
 }
-export async function loadAccountStatementHealth(s:SupabaseClient,workspaceId:string,accountId:string,currency:string){
+export async function loadAccountStatementHealth(s:SupabaseClient,workspaceId:string,accountId:string,currency:string,today=new Date().toISOString().slice(0,10)){
  const r=await s.from('documents').select('review_period_start,review_period_end,statement_metadata',{count:'exact'})
   .eq('workspace_id',workspaceId).eq('financial_account_id',accountId).eq('status','completed').limit(1000);
  if(r.error||r.count===null||r.count!==r.data?.length)return null;
- return accountStatementHealth(r.data as Source[],currency,new Date().toISOString().slice(0,10));
+ return accountStatementHealth(r.data as Source[],currency,today);
 }

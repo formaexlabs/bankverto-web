@@ -1,6 +1,6 @@
 import writeExcelFile from 'write-excel-file/node';
 
-const NUMERIC_HEADERS = new Set(['Statement row','Amount','Debit','Credit','Balance','Ledger Amount','Bill Amount','Money in','Money out','Net movement','Rows','Voucher count','Unknown direction','Unusable amount']);
+const NUMERIC_HEADERS = new Set(['Statement row','Amount','Debit','Credit','Balance','Ledger Amount','Bill Amount','Money in','Money out','Net movement','Rows','Voucher count','Unknown direction','Unusable amount','Spending','Available','Spent','Remaining','Closing balance','Estimated commitments','Discretionary remaining','Unknown periods','Credits','Debits']);
 /** Excel supports only 15 significant decimal digits. Preserve larger exact
  * source values as strings rather than silently rounding financial evidence. */
 export function workbookCell(header:string,value:unknown) {
@@ -9,7 +9,7 @@ export function workbookCell(header:string,value:unknown) {
     const digits=text.replace(/^-/, '').replace('.', '').replace(/^0+/, '').replace(/0+$/, '');
     const number=Number(text);
     if(digits.length<=15&&Number.isFinite(number)){
-      return {value:number,type:Number,format:['Statement row','Rows','Voucher count','Unknown direction','Unusable amount'].includes(header)?'0':'#,##0.00##'};
+      return {value:number,type:Number,format:['Statement row','Rows','Voucher count','Unknown direction','Unusable amount','Unknown periods','Credits','Debits'].includes(header)?'0':'#,##0.00##'};
     }
   }
   // Explicit String cells cannot execute spreadsheet formulas.
@@ -47,4 +47,15 @@ export async function transactionWorkbook(headers: readonly string[], rows: unkn
   const first=sheet('Transactions',headers,rows);
   if(!extras.length)return writeExcelFile(first.data,{sheet:first.sheet,stickyRowsCount:first.stickyRowsCount,columns:first.columns}).toBuffer();
   return writeExcelFile([first,...extras.map(s=>sheet(s.name,s.headers,s.rows))]).toBuffer();
+}
+
+/** Report sheets carry an explicit scope and availability row, even when empty. */
+export async function personalReportWorkbook(sections:readonly {name:string;note:string;headers:string[];rows:unknown[][];status:string}[]){
+  return writeExcelFile(sections.map(s=>{
+    const base=sheet(s.name,s.headers,s.rows);
+    return {...base,stickyRowsCount:3,data:[
+      [{value:s.note,type:String}], [{value:'Status: '+s.status,type:String}],
+      ...base.data
+    ]};
+  })).toBuffer();
 }

@@ -51,9 +51,9 @@ const packs=[{code:'pages100',name:'100 pages',pages:100,amount_inr_paise:9900,a
 function render(props={},query=''){const Checkout=checkoutForSearch(query);return renderToStaticMarkup(React.createElement(Checkout,{plans,packs,paymentReady:true,...props}));}
 const publicPersonal=render();
 assert.match(publicPersonal,/data-pricing-family="personal"/);
-assert.match(publicPersonal,/role="group" aria-label="Product"/);
+assert.match(publicPersonal,/role="group" aria-label="Workspace type"/);
 assert.match(publicPersonal,/role="group" aria-label="Billing interval"/);
-assert.equal((publicPersonal.match(/aria-label="Product"/g)||[]).length,1,'Public pricing must show exactly one workspace switch');
+assert.equal((publicPersonal.match(/aria-label="Workspace type"/g)||[]).length,1,'Public pricing must show exactly one workspace switch');
 assert.equal((publicPersonal.match(/aria-label="Billing interval"/g)||[]).length,1,'Public pricing must show exactly one billing switch');
 assert.equal((publicPersonal.match(/<li>/g)||[]).length,9,'Three concise highlights per Personal tier');
 assert.doesNotMatch(publicPersonal,/\d\d \/ YOUR OPTIONS|Choose your billing interval|What are you working on\?/,'Public pricing should not stack explanatory steps');
@@ -72,12 +72,12 @@ assert.match(publicCa,/Extra credits are available with an active paid CA worksp
 assert.doesNotMatch(publicCa,/>Buy pages</,'Public users cannot buy extra credits without verified paid workspace');
 const lockedPersonal=render({lockedFamily:'personal',currentPlanCode:'personal_free',paymentReady:false});
 assert.match(lockedPersonal,/Current plan/);
-assert.match(lockedPersonal,/href="\/billing">Open workspace/);
-assert.doesNotMatch(lockedPersonal,/role="group" aria-label="Product"/);
+assert.match(lockedPersonal,/href="\/settings\?tab=billing">Open workspace/);
+assert.doesNotMatch(lockedPersonal,/role="group" aria-label="Workspace type"/);
 assert.match(lockedPersonal,/Free plans are available. Paid checkout is temporarily unavailable/);
 assert.doesNotMatch(lockedPersonal,/>Choose plan</);
 const lockedCAFree=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_free'});
-assert.match(lockedCAFree,/href="\/ca\/billing\?workspaceId=practice-1">Open workspace/);
+assert.match(lockedCAFree,/href="\/ca\/settings\?tab=billing&amp;workspaceId=practice-1">Open workspace/);
 assert.match(lockedCAFree,/Paid CA plan required/);
 assert.doesNotMatch(lockedCAFree,/>Buy pages</);
 const lockedCAPaid=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_solo'});

@@ -12,7 +12,7 @@ async function verify(path,params,expectedError){
   '@/lib/transaction-filters':filters,'@/lib/supabase/server':{createClient:async()=>client},'@/lib/decimal-format':{formatCurrencyDecimal:()=>'',formatCurrencyDisplay:()=>'',sumDecimals:()=>''},
   '@/app/components/FilterPanel':{default:component},'@/app/components/TableFrame':{default:component},'@/app/components/PageHeader':{default:component},'@/app/components/IndiaPeriodLinks':{default:component},'next/link':{default:component},
   '../../components/AppNav':{default:component},'../../components/AccessPanel':{PersonalReportAccess:component},'../../components/ExportControls':{default:component},
-  './AnalyticsAccountSelect':{default:component}
+  './AnalyticsAccountSelect':{default:component},'./ReportActions':{default:component},'@/lib/personal-report':{loadPersonalReport:async (_s,_u,_w,scope)=>{calls.push({p_from:scope.from||null,p_to:scope.to||null});return {analytics:{currency:'XXX',currencies:[],count:0,credits:0,debits:0,months:[],categories:[],merchants:[],inflow:'0',outflow:'0',spending:'0',net_movement:'0'},sourceCounts:[0,0,0,0,0],sections:[]}}}
  };
  const page=compile(path,imports).default;
  const result=await page({searchParams:Promise.resolve(params)});
