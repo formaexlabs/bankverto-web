@@ -84,7 +84,7 @@ def _decode_csv(data):
     return text
 
 
-def csv_rows(data, *, source_context=''):
+def csv_rows(data, *, source_context='', allow_balance_inference=True):
     text=_decode_csv(data)
     # Excel/bank exports sometimes include an explicit delimiter directive.
     directive = re.match(r'^sep=([,;\t|])\r?\n', text, re.I)
@@ -103,7 +103,7 @@ def csv_rows(data, *, source_context=''):
                 break
     if not candidates:
         from .layout_resolution import inferred_csv_records
-        fields,grid,resolution=inferred_csv_records(text,separator,source_context=source_context)
+        fields,grid,resolution=inferred_csv_records(text,separator,source_context=source_context,allow_balance_inference=allow_balance_inference)
         rows=CsvRows(dict(zip(fields,row)) for row in grid)
         rows.currency_context=text
         rows.column_resolution=resolution
@@ -154,7 +154,7 @@ def csv_rows(data, *, source_context=''):
 
 def _parse_csv_bytes(data, *, source_context="", allow_partial=False, manual_dates=None,
                     decimal_separator=None, money_formats=None, recover_direction=True, section_directions=None):
-    rows = csv_rows(data,source_context=source_context)
+    rows = csv_rows(data,source_context=source_context,allow_balance_inference=recover_direction)
     if len(rows) > 250_000:
         raise ValueError("csv_row_limit_exceeded")
     if not rows:
@@ -165,7 +165,7 @@ def _parse_csv_bytes(data, *, source_context="", allow_partial=False, manual_dat
     # matches (e.g. 'Value Date' becoming the booking date).
     from .layout_resolution import resolve_columns
     from .statement_dates import parse_source_date
-    resolution=getattr(rows,'column_resolution',None) or resolve_columns(fields,[[row.get(c,'') for c in fields] for row in rows],context=source_context+'\n'+getattr(rows,'currency_context',''))
+    resolution=getattr(rows,'column_resolution',None) or resolve_columns(fields,[[row.get(c,'') for c in fields] for row in rows],context=source_context+'\n'+getattr(rows,'currency_context',''),allow_balance_inference=recover_direction)
     selected = {}
     logical_fields = {fields[index]:role for role,index in resolution.roles.items()}
     for logical_field in ("date", "value_date", "description", "reference", "serial", "debit", "credit", "amount", "type", "balance", "currency"):

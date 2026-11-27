@@ -58,7 +58,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const reportHref='/reports'+(reportParams.size?'?'+reportParams.toString():'');
 
  return <main className={'shell dashboard analytics-page '+styles.planning}>
-  
+
   <PageHeader iconKey="analytics" className={styles.header}><div><h1>Analytics</h1><p className='muted'>{selectedAccount?.name||'All accounts'} · {dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>{accountId?'Workspace financial report':'Financial report'}</Link>}</PageHeader>
   <section className={styles.scopePanel} aria-label="Reporting filters"><div className={styles.panelHead}><h2>Report scope</h2><span>Account · Dates · Currency</span></div><div className={styles.scopeBody}>
   <IndiaPeriodLinks path="/analytics" currency={currencies.length?currency:undefined} accountId={accountId||undefined}/>

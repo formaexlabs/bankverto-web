@@ -75,3 +75,10 @@
  .ca-invoices-detail-header{gap:12px}
  .ca-invoices-status{white-space:normal}
 }
+
+/* Payment allocations remain readable without widening the evidence panel. */
+.ca-invoices-candidates li form{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%}
+.ca-invoices-candidates li form label{display:grid;gap:4px;font-size:12px;min-width:0;max-width:100%}
+.ca-invoices-candidates li form input{width:140px;max-width:100%;min-height:38px;border:1px solid var(--control-border);border-radius:7px;background:var(--paper);color:var(--text);padding:7px 10px;font:inherit}
+.ca-invoices-candidates li form input:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+@media(max-width:760px){.ca-invoices-candidates li form{width:100%;justify-content:space-between}.ca-invoices-candidates li form input{min-height:44px;font-size:16px}}

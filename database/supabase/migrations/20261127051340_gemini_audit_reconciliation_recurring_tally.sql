@@ -107,9 +107,6 @@ begin
     'review_required', (
       not exists(select 1 from public.workspaces w where w.id=job.workspace_id and w.workspace_type='personal')
       or coalesce(item->>'currency',currency_code,'XXX')='XXX'
-      or coalesce(p_financial->>'net_change_check','')='mismatch'
-      or coalesce(p_financial->>'opening_balance_check','') in ('mismatch','ambiguous')
-      or coalesce(p_financial->>'closing_balance_check','') in ('mismatch','ambiguous')
     ), 'category_review_required', true, 'processing_version','bankverto-groq-v1',
     'extraction_pipeline_version','groq-vision-v1'
   ) as entry, to_jsonb(array_remove(array[
@@ -212,35 +209,184 @@ end; $$;
 revoke all on function public.get_personal_recurring_insights(date,date) from public,anon;
 grant execute on function public.get_personal_recurring_insights(date,date) to authenticated;
 
+-- Existing exact matches are preserved as full allocations. Only manager RPCs
+-- can mutate allocations; reconciliation is downstream of the extracted ledger.
+alter table public.ca_invoice_matches add column allocation_amount numeric(24,4);
+update public.ca_invoice_matches m set allocation_amount=t.amount
+from public.transactions t where t.id=m.transaction_id;
+alter table public.ca_invoice_matches alter column allocation_amount set not null;
+alter table public.ca_invoice_matches add constraint ca_invoice_allocation_positive check(allocation_amount>0);
+alter table public.ca_invoice_matches drop constraint ca_invoice_matches_pkey;
+alter table public.ca_invoice_matches drop constraint ca_invoice_matches_transaction_id_key;
+alter table public.ca_invoice_matches add primary key(invoice_id,transaction_id);
+create index ca_invoice_allocations_transaction_idx on public.ca_invoice_matches(transaction_id,workspace_id);
+comment on table public.ca_invoice_matches is 'Manager-confirmed allocations between invoices and existing bank transactions, not independent payment evidence.';
+
+create function public.get_ca_invoice_payment_candidates(p_workspace uuid,p_invoice uuid,p_offset integer default 0)
+returns table(transaction_id uuid,transaction_date date,amount text,available_amount text,invoice_outstanding text,currency text,direction text,counterparty text,document_id uuid)
+language plpgsql stable security definer set search_path='' as $$
+declare inv public.ca_invoices%rowtype; outstanding numeric;
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(p_workspace) is distinct from true then raise exception 'invoice_access_denied'; end if;
+ select * into inv from public.ca_invoices where id=p_invoice and workspace_id=p_workspace;
+ if not found or p_offset is null or p_offset<0 or p_offset>10000 then raise exception 'invoice_access_denied'; end if;
+ select inv.amount-coalesce(sum(m.allocation_amount),0) into outstanding from public.ca_invoice_matches m where m.invoice_id=inv.id;
+ if outstanding<=0 then return; end if;
+ return query
+ select t.id,t.transaction_date,t.amount::text,(t.amount-coalesce(a.allocated,0))::text,outstanding::text,
+ t.currency::text,t.direction::text,coalesce(t.merchant_name,t.merchant_raw,t.description,''),t.document_id
+ from public.transactions t join public.documents d on d.id=t.document_id and d.workspace_id=p_workspace and d.status='completed'
+ left join lateral (select sum(m.allocation_amount) allocated from public.ca_invoice_matches m where m.transaction_id=t.id) a on true
+ where t.workspace_id=p_workspace and t.currency::text=inv.currency
+ and t.direction::text=case inv.direction when 'receivable' then 'credit' else 'debit' end
+ and t.amount>coalesce(a.allocated,0)
+ and exists(select 1 from public.client_documents cd where cd.document_id=d.id and cd.client_id=inv.client_id)
+ and not exists(select 1 from public.ca_invoice_matches m where m.invoice_id=inv.id and m.transaction_id=t.id)
+ order by abs(t.transaction_date-inv.invoice_date),t.transaction_date,t.id offset p_offset limit 50;
+end;$$;
+revoke all on function public.get_ca_invoice_payment_candidates(uuid,uuid,integer) from public,anon;
+grant execute on function public.get_ca_invoice_payment_candidates(uuid,uuid,integer) to authenticated;
+
+create function public.confirm_ca_invoice_allocation(p_workspace uuid,p_invoice uuid,p_transaction uuid,p_amount text)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare inv public.ca_invoices%rowtype; tx public.transactions%rowtype; allocation numeric; invoice_allocated numeric; transaction_allocated numeric;
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(p_workspace) is distinct from true then raise exception 'invoice_access_denied'; end if;
+ if p_amount is null or p_amount !~ '^[0-9]{1,16}([.][0-9]{1,4})?$' then raise exception 'invoice_invalid_allocation'; end if;
+ allocation:=p_amount::numeric;
+ if allocation<=0 then raise exception 'invoice_invalid_allocation'; end if;
+ -- Serialize all managers within a practice; then recheck both financial rows.
+ perform pg_advisory_xact_lock(hashtextextended(p_workspace::text,1627));
+ select * into inv from public.ca_invoices where id=p_invoice and workspace_id=p_workspace for update;
+ if not found then raise exception 'invoice_access_denied'; end if;
+ select * into tx from public.transactions where id=p_transaction and workspace_id=p_workspace for update;
+ if not found or tx.currency::text is distinct from inv.currency
+ or tx.direction::text is distinct from (case inv.direction when 'receivable' then 'credit' else 'debit' end)
+ or not exists(select 1 from public.client_documents cd join public.documents d on d.id=cd.document_id
+  where d.id=tx.document_id and d.workspace_id=p_workspace and d.status='completed' and cd.client_id=inv.client_id)
+ or not exists(select 1 from public.ca_clients c where c.id=inv.client_id and c.workspace_id=p_workspace and c.status='active')
+ then raise exception 'invoice_match_mismatch'; end if;
+ perform public.assert_financial_document_unlocked(tx.document_id);
+ if exists(select 1 from public.ca_invoice_matches where invoice_id=p_invoice and transaction_id=p_transaction)
+ then raise exception 'invoice_already_matched'; end if;
+ select coalesce(sum(allocation_amount),0) into invoice_allocated from public.ca_invoice_matches where invoice_id=p_invoice;
+ select coalesce(sum(allocation_amount),0) into transaction_allocated from public.ca_invoice_matches where transaction_id=p_transaction;
+ if allocation>inv.amount-invoice_allocated or allocation>tx.amount-transaction_allocated
+ then raise exception 'invoice_allocation_exceeds_available'; end if;
+ if (select count(*) from public.ca_invoice_matches where invoice_id=p_invoice)>=100
+ or (select count(*) from public.ca_invoice_matches where transaction_id=p_transaction)>=100
+ then raise exception 'invoice_allocation_limit'; end if;
+ insert into public.ca_invoice_matches(invoice_id,workspace_id,transaction_id,matched_by,allocation_amount)
+ values(inv.id,p_workspace,tx.id,auth.uid(),allocation);
+ insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)
+ values(p_workspace,auth.uid(),'ca_invoice_allocation_confirmed','ca_invoice',inv.id,jsonb_build_object('transaction_id',tx.id,'amount',allocation::text));
+ return true;
+end;$$;
+revoke all on function public.confirm_ca_invoice_allocation(uuid,uuid,uuid,text) from public,anon;
+grant execute on function public.confirm_ca_invoice_allocation(uuid,uuid,uuid,text) to authenticated;
+
+create function public.remove_ca_invoice_allocation(p_workspace uuid,p_invoice uuid,p_transaction uuid)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare tx public.transactions%rowtype; v_amount numeric;
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(p_workspace) is distinct from true then raise exception 'invoice_access_denied'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_workspace::text,1627));
+ perform 1 from public.ca_invoices where id=p_invoice and workspace_id=p_workspace for update;
+ if not found then raise exception 'invoice_access_denied'; end if;
+ select * into tx from public.transactions where id=p_transaction and workspace_id=p_workspace for update;
+ if not found then raise exception 'invoice_access_denied'; end if;
+ perform public.assert_financial_document_unlocked(tx.document_id);
+ delete from public.ca_invoice_matches where invoice_id=p_invoice and workspace_id=p_workspace and transaction_id=p_transaction
+ returning allocation_amount into v_amount;
+ if not found then return false; end if;
+ insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)
+ values(p_workspace,auth.uid(),'ca_invoice_allocation_removed','ca_invoice',p_invoice,jsonb_build_object('transaction_id',p_transaction,'amount',v_amount::text));
+ return true;
+end;$$;
+revoke all on function public.remove_ca_invoice_allocation(uuid,uuid,uuid) from public,anon;
+grant execute on function public.remove_ca_invoice_allocation(uuid,uuid,uuid) to authenticated;
+
+-- Legacy exact callers must not be able to bypass the new allocation caps or
+-- remove an ambiguous group of payments. Keep the old RPC signatures intact.
+create or replace function public.confirm_ca_invoice_match(p_invoice uuid,p_transaction uuid)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare i public.ca_invoices%rowtype; t public.transactions%rowtype;
+begin
+ select * into i from public.ca_invoices where id=p_invoice;
+ if i.id is null or auth.uid() is null or public.is_ca_workspace_manager(i.workspace_id) is distinct from true then raise exception 'invoice_access_denied'; end if;
+ select * into t from public.transactions where id=p_transaction and workspace_id=i.workspace_id;
+ if t.id is null or t.amount is distinct from i.amount then raise exception 'invoice_match_mismatch'; end if;
+ return public.confirm_ca_invoice_allocation(i.workspace_id,i.id,t.id,i.amount::text);
+end;$$;
+revoke all on function public.confirm_ca_invoice_match(uuid,uuid) from public,anon;
+grant execute on function public.confirm_ca_invoice_match(uuid,uuid) to authenticated;
+
+create or replace function public.remove_ca_invoice_match(p_invoice uuid)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare i public.ca_invoices%rowtype; m public.ca_invoice_matches%rowtype;
+begin
+ select * into i from public.ca_invoices where id=p_invoice;
+ if i.id is null or auth.uid() is null or public.is_ca_workspace_manager(i.workspace_id) is distinct from true then raise exception 'invoice_access_denied'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(i.workspace_id::text,1627));
+ if (select count(*) from public.ca_invoice_matches where invoice_id=p_invoice)>1 then raise exception 'use_invoice_allocation_removal'; end if;
+ select * into m from public.ca_invoice_matches where invoice_id=p_invoice;
+ if not found then return false; end if;
+ if m.allocation_amount is distinct from i.amount then raise exception 'use_invoice_allocation_removal'; end if;
+ return public.remove_ca_invoice_allocation(i.workspace_id,i.id,m.transaction_id);
+end;$$;
+revoke all on function public.remove_ca_invoice_match(uuid) from public,anon;
+grant execute on function public.remove_ca_invoice_match(uuid) to authenticated;
+
+create function public.get_ca_invoice_register_snapshot(p_workspace uuid,p_client uuid default null)
+returns jsonb language plpgsql stable set search_path='' as $$
+declare result jsonb;
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(p_workspace) is distinct from true then raise exception 'invoice_access_denied'; end if;
+ select jsonb_build_object(
+ 'invoices',coalesce((select jsonb_agg(jsonb_build_object('id',i.id,'client_id',i.client_id,'invoice_number',i.invoice_number,
+ 'counterparty',i.counterparty,'invoice_date',i.invoice_date,'due_date',i.due_date,'amount',i.amount::text,'currency',i.currency,
+ 'direction',i.direction,'created_at',i.created_at,'outstanding_amount',(i.amount-coalesce((select sum(m.allocation_amount) from public.ca_invoice_matches m where m.invoice_id=i.id),0))::text)
+ order by i.created_at desc,i.id) from public.ca_invoices i where i.workspace_id=p_workspace and (p_client is null or i.client_id=p_client)),'[]'::jsonb),
+ 'matches',coalesce((select jsonb_agg(jsonb_build_object('invoice_id',m.invoice_id,'transaction_id',m.transaction_id,'matched_at',m.matched_at,
+ 'allocation_amount',m.allocation_amount::text,'transactions',jsonb_build_object('transaction_date',t.transaction_date,'merchant_name',t.merchant_name,
+ 'description',t.description,'amount',t.amount::text,'currency',t.currency,'direction',t.direction)) order by m.matched_at,m.invoice_id,m.transaction_id)
+ from public.ca_invoice_matches m join public.ca_invoices i on i.id=m.invoice_id and i.workspace_id=p_workspace join public.transactions t on t.id=m.transaction_id and t.workspace_id=p_workspace
+ where m.workspace_id=p_workspace and (p_client is null or i.client_id=p_client)),'[]'::jsonb)) into result;
+ return result;
+end;$$;
+revoke all on function public.get_ca_invoice_register_snapshot(uuid,uuid) from public,anon;
+grant execute on function public.get_ca_invoice_register_snapshot(uuid,uuid) to authenticated;
+
+
 -- Backfill missing reconciliation work for previously completed CA documents.
 insert into public.ca_reconciliation_items(workspace_id,transaction_id,status,note)
 select t.workspace_id,t.id,
-  case when m.transaction_id is not null then 'matched' else 'open' end,
+  case when m.allocated=t.amount then 'matched' else 'open' end,
   'Review imported transaction classification'
 from public.transactions t join public.workspaces w on w.id=t.workspace_id
 join public.documents d on d.id=t.document_id
-left join public.ca_invoice_matches m on m.transaction_id=t.id and m.workspace_id=t.workspace_id
+left join lateral (select sum(a.allocation_amount) allocated from public.ca_invoice_matches a where a.transaction_id=t.id and a.workspace_id=t.workspace_id) m on true
 where w.workspace_type='ca' and d.status='completed'
 on conflict(workspace_id,transaction_id) do nothing;
 
 -- Synchronize within the same transaction as the authorized invoice match RPC.
 create function public.sync_ca_invoice_reconciliation() returns trigger
 language plpgsql security definer set search_path='' as $$
+declare transaction_key uuid; workspace_key uuid; transaction_amount numeric; allocated numeric; fully_allocated boolean;
 begin
-  if TG_OP='INSERT' then
-    insert into public.ca_reconciliation_items(workspace_id,transaction_id,status,note,resolved_by,resolved_at)
-    values(new.workspace_id,new.transaction_id,'matched','Invoice match confirmed',new.matched_by,now())
-    on conflict(workspace_id,transaction_id) do update set
-      status='matched',note=excluded.note,resolved_by=excluded.resolved_by,resolved_at=excluded.resolved_at;
-    return new;
-  end if;
-  update public.ca_reconciliation_items set status='open',note='Invoice match removed',
-    resolved_by=null,resolved_at=null
-    where workspace_id=old.workspace_id and transaction_id=old.transaction_id and status='matched'
-      and exists(select 1 from public.transactions where id=old.transaction_id);
-  return old;
-end;
-$$;
+  transaction_key:=case when tg_op='DELETE' then old.transaction_id else new.transaction_id end;
+  workspace_key:=case when tg_op='DELETE' then old.workspace_id else new.workspace_id end;
+  select amount into transaction_amount from public.transactions where id=transaction_key and workspace_id=workspace_key;
+  if not found then return case when tg_op='DELETE' then old else new end; end if;
+  select coalesce(sum(allocation_amount),0) into allocated from public.ca_invoice_matches where transaction_id=transaction_key;
+  fully_allocated:=allocated=transaction_amount;
+  insert into public.ca_reconciliation_items(workspace_id,transaction_id,status,note,resolved_by,resolved_at)
+  values(workspace_key,transaction_key,case when fully_allocated then 'matched' else 'open' end,
+  case when fully_allocated then 'Invoice allocations confirmed' when allocated>0 then 'Partial invoice allocation' else 'Invoice allocation removed' end,
+  case when fully_allocated then auth.uid() end,case when fully_allocated then now() end)
+  on conflict(workspace_id,transaction_id) do update set status=excluded.status,note=excluded.note,resolved_by=excluded.resolved_by,resolved_at=excluded.resolved_at;
+  return case when tg_op='DELETE' then old else new end;
+end;$$;
 revoke all on function public.sync_ca_invoice_reconciliation() from public,anon,authenticated;
 create trigger sync_ca_invoice_reconciliation after insert or delete on public.ca_invoice_matches
 for each row execute function public.sync_ca_invoice_reconciliation();
@@ -337,6 +483,7 @@ begin
     'category_review_required',t.category_review_required,'merchant_name_incomplete',t.merchant_name_incomplete,
     'bank_reference',t.bank_reference,'payment_rail',t.payment_rail,
     'invoice_number',i.invoice_number,'invoice_counterparty',i.counterparty,
+    'bill_allocations',coalesce((select jsonb_agg(jsonb_build_object('invoiceNumber',bi.invoice_number,'ledger',bi.counterparty,'amount',bm.allocation_amount::text) order by bi.invoice_number,bi.id) from public.ca_invoice_matches bm join public.ca_invoices bi on bi.id=bm.invoice_id and bi.workspace_id=v_workspace and bi.client_id=p_client_id where bm.transaction_id=t.id and bm.workspace_id=v_workspace),'[]'::jsonb),
     'splits',coalesce((select jsonb_agg(jsonb_build_object('label',a.label,'amount',a.amount::text,'ledger_account',a.ledger_account) order by a.position)
       from public.transaction_allocations a where a.transaction_id=t.id and a.workspace_id=v_workspace),'[]'::jsonb)
   ) order by t.statement_sequence nulls last,t.id),'[]'::jsonb) into result
@@ -351,14 +498,72 @@ begin
       and position(lower(trim(cr.pattern)) in lower(coalesce(t.merchant_raw,t.description,'')))>0
     having count(*)=1
   ) r on true
-  left join public.ca_invoice_matches m on m.transaction_id=t.id and m.workspace_id=t.workspace_id
-  left join public.ca_invoices i on i.id=m.invoice_id and i.workspace_id=v_workspace and i.client_id=p_client_id;
+  left join lateral (select min(bi.invoice_number) invoice_number,min(bi.counterparty) counterparty from public.ca_invoice_matches bm join public.ca_invoices bi on bi.id=bm.invoice_id and bi.workspace_id=v_workspace and bi.client_id=p_client_id where bm.transaction_id=t.id and bm.workspace_id=v_workspace having count(*)=1) i on true;
   if jsonb_array_length(result)>25000 then raise exception 'export_row_limit'; end if;
   return result;
 end;
 $$;
 revoke all on function public.export_tally_statement_snapshot(uuid,uuid) from public,anon;
 grant execute on function public.export_tally_statement_snapshot(uuid,uuid) to authenticated;
+
+
+-- Durable Tally jobs use the existing private export snapshot and leased worker.
+-- Never accept voucher rows supplied by a browser: capture the authorized
+-- statement, profile and options atomically from server-controlled data.
+create function public.prepare_tally_statement_export(p_workspace uuid,p_client uuid,p_document uuid,p_format text,p_company text,p_bank text,p_suspense text,p_allow_unreviewed boolean)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare v_user uuid:=auth.uid(); v_profile record; v_data jsonb; v_export uuid; v_count integer; v_options jsonb;
+begin
+ if v_user is null or public.is_ca_workspace_manager(p_workspace) is distinct from true
+  or public.has_plan_feature(v_user,p_workspace,'tally_compatible_exports') is distinct from true
+  or not exists(select 1 from public.documents d join public.client_documents cd on cd.document_id=d.id
+   join public.ca_clients c on c.id=cd.client_id and c.workspace_id=d.workspace_id
+   where d.id=p_document and d.workspace_id=p_workspace and d.status='completed' and c.id=p_client and c.status='active' and c.deletion_started_at is null)
+ then raise exception 'export_access_denied'; end if;
+ if public.consume_api_quota('export') is distinct from true then raise exception 'api_rate_limited'; end if;
+ if p_format is null or p_format not in ('tally_xml','tally_xlsx') or p_allow_unreviewed is null
+  or coalesce(length(trim(p_company)),0) not between 1 and 160 or coalesce(length(trim(p_bank)),0) not between 1 and 160
+  or coalesce(length(trim(p_suspense)),0) not between 1 and 160 or trim(p_suspense)=trim(p_bank)
+  or p_company~'[[:cntrl:]]' or p_bank~'[[:cntrl:]]' or p_suspense~'[[:cntrl:]]'
+ then raise exception 'invalid_tally_export_options'; end if;
+ select * into v_profile from public.ca_tally_profiles where workspace_id=p_workspace and client_id=p_client;
+ if v_profile.company is not null and v_profile.company<>trim(p_company) then raise exception 'invalid_tally_export_options'; end if;
+ v_options:=jsonb_build_object('company',trim(p_company),'bankLedger',trim(p_bank),'suspenseLedger',trim(p_suspense),
+  'allowUnreviewed',p_allow_unreviewed,'ledgers',coalesce(v_profile.ledgers,'[]'::jsonb));
+ v_data:=public.export_tally_statement_snapshot(p_document,p_client);
+ v_count:=jsonb_array_length(v_data);
+ if v_count is null or v_count not between 1 and 25000 then raise exception 'export_row_limit'; end if;
+ if octet_length(v_data::text)>50000000 then raise exception 'export_row_limit'; end if;
+ insert into public.exports(workspace_id,requested_by,format,status,client_id,row_count,expires_at)
+ values(p_workspace,v_user,p_format,'queued',p_client,v_count,now()+interval '7 days') returning id into v_export;
+ insert into public.export_snapshot_rows(export_id,ordinal,payload)
+ select v_export,ordinal,jsonb_build_object('row',value)||case when ordinal=1 then jsonb_build_object('options',v_options) else '{}'::jsonb end
+ from jsonb_array_elements(v_data) with ordinality as r(value,ordinal);
+ insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)
+ values(p_workspace,v_user,'statement.tally_export_queued','document',p_document,jsonb_build_object('format',p_format,'count',v_count,'export_id',v_export));
+ return v_export;
+end;$$;
+revoke all on function public.prepare_tally_statement_export(uuid,uuid,uuid,text,text,text,text,boolean) from public,anon;
+grant execute on function public.prepare_tally_statement_export(uuid,uuid,uuid,text,text,text,text,boolean) to authenticated;
+
+-- Preserve the private bucket and its existing MIME types, enabling XML only.
+update storage.buckets set allowed_mime_types=case when allowed_mime_types is null then null
+ when 'application/xml'=any(allowed_mime_types) then allowed_mime_types else array_append(allowed_mime_types,'application/xml') end
+where id='bankverto-exports' and public=false;
+
+create or replace function public.can_download_transaction_export(p_path text)
+returns boolean language sql stable security definer set search_path='' as $$
+ select exists(
+  select 1 from public.exports e join public.workspaces w on w.id=e.workspace_id
+  where e.storage_path=p_path and e.requested_by=auth.uid() and e.status='completed' and e.expires_at>now()
+   and (w.owner_id=auth.uid() or public.is_workspace_member(w.id))
+   and (e.format not in ('tally_xml','tally_xlsx') or (
+    public.is_ca_workspace_manager(e.workspace_id) and public.has_plan_feature(auth.uid(),e.workspace_id,'tally_compatible_exports')
+    and exists(select 1 from public.ca_clients c where c.id=e.client_id and c.workspace_id=e.workspace_id and c.status='active' and c.deletion_started_at is null)))
+ );
+$$;
+revoke all on function public.can_download_transaction_export(text) from public,anon;
+grant execute on function public.can_download_transaction_export(text) to authenticated;
 
 -- Confirm only unresolved fields on model-extracted rows.
 CREATE FUNCTION public.complete_ai_statement_review_row(p_document_id uuid,p_sequence integer,p_date text,p_direction text,p_description text,p_amount text,p_reason text)
@@ -677,10 +882,18 @@ begin
     and position(lower(trim(cr.pattern)) in lower(coalesce(t.merchant_raw,t.description,'')))>0
    having count(*)=1
   ) r on true
-  left join public.ca_invoice_matches m on m.transaction_id=t.id and m.workspace_id=t.workspace_id
-  left join public.ca_invoices i on i.id=m.invoice_id and i.workspace_id=p_workspace and i.client_id=d.client_id
+  left join lateral (select min(bi.counterparty) counterparty from public.ca_invoice_matches bm join public.ca_invoices bi on bi.id=bm.invoice_id and bi.workspace_id=p_workspace and bi.client_id=d.client_id where bm.transaction_id=t.id and bm.workspace_id=p_workspace having count(*)=1) i on true
+ ), invoice_parts as (
+  select m.transaction_id,i.client_id,i.counterparty ledger,sum(m.allocation_amount) amount
+  from public.ca_invoice_matches m join public.ca_invoices i on i.id=m.invoice_id and i.workspace_id=p_workspace
+  where m.workspace_id=p_workspace group by m.transaction_id,i.client_id,i.counterparty
  ), allocations as (
-  select r.*,a.parts,a.total,a.unmapped,a.invalid,a.suspense
+  select r.*,a.parts,a.total,a.unmapped,(a.invalid or exists(
+    select 1 from invoice_parts b where b.transaction_id=r.id and b.client_id=r.client_id
+    and (coalesce(r.voucher_override='Contra',false) or (
+      exists(select 1 from public.transaction_allocations p where p.transaction_id=r.id and p.workspace_id=p_workspace)
+      and b.amount>coalesce((select sum(p.amount) from public.transaction_allocations p
+        where p.transaction_id=r.id and p.workspace_id=p_workspace and trim(p.ledger_account)=trim(b.ledger)),0))))) invalid,a.suspense
   from rows r cross join lateral (
    select count(*) parts,sum(x.amount) total,
     bool_or(nullif(trim(x.ledger),'') is null) unmapped,
@@ -691,7 +904,11 @@ begin
    from (
     select a.amount,a.ledger_account ledger from public.transaction_allocations a
      where a.transaction_id=r.id and a.workspace_id=p_workspace
-    union all select r.amount,r.ledger_account where not exists(
+    union all select b.amount,b.ledger from invoice_parts b where b.transaction_id=r.id and b.client_id=r.client_id
+     and not exists(select 1 from public.transaction_allocations a where a.transaction_id=r.id and a.workspace_id=p_workspace)
+    union all select r.amount-coalesce(b.allocated,0),r.ledger_account
+    from (select sum(i.amount) allocated from invoice_parts i where i.transaction_id=r.id and i.client_id=r.client_id) b
+    where r.amount<>coalesce(b.allocated,0) and not exists(
      select 1 from public.transaction_allocations a where a.transaction_id=r.id and a.workspace_id=p_workspace)
    ) x
   ) a
@@ -723,7 +940,7 @@ begin
   'open_reconciliation',c.open_reconciliation,'matched_reconciliation',c.matched_reconciliation,
   'unmapped_rows',c.unmapped_rows,'tally_candidates',c.tally_candidates,
   'unmatched_invoices',(select count(*) from public.ca_invoices i where i.workspace_id=p_workspace and i.client_id=c.id
-    and not exists(select 1 from public.ca_invoice_matches m where m.invoice_id=i.id and m.workspace_id=p_workspace)),
+    and i.amount>coalesce((select sum(m.allocation_amount) from public.ca_invoice_matches m where m.invoice_id=i.id and m.workspace_id=p_workspace),0)),
   'suspense_amounts',coalesce((select jsonb_agg(jsonb_build_object('currency',s.currency,'amount',s.amount) order by s.currency)
     from suspense_by_currency s where s.client_id=c.id),'[]'::jsonb)
  ) order by c.name,c.id),'[]'::jsonb) into result from client_stats c;
@@ -763,3 +980,191 @@ begin
 end;$$;
 revoke all on function public.get_personal_subscription_commitments(date) from public,anon;
 grant execute on function public.get_personal_subscription_commitments(date) to authenticated;
+
+-- Bank-derived reporting, not extraction or a substituted accrual ledger.
+create function public.get_ca_bank_activity_report(p_workspace uuid,p_client uuid,p_from date,p_to date)
+returns jsonb language plpgsql stable set search_path='' as $$
+declare result jsonb;
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(p_workspace) is distinct from true
+  or public.has_plan_feature(auth.uid(),p_workspace,'advanced_reports') is distinct from true
+  or (p_client is not null and not exists(select 1 from public.ca_clients c where c.id=p_client and c.workspace_id=p_workspace and c.status='active' and c.deletion_started_at is null))
+ then raise exception 'report_access_denied'; end if;
+ if p_from is null or p_to is null or p_from>p_to or p_to-p_from>1830 or p_from<date '1800-01-01' or p_to>date '2200-12-31'
+ then raise exception 'invalid_report_period'; end if;
+ with posted as (
+  select t.transaction_date,t.currency::text currency,t.amount,t.direction::text direction,
+   (t.review_required is distinct from false or t.category_review_required is distinct from false or t.merchant_name_incomplete is distinct from false) unreviewed
+  from public.transactions t join public.documents d on d.id=t.document_id and d.workspace_id=p_workspace and d.status='completed'
+  where t.workspace_id=p_workspace and t.transaction_date between p_from and p_to
+  and (p_client is null or exists(select 1 from public.client_documents cd where cd.document_id=d.id and cd.client_id=p_client))
+ ), months as (
+  select to_char(date_trunc('month',transaction_date),'YYYY-MM') as month_key,currency,count(*) transaction_count,
+   coalesce(sum(amount) filter(where direction='credit'),0) inflow,coalesce(sum(amount) filter(where direction='debit'),0) outflow,
+   count(*) filter(where unreviewed) review_count from posted group by 1,2
+ ), outstanding as (
+  select i.currency,i.direction,i.due_date,i.amount-coalesce(a.paid,0) amount
+  from public.ca_invoices i left join lateral (
+   select sum(m.allocation_amount) paid from public.ca_invoice_matches m join public.transactions t on t.id=m.transaction_id and t.workspace_id=p_workspace
+   where m.invoice_id=i.id and m.workspace_id=p_workspace and t.transaction_date<=p_to
+  ) a on true where i.workspace_id=p_workspace and i.invoice_date<=p_to and (p_client is null or i.client_id=p_client)
+ ), aging as (
+  select currency,direction,case when due_date is null then 'No due date'
+   when due_date>=p_to then 'Current' when p_to-due_date<=30 then '1–30 days'
+   when p_to-due_date<=60 then '31–60 days' when p_to-due_date<=90 then '61–90 days' else '90+ days' end bucket,
+   sum(amount) amount,count(*) invoice_count from outstanding where amount>0 group by 1,2,3
+ )
+ select jsonb_build_object(
+  'cashFlow',coalesce((select jsonb_agg(jsonb_build_object('month',month_key,'currency',currency,'inflow',inflow::text,'outflow',outflow::text,
+    'net',(inflow-outflow)::text,'transactionCount',transaction_count,'reviewCount',review_count) order by month_key,currency) from months),'[]'::jsonb),
+  'invoiceAging',coalesce((select jsonb_agg(jsonb_build_object('currency',currency,'direction',direction,'bucket',bucket,'amount',amount::text,'invoiceCount',invoice_count)
+    order by currency,direction,bucket) from aging),'[]'::jsonb)) into result;
+ return result;
+end;$$;
+revoke all on function public.get_ca_bank_activity_report(uuid,uuid,date,date) from public,anon;
+grant execute on function public.get_ca_bank_activity_report(uuid,uuid,date,date) to authenticated;
+
+-- Replace the historical review-row acceptance gate without rewriting applied history.
+CREATE OR REPLACE FUNCTION public.complete_statement_review_row(p_document_id uuid,p_sequence integer,p_date text,p_direction text,p_confirm_columns boolean,p_reason text)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE d public.documents%rowtype; v_candidate jsonb; v_pending jsonb; v_fields jsonb;
+ p_workspace_id uuid; p_rows jsonb; v_transaction uuid;
+ v_remaining integer; v_flags jsonb; v_review jsonb;
+BEGIN
+ SELECT * INTO d FROM public.documents WHERE id=p_document_id FOR UPDATE;
+ IF auth.uid() IS NULL OR d.id IS NULL OR NOT(public.can_manage_financial_workspace(d.workspace_id)
+  OR(d.uploaded_by=auth.uid() AND public.can_access_ca_document(d.id)))
+ THEN RAISE EXCEPTION 'statement_review_access_denied'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(d.workspace_id::text,915));
+ v_review:=public.get_document_review_state(d.id);
+ IF v_review IS NULL OR v_review->>'signed_at' IS NOT NULL OR coalesce((v_review->>'period_locked')::boolean,true)
+ THEN RAISE EXCEPTION 'document_review_locked'; END IF;
+ IF d.status::text<>'completed' OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 10 AND 500
+ THEN RAISE EXCEPTION 'source_confirmation_required'; END IF;
+ SELECT value INTO v_candidate FROM jsonb_array_elements(coalesce(d.statement_metadata->'review_pending_rows','[]'::jsonb))
+  WHERE (value->>'statement_sequence')::integer=p_sequence;
+ IF v_candidate IS NULL THEN RAISE EXCEPTION 'review_row_already_completed'; END IF;
+ v_fields:=v_candidate->'review_pending_fields';
+ IF (v_fields ? 'transaction_date' AND (p_date IS NULL OR p_date !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+ OR (NOT(v_fields ? 'transaction_date') AND p_date IS NOT NULL AND p_date IS DISTINCT FROM v_candidate->>'transaction_date')
+ OR (v_fields ? 'direction' AND coalesce(p_direction,'') NOT IN ('debit','credit'))
+ OR (NOT(v_fields ? 'direction') AND p_direction IS NOT NULL AND p_direction IS DISTINCT FROM v_candidate->>'direction')
+ OR (v_fields ? 'column_roles' AND p_confirm_columns IS DISTINCT FROM true)
+ THEN RAISE EXCEPTION 'source_confirmation_required'; END IF;
+ IF p_date IS NOT NULL AND (p_date::date<'1800-01-01'::date OR p_date::date>'2200-12-31'::date)
+ THEN RAISE EXCEPTION 'source_confirmation_required'; END IF;
+ v_candidate:=v_candidate||jsonb_build_object('transaction_date',coalesce(v_candidate->>'transaction_date',p_date),
+  'direction',coalesce(v_candidate->>'direction',p_direction));
+ v_candidate:=jsonb_set(v_candidate,'{extraction_evidence,manual_completion}',jsonb_build_object(
+  'fields',v_fields,'actor_id',auth.uid(),'completed_at',now(),'reason',trim(p_reason)));
+ v_candidate:=jsonb_set(v_candidate,'{extraction_evidence,missing_fields}','[]'::jsonb);
+ IF v_fields ? 'column_roles' THEN
+  v_candidate:=jsonb_set(v_candidate,'{extraction_evidence,column_resolution,financial_roles_verified}','true'::jsonb);
+ END IF;
+ SELECT coalesce(jsonb_agg(value),'[]'::jsonb) INTO v_flags FROM jsonb_array_elements_text(coalesce(v_candidate->'review_fields','[]'::jsonb))
+  WHERE NOT(v_fields ? value) AND NOT(value='inferred_column' AND v_fields ? 'column_roles')
+   AND NOT(value='financial' AND v_candidate->>'currency'<>'XXX');
+ v_candidate:=v_candidate||jsonb_build_object('review_fields',v_flags,'financial_confidence',case when v_candidate->>'currency'='XXX' then 0.55 else 0.85 end,
+  'review_required',jsonb_array_length(v_flags)>0 OR coalesce((v_candidate->>'category_review_required')::boolean,false)
+   OR coalesce((v_candidate->>'merchant_name_incomplete')::boolean,false) OR coalesce((v_candidate->>'ai_confidence')::numeric,0)<0.85);
+ v_candidate:=v_candidate-'review_pending_fields';
+ SELECT coalesce(jsonb_agg(value),'[]'::jsonb) INTO v_pending FROM jsonb_array_elements(d.statement_metadata->'review_pending_rows')
+  WHERE (value->>'statement_sequence')::integer<>p_sequence;
+ -- A manager confirmed the source fields directly. Previously a balance
+ -- mismatch elsewhere in the document could reject a valid row; accounting
+ -- advisories remain separate from this persistence operation.
+ p_workspace_id:=d.workspace_id;p_rows:=jsonb_build_array(v_candidate);
+  insert into public.transactions (
+    document_id,workspace_id,transaction_date,value_date,transaction_time,bank_reference,running_balance,statement_sequence,
+    merchant_raw,merchant_name,merchant_name_source,merchant_name_confidence,merchant_name_incomplete,merchant_name_evidence,description,
+    amount,currency,direction,category_id,category_source,category_confidence,category_review_required,category_rationale,
+    confidence,source_page,source_row,source_serial,source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields,
+    review_required,transaction_type,transaction_label,payment_rail,identity_type,
+    recurring,subscription,duplicate_candidate,ai_confidence,ai_provider,ai_model,processing_version,extraction_pipeline_version
+  )
+  select
+    p_document_id,p_workspace_id,(x->>'transaction_date')::date,nullif(x->>'value_date','')::date,
+    nullif(x->>'transaction_time',''),nullif(x->>'bank_reference',''),nullif(x->>'running_balance','')::numeric,
+    nullif(x->>'statement_sequence','')::integer,x->>'merchant_raw',x->>'merchant_name',
+    nullif(x->>'merchant_name_source',''),nullif(x->>'merchant_name_confidence','')::numeric,
+    coalesce((x->>'merchant_name_incomplete')::boolean,false),nullif(x->>'merchant_name_evidence',''),x->>'description',
+    (x->>'amount')::numeric,coalesce(x->>'currency','XXX'),
+    (case when x->>'direction'='credit' then 'credit' else 'debit' end)::public.transaction_direction,
+    nullif(x->>'category_id','')::uuid,nullif(x->>'category_source',''),nullif(x->>'category_confidence','')::numeric,
+    coalesce((x->>'category_review_required')::boolean,false),nullif(x->>'category_rationale',''),
+    (x->>'confidence')::numeric,nullif(x->>'source_page','')::integer,
+    nullif(x->>'source_row','')::integer,nullif(x->>'source_serial',''),
+    case when jsonb_typeof(x->'source_bbox')='object' then x->'source_bbox' else null end,
+    case when jsonb_typeof(x->'extraction_evidence')='object' then x->'extraction_evidence' else null end,
+    nullif(x->>'financial_confidence','')::numeric,nullif(x->>'narration_confidence','')::numeric,
+    case when jsonb_typeof(x->'review_fields')='array'
+      then array(select jsonb_array_elements_text(x->'review_fields'))
+      else '{}'::text[] end,
+    coalesce((x->>'review_required')::boolean,false),nullif(x->>'transaction_type',''),
+    nullif(x->>'transaction_label',''),nullif(x->>'payment_rail',''),nullif(x->>'identity_type',''),
+    coalesce((x->>'recurring')::boolean,false),coalesce((x->>'subscription')::boolean,false),
+    coalesce((x->>'duplicate_candidate')::boolean,false),nullif(x->>'ai_confidence','')::numeric,
+    nullif(x->>'ai_provider',''),nullif(x->>'ai_model',''),nullif(x->>'processing_version',''),
+    nullif(x->>'extraction_pipeline_version','')
+  from jsonb_array_elements(p_rows) x RETURNING id INTO v_transaction;
+
+ v_remaining:=jsonb_array_length(v_pending);
+ UPDATE public.documents SET statement_metadata=jsonb_set(jsonb_set(jsonb_set(statement_metadata,'{review_pending_rows}',v_pending),'{review_pending_count}',to_jsonb(v_remaining)),'{verified_row_count}',to_jsonb((SELECT count(*) FROM public.transactions WHERE document_id=d.id)))
+  WHERE id=d.id;
+ IF v_remaining=0 THEN UPDATE public.statement_source_cleanup SET not_before=now(),reason='completed' WHERE document_id=d.id;END IF;
+ INSERT INTO public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)
+  VALUES(d.workspace_id,auth.uid(),'statement.source_fields_completed','transaction',v_transaction,
+   jsonb_build_object('source_sequence',p_sequence,'fields',v_fields,'reason',trim(p_reason)));
+ IF EXISTS(SELECT 1 FROM public.workspaces WHERE id=d.workspace_id AND workspace_type='ca') THEN
+  INSERT INTO public.ca_reconciliation_items(workspace_id,transaction_id,status,note)
+  VALUES(d.workspace_id,v_transaction,'open','Review imported transaction classification')
+  ON CONFLICT(workspace_id,transaction_id) DO NOTHING;
+ END IF;
+ RETURN v_transaction;
+END;$$;
+REVOKE ALL ON FUNCTION public.complete_statement_review_row(uuid,integer,text,text,boolean,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.complete_statement_review_row(uuid,integer,text,text,boolean,text) TO authenticated;
+
+
+-- Automatically discover reviewable cross-account pairs from saved rows.
+-- This is post-extraction bookkeeping, not financial-field inference. Equal
+-- amounts/dates alone never create a link or remove spending from analytics.
+create function public.get_personal_transfer_suggestions(p_from date,p_to date)
+returns jsonb language plpgsql stable set search_path='' as $$
+declare ws uuid; result jsonb;
+begin
+ if auth.uid() is null then raise exception 'transfer_access_denied'; end if;
+ select id into ws from public.workspaces where owner_id=auth.uid() and workspace_type='personal' order by created_at limit 1;
+ if ws is null then raise exception 'transfer_access_denied'; end if;
+ if p_from is null or p_to is null or p_to<p_from or p_to-p_from>366 then raise exception 'invalid_transfer_period'; end if;
+ with rows as (
+  select t.id,t.transaction_date,t.currency::text currency,t.amount,t.direction::text direction,t.bank_reference,
+   t.transaction_type,a.id account_id,a.name account_name,a.account_type
+  from public.transactions t join public.documents d on d.id=t.document_id and d.workspace_id=ws and d.status='completed'
+  join public.financial_accounts a on a.id=d.financial_account_id and a.workspace_id=ws
+  where t.workspace_id=ws and t.transaction_date between p_from-7 and p_to+7 and t.amount>0 and t.currency<>'XXX'
+  and not exists(select 1 from public.transaction_links l where l.workspace_id=ws and (l.debit_id=t.id or l.credit_id=t.id))
+ ), pairs as (
+  select d.id debit_id,c.id credit_id,d.transaction_date debit_date,c.transaction_date credit_date,d.currency,d.amount,
+   d.account_name debit_account,c.account_name credit_account,
+   case when d.account_type='credit_card' or c.account_type='credit_card' then 'card_settlement' else 'transfer' end kind,
+   (d.bank_reference is not null and length(trim(d.bank_reference))>=8 and d.bank_reference=c.bank_reference) shared_reference,
+   (coalesce(d.transaction_type in ('transfer','card_settlement'),false) and coalesce(c.transaction_type in ('transfer','card_settlement'),false)) model_transfer_hint,
+   count(*) over(partition by d.id) debit_candidates,count(*) over(partition by c.id) credit_candidates
+  from rows d join rows c on d.account_id<>c.account_id and d.currency=c.currency and d.amount=c.amount
+   and c.transaction_date between d.transaction_date-7 and d.transaction_date+7
+  where d.direction='debit' and c.direction='credit'
+ ), candidates as (
+  select * from pairs where debit_candidates=1 and credit_candidates=1
+   and (shared_reference or model_transfer_hint) and debit_date between p_from and p_to
+  order by debit_date desc,debit_id limit 101
+ )
+ select jsonb_build_object('pairs',coalesce((select jsonb_agg(jsonb_build_object(
+  'debitId',debit_id,'creditId',credit_id,'debitDate',debit_date,'creditDate',credit_date,
+  'debitAccount',debit_account,'creditAccount',credit_account,'currency',currency,'amount',amount::text,
+  'kind',kind,'evidence',case when shared_reference then 'shared_reference' else 'transfer_label' end) order by debit_date desc,debit_id)
+  from (select * from candidates limit 100) limited),'[]'::jsonb),'truncated',(select count(*)>100 from candidates)) into result;
+ return result;
+end;$$;
+revoke all on function public.get_personal_transfer_suggestions(date,date) from public,anon;
+grant execute on function public.get_personal_transfer_suggestions(date,date) to authenticated;

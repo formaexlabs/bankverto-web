@@ -63,7 +63,7 @@ def _fail(check, headers, rows, roles, missing=(), code='ambiguous_statement_col
     raise ValueError(code)
 
 
-def resolve_columns(headers, rows, *, context='', infer=True, widths=None):
+def resolve_columns(headers, rows, *, context='', infer=True, widths=None, allow_balance_inference=True):
     """Return physical column indices. All candidates verify the entire ledger."""
     headers=list(headers);rows=[list(row) for row in rows]
     if not rows or not headers or len(headers)>64 or any(len(row)!=len(headers) for row in rows):
@@ -80,6 +80,16 @@ def resolve_columns(headers, rows, *, context='', infer=True, widths=None):
         if role in roles:
             _fail('column_roles',headers,rows,roles)
         roles[role]=col
+    # Native uploads are structured exports. Use explicit (including uniquely
+    # identified header synonyms) roles and the posted amount/direction. An
+    # auxiliary numeric field is not required to reconcile to the amount.
+    # Never infer native monetary column roles from a running-balance chain.
+    if not allow_balance_inference:
+        if {'date','description'}.issubset(roles) and set(roles).intersection({'amount','debit','credit'}):
+            if 'amount' in roles and set(roles).intersection({'debit','credit'}):
+                _fail('column_roles',headers,rows,roles,{'amount'})
+            return ColumnResolution(roles,tuple(inferred))
+        _fail('column_roles',headers,rows,roles,{'date','description','amount'}-roles.keys(),code='native_transaction_requires_review')
     if not inferred and {'date','description'}.issubset(roles) and set(roles).intersection({'amount','debit','credit'}):
         unknown_numeric=False
         if 'balance' not in roles:
@@ -253,7 +263,7 @@ def resolve_columns(headers, rows, *, context='', infer=True, widths=None):
     return ColumnResolution(roles,tuple(inferred),directions,desc_cols,links,auxiliary,text_proposal)
 
 
-def inferred_csv_records(text, separator=None, *, source_context=''):
+def inferred_csv_records(text, separator=None, *, source_context='', allow_balance_inference=True):
     """Find a rectangular ledger by date cells when header words are unfamiliar."""
     import csv
     import io
@@ -277,7 +287,7 @@ def inferred_csv_records(text, separator=None, *, source_context=''):
                     continue
                 body.append(values)
             try:
-                resolved=resolve_columns(header,body,context=source_context+'\n'+text)
+                resolved=resolve_columns(header,body,context=source_context+'\n'+text,allow_balance_inference=allow_balance_inference)
             except AmbiguousMoneyFormat:
                 raise
             except ValueError as exc:
@@ -286,7 +296,7 @@ def inferred_csv_records(text, separator=None, *, source_context=''):
                 break
             candidates.append((header,body,resolved));break
     if len(candidates)!=1:
-        _fail('column_roles',[],[],{}, {'date','description','amount'},code='statement_columns_not_detected' if not candidates else 'ambiguous_statement_columns')
+        _fail('column_roles',[],[],{}, {'date','description','amount'},code='native_transaction_requires_review' if not allow_balance_inference else ('statement_columns_not_detected' if not candidates else 'ambiguous_statement_columns'))
     return candidates[0]
 
 

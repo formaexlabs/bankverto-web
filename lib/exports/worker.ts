@@ -1,7 +1,7 @@
 import 'server-only';
 import {createServiceAdmin} from '../supabase/service-admin';
 
-type ExportFormat = 'csv'|'json'|'xlsx';
+type ExportFormat = 'csv'|'json'|'xlsx'|'tally_xml'|'tally_xlsx';
 type ExportJob = {id:string;workspace_id:string;format:ExportFormat;row_count:number};
 type Claim = {status:'completed'|'failed'|'missing'} |
   {status:'claimed';job:ExportJob;storagePath:string;uploadToken:string};
@@ -28,9 +28,9 @@ async function writeLeaseStatus(
 export function exportWorkerOperation(exportId:string,workerId:string,operation:'claim'):Promise<Claim>;
 export function exportWorkerOperation(exportId:string,workerId:string,operation:'read',offset:number):Promise<Snapshot>;
 export function exportWorkerOperation(exportId:string,workerId:string,operation:'complete'):Promise<Complete>;
-export function exportWorkerOperation(exportId:string,workerId:string,operation:'fail'):Promise<Failure>;
+export function exportWorkerOperation(exportId:string,workerId:string,operation:'fail'|'reject'):Promise<Failure>;
 export async function exportWorkerOperation(
- exportId:string,workerId:string,operation:'claim'|'read'|'complete'|'fail',offset=0,
+ exportId:string,workerId:string,operation:'claim'|'read'|'complete'|'fail'|'reject',offset=0,
 ):Promise<Claim|Snapshot|Failure|Complete>{
  const db=createServiceAdmin(AbortSignal.timeout(30_000));
  if(operation==='claim'){
@@ -51,17 +51,17 @@ export async function exportWorkerOperation(
  if(error)throw Error('export_service_unavailable');
  if(!record)throw Error('export_busy');
  const {id,workspace_id,format,row_count}=record;
- if((format!=='csv'&&format!=='json'&&format!=='xlsx')||
+ if(!['csv','json','xlsx','tally_xml','tally_xlsx'].includes(format)||
     !Number.isInteger(row_count)||row_count<0||row_count>100_000)throw Error('export_job_missing');
  const job={id,workspace_id,format,row_count} satisfies ExportJob;
  const storage=db.storage.from('bankverto-exports');
  const storagePath=`${workspace_id}/${id}/bankverto-export.${format}`;
 
- async function fail():Promise<Failure>{
-  const terminal=Number(record?.attempts??0)>=5;
+ async function fail(rejected=false):Promise<Failure>{
+  const terminal=rejected||Number(record?.attempts??0)>=5;
   const status=terminal?'failed':'queued';
   await writeLeaseStatus(db,id,workerId,{status,
-   error_code:terminal?'export_retry_limit':'export_generation_failed',worker_id:null,lease_until:null});
+   error_code:rejected?'tally_review_required':terminal?'export_retry_limit':'export_generation_failed',worker_id:null,lease_until:null});
   if(terminal)await deleteSnapshot(db,id);
   return {status,terminal};
  }
@@ -78,7 +78,7 @@ export async function exportWorkerOperation(
    throw error;
   }
  }
- if(operation==='fail')return fail();
+ if(operation==='fail'||operation==='reject')return fail(operation==='reject');
  if(operation==='read'){
   const pageSize=5000;
   if(!Number.isInteger(offset)||offset<0||offset%pageSize||offset>=row_count)throw Error('invalid_snapshot_offset');

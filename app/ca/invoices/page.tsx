@@ -3,7 +3,7 @@ import PageHeader from '@/app/components/PageHeader';
 import styles from '@/app/components/WorkspaceDesk.module.css';
 import CAWorkspaceSwitcher from '../CAWorkspaceSwitcher';
 import Link from '../CAWorkspaceLink';
-import {formatDecimal} from '@/lib/decimal-format';
+import {formatDecimal,sumDecimals} from '@/lib/decimal-format';
 import {formatDate} from '@/lib/display-date';
 import {invoiceAgingStatus,localCalendarDay,type InvoiceAgingStatus} from '@/lib/ca-invoice-aging';
 import {FormEvent,useCallback,useEffect,useRef,useState} from 'react';
@@ -13,14 +13,14 @@ import './invoices.css';
 type Client={id:string;name:string};
 type Invoice={
  id:string;client_id:string;invoice_number:string;counterparty:string;
- invoice_date:string;due_date:string|null;amount:string;currency:string;
+ invoice_date:string;due_date:string|null;amount:string;outstanding_amount:string;currency:string;
  direction:'receivable'|'payable';created_at:string;
 };
 type Transaction={transaction_date:string;merchant_name:string|null;description:string|null;amount:string;currency:string;direction:string};
-type Match={invoice_id:string;transaction_id:string;matched_at:string;transactions:Transaction|Transaction[]|null};
-type Candidate={transaction_id:string;transaction_date:string;amount:string;currency:string;direction:string;counterparty:string;document_id:string};
+type Match={invoice_id:string;transaction_id:string;matched_at:string;allocation_amount:string;transactions:Transaction|Transaction[]|null};
+type Candidate={transaction_id:string;transaction_date:string;amount:string;available_amount:string;invoice_outstanding:string;currency:string;direction:string;counterparty:string;document_id:string};
 type InvoicePayload={invoices?:Invoice[];clients?:Client[];matches?:Match[];error?:string};
-const note='Manually entered invoice details only. A match confirms the same client, full amount, currency and payment direction. It does not verify an invoice PDF, taxes or settlement authenticity.';
+const note='Manually entered invoice details only. Allocations confirm a manager-reviewed share of a payment for the same client, currency and direction. It does not verify an invoice PDF, taxes or settlement authenticity.';
 const amount=(value:string,currency:string)=>currency+' '+formatDecimal(value);
 const initial={clientId:'',invoiceNumber:'',counterparty:'',invoiceDate:'',dueDate:'',amount:'',currency:'INR',direction:'receivable' as 'receivable'|'payable'};
 
@@ -36,18 +36,19 @@ function CAInvoiceRegister({query}:{query:string}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[ready,setReady]=useState(false);
  const request=useRef<AbortController|null>(null);
  const [candidateError,setCandidateError]=useState(''),[candidateRetryKey,setCandidateRetryKey]=useState(0);
+ const [candidateOffset,setCandidateOffset]=useState(0),[hasMoreCandidates,setHasMoreCandidates]=useState(false);
+ const [allocationValues,setAllocationValues]=useState<Record<string,string>>({});
  const [form,setForm]=useState({...initial,clientId:new URLSearchParams(query).get("clientId")||""});
  const [showCreate,setShowCreate]=useState(false),[deleteId,setDeleteId]=useState('');
  const [agingFilter,setAgingFilter]=useState<'all'|InvoiceAgingStatus>('all');
  const [invoiceSearch,setInvoiceSearch]=useState('');
  const today=localCalendarDay(new Date());
- const matchedIds=new Set(matches.map(x=>x.invoice_id));
+ const matchedIds=new Set(invoices.filter(i=>sumDecimals([i.outstanding_amount])==='0').map(i=>i.id));
  const statusOf=(invoice:Invoice)=>invoiceAgingStatus(invoice,matchedIds,today);
  const visibleInvoices=invoices.filter(i=>(agingFilter==='all'||statusOf(i)===agingFilter)&&[i.invoice_number,i.counterparty,i.currency,clients.find(c=>c.id===i.client_id)?.name||''].some(value=>value.toLowerCase().includes(invoiceSearch.trim().toLowerCase())));
  const current=visibleInvoices.find(x=>x.id===selectedId)||null;
- const match=matches.find(x=>x.invoice_id===selectedId);
- const hasMatch=Boolean(match);
- const matchedTransaction=match?(Array.isArray(match.transactions)?match.transactions[0]:match.transactions):null;
+ const linked=matches.filter(x=>x.invoice_id===selectedId);
+ const hasMatch=matchedIds.has(selectedId);
  const clientName=(id:string)=>clients.find(x=>x.id===id)?.name||'Client';
 
  const loadData=useCallback(()=>{
@@ -67,26 +68,26 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
  const load=(...args:Parameters<typeof loadData>)=>{setReady(false);setLoading(true);setError('');return loadData(...args)};
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
- const candidateKey=JSON.stringify([selectedId,hasMatch]);
+ const candidateKey=JSON.stringify([selectedId,hasMatch,linked.length]);
  const [renderedCandidate,setRenderedCandidate]=useState(candidateKey);
- if(renderedCandidate!==candidateKey){setRenderedCandidate(candidateKey);setCandidates([]);setCandidateLoading(Boolean(selectedId&&!hasMatch));}
+ if(renderedCandidate!==candidateKey){setRenderedCandidate(candidateKey);setCandidates([]);setCandidateOffset(0);setAllocationValues({});setCandidateLoading(Boolean(selectedId&&!hasMatch));}
  useEffect(()=>{
   if(!selectedId||hasMatch)return;
   let active=true;
   const controller=new AbortController();
   const params=new URLSearchParams(query);
-  params.set('invoiceId',selectedId);
+  params.set('invoiceId',selectedId);params.set('offset',String(candidateOffset));
   setCandidateError('');setCandidateLoading(true);
   void fetch('/api/ca/invoices/candidates?'+params,{cache:'no-store',signal:controller.signal})
    .then(async res=>{
-    const data=await res.json().catch(()=>({})) as {candidates?:Candidate[];error?:string};
+    const data=await res.json().catch(()=>({})) as {candidates?:Candidate[];error?:string;hasMore?:boolean};
     if(!res.ok)throw Error(data.error||'Could not load statement candidates.');
     if(!Array.isArray(data.candidates))throw Error('Statement candidate response was incomplete.');
-    if(active)setCandidates(data.candidates);
+    if(active){setCandidates(data.candidates);setHasMoreCandidates(data.hasMore===true);}
    }).catch(e=>{if(active){setCandidates([]);setCandidateError(e instanceof Error?e.message:'Could not load statement candidates.')}})
    .finally(()=>{if(active)setCandidateLoading(false)});
   return ()=>{active=false;controller.abort()};
- },[selectedId,hasMatch,query,candidateRetryKey]);
+ },[selectedId,hasMatch,query,candidateRetryKey,candidateOffset,linked.length]);
 
  async function createInvoice(event:FormEvent){
   event.preventDefault();if(busy||!ready)return;
@@ -97,22 +98,22 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
    const data=await response.json().catch(()=>({})) as {invoiceId?:string;error?:string};
    if(!response.ok)throw Error(data.error||'Could not register invoice.');
    setAgingFilter('all');setInvoiceSearch('');setSelectedId(data.invoiceId||'');setForm(initial);setShowCreate(false);
-   setMessage('Invoice registered. Select a statement transaction to confirm an exact match.');
+   setMessage('Invoice registered. Select a statement payment and confirm an allocation.');
    await load();
   }catch(e){setError(e instanceof Error?e.message:'Could not register invoice.')}
   finally{setBusy(false)}
  }
- async function changeMatch(action:'match'|'unmatch',transactionId?:string){
+ async function changeMatch(action:'match'|'unmatch',transactionId:string,allocationAmount?:string){
   if(!current||busy||!ready)return;
   setBusy(true);setError('');setMessage('');
   try{
    const res=await fetch('/api/ca/invoices/match'+suffix,{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({action,invoiceId:current.id,transactionId})
+    body:JSON.stringify({action,invoiceId:current.id,transactionId,amount:allocationAmount})
    });
    const data=await res.json().catch(()=>({})) as {error?:string};
    if(!res.ok)throw Error(data.error||'Could not update match.');
-   setMessage(action==='match'?'Manager-confirmed exact statement association saved with audit trail.':'Match removed and audit trail retained.');
+   setMessage(action==='match'?'Payment allocation saved with audit trail.':'Payment allocation removed and audit trail retained.');
    await load();
   }catch(e){setError(e instanceof Error?e.message:'Could not update match.')}
   finally{setBusy(false)}
@@ -129,8 +130,8 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   }catch(e){setError(e instanceof Error?e.message:'Could not delete invoice.')}
   finally{setBusy(false)}
  }
- if(!ready)return <main className={"page ca-page ca-invoices-page "+styles.desk}><PageHeader iconKey="invoices" className={styles.header}><div><h1>Invoice matching</h1><p className="muted">Review manually registered invoices and exact statement candidates.</p></div><CAWorkspaceSwitcher/></PageHeader>{loading?<section className="card" role="status">Loading practice invoices…</section>:<section className="card" role="alert"><h2>Invoice register unavailable</h2><p className="muted">{error||'The practice invoice list, client directory and matches could not be verified.'} Your saved invoices have not been changed.</p><button className="btn" type="button" onClick={()=>void load()}>Retry loading invoices</button></section>}</main>;
- const total=invoices.length, matched=matches.length;
+ if(!ready)return <main className={"page ca-page ca-invoices-page "+styles.desk}><PageHeader iconKey="invoices" className={styles.header}><div><h1>Invoice matching</h1><p className="muted">Review manually registered invoices and available statement payments.</p></div><CAWorkspaceSwitcher/></PageHeader>{loading?<section className="card" role="status">Loading practice invoices…</section>:<section className="card" role="alert"><h2>Invoice register unavailable</h2><p className="muted">{error||'The practice invoice list, client directory and matches could not be verified.'} Your saved invoices have not been changed.</p><button className="btn" type="button" onClick={()=>void load()}>Retry loading invoices</button></section>}</main>;
+ const total=invoices.length, matched=matchedIds.size;
  const overdue=invoices.filter(i=>statusOf(i)==='overdue').length;
  const dueSoon=invoices.filter(i=>statusOf(i)==='due_soon').length;
  return <main className={"page ca-page ca-invoices-page "+styles.desk}>
@@ -144,7 +145,7 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   {message&&<div className="status ok" role="status">{message}</div>}
   <section className="ca-invoices-stats" aria-label="Invoice register summary">
    <div><span>Registered</span><strong>{total}</strong><small>Entered invoices</small></div>
-   <div><span>Matched</span><strong>{matched}</strong><small>Confirmed one-to-one</small></div>
+   <div><span>Matched</span><strong>{matched}</strong><small>Fully allocated</small></div>
    <div><span>Overdue</span><strong>{overdue}</strong><small>Unmatched past due date</small></div>
   </section>
   <div className="ca-invoices-toolbar"><div><h2>Invoice register</h2><p className="muted">Up to 250 invoices per practice.</p></div><button className="btn primary" type="button" onClick={()=>setShowCreate(v=>!v)} aria-expanded={showCreate} aria-controls="invoice-create-form">{showCreate?'Close form':'Add invoice'}</button></div>
@@ -154,7 +155,7 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   </div>
   <p className="muted ca-invoices-aging-note">Follow-up status is based on due dates and confirmed matches. No client messages are sent.</p></div>
   {showCreate&&<form id="invoice-create-form" className="card ca-invoices-create" onSubmit={createInvoice} aria-busy={busy}>
-   <div><h3>Register an invoice</h3><p className="muted">Enter invoice details you are authorized to handle. Invoice PDFs and partial-payment matching are not supported; keep the original invoice in your records.</p></div>
+   <div><h3>Register an invoice</h3><p className="muted">Enter invoice details you are authorized to handle. Invoice PDFs are not imported or verified; keep the original invoice in your records. Partial payments and multiple invoices per payment are supported.</p></div>
    <div className="ca-invoices-fields">
     <label>Client<select value={form.clientId} required onChange={e=>setForm(p=>({...p,clientId:e.target.value}))}><option value="">Select client</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <label>Invoice number<input required maxLength={100} value={form.invoiceNumber} onChange={e=>setForm(p=>({...p,invoiceNumber:e.target.value}))} placeholder="INV-2026-001"/></label>
@@ -172,18 +173,19 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
     {loading?<p className="muted" role="status">Loading invoices…</p>:invoices.length===0?
      <div className="empty-state"><h3>No invoices registered</h3><p>Register an invoice to begin manual matching.</p></div>:
      visibleInvoices.length===0?<div className="empty-state"><h3>{invoiceSearch?'No matching invoices':'Queue is clear'}</h3><p>{invoiceSearch?'Try another search or clear the search.':'No invoices match this follow-up filter.'}</p>{invoiceSearch&&<button type="button" className="btn small" onClick={()=>setInvoiceSearch('')}>Clear search</button>}</div>:
-     visibleInvoices.map(item=><button type="button" key={item.id} className={selectedId===item.id?'active':''} aria-pressed={selectedId===item.id} disabled={busy} onClick={()=>{setSelectedId(item.id);setDeleteId('');setError('')}}><span><strong>{item.invoice_number}</strong><small>{clientName(item.client_id)} · {item.counterparty}</small><small>{formatDate(item.invoice_date)} · {statusOf(item)==='overdue'?'Overdue':statusOf(item)==='due_soon'?'Due soon':statusOf(item)==='matched'?'Matched':'Unmatched'}</small></span><span className="ca-invoices-list-money"><strong>{amount(item.amount,item.currency)}</strong><small>{matches.some(m=>m.invoice_id===item.id)?'Matched':'To review'}</small></span></button>)
+     visibleInvoices.map(item=><button type="button" key={item.id} className={selectedId===item.id?'active':''} aria-pressed={selectedId===item.id} disabled={busy} onClick={()=>{setSelectedId(item.id);setDeleteId('');setError('')}}><span><strong>{item.invoice_number}</strong><small>{clientName(item.client_id)} · {item.counterparty}</small><small>{formatDate(item.invoice_date)} · {statusOf(item)==='overdue'?'Overdue':statusOf(item)==='due_soon'?'Due soon':statusOf(item)==='matched'?'Matched':'Unmatched'}</small></span><span className="ca-invoices-list-money"><strong>{amount(item.amount,item.currency)}</strong><small>{matchedIds.has(item.id)?'Fully allocated':matches.some(m=>m.invoice_id===item.id)?'Partially allocated':'To review'}</small></span></button>)
     }
    </aside>
    <article className="card ca-invoices-detail"><div className={styles.registerHeading}><h3>Matching evidence</h3><span>Manual confirmation</span></div>
     {!current?<div className="empty-state"><h3>Select an invoice</h3><p>Choose a registered invoice to view matching statement candidates.</p></div>:<>
-     <div className="ca-invoices-detail-header"><div><span className="eyebrow">{clientName(current.client_id)}</span><h2>{current.invoice_number}</h2><p className="muted">{current.counterparty}</p></div><span className="ca-invoices-status">{match?'Matched':'Awaiting match'}</span></div>
-     <dl className="ca-invoices-facts"><div><dt>Amount</dt><dd>{amount(current.amount,current.currency)}</dd></div><div><dt>Statement direction</dt><dd>{current.direction==='receivable'?'Incoming credit':'Outgoing debit'}</dd></div><div><dt>Issued</dt><dd>{formatDate(current.invoice_date)}</dd></div><div><dt>Due</dt><dd>{current.due_date?formatDate(current.due_date):'Not specified'}</dd></div></dl>
-     {match?<section className="ca-invoices-matched"><div><h3>Linked statement transaction</h3><p className="muted">Confirmed by a CA workspace manager, not independently verified settlement.</p></div><div><strong>{matchedTransaction?.merchant_name||matchedTransaction?.description||'Statement transaction'}</strong><p>{matchedTransaction?.transaction_date?formatDate(matchedTransaction.transaction_date):'—'} · {matchedTransaction?amount(matchedTransaction.amount,matchedTransaction.currency):'—'}</p></div><button className="btn" type="button" disabled={busy} onClick={()=>void changeMatch('unmatch')}>{busy?'Updating…':'Remove match'}</button></section>:
-      <section className="ca-invoices-candidates"><h3>Exact statement candidates</h3><p className="muted">Only this client’s transactions with the same amount, currency, direction and a date from 30 days before to 365 days after the invoice are shown. The counterparty still requires human review.</p>
-       {candidateLoading?<p role="status" className="muted">Checking transactions…</p>:candidateError?<div className="status warn" role="alert">{candidateError} <button className="btn small" type="button" onClick={()=>{setCandidateLoading(true);setCandidateRetryKey(v=>v+1)}}>Retry candidates</button></div>:candidates.length===0?<p className="muted ca-invoices-no-match">No exact single-transaction candidate found. Split and partial payments are not supported yet.</p>:<ul>{candidates.map(tx=><li key={tx.transaction_id}><div><strong>{tx.counterparty||'Unidentified counterparty'}</strong><small>{formatDate(tx.transaction_date)} · {tx.direction} · {amount(tx.amount,tx.currency)}</small></div><button className="btn primary small" type="button" disabled={busy} onClick={()=>void changeMatch('match',tx.transaction_id)}>{busy?'Updating…':'Confirm match'}</button></li>)}</ul>}
-      </section>}
-     <div className="ca-invoices-delete"><span className="muted">Remove a mistaken manual invoice</span>{deleteId===current.id?<div className="section-actions"><button className="btn" type="button" onClick={()=>setDeleteId('')}>Cancel</button><button className="btn" type="button" disabled={busy||Boolean(match)} onClick={()=>void deleteInvoice()}>{busy?'Deleting…':'Confirm delete'}</button></div>:<button className="btn" type="button" disabled={busy||Boolean(match)} onClick={()=>setDeleteId(current.id)}>Delete invoice</button>}</div>
+     <div className="ca-invoices-detail-header"><div><span className="eyebrow">{clientName(current.client_id)}</span><h2>{current.invoice_number}</h2><p className="muted">{current.counterparty}</p></div><span className="ca-invoices-status">{hasMatch?'Fully allocated':linked.length?'Partially allocated':'Awaiting payment'}</span></div>
+     <dl className="ca-invoices-facts"><div><dt>Amount</dt><dd>{amount(current.amount,current.currency)}</dd></div><div><dt>Outstanding</dt><dd>{amount(current.outstanding_amount,current.currency)}</dd></div><div><dt>Statement direction</dt><dd>{current.direction==='receivable'?'Incoming credit':'Outgoing debit'}</dd></div><div><dt>Issued</dt><dd>{formatDate(current.invoice_date)}</dd></div><div><dt>Due</dt><dd>{current.due_date?formatDate(current.due_date):'Not specified'}</dd></div></dl>
+     {linked.length>0&&<section className="ca-invoices-matched"><div><h3>Confirmed payment allocations</h3><p className="muted">Manager-confirmed associations, not independently verified settlements.</p></div>
+      {linked.map(m=>{const tx=Array.isArray(m.transactions)?m.transactions[0]:m.transactions;return <div key={m.transaction_id}><strong>{tx?.merchant_name||tx?.description||'Statement transaction'}</strong><p>{tx?.transaction_date?formatDate(tx.transaction_date):'—'} · Allocated {amount(m.allocation_amount,current.currency)}</p><button className="btn" type="button" disabled={busy} onClick={()=>void changeMatch('unmatch',m.transaction_id)}>Remove allocation</button></div>})}</section>}
+     {!hasMatch&&<section className="ca-invoices-candidates"><h3>Available statement payments</h3><p className="muted">Choose a payment and enter the exact share to allocate. A payment can be shared across invoices for this client; existing allocations remain protected.</p>
+      {candidateLoading?<p role="status" className="muted">Checking transactions…</p>:candidateError?<div className="status warn" role="alert">{candidateError} <button className="btn small" type="button" onClick={()=>{setCandidateLoading(true);setCandidateRetryKey(v=>v+1)}}>Retry payments</button></div>:candidates.length===0?<p className="muted ca-invoices-no-match">No available payments found on this page.</p>:<ul>{candidates.map(tx=>{const input=allocationValues[tx.transaction_id]??(sumDecimals([tx.available_amount,'-'+tx.invoice_outstanding]).startsWith('-')?tx.available_amount:tx.invoice_outstanding);return <li key={tx.transaction_id}><div><strong>{tx.counterparty||'Unidentified counterparty'}</strong><small>{formatDate(tx.transaction_date)} · {tx.direction} · {amount(tx.amount,tx.currency)} · Available {amount(tx.available_amount,tx.currency)}</small></div><form onSubmit={e=>{e.preventDefault();void changeMatch('match',tx.transaction_id,input)}}><label>Allocate<input required inputMode="decimal" type="text" pattern="[0-9]{1,16}(\.[0-9]{1,4})?" value={input} onChange={e=>setAllocationValues(v=>({...v,[tx.transaction_id]:e.target.value}))}/></label><button className="btn primary small" type="submit" disabled={busy}>{busy?'Updating…':'Confirm allocation'}</button></form></li>})}</ul>}
+      <div className="section-actions"><button type="button" className="btn small" disabled={busy||candidateLoading||candidateOffset===0} onClick={()=>setCandidateOffset(n=>Math.max(0,n-50))}>Previous</button><button type="button" className="btn small" disabled={busy||candidateLoading||!hasMoreCandidates} onClick={()=>setCandidateOffset(n=>n+50)}>Next</button></div></section>}
+     <div className="ca-invoices-delete"><span className="muted">Remove a mistaken manual invoice</span>{deleteId===current.id?<div className="section-actions"><button className="btn" type="button" onClick={()=>setDeleteId('')}>Cancel</button><button className="btn" type="button" disabled={busy||linked.length>0} onClick={()=>void deleteInvoice()}>{busy?'Deleting…':'Confirm delete'}</button></div>:<button className="btn" type="button" disabled={busy||linked.length>0} onClick={()=>setDeleteId(current.id)}>Delete invoice</button>}</div>
     </>}
    </article>
   </section>

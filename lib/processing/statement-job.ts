@@ -349,8 +349,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           const recoverTruncation=chunk.error_code==='output_truncated';
           const recoverBoundary=['unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'].includes(chunk.error_code??'');
           const detailImages=(recoverTruncation||recoverBoundary)?await renderPageDetailViews(page.jpeg):[];
-          const boundaryContext=recoverBoundary && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
-            ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1'):undefined;
+          // Provide adjacent page evidence on the first pass, not just after a
+          // rejected read. This is context for the model, not a row/layout rule.
+          // An unavailable optional edge must never block the full-page evidence.
+          const boundaryContext=page.pageCount>1 && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
+            ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1').catch(()=>undefined):undefined;
           extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount});
           // A nullable model field is retained for source review, not a page failure.
         } catch (error) {
@@ -406,17 +409,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     let statementLabels=collectModelStatementLabels(openingBalanceLabels,closingBalanceLabels,broughtForwardLabels);
     // Existing atomic SQL finalizer has a verified upper bound; fail explicitly rather than truncate.
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
-    let labels = new Map<number, string>();
-    try {
-      const unified=await hasUnifiedSemanticConsent(db,job.document_id,source.uploaded_by).catch(()=>false);
-      const cues = unified?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(), deadline);
-      labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
-    } catch {
-      // Description credentials are optional for statement extraction.
-    }
     // Optional, bounded model summary. Never put a new provider failure on the
     // critical path: retain the original page labels on timeout or malformed output.
-    if(firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&jobDeadlineAt-Date.now()>45_000){
+    if(firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&jobDeadlineAt-Date.now()>30_000){
       try{
         const summary=await provider.resolveStatementSummary({pageCount,firstPage,lastPage,firstRows:rows.slice(0,5),lastRows:rows.slice(-5)},deadline);
         // Preserve explicit model labels on abstention; never overwrite ledger rows.
@@ -425,6 +420,19 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         if(currencies.size===0&&summary.currency)currency=summary.currency;
         summaryOrder=summary.order;
       }catch{/* Optional summary failure cannot reject the extracted transactions. */}
+    }
+    // Narrow-consent descriptions are optional and must not consume the
+    // summary or atomic persistence window. Expanded enrichment is queued
+    // after the ledger commits.
+    let labels = new Map<number, string>();
+    try {
+      if(jobDeadlineAt-Date.now()>30_000){
+        const unified=await hasUnifiedSemanticConsent(db,job.document_id,source.uploaded_by).catch(()=>false);
+        const cues = unified?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(), deadline);
+        labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
+      }
+    } catch {
+      // Description credentials are optional for statement extraction.
     }
     const finalized = await db.rpc('finalize_cloudflare_statement_checkpoints', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,

@@ -12,7 +12,7 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
  if(error||!job)return NextResponse.json({error:"Export not found."},{status:404});
  if(!job.expires_at||!Number.isFinite(Date.parse(job.expires_at))||Date.parse(job.expires_at)<=Date.now())return NextResponse.json({error:"This export has expired. Create a new export."},{status:410});
  if(job.status!=="completed"||!job.storage_path)return NextResponse.json({error:"Export is not ready yet."},{status:409});
- const {data:signed,error:signedError}=await s.storage.from("bankverto-exports").createSignedUrl(job.storage_path,60,{download:`bankverto-export.${job.format}`});
+ const {data:signed,error:signedError}=await s.storage.from("bankverto-exports").createSignedUrl(job.storage_path,60,{download:job.format==='tally_xml'?'bankverto-tally-vouchers.xml':job.format==='tally_xlsx'?'bankverto-tally-vouchers.xlsx':`bankverto-export.${job.format}`});
  if(signedError||!signed?.signedUrl)return NextResponse.json({error:"Export download could not be prepared."},{status:503});
  return NextResponse.redirect(signed.signedUrl,{status:302,headers:{'Cache-Control':'private, no-store'}});
 }

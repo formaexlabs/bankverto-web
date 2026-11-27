@@ -84,7 +84,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
  if(validRange&&!result.error&&page>lastPage)redirect(href(lastPage));
 
  return <main className={'shell dashboard transactions-page '+styles.workbench}>
-  
+
   <PageHeader iconKey="transactions" className={styles.header}>
    <div><h1>Transactions</h1><p className='muted'>Search your transactions and correct names or categories. Original bank descriptions stay available.</p></div>
   </PageHeader>

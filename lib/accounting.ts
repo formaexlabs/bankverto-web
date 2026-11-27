@@ -7,8 +7,9 @@ export type AccountingRow = {
   merchant_raw?:string|null; merchant_name?:string|null; ledger_account?:string|null;
   review_required?:boolean; category_review_required?:boolean; merchant_name_incomplete?:boolean;
   splits?:{label:string;amount:string;ledger_account?:string|null}[];
+  bill_allocations?:{invoiceNumber:string;ledger:string;amount:string}[];
 };
-export type Voucher = {id:string;date:string;type:'Payment'|'Receipt'|'Contra';narration:string;bankReference?:string;paymentRail?:string;invoiceNumber?:string;entries:{ledger:string;amount:string;debit:boolean}[]};
+export type Voucher = {id:string;date:string;type:'Payment'|'Receipt'|'Contra';narration:string;bankReference?:string;paymentRail?:string;invoiceNumber?:string;entries:{ledger:string;amount:string;debit:boolean;billAllocations?:{invoiceNumber:string;amount:string}[]}[]};
 
 export function xmlText(value:string):string {
   value=value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,' ');
@@ -46,17 +47,60 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
     else if(!['debit','credit'].includes(row.direction))issue='Debit or credit direction is required.';
     else if((row.voucher_type_override==='Payment'&&row.direction!=='debit')||(row.voucher_type_override==='Receipt'&&row.direction!=='credit'))issue='The voucher override conflicts with the transaction direction.';
     else if(!options.allowUnreviewed&&(row.review_required!==false||row.category_review_required!==false||row.merchant_name_incomplete!==false))issue='Finish reviewing this transaction first.';
-    const parts=(row.splits?.length?row.splits:[{label:row.merchant_name||'',amount:row.amount,ledger_account:row.ledger_account||row.invoice_counterparty}]).map(p=>({...p,ledger_account:p.ledger_account?.trim()||suspense}));
+    type Part={label:string;amount:string;ledger_account:string;billAllocations?:{invoiceNumber:string;amount:string}[]};
+    const validAmount=(amount:string)=>/^\d+(?:\.\d{1,4})?$/.test(amount)&&/[1-9]/.test(amount);
+    const billRows=row.bill_allocations??[];
+    let parts:Part[]=(row.splits?.length?row.splits:[{label:row.merchant_name||'',amount:row.amount,ledger_account:row.ledger_account||row.invoice_counterparty}]).map(p=>({...p,ledger_account:p.ledger_account?.trim()||suspense}));
+    if(!issue&&billRows.length){
+      if(billRows.some(b=>!validAmount(b.amount)||!b.invoiceNumber?.trim()||!b.ledger?.trim()))issue='Each linked bill requires an exact amount, invoice reference and party ledger.';
+      else if(sumDecimals([row.amount,...billRows.map(b=>'-'+b.amount)]).startsWith('-'))issue='Bill allocations exceed the statement payment.';
+      else {
+        // Accounting-only allocation: preserve confirmed invoice references and
+        // explicit split-ledger totals; never alter the extracted bank amount.
+        const available=new Map<string,string>();
+        if(row.splits?.length){
+          if(parts.some(p=>!validAmount(p.amount))||sumDecimals(parts.map(p=>p.amount))!==sumDecimals([row.amount]))issue='Allocations do not add up to the transaction amount.';
+          else for(const p of parts)available.set(p.ledger_account,sumDecimals([available.get(p.ledger_account)??'0',p.amount]));
+        }else{
+          for(const bill of billRows){const ledger=bill.ledger.trim();available.set(ledger,sumDecimals([available.get(ledger)??'0',bill.amount]));}
+          const remainder=sumDecimals([row.amount,...billRows.map(b=>'-'+b.amount)]);
+          if(remainder!=='0'){
+            const ledger=row.ledger_account?.trim()||suspense;
+            available.set(ledger,sumDecimals([available.get(ledger)??'0',remainder]));
+          }
+        }
+        const byLedger=new Map<string,{invoiceNumber:string;amount:string}[]>();
+        if(!issue)for(const bill of billRows){
+          const ledger=bill.ledger.trim();
+          const remaining=sumDecimals([available.get(ledger)??'0','-'+bill.amount]);
+          if(remaining.startsWith('-')){issue='The confirmed bill allocations do not match the selected split ledgers.';break;}
+          available.set(ledger,remaining);
+          byLedger.set(ledger,[...(byLedger.get(ledger)??[]),{invoiceNumber:bill.invoiceNumber,amount:bill.amount}]);
+        }
+        if(!issue){
+          parts=[];
+          for(const [ledger,bills] of byLedger)parts.push({label:'Invoice allocation',ledger_account:ledger,amount:sumDecimals(bills.map(b=>b.amount)),billAllocations:bills});
+          for(const [ledger,remainder] of available)if(remainder!=='0')parts.push({label:'Unallocated payment',ledger_account:ledger,amount:remainder});
+        }
+      }
+    }
     if(!issue&&parts.some(p=>!p.ledger_account?.trim()||p.ledger_account.trim()===bank))issue='Map each allocation to a ledger different from the bank ledger.';
-    if(!issue&&parts.some(p=>!/^\d+(?:\.\d{1,4})?$/.test(p.amount)||!/[1-9]/.test(p.amount)))issue='Every allocation needs a positive exact amount.';
+    if(!issue&&parts.some(p=>!validAmount(p.amount)))issue='Every allocation needs a positive exact amount.';
     if(!issue&&sumDecimals(parts.map(p=>p.amount))!==sumDecimals([row.amount]))issue='Allocations do not add up to the transaction amount.';
+    if(!issue&&billRows.length&&row.voucher_type_override==='Contra')issue='Invoice payments cannot be exported as Contra vouchers.';
+    if(!issue)try{
+      xmlText(row.merchant_raw||row.merchant_name||'');
+      if(row.bank_reference)xmlText(row.bank_reference);
+      if(row.invoice_number)xmlText(row.invoice_number);
+      for(const part of parts){xmlName(part.ledger_account);for(const bill of part.billAllocations??[])xmlText(bill.invoiceNumber);}
+    }catch{issue='A ledger name, reference or narration contains unsupported export characters.';}
     if(issue){issues.push({id:row.id,message:issue});continue;}
     const payment=row.direction==='debit';
-    const entries=parts.map(p=>({ledger:p.ledger_account!.trim(),amount:(payment?'-':'')+p.amount,debit:payment}));
+    const entries:Voucher['entries']=parts.map(p=>({ledger:p.ledger_account.trim(),amount:(payment?'-':'')+p.amount,debit:payment,...(p.billAllocations?{billAllocations:p.billAllocations.map(b=>({...b,amount:(payment?'-':'')+b.amount}))}:{})}));
     entries.push({ledger:bank,amount:(payment?'':'-')+row.amount,debit:!payment});
     if(sumDecimals(entries.map(e=>e.amount))!=='0')throw Error('Voucher totals do not balance.');
-    const contra=row.voucher_type_override==='Contra'||row.ledger_kind==='cash'||row.ledger_kind==='bank'||(parts.length===1&&parts[0].ledger_account.toLowerCase()==='cash');
-    vouchers.push({id:row.id,date:row.transaction_date.replaceAll('-',''),type:row.voucher_type_override||(contra?'Contra':payment?'Payment':'Receipt'),narration:row.merchant_raw||row.merchant_name||'',bankReference:row.bank_reference||undefined,paymentRail:row.payment_rail||undefined,invoiceNumber:parts.length===1&&parts[0].ledger_account===row.invoice_counterparty?row.invoice_number||undefined:undefined,entries});
+    const contra=!billRows.length&&(row.voucher_type_override==='Contra'||row.ledger_kind==='cash'||row.ledger_kind==='bank'||(parts.length===1&&parts[0].ledger_account.toLowerCase()==='cash'));
+    vouchers.push({id:row.id,date:row.transaction_date.replaceAll('-',''),type:row.voucher_type_override||(contra?'Contra':payment?'Payment':'Receipt'),narration:row.merchant_raw||row.merchant_name||'',bankReference:row.bank_reference||undefined,paymentRail:row.payment_rail||undefined,invoiceNumber:!billRows.length&&parts.length===1&&parts[0].ledger_account===row.invoice_counterparty?row.invoice_number||undefined:undefined,entries});
   }
   return {vouchers,issues};
 }
@@ -67,7 +111,7 @@ export function tallyXml(vouchers:Voucher[],company:string):string {
   const body=vouchers.map(v=>{
     const guid='bv-'+v.id;
     const bank=v.entries[v.entries.length-1];
-    return `<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER REMOTEID="${xmlText(guid)}" VCHTYPE="${v.type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><GUID>${xmlText(guid)}</GUID><DATE>${v.date}</DATE><EFFECTIVEDATE>${v.date}</EFFECTIVEDATE><VOUCHERTYPENAME>${v.type}</VOUCHERTYPENAME><PARTYLEDGERNAME>${xmlName(v.entries[0].ledger)}</PARTYLEDGERNAME><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><ISINVOICE>No</ISINVOICE><NARRATION>${xmlText(v.narration)}</NARRATION>${v.entries.map((e,i)=>`<ALLLEDGERENTRIES.LIST><LEDGERNAME>${xmlName(e.ledger)}</LEDGERNAME><ISDEEMEDPOSITIVE>${e.debit?'Yes':'No'}</ISDEEMEDPOSITIVE><ISPARTYLEDGER>${e===bank||v.type==='Contra'?'No':'Yes'}</ISPARTYLEDGER><AMOUNT>${e.amount}</AMOUNT>${e===bank?`<BANKALLOCATIONS.LIST><DATE>${v.date}</DATE><INSTRUMENTDATE>${v.date}</INSTRUMENTDATE><NAME>${xmlText(guid)}</NAME><TRANSACTIONTYPE>${v.paymentRail?.toLowerCase()==='cheque'?'Cheque':'e-Fund Transfer'}</TRANSACTIONTYPE>${v.bankReference?`<INSTRUMENTNUMBER>${xmlText(v.bankReference)}</INSTRUMENTNUMBER>`:''}<PAYMENTFAVOURING>${xmlName(v.entries[0].ledger)}</PAYMENTFAVOURING><AMOUNT>${e.amount}</AMOUNT></BANKALLOCATIONS.LIST>`:i===0&&v.invoiceNumber?`<BILLALLOCATIONS.LIST><NAME>${xmlText(v.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${e.amount}</AMOUNT></BILLALLOCATIONS.LIST>`:''}</ALLLEDGERENTRIES.LIST>`).join('')}</VOUCHER></TALLYMESSAGE>`;
+    return `<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER REMOTEID="${xmlText(guid)}" VCHTYPE="${v.type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><GUID>${xmlText(guid)}</GUID><DATE>${v.date}</DATE><EFFECTIVEDATE>${v.date}</EFFECTIVEDATE><VOUCHERTYPENAME>${v.type}</VOUCHERTYPENAME><PARTYLEDGERNAME>${xmlName(v.entries[0].ledger)}</PARTYLEDGERNAME><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><ISINVOICE>No</ISINVOICE><NARRATION>${xmlText(v.narration)}</NARRATION>${v.entries.map((e,i)=>`<ALLLEDGERENTRIES.LIST><LEDGERNAME>${xmlName(e.ledger)}</LEDGERNAME><ISDEEMEDPOSITIVE>${e.debit?'Yes':'No'}</ISDEEMEDPOSITIVE><ISPARTYLEDGER>${e===bank||v.type==='Contra'?'No':'Yes'}</ISPARTYLEDGER><AMOUNT>${e.amount}</AMOUNT>${e===bank?`<BANKALLOCATIONS.LIST><DATE>${v.date}</DATE><INSTRUMENTDATE>${v.date}</INSTRUMENTDATE><NAME>${xmlText(guid)}</NAME><TRANSACTIONTYPE>${v.paymentRail?.toLowerCase()==='cheque'?'Cheque':'e-Fund Transfer'}</TRANSACTIONTYPE>${v.bankReference?`<INSTRUMENTNUMBER>${xmlText(v.bankReference)}</INSTRUMENTNUMBER>`:''}<PAYMENTFAVOURING>${xmlName(v.entries[0].ledger)}</PAYMENTFAVOURING><AMOUNT>${e.amount}</AMOUNT></BANKALLOCATIONS.LIST>`:e.billAllocations?.length?e.billAllocations.map(b=>`<BILLALLOCATIONS.LIST><NAME>${xmlText(b.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${b.amount}</AMOUNT></BILLALLOCATIONS.LIST>`).join(''):i===0&&v.invoiceNumber?`<BILLALLOCATIONS.LIST><NAME>${xmlText(v.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${e.amount}</AMOUNT></BILLALLOCATIONS.LIST>`:''}</ALLLEDGERENTRIES.LIST>`).join('')}</VOUCHER></TALLYMESSAGE>`;
   }).join('');
   return `<?xml version="1.0" encoding="UTF-8"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>Vouchers</REPORTNAME><STATICVARIABLES><SVCURRENTCOMPANY>${xmlName(company.trim())}</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC><REQUESTDATA>${body}</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>`;
 }

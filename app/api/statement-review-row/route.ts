@@ -24,8 +24,7 @@ export async function POST(req:Request){
   await s.rpc('complete_statement_review_row',{...args,p_confirm_columns:body.confirmColumns});
  if(result.error){
   const code=String(result.error.message||'');
-  return NextResponse.json({error:code.includes('ledger_reconciliation_failed')?'The confirmed fields contradict the printed balance chain. Check the original statement.'
-   :code.includes('locked')?'Reopen this statement or its review period before completing rows.'
+  return NextResponse.json({error:code.includes('locked')?'Reopen this statement or its review period before completing rows.'
    :code.includes('already_completed')?'This source row has already been completed. Refresh the statement.'
    :'The source row could not be completed. Refresh and check your access and the original statement.'},{status:409});
  }

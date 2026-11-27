@@ -27,6 +27,8 @@ export function statementBalanceEvidence(metadata:Record<string,any>){
  // Historical native/OCR metadata used shorter check names. Never label a
  // computed advisory as source-verified.
  metadata={...metadata,opening_balance_check:metadata.opening_balance_check??metadata.opening_check,closing_balance_check:metadata.closing_balance_check??metadata.closing_check};
+ // Never revive historical calculated endpoints for an AI-read statement.
+ if(metadata.verification==='model_extracted')return metadata;
  if(!reconciliation||!['ascending','descending'].includes(reconciliation.printed_order)
    ||![reconciliation.opening,reconciliation.closing].every(value=>typeof value==='string'&&/^-?[0-9]{1,16}(?:[.][0-9]{1,4})?$/.test(value)))return metadata;
  return {
@@ -53,6 +55,7 @@ function balanceText(value:bigint):string{
 }
 /** Advisory arithmetic from the complete stored ledger, never independent source verification. */
 export function calculatedStatementBalances(rows:BalanceRow[],expectedCount:number,metadata:Record<string,any>){
+ if(metadata.verification==='model_extracted')return null;
  if(rows.length!==expectedCount||rows.length<1||rows.length>10000||pendingStatementRows(metadata).length||Number(metadata.review_pending_count||0)>0)return null;
  const sorted=[...rows].sort((a,b)=>(a.statement_sequence??0)-(b.statement_sequence??0));
  const currency=sorted[0].currency;

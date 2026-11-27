@@ -71,7 +71,7 @@ assert(invoices.includes("const suffix=query?'?'+query:''")&&!invoices.includes(
  'Every CA invoice request must use the currently authorized practice scope');
 assert(invoices.includes('setReady(true)')&&invoices.includes("if(!ready)return <main"),
  'Invoice register and counts are unavailable until its complete data is verified');
-assert(invoices.includes('candidateError?<div className="status warn" role="alert">')&&invoices.includes('Retry candidates'),
+assert(invoices.includes('candidateError?<div className="status warn" role="alert">')&&invoices.includes('Retry payments'),
  'Failed candidate queries must not be mislabeled as no matching transactions');
 assert(invoices.includes('request.current?.abort()')&&invoices.includes('AbortSignal.timeout(30000)'),
  'Previous practice invoice requests must not overwrite a new selection');

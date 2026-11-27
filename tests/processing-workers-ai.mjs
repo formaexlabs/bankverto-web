@@ -521,8 +521,61 @@ test('batch-local aliases retain repeated-reference context without sending refe
     assert.doesNotMatch(JSON.stringify(input),/123456789012|privatehandle|@/);
     return result({r:[[0,25,'Possible Adjustment',null,0,91],[1,2,'Unsupported Shop',null,0,99]]});
   });
-  const cache={read:async keys=>{assert.equal(keys.length,0);return new Map()},write:async()=>assert.fail('context tokens are not cacheable')};
+  const cache={read:async()=>assert.fail('ordered context must not be skipped by a cache hit'),write:async()=>assert.fail('context tokens are not cacheable')};
   const rows=[{direction:'credit',rawNarration:'CRA/123456789012/ADJ'},{direction:'debit',rawNarration:'UPI/123456789012/privatehandle@ybl'}];
   const proposals=await createStatementWorkersAi(environment).classifyTransactions(rows,undefined,{contextual:true,cache});
   assert.deepEqual(proposals.map(p=>[p.index,p.title]),[[0,'Possible Adjustment']]);
+});
+
+
+test('ordered contextual mode keeps duplicate narrations, masked rows and repeated private handle equality without replay or cache',async context=>{
+  const rows=[
+    {direction:'debit',rawNarration:'REPEATED SERVICE'},
+    {direction:'debit',rawNarration:'UPI/123456789012/synthetic.private@ybl'},
+    {direction:'credit',rawNarration:'123456789012'},
+    {direction:'debit',rawNarration:'REPEATED SERVICE'},
+    {direction:'debit',rawNarration:'UPI/123456789013/synthetic.private@ybl'},
+  ];
+  const fetch=context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const input=JSON.parse(JSON.parse(init.body).messages[1].content);
+    assert.deepEqual(input.map(r=>r[0]),[0,1,2,3,4]);
+    assert.equal(input[0][2],input[3][2]);
+    assert.match(input[1][2],/UPI \[HANDLE\].*T1.*T2/);
+    assert.match(input[2][2],/\[REDACTED\].*T1/);
+    assert.match(input[4][2],/UPI \[HANDLE\].*T2/);
+    assert.doesNotMatch(JSON.stringify(input),/synthetic.private|@|123456789012|123456789013/);
+    return result({r:[[0,15,'Professional Services',null,0,95],[1,12,'Unverified Rent',null,0,98],[2,25,'Claimed Refund',null,0,99],[3,6,'Recurring Subscription',null,0,94],[4,12,'Unverified Rent',null,0,98]]});
+  });
+  const cache={read:async()=>assert.fail('full context must be sent'),write:async()=>assert.fail('context-dependent classifications must not be reused')};
+  const proposals=await createStatementWorkersAi(environment).classifyTransactions(rows,undefined,{contextual:true,cache});
+  assert.equal(fetch.mock.callCount(),1);
+  assert.deepEqual(proposals.map(p=>[p.index,p.category]),[[0,'Professional Services'],[3,'Subscriptions']]);
+});
+
+test('definitively malformed summary wrapper and truncation fall back on extraction account',async context=>{
+  for(const primary of [result({items:[]}),result({},'length')]){
+    let calls=0;
+    context.mock.method(globalThis,'fetch',async(url)=>{
+      assert.match(url,/accounts\/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/);
+      return ++calls===1?primary:result({currency:'USD',order:'desc',opening_balance:'0',closing_balance:'123.4567'});
+    });
+    const summary=await createStatementVision(environment).resolveStatementSummary({pageCount:1,firstPage:{},lastPage:{},firstRows:[],lastRows:[]});
+    assert.deepEqual(summary,{currency:'USD',order:'desc',openingBalance:'0',closingBalance:'123.4567'});
+    assert.equal(calls,2);
+    context.mock.restoreAll();
+  }
+});
+
+
+test('contextual UPI understanding preserves unfamiliar source memos without exposing the payee or handle',async context=>{
+  const row={direction:'debit',rawNarration:'UPI/DR/123456789012/SYNTHETIC PERSON/HDFC/private.identifier@ybl/Parking'};
+  context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const input=JSON.parse(JSON.parse(init.body).messages[1].content);
+    assert.deepEqual(input,[[0,'d','UPI [HANDLE] | source memo: Parking']]);
+    assert.doesNotMatch(JSON.stringify(input),/SYNTHETIC PERSON|private.identifier|123456789012|@/);
+    return result({r:[[0,4,'Parking Fee',null,0,96]]});
+  });
+  const [proposal]=await createStatementWorkersAi(environment).classifyTransactions([row],undefined,{contextual:true});
+  assert.equal(proposal.category,'Transport');
+  assert.equal(proposal.title,'Parking Fee');
 });
