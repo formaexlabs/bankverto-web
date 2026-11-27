@@ -56,7 +56,7 @@ const EXTRACTION_HINTS:Record<string,string>={
  unreadable_transaction_fields:'The statement reader could not read a date, amount or narration for at least one transaction. No transactions were finalized.',
  local_financial_review_required:'Some source fields still need format review. Your original and saved progress remain available; no unverified rows were finalized.',
  contradictory_amount_currency:'The selected currency conflicts with printed source evidence. Check the original statement before confirming again.',
- incomplete_ocr_table:'Upload a clearer scan or the original bank PDF with every transaction row visible.',
+ incomplete_ocr_table:'Bankverto could not reconstruct any transaction rows from the available page evidence. Your original is available for review.',
  ambiguous_ocr_table:'Use the original bank PDF or CSV so debit, credit and balance columns stay separate.',
  incomplete_structured_extraction:'The transaction rows could not be verified. Your original file remains available for retry or format support.',
  no_transactions_detected:'The statement reader could not read any transaction rows from the saved statement. No transactions were saved.',
