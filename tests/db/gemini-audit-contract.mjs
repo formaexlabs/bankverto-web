@@ -151,6 +151,19 @@ try{
  const finances=(await db.query("select get_ca_bank_activity_report($1,$2,'2026-11-01','2026-12-01') result",[ca,client])).rows[0].result;
  assert.equal(finances.cashFlow[0].inflow,'3.0001');assert.equal(finances.cashFlow[0].outflow,'5.5001');
  assert.equal(finances.cashFlow[0].net,'-2.5000');
+ const caDrill="select get_ca_bank_activity_drilldown($1,$2,'2026-11-01','2026-12-01','2026-11','INR',$3) result";
+ const caRows=(await db.query(caDrill,[ca,client,1])).rows[0].result;
+ assert.equal(caRows.count,finances.cashFlow[0].transactionCount);
+ assert.equal(caRows.inflow,finances.cashFlow[0].inflow);assert.equal(caRows.outflow,finances.cashFlow[0].outflow);
+ assert.equal(caRows.reviewCount,finances.cashFlow[0].reviewCount);
+ assert(caRows.rows.every(row=>row.documentId===doc));
+ assert.deepEqual((await db.query(caDrill,[ca,foreignClient,1])).rows[0].result.rows,[]);
+ assert.equal((await db.query("select get_ca_bank_activity_drilldown($1,$2,'2026-11-20','2026-11-20','2026-11','INR',1) result",[ca,client])).rows[0].result.count,1);
+ assert.equal((await db.query("select get_ca_bank_activity_drilldown($1,$2,'2026-11-01','2026-12-01','2026-11','EUR',1) result",[ca,client])).rows[0].result.count,0);
+ assert.equal((await db.query(caDrill,[ca,client,2])).rows[0].result.rows.length,0);
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[outsider]);
+ await assert.rejects(db.query(caDrill,[ca,client,1]),/report_access_denied/);
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
  await assert.rejects(db.query("select get_ca_bank_activity_report($1,$2,'2010-01-01','2026-12-01')",[ca,client]),/invalid_report_period/);
 
  const exportId=(await db.query("select prepare_tally_statement_export($1,$2,$3,'tally_xml','Test Company','Bank','Suspense A/c',true) id",[ca,client,doc])).rows[0].id;

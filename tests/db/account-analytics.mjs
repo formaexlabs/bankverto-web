@@ -38,7 +38,7 @@ try{
  const migration=fs.readdirSync('database/supabase/migrations').find(name=>name.endsWith('_account_scoped_analytics.sql'));
  await db.exec(fs.readFileSync('database/supabase/migrations/'+migration,'utf8'));
  const audit=fs.readFileSync('database/supabase/migrations/20261127051340_gemini_audit_reconciliation_recurring_tally.sql','utf8');
- await db.exec(audit.slice(audit.indexOf('create or replace function public.get_personal_spending_drilldown(')));
+ await db.exec(audit.slice(audit.indexOf('create or replace function public.get_personal_spending_drilldown('),audit.indexOf('-- Same posted-row scope as the monthly CA report.')));
  const drill=async(account,kind,name,from=null,to=null,currency='INR',page=1)=>(await db.query('select get_personal_spending_drilldown($1,$2,$3,$4,$5,$6,$7) result',[account,from,to,currency,kind,name,page])).rows[0].result;
  const analytics=async(account,from=null,to=null,currency='INR')=>(await db.query('select personal_analytics_for_account($1,$2,$3,$4) result',[account,from,to,currency])).rows[0].result;
  assert.deepEqual((await db.query("select personal_analytics(null,null,'INR') result")).rows[0].result,baseline,'existing consolidated financial behavior is byte-equivalent JSON');

@@ -1273,3 +1273,40 @@ begin
 end;$$;
 revoke all on function public.get_personal_spending_drilldown(uuid,date,date,text,text,text,integer) from public,anon,authenticated,service_role;
 grant execute on function public.get_personal_spending_drilldown(uuid,date,date,text,text,text,integer) to authenticated;
+
+-- Same posted-row scope as the monthly CA report. Keep invoker RLS and
+-- manager/entitlement gates; never treat a report total as an accrual ledger.
+create function public.get_ca_bank_activity_drilldown(
+ p_workspace uuid,p_client uuid,p_from date,p_to date,p_month text,p_currency text,p_page integer
+) returns jsonb language plpgsql stable set search_path='' as $$
+declare result jsonb;page_size constant integer:=50;
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(p_workspace) is distinct from true
+  or public.has_plan_feature(auth.uid(),p_workspace,'advanced_reports') is distinct from true
+  or (p_client is not null and not exists(select 1 from public.ca_clients c where c.id=p_client and c.workspace_id=p_workspace and c.status='active' and c.deletion_started_at is null))
+ then raise exception 'report_access_denied';end if;
+ if p_from is null or p_to is null or p_from>p_to or p_to-p_from>1830 or p_from<date '1800-01-01' or p_to>date '2200-12-31'
+  or p_month is null or p_month !~ '^[0-9]{4}-(0[1-9]|1[0-2])$' or p_currency is null or p_currency !~ '^[A-Z]{3}$'
+  or p_page is null or p_page not between 1 and 10000 then raise exception 'invalid_report_period';end if;
+ with posted as materialized (
+  select t.id,t.document_id,t.transaction_date,t.amount,t.direction::text direction,t.statement_sequence,
+   coalesce(nullif(trim(t.merchant_name),''),t.description,'Unidentified transaction') counterparty,
+   (t.review_required is distinct from false or t.category_review_required is distinct from false or t.merchant_name_incomplete is distinct from false) unreviewed
+  from public.transactions t join public.documents d on d.id=t.document_id and d.workspace_id=p_workspace and d.status='completed'
+  where t.workspace_id=p_workspace and t.transaction_date between p_from and p_to
+   and to_char(t.transaction_date,'YYYY-MM')=p_month and t.currency::text=p_currency
+   and (p_client is null or exists(select 1 from public.client_documents cd where cd.document_id=d.id and cd.client_id=p_client))
+ ), page_rows as (
+  select * from posted order by transaction_date desc,statement_sequence desc nulls last,id limit page_size offset (p_page-1)*page_size
+ )
+ select jsonb_build_object(
+  'count',(select count(*) from posted),
+  'inflow',(select coalesce(sum(amount) filter(where direction='credit'),0)::text from posted),
+  'outflow',(select coalesce(sum(amount) filter(where direction='debit'),0)::text from posted),
+  'reviewCount',(select count(*) filter(where unreviewed) from posted),
+  'rows',coalesce((select jsonb_agg(jsonb_build_object('id',id,'documentId',document_id,'date',transaction_date,'amount',amount::text,'direction',direction,'counterparty',counterparty,'sequence',statement_sequence,'unreviewed',unreviewed) order by transaction_date desc,statement_sequence desc nulls last,id) from page_rows),'[]'::jsonb))
+ into result;
+ return result;
+end;$$;
+revoke all on function public.get_ca_bank_activity_drilldown(uuid,uuid,date,date,text,text,integer) from public,anon,authenticated,service_role;
+grant execute on function public.get_ca_bank_activity_drilldown(uuid,uuid,date,date,text,text,integer) to authenticated;
