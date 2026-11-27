@@ -637,3 +637,129 @@ begin
 end;$$;
 revoke all on function public.set_personal_transaction_recurring(uuid,boolean,boolean) from public,anon;
 grant execute on function public.set_personal_transaction_recurring(uuid,boolean,boolean) to authenticated;
+
+-- Manager-only practice status matrix. Amounts remain exact, grouped by
+-- currency; a statement with missing source fields is never a Tally candidate.
+create function public.get_ca_practice_workflow_status(p_workspace uuid,p_client uuid default null)
+returns jsonb language plpgsql stable set search_path='' as $$
+declare result jsonb;
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(p_workspace) is distinct from true then
+  raise exception 'practice_report_access_denied';
+ end if;
+ with clients as (
+  select c.id,c.name,p.company,p.bank_ledger,p.suspense_ledger,p.ledgers
+  from public.ca_clients c left join public.ca_tally_profiles p on p.client_id=c.id and p.workspace_id=p_workspace
+  where c.workspace_id=p_workspace and c.status='active' and c.deletion_started_at is null and (p_client is null or c.id=p_client)
+ ), docs as (
+  select c.id client_id,d.id,d.status,
+  case when coalesce(d.statement_metadata->>'review_pending_count','0') ~ '^[0-9]{1,5}$'
+   then coalesce(d.statement_metadata->>'review_pending_count','0')::integer else 1 end pending
+  from clients c join public.client_documents cd on cd.client_id=c.id
+  join public.documents d on d.id=cd.document_id and d.workspace_id=p_workspace
+ ), rows as (
+  select d.client_id,d.id document_id,t.id,t.currency,t.amount,t.transaction_date,t.direction,
+  (t.review_required is distinct from false or t.category_review_required is distinct from false or t.merchant_name_incomplete is distinct from false) needs_review,
+  q.status reconciliation_status,c.bank_ledger,c.suspense_ledger,c.ledgers,
+  coalesce(o.ledger_account,r.ledger_account,cl.ledger_account,
+    case when exists(select 1 from jsonb_array_elements(c.ledgers) x where x->>'name'=i.counterparty) then i.counterparty end,
+    l.ledger_account,i.counterparty) ledger_account,
+  coalesce(o.voucher_type_override,r.voucher_type_override) voucher_override
+  from docs d join public.transactions t on t.document_id=d.id and t.workspace_id=p_workspace
+  join clients c on c.id=d.client_id
+  left join public.ca_reconciliation_items q on q.transaction_id=t.id and q.workspace_id=p_workspace
+  left join public.ca_ledger_mappings l on l.workspace_id=t.workspace_id and l.category_id=t.category_id
+  left join public.ca_transaction_tally_overrides o on o.workspace_id=t.workspace_id and o.client_id=d.client_id and o.transaction_id=t.id
+  left join public.ca_client_ledger_mappings cl on cl.workspace_id=t.workspace_id and cl.client_id=d.client_id and cl.category_id=t.category_id
+  left join lateral (
+   select max(cr.ledger_account) ledger_account,max(cr.voucher_type_override) voucher_type_override
+   from public.ca_rules cr where cr.workspace_id=t.workspace_id and cr.enabled
+    and position(lower(trim(cr.pattern)) in lower(coalesce(t.merchant_raw,t.description,'')))>0
+   having count(*)=1
+  ) r on true
+  left join public.ca_invoice_matches m on m.transaction_id=t.id and m.workspace_id=t.workspace_id
+  left join public.ca_invoices i on i.id=m.invoice_id and i.workspace_id=p_workspace and i.client_id=d.client_id
+ ), allocations as (
+  select r.*,a.parts,a.total,a.unmapped,a.invalid,a.suspense
+  from rows r cross join lateral (
+   select count(*) parts,sum(x.amount) total,
+    bool_or(nullif(trim(x.ledger),'') is null) unmapped,
+    bool_or(x.amount is null or x.amount<=0 or x.amount<>round(x.amount,4)
+     or coalesce(nullif(trim(x.ledger),''),r.suspense_ledger)=r.bank_ledger
+     or not exists(select 1 from jsonb_array_elements(r.ledgers) z where z->>'name'=coalesce(nullif(trim(x.ledger),''),r.suspense_ledger))) invalid,
+    coalesce(sum(x.amount) filter(where nullif(trim(x.ledger),'') is null or trim(x.ledger)=r.suspense_ledger),0) suspense
+   from (
+    select a.amount,a.ledger_account ledger from public.transaction_allocations a
+     where a.transaction_id=r.id and a.workspace_id=p_workspace
+    union all select r.amount,r.ledger_account where not exists(
+     select 1 from public.transaction_allocations a where a.transaction_id=r.id and a.workspace_id=p_workspace)
+   ) x
+  ) a
+ ), doc_stats as (
+  select d.client_id,d.id,d.status,d.pending,count(a.id) rows,
+   count(a.id) filter(where a.needs_review) review_count,
+   count(a.id) filter(where a.reconciliation_status='open') open_count,
+   count(a.id) filter(where a.reconciliation_status='matched') matched_count,
+   count(a.id) filter(where a.unmapped or a.invalid) unmapped_count,
+   bool_and(a.currency='INR' and a.transaction_date is not null and a.direction in ('credit','debit')
+    and not a.needs_review and not a.invalid and not a.unmapped and a.total=a.amount
+    and not (coalesce(a.voucher_override='Payment',false) and a.direction<>'debit')
+    and not (coalesce(a.voucher_override='Receipt',false) and a.direction<>'credit')) ready
+  from docs d left join allocations a on a.client_id=d.client_id and a.document_id=d.id
+  group by d.client_id,d.id,d.status,d.pending
+ ), client_stats as (
+  select c.id,c.name,count(d.id) statements,coalesce(sum(d.review_count+d.pending),0) review_rows,
+   coalesce(sum(d.open_count),0) open_reconciliation,coalesce(sum(d.matched_count),0) matched_reconciliation,
+   coalesce(sum(d.unmapped_count),0) unmapped_rows,
+   count(d.id) filter(where d.status='completed' and d.pending=0 and d.rows between 1 and 25000 and d.ready
+    and c.company is not null and c.bank_ledger is not null and jsonb_array_length(c.ledgers)>0) tally_candidates
+  from clients c left join doc_stats d on d.client_id=c.id
+  group by c.id,c.name,c.company,c.bank_ledger,c.ledgers
+ ), suspense_by_currency as (
+  select client_id,currency,sum(suspense)::text amount from allocations where suspense>0 group by client_id,currency
+ )
+ select coalesce(jsonb_agg(jsonb_build_object(
+  'client_id',c.id,'name',c.name,'statements',c.statements,'review_rows',c.review_rows,
+  'open_reconciliation',c.open_reconciliation,'matched_reconciliation',c.matched_reconciliation,
+  'unmapped_rows',c.unmapped_rows,'tally_candidates',c.tally_candidates,
+  'unmatched_invoices',(select count(*) from public.ca_invoices i where i.workspace_id=p_workspace and i.client_id=c.id
+    and not exists(select 1 from public.ca_invoice_matches m where m.invoice_id=i.id and m.workspace_id=p_workspace)),
+  'suspense_amounts',coalesce((select jsonb_agg(jsonb_build_object('currency',s.currency,'amount',s.amount) order by s.currency)
+    from suspense_by_currency s where s.client_id=c.id),'[]'::jsonb)
+ ) order by c.name,c.id),'[]'::jsonb) into result from client_stats c;
+ return result;
+end;$$;
+revoke all on function public.get_ca_practice_workflow_status(uuid,uuid) from public,anon;
+grant execute on function public.get_ca_practice_workflow_status(uuid,uuid) to authenticated;
+
+-- Estimate the next recently observed subscription cycle, never treating a
+-- forecast as a posted transaction. Reuse the same recurring-series grouping
+-- and latest-row ordering used by the subscription screen.
+create function public.get_personal_subscription_commitments(p_today date)
+returns table(merchant_name text,currency text,category_id uuid,estimated_date date,amount text)
+language plpgsql stable set search_path='' as $$
+declare ws uuid;
+begin
+ if auth.uid() is null or p_today is null or abs(p_today-current_date)>1 then raise exception 'subscription_commitment_access_denied';end if;
+ select w.id into ws from public.workspaces w where w.owner_id=auth.uid() and w.workspace_type='personal' order by w.created_at limit 1;
+ if ws is null or public.has_plan_feature(auth.uid(),ws,'subscription_calendar') is distinct from true then return;end if;
+ return query
+ select r.merchant_name,r.currency,t.category_id,
+  r.latest_date+greatest(1,ceil((p_today-r.latest_date)::numeric/round(r.interval_days))::integer)*round(r.interval_days)::integer,
+  r.latest_amount::text
+ from public.get_personal_recurring_insights((p_today-interval '18 months')::date,p_today) r
+ cross join lateral (
+  select x.category_id
+  from public.transactions x
+  where x.workspace_id=ws and x.direction='debit' and x.currency::text=r.currency and x.transaction_date=r.latest_date
+   and x.amount=r.latest_amount and coalesce(nullif(trim(x.merchant_name),''),nullif(trim(x.description),''),nullif(trim(x.merchant_raw),''),'Unknown')=r.merchant_name
+   and (not x.recurring_classification_manual or x.recurring or x.subscription)
+   and coalesce(x.transaction_type,'') not in ('transfer','cash_withdrawal','cash_deposit','refund')
+   and not exists(select 1 from public.transaction_links l where l.debit_id=x.id and l.kind in ('transfer','card_settlement'))
+  order by x.statement_sequence desc nulls last,x.id desc limit 1
+ ) t
+ where r.is_subscription and r.merchant_name<>'Unknown' and r.interval_days between 1 and 400
+  and p_today-r.latest_date between 0 and 2*round(r.interval_days);
+end;$$;
+revoke all on function public.get_personal_subscription_commitments(date) from public,anon;
+grant execute on function public.get_personal_subscription_commitments(date) to authenticated;

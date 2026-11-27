@@ -26,7 +26,7 @@ try{
  create table ca_rules(id uuid primary key,workspace_id uuid,pattern text,merchant_name text,category_id uuid,enabled boolean);
  create table document_review_signoffs(document_id uuid,reopened_at timestamptz);
  create table review_periods(financial_account_id uuid,workspace_id uuid,period_start date,period_end date,reopened_at timestamptz,client_id uuid);
- create table ca_clients(id uuid primary key,workspace_id uuid);
+ create table ca_clients(id uuid primary key,workspace_id uuid,name text default 'Synthetic client',status text default 'active',deletion_started_at timestamptz);
  create table client_documents(document_id uuid,client_id uuid);
  create table ca_reconciliation_items(workspace_id uuid,transaction_id uuid,status text,note text,resolved_by uuid,resolved_at timestamptz,unique(workspace_id,transaction_id));
  create table ca_invoices(id uuid primary key,workspace_id uuid,client_id uuid,invoice_number text,counterparty text);
@@ -39,7 +39,7 @@ try{
  create function public.is_ca_workspace_manager(w uuid) returns boolean language sql stable as $$select exists(select 1 from public.workspaces where id=w and workspace_type='ca' and owner_id=auth.uid())$$;
  create function public.can_manage_financial_workspace(w uuid) returns boolean language sql stable as $$select exists(select 1 from public.workspaces where id=w and owner_id=auth.uid())$$;
  create function public.get_document_review_state(d uuid) returns jsonb language sql as $$select jsonb_build_object('period_locked',locked) from public.documents where id=d$$;
- create function public.has_plan_feature(uuid,uuid,text) returns boolean language sql as $$select $3 in ('tally_compatible_exports','custom_rules','ledger_mapping')$$;
+ create function public.has_plan_feature(uuid,uuid,text) returns boolean language sql as $$select $3 in ('tally_compatible_exports','custom_rules','ledger_mapping','subscription_calendar')$$;
  create function public.assert_financial_document_unlocked(d uuid,p_date date default null) returns void language plpgsql as $$begin if exists(select 1 from public.documents where id=d and locked) then raise exception 'document_locked'; end if; end$$;
  create function public.enforce_document_page_quota(uuid,integer) returns void language plpgsql as $$begin end$$;
  grant select on all tables in schema public to authenticated,service_role;
@@ -51,7 +51,7 @@ try{
  const [owner,ca,personal,doc,job,client,foreignClient,outsider,invoice]=Array.from({length:9},randomUUID);
  const sha='a'.repeat(64),worker='cloudflare-vision:'+randomUUID();
  await db.query("insert into workspaces(id,workspace_type,owner_id) values($1,'ca',$3),($2,'personal',$3)",[ca,personal,owner]);
- await db.query("insert into ca_clients values($1,$3),($2,$3)",[client,foreignClient,ca]);
+ await db.query("insert into ca_clients(id,workspace_id) values($1,$3),($2,$3)",[client,foreignClient,ca]);
  await db.query("insert into documents(id,workspace_id,uploaded_by,source_sha256,status) values($1,$2,$3,$4,'processing')",[doc,ca,owner,sha]);
  await db.query("insert into client_documents values($1,$2)",[doc,client]);
  await db.query("insert into processing_jobs(id,document_id,workspace_id,status,worker_id,lease_until) values($1,$2,$3,'processing',$4,now()+interval '10 minutes')",[job,doc,ca,worker]);
@@ -69,9 +69,12 @@ try{
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
  await db.exec('set role authenticated');
  await assert.rejects(db.query('select export_tally_statement_snapshot($1,$2)',[doc,client]),/export_access_denied/);
+ const pendingStatus=(await db.query('select get_ca_practice_workflow_status($1,$2) result',[ca,client])).rows[0].result[0];
+ assert.equal(pendingStatus.statements,1);assert.equal(pendingStatus.tally_candidates,0);assert.ok(pendingStatus.review_rows>=1);assert.equal(pendingStatus.open_reconciliation,1);
  const complete='select complete_ai_statement_review_row($1,2,$2,$3,$4,$5,$6) id';
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[outsider]);
  await assert.rejects(db.query(complete,[doc,'2026-11-21','debit','Source confirmed','5.5001','Checked original PDF']),/access_denied/);
+ await assert.rejects(db.query('select get_ca_practice_workflow_status($1,$2)',[ca,client]),/practice_report_access_denied/);
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
  await db.query('select save_ca_tally_profile($1,$2,$3,$4,$5,$6)',[ca,client,'Test Company','Bank','Suspense A/c',JSON.stringify([{name:'Bank',group:'Bank Accounts'},{name:'Suspense A/c',group:null},{name:'Client Party',group:'Sundry Debtors'}])]);
  await assert.rejects(db.query('select save_ca_tally_profile($1,$2,$3,$4,$5,$6)',[ca,client,'Test Company','Missing Bank','Suspense A/c',JSON.stringify([{name:'Suspense A/c',group:null}])]),/tally_profile_ledgers_missing/);
@@ -88,6 +91,9 @@ try{
  await db.query('select set_ca_transaction_tally_override($1,$2,$3,$4,$5)',[ca,client,saved[0].id,'Suspense A/c',null]);
  assert.equal((await db.query('select export_tally_statement_snapshot($1,$2) result',[doc,client])).rows[0].result[0].ledger_account,'Suspense A/c');assert.equal(snapshot[0].voucher_type_override,'Receipt');
  await assert.rejects(db.query('select export_tally_statement_snapshot($1,$2)',[doc,foreignClient]),/export_access_denied/);
+ const practice=(await db.query('select get_ca_practice_workflow_status($1,null) result',[ca])).rows[0].result;
+ const own=practice.find(c=>c.client_id===client),other=practice.find(c=>c.client_id===foreignClient);
+ assert.equal(other.statements,0);assert.equal(own.statements,1);assert.equal(own.unmapped_rows,1);assert.deepEqual(own.suspense_amounts,[{currency:'INR',amount:'6.5002'}]);
  await db.exec('reset role');
  await db.query("insert into ca_invoices values($1,$2,$3,'INV-1','Synthetic party')",[invoice,ca,client]);
  await db.query("insert into ca_invoice_matches values($1,$2,$3,$4)",[invoice,ca,saved[0].id,owner]);
@@ -107,5 +113,10 @@ try{
  await db.exec('set role authenticated');
  assert.equal((await db.query('select apply_personal_merchant_memory($1) count',[memoryId])).rows[0].count,1);
  assert.equal((await db.query("select merchant_name from transactions where document_id=$1",[personalDoc])).rows[0].merchant_name,'Corrected name');
+ await db.exec('reset role');
+ await db.query("insert into transactions(workspace_id,transaction_date,merchant_name,amount,currency,direction,recurring,subscription) values($1,current_date-40,'Committed synthetic',25.1234,'INR','debit',true,true),($1,current_date-10,'Committed synthetic',25.1234,'INR','debit',true,true)",[personal]);
+ await db.exec('set role authenticated');
+ const commitments=(await db.query("select merchant_name,amount,(estimated_date-current_date) days from get_personal_subscription_commitments(current_date)")).rows;
+ assert.deepEqual(commitments,[{merchant_name:'Committed synthetic',amount:'25.1234',days:20}]);
  console.log('PASS vision partial rows, source completion and audit, reconciliation queue, invoice synchronization, scoped Tally snapshot and recurring cadence');
 }finally{await db.close()}

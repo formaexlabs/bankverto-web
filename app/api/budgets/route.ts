@@ -1,6 +1,7 @@
 import {indiaCalendarDate} from '@/lib/india';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
+import {personalCommitments,budgetCommitment} from "@/lib/personal-commitments";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MONEY=/^\d{1,15}(?:\.\d{1,2})?$/;
@@ -26,7 +27,10 @@ export async function GET(request:Request){
  ]);
  if(error)return NextResponse.json({error:"Could not load budgets"},{status:500});
  if(featureError||categoryError)return NextResponse.json({error:"Budget categories or plan access could not be verified."},{status:503});
- return NextResponse.json({budgets:data||[],categories:categories||[],workspaceId:ctx.workspaceId,advancedBudgeting:advancedBudgeting===true,activeBudgetLimit:advancedBudgeting===true?null:3});
+ const today=indiaCalendarDate(),selectedMonth=month||today.slice(0,7);
+ const commitments=selectedMonth===today.slice(0,7)?await personalCommitments(ctx.s,ctx.user.id,ctx.workspaceId,today):{status:'historical' as const,rows:[]};
+ const budgets=Array.isArray(data)?data.map(b=>({...b,...(commitments.status==='available'?budgetCommitment(commitments.rows,selectedMonth,b):{})})):[];
+ return NextResponse.json({budgets,categories:categories||[],workspaceId:ctx.workspaceId,advancedBudgeting:advancedBudgeting===true,activeBudgetLimit:advancedBudgeting===true?null:3,commitmentsStatus:commitments.status});
 }
 
 export async function POST(request:Request){

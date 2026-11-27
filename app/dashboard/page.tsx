@@ -5,6 +5,9 @@ import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import DashboardLive from './DashboardLive';
 import styles from '@/app/components/WorkspaceOverview.module.css';
+import {loadPersonalOverview} from '@/lib/personal-overview';
+import {indiaCalendarDate} from '@/lib/india';
+import {formatCurrencyDecimal} from '@/lib/decimal-format';
 import {FileUp,ArrowUpRight,Wallet,ChartNoAxesCombined,ListChecks,CalendarClock} from 'lucide-react';
 
 function nextMonthlyResetLabel(now=new Date()){
@@ -29,6 +32,7 @@ export default async function Dashboard(){
   supabase.from('documents').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).in('status',['uploaded','queued','processing']),
   supabase.from('documents').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).in('status',['failed','awaiting_input','partial'])
  ]);
+ const finance=await loadPersonalOverview(supabase,user.id,personalId,indiaCalendarDate());
  const recent=docs||[];
  const recentIds=recent.map(doc=>doc.id);
  const {data:jobs}=recentIds.length?await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,attempts,continuations,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows').in('document_id',recentIds):{data:[]};
@@ -56,6 +60,12 @@ export default async function Dashboard(){
     <div><dt>Monthly uploads</dt><dd>{adminAllowed===true?'∞':plan&&!usageError&&!planError?`${monthlyUploads}/${uploadLimit??'∞'}`:'—'}</dd><p>{adminAllowed===true?'Unlimited uploads':plan&&!usageError&&!planError?`${monthlyPages}/${pageLimit??'∞'} pages used · Resets ${resetLabel}`:'Usage information unavailable'}</p>{adminAllowed!==true&&plan&&!usageError&&!planError&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='overview-metric-action' href='/billing'>View usage <ActionIcon name="external"/></Link>}</div>
    </dl>
   </section>
+  <section className={styles.summary} aria-labelledby="finance-overview"><div className={styles.panelHeading}><h2 id="finance-overview">Your financial overview</h2><span>This month · imported records</span></div><dl className={styles.metrics}>
+    <div><dt>Net account movement</dt><dd style={{fontSize:'1.15rem'}}>{finance.cashFlow===null?'—':finance.cashFlow.length?finance.cashFlow.map(v=><span key={v.currency} style={{display:'block'}}>{formatCurrencyDecimal(v.net_movement,v.currency)}</span>):'No activity'}</dd><Link className="overview-metric-action" href="/analytics">View cash flow <ArrowUpRight size={14}/></Link></div>
+    <div><dt>Budgets over limit</dt><dd>{finance.budgetsOver??'—'}</dd>{finance.projectedOver!==null&&<p>{finance.projectedOver} may exceed limits including estimated renewals.</p>}<Link className="overview-metric-action" href="/plan">View budgets <ArrowUpRight size={14}/></Link></div>
+    <div><dt>Estimated renewals this month</dt><dd>{finance.commitmentsStatus==='available'?finance.renewals.length:finance.commitmentsStatus==='plan'?'Plus':'—'}</dd>{finance.renewals.slice(0,2).map(v=><p key={v.merchant_name+v.currency}>{v.merchant_name}: {v.estimated_date} · {formatCurrencyDecimal(v.amount,v.currency)}</p>)}<Link className="overview-metric-action" href="/plan?tab=subscriptions">View subscriptions <ArrowUpRight size={14}/></Link></div>
+    <div><dt>Latest statement balances</dt><dd style={{fontSize:'1rem'}}>{finance.accounts===null?'—':finance.accounts.length?finance.accounts.slice(0,3).map(a=><span key={a.id} style={{display:'block',marginBottom:6}}><Link href={'/accounts/'+a.id}>{a.name}</Link>: {a.balance!==null?formatCurrencyDecimal(a.balance,a.currency):'Unavailable'}{a.balance!==null&&<small style={{display:'block',fontWeight:400}}>{a.date} · {a.verified?'Verified':'Extracted; check source'}</small>}</span>):'No accounts'}</dd><Link className="overview-metric-action" href="/accounts">All accounts <ArrowUpRight size={14}/></Link></div>
+   </dl></section>
   {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}
   {(processingError||issueError||reviewError||planError||usageError)&&<p role='status' className='status warn'>Some workspace or plan counts are unavailable. Refresh to try again; missing counts are shown as a dash.</p>}
   <div className={styles.workArea}>

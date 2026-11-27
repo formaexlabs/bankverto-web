@@ -139,14 +139,14 @@ assert(personalHome.includes('Review statement issues')&&personalHome.includes('
 assert(personalHome.includes("className='overview-metric-action'"),'finance metrics must have a navigable action');
 assert(caHome.includes("href={hrefFor('/ca/clients',workspaceId)}"),
  'client totals must retain CA workspace scope');
-assert(caHome.includes("href={hrefFor('/ca/review',workspaceId)}"),
+assert(caHome.includes("href={scope('/ca/books')+'&tab=review'}"),
  'practice review totals must retain CA workspace scope');
 assert(caHome.includes('In pipeline'),'uploaded statements must not be mislabeled as active processing');
 assert(caHome.includes('summaryError')&&caHome.includes("=>result.error?"),
  'CA count query errors must not masquerade as zero');
 const workbenchCss=read('app/components/WorkspaceOverview.module.css');
 assert(personalHome.includes('styles.summary')&&personalHome.includes('styles.taskRail')&&personalHome.includes('styles.records')&&!personalHome.includes('overview-ingest'),'Personal overview replaces promotional block with real activity, tasks and records');
-assert(caHome.includes('styles.summary')&&caHome.includes('styles.taskRail')&&caHome.includes('styles.records')&&caHome.includes('hrefFor("/ca/reconciliation",workspaceId)'),'CA overview exposes scoped practice workflows');
+assert(caHome.includes('styles.summary')&&caHome.includes('styles.taskRail')&&caHome.includes('styles.records')&&caHome.includes('scope("/ca/books")+"&tab=reconciliation"'),'CA overview exposes scoped practice workflows');
 assert(workbenchCss.includes('.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))')&&workbenchCss.includes('grid-template-areas:"records tasks"')&&workbenchCss.includes('@media(max-width:359px)'),'new workbench must retain compact desktop and narrow responsive layout');
 assert(workbenchCss.includes('@media(prefers-reduced-motion:reduce)')&&workbenchCss.includes('.metrics a:focus-visible'),'workbench motion and focus remain accessible');
 assert(overviewCss.includes('@media(max-width:1180px)')&&overviewCss.includes('@media(max-width:660px)'),
