@@ -59,7 +59,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const pendingRows=pendingStatementRows(evidence),missingChecks=missingCheckLabels(evidence);
  let calculated:ReturnType<typeof calculatedStatementBalances>=null;
  let balanceAdvisory='';
- if(doc.status==='completed'&&!error&&!pendingRows.length&&count&&(evidence.opening_balance==null||evidence.closing_balance==null||evidence.opening_balance_check==='unverifiable'||evidence.closing_balance_check==='unverifiable')){
+ if(evidence.verification!=='model_extracted'&&doc.status==='completed'&&!error&&!pendingRows.length&&count&&(evidence.opening_balance==null||evidence.closing_balance==null||evidence.opening_balance_check==='unverifiable'||evidence.closing_balance_check==='unverifiable')){
   const result=await s.rpc('get_statement_balance_advisory',{p_document_id:id});
   if(!result.error&&result.data&&['full_running_balance','partial_running_balance','single_running_balance','statement_endpoint'].includes(result.data.basis))calculated=result.data;
   // Compatibility with an older schema or legacy reconciled metadata only.

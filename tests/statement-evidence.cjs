@@ -32,10 +32,16 @@ function load(file,client){const m=new Module(file,module);m.filename=file;m.pat
  assert.equal(evidence.calculatedStatementBalances(sparse,2,{currency:'XXX'}),null);
  assert.equal(evidence.statementBalanceEvidence({opening_check:'matched'}).opening_balance_check,'matched');
  assert.equal(evidence.statementBalanceEvidence({balance_reconciliation:{printed_order:'ascending',opening:'1.0001',closing:'2.0001'}}).opening_balance,'1.0001');
+ assert.equal(evidence.statementBalanceEvidence({verification:'model_extracted',balance_reconciliation:{printed_order:'ascending',opening:'1.0001',closing:'2.0001'}}).opening_balance,undefined);
+ assert.equal(evidence.calculatedStatementBalances(rows,2,{verification:'model_extracted'}),null);
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const Card=load('app/statements/[id]/StatementBalanceCard.tsx').default;
  const rendered=renderToStaticMarkup(React.createElement(Card,{evidence:{verification:'model_extracted',currency:'KWD',closing_balance:'99.0000',closing_balance_source:'statement_label_model'},calculated:{opening:'90.0000',closing:'99.0000',currency:'KWD',basis:'statement_endpoint'},advisory:''}));
- assert.match(rendered,/Opening balance/);assert.match(rendered,/KWD 90.0000/);assert.match(rendered,/KWD 99.0000/);assert.match(rendered,/not independently verified/);assert.match(rendered,/Read by AI from the statement/);
+ assert.match(rendered,/Opening balance/);assert.match(rendered,/Not available/);assert.doesNotMatch(rendered,/KWD 90.0000/);assert.match(rendered,/KWD 99.0000/);assert.match(rendered,/Read by AI from the statement/);
+ const nativeCard=renderToStaticMarkup(React.createElement(Card,{evidence:{currency:'KWD',closing_balance:'99.0000',closing_balance_source:'native_statement_label'},calculated:{opening:'90.0000',closing:'99.0000',currency:'KWD',basis:'statement_endpoint'},advisory:''}));
+ assert.match(nativeCard,/KWD 90.0000/);assert.match(nativeCard,/not independently verified/);
+ const failedMath=renderToStaticMarkup(React.createElement(Card,{evidence:{verification:'model_extracted',currency:'KWD',opening_balance:'10.0000',closing_balance:'999.0000',opening_balance_source:'statement_summary_model',closing_balance_source:'statement_summary_model',opening_balance_check:'unverifiable',closing_balance_check:'unverifiable',net_change_check:'mismatch'},calculated:null,advisory:'No consistent balance evidence'}));
+ assert.match(failedMath,/KWD 10.0000/);assert.match(failedMath,/KWD 999.0000/);assert.doesNotMatch(failedMath,/No consistent balance evidence|mismatch|Not enough evidence to verify/);
  const aiSummary=renderToStaticMarkup(React.createElement(Card,{evidence:{verification:'model_extracted',currency:'KWD',opening_balance:'0.0000',opening_balance_source:'statement_summary_model',opening_balance_check:'unverifiable',closing_balance:'99.1234',closing_balance_source:'statement_summary_model',closing_balance_check:'unverifiable'},calculated:null,advisory:''}));
  assert.match(aiSummary,/KWD 0.0000/);assert.match(aiSummary,/KWD 99.1234/);assert.match(aiSummary,/Interpreted by AI/);assert.doesNotMatch(aiSummary,/Not enough evidence to verify/);
  const absent=renderToStaticMarkup(React.createElement(Card,{evidence:{},calculated:null,advisory:'No consistent evidence'}));assert.match(absent,/Not available/);assert.doesNotMatch(absent,/KWD/);
