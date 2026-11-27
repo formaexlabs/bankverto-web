@@ -12,7 +12,7 @@ type Topic = {
 export const subscriptionTracker = {
  path: '/personal-finance/subscription-tracker',
  title: 'Bank Statement Subscription Tracker',
- description: 'Find subscriptions and recurring payments in your bank statements. Review charge frequency, estimated renewal dates and price changes on eligible Bankverto plans.',
+ description: 'Find recurring payments in bank statements. Review subscriptions, estimated renewal dates and price changes on eligible Bankverto plans.',
  intro: 'See which subscriptions and other recurring payments are showing up in your bank statements. Start with your transaction history to review what you paid, when it last appeared and how often it repeats.',
  sections: [
   ['Find regular charges in your statements', 'Import consecutive statement periods and review the transaction descriptions and categories. In the Subscriptions view, Bankverto separates transactions classified as subscriptions from other repeated debits, such as regular bill payments. A repeated charge alone does not prove a subscription contract.'],
