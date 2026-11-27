@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const table=fs.readFileSync('app/transactions/TransactionTable.tsx','utf8');
+const table=fs.readFileSync('app/(app)/transactions/TransactionTable.tsx','utf8');
 const source=fs.readFileSync('app/components/SourceReview.tsx','utf8');
 assert(table.includes("row.category_review_required&&row.category_rationale&&<small"),'only uncertain categories reveal rationale');
 assert(table.includes('Why this needs review:'),'reason must be visible, not only title-hover');

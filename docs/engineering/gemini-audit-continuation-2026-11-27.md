@@ -4,18 +4,13 @@
 
 This continuation integrates draft PR #304 (109 changed files) with the deployed
 AI-first statement-processing revision from PR #305 (`103c231fbccb0c9b2bdeb7c4927f96f3f9c94210`).
-The Gemini browser session repeatedly returned HTTP 401 for page-content reads.
-The earlier audit record and draft PR are the available baseline; this is not a
-certification that every item in the current private Gemini conversation was read.
+The reconnected browser session was successfully read from beginning to end: all nine exchanges in “Bankverto Codebase Audit & Tally Export”, including the final phased implementation plan. This replaces the previous access blocker. The audit is not a certification that every recommendation is implemented.
 
 ## Extraction invariant
 
 For statements requiring interpretation, AI reads the source and supplies the
 transaction fields, not a hardcoded bank template, arithmetic-derived debit or
-credit, balance-chain gate, or reconciliation percentage. Native structured
-imports decode explicitly supplied fields. A balance inconsistency is diagnostic
-only: it cannot stop statement extraction, silently rewrite source fields, or
-force a review task. Incomplete or uncertain source information is retained for
+credit, balance-chain gate, or reconciliation percentage. Explicitly structured financial formats decode supplied fields; generic CSV/XLS/XLSX still use the existing local interpreter. Migrating generic table interpretation to AI without a data-consent regression is still required. A balance inconsistency in the AI document/checkpoint path is diagnostic only: it cannot stop statement extraction, silently rewrite source fields, or force a review task. Existing generic native layout inference is a separate outstanding issue. Incomplete or uncertain source information is retained for
 review, including manual completion without a running-balance or date-order
 test. Schema, ownership, source integrity, explicit confirmation and normal
 financial/accounting safeguards remain necessary. Exact arithmetic in reports,
@@ -41,25 +36,18 @@ extraction; it does not determine whether a statement is accepted.
 - Forward migration and synthetic regression coverage. Historical canonical
   migrations are not rewritten.
 
+## Further audit implementation
+- Distinguished fiscal-year scope coverage from page-checkpoint coverage through module names and contracts.
+- Exported normal XLSX transaction workbooks with a per-currency Summary sheet; queued and synchronous paths keep the existing seven transaction columns. Tally XLSX includes a reconciliation summary by voucher type. Totals are post-extraction and preserve exact decimal strings where necessary.
+- Added account-detail statement coverage across completed labelled/confirmed periods, missing completed fiscal months, unknown periods and dated source-labelled balances; no inferred running balance or cross-currency sums.
+- Split public and authenticated route groups; shared tokens/base, scoped public CSS and scoped workspace shell CSS replace the old 33 global files. Preserve tested accessibility/mobile rules and security policy; raw public stylesheet is 111 KB (gzip about 20 KB), plus component modules, so the requested 50 KB raw budget and full visual parity are not yet proven.
+- Added a canonical /converters directory, 21 bank/output guide routes, individually sourced official bank guidance, unique URLs, JSON-LD, related links and interactive **fictional** output examples. Expanded the six solution articles with source-review guidance. No real bank statement upload, external publishing, or universal supported-layout claim.
+
 ## Remaining audit and production gates
+- **Phase 0–1:** Native worker isolation (separate queue/topic and safe in-flight drain); generic CSV/XLS/XLSX conversion to raw-grid AI interpretation with explicit updated data-processing notice, durable checkpoints, source review and native format regressions. Do not send a previously local-only document to an AI provider using its old consent. Legacy deterministic table layout paths therefore remain. Do not claim all extraction is AI-only.
+- **Phase 3–4:** Optional separate Tally ledger master mode, account assignment suggestions, directory/net-worth date and coverage indicators, analytics drilldown, budget-template UX, wider personal multi-sheet/PDF report pack, CA sync status/crop and keyboard source review. Real TallyPrime acceptance is essential.
+- **Phase 5:** Complete visual regression on desktop/mobile, further CSS budget and unnecessary override cleanup, context bar and retired route/legal consolidation while preserving tested policy URLs and obligations.
+- **Phase 6:** Verify editorial solution-guide depth against target, expand bank pages and four researched comparison/troubleshooting guides. Public caching requires safe CSP design (never cache nonce-bearing HTML with reused nonce). The anonymous one-file/five-page actual upload is not present; synthetic demo is not live AI. Do not expose an unauthenticated financial-document processing endpoint without tested privacy, abuse, retention and capacity protections. Search Console, verified brand profiles and authentic external reviews/backlinks require verified external access.
+- **Phase 7:** Full canonical migration replay against a disposable equivalent database, licensed isolated TallyPrime company import, signed-in isolated synthetic E2E and mobile/browser visual tests. No production migration, merge or deployment until gates are resolved.
 
-- Obtain the fully accessible Gemini conversation and check it line by line;
-  verify any additional or changed requirements from the latest messages.
-- Validate Tally XML/XLSX in a licensed isolated TallyPrime test company and
-  replay the full canonical migration history on a disposable equivalent DB.
-  Review deployment dependencies and exercise the authenticated end-to-end
-  preview without using customer data. Do not apply the pending migration or
-  merge this draft until release gates are met.
-- Review remaining account assignment/coverage/net-worth and analytics
-  drill-down, wider CA reports and source-review keyboard UX against the
-  original audit.
-- Scoped four-file CSS and route-group refactor, legacy route/legal
-  consolidation; public static/cache architecture requires a safe CSP design
-  (never cache nonce-bearing private or public HTML with a reused nonce).
-- Full-depth solution articles, 21 researched bank pages, comparison guides,
-  anonymous one-file/five-page preview with abuse, privacy and retention controls,
-  Search Console/verified profiles, and genuine external reviews/backlinks.
-  Do not invent bank formats, endorsements, results or external publication.
-
-No production customer data, real bank statements or paid provider calls are
-needed for the synthetic tests. The draft is not the production deployment.
+No real statements, customer data or paid provider calls are needed for these synthetic tests.

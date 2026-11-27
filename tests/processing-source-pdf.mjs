@@ -100,7 +100,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     import('node:module'), import('node:fs'), import('typescript'), import('../lib/processing/workers-ai.mjs'),
   ]);
   const checkpointModule=await import('../lib/processing/page-checkpoint.mjs');
-  const completenessModule=await import('../lib/processing/statement-completeness.mjs');
+  const completenessModule=await import('../lib/processing/page-checkpoint-coverage.mjs');
   const previousKey=process.env.BANKVERTO_PROCESSING_INPUT_KEY;
   process.env.BANKVERTO_PROCESSING_INPUT_KEY='11'.repeat(32);
   context.after(()=>{if(previousKey===undefined)delete process.env.BANKVERTO_PROCESSING_INPUT_KEY;else process.env.BANKVERTO_PROCESSING_INPUT_KEY=previousKey;});
@@ -190,7 +190,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === '../supabase/service-admin') return {createServiceAdmin:()=>service};
     if (name === '../statement-processing-formats') return {isNativeStatementMime:()=>false,isVisualStatementMime:()=>true};
     if (name === './page-checkpoint.mjs') return checkpointModule;
-    if (name === './statement-completeness.mjs') return completenessModule;
+    if (name === './page-checkpoint-coverage.mjs') return completenessModule;
     if (name === './source-rendering') return {readStatementImage,readStatementPdf:async function*(...args){
       if(!longPages){yield* readStatementPdf(...args);return;}
       for(let p=1;p<=longPages;p++)yield {pageNumber:p,pageCount:longPages,jpeg:Buffer.alloc(0),text:args[4]?.(p)?'':String(p)};

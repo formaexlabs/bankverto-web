@@ -1,3 +1,4 @@
+const {styleSection}=require('./stylesheet-contract.cjs');
 /* BankVerto V2 UI static regression contract.
    Uses only repo files; does not request production data or credentials. */
 const assert=require('node:assert/strict');
@@ -7,15 +8,15 @@ const root=path.resolve(__dirname,'..');
 const read=(p)=>fs.readFileSync(path.join(root,p),'utf8');
 const hero=read('app/components/HomeV2Hero.tsx');
 const heroCss=read('app/components/HomeV2Hero.module.css');
-const css=read('app/styles/revamp-v2.css');
+const css=styleSection('revamp-v2.css');
 const layout=read('app/layout.tsx');
 const home=read('app/components/HomeExperience.tsx');
 const design=read('DESIGN.md');
 const product=read('PRODUCT.md');
 assert.match(home,/import HomeV2Hero from '\.\/HomeV2Hero'/);
 assert.match(home,/<HomeV2Hero\s*\/>/);
-assert.match(layout,/import "\.\/styles\/revamp-v2.css";/);
-assert.ok(layout.lastIndexOf('revamp-v2.css')>layout.lastIndexOf('experience-layout.css'),'V2 stylesheet loads last');
+assert.match(read("app/(app)/layout.tsx"),/app-shell\.css/);
+assert.ok(read('app/styles/app-shell.css').indexOf('/* Migrated revamp-v2.css */')>read('app/styles/app-shell.css').indexOf('/* Migrated experience-layout.css */'),'V2 stylesheet loads last');
 for(const format of ['TABLE','CSV','XLSX','JSON'])assert.ok(hero.includes("'"+format+"'"),'missing format '+format);
 
 assert.ok(hero.includes('href="#conversion-preview"')&&hero.includes('id="conversion-preview"'),'Explore a sample must link to a real target');assert.ok(hero.includes('SYNTHETIC SAMPLE'),'demonstration must declare synthetic data');
@@ -32,15 +33,15 @@ assert.ok(heroCss.includes('min-height:44px'),'format toggles should meet touch 
 assert.match(css,/100dvh|\.app-root/, 'viewport styles should be compatible with dynamic viewport height');
 assert.ok(design.includes('Visual Direction 02'),'design contract not updated');
 assert.ok(product.includes('Financial truth')||product.includes('Product invariants'),'product boundaries missing');
-const warmFiles=['app/components/HomeV2Hero.module.css','app/components/FeatureJourneys.module.css','app/features/FeaturesPage.module.css','app/pricing/PricingExperience.module.css','app/styles/revamp-v2.css'];
+const warmFiles=['app/components/HomeV2Hero.module.css','app/components/FeatureJourneys.module.css','app/(public)/features/FeaturesPage.module.css','app/(public)/pricing/PricingExperience.module.css','app/styles/revamp-v2.css'];
 for(const path of warmFiles){
  const src=read(path);
  assert.doesNotMatch(src,/#(?:26382d|243d3b|253b38|22312e|253632)\\b/i,path+' contains retired blue-teal');
 }
 assert.ok(read('DESIGN.md').includes('Cool blue, navy and blue-green are deliberately excluded'),'warm branding contract missing');
-const deviceCss=read('app/styles/device-refinement.css');
-assert.match(layout,/import "\.\/styles\/device-refinement.css";/,'Device refinements must load');
-assert.ok(layout.lastIndexOf('device-refinement.css')>layout.lastIndexOf('revamp-v2.css'),'Device refinements must come after V2 CSS');
+const deviceCss=styleSection('device-refinement.css');
+assert.match(read("app/(app)/layout.tsx"),/app-shell\.css/,'Device refinements must load');
+assert.ok(read('app/styles/app-shell.css').indexOf('/* Migrated device-refinement.css */')>read('app/styles/app-shell.css').indexOf('/* Migrated revamp-v2.css */'),'Device refinements must come after V2 CSS');
 assert.match(hero,/Bank statements\.<span>Ready to review\.<\/span>/,'Hero headline must remain short and deliberate');
 assert.doesNotMatch(hero,/THE CONVERSION VIEW/,'Retired toolbar must not return');
 assert.doesNotMatch(hero,/styles\.proofArrow/,'Decorative arrow must not cover transaction review rows');

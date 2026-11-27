@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import {createClient as storageClient} from "@supabase/supabase-js";
 import {exportWorkerOperation} from "@/lib/exports/worker";
 import {csvCell,exportHeaders,transactionExportRow} from "@/lib/exports/rows";
-import {transactionWorkbook} from "@/lib/exports/workbook";
+import {transactionWorkbook,exportSummary} from "@/lib/exports/workbook";
 import {prepareVouchers,tallyXml,type AccountingRow} from "@/lib/accounting";
 import {tallyWorkbook} from "@/lib/exports/tally-xlsx";
 
@@ -20,6 +20,7 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
  try{
   const headers=[...exportHeaders];
   const rows:unknown[][]=[];
+  const summarySource:Record<string,unknown>[]=[];
   const tally=job.format==='tally_xml'||job.format==='tally_xlsx';
   const tallyRows:AccountingRow[]=[];
   let tallyOptions:{company:string;bankLedger:string;suspenseLedger:string;allowUnreviewed:boolean;ledgers:{name:string}[]}|undefined;
@@ -32,7 +33,7 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
       if(!payload?.row)throw Error('export_snapshot_incomplete');
       if(item.ordinal===1)tallyOptions=payload.options;
       tallyRows.push(payload.row);
-    }else rows.push(transactionExportRow((item.payload||{}) as Record<string,unknown>));
+    }else {const payload=(item.payload||{}) as Record<string,unknown>;rows.push(transactionExportRow(payload));if(job.format==='xlsx')summarySource.push({currency:payload.currency,amount:payload.amount,direction:payload.direction});}
    }
   }
   if((tally?tallyRows.length:rows.length)!==Number(job.row_count||0))throw new Error("export_snapshot_incomplete");
@@ -55,7 +56,7 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
    bytes=Buffer.from(JSON.stringify({workspaceId:job.workspace_id,transactions:rows.map(row=>Object.fromEntries(headers.map((key,index)=>[key,row[index]??null])))}),"utf8");
    contentType="application/json";
   }else if(job.format==="xlsx"){
-   bytes=Buffer.from(await transactionWorkbook(headers,rows));
+   bytes=Buffer.from(await transactionWorkbook(headers,rows,[exportSummary(summarySource)]));
    contentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   }else throw new Error("invalid_export_format");
 

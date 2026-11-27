@@ -2,7 +2,7 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import dynamic from 'next/dynamic';
 import styles from './UploadDrawer.module.css';
-const Upload=dynamic(()=>import('../upload/UploadClient'),{loading:()=> <p role="status">Loading uploader…</p>});
+const Upload=dynamic(()=>import('../(app)/upload/UploadClient'),{loading:()=> <p role="status">Loading uploader…</p>});
 export default function UploadDrawer({ca,workspace,selectedClient,clients,onClose}:{ca:boolean;workspace:string;selectedClient:string;clients:{id:string;name:string}[];onClose:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),restore=useRef<HTMLElement|null>(null),heading=useRef<HTMLHeadingElement>(null),id=useId();
  const [client,setClient]=useState(selectedClient),[busy,setBusy]=useState(false);

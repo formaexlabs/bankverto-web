@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 for(const path of ['app/components/AccountingImportControls.tsx','app/api/export/accounting-import/route.ts','lib/accounting-import-csv.ts','tests/accounting-import-csv.cjs'])
  assert(!fs.existsSync(path),'no QuickBooks/Xero-specific feature '+path);
-const doc=fs.readFileSync('app/ca/documents/page.tsx','utf8');
+const doc=fs.readFileSync('app/(app)/ca/documents/page.tsx','utf8');
 assert(!doc.includes('AccountingImportControls'),'CA documents must not show provider-specific exports');
 const footer=fs.readFileSync('app/components/Footer.tsx','utf8');
 assert(!footer.includes('Business enquiries')&&!footer.includes('SUPPORT_EMAIL'),'screenshot requests two footer contacts removed');
 assert(footer.includes('href={helpHref}')&&footer.includes('"/ca/support"')&&footer.includes('["Help","/support"]'),'support links remain available and respect the workspace');
-const settings=fs.readFileSync('app/settings/SettingsClient.tsx','utf8');
+const settings=fs.readFileSync('app/(app)/settings/SettingsClient.tsx','utf8');
 assert(!settings.includes('<PolicyAcceptance')&&!settings.includes('Privacy and cookies'),'privacy duplication removed from Settings');
 assert(settings.includes('href="/billing"'),'billing remains available after removing the sidebar shortcut');
 const signup=fs.readFileSync('app/components/AuthForm.tsx','utf8');
@@ -15,12 +15,12 @@ assert(signup.includes('acceptTerms')&&signup.includes('confirmAdult'),'signup s
 assert(signupApi.includes('validPolicyAcceptance'),'signup enforces consent on the server');
 const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
 assert(nav.includes('accessResolved&&!clientAccess?practiceMore.map')&&nav.includes('personalMore.map')&&nav.includes('Books & matching')&&nav.includes('Tally & rules'),'secondary destinations remain directly accessible with CA role gating');
-const accounts=fs.readFileSync('app/accounts/page.tsx','utf8');
+const accounts=fs.readFileSync('app/(app)/accounts/page.tsx','utf8');
 assert(accounts.includes('Rename')&&accounts.includes('Delete')&&accounts.includes('Overview'),'account management controls');
 const accountApi=fs.readFileSync('app/api/accounts/[id]/route.ts','utf8');
 assert(accountApi.includes('delete_personal_financial_account')&&accountApi.includes('personal_financial_account_analytics'));
-const support=fs.readFileSync('app/support/SupportClient.tsx','utf8');
-const admin=fs.readFileSync('app/admin/SupportInbox.tsx','utf8');
+const support=fs.readFileSync('app/(app)/support/SupportClient.tsx','utf8');
+const admin=fs.readFileSync('app/(app)/admin/SupportInbox.tsx','utf8');
 assert(support.includes('Send follow-up')&&support.includes('Close ticket'),'customer ticket workflow');
 assert(admin.includes('Send reply'),'admin can respond');
 assert(!fs.readFileSync('app/api/support/route.ts','utf8').includes(".update({status"),'legacy overwriteable admin responses retired');

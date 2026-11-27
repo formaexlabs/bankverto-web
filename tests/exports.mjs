@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {exportHeaders,transactionExportRow} from '../lib/exports/rows.ts';
-import {transactionWorkbook,workbookCell} from '../lib/exports/workbook.ts';
+import {transactionWorkbook,workbookCell,exportSummary} from '../lib/exports/workbook.ts';
 import {formatDecimal,formatTransactionDecimal,formatCurrencyDecimal,formatIndianDecimal} from '../lib/decimal-format.ts';
 const values=['9007199254740.11','=HYPERLINK("https://example.invalid","test")','+SUM(1,2)','<Merchant & Sons>','Crédit café','-123.4500'];
 const buffer=await transactionWorkbook(['Exact values'],values.map(value=>[value]));
@@ -54,3 +54,25 @@ assert.equal(workbookCell('Amount','9007199254740993.1101').type,String);
 assert.equal(workbookCell('Original bank narration','=SUM(1,2)').type,String);
 assert.equal(workbookCell('Statement row','8').value,8);
 console.log('PASS numeric Excel amount/row cells and exact over-precision fallback');
+
+const summary=exportSummary([
+ {currency:'INR',direction:'credit',amount:'1325.0123'},
+ {currency:'INR',direction:'debit',amount:'100.0101'},
+ {currency:'INR',direction:null,amount:'2'},
+ {currency:'INR',direction:'debit',amount:null},
+ {currency:'USD',direction:'debit',amount:'10.02'},
+]);
+assert.deepEqual(summary.rows,[['INR',4,'1325.0123','100.0101','1225.0022',1,1],['USD',1,'0.0000','10.0200','-10.0200',0,0]]);
+const summaryBook=await transactionWorkbook(['Amount'],[['1325.0123']],[summary]);
+const checked=spawnSync('python3',['-c',`
+import io,sys,zipfile,xml.etree.ElementTree as ET
+z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+book=ET.fromstring(z.read('xl/workbook.xml'))
+assert [s.attrib['name'] for s in book.findall('.//s:sheet',ns)]==['Transactions','Summary']
+root=ET.fromstring(z.read('xl/worksheets/sheet2.xml'))
+assert root.find(".//s:c[@r='C2']/s:v",ns).text=='1325.0123'
+assert root.find(".//s:c[@r='E3']/s:v",ns).text=='-10.02'
+`],{input:summaryBook});
+assert.equal(checked.status,0,String(checked.stderr));
+console.log('PASS real XLSX summary sheet, numeric cells, exact currency-separated reporting and unresolved counts');

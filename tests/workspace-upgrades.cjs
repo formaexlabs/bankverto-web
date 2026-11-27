@@ -15,7 +15,7 @@ assert.equal(billingDestination('personal','wrong-workspace'),'/billing');
 assert.equal(billingDestination('ca','practice-1'),'/ca/billing?workspaceId=practice-1');
 assert.equal(billingDestination('ca','a&b'),'/ca/billing?workspaceId=a%26b');
 const currencyHelpers=compile('lib/currencies.ts',{'./currency-data.json':{default:JSON.parse(fs.readFileSync('lib/currency-data.json','utf8'))}});
-const Checkout=compile('app/pricing/PricingCheckout.tsx',{
+const Checkout=compile('app/(public)/pricing/PricingCheckout.tsx',{
  '@/lib/currencies':currencyHelpers,
  'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)},
  '@/lib/upgrade-routing':{billingDestination},
@@ -58,9 +58,9 @@ assert.equal(caNavigationMembership(memberships,'revoked-practice'),undefined);
 assert.equal(caNavigationMembership([],''),undefined);
 console.log('PASS generic CA navigation resolves the right membership and unavailable explicit selections fail closed');
 
-const Settings=compile('app/settings/SettingsClient.tsx',{'@/lib/upload-resume':compile('lib/upload-resume.ts'),'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}},'@/app/components/PolicyAcceptance':compile('app/components/PolicyAcceptance.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/display-date':compile('lib/display-date.ts')})}).default;
+const Settings=compile('app/(app)/settings/SettingsClient.tsx',{'@/lib/upload-resume':compile('lib/upload-resume.ts'),'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}},'@/app/components/PolicyAcceptance':compile('app/components/PolicyAcceptance.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/display-date':compile('lib/display-date.ts')})}).default;
 const account={email:'test@example.com',emailConfirmed:true,createdAt:'2026-10-05T00:00:00Z'};
-const PracticeSettings=compile('app/ca/settings/CASettingsClient.tsx',{
+const PracticeSettings=compile('app/(app)/ca/settings/CASettingsClient.tsx',{
  '@/app/components/ConfirmAction':compile('app/components/ConfirmAction.tsx'),
  '@/lib/ca-workspace-request':compile('lib/ca-workspace-request.ts'),
 }).default;
@@ -104,7 +104,7 @@ console.log('PASS signup legal choice rendering, no selected optional AI, adult 
 console.log('PASS settings billing isolation and client permission handling');
 const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+'?workspaceId=practice-1'},children);
 const AccessPanel=compile('app/components/AccessPanel.tsx',{'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)}}).default;
-const FeatureAccess=compile('app/components/FeatureAccess.tsx',{'../ca/CAWorkspaceLink':{default:ScopedLink},'./AccessPanel':{default:AccessPanel}}).default;
+const FeatureAccess=compile('app/components/FeatureAccess.tsx',{'../(app)/ca/CAWorkspaceLink':{default:ScopedLink},'./AccessPanel':{default:AccessPanel}}).default;
 const feature={feature:'Ledger mapping',plan:'CA Solo',description:'Map categories to ledger accounts.'};
 const paidGate=renderToStaticMarkup(React.createElement(FeatureAccess,feature));
 assert.match(paidGate,/Plan &amp; usage/);assert.match(paidGate,/\/ca\/billing\?workspaceId=practice-1/);assert.doesNotMatch(paidGate,/Switch workspace|Access required/);
@@ -126,12 +126,12 @@ console.log('PASS inactive plan gates show plan status without misleading checko
     };return builder;
    }
   };
-  const Page=compile('app/ca/page.tsx',{
+  const Page=compile('app/(app)/ca/page.tsx',{
    'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)},
    'next/headers':{cookies:async()=>({get:()=>({value:'practice-a'})})},
    'next/navigation':{redirect:href=>{throw Error('redirect:'+href)}},
-   '../components/AppNav':{default:()=>null},
-   '../components/RefreshPage':{default:()=>React.createElement('button',null,'Refresh overview')},
+   '../../components/AppNav':{default:()=>null},
+   '../../components/RefreshPage':{default:()=>React.createElement('button',null,'Refresh overview')},
    '@/lib/supabase/server':{createClient:async()=>client},
    '@/lib/display-date':{formatDate:value=>value},
    '@/lib/ca-practice-status':compile('lib/ca-practice-status.ts'),

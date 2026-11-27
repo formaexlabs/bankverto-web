@@ -6,7 +6,7 @@ import {isNativeStatementMime,isVisualStatementMime} from '../statement-processi
 import {hasStatementVisionConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
-import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './statement-completeness.mjs';
+import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './page-checkpoint-coverage.mjs';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;

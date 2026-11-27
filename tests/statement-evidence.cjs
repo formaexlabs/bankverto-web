@@ -35,7 +35,7 @@ function load(file,client){const m=new Module(file,module);m.filename=file;m.pat
  assert.equal(evidence.statementBalanceEvidence({verification:'model_extracted',balance_reconciliation:{printed_order:'ascending',opening:'1.0001',closing:'2.0001'}}).opening_balance,undefined);
  assert.equal(evidence.calculatedStatementBalances(rows,2,{verification:'model_extracted'}),null);
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
- const Card=load('app/statements/[id]/StatementBalanceCard.tsx').default;
+ const Card=load('app/(app)/statements/[id]/StatementBalanceCard.tsx').default;
  const rendered=renderToStaticMarkup(React.createElement(Card,{evidence:{verification:'model_extracted',currency:'KWD',closing_balance:'99.0000',closing_balance_source:'statement_label_model'},calculated:{opening:'90.0000',closing:'99.0000',currency:'KWD',basis:'statement_endpoint'},advisory:''}));
  assert.match(rendered,/Opening balance/);assert.match(rendered,/Not available/);assert.doesNotMatch(rendered,/KWD 90.0000/);assert.match(rendered,/KWD 99.0000/);assert.match(rendered,/Read by AI from the statement/);
  const nativeCard=renderToStaticMarkup(React.createElement(Card,{evidence:{currency:'KWD',closing_balance:'99.0000',closing_balance_source:'native_statement_label'},calculated:{opening:'90.0000',closing:'99.0000',currency:'KWD',basis:'statement_endpoint'},advisory:''}));

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
 const sources=[
- 'app/admin/page.tsx','app/admin/coverage/page.tsx','app/admin/diagnostics/page.tsx',
+ 'app/(app)/admin/page.tsx','app/(app)/admin/coverage/page.tsx','app/(app)/admin/diagnostics/page.tsx',
  'app/api/billing/admin-status/route.ts','app/api/billing/sync-plans/route.ts'
 ];
 for(const path of sources){
@@ -10,7 +10,7 @@ for(const path of sources){
 }
 const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
 assert(nav.includes('s.rpc("is_admin")'),'admin link only shows for verified owner');
-const layoutCode=fs.readFileSync('app/admin/layout.tsx','utf8');
+const layoutCode=fs.readFileSync('app/(app)/admin/layout.tsx','utf8');
 assert(layoutCode.includes('notFound()')&&layoutCode.includes(".rpc('is_admin')"),'all /admin pages gated on server');
 const migration=fs.readFileSync('supabase/migrations/20261011190000_single_platform_admin.sql','utf8');
 for(const clause of ['CREATE UNIQUE INDEX one_platform_admin_role','CREATE TRIGGER enforce_platform_admin_identity',
@@ -18,7 +18,7 @@ for(const clause of ['CREATE UNIQUE INDEX one_platform_admin_role','CREATE TRIGG
  assert(migration.includes(clause),'database defense required: '+clause);
 assert(!migration.includes("INSERT INTO bankverto_internal.platform_admin_owner"),'migration cannot guess account ownership');
 let activeUser=null,allowed=false,error=null,readCalls=0;
-const file='app/admin/layout.tsx';
+const file='app/(app)/admin/layout.tsx';
 const m=new Module(file,module);m.filename=file;m.paths=module.paths;
 const original=m.require.bind(m);
 m.require=name=>{

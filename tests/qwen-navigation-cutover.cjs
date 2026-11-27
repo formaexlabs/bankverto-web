@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
 const nav=read('app/components/AppNav.tsx');
-const upload=read('app/upload/UploadClient.tsx');
+const upload=read('app/(app)/upload/UploadClient.tsx');
 const processing=read('app/components/ProcessingStatus.tsx');
 const footer=read('app/components/Footer.tsx');
 const sql=read('supabase/migrations/20261012065000_qwen3_financial_finalization.sql');
@@ -13,7 +13,7 @@ assert(nav.includes('active("/admin")'),'admin page should highlight owner-only 
 assert(nav.includes('pathname!=="/upload"&&pathname!=="/ca/upload"'),'upload routes must not show duplicate upload CTA');
 assert(upload.includes("if(entries.length===1){router.push(href(id));return;}"),'single upload should navigate to processing status');
 assert(upload.includes("entry.stage==='queued'?'Track processing"),'batch rows must guide users to status');
-assert(read('app/components/Footer.tsx').includes('href="/privacy"')&&read('app/privacy/page.tsx').includes('Uploading requests statement extraction and external AI enrichment'),'the dedicated statement-processing policy remains accessible through the footer');
+assert(read('app/components/Footer.tsx').includes('href="/privacy"')&&read('app/(public)/privacy/page.tsx').includes('Uploading requests statement extraction and external AI enrichment'),'the dedicated statement-processing policy remains accessible through the footer');
 assert(!upload.includes('upload-meta')&&upload.includes('Upload & process'),'remove the annotated uploader copy while retaining an affirmative processing request');
 assert(!upload.includes('acknowledged,setAcknowledged'),'do not reintroduce the redundant extraction consent checkbox');
 assert.equal((upload.match(/type='checkbox'/g)||[]).length,0,'no separate upload checkbox');
@@ -23,11 +23,11 @@ assert(signup.includes("[policyChoice,setPolicyChoice]=useState<'standard'|'enha
 assert(signup.includes('<legend>Terms and privacy acceptance</legend>')&&signup.includes('name="policy-choice" value="standard"')&&signup.includes('name="policy-choice" value="enhanced"'),'one legal-acceptance section allows standard or enhanced processing');
 assert(signup.includes('confirmAdult:adult')&&signup.includes('!accepted||!adult'),'adult confirmation and legal assent remain independent signup gates');
 assert(signup.includes('semanticAccountNoticeVersion:ACCOUNT_SEMANTIC_NOTICE_VERSION'),'account consent uses a separate version');
-for(const path of ['app/settings/SettingsClient.tsx','app/ca/settings/CASettingsClient.tsx']){
+for(const path of ['app/(app)/settings/SettingsClient.tsx','app/(app)/ca/settings/CASettingsClient.tsx']){
  const settings=read(path);
  assert(!settings.includes('SemanticPrivacyPreference')&&settings.includes('href="/privacy#privacy-preferences"'),'settings link to the Privacy Policy without consent controls');
 }
-const privacy=read('app/privacy/page.tsx');
+const privacy=read('app/(public)/privacy/page.tsx');
 assert(privacy.includes('id="privacy-preferences"')&&privacy.includes('<SemanticPrivacyPreference/>')&&privacy.includes('Historical transactions are not automatically reprocessed or recategorized.'),'policy contains disclosure and account choice');
 const preference=read('app/components/SemanticPrivacyPreference.tsx');
 assert(preference.includes("r.status===401")&&preference.includes('/login?next=%2Fprivacy%23privacy-preferences'),'public policy does not require authentication and signed-out users can return after login');

@@ -26,13 +26,13 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'PRCR/ZEPTO MARKETPLACE P/
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',manual_description:'Monthly groceries',direction:'debit'}).title,'Monthly groceries');
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',description:'UPI/123456789012/DR/SHOP',direction:'debit'}).title,meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit'}).title);
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',description:'Historical text',direction:'debit'}).title,meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit'}).title);
-const Table=compile('app/transactions/TransactionTable.tsx',{
+const Table=compile('app/(app)/transactions/TransactionTable.tsx',{
  '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
  '@/lib/transaction-meaning':meaning,
  '@/lib/extraction-evidence':{financialFaultLabel:()=>null,reviewFieldLabel:x=>x},'@/lib/balance-deltas':{balanceDeltas:()=>new Map()},
  '@/app/components/FilterPanel':{default:({children})=>children},'@/app/components/TableFrame':{default:({children})=>children},
  '@/lib/transaction-identity':Object.fromEntries(['directionLabel','extractionConfidenceLabel','identityRole','merchantQualityLabel','railLabel','typeLabel'].map(key=>[key,x=>x||'Unknown'])),
- '@/lib/display-date':{formatDate:x=>x},'../components/ConfirmAction':{default:()=>null},'../components/TransactionAccounting':{default:()=>React.createElement('details',null,React.createElement('summary',null,'Match or split'))},'../components/SourceReview':{default:()=>null},'@/lib/decimal-format':{formatCurrencyDecimal:x=>x,formatTransactionDecimal:x=>x},
+ '@/lib/display-date':{formatDate:x=>x},'../../components/ConfirmAction':{default:()=>null},'../../components/TransactionAccounting':{default:()=>React.createElement('details',null,React.createElement('summary',null,'Match or split'))},'../../components/SourceReview':{default:()=>null},'@/lib/decimal-format':{formatCurrencyDecimal:x=>x,formatTransactionDecimal:x=>x},
 }).default;
 const row={extraction_evidence:{column_resolution:{inferred_fields:['date','balance']}},review_required:false,id:'synthetic',transaction_date:'2026-10-13',value_date:'2026-10-14',merchant_name:'Synthetic payee',merchant_raw:'SYNTHETIC'+ 'X'.repeat(240),amount:'25.00',currency:'INR',direction:'credit',transaction_label:'Synthetic credit',category_review_required:true,category_rationale:'Synthetic review reason',merchant_name_incomplete:true};
 for(const readOnly of [false,true]){

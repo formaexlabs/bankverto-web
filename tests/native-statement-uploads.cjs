@@ -13,7 +13,7 @@ for(const [extension,mime] of Object.entries({ofx:'application/x-ofx',qfx:'appli
 for(const name of ['bank.xlsm','bank.xlsb','bank.xml.exe','bank.qif','bank']) assert.equal(uploadMime(name),null);
 assert.equal(uploadMime('bank.PDF'),'application/pdf');
 assert.match(fs.readFileSync('app/api/upload/route.ts','utf8'),/uploadMime\(body.filename\) !== body.mimeType/);
-const upload=fs.readFileSync('app/upload/UploadClient.tsx','utf8');
+const upload=fs.readFileSync('app/(app)/upload/UploadClient.tsx','utf8');
 assert.match(upload,/\.ofx,\.qfx,\.xml,\.mt940,\.sta,\.xlsx,\.xls/);
 assert.match(upload,/camt\.053 XML/);
 console.log('Native statement upload MIME/API/browser boundary passed');

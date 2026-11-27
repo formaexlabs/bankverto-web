@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
 let user=null,result={data:null,error:null},queries=[];
 const Acceptance=()=>null;
-const file='app/policies/page.tsx',m=new Module(file,module);
+const file='app/(app)/policies/page.tsx',m=new Module(file,module);
 m.filename=file;m.paths=module.paths;
 const original=m.require.bind(m);
 m.require=name=>{

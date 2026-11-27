@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 const cases=[
  ['app/components/PersonalPlanning.tsx','remove',['record']],
- ['app/merchant-memory/MerchantMemoryTable.tsx','remove',[{id:'rule'}]],
- ['app/budgets/page.tsx','remove',['budget']],
- ['app/dashboard/DashboardLive.tsx','deleteDocument',['document']],
+ ['app/(app)/merchant-memory/MerchantMemoryTable.tsx','remove',[{id:'rule'}]],
+ ['app/(app)/budgets/page.tsx','remove',['budget']],
+ ['app/(app)/dashboard/DashboardLive.tsx','deleteDocument',['document']],
  ['app/components/StatementReviewActions.tsx','action',[true]],
  ['app/components/StatementCompleteness.tsx','review',[true,'2026-04-01','2027-03-31']],
- ['app/ca/ledger/page.tsx','remove',[{id:'mapping'}]],
+ ['app/(app)/ca/ledger/page.tsx','remove',[{id:'mapping'}]],
 ];
 function handler(file,name,context){
  const source=ts.createSourceFile(file,fs.readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);let target;

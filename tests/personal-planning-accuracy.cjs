@@ -8,7 +8,7 @@ const parse=path=>{
  const src=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.equal(src.parseDiagnostics.length,0,path+' TSX parse errors: '+src.parseDiagnostics.map(x=>x.messageText).join('; '));
 };
-for(const path of ['app/subscriptions/page.tsx','app/budgets/page.tsx','app/api/budgets/route.ts','lib/subscription-estimates.ts'])parse(path);
+for(const path of ['app/(app)/subscriptions/page.tsx','app/(app)/budgets/page.tsx','app/api/budgets/route.ts','lib/subscription-estimates.ts'])parse(path);
 
 const helper='lib/subscription-estimates.ts';
 const moduleObject=new Module(helper,module);
@@ -31,7 +31,7 @@ for(const input of [null,'0','-1','NaN','Infinity','401']){
 }
 assert.equal(value('2026-11-01','30','2026-11-31'),null,'invalid reference day must not project');
 
-const subscriptions=read('app/subscriptions/page.tsx');
+const subscriptions=read('app/(app)/subscriptions/page.tsx');
 assert(subscriptions.includes('nextObservedSubscriptionDate(x.latest_date,x.interval_days,today)'),
  'The calendar must use bounded forward estimates instead of a past nextDate');
 assert(subscriptions.includes('error?<section className="analytics-empty" role="alert">'),
@@ -45,7 +45,7 @@ assert(subscriptions.includes('priceError&&<p role="status"'),
 assert(subscriptions.includes('not scheduled or confirmed future charges'),
  'Estimated calendar must not promise a future debit');
 
-const budgets=read('app/budgets/page.tsx');
+const budgets=read('app/(app)/budgets/page.tsx');
 const api=read('app/api/budgets/route.ts');
 assert(budgets.includes('setDataReady(true)')&&budgets.includes('setDataReady(false)'),
  'Budget creation must wait for verified budget, category and entitlement data');

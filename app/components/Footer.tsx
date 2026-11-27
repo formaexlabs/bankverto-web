@@ -11,6 +11,7 @@ const product=[
  ["Pricing","/pricing"],
 ];
 const converters=[
+ ["All bank converters","/converters"],
  ["Bank Statement to Excel","/features/pdf-bank-statement-converter"],
  ["Image to Excel","/features/image-bank-statement-converter"],
  ["Bank Statement to Tally XML","/features/bank-statement-to-tally-xml"],

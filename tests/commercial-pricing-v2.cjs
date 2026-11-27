@@ -1,12 +1,13 @@
+const {styleSection}=require('./stylesheet-contract.cjs');
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const read=path=>fs.readFileSync(path,'utf8').replace(/\s+/g,' ');
 const sql=read('supabase/migrations/20261013115000_commercial_pricing_v2.sql');
-const pricing=read('app/pricing/PricingCheckout.tsx');
-const terms=read('app/terms/page.tsx');
+const pricing=read('app/(public)/pricing/PricingCheckout.tsx');
+const terms=read('app/(public)/terms/page.tsx');
 const accounts=read('app/api/accounts/route.ts');
 const exportRoute=read('app/api/export/tally/route.ts');
-const css=read('app/styles/system/public.css');
+const css=styleSection('system/public.css');
 const catalogue=new Map([...sql.matchAll(/\('(personal|ca)_[a-z_]+',\d+,\d+,\d+,/g)].map(m=>{
  const vals=/\('([^']+)',(\d+),(\d+),(\d+),/.exec(m[0]);
  return [vals[1],{price:Number(vals[2]),uploads:Number(vals[3]),pages:Number(vals[4])}];

@@ -1,3 +1,4 @@
+import {bankConverterGuides} from './lib/bank-converter-guides';
 import {securityPolicy} from "@/lib/security-policy";
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
@@ -11,7 +12,8 @@ import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 // Login, signup, APIs, workspace pages and policy/support account workflows
 // deliberately keep the existing authenticated path.
 const publicFastPaths=new Set([
- '/', '/features', '/personal-finance',
+ '/', '/features', '/personal-finance', '/converters',
+ ...bankConverterGuides.map(g=>'/converters/'+g.slug),
  '/personal-finance/subscription-tracker', '/personal-finance/ai-money-assistant',
  '/features/pdf-bank-statement-converter', '/features/image-bank-statement-converter',
  '/features/bank-export-converter', '/features/bank-statement-to-tally-xml',

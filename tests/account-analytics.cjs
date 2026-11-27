@@ -12,7 +12,7 @@ const component=()=>null;
   calls.push({name,args});return {data:{currency:'INR',currencies:['INR'],count:0,credits:0,debits:0,months:[],categories:[],merchants:[]}};
  }};
  const imports={'@/app/components/FilterPanel':{default:component},'@/app/components/TableFrame':{default:component},'@/app/components/PageHeader':{default:component},'@/app/components/IndiaPeriodLinks':{default:'fy-links'},'./AnalyticsAccountSelect':{default:'account-select'},'next/link':{default:'link'},'@/lib/supabase/server':{createClient:async()=>client},'@/lib/decimal-format':{formatCurrencyDisplay:()=>'',sumDecimals:()=>''},'@/lib/transaction-filters':compile('lib/transaction-filters.ts',{})};
- const page=compile('app/analytics/AnalyticsView.tsx',imports).default;
+ const page=compile('app/(app)/analytics/AnalyticsView.tsx',imports).default;
  const render=params=>page({searchParams:Promise.resolve(params)});
  let tree=await render({accountId,from:'2026-01-01',to:'2026-12-31',currency:'INR'});
  assert.deepEqual(calls.pop(),{name:'personal_analytics_for_account',args:{p_account_id:accountId,p_from:'2026-01-01',p_to:'2026-12-31',p_currency:'INR'}});
@@ -26,7 +26,7 @@ const component=()=>null;
  for(const invalid of ['malformed',foreign]){await render({accountId:invalid});assert.equal(calls.length,0,'invalid or inaccessible accounts must never fall back to consolidated analytics');}
  accountError={message:'unavailable'};await render({accountId});assert.equal(calls.length,0);accountError=null;
  const pushed=[];
- const select=compile('app/analytics/AnalyticsAccountSelect.tsx',{'next/navigation':{useRouter:()=>({push:url=>pushed.push(url)})}}).default({accounts:query.data,accountId:'',from:'2026-01-01',to:'2026-12-31'});
+ const select=compile('app/(app)/analytics/AnalyticsAccountSelect.tsx',{'next/navigation':{useRouter:()=>({push:url=>pushed.push(url)})}}).default({accounts:query.data,accountId:'',from:'2026-01-01',to:'2026-12-31'});
  const input=nodes(select).find(n=>n.type==='select');assert.equal(input.props.name,'accountId');input.props.onChange({target:{value:accountId}});
  const url=new URL(pushed.pop(),'https://example.test');assert.equal(url.searchParams.get('accountId'),accountId);assert.equal(url.searchParams.get('from'),'2026-01-01');assert.equal(url.searchParams.get('to'),'2026-12-31');assert(!url.searchParams.has('currency'),'switching accounts resets a possibly unrelated source currency');
  input.props.onChange({target:{value:''}});assert(!new URL(pushed.pop(),'https://example.test').searchParams.has('accountId'));

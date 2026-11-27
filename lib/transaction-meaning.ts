@@ -1,3 +1,4 @@
+// Presentation and user-confirmed meaning helpers; not a source-field extractor. Never use labels to infer amounts, dates or directions.
 import {hasGenuineDirectionConflict,parseUpiNarration,upiReviewIdentity} from './transaction-intelligence.mjs';
 type TransactionMeaningInput = {
   transaction_label?: string | null;

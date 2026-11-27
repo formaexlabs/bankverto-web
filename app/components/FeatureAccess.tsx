@@ -1,4 +1,4 @@
-import Link from '../ca/CAWorkspaceLink';
+import Link from '../(app)/ca/CAWorkspaceLink';
 import AccessPanel from './AccessPanel';
 
 const titles:Record<string,string>={'Custom rules':'Reuse corrections across statements','Ledger mapping':'Prepare your accounting export','Practice reports':'Track work across your practice'};

@@ -1,18 +1,18 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=path=>fs.readFileSync(path,'utf8').replace(/\s+/g,' ');
-const terms=read('app/terms/page.tsx');
-const privacy=read('app/privacy/page.tsx');
-const refunds=read('app/refunds/page.tsx');
-const cookies=read('app/cookies/page.tsx');
-const help=read('app/support/page.tsx');
+const terms=read('app/(public)/terms/page.tsx');
+const privacy=read('app/(public)/privacy/page.tsx');
+const refunds=read('app/(public)/refunds/page.tsx');
+const cookies=read('app/(public)/cookies/page.tsx');
+const help=read('app/(app)/support/page.tsx');
 const layout=read('app/components/LegalLayout.tsx');
 const disclosure=read('app/components/BusinessDisclosure.tsx');
 const footer=read('app/components/Footer.tsx');
 const signup=read('app/components/AuthForm.tsx');
 const api=read('app/api/legal/accept/route.ts');
 const migration=read('supabase/migrations/20261013184500_legal_policy_consent_20261013.sql');
-const contact=read('app/contact/page.tsx');
+const contact=read('app/(public)/contact/page.tsx');
 
 for(const [name,document] of Object.entries({terms,privacy,refunds,cookies,help})){
   assert(document.length>1000,'public legal/support route must not be placeholder: '+name);

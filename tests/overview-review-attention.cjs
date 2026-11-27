@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const overview=fs.readFileSync('app/dashboard/page.tsx','utf8');
-const transactionPage=fs.readFileSync('app/transactions/TransactionsView.tsx','utf8');
+const overview=fs.readFileSync('app/(app)/dashboard/page.tsx','utf8');
+const transactionPage=fs.readFileSync('app/(app)/transactions/TransactionsView.tsx','utf8');
 
 assert(overview.includes(".from('transactions').select('id',{count:'exact',head:true})"),
  'review count must not fetch private financial narratives');

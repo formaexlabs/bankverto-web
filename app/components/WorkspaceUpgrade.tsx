@@ -6,7 +6,7 @@ import {cookies} from 'next/headers';
 import {redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
 import {billingDestination} from '@/lib/upgrade-routing';
-import PricingCheckout from '../pricing/PricingCheckout';
+import PricingCheckout from '../(public)/pricing/PricingCheckout';
 
 export default async function WorkspaceUpgrade({family,requestedWorkspace}:{family:'personal'|'ca';requestedWorkspace?:string}){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();

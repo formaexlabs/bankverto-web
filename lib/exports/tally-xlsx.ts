@@ -8,5 +8,14 @@ export function tallyWorkbook(vouchers:Voucher[]){
     entry.debit?'Dr':'Cr',index===0&&billIndex===0?v.narration:'',
     index===v.entries.length-1?v.bankReference??'':'',index===v.entries.length-1?v.date:'',bill.invoiceNumber,bill.invoiceNumber?'Agst Ref':'',bill.invoiceNumber?bill.amount.replace(/^-/, ''):'',
   ])));
-  return transactionWorkbook(headers,rows);
+  const summary=[...new Set(vouchers.map(v=>v.type))].map(type=>{
+    const selected=vouchers.filter(v=>v.type===type);
+    const sum=(debit:boolean)=>selected.flatMap(v=>v.entries).filter(e=>e.debit===debit).reduce((total,e)=>{
+      const [whole,frac='']=e.amount.replace(/^-/, '').split('.');
+      return total+BigInt(whole)*BigInt(10000)+BigInt(frac.padEnd(4,'0'));
+    },BigInt(0));
+    const exact=(n:bigint)=>String(n/BigInt(10000))+'.'+String(n%BigInt(10000)).padStart(4,'0');
+    return [type,selected.length,exact(sum(true)),exact(sum(false))];
+  });
+  return transactionWorkbook(headers,rows,[{name:'Reconciliation Summary',headers:['Voucher Type Name','Voucher count','Debit','Credit'],rows:summary}]);
 }

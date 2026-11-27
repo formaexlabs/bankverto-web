@@ -2,7 +2,7 @@
 import TableFrame from "@/app/components/TableFrame";
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {financialYearStart,type coverageReport} from '@/lib/statement-completeness';
+import {financialYearStart,type coverageReport} from '@/lib/fy-statement-coverage';
 import ConfirmAction from './ConfirmAction';
 
 type Report=ReturnType<typeof coverageReport>;
