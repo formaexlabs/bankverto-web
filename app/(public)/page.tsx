@@ -1,4 +1,5 @@
 import {headers} from 'next/headers';
+import {anonymousPreviewConfig} from "@/lib/anonymous-preview";
 import HomeExperience from "../components/HomeExperience";
 import {createPublicCatalogClient} from "@/lib/supabase/public-catalog";
 import {freePlanFromCatalog} from "@/lib/public-plan-copy";
@@ -7,7 +8,9 @@ import {homeMetadata,publicFinancialSoftwareSchema,safeJsonLd} from "@/lib/seo";
 export const metadata=homeMetadata;
 
 export default async function Home(){
- const nonce=(await headers()).get('x-nonce')||undefined;
+ const requestHeaders=await headers();
+ const nonce=requestHeaders.get('x-nonce')||undefined;
+ const trial=anonymousPreviewConfig();
   let plans:unknown=null;
   try{
     const client=createPublicCatalogClient();
@@ -23,6 +26,7 @@ export default async function Home(){
   return <>
     <script nonce={nonce} type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(publicFinancialSoftwareSchema)}}/>
     <HomeExperience
+      anonymousPreview={Boolean(trial&&requestHeaders.get("host")===trial.host)}
       personalFree={freePlanFromCatalog(plans,'personal_free')}
       caFree={freePlanFromCatalog(plans,'ca_free')}
     />

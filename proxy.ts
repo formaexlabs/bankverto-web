@@ -1,3 +1,4 @@
+import {anonymousPreviewConfig} from './lib/anonymous-preview';
 import {statementImportGuides} from './lib/statement-import-guides';
 import {bankConverterGuides} from './lib/bank-converter-guides';
 import {securityPolicy} from "@/lib/security-policy";
@@ -24,6 +25,7 @@ const publicFastPaths=new Set([
  '/cookies', '/contact', '/subprocessors',
 ]);
 
+const trialPaths=new Set(['/try-converter','/try-converter/upload','/api/anonymous-preview/verify','/try-converter/upload/convert']);
 function privateResponse(response:NextResponse){
  response.headers.set('Cache-Control','private, no-store, max-age=0');
  response.headers.set('CDN-Cache-Control','no-store');
@@ -37,11 +39,14 @@ export async function proxy(request:NextRequest){
  // Only an explicitly flagged Vercel Preview may render without database credentials.
  // A mistaken flag on Production is ignored; a credentialed Preview with this flag is blocked.
  const designPreview=process.env.VERCEL_ENV==='preview'&&process.env.BANKVERTO_DESIGN_PREVIEW==='1';
- const policy=securityPolicy(nonce,process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NODE_ENV==='development',designPreview);
+ const path=request.nextUrl.pathname;
+ const trialConfig=trialPaths.has(path)?anonymousPreviewConfig():null;
+ const trial=trialConfig&&['/try-converter','/try-converter/upload'].includes(path)?(path==='/try-converter'?'challenge':'upload'):null;
+ const policy=securityPolicy(nonce,process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NODE_ENV==='development',designPreview,trial);
  // Always replace client-supplied CSP/nonce headers before Next renders scripts.
  const headers=new Headers(request.headers);
  headers.set('x-nonce',nonce);headers.set('Content-Security-Policy',policy);
- const response=designPreview?handleDesignPreview(request,headers):await handleRequest(request,headers);
+ const response=designPreview?handleDesignPreview(request,headers):trialPaths.has(path)&&(!trialConfig||request.nextUrl.origin!=='https://'+trialConfig.host)?privateResponse(new NextResponse(null,{status:404})):await handleRequest(request,headers);
  response.headers.set('Content-Security-Policy',policy);
  // HTML nonces cannot be reused by a CDN cache.
  response.headers.set('Cache-Control','private, no-store, max-age=0');
@@ -94,6 +99,8 @@ async function handleRequest(request:NextRequest,headers:Headers){
  // Preserve nonce CSP, private cache policy, domain redirects and API protections
  // while eliminating unneeded authentication network traffic on public pages.
  if((request.method==='GET'||request.method==='HEAD')&&publicFastPaths.has(path))return response;
+ // These exact endpoints own their separate one-use quota and strict origin checks.
+ if(trialPaths.has(path))return privateResponse(response);
  const pendingCookies=new Map<string,{name:string;value:string;options:any}>();
  const supabase=createServerClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

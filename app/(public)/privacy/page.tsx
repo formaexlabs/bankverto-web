@@ -8,11 +8,11 @@ const contents=[
  ['information','Information we use'],['your-choices','Your processing choices'],['optional-analytics','Optional website analytics'],
  ['statement-processing','Statements and AI'],['privacy-preferences','Enhanced AI privacy choice'],['retention','Retention and deletion'],
  ['international','International processing'],['rights','Your privacy rights'],
- ['regional-rights','Regional rights'],['children','Children and security'],['format-support-notice','Optional format support'],['cookies','Cookie policy'],['subprocessors','Service providers'],
+ ['regional-rights','Regional rights'],['anonymous-preview','Limited conversion preview'],['children','Children and security'],['format-support-notice','Optional format support'],['cookies','Cookie policy'],['subprocessors','Service providers'],
 ].map(([id,label])=>({id,label}));
 
 export default function Privacy(){
- return <LegalLayout title="Privacy policy" version="November 1, 2026" reviewed="November 26, 2026" contents={contents}
+ return <LegalLayout title="Privacy policy" version="November 1, 2026" reviewed="November 27, 2026" contents={contents}
   summary="We use your information to run your account and process the records you choose. Original statements are removed after successful processing. You can review, export or delete extracted records and contact us about your privacy rights.">
   <h2 id="responsibility">Who handles your information</h2>
   <p>Bankverto is an independently operated software service using Formaexlabs as its trading name. Our <Link href="/contact#privacy">public privacy contact</Link> is available without signing in. Bankverto determines how account, billing, security and support information is used. For client records in a CA workspace, the practice determines the processing purposes and Bankverto provides the processing it requests. The practice must establish its authority to supply the records and grant access.</p>
@@ -84,6 +84,9 @@ export default function Privacy(){
   <h3>United Arab Emirates</h3>
   <p>Rights and transfer requirements depend on the applicable federal or free-zone framework, including any sector-specific rules. Contact us to request access, correction, deletion or review. Availability of Bankverto does not establish approval under a UAE financial-services regime.</p>
 
+  <h2 id="anonymous-preview">Limited anonymous conversion preview</h2>
+  <p>When enabled, this optional trial is available only to eligible adults who explicitly confirm authority and acknowledge the preview processing notice. Cloudflare Turnstile performs human verification; a single-use, three-minute secure cookie and keyed digests of the network address, challenge and ticket enforce trial limits. The digests and notice version are kept for the rolling allowance, with scheduled hourly removal after 25 hours. They are not workspace records or a guarantee of anonymity from network or service providers.</p>
+  <p>The trial reads a single PDF (up to five pages) or JPEG/PNG (up to 3 MB). The file is processed in memory; rendered pages and available embedded text are sent to a separately configured Cloudflare Workers AI processor without intentional application storage of the file, extracted rows or recovery checkpoints. The result returns to the current browser page without a saved export. Provider processing, network records and backups remain subject to their own disclosed arrangements. Do not submit a child’s records, unauthorized statements or unnecessary personal information. Prefer fictional or redacted examples. Closing or clearing the preview removes its result from the current page.</p>
   <h2 id="children">Children, security and changes</h2>
   <p>Accounts are for adults aged 18 or older; signup requires an explicit adult confirmation. The service has no parental-consent workflow. Do not upload a child’s records or information requiring special-category consent unless the required authority and arrangements have first been established with us and, for practice records, the responsible organization.</p>
   <p>We use private storage, access controls and restricted backend credentials to reduce risk. These controls cannot guarantee perfect security. Report suspected exposure through the <Link href="/contact#privacy">privacy contact</Link>. Where notification is required, we notify the relevant organization, people or authority under the applicable obligations. We identify policy changes by version and request a new choice when required. Reading this notice is separate from agreeing to the Terms or authorizing a particular upload.</p>

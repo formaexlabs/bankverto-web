@@ -105,7 +105,7 @@ export default function OptionalAnalytics() {
     if (choice === "granted" && page) capturePage(page);
   }, [choice, pathname]);
 
-  if (!isConfigured() || choice === "loading") return null;
+  if (!isConfigured() || choice === "loading" || pathname==='/try-converter' || pathname.startsWith('/try-converter/')) return null;
 
   function setConsent(next: Choice) {
     try {

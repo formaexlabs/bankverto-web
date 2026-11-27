@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas", "pyodide"],
   outputFileTracingIncludes: {
+    "/try-converter/upload/convert": pdfAssets,
     "/api/queues/process": pdfAssets,
     "/api/queues/process-priority": pdfAssets,
     "/api/queues/process-native": statementWorkerAssets,
@@ -72,9 +73,13 @@ const nextConfig: NextConfig = {
         { key: "Cross-Origin-Opener-Policy", value: "same-origin" }
       ]
     }, {
-      // The confirmation handler sets its own policy for the native form POST.
-      source: "/:path((?!auth/confirm/?$).*)",
+      // Native form POST documents need a real Origin header. The confirmation
+      // handler sets its own policy; the challenge document is same-origin only.
+      source: "/:path((?!(?:auth/confirm|try-converter)/?$).*)",
       headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+    }, {
+      source: "/try-converter",
+      headers: [{ key: "Referrer-Policy", value: "same-origin" }],
     }];
   }
 };
