@@ -117,7 +117,7 @@ console.log('PASS inactive plan gates show plan status without misleading checko
   const queries=[];
   const client={
    auth:{getUser:async()=>({data:{user:{id:'user'}}})},
-   rpc:async()=>({data:[{workspace_id:'practice-a',workspace_name:'Other practice',role:'admin'},{workspace_id:'practice-b',workspace_name:'Selected practice',role}],error:null}),
+   rpc:async(name,args)=>{if(name==='get_ca_practice_workflow_status'){assert.equal(args.p_workspace,'practice-b');return {data:[],error:null}};assert.equal(name,'get_user_ca_workspaces');return {data:[{workspace_id:'practice-a',workspace_name:'Other practice',role:'admin'},{workspace_id:'practice-b',workspace_name:'Selected practice',role}],error:null}},
    from(table){
     const filters=[];const query={table,filters};queries.push(query);
     const builder={
@@ -134,6 +134,7 @@ console.log('PASS inactive plan gates show plan status without misleading checko
    '../components/RefreshPage':{default:()=>React.createElement('button',null,'Refresh overview')},
    '@/lib/supabase/server':{createClient:async()=>client},
    '@/lib/display-date':{formatDate:value=>value},
+   '@/lib/ca-practice-status':compile('lib/ca-practice-status.ts'),
   }).default;
   const element=await Page({searchParams:Promise.resolve({workspaceId:requested})});
   return {markup:renderToStaticMarkup(element),queries};
