@@ -32,7 +32,7 @@ export const publicProductPages:PublicProductPage[]=[
   {
     "slug": "accountant-workspace",
     "name": "CA Workspace",
-    "title": "CA Workspace & Bank Statement Tools for Chartered Accountants",
+    "title": "CA Workspace & Bank Statement Tools | Bankverto",
     "description": "Organise client bank statements in Bankverto's CA workspace. Review transactions, keep clients separate and prepare exports for accounting on eligible plans.",
     "intro": "A dedicated workspace for chartered accountants, bookkeepers and accounting practices working with client bank statements. Keep records in the correct client context from upload through transaction review and export.",
     "sections": [
