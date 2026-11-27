@@ -196,6 +196,7 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
  const copy=content[kind];
  const schema={'@context':'https://schema.org','@graph':[
   {'@type':'WebPage','@id':url+'#webpage',url,name:page.title,description:page.description,isPartOf:{'@id':PUBLIC_SITE_ORIGIN+'/#website'},breadcrumb:{'@id':url+'#breadcrumb'},about:{'@id':PUBLIC_SITE_ORIGIN+'/#application'}},
+  {'@type':'FAQPage','@id':url+'#faq',mainEntity:page.sections.map(([heading,body],index)=>({'@type':'Question',name:copy.questions[index]||heading,acceptedAnswer:{'@type':'Answer',text:body}}))},
   {'@type':'BreadcrumbList','@id':url+'#breadcrumb',itemListElement:[
    {'@type':'ListItem',position:1,name:'Bankverto',item:PUBLIC_SITE_ORIGIN+'/'},
    {'@type':'ListItem',position:2,name:page.name,item:url},
