@@ -79,3 +79,16 @@ test('unreadable optional CSV balance cannot reject posted rows',async()=>{
  assert.equal(got.kind,'csv',JSON.stringify(got.error));
  assert.deepEqual(got.rows.map(row=>[row.amount,row.running_balance]),[['1.23','98.77'],['10.00',null]]);
 });
+
+
+test('native monetary column interpretation is independent of balance-chain arithmetic',async()=>{
+ const extra='Date,Description,Debit,Credit,Record Number,Currency\n2026-11-20,Purchase,1.23,,991,INR\n2026-11-21,Payment,,10.00,411,INR\n';
+ const got=await parse(extra,'extra-numeric.csv','text/csv');
+ assert.equal(got.kind,'csv',JSON.stringify(got.error));
+ assert.deepEqual(got.rows.map(row=>[row.amount,row.direction]),[['1.23','debit'],['10.00','credit']]);
+ const ambiguous='Date,Description,Field A,Field B,Currency\n2026-11-20,Purchase,-1.23,98.77,INR\n2026-11-21,Payment,10.00,108.77,INR\n2026-11-22,Purchase,-1.00,107.77,INR\n';
+ for(const data of [ambiguous,ambiguous.replace('108.77','999.77')]){
+   const unknown=await parse(data,'unlabeled.csv','text/csv');
+   assert.deepEqual(unknown,{error:'native_transaction_requires_review'});
+ }
+});

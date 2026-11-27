@@ -18,20 +18,24 @@ const calculatedLabels={
 
 /** Shared by Personal Finance and CA statement detail; no provider requests. */
 export default function StatementBalanceCard({evidence,calculated,advisory}:{evidence:Record<string,any>;calculated:Calculated;advisory:string}){
-  const explanation=evidence.verification==='model_extracted'
-    ? 'Source balances were read by AI and must be confirmed against the original document. Missing balances may be calculated from available balance evidence and the complete recorded ledger; they are advisory.'
+  const aiRead=evidence.verification==='model_extracted';
+  // Model-interpreted endpoints are displayed directly, never replaced by a
+  // deterministic calculation or upgraded to a reconciliation claim.
+  const availableCalculation=aiRead?null:calculated;
+  const explanation=aiRead
+    ? 'AI read the available statement balance evidence. Compare the amounts with your original document; missing values were not established by AI.'
     : evidence.balance_verification_method==='statement_totals'
       ? 'The statement totals reconcile with the opening and closing balances.'
       : 'Printed balances are shown when available. Missing balances may be calculated from recorded balance evidence and all transactions; calculated figures are labeled separately.';
   return <section className="card statement-balances" aria-label="Statement balance checks">
     <h2>Statement balance checks</h2><p className="muted">{explanation}</p>
-    {advisory&&<p className="status warn" role="note">{advisory}</p>}
+    {!aiRead&&advisory&&<p className="status warn" role="note">{advisory}</p>}
     <div className="balance-check-grid">{(['opening','closing'] as const).map(kind=>{
       const source=evidence[kind+'_balance_source'];
       const storedCheck=evidence[kind+'_balance_check']??evidence[kind+'_check'];
-      const check=storedCheck==='unverifiable'&&calculated&&['full_running_balance','partial_running_balance'].includes(calculated.basis)?'matched':storedCheck;
+      const check=storedCheck==='unverifiable'&&availableCalculation&&['full_running_balance','partial_running_balance'].includes(availableCalculation.basis)?'matched':storedCheck;
       const value=evidence[kind+'_balance'];
-      const derived=value==null?calculated:null;
+      const derived=value==null?availableCalculation:null;
       const detail=derived?calculatedLabels[derived.basis]+'; not independently verified'
         :source==='verified_ledger'?(kind==='opening'?'Verified from first running balance + first transaction':'Verified from final running balance and full ledger chain')
         :source==='native_statement_label'?'Read from the native statement'
@@ -41,9 +45,9 @@ export default function StatementBalanceCard({evidence,calculated,advisory}:{evi
       return <div key={kind}>
         <h3>{kind==='opening'?'Opening balance':'Closing balance'}</h3>
         <strong>{value!=null?formatCurrencyDecimal(value,evidence.currency||'XXX'):derived?formatCurrencyDecimal(derived[kind],derived.currency):'Not available'}</strong>
-        <p className={['mismatch','ambiguous'].includes(check)?'status warn':'muted'}>{detail}{!derived&&!(source==='statement_summary_model'&&check==='unverifiable')&&labels[check]&&<> · {labels[check]}</>}</p>
+        <p className={['mismatch','ambiguous'].includes(check)?'status warn':'muted'}>{detail}{!derived&&!(aiRead&&check==='unverifiable')&&labels[check]&&<> · {labels[check]}</>}</p>
       </div>;
     })}</div>
-    {evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className={evidence.net_change_check==='mismatch'?'status warn':'muted'}>Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'mismatch — review recommended; conversion is complete'}</p>}
+    {!aiRead&&evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className={evidence.net_change_check==='mismatch'?'status warn':'muted'}>Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'mismatch — review recommended; conversion is complete'}</p>}
   </section>;
 }

@@ -4,7 +4,6 @@ import {createServiceAdmin} from '../supabase/service-admin';
 import {hasStatementVisionConsent} from './vision-consent';
 import {UNIFIED_SEMANTIC_NOTICE_VERSION,unifiedSemanticScopeConfigured} from '../legal-policy';
 import {createStatementWorkersAi} from './workers-ai.mjs';
-import {createSemanticCache} from './semantic-cache';
 import {CANONICAL_CATEGORIES} from '../transaction-intelligence.mjs';
 import {runSemanticBatches} from './semantic-batches.mjs';
 
@@ -106,7 +105,7 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
       if(r.error)throw Error('semantic_claim_failed');
       return r.data;
     },
-    classify:async rows=>provider.classifyTransactions(rows,budget,{contextual:true,catalogue:await systemCatalogue(),authorize:()=>hasSemanticConsent(db,documentId),cache:createSemanticCache(db,documentId),diagnostic:event=>console.info('semantic_model_diagnostic',event)}),
+    classify:async rows=>provider.classifyTransactions(rows,budget,{contextual:true,catalogue:await systemCatalogue(),authorize:()=>hasSemanticConsent(db,documentId),diagnostic:event=>console.info('semantic_model_diagnostic',event)}),
     save:async(payload,proposals)=>{
       const r=await db.rpc('save_statement_semantic_batch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_source_sha256:payload.source_sha256,p_batch_id:payload.batch_id,p_proposals:proposals});
       if(r.error)throw Error('semantic_save_failed');
