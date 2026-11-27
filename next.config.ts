@@ -26,6 +26,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {source: "/eula", destination: "/terms#software-licence", permanent: true},
       {source: "/bank-statement-converter", destination: "/", permanent: true},
       {source: "/pdf-to-excel", destination: "/features/pdf-bank-statement-converter", permanent: true},
       {source: "/pdf-to-csv", destination: "/features/pdf-bank-statement-converter", permanent: true},

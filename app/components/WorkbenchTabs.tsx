@@ -4,7 +4,7 @@ export default function WorkbenchTabs({label,path,tabs,active,query}:{label:stri
   return <nav className="workbench-tabs" aria-label={label}>
     {tabs.map(([key,title])=>{
       const params=new URLSearchParams();
-      for(const [name,value] of Object.entries(query))if(typeof value==='string'&&['workspaceId','clientId'].includes(name))params.set(name,value);
+      for(const [name,value] of Object.entries(query))if(typeof value==='string'&&(['workspaceId','clientId'].includes(name)||(['/analytics','/ca/reports'].includes(path)&&['from','to','currency'].includes(name))))params.set(name,value);
       params.set('tab',key);
       return <Link key={key} href={path+'?'+params.toString()} aria-current={active===key?'page':undefined}>{title}</Link>;
     })}

@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import LocalStatementSource from "./LocalStatementSource";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { financialFaultLabel, narrationReadings } from "@/lib/extraction-evidence";
 
@@ -34,20 +35,25 @@ export default function SourceReview({
   workspaceId,
   selection,
   onClose,
+  sourceSha256,
+  focusOnOpen=true,
 }: {
   documentId: string;
   workspaceId?: string;
   selection: SourceSelection;
   onClose: () => void;
+  sourceSha256?:string|null;
+  focusOnOpen?:boolean;
 }) {
   const headingId=useId();
   const heading=useRef<HTMLHeadingElement>(null);
   const returnFocus=useRef<HTMLElement|null>(null);
   useEffect(()=>{
+    if(!focusOnOpen)return;
     returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     heading.current?.focus();
     return()=>{if(returnFocus.current?.isConnected)returnFocus.current.focus({preventScroll:true})};
-  },[]);
+  },[focusOnOpen]);
   const [source, setSource] = useState<{
     url: string;
     mime: string;
@@ -160,6 +166,7 @@ export default function SourceReview({
         </p>
       )}
 
+      {removed&&!isGrid&&sourceSha256&&<LocalStatementSource key={documentId+":"+sourceSha256} sourceSha256={sourceSha256} page={selection.page}/>}
       <div className="source-narration-section">
         <p className="source-record-label">Original bank narration</p>
         <blockquote className="source-narration">
@@ -211,7 +218,7 @@ export default function SourceReview({
       )}
 
       {!removed && (
-        <details className="full-source-review">
+        <details className="full-source-review" open={!focusOnOpen||undefined}>
           <summary>Open full source page</summary>
           {error ? (
             <p role="alert">

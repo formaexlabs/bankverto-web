@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript'),React=require('react');
+const {renderToStaticMarkup}=require('react-dom/server');
+let path='/ca/documents/synthetic',query=new URLSearchParams({workspaceId:'synthetic-workspace',clientId:'synthetic-client'});
+function compile(file){const m=new Module(file,module);m.paths=module.paths;const original=m.require.bind(m);m.require=name=>name==='next/link'?{default:'a'}:name==='next/navigation'?{usePathname:()=>path,useSearchParams:()=>query}:name==='lucide-react'?{ChevronRight:()=>null}:name.endsWith('.module.css')?{default:{detail:'detail'}}:original(name);m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return m.exports.default}
+const Breadcrumb=compile('app/components/WorkspaceContextBar.tsx');
+const render=()=>renderToStaticMarkup(React.createElement(Breadcrumb));
+assert.match(render(),/href="\/ca\/documents\?workspaceId=synthetic-workspace&amp;clientId=synthetic-client"/);
+path='/ca/documents';assert.equal(render(),'');
+path='/accounts/synthetic';assert.match(render(),/href="\/accounts"/);assert.doesNotMatch(render(),/synthetic-client/);
+const Tabs=compile('app/components/WorkbenchTabs.tsx');
+const result=renderToStaticMarkup(React.createElement(Tabs,{label:'Reports',path:'/analytics',tabs:[['insights','Insights'],['reports','Reports']],active:'insights',query:{from:'2026-01-01',to:'2026-12-31',currency:'INR',accountId:'account',detail:'merchant',rank:'1'}}));
+assert.match(result,/from=2026-01-01&amp;to=2026-12-31&amp;currency=INR&amp;tab=reports/);
+assert.doesNotMatch(result,/accountId|rank=|detail=/);
+const report=fs.readFileSync('app/(app)/reports/page.tsx','utf8');
+assert.match(report,/action="\/analytics" method="get"><input type="hidden" name="tab" value="reports"/);
+assert.match(report,/path="\/analytics" tab="reports"/);
+const upload=fs.readFileSync('app/(app)/upload/UploadClient.tsx','utf8');
+assert.match(upload,/accounts\.find\(a=>a\.active&&a\.id===requestedAccount\)/);
+assert.match(upload,/accountId:activeRequestedAccount\?\.id\|\|''/);
+assert.match(upload,/requestedId=embedded\?null:params\.get\('resumeId'\)/);
+console.log('PASS detail-only scoped breadcrumb, report tab filters and checked personal upload destination');

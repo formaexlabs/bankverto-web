@@ -55,7 +55,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const categoryMax=categoryList[0]?.amount||0;
  const dateLabel=from||to?`${from||'First record'} – ${to||'Today'}`:'All available records';
  const reportParams=new URLSearchParams();if(from)reportParams.set('from',from);if(to)reportParams.set('to',to);if(/^[A-Z]{3}$/.test(currency))reportParams.set('currency',currency);
- const reportHref='/reports'+(reportParams.size?'?'+reportParams.toString():'');
+ const reportHref='/analytics?'+new URLSearchParams({...Object.fromEntries(reportParams),tab:'reports'});
  // Only an ordinal is placed in the URL: private counterparty names remain
  // in the authenticated server request and are never used as URL parameters.
  const detailKind=params.detail==='merchant'||params.detail==='category'?params.detail:null;

@@ -54,7 +54,7 @@ assert(appNav.includes('accessResolved&&!clientAccess?practiceMore.map'));
 assert(appNav.includes('caNavigationMembership<')&&appNav.includes('encodeURIComponent(workspace)'));
 assert(appNav.includes('mobileTrigger?.focus({preventScroll:true})')&&appNav.includes('!items.includes(document.activeElement as HTMLElement)'));
 assert(appNav.includes('pathname===href?"page":active(href)?"location":undefined'));
-assert(contextBar.includes('parent&&<><Link href={href(parent)}>')&&contextBar.includes("new URLSearchParams({workspaceId})"));
+assert(contextBar.includes('parent&&<><Link href={href(parent)}>')&&contextBar.includes("params.set('workspaceId',workspaceId)")&&contextBar.includes("params.set('clientId',clientId)")&&contextBar.includes("if(!parent)return null"));
 assert(shellCss.includes('.workspace-navigation.workbench-navigation .app-nav-section>a.active')&&shellCss.includes('box-shadow:inset 2px 0 var(--orange-deep)'));
 assert(appNav.indexOf('className="app-nav-link workspace-change"')<appNav.indexOf('className="app-nav-main"'),'workspace switch precedes tool navigation');
 

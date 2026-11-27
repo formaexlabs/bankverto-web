@@ -27,12 +27,13 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP'
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',description:'UPI/123456789012/DR/SHOP',direction:'debit'}).title,meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit'}).title);
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',description:'Historical text',direction:'debit'}).title,meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit'}).title);
 const Table=compile('app/(app)/transactions/TransactionTable.tsx',{
+ './StatementReview.module.css':{default:{layout:'source-layout',instructions:'instructions',bulkCategory:'bulk-category'}},
  '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
  '@/lib/transaction-meaning':meaning,
  '@/lib/extraction-evidence':{financialFaultLabel:()=>null,reviewFieldLabel:x=>x},'@/lib/balance-deltas':{balanceDeltas:()=>new Map()},
  '@/app/components/FilterPanel':{default:({children})=>children},'@/app/components/TableFrame':{default:({children})=>children},
  '@/lib/transaction-identity':Object.fromEntries(['directionLabel','extractionConfidenceLabel','identityRole','merchantQualityLabel','railLabel','typeLabel'].map(key=>[key,x=>x||'Unknown'])),
- '@/lib/display-date':{formatDate:x=>x},'../../components/ConfirmAction':{default:()=>null},'../../components/TransactionAccounting':{default:()=>React.createElement('details',null,React.createElement('summary',null,'Match or split'))},'../../components/SourceReview':{default:()=>null},'@/lib/decimal-format':{formatCurrencyDecimal:x=>x,formatTransactionDecimal:x=>x},
+ '@/lib/display-date':{formatDate:x=>x},'../../components/ConfirmAction':{default:()=>null},'../../components/TransactionAccounting':{default:()=>React.createElement('details',null,React.createElement('summary',null,'Match or split'))},'../../components/SourceReview':{default:({selection})=>React.createElement('aside',{'data-selected':selection.transactionId},'Source evidence')},'@/lib/decimal-format':{formatCurrencyDecimal:x=>x,formatTransactionDecimal:x=>x},
 }).default;
 const row={extraction_evidence:{column_resolution:{inferred_fields:['date','balance']}},review_required:false,id:'synthetic',transaction_date:'2026-10-13',value_date:'2026-10-14',merchant_name:'Synthetic payee',merchant_raw:'SYNTHETIC'+ 'X'.repeat(240),amount:'25.00',currency:'INR',direction:'credit',transaction_label:'Synthetic credit',category_review_required:true,category_rationale:'Synthetic review reason',merchant_name_incomplete:true};
 for(const readOnly of [false,true]){
@@ -47,6 +48,12 @@ for(const readOnly of [false,true]){
  assert.match(html,/Check payee name/);assert.match(html,/Synthetic review reason/);
  assert.equal(html.includes('type="checkbox"'),!readOnly);assert.equal(html.includes('View only'),readOnly);assert.equal(html.includes('Edit description'),!readOnly);
 }
+const detail=renderToStaticMarkup(React.createElement(Table,{initialRows:[row,{...row,id:'synthetic-two'}],documentId:'synthetic-document'}));
+assert(detail.indexOf('Source evidence')<detail.indexOf('<table'),'source pane precedes the review grid');
+assert.match(detail,/<tr tabindex="0" data-current-source="true">/);
+assert.match(detail,/<tr tabindex="-1">/);
+assert.match(detail,/Inspect evidence/);
+assert.match(detail,/Focus a transaction row/);
 const empty=renderToStaticMarkup(React.createElement(Table,{initialRows:[],hideFilters:true}));assert(!empty.includes('<table'));assert.match(empty,/No matching transactions/);
 console.log('PASS synthetic ledger column associations, Action header, keyboard narration access, collapsed details, read-only and empty markup');
 

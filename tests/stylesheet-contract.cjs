@@ -25,3 +25,14 @@ if(require.main===module){
  assert(fs.readFileSync('app/styles/app-shell.css','utf8').includes(':where(html:has(.workspace-root))'));
  console.log('PASS route-scoped layout styling boundaries');
 }
+
+if(require.main===module){
+ const assert=require('node:assert/strict'),postcss=require('postcss');
+ const css=fs.readFileSync('app/styles/public.css','utf8');
+ const pricing=fs.readFileSync('app/(public)/pricing/PricingRules.css','utf8');
+ assert(!css.includes('/* Migrated pricing-system.css */'),'public shared stylesheet excludes pricing-only styles');
+ assert(fs.readFileSync('app/(public)/pricing/layout.tsx','utf8').includes('import "./PricingRules.css"'));
+ postcss.parse(pricing).walkRules(rule=>assert(rule.selectors.every(selector=>selector.includes('.pricing-system')),'isolated rules must match only pricing components'));
+ assert(Buffer.byteLength(css)<90000,'guard the reduced shared public CSS budget');
+ console.log('PASS route-only pricing stylesheet and shared public CSS budget (<90 KB)');
+}

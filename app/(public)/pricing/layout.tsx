@@ -1,3 +1,4 @@
+import "./PricingRules.css";
 import type {Metadata} from "next";
 import {publicPageMetadata} from "@/lib/seo";
 export const metadata:Metadata=publicPageMetadata({

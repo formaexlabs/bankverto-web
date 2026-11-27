@@ -6,6 +6,7 @@ import FilterPanel from '@/app/components/FilterPanel';
 
 import TableFrame from "@/app/components/TableFrame";
 import {useEffect,useId,useMemo,useState} from 'react';
+import reviewStyles from './StatementReview.module.css';
 import {
   directionLabel,
   extractionConfidenceLabel,
@@ -64,12 +65,14 @@ type Category={id:string;name:string;kind:string};
 
 type FlowFilter='all'|'credit'|'debit';
 
-export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string}){
+export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId,sourceSha256}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null}){
   const ledgerId=useId();
   const [selected,setSelected]=useState<string[]>([]);
   const [bulkBusy,setBulkBusy]=useState(false);
   const [bulkMessage,setBulkMessage]=useState('');
-  const [sourceSelection,setSourceSelection]=useState<SourceSelection|null>(null);
+  const [sourceRowId,setSourceRowId]=useState<string|null>(null);
+  const [sourceHidden,setSourceHidden]=useState(false);
+  const [bulkCategory,setBulkCategory]=useState('');
   const [undo,setUndo]=useState<{id:string;patch:Record<string,unknown>}|null>(null);
   const [rows,setRows]=useState<Row[]>(initialRows);
   const deltas=useMemo(()=>balanceDeltas(rows,documentId),[rows,documentId]);
@@ -92,7 +95,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [error,setError]=useState('');
 
   const [renderedRows,setRenderedRows]=useState(initialRows);
-  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setSourceSelection(null);setUndo(null);}
+  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setSourceRowId(null);setSourceHidden(false);setUndo(null);}
   const categoryKey=JSON.stringify([caWorkspaceId,categoryRetry]);
   const [renderedCategories,setRenderedCategories]=useState(categoryKey);
   if(renderedCategories!==categoryKey){setRenderedCategories(categoryKey);setCategories([]);setCategoriesLoaded(false);setCategoryError('');}
@@ -142,6 +145,15 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     });
   },[rows,meanings,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
 
+  const sourceRow=documentId?(visible.find(row=>row.id===sourceRowId)||visible[0]):undefined;
+  const sourceSelection:SourceSelection|null=sourceRow&&!sourceHidden?{
+    transactionId:sourceRow.id,page:sourceRow.source_page,row:sourceRow.source_row,
+    narration:sourceRow.merchant_raw||'',name:sourceRow.merchant_name||'Transaction',
+    sourceSerial:sourceRow.source_serial,hasCrop:!!sourceRow.source_bbox,
+    financialConfidence:sourceRow.financial_confidence,narrationConfidence:sourceRow.narration_confidence,
+    reviewFields:sourceRow.review_fields,extractionEvidence:sourceRow.extraction_evidence,
+  }:null;
+  const visibleSelected=visible.filter(row=>selected.includes(row.id)).map(row=>row.id);
   const relatedUpi=useMemo(()=>upiReviewHints(documentId?visible:[]),[documentId,visible]);
 
   async function update(id:string,patch:Record<string,unknown>){
@@ -193,7 +205,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     setBulkBusy(true);setBulkMessage('');
     const failed:string[]=[],saved:string[]=[];
     try{
-      for(const row of rows.filter(r=>selected.includes(r.id))){
+      for(const row of rows.filter(r=>visibleSelected.includes(r.id))){
         const name=(draftNames[row.id]??row.merchant_name??row.merchant_raw??'').trim();
         if(!name||row.category_review_required&&!row.category_id){failed.push(row.id);continue;}
         const patch:Record<string,unknown>={merchant_name:name,review_required:false};
@@ -210,7 +222,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     let saved=0;
     try{
       for(const id of ids)if(await update(id,{category_id:categoryId}))saved++;
-      setBulkMessage(`${saved} of ${ids.length} matching visible transactions categorized. Financial values and financial-review flags were not changed.`);
+      setBulkMessage(`${saved} of ${ids.length} visible transactions categorized. Financial values and financial-review flags were not changed.`);
       return saved===ids.length;
     }finally{setBulkBusy(false);}
   }
@@ -224,6 +236,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     setMinAmount('');
     setMaxAmount('');
   }
+
+  function selectSource(id:string){setSourceRowId(id);setSourceHidden(false);}
 
   const filtered=query||review||flow!=='all'||from||to||minAmount||maxAmount;
   const noFinalizedRows=rows.length===0;
@@ -277,12 +291,14 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     </div></FilterPanel>}
 
     {!hideFilters&&!noFinalizedRows&&<div className='ledger-result-line'>
-      <span>{visible.length} visible on this statement page</span>
-      {!readOnly&&<div className='review-batch-actions'><button type='button' className='btn small' disabled={bulkBusy||saving!==null} onClick={()=>setSelected(visible.slice(0,50).map(r=>r.id))}>Select up to 50 visible rows</button>{selected.length>0&&<><ConfirmAction label={`Mark ${selected.length} reviewed`} title='Confirm the selected transactions?' description='Check the displayed names and categories against their sources before confirming. Transactions with a missing required category will remain selected.' confirmLabel='Mark selected reviewed' busy={bulkBusy} disabled={saving!==null} onConfirm={reviewSelected}/><button type='button' className='btn small quiet' disabled={bulkBusy} onClick={()=>setSelected([])}>Clear selection</button></>}</div>}
+      <span>{visible.length} visible on this statement page{selected.length>visibleSelected.length?' · '+(selected.length-visibleSelected.length)+' selected outside current filters (not included in actions)':''}</span>
+      {!readOnly&&<div className='review-batch-actions'><button type='button' className='btn small' disabled={bulkBusy||saving!==null} onClick={()=>setSelected(visible.slice(0,50).map(r=>r.id))}>Select up to 50 visible rows</button>{visibleSelected.length>0&&<><label className={reviewStyles.bulkCategory}>Category to apply<select value={bulkCategory} disabled={bulkBusy||saving!==null} onChange={e=>setBulkCategory(e.target.value)}><option value="">Choose category</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label><ConfirmAction label={`Categorize ${visibleSelected.length} selected`} title="Apply this category to selected transactions?" description="Confirm that the category fits every selected visible transaction. This changes only category assignments, not amounts or financial review flags." confirmLabel="Apply category" busy={bulkBusy} disabled={saving!==null||!categories.some(category=>category.id===bulkCategory)} onConfirm={()=>applyRelatedCategory(bulkCategory,visibleSelected)}/><ConfirmAction label={`Mark ${visibleSelected.length} reviewed`} title='Confirm the selected transactions?' description='Check the displayed names and categories against their sources before confirming. Transactions with a missing required category will remain selected.' confirmLabel='Mark selected reviewed' busy={bulkBusy} disabled={saving!==null} onConfirm={reviewSelected}/></>}{selected.length>0&&<button type='button' className='btn small quiet' disabled={bulkBusy} onClick={()=>setSelected([])}>Clear selection</button>}</div>}
       {filtered&&<button type='button' onClick={clearFilters}>Clear filters</button>}
     </div>}
 
-    <div className={sourceSelection?'source-review-layout':''}>
+    {documentId&&visible.length>0&&<p className={reviewStyles.instructions}>Focus a transaction row and use ↑ / ↓ to move through source evidence. Enter opens the evidence; Tab reaches the row&apos;s editing controls. {sourceHidden&&<button type="button" className="btn small" onClick={()=>setSourceHidden(false)}>Show source pane</button>}</p>}
+    <div className={sourceSelection?'source-review-layout '+reviewStyles.layout:''}>
+    {sourceSelection&&documentId&&<SourceReview documentId={documentId} workspaceId={caWorkspaceId} selection={sourceSelection} sourceSha256={sourceSha256} focusOnOpen={false} onClose={()=>setSourceHidden(true)}/>}
     {!noFinalizedRows&&<TableFrame label="Transactions" className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger transaction-ledger mobile-card-table'>
         <thead><tr>{!readOnly&&<th id={ledgerId+'-select'} scope='col'>Select</th>}<th id={ledgerId+'-date'} scope="col">Date</th><th id={ledgerId+'-description'} scope="col">Transaction description</th><th id={ledgerId+'-narration'} scope="col">Original bank narration</th><th id={ledgerId+'-category'} scope="col">Category</th><th id={ledgerId+'-posting-type'} scope="col">Transaction type</th><th id={ledgerId+'-amount'} scope="col" className="numeric">Amount</th><th id={ledgerId+'-action'} scope="col">Action</th></tr></thead>
@@ -290,7 +306,15 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
           {visible.map(row=>{
             const meaning=meanings.get(row.id)!;
             const upiHint=relatedUpi.get(row.id);
-            return <tr key={row.id}>
+            return <tr key={row.id} tabIndex={documentId?(sourceRow?.id===row.id?0:-1):undefined} data-current-source={sourceSelection?.transactionId===row.id||undefined} onFocus={event=>{if(documentId)setSourceRowId(row.id);}} onKeyDown={event=>{
+              if(!documentId||event.target!==event.currentTarget)return;
+              if(event.key==='Enter'){event.preventDefault();selectSource(row.id);return;}
+              const index=visible.findIndex(item=>item.id===row.id);
+              const next=event.key==='ArrowDown'?index+1:event.key==='ArrowUp'?index-1:event.key==='Home'?0:event.key==='End'?visible.length-1:-1;
+              if(next<0||next>=visible.length)return;
+              event.preventDefault();selectSource(visible[next].id);
+              (event.currentTarget.parentElement?.children[next] as HTMLElement|undefined)?.focus();
+            }}>
             {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
             <td headers={ledgerId+'-date'} data-label='Date'>
               <div className='statement-date'>
@@ -322,6 +346,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   </div>
                 </div>:<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={()=>{setDescriptionEditor({id:row.id,value:meaning.title});setDescriptionError('')}}>Edit description</button>)}
                 {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
+                {documentId&&<button type='button' className='source-row-button' aria-pressed={sourceSelection?.transactionId===row.id} onClick={()=>selectSource(row.id)}>Inspect evidence{row.source_page?(row.extraction_evidence?.source_unit==='grid_chunk'?' · chunk ':' · p. ')+row.source_page:''}</button>}
                 <details className='bank-narration transaction-review-details'>
                   <summary>{caWorkspaceId?'Review evidence':'Payee and review details'}</summary>
                   <label className='transaction-payee-editor'>
@@ -341,19 +366,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                       }}
                     />
                   </label>
-                  {documentId&&<button type='button' className='source-row-button' onClick={()=>setSourceSelection({
-                    transactionId:row.id,
-                    page:row.source_page,
-                    row:row.source_row,
-                    narration:row.merchant_raw||'',
-                    name:row.merchant_name||'Transaction',
-                    sourceSerial:row.source_serial,
-                    hasCrop:!!row.source_bbox,
-                    financialConfidence:row.financial_confidence,
-                    narrationConfidence:row.narration_confidence,
-                    reviewFields:row.review_fields,
-                    extractionEvidence:row.extraction_evidence,
-                  })}>Inspect evidence{row.source_page?(row.extraction_evidence?.source_unit==='grid_chunk'?' · chunk ':' · p. ')+row.source_page:''}</button>}
+
                   <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
                   {row.category_review_required&&row.category_rationale&&<small className='muted phone-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
                   <div className='transaction-audit-meta'>
@@ -407,7 +420,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       </table>
     </TableFrame>}
 
-    {sourceSelection&&documentId&&<SourceReview documentId={documentId} workspaceId={caWorkspaceId} selection={sourceSelection} onClose={()=>setSourceSelection(null)}/>}
     </div>
     {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'No transactions have been finalized for this statement. Check its processing status above for the next step.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
   </div>;
