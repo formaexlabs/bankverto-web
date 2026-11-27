@@ -155,9 +155,9 @@ function PersonalPreview(){
  return <div className={styles.previewPanel} aria-label="Illustrative personal finance overview">
   <WindowTop title="Personal overview" detail="SAMPLE DATA · INR"/>
   <div className={styles.personalSurface}>
-   <div className={styles.previewHeading}><div><small>FINANCIAL ACTIVITY</small><h3>September overview</h3></div><span className={styles.smallPeriod}>Sep 2026</span></div>
+   <div className={styles.previewHeading}><div><small>FINANCIAL ACTIVITY</small><div className={styles.previewTitle}>September overview</div></div><span className={styles.smallPeriod}>Sep 2026</span></div>
    <div className={styles.metricGrid}><div><span>Money in</span><strong>₹62,400</strong><small>Sample credits</small></div><div><span>Money out</span><strong>₹2,744</strong><small>Sample debits</small></div></div>
-   <div className={styles.spendingCard}><div className={styles.cardTop}><div><small>WHERE MONEY WENT</small><h4>Category spending</h4></div><ChartNoAxesCombined size={18} aria-hidden="true"/></div>
+   <div className={styles.spendingCard}><div className={styles.cardTop}><div><small>WHERE MONEY WENT</small><div className={styles.previewTitle}>Category spending</div></div><ChartNoAxesCombined size={18} aria-hidden="true"/></div>
     <div className={styles.categoryList}>{categories.map(row=><div key={row.label} className={styles.categoryRow}><div><span>{row.label}</span><strong>{row.amount}</strong></div><div className={styles.barTrack}><span data-band={row.band}/></div></div>)}</div>
    </div>
    <div className={styles.personalFoot}><CreditCard size={17} aria-hidden="true"/><span>Choose an individual account or a combined view</span><ArrowRight size={15} aria-hidden="true"/></div>
@@ -169,7 +169,7 @@ function CAPreview(){
   <WindowTop title="Practice workspace" detail="SAMPLE DATA"/>
   <div className={styles.caSurface}>
    <div className={styles.caSidebar}><span className={styles.sidebarLabel}>CLIENTS</span><div className={styles.selectedClient}><Building2 size={16} aria-hidden="true"/><span>Sample client A</span></div><div className={styles.sidebarClient}><Building2 size={16} aria-hidden="true"/><span>Sample client B</span></div><span className={styles.sidebarLabel}>WORKSPACE</span><div className={styles.sidebarClient}><FolderOpen size={16} aria-hidden="true"/><span>Statements</span></div><div className={styles.sidebarClient}><ListChecks size={16} aria-hidden="true"/><span>Review</span></div></div>
-   <div className={styles.caRecords}><div className={styles.caTitle}><div><small>CLIENT RECORDS</small><h3>Sample client A</h3></div><span><FolderOpen size={15} aria-hidden="true"/> Client scope</span></div>
+   <div className={styles.caRecords}><div className={styles.caTitle}><div><small>CLIENT RECORDS</small><div className={styles.previewTitle}>Sample client A</div></div><span><FolderOpen size={15} aria-hidden="true"/> Client scope</span></div>
     <div className={styles.caStats}><div><small>STATEMENTS</small><strong>02</strong></div><div><small>NEEDS REVIEW</small><strong>01</strong></div></div>
     <div className={styles.caTableHeader}><span>Statement</span><span>Review</span></div>
     <div className={styles.caTableRow}><span><FileText size={17} aria-hidden="true"/> September.pdf</span><b className={styles.reviewBadge}>Review</b></div>
