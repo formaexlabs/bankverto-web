@@ -4,7 +4,7 @@ import type {Metadata} from "next";
  * never publish themselves as competing canonical hosts. */
 export const PUBLIC_SITE_ORIGIN="https://bankverto.com";
 export const PUBLIC_OG_IMAGE=`${PUBLIC_SITE_ORIGIN}/opengraph-image`;
-export const HOME_TITLE="Bankverto: AI Bank Statement Converter to Excel, CSV & Tally";
+export const HOME_TITLE="Bankverto: Bank Statement Converter to Excel, CSV & Tally";
 const SOCIAL_ALT="Bankverto — financial records, made reviewable";
 
 export function publicPageMetadata({
