@@ -18,8 +18,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas", "pyodide"],
   outputFileTracingIncludes: {
-    "/api/queues/process": statementWorkerAssets,
-    "/api/queues/process-priority": statementWorkerAssets,
+    "/api/queues/process": pdfAssets,
+    "/api/queues/process-priority": pdfAssets,
+    "/api/queues/process-native": statementWorkerAssets,
+    "/api/queues/process-native-priority": statementWorkerAssets,
     "/api/documents/*/source-crop": pdfAssets,
   },
   async redirects() {

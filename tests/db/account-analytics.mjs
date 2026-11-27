@@ -13,7 +13,7 @@ try{
  create table categories(id uuid primary key,name text);
  create table transactions(id uuid primary key,workspace_id uuid,document_id uuid,transaction_date date,currency text,category_id uuid,amount numeric(20,4),direction text,merchant_name text,description text,transaction_type text);
  create table transaction_links(debit_id uuid,credit_id uuid,kind text);
- create function has_plan_feature(uid uuid,ws uuid,feature text) returns boolean language sql stable as $$select uid=auth.uid() and owner_id=auth.uid() and case when feature='advanced_analytics' then advanced else basic end from workspaces where id=ws$$;`);
+ create function has_plan_feature(uid uuid,ws uuid,feature text) returns boolean language sql stable as $$select uid=auth.uid() and owner_id=auth.uid() and case when feature='advanced_analytics' then advanced else basic end from public.workspaces where id=ws$$;`);
  const original=fs.readFileSync('database/supabase/migrations/20261005171149_personal_planning_and_cashflow.sql','utf8');
  await db.exec(original.slice(original.indexOf('create view public.personal_spending_events'),original.indexOf('create or replace function public.personal_budget_planning')));
  await db.exec(original.slice(original.indexOf('create or replace function public.personal_analytics(')));
@@ -37,6 +37,9 @@ try{
  const baseline=(await db.query("select personal_analytics(null,null,'INR') result")).rows[0].result;
  const migration=fs.readdirSync('database/supabase/migrations').find(name=>name.endsWith('_account_scoped_analytics.sql'));
  await db.exec(fs.readFileSync('database/supabase/migrations/'+migration,'utf8'));
+ const audit=fs.readFileSync('database/supabase/migrations/20261127051340_gemini_audit_reconciliation_recurring_tally.sql','utf8');
+ await db.exec(audit.slice(audit.indexOf('create or replace function public.get_personal_spending_drilldown(')));
+ const drill=async(account,kind,name,from=null,to=null,currency='INR',page=1)=>(await db.query('select get_personal_spending_drilldown($1,$2,$3,$4,$5,$6,$7) result',[account,from,to,currency,kind,name,page])).rows[0].result;
  const analytics=async(account,from=null,to=null,currency='INR')=>(await db.query('select personal_analytics_for_account($1,$2,$3,$4) result',[account,from,to,currency])).rows[0].result;
  assert.deepEqual((await db.query("select personal_analytics(null,null,'INR') result")).rows[0].result,baseline,'existing consolidated financial behavior is byte-equivalent JSON');
  const bankA=await analytics(a),bankB=await analytics(b);
@@ -50,6 +53,15 @@ try{
  assert.deepEqual(bankA.currencies,['INR']);assert.deepEqual(bankB.currencies,['EUR','INR']);
  assert.equal(bankA.merchants[0].name,'Grocer');assert(!bankA.merchants.some(row=>row.name==='Bus'||row.name==='Unassigned'));
  assert.deepEqual(bankA.categories.map(row=>row.name),['Food']);
+ await db.exec('set role authenticated');
+ const grocerA=await drill(a,'merchant','Grocer'),grocerB=await drill(b,'merchant','Grocer'),grocerAll=await drill(null,'merchant','Grocer');
+ assert.equal(grocerA.amount,bankA.merchants[0].amount);assert.equal(grocerA.rows[0].id,purchase);
+ assert.equal(grocerB.rows[0].id,refund);assert.equal(grocerB.rows[0].event_kind,'Refund adjustment');assert.match(grocerB.amount,/^-50\.010*$/);
+ assert.match(grocerAll.amount,/^150\.090*$/);assert.equal(grocerAll.count,2);
+ assert.equal((await drill(b,'category','Food','2026-01-21')).count,0);
+ assert.equal((await drill(a,'category','Food',null,null,'INR',2)).rows.length,0);
+ await assert.rejects(drill(foreign,'merchant','Grocer'),/account_access_denied/);
+ await db.exec('reset role');
  assert.equal(bankA.months.reduce((n,m)=>n+m.count,0),bankA.count);
  assert.equal((await analytics(a,'2026-02-01','2026-02-28')).count,1);
  assert.equal((await analytics(b,null,null,'EUR')).count,2);
@@ -63,6 +75,7 @@ try{
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
  await db.exec('set role anon');await assert.rejects(analytics(a),/permission denied/);await db.exec('reset role');
  await db.query('update workspaces set advanced=false where id=$1',[ws]);
+ await assert.rejects(drill(a,'merchant','Grocer'),/analytics_plan_required/);
  for(let month=1;month<=12;month++)await tx(da,'0.01','credit','History',`2027-${String(month).padStart(2,'0')}-01`);
  const history=await analytics(a,'2027-01-01','2027-12-31');assert.equal(history.count,12);assert.equal(history.months.length,3);assert.match(history.inflow,/^0\.120*$/);assert.equal(history.annualized_spending,null);
  await db.query('update workspaces set basic=false where id=$1',[ws]);await assert.rejects(analytics(a),/analytics_plan_required/);

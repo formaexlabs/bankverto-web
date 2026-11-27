@@ -19,6 +19,7 @@ const queueFunctions = Object.entries(vercel.functions||{}).filter(([, config]) 
 );
 assert.deepEqual(queueFunctions.map(([file])=>file).sort(),[
   'app/api/queues/process/route.ts','app/api/queues/process-priority/route.ts',
+  'app/api/queues/process-native/route.ts','app/api/queues/process-native-priority/route.ts',
   'app/api/queues/export/route.ts','app/api/queues/export-schedules/route.ts',
   'app/api/queues/semantic-enrichment/route.ts',
 ].sort(),'keep the exact approved queue consumers');

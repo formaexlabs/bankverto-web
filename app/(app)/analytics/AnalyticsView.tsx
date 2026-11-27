@@ -15,7 +15,7 @@ type Month={key:string;label:string;inflow:string;outflow:string;spending:string
 const barStyle=(value:number|string,max:number|string)=>({'--bar-scale':Number(max)>0?Math.max(0,Math.min(1,Number(value)/Number(max))):0} as CSSProperties);
 const heightPct=(value:string,max:number)=>Number(value)>0&&max>0?`${(Number(value)/max)*100}%`:'0%';
 
-export default async function Analytics({searchParams}:{searchParams:Promise<{from?:string;to?:string;currency?:string;accountId?:string}>}){
+export default async function Analytics({searchParams}:{searchParams:Promise<{from?:string;to?:string;currency?:string;accountId?:string;detail?:string;rank?:string;detailPage?:string}>}){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
@@ -56,6 +56,24 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const dateLabel=from||to?`${from||'First record'} – ${to||'Today'}`:'All available records';
  const reportParams=new URLSearchParams();if(from)reportParams.set('from',from);if(to)reportParams.set('to',to);if(/^[A-Z]{3}$/.test(currency))reportParams.set('currency',currency);
  const reportHref='/reports'+(reportParams.size?'?'+reportParams.toString():'');
+ // Only an ordinal is placed in the URL: private counterparty names remain
+ // in the authenticated server request and are never used as URL parameters.
+ const detailKind=params.detail==='merchant'||params.detail==='category'?params.detail:null;
+ const detailRank=typeof params.rank==='string'&&/^[1-8]$/.test(params.rank)?Number(params.rank):0;
+ const detailPage=typeof params.detailPage==='string'&&/^[1-9][0-9]{0,3}$/.test(params.detailPage)?Number(params.detailPage):1;
+ const selectedRanking=advanced&&detailKind&&detailRank?(detailKind==='merchant'?merchants:categoryList)[detailRank-1]:undefined;
+ const detailHref=(kind?:string,rank?:number,page=1)=>{
+  const query=new URLSearchParams(reportParams);
+  if(accountId)query.set('accountId',accountId);
+  if(kind&&rank){query.set('detail',kind);query.set('rank',String(rank));query.set('detailPage',String(page));}
+  return '/analytics?'+query.toString()+'#'+(kind?'spending-detail':'spending-breakdown');
+ };
+ const drilldown=selectedRanking?await supabase.rpc('get_personal_spending_drilldown',{
+  p_account_id:accountId||null,p_from:from||null,p_to:to||null,p_currency:currency,p_kind:detailKind,p_name:selectedRanking.name,p_page:detailPage,
+ }):null;
+ type SpendingEvent={id:string;date:string;amount:string;merchant:string;category:string;document_id:string|null;event_kind:string};
+ const detailRows=(drilldown?.data?.rows||[]) as SpendingEvent[];
+
 
  return <main className={'shell dashboard analytics-page '+styles.planning}>
 
@@ -102,16 +120,24 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
     <div className='ranking-panel'>
      <div className='analytics-section-title'><div><h2>Top spending counterparties</h2><p>{advanced?'Top 8 actual-spending counterparties.':'Top 3 actual-spending counterparties on Free.'} Transfers, cash withdrawals, investments and reversals are excluded.</p></div></div>
      {merchants.length?<ol>{merchants.map((merchant,index)=><li key={merchant.name} style={barStyle(merchant.amount,merchantMax)}>
-      <span className='rank'>{index+1}</span><div><strong>{merchant.name}</strong><small>{merchant.count} transaction{merchant.count===1?'':'s'}</small><i aria-hidden='true'/></div><b>{money(merchant.amount)}</b>
+      <span className='rank'>{index+1}</span><div><strong>{advanced?<Link href={detailHref('merchant',index+1)}>{merchant.name}</Link>:merchant.name}</strong><small>{merchant.count} transaction{merchant.count===1?'':'s'}</small><i aria-hidden='true'/></div><b>{money(merchant.amount)}</b>
      </li>)}</ol>:<p className='muted'>No spending transactions in this range.</p>}
     </div>
     <div className='ranking-panel'>
      <div className='analytics-section-title'><div><h2>Spending mix</h2><p>{advanced?'Top 8 category shares.':'Top 3 category shares on Free.'} Transfers and balance-sheet movements are excluded.</p></div></div>
      {categoryList.length?<ol>{categoryList.map((category,index)=><li key={category.name} style={barStyle(category.amount,categoryMax)}>
-      <span className='rank'>{index+1}</span><div><strong>{category.name}</strong><small>{Number(spending)?Math.round(Number(category.amount)/Number(spending)*100):0}% of spending · {category.count} tx</small><i aria-hidden='true'/></div><b>{money(category.amount)}</b>
+      <span className='rank'>{index+1}</span><div><strong>{advanced?<Link href={detailHref('category',index+1)}>{category.name}</Link>:category.name}</strong><small>{Number(spending)?Math.round(Number(category.amount)/Number(spending)*100):0}% of spending · {category.count} tx</small><i aria-hidden='true'/></div><b>{money(category.amount)}</b>
      </li>)}</ol>:<p className='muted'>No categorized spending in this range.</p>}
     </div>
    </section>
+   {selectedRanking&&<section id='spending-detail' className='card section-space' aria-labelledby='spending-detail-title'>
+    <div className='section-head'><div><h2 id='spending-detail-title'>{selectedRanking.name} · spending records</h2><p className='muted'>{selectedAccount?.name||'All accounts'} · {dateLabel} · {currency}</p></div><Link className='btn small' href={detailHref()}>Close detail</Link></div>
+    {drilldown?.error||!drilldown?.data?<p role='alert' className='status warn'>Spending records could not be loaded. Refresh to retry.</p>:<>
+     <p><strong>{money(drilldown.data.amount)}</strong> · {drilldown.data.count} records. Linked refunds appear as negative spending in the period they were received.</p>
+     {detailRows.length?<TableFrame label='Spending detail' className='table-wrap'><table className='mobile-card-table'><thead><tr><th scope='col'>Date</th><th scope='col'>Counterparty</th><th scope='col'>Category</th><th scope='col'>Event</th><th scope='col' className='numeric'>Spending amount</th><th scope='col'>Source</th></tr></thead><tbody>{detailRows.map(row=><tr key={row.id}><td data-label='Date'>{row.date}</td><td data-label='Counterparty'>{row.merchant}</td><td data-label='Category'>{row.category}</td><td data-label='Event'>{row.event_kind}</td><td data-label='Amount'>{money(row.amount)}</td><td data-label='Source'>{row.document_id?<Link href={'/statements/'+row.document_id}>Open statement</Link>:'No statement'}</td></tr>)}</tbody></table></TableFrame>:<p>No records on this page.</p>}
+     <nav className='pagination' aria-label='Spending detail pages'><span>Page {detailPage} of {Math.max(1,Math.ceil(drilldown.data.count/50))}</span><div>{detailPage>1&&<Link className='btn small' href={detailHref(detailKind!,detailRank,detailPage-1)}>Previous</Link>}{detailPage*50<drilldown.data.count&&<Link className='btn small' href={detailHref(detailKind!,detailRank,detailPage+1)}>Next</Link>}</div></nav>
+    </>}
+   </section>}
    {!advanced&&<section className='card section-space'>
     <div className='section-head'><div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/billing/upgrade'>Upgrade</Link></div>
    </section>}

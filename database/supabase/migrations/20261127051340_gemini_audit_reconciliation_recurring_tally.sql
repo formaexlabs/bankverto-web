@@ -9,6 +9,7 @@ declare
   document public.documents%rowtype;
   saved_at timestamptz := now();
   currency_code text := p_financial->>'currency';
+  source_unit text := case when p_financial->>'source_unit'='grid_chunk' then 'grid_chunk' else 'page' end;
   ledger_rows jsonb;
   pending_rows jsonb;
   saved_count integer;
@@ -100,7 +101,7 @@ begin
     'transaction_date', item->>'date', 'description', item->>'description', 'merchant_raw', item->>'description',
     'direction', item->>'direction', 'amount', item->>'amount', 'running_balance', item->>'balance',
     'currency', coalesce(item->>'currency',currency_code,'XXX'), 'source_page', (item->>'page')::int, 'source_row', (item->>'pageRow')::int,
-    'statement_sequence', ordinal, 'extraction_evidence', jsonb_build_object('source_row_index',(item->>'pageRow')::int),
+    'statement_sequence', ordinal, 'extraction_evidence', jsonb_build_object('source_row_index',(item->>'pageRow')::int,'source_unit',source_unit),
     'transaction_label', item->>'label',
     'ai_provider', case when item->>'label' is not null then 'cloudflare_workers_ai' end,
     'ai_model', null,
@@ -132,7 +133,7 @@ begin
     extraction_version=p_financial->>'model',processing_version='bankverto-groq-v1',
     extraction_pipeline_version='groq-vision-v1',
     statement_metadata=jsonb_strip_nulls(jsonb_build_object(
-      'verification','model_extracted','currency',currency_code,
+      'verification','model_extracted','currency',currency_code,'source_unit',source_unit,
       'statement_order',case when p_financial->>'statement_order' in ('asc','desc') then p_financial->>'statement_order' end,
       'opening_balance',p_financial->>'opening_balance',
       'closing_balance',p_financial->>'closing_balance',
@@ -1197,3 +1198,78 @@ begin
 end; $function$;
 REVOKE ALL ON FUNCTION public.export_statement_transaction_snapshot(uuid,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.export_statement_transaction_snapshot(uuid,text) TO authenticated,service_role;
+
+
+-- Generic table AI processing: explicit source-specific receipt. Existing vision and
+-- old local-file receipts alone never authorize transmitting spreadsheet cells.
+alter table public.document_processing_consents drop constraint document_processing_consents_notice_version_check;
+alter table public.document_processing_consents add constraint document_processing_consents_notice_version_check check (notice_version in ('2026-10-10','2026-10-10-cloudflare-1','2026-10-12-layered-2','2026-10-12-upload-action-3','2026-10-15-source-deletion-4','2026-11-21-gemma-vision-5','2026-11-22-groq-vision-6','2026-11-25-unified-semantic-1','2026-11-27-grid-ai-1'));
+create or replace function public.prepare_account_consented_statement_upload(
+  p_document_id uuid,p_workspace_id uuid,p_filename text,p_mime_type text,p_byte_size bigint,
+  p_sha256 text,p_notice_version text,p_client_id uuid,p_request_id uuid,p_semantic_available boolean
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_user uuid:=(select auth.uid()); v_result jsonb; v_new boolean; v_grid boolean;
+begin
+  if v_user is null then raise exception 'authentication_required';end if;
+  if p_notice_version is null or p_notice_version='2026-11-25-unified-semantic-1' then raise exception 'processing_notice_required';end if;
+  v_grid:=p_mime_type in ('text/csv','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-excel');
+  if v_grid is distinct from (p_notice_version='2026-11-27-grid-ai-1') then
+    raise exception 'processing_notice_required';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text,20261126));
+  v_new:=not exists(select 1 from public.documents where id=p_document_id);
+  v_result:=public.prepare_consented_statement_upload(p_document_id,p_workspace_id,p_filename,p_mime_type,p_byte_size,p_sha256,case when v_grid then '2026-11-22-groq-vision-6' else p_notice_version end,p_client_id,p_request_id);
+  if v_grid then
+    insert into public.document_processing_consents(document_id,user_id,notice_version)
+      values(p_document_id,v_user,'2026-11-27-grid-ai-1') on conflict do nothing;
+  end if;
+  if v_new and p_semantic_available is true and p_notice_version in ('2026-11-22-groq-vision-6','2026-11-27-grid-ai-1')
+     and exists(select 1 from public.account_semantic_preferences p where p.user_id=v_user and p.enabled and p.notice_version='2026-11-26-account-semantic-1') then
+    insert into public.document_processing_consents(document_id,user_id,notice_version)
+      values(p_document_id,v_user,'2026-11-25-unified-semantic-1') on conflict do nothing;
+    insert into public.statement_semantic_dispatch(document_id) values(p_document_id) on conflict do nothing;
+  end if;
+  return v_result;
+end;
+$$;
+revoke all on function public.prepare_account_consented_statement_upload(uuid,uuid,text,text,bigint,text,text,uuid,uuid,boolean) from public,anon,authenticated;
+grant execute on function public.prepare_account_consented_statement_upload(uuid,uuid,text,text,bigint,text,text,uuid,uuid,boolean) to authenticated;
+
+
+-- Drill into exactly the same spending events as the Personal analytics ranking.
+-- Refunds keep their source account/date and subtract the original debit category.
+create or replace function public.get_personal_spending_drilldown(
+ p_account_id uuid,p_from date,p_to date,p_currency text,p_kind text,p_name text,p_page integer
+) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare ws uuid;result jsonb;page_size constant integer:=50;
+begin
+ if auth.uid() is null then raise exception 'authentication_required';end if;
+ select id into ws from public.workspaces where owner_id=auth.uid() and workspace_type='personal' order by created_at,id limit 1;
+ if ws is null then raise exception 'workspace_not_found';end if;
+ if p_account_id is not null and not exists(select 1 from public.financial_accounts where id=p_account_id and workspace_id=ws) then raise exception 'account_access_denied';end if;
+ if not coalesce(public.has_plan_feature(auth.uid(),ws,'basic_analytics'),false) or not coalesce(public.has_plan_feature(auth.uid(),ws,'advanced_analytics'),false) then raise exception 'analytics_plan_required';end if;
+ if p_from>p_to or p_currency is null or p_currency !~ '^[A-Z]{3}$' or p_kind is null or p_kind not in ('merchant','category') or p_name is null or length(p_name) not between 1 and 1500 or p_page is null or p_page not between 1 and 10000 then raise exception 'invalid_drilldown';end if;
+ with events as materialized (
+   select e.id,e.transaction_date,e.amount,e.currency,s.document_id,
+    coalesce(nullif(trim(original.merchant_name),''),original.description,'Unidentified transaction') merchant,
+    coalesce(c.name,'Uncategorized') category,
+    case when e.amount<0 then 'Refund adjustment' else 'Spending' end event_kind
+   from public.personal_spending_events e
+   join public.transactions s on s.id=e.id and s.workspace_id=ws
+   join public.transactions original on original.id=coalesce((select l.debit_id from public.transaction_links l where l.credit_id=e.id and l.kind='refund'),e.id) and original.workspace_id=ws
+   left join public.categories c on c.id=e.category_id
+   where e.workspace_id=ws and e.currency=p_currency
+     and (p_from is null or e.transaction_date>=p_from) and (p_to is null or e.transaction_date<=p_to)
+     and (p_account_id is null or exists(select 1 from public.documents d where d.id=s.document_id and d.workspace_id=ws and d.financial_account_id=p_account_id))
+ ), matched as materialized (
+   select * from events where case p_kind when 'merchant' then merchant=p_name else category=p_name end
+ ), page_rows as (
+   select * from matched order by transaction_date desc,id limit page_size offset (p_page-1)*page_size
+ )
+ select jsonb_build_object('count',(select count(*) from matched),'amount',(select coalesce(sum(amount),0)::text from matched),
+  'rows',coalesce((select jsonb_agg(jsonb_build_object('id',id,'date',transaction_date,'amount',amount::text,'merchant',merchant,'category',category,'document_id',document_id,'event_kind',event_kind) order by transaction_date desc,id) from page_rows),'[]'::jsonb))
+ into result;
+ return result;
+end;$$;
+revoke all on function public.get_personal_spending_drilldown(uuid,date,date,text,text,text,integer) from public,anon,authenticated,service_role;
+grant execute on function public.get_personal_spending_drilldown(uuid,date,date,text,text,text,integer) to authenticated;

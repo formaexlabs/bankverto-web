@@ -34,7 +34,7 @@ assert(preference.includes("r.status===401")&&preference.includes('/login?next=%
 assert(preference.includes('(preference.enabled||preference.available)')&&preference.includes('(nextEnabled&&!preference.available)')&&preference.includes('enabled:nextEnabled'),'withdrawal remains possible even when enhancements are unavailable');
 assert(upload.includes('processingAcknowledged:true'),'only the explicit user-triggered upload action acknowledges the versioned notice');
 assert(!upload.includes('Long references are redacted, but'),'provider technical specifics belong in the full Privacy Policy');
-assert(upload.includes('processingNoticeVersion:PROCESSING_NOTICE_VERSION'),'upload keeps notice-version acceptance');
+assert(upload.includes('PROCESSING_NOTICE_VERSION')&&upload.includes('GRID_PROCESSING_NOTICE_VERSION')&&/processingNoticeVersion:/.test(upload),'upload keeps exact source-specific notice-version acceptance');
 assert(!processing.includes('Saving the reviewed ledger'),'completed machine processing is not reviewed by a human');
 assert(!footer.includes('["Reports","/reports"]'),'footer should not reintroduce duplicate report navigation');
 assert(sql.includes('expected_legacy_model_guard_missing')&&sql.includes('@cf/qwen/qwen3-30b-a3b-fp8'),'finalization still enforces one designated model');

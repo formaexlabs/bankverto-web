@@ -116,6 +116,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const hash = createHash('sha256').update(bytes).digest('hex');
   const calls = [];
   let stage = 5, ocrFails = false, dispatchAuthorized = true, providerCalls = 0;
+  let routingMime='application/pdf';const relays=[];
   let consent = true, downloads = 0, emptyReads = 0, balanceConflict = false, summaryMode=null, summaryCalls=0;
   const renderHeights = [];
   const service = {
@@ -163,7 +164,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
         assert.equal(args.p_financial.closing_balance,'500.00');
         assert.equal(args.p_rows[0].amount,'10.25');
       }else{
-        assert.deepEqual(args.p_financial,{currency:'INR',verification:'model_extracted',model:'qwen/qwen3.8-27b',opening_balance:null,closing_balance:null,opening_balance_source:null,closing_balance_source:null,opening_balance_check:'unavailable',closing_balance_check:'unavailable',net_change_check:'unavailable'});
+        assert.deepEqual(args.p_financial,{currency:'INR',source_unit:'page',verification:'model_extracted',model:'qwen/qwen3.8-27b',opening_balance:null,closing_balance:null,opening_balance_source:null,closing_balance_source:null,opening_balance_check:'unavailable',closing_balance_check:'unavailable',net_change_check:'unavailable'});
       }
       assert.equal(args.p_rows[0].balance,null);
       assert.ok(chunks.every(c=>c.status==='completed'&&c.checkpoint));
@@ -175,9 +176,10 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     },
     from:table=>{
       if(table==='processing_chunks'){const q={select:()=>q,eq:()=>q,order:async()=>({data:structuredClone(chunks)})};return q;}
+      if(table==='processing_jobs'){const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{document_id:'document',workspace_id:'workspace',status:'processing'}})};return q;}
       assert.equal(table,'documents');
       const q = {select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{
-        storage_path:'workspace/document.pdf',source_sha256:hash,byte_size:bytes.length,mime_type:'application/pdf',uploaded_by:'fixture-uploader',
+        storage_path:'workspace/document.pdf',source_sha256:hash,byte_size:bytes.length,mime_type:routingMime,uploaded_by:'fixture-uploader',
       }})};
       return q;
     },
@@ -188,7 +190,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     if (name === 'server-only') return {};
     if (name === 'node:crypto') return {createHash,randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === '../supabase/service-admin') return {createServiceAdmin:()=>service};
-    if (name === '../statement-processing-formats') return {isNativeStatementMime:()=>false,isVisualStatementMime:()=>true};
+    if (name === '../statement-processing-formats') return {isNativeStatementMime:mime=>mime==='text/csv',isVisualStatementMime:mime=>mime==='application/pdf',isGenericTableMime:mime=>mime==='text/csv',isStructuredFinancialMime:()=>false};
     if (name === './page-checkpoint.mjs') return checkpointModule;
     if (name === './page-checkpoint-coverage.mjs') return completenessModule;
     if (name === './source-rendering') return {readStatementImage,readStatementPdf:async function*(...args){
@@ -201,6 +203,8 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       assert.equal(uploader,'fixture-uploader');
       return consent;
     }};
+    if (name === '../processing-priority') return {statementTopic:(native,priority)=>(native?'bankverto-native-statements':'bankverto-ocr-standalone')+(priority?'-priority':'')};
+    if (name === '@vercel/queue') return {send:async(topic,message,options)=>relays.push({topic,message,options})};
     if (name === '../transaction-intelligence.mjs') return {merchantEvidenceForAi:()=>null};
     if (name === './workers-ai.mjs') return {
       ...provider,createStatementVision:()=>({
@@ -244,6 +248,20 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.equal(await run(message),'terminal');
   assert.deepEqual(calls,['validate_processing_dispatch']);
   dispatchAuthorized = true;
+  routingMime='text/csv';
+  const beforeRelay=calls.length;
+  assert.equal(await run(message,undefined,true),'completed');
+  assert.deepEqual(calls.slice(beforeRelay),['validate_processing_dispatch']);
+  assert.equal(downloads,0);
+  assert.equal(relays[0].topic,'bankverto-native-statements-priority');
+  assert.deepEqual(relays[0].message,message);
+  assert(!relays[0].options.idempotencyKey.includes(message.dispatchToken));
+  assert.equal(await run(message,undefined,true),'completed');
+  assert.equal(relays[1].options.idempotencyKey,relays[0].options.idempotencyKey);
+  routingMime='application/pdf';
+  assert.equal(await run(message,{},false),'completed');
+  assert.equal(relays[2].topic,'bankverto-ocr-standalone');
+  assert.equal(downloads,0);
   consent = false;
   assert.equal(await run(message),'terminal');
   assert.equal(downloads,0,'the worker checks acknowledgment before using source bytes');

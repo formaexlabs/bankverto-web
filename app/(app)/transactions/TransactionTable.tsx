@@ -353,7 +353,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     narrationConfidence:row.narration_confidence,
                     reviewFields:row.review_fields,
                     extractionEvidence:row.extraction_evidence,
-                  })}>Inspect evidence{row.source_page?' · p. '+row.source_page:''}</button>}
+                  })}>Inspect evidence{row.source_page?(row.extraction_evidence?.source_unit==='grid_chunk'?' · chunk ':' · p. ')+row.source_page:''}</button>}
                   <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
                   {row.category_review_required&&row.category_rationale&&<small className='muted phone-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
                   <div className='transaction-audit-meta'>
@@ -364,7 +364,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                     {meaning.reference&&<p><b>Bank reference</b>{meaning.reference}</p>}
                     {meaning.maskedIdentifier&&<p><b>Masked identifier</b>{meaning.maskedIdentifier}</p>}
                     {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,row.currency)}</p>}
-                    <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?' · Page '+row.source_page:''}</p>
+                    <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?(row.extraction_evidence?.source_unit==='grid_chunk'?' · Spreadsheet chunk ':' · Page ')+row.source_page:''}</p>
                   </div>
                 </details>
               </div>

@@ -1,4 +1,16 @@
-// Reuse the same Vercel-signed callback with separate topic delivery.
-export { POST } from '../process/route';
-// Next.js route-segment config must be declared locally as a literal.
-export const dynamic='force-dynamic';
+import {handleCallback} from '@vercel/queue';
+
+export const POST: (request: Request) => Promise<Response> = handleCallback(
+  async (message: {jobId?: string; dispatchToken?: string}) => {
+    if (typeof message?.jobId !== 'string' || !message.jobId ||
+        typeof message.dispatchToken !== 'string' || !message.dispatchToken) {
+      throw new Error('invalid_queue_message');
+    }
+    const {runCloudflarePdfJob} = await import('@/lib/processing/statement-job');
+    const result=await runCloudflarePdfJob({jobId:message.jobId,dispatchToken:message.dispatchToken},undefined,true);
+    if (result === 'deferred') throw new Error('processing_deferred');
+  },
+  {visibilityTimeoutSeconds:300,retry:()=>({afterSeconds:30})},
+);
+
+export const dynamic = 'force-dynamic';

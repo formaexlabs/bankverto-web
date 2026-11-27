@@ -10,6 +10,7 @@ export function createStatementVision(env?: Record<string, string | undefined>):
   model: string;
   timeoutMs: number;
   resolveStatementSummary(input:{pageCount:number;firstPage:ExtractedPage;lastPage:ExtractedPage;firstRows:Array<{date:string|null;direction:string|null;amount:string|null;balance:string|null;currency:string|null}>;lastRows:Array<{date:string|null;direction:string|null;amount:string|null;balance:string|null;currency:string|null}>},signal?:AbortSignal):Promise<{currency:string|null;order:'asc'|'desc'|null;openingBalance:string|null;closingBalance:string|null}>;
+  extractGrid(grid:import('./grid-pages.mjs').GridPage,signal?:AbortSignal,options?:Pick<VisionRecoveryOptions,'recoverTruncation'|'pageNumber'|'pageCount'>):Promise<ExtractedPage>;
   extractPage(image: Buffer, signal?: AbortSignal, text?: string, options?:VisionRecoveryOptions): Promise<ExtractedPage>;
 };
 export function createStatementWorkersAi(env?: Record<string, string | undefined>): {

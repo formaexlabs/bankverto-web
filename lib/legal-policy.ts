@@ -1,6 +1,7 @@
 export const TERMS_VERSION='2026-11-01';
 export const PRIVACY_VERSION='2026-11-01';
 export const PROCESSING_NOTICE_VERSION='2026-11-22-groq-vision-6';
+export const GRID_PROCESSING_NOTICE_VERSION='2026-11-27-grid-ai-1';
 export const PREVIOUS_PROCESSING_NOTICE_VERSION='2026-10-15-source-deletion-4';
 
 export function validPolicyAcceptance(value:unknown):boolean {

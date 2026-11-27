@@ -1,4 +1,4 @@
-import {isNativeStatementMime,isVisualStatementMime} from './statement-processing-formats.ts';
+import {isNativeStatementMime,isVisualStatementMime,requiresStatementAi} from './statement-processing-formats.ts';
 
 export async function processingReadiness(mimeType?: string) {
   const unavailable = {ready:false,reason:'processing_setup_pending'};
@@ -10,7 +10,7 @@ export async function processingReadiness(mimeType?: string) {
   if (mimeType !== undefined && !isNativeStatementMime(mimeType) && !isVisualStatementMime(mimeType)) {
     return {ready:false,reason:'unsupported_document'};
   }
-  if (mimeType === undefined || isVisualStatementMime(mimeType)) {
+  if (mimeType === undefined || requiresStatementAi(mimeType)) {
     try {
       const {createStatementVision} = await import('./processing/workers-ai.mjs');
       createStatementVision();

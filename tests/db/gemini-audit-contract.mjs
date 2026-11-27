@@ -53,11 +53,36 @@ try{
  grant update on documents,processing_jobs to service_role;
  grant insert on ca_reconciliation_items to service_role;
  `);
+ // Exercise the grid consent wrapper with a narrow upload
+ // fixture; the existing quota/identity transaction has separate tests.
+ await db.exec(`
+ create table account_semantic_preferences(user_id uuid primary key,enabled boolean,notice_version text);
+ create table statement_semantic_dispatch(document_id uuid primary key);
+ create function prepare_consented_statement_upload(p_document_id uuid,p_workspace_id uuid,p_filename text,p_mime_type text,p_byte_size bigint,p_sha256 text,p_notice_version text,p_client_id uuid,p_request_id uuid) returns jsonb language plpgsql set search_path='public' as $$
+ begin
+ if not is_workspace_member(p_workspace_id) then raise exception 'upload_consent_access_denied';end if;
+ insert into documents(id,workspace_id,uploaded_by,status) values(p_document_id,p_workspace_id,auth.uid(),'uploaded') on conflict do nothing;
+ if not exists(select 1 from documents where id=p_document_id and uploaded_by=auth.uid() and workspace_id=p_workspace_id) then raise exception 'upload_consent_access_denied';end if;
+ insert into document_processing_consents values(p_document_id,auth.uid(),p_notice_version) on conflict do nothing;
+ return jsonb_build_object('document_id',p_document_id);
+ end;$$;
+ `);
  await db.exec(readFileSync('tests/db/fixtures/functions/finalize_document_processing.sql','utf8'));
  await db.exec(readFileSync('database/supabase/migrations/20261127051340_gemini_audit_reconciliation_recurring_tally.sql','utf8'));
  const [owner,ca,personal,doc,job,client,foreignClient,outsider,invoice]=Array.from({length:9},randomUUID);
  const sha='a'.repeat(64),worker='cloudflare-vision:'+randomUUID();
  await db.query("insert into workspaces(id,workspace_type,owner_id) values($1,'ca',$3),($2,'personal',$3)",[ca,personal,owner]);
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+ const gridDoc=randomUUID(),wrongDoc=randomUUID();
+ const prepareGrid="select prepare_account_consented_statement_upload($1,$2,'synthetic.csv',$3,100,$4,$5,null,null,false)";
+ await db.exec('set role authenticated');
+ await assert.rejects(db.query(prepareGrid,[gridDoc,personal,'text/csv',sha,'2026-11-22-groq-vision-6']),/processing_notice_required/);
+ await assert.rejects(db.query(prepareGrid,[wrongDoc,personal,'application/pdf',sha,'2026-11-27-grid-ai-1']),/processing_notice_required/);
+ await db.query(prepareGrid,[gridDoc,personal,'text/csv',sha,'2026-11-27-grid-ai-1']);
+ await db.exec('reset role');
+ assert.deepEqual((await db.query('select notice_version from document_processing_consents where document_id=$1 order by notice_version',[gridDoc])).rows.map(r=>r.notice_version),['2026-11-22-groq-vision-6','2026-11-27-grid-ai-1']);
+ await db.query("delete from document_processing_consents where document_id=$1",[gridDoc]);
+ await db.query("delete from documents where id=$1",[gridDoc]);
  await db.query("insert into ca_clients(id,workspace_id) values($1,$3),($2,$3)",[client,foreignClient,ca]);
  await db.query("insert into documents(id,workspace_id,uploaded_by,source_sha256,status) values($1,$2,$3,$4,'processing')",[doc,ca,owner,sha]);
  await db.query("insert into client_documents values($1,$2)",[doc,client]);
@@ -185,10 +210,11 @@ try{
  await db.query("insert into processing_jobs(id,document_id,workspace_id,status,worker_id,lease_until) values($1,$2,$3,'processing',$4,now()+interval '10 minutes')",[allPendingJob,allPendingDoc,personal,worker]);
  await db.query("insert into processing_chunks values($1,$2,$3,'completed',100,1,1,0,$4)",[allPendingJob,allPendingDoc,personal,{version:'gemma-page-v1',nonce:'a'.repeat(16),ciphertext:'b'.repeat(30)}]);
  await db.exec('set role service_role');
- assert.equal((await db.query('select finalize_cloudflare_statement_checkpoints($1,$2,$3,1,$4,$5) count',[allPendingJob,worker,sha,JSON.stringify([{date:null,description:null,direction:null,amount:null,currency:'INR',balance:'999',page:1,pageRow:1}]),{model:'cf/google/gemma-4',currency:'INR',opening_balance:'0',closing_balance:'5',closing_balance_check:'mismatch'}])).rows[0].count,1);
+ assert.equal((await db.query('select finalize_cloudflare_statement_checkpoints($1,$2,$3,1,$4,$5) count',[allPendingJob,worker,sha,JSON.stringify([{date:null,description:null,direction:null,amount:null,currency:'INR',balance:'999',page:1,pageRow:1}]),{model:'cf/google/gemma-4',source_unit:'grid_chunk',currency:'INR',opening_balance:'0',closing_balance:'5',closing_balance_check:'mismatch'}])).rows[0].count,1);
  await db.exec('reset role');
  assert.equal((await db.query('select status,statement_metadata from documents where id=$1',[allPendingDoc])).rows[0].status,'completed');
  assert.equal((await db.query('select statement_metadata from documents where id=$1',[allPendingDoc])).rows[0].statement_metadata.review_pending_count,1);
+ assert.equal((await db.query('select statement_metadata from documents where id=$1',[allPendingDoc])).rows[0].statement_metadata.source_unit,'grid_chunk');
 
  const [acctA,acctB,docA,docB,transferDebit,transferCredit]=Array.from({length:6},randomUUID);
  await db.query("insert into financial_accounts values($1,$3,'Synthetic checking','bank'),($2,$3,'Synthetic savings','bank')",[acctA,acctB,personal]);

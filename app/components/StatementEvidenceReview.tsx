@@ -4,7 +4,7 @@ import {useRouter} from 'next/navigation';
 import {formatCurrencyDecimal} from '@/lib/decimal-format';
 import type {PendingStatementRow} from '@/lib/statement-evidence';
 
-function CompleteRow({row,documentId,canComplete,modelExtracted}:{row:PendingStatementRow;documentId:string;canComplete:boolean;modelExtracted:boolean}){
+function CompleteRow({row,documentId,canComplete,modelExtracted,isGrid}:{row:PendingStatementRow;documentId:string;canComplete:boolean;modelExtracted:boolean;isGrid:boolean}){
  const router=useRouter();const fields=row.review_pending_fields;
  const [date,setDate]=useState(''),[direction,setDirection]=useState(''),[confirmColumns,setConfirmColumns]=useState(false);
  const [description,setDescription]=useState(''),[amount,setAmount]=useState('');
@@ -20,7 +20,7 @@ function CompleteRow({row,documentId,canComplete,modelExtracted}:{row:PendingSta
   }catch(cause){setError(cause instanceof Error?cause.message:'Could not complete this row.');}finally{setBusy(false)}
  }
  if(saved)return <p className="status" role="status">Source row {row.statement_sequence} completed with an audit record.</p>;
- return <article className="card"><h3>Source row {row.statement_sequence}{row.source_page?' · Page '+row.source_page:''}</h3>
+ return <article className="card"><h3>Source row {row.statement_sequence}{row.source_page?(isGrid?' · Spreadsheet chunk ':' · Page ')+row.source_page:''}</h3>
   <p>{row.merchant_raw||row.description||'Description not established'}</p><p>{row.amount===null?'Amount not established':formatCurrencyDecimal(row.amount,row.currency)} · {row.direction||'Direction not established'} · {row.transaction_date||'Year/date not established'}</p>
   {!row.transaction_date&&row.extraction_evidence?.printed_transaction_date&&<p>Printed date: {row.extraction_evidence.printed_transaction_date}</p>}
   <p className="field-hint">This row is retained for review and is excluded from totals and exports until its missing fields are confirmed.</p>
@@ -37,14 +37,14 @@ function CompleteRow({row,documentId,canComplete,modelExtracted}:{row:PendingSta
  </article>;
 }
 
-export default function StatementEvidenceReview({documentId,rows,total,verified,canComplete,checks,expiresAt,modelExtracted=false}:{
- documentId:string;rows:PendingStatementRow[];total:number;verified:number;canComplete:boolean;checks:string[];expiresAt?:string;modelExtracted?:boolean;
+export default function StatementEvidenceReview({documentId,rows,total,verified,canComplete,checks,expiresAt,modelExtracted=false,isGrid=false}:{
+ documentId:string;rows:PendingStatementRow[];total:number;verified:number;canComplete:boolean;checks:string[];expiresAt?:string;modelExtracted?:boolean;isGrid?:boolean;
 }){
  return <section className="card"><h2>Processed — source evidence needs review</h2>
   <p>{verified} parsed transaction{verified===1?'':'s'} remain available. {total} source row{total===1?'':'s'} need confirmation. No year, direction or financial value was guessed.</p>
   {checks.length>0&&<ul>{checks.map(check=><li key={check}>{check}</li>)}</ul>}
   <p className="field-hint">{modelExtracted?'Only unresolved fields can be entered. Existing amounts, dates and source values cannot be edited.':'Amounts and balances cannot be edited here.'} Confirm only what you can verify from your original. Sign-off stays blocked while source rows are unresolved.</p>
   {expiresAt&&<p className="field-hint">The original is available for review until {expiresAt.slice(0,10)}, unless a retention hold applies. Retained review rows remain available after source removal.</p>}
-  {rows.map(row=><CompleteRow key={documentId+':'+row.statement_sequence} documentId={documentId} row={row} canComplete={canComplete} modelExtracted={modelExtracted}/>)}
+  {rows.map(row=><CompleteRow key={documentId+':'+row.statement_sequence} documentId={documentId} row={row} canComplete={canComplete} modelExtracted={modelExtracted} isGrid={isGrid}/>)}
  </section>;
 }

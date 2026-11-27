@@ -11,6 +11,8 @@ const MACHINE_ROUTES = new Set([
   "/api/billing/webhook",
   "/api/queues/process",
   "/api/queues/process-priority",
+  "/api/queues/process-native",
+  "/api/queues/process-native-priority",
   "/api/queues/export",
   "/api/queues/export-schedules",
   "/api/queues/semantic-enrichment",

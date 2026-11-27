@@ -579,3 +579,32 @@ test('contextual UPI understanding preserves unfamiliar source memos without exp
   assert.equal(proposal.category,'Transport');
   assert.equal(proposal.title,'Parking Fee');
 });
+
+test('text grid transport and model extraction use no local interpretation or balance gate',async context=>{
+ const {gridPages}=await import('../lib/processing/grid-pages.mjs');
+ const records=Array.from({length:123},(_,i)=>['source '+i,'unusual amount','999.99']);
+ const pages=gridPages({kind:'xlsx',records});
+ assert.equal(pages.length,3);
+ assert.deepEqual(pages.flatMap(page=>page.grid.records),records);
+ assert.equal(pages[1].grid.startRecord,61);
+ assert.deepEqual(pages[1].grid.previousRecords,records.slice(57,60));
+ assert.deepEqual(pages[1].grid.firstRecords,records.slice(0,8));
+ assert.throws(()=>gridPages({kind:'csv',records:['x'.repeat(40000)]}),/statement_grid_record_too_large/);
+ assert.throws(()=>gridPages({kind:'xlsx',records},1),/statement_page_limit/);
+ const fetch=context.mock.method(globalThis,'fetch',async(_url,init)=>{
+   const body=JSON.parse(init.body);
+   assert.equal(body.store,false);
+   assert.ok(body.messages.every(message=>typeof message.content==='string'));
+   assert.match(body.messages[0].content,/context only/);
+   assert.match(body.messages[0].content,/Never derive debit or credit/);
+   assert.deepEqual(JSON.parse(body.messages[1].content),{pageNumber:2,pageCount:3,...pages[1].grid});
+   return result({currency:'INR',opening_balance:'3.00',closing_balance:'999.99',rows:[
+      {date:'2026-11-20',narration:'Synthetic payment',amount:'2.1234 DR',balance:'5.00'},
+      {date:null,narration:'Unclear',amount:null,balance:null}
+   ]});
+ });
+ const value=await createStatementVision(environment).extractGrid(pages[1].grid,undefined,{pageNumber:2,pageCount:3});
+ assert.equal(fetch.mock.callCount(),1);
+ assert.deepEqual(value.rows,[['2026-11-20','Synthetic payment','-2.1234','5.00'],[null,'Unclear',null,null]]);
+ assert.equal(value.closingBalance,'999.99');
+});

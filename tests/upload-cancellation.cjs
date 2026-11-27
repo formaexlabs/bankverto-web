@@ -31,7 +31,7 @@ async function scenario({timeout=false,unmount=false,expired=false,remaining=2}=
  const icons=new Proxy({},{get:()=>()=>null});
  const component=compile('app/(app)/upload/UploadClient.tsx',{
   react,'next/navigation':{useRouter:()=>({push(){throw Error('Cancelled upload must not navigate')}})},'next/link':{default:'a',__esModule:true},
-  '@/app/components/PageHeader':{default:'header',__esModule:true},'@/lib/legal-policy':{PROCESSING_NOTICE_VERSION:'test'},
+  '@/app/components/PageHeader':{default:'header',__esModule:true},'@/lib/legal-policy':{PROCESSING_NOTICE_VERSION:'test',GRID_PROCESSING_NOTICE_VERSION:'grid-test'},'@/lib/statement-processing-formats':compile('lib/statement-processing-formats.ts'),
   '@/lib/ca-workspace-request':{workspaceCookieValue:()=>''},'lucide-react':icons,
   '@/lib/supabase/browser':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'owner'}}})},rpc:()=>rpc})},
   '@/lib/upload-source':{sourceChecksum:async()=> 'a'.repeat(64),uploadMime:()=> 'application/pdf',transferSource:async()=>{throw Error('Existing saved source should be reused')}},

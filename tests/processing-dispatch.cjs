@@ -14,7 +14,7 @@ const workspace='22222222-2222-4222-8222-222222222222';
 const jobId='11111111-1111-4111-8111-111111111111';
 let user={id:'owner'},priority=false,queries=[],sent=[],personalOwner=true,caRole=null,ownsDocument=false,recoveryExpiry=null,recoveryExpired=null;
 let jobStatus='queued',attempts=0,errorCode=null;
-let sourceMime='text/csv',visionConsent=false,consentFails=false,preparedInput;
+let sourceMime='application/x-ofx',gridConsent=false,visionConsent=false,consentFails=false,preparedInput;
 let interpretationVersion=1;let sourceConfirmationVersion=1;
 const db={
  auth:{getUser:async()=>({data:{user}})},
@@ -51,7 +51,7 @@ const route=compile('app/api/process/route.ts',{
  '@/lib/processing-priority':gate,
  '@/lib/statement-processing-formats':compile('lib/statement-processing-formats.ts'),
  '@/lib/supabase/service-admin':{createServiceAdmin:()=>({})},
- '@/lib/processing/vision-consent':{hasStatementVisionConsent:async(_db,documentId,uploaderId)=>{
+ '@/lib/processing/vision-consent':{hasStatementGridConsent:async()=>gridConsent,hasStatementVisionConsent:async(_db,documentId,uploaderId)=>{
   assert.equal(documentId,jobId);
   assert.equal(uploaderId,'original-uploader');
   if(consentFails)throw Error('fixture outage');
@@ -86,13 +86,13 @@ const req=body=>new Request('https://example.test/api/process',{
  caRole=null;ownsDocument=false;
  personalOwner=true;priority=false;queries=[];sent=[];
  assert.equal((await route.POST(req({jobId,priority:'priority',topic:'bankverto-ocr-standalone-priority'}))).status,200);
- assert.equal(sent[0].topic,'bankverto-ocr-standalone','client supplied priority is ignored');
+ assert.equal(sent[0].topic,'bankverto-native-statements','client supplied priority is ignored');
  assert.equal(sent[0].message.jobId,jobId);
  assert(sent[0].options.idempotencyKey.includes(jobId));
  assert(!sent[0].options.idempotencyKey.includes('abcdefgh12345678'),'queue metadata must not expose dispatch tokens');
  priority=true;queries=[];sent=[];
  assert.equal((await route.POST(req({jobId}))).status,200);
- assert.equal(sent[0].topic,'bankverto-ocr-standalone-priority');
+ assert.equal(sent[0].topic,'bankverto-native-statements-priority');
  assert(queries.some(([kind,name,args])=>kind==='rpc'&&name==='has_plan_feature'&&args.p_workspace_id===workspace));
  for(const expiry of ['2000-01-01T00:00:00Z',null]){
   recoveryExpiry=expiry;recoveryExpired=expiry?null:'2000-01-01T00:00:00Z';queries=[];sent=[];
@@ -111,7 +111,14 @@ const req=body=>new Request('https://example.test/api/process',{
  assert.equal((await route.POST(req({jobId,statement_locale:'pl',decimal_separator:','}))).status,200);
  assert.deepEqual(JSON.parse(preparedInput.slice('native-options:'.length)),{decimal_mark:',',interpretation:{statement_locale:'pl'}});
  assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId']);
- sourceMime='application/pdf';jobStatus='queued';attempts=0;errorCode=null;sent=[];
+ sourceMime='text/csv';jobStatus='queued';attempts=0;errorCode=null;sent=[];
+ assert.equal((await route.POST(req({jobId}))).body.code,'processing_notice_required');
+ assert.equal(sent.length,0);
+ gridConsent=true;
+ assert.equal((await route.POST(req({jobId}))).status,200);
+ assert.equal(sent[0].topic,'bankverto-native-statements-priority');
+ assert.equal((await route.POST(req({jobId,decimal_separator:','}))).status,422);
+ sourceMime='application/pdf';sent=[];
  assert.equal((await route.POST(req({jobId}))).body.code,'processing_notice_required');
  assert.equal(sent.length,0);
  visionConsent=true;

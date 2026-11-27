@@ -1,5 +1,6 @@
 'use client';
-import {PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
+import {PROCESSING_NOTICE_VERSION,GRID_PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
+import {isGenericTableMime} from '@/lib/statement-processing-formats';
 import PageHeader from '@/app/components/PageHeader';
 import styles from '@/app/components/WorkspaceTasks.module.css';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
@@ -123,7 +124,7 @@ export default function Upload({caContext,embedded=false,onBusyChange}:{caContex
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
      signal.throwIfAborted();rememberUploadResume(key,id);
      savedId=id;
-     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:PROCESSING_NOTICE_VERSION}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='upload_session_expired'){expiredResumeIds.current.add(id);forgetUploadResume(key);savedId=undefined;patch(entry.key,{id:undefined});}
@@ -151,7 +152,7 @@ export default function Upload({caContext,embedded=false,onBusyChange}:{caContex
      forgetUploadResume(key);
      patch(entry.key,{stage:'queued',password:'',percent:100});
      // One document has one obvious next step: its live processing page.
-     // A batch stays visible so the user can review each file's result.
+     // A batch stays visible so the user can review each file&apos;s result.
      if(entries.length===1){router.push(href(id));return;}
     }catch(reason){patch(entry.key,{id:savedId,stage:signal.aborted?'cancelled':'error',password:'',error:uploadFailureMessage(reason,sourceUploaded)});if(signal.aborted)break;}
    }
@@ -194,6 +195,7 @@ export default function Upload({caContext,embedded=false,onBusyChange}:{caContex
   {entries.some(e=>e.stage==='queued')&&<p role='status' className='status'>File transfer complete. Processing continues on each statement page. Select <strong>Track processing</strong> to follow extraction and review the results when ready.</p>}
   {entries.some(e=>uploadMime(e.file.name)==='application/pdf'&&e.stage!=='queued')&&<p className='field-hint'>Leave passwords blank if you do not know them yet. If a PDF is locked, its saved statement page will ask for its password.</p>}
   {!processingReady&&<p role='status' className='status warn'>{readinessChecked?'Statement processing is awaiting service configuration or is temporarily unavailable. Existing records remain available for review, export and deletion. No file will be transferred or allowance used.':'Checking processing availability…'}</p>}
+  {entries.some(e=>e.stage!=='queued'&&isGenericTableMime(uploadMime(e.file.name)??''))&&<p className='field-hint' role='note'>Selecting Upload &amp; process sends the selected CSV or Excel statement&apos;s decoded cells or original delimited records to Cloudflare Workers AI to interpret the transaction fields. They may contain personal identifiers, amounts and financial details. Only submit statements you are authorized to process. <Link href='/privacy#statement-processing'>Read the processing notice.</Link></p>}
   <div className={styles.batchFooter}><div className={styles.batchFooterCopy}><strong>{busy?'Transferring statements':entries.some(e=>e.stage!=='queued')?'Ready to submit selected files':entries.length?'Files transferred':'Add files to continue'}</strong><small>{processingReady?'Processing continues on each saved statement page.':'Processing availability is being checked or is unavailable.'}</small></div><div className='upload-actions'>{busy&&<button type='button' className='btn' onClick={()=>{batchController.current?.abort();setEntries(current=>current.map(entry=>({...entry,password:''})))}}>Stop transfer</button>}<button type='button' className='btn primary' disabled={busy||!processingReady||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry & process remaining':entries.length===1?'Upload & process':'Upload & process batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div></div>
   </section>
  </section>;

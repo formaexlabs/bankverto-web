@@ -100,6 +100,7 @@ export default function SourceReview({
   }, [documentId, workspaceId, selection.transactionId]);
 
   const evidence = selection.extractionEvidence || {};
+  const isGrid=evidence.source_unit==="grid_chunk";
   const readings = narrationReadings(evidence);
   const fault=financialFaultLabel(evidence);
   const reviewFields = Array.isArray(selection.reviewFields)
@@ -122,9 +123,9 @@ export default function SourceReview({
       <p className="source-record-name"><strong>{selection.name}</strong></p>
       <p className="muted">
         {selection.page
-          ? "Page " + selection.page
-          : "Page reference unavailable"}
-        {selection.row ? " · Source row " + selection.row : ""}
+          ? (isGrid?"Spreadsheet chunk ":"Page ") + selection.page
+          : (isGrid?"Chunk reference unavailable":"Page reference unavailable")}
+        {selection.row ? (isGrid?" · Extracted row ":" · Source row ") + selection.row : ""}
         {selection.sourceSerial
           ? " · Printed no. " + selection.sourceSerial
           : ""}
