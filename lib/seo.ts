@@ -4,7 +4,7 @@ import type {Metadata} from "next";
  * never publish themselves as competing canonical hosts. */
 export const PUBLIC_SITE_ORIGIN="https://bankverto.com";
 export const PUBLIC_OG_IMAGE=`${PUBLIC_SITE_ORIGIN}/opengraph-image`;
-export const HOME_TITLE="Bankverto: AI Bank Statement Converter to Excel & Tally";
+export const HOME_TITLE="Bankverto: AI Bank Statement Converter to Excel, CSV & Tally";
 const SOCIAL_ALT="Bankverto — financial records, made reviewable";
 
 export function publicPageMetadata({
@@ -38,7 +38,7 @@ export function publicPageMetadata({
 }
 
 const HOME_DESCRIPTION=
- "Convert bank statements to Excel or CSV. Track budgets and subscriptions, review spending summaries, and review client statements in the CA Workspace.";
+ "Convert PDF and scanned bank statements to Excel or CSV. Prepare TallyPrime XML in eligible CA plans, or track spending and budgets in Personal Finance.";
 
 export const homeMetadata=publicPageMetadata({
  path:"/",title:HOME_TITLE,
@@ -54,7 +54,7 @@ export const publicFinancialSoftwareSchema={
    name:"Bankverto",
    alternateName:"BankVerto",
    url:PUBLIC_SITE_ORIGIN,
-   logo:{ "@type":"ImageObject",url:`${PUBLIC_SITE_ORIGIN}/icon-192.png`,width:192,height:192 },
+   logo:{ "@type":"ImageObject",url:`${PUBLIC_SITE_ORIGIN}/icon-512.png`,width:512,height:512 },
    parentOrganization:{"@type":"Organization",name:"Formaexlabs"},
   },
   {
@@ -88,6 +88,7 @@ export const publicFinancialSoftwareSchema={
     "Excel, CSV and plan-enabled JSON exports",
     "CA client workspaces and statement review",
     "CA practice reports and invoice matching",
+    "Plan-enabled TallyPrime XML voucher preparation",
    ],
   },
   {

@@ -23,7 +23,7 @@ const banks:Bank[]=[
 ];
 export const bankConverterGuides=banks.flatMap(([bankSlug,bank,market,currency,source,download,review])=>
  (bankSlug==='hdfc'||bankSlug==='sbi'?['excel','tally']:['excel']).map(output=>({
-  slug:bankSlug+'-bank-statement-to-'+output,bank,market,currency,source,download,review,output:output as 'excel'|'tally',
+  bankSlug,slug:bankSlug+'-bank-statement-to-'+output,bank,market,currency,source,download,review,output:output as 'excel'|'tally',
   title:bank+' Statement to '+(output==='tally'?'Tally XML':'Excel and CSV'),
   description:'How to prepare a '+bank+' statement for '+(output==='tally'?'reviewed Tally voucher export':'Excel or CSV conversion')+', verify original records and choose the appropriate export.',
  })));

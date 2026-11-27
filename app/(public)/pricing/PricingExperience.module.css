@@ -64,3 +64,13 @@
  .checkout :global(.pricing-plan-grid){column-gap:max(20px,calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 20px))}
 }
 @media(prefers-reduced-motion:reduce){.intro{animation:none!important}}
+
+.planNotes{padding:28px 0 48px;border-top:1px solid #e2d9cd}
+.planNotes h2{font-size:clamp(22px,3vw,30px);line-height:1.25;margin-bottom:22px}
+.planNotes>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.planNotes article{min-width:0;display:grid;align-content:start;gap:10px;padding:20px;border:1px solid #e2d9cd;border-radius:10px}
+.planNotes h3{font-size:18px;line-height:1.35}
+.planNotes p{color:#60574e;font-size:14px;line-height:1.6}
+.planNotes a{display:inline-flex;align-items:center;min-height:44px;color:#a63200;font-weight:650;font-size:14px}
+.planNotes a:hover{text-decoration:underline}
+@media(max-width:780px){.planNotes>div{grid-template-columns:1fr;gap:12px}.planNotes article{padding:16px}}

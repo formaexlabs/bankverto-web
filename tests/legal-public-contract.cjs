@@ -41,8 +41,8 @@ assert(refunds.includes('does not impose a seven-day limit on complaints'),
  'voluntary unused-purchase window must not limit statutory remedies');
 assert(contact.includes('48 hours')&&contact.includes('one month')&&contact.includes('reopen'),
  'complaint deadlines and follow-up must be discoverable without sign-in');
-assert(privacy.includes('<Link href="/cookies">Cookie Policy</Link>'),'Cookie Policy stays visible through Privacy');
-assert(privacy.includes('href="/subprocessors"'),'service provider disclosures remain linked through Privacy');
+assert(privacy.includes('<Link href="/privacy#cookies">Cookie Policy</Link>'),'Cookie Policy stays visible through Privacy');
+assert(privacy.includes('href="/privacy#subprocessors"'),'service provider disclosures remain linked through Privacy');
 assert(privacy.includes('href="/contact#privacy"'),
  'privacy requests must remain available without sign-in');
 assert(privacy.includes('Cloudflare Workers AI as an external processor'));

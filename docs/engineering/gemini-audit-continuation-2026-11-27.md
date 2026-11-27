@@ -132,3 +132,84 @@ Recovered and reassembled the exact previous remote draft tree `0513747b246350d4
 Verified the existing Bankverto domain property directly in Search Console. Sitemap `https://bankverto.com/sitemap.xml` submitted 22 Nov, read 25 Nov, Success / 19 discovered pages. Indexing: 8 indexed, 16 not indexed (3 redirects, 7 crawled currently not indexed, 6 discovered currently not indexed). Crawled examples included the image/PDF/Tally/native converter guides, subscription tracker, AI money assistant and one font asset. Core Web Vitals has insufficient field data; HTTPS report shows 6 HTTPS / 0 non-HTTPS; 3 valid breadcrumbs / 0 invalid. Report period 3–25 November shows 1 click, 21 impressions, 4.8% CTR, average position 13.3. Observed queries include Tally XML, bank-statement converter and QFX/CSV. These are historical measurements of the currently deployed site, not forecasts or evidence that draft content is indexed.
 - Live desktop DOM check at 1536 px and mobile screenshot/DOM check at 390 px: homepage canonical resolves to owned domain, no document horizontal overflow on tested mobile viewport; reset viewport. Production headline differed from the draft, so this is a baseline only.
 - After a verified release, check all 43 published sitemap URLs and their actual canonical/indexability, then inspect prominent non-indexed feature URLs; avoid requesting indexing for redirects or fonts. Track real impressions and clicks over time; do not fabricate backlinks, customer reviews, rankings, or field performance. Do not submit or validate unpublished URLs. Search Console read access is verified; draft indexing and external authentic citations/backlinks not yet established.
+
+## SEO continuation — 27 November 2026
+
+### Delivered
+- Kept the AI-first reading and source-review contract unchanged. Added distinct
+  editorial review scenarios to all 21 bank/output pages (19 banks), with
+  additional official HDFC and SBI guidance. The scenarios explicitly use
+  hypothetical records; they do not assert tested bank layout compatibility,
+  infer fields from balances, or guess bank PDF password rules. Prior verified
+  bank-download sources are retained.
+- Expanded each Personal Finance subtopic to six workflow sections, a labelled
+  fictional example table, five practical FAQs and task-specific canonical
+  cross-links. Added visible plan-selection guidance on Pricing that remains
+  meaningful even if the live catalog is unavailable; no prices, entitlements
+  or payment eligibility are fabricated or changed.
+- Added nonce-protected breadcrumb markup for Pricing, Converters and both
+  Personal Finance topics; aligned the homepage title/description, verified
+  512px brand logo and real plan-enabled Tally feature in the entity graph.
+  Linked the canonical Privacy sections directly rather than linking through
+  their redirects. Preserved old policy URLs as permanent redirects.
+- Font binaries now return an HTTP X-Robots-Tag: noindex without blocking
+  rendering in robots.txt. Do not cache HTML containing reusable CSP nonces.
+  No unverified sameAs profiles or fake AggregateRating/review claims.
+- New credential-free, localhost-only rendered HTML acceptance:
+  `node scripts/check-public-seo.mjs` after `npm run build`. All 43 sitemap
+  entries directly return 200 without noindex or robots exclusions, contain
+  one H1, distinct title and description, matching canonical/OpenGraph URLs,
+  and valid nonce-bound structured data where present. HTML anchor traversal
+  from Home: 15 destinations in one click, 27 in two, no orphans. Both built
+  font resources return 200 + noindex; four permanent redirects and private
+  route headers pass. CSP no-store stays intact. Catalog is intentionally
+  unavailable in this local test; this is not billing/AI/browser acceptance.
+- Full prebuild regression chain passed (nine preexisting lint warnings,
+  zero errors). Final optimized build and TypeScript succeeded; targeted
+  SEO/legal/public-copy contracts and rendered SEO acceptance passed. The
+  local Chromium launch wrapper exists but the actual executable is missing.
+  No draft Vercel deployment exists. No paid services or production changes.
+
+### Search Console and external verification
+- Existing domain sitemap remains Success, 19 discovered pages, last read
+  25 Nov. Index report unchanged: 8 indexed / 16 excluded, comprising
+  3 redirects, 7 crawled-unindexed and 6 discovered-unindexed. The latter
+  include Features, Pricing, Contact, Support, Terms and Subprocessors.
+  Links report: one external backlink to the homepage (sitewiki.org);
+  no internal-link data yet. This is not proof there are no internal links.
+- Google URL Inspection for production `/pricing`: discovered through sitemap,
+  homepage, image converter and Tally converter; not yet crawled/indexed in
+  the historical report. **Live test 27 Nov 17:42:13**: smartphone Google
+  inspection, crawl allowed, page fetch successful, indexing allowed,
+  declared canonical `https://bankverto.com/pricing`, URL available to Google.
+  Google has not yet selected an indexed canonical. This confirms the live
+  URL is eligible, not that it is indexed. The draft adds breadcrumbs and
+  meaningful selection guidance.
+- Vercel domain configuration verified: apex verified, www verified and
+  redirects to apex with permanent 308. No domain change needed. Legacy
+  Vercel hostname page redirection is already in proxy; callbacks preserved.
+- GSC property is already verified; no duplicate sitemap submission, index
+  request, exclusion validation or removal was triggered for unpublished code.
+  Once verified and released, fetch the actual production sitemap, compare the
+  43 canonical entries, live-test the priority URLs, request indexing only
+  for materially updated canonical URLs, and monitor coverage, clicks,
+  impressions, queries, CTR and real field Core Web Vitals. Do not submit
+  redirected or private URLs. Google creates sitelinks itself; neither
+  JSON-LD nor sitemap submission guarantees indexing or ranking.
+- Search Central references:
+  https://developers.google.com/search/docs/appearance/sitelinks
+  https://developers.google.com/search/docs/crawling-indexing/links-crawlable
+  https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
+  https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag
+  https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl
+  FAQs provide useful reading, not a promise of FAQ rich results (currently
+  limited to authoritative health/government sites).
+
+### Still gated
+Actual isolated 237-file Supabase replay, TallyPrime test company import
+and re-import, authenticated AI and queue processing, live anonymous preview
+with privacy/capacity approvals, and desktop/mobile/PDF visual acceptance
+are not established by these HTML or synthetic tests. Existing production
+and database remain untouched. Genuine review/backlink acquisition and
+verified official brand profiles remain external work; no fabricated reviews,
+profiles, external publication, or deletion of a listing of unverified ownership.

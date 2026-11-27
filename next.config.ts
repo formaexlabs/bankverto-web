@@ -73,6 +73,10 @@ const nextConfig: NextConfig = {
         { key: "Cross-Origin-Opener-Policy", value: "same-origin" }
       ]
     }, {
+      // Font binaries can be crawled for rendering but should not occupy search results.
+      source: "/_next/static/media/:font(.*\\.woff2?)",
+      headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+    }, {
       // Native form POST documents need a real Origin header. The confirmation
       // handler sets its own policy; the challenge document is same-origin only.
       source: "/:path((?!(?:auth/confirm|try-converter)/?$).*)",

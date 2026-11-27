@@ -132,7 +132,7 @@ export default function Terms() {
       <h2>Privacy and rights</h2>
       <p>
         The <Link href="/privacy">Privacy Policy</Link> and{" "}
-        <Link href="/cookies">Cookie Policy</Link> explain information handling
+        <Link href="/privacy#cookies">Cookie Policy</Link> explain information handling
         and browser storage. These terms do not exclude rights or remedies that
         cannot lawfully be excluded in your country, including applicable
         consumer and data-protection rights in the US, UK, UAE, EU and India.

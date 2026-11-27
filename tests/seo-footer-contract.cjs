@@ -39,8 +39,8 @@ assert.deepEqual(footerLinks('practice'),[
 assert.deepEqual(footerLinks('trust'),[['Help','/support'],['Contact','/contact']],'Support footer should not repeat policy directories or provider disclosures');
 assert.deepEqual(footerLinks('legal'),[['Privacy policy','/privacy'],['Terms & software licence','/terms'],['Refunds & cancellation','/refunds']],'Public legal bar should stay concise and clear');
 assert(footer.includes('{title:"Support",label:"Help and contact",links:trust}'),'public support section uses a focused name');
-assert(read('app/(public)/privacy/page.tsx').includes('<Link href="/cookies">Cookie Policy</Link>'),'Cookie Policy must remain discoverable from Privacy');
-assert(read('app/(public)/privacy/page.tsx').includes('href="/subprocessors"'),'provider disclosures remain discoverable from Privacy');
+assert(read('app/(public)/privacy/page.tsx').includes('<Link href="/privacy#cookies">Cookie Policy</Link>'),'Cookie Policy must remain discoverable from Privacy');
+assert(read('app/(public)/privacy/page.tsx').includes('href="/privacy#subprocessors"'),'provider disclosures remain discoverable from Privacy');
 const landing=read('app/components/FeatureLanding.tsx');
 assert(landing.includes('<Link href="/features">Features</Link>'),'flagship headers link to the Features hub');
 assert(!landing.includes('>Converter</Link>'),'converter must not appear as a duplicate top-level header tab');
@@ -197,3 +197,26 @@ assert(!fs.existsSync('app/components/PublicProductGuide.tsx'),'the unused repea
 assert(!fs.existsSync('app/components/PublicProductGuide.module.css'),'unused guide styling should be removed');
 assert(!read('app/components/HomeExperience.tsx').includes('<a href="#workflow">How it works</a>'),'homepage header should not repeat its existing workflow section');
 console.log('PASS central Features hub, permanent redirects, canonical public site structure and removed duplication');
+
+const reviewExamples=compile('lib/bank-guide-review-examples.ts').bankReviewExamples;
+const uniqueBanks=new Set(banks.bankConverterGuides.map(g=>g.bankSlug));
+assert.equal(uniqueBanks.size,19);
+assert.deepEqual(new Set(Object.keys(reviewExamples)),uniqueBanks,'every bank guide needs an explicit editorial example');
+assert.equal(new Set(Object.values(reviewExamples).map(g=>g.heading)).size,uniqueBanks.size);
+for(const [bank,example] of Object.entries(reviewExamples)){
+ assert(example.scenario.length>100&&example.check.length>100,bank+' needs a substantive scenario and source review instruction');
+ if(example.official)assert.equal(new URL(example.official[1]).protocol,'https:');
+}
+for(const topic of [topics.subscriptionTracker,topics.aiMoneyAssistant]){
+ assert(topic.sections.length>=6);
+ assert(topic.faqs.length>=5);
+ assert(topic.example.rows.length>=3);
+ assert(topic.related.every(([,path])=>routes.includes(path)),'topic cross-links should be canonical sitemap URLs');
+}
+assert(read('app/(public)/personal-finance/PersonalFinanceTopic.tsx').includes('BreadcrumbList'));
+assert(read('app/(public)/pricing/page.tsx').includes('BreadcrumbList'));
+assert(read('app/(public)/converters/page.tsx').includes('BreadcrumbList'));
+assert(read('app/components/LegalLayout.tsx').includes('href="/privacy#subprocessors"'));
+assert(read('app/components/LegalLayout.tsx').includes('href="/privacy#cookies"'));
+assert(config.includes('source: "/_next/static/media/:font(')&&config.includes('key: "X-Robots-Tag", value: "noindex"'),'font files should stay renderable but not be indexed');
+console.log('PASS distinct bank review scenarios, richer finance guides, canonical policy links, breadcrumb schemas and font index controls');
