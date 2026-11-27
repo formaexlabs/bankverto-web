@@ -227,3 +227,5 @@ assert(footer.includes('if(ca&&workspaceId)helpParams.set("workspaceId",workspac
 assert(footer.includes('(ca?"/ca/settings":"/settings")+"?"+helpParams.toString()'));
 assert(footer.includes('<Link href="/privacy#cookies">Cookies</Link>'));
 assert(!footer.includes('<Link href="/cookies">Cookies</Link>'));
+
+require('./workspace-public-faq.cjs');
