@@ -17,7 +17,7 @@ import BenefitReveal from '../../components/BenefitReveal';
 
 export const metadata=publicPageMetadata({
  path:'/features',
- title:'Bank Statement Conversion, Personal Finance & CA Features | Bankverto',
+ title:'Bank Statement, Finance & CA Features | Bankverto',
  description:'Explore statement conversion to Excel, CSV and JSON, plus Bankverto’s expense tracking, budgets, subscriptions, reconciliation and CA accounting tools.',
 });
 
