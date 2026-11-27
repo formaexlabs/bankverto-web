@@ -229,3 +229,5 @@ assert(footer.includes('<Link href="/privacy#cookies">Cookies</Link>'));
 assert(!footer.includes('<Link href="/cookies">Cookies</Link>'));
 
 require('./workspace-public-faq.cjs');
+
+for(const title of [seo.HOME_TITLE,...catalog.publicProductPages.map(page=>page.title)])assert(title.length<58,'primary public title must stay below the 58-character editorial target');
