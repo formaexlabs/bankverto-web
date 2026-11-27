@@ -6,7 +6,7 @@ const migration=read('supabase/migrations/20261001053000_transaction_edit_rpc_an
 const teamMigration=read('supabase/migrations/20261001122000_ca_team_assignment_rpc.sql');
 const defaultsMigration=read('supabase/migrations/20261001122500_secure_postgres_default_privileges.sql');
 const auditPolicy=read('supabase/migrations/20261002191704_allow_scoped_audit_insert.sql');
-const transactionPage=read('app/transactions/page.tsx');
+const transactionPage=read('app/transactions/TransactionsView.tsx');
 const transactionTable=read('app/transactions/TransactionTable.tsx');
 const statementPage=read('app/statements/[id]/StatementDetail.tsx');
 const upload=read('app/upload/UploadClient.tsx');
@@ -14,7 +14,7 @@ const nav=read('app/components/AppNav.tsx');
 const audit=read('lib/audit.ts');
 const confirmAction=read('app/components/ConfirmAction.tsx');
 const refinements=read('app/styles/route-refinements.css');
-const analytics=read('app/analytics/page.tsx');
+const analytics=read('app/analytics/AnalyticsView.tsx');
 const analyticsCss=read('app/styles/product-core-3.css');
 const reviewAnalyticsMigration=read('supabase/migrations/20261003121500_fix_analytics_and_review_persistence.sql');
 const reviewValidationMigration=read('supabase/migrations/20261003122000_fix_transaction_review_patch_validation.sql');
@@ -99,7 +99,7 @@ const mobileTables=[
  'app/ca/documents/page.tsx',
  'app/ca/ledger/page.tsx',
  'app/ca/portal/page.tsx',
- 'app/ca/reports/page.tsx',
+ 'app/ca/reports/ReportsView.tsx',
  'app/ca/review/page.tsx',
  'app/cookies/page.tsx',
  'app/reports/page.tsx',

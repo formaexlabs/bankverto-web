@@ -107,7 +107,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   const previousFinalizer=process.env.BANKVERTO_CHECKPOINT_FINALIZER;
   process.env.BANKVERTO_CHECKPOINT_FINALIZER='0';
   context.after(()=>{if(previousFinalizer===undefined)delete process.env.BANKVERTO_CHECKPOINT_FINALIZER;else process.env.BANKVERTO_CHECKPOINT_FINALIZER=previousFinalizer;});
-  let finalizerReady=false;
+  let finalizerReady=true;
   let chunks=[], continuationUnits=0, continuations=0;
   let longPages=0, failPage=0, paidPages=[], clock=Date.now();
   const now=Date.now.bind(Date);
@@ -142,8 +142,8 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
         calls.push(args.p_patch.status);
         return {data:true};
       }
-      assert.equal(name,process.env.BANKVERTO_CHECKPOINT_FINALIZER==='1'?'finalize_cloudflare_statement_checkpoints':'finalize_groq_statement');
-      assert.ok(args.p_worker_id.startsWith(process.env.BANKVERTO_CHECKPOINT_FINALIZER==='1'?'cloudflare-vision:':'groq-vision:'));
+      assert.equal(name,'finalize_cloudflare_statement_checkpoints');
+      assert.ok(args.p_worker_id.startsWith('cloudflare-vision:'));
       assert.equal(args.p_source_sha256,hash);
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
@@ -259,7 +259,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.equal(providerCalls,2,'an interrupted paid scan cannot automatically call vision again');
 
   ocrFails = false;stage = 5;emptyReads = 1;
-  const finalizations = () => calls.filter(call=>call==='finalize_groq_statement').length;
+  const finalizations = () => calls.filter(call=>call==='finalize_cloudflare_statement_checkpoints').length;
   const completedBeforeEmpty = finalizations();
   const downloadsBeforeEmpty = downloads;
   assert.equal(await run(message),'terminal');
@@ -269,7 +269,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.equal(downloads,downloadsBeforeEmpty + 1);
 
   // A missing database migration must fail before invoking the model.
-  process.env.BANKVERTO_CHECKPOINT_FINALIZER='1';
+  finalizerReady=false;
   chunks=[];stage=5;continuationUnits=0;continuations=0;
   const beforeGate=providerCalls;
   assert.equal(await run(message),'terminal');

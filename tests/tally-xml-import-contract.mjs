@@ -59,7 +59,8 @@ assert len(vouchers[0].findall('ALLLEDGERENTRIES.LIST'))==3
 print('Tally voucher XML parses, balances exactly and keeps Unicode + escape semantics')
 `],{input:xml,encoding:'utf8'});
  assert.equal(parsed.status,0,parsed.stderr||parsed.stdout);
- for(const bad of ['bad\u0001string','bad\ud800','bad\udc00','bad\ufffe','bad\ufdd0','bad\u{1fffe}'])
+ assert.equal(xmlText('bad\u0001string'),'bad string');
+ for(const bad of ['bad\ud800','bad\udc00','bad\ufffe','bad\ufdd0','bad\u{1fffe}'])
   assert.throws(()=>xmlText(bad),/unsupported XML characters/);
  assert.equal(xmlText('सुरक्षित & <विश्लेषण>'),'सुरक्षित &amp; &lt;विश्लेषण&gt;');
  assert.equal(prepareVouchers([{...rows[0],currency:'USD'}],'Main Bank Ledger').issues.length,1);
@@ -73,9 +74,13 @@ print('Tally voucher XML parses, balances exactly and keeps Unicode + escape sem
   {label:'One',ledger_account:'Main Bank Ledger',amount:'15.75'}
  ]}],'Main Bank Ledger').issues.length,1);
  const route=await fs.readFile('app/api/export/tally/route.ts','utf8');
- assert.match(route,/has_plan_feature[\s\S]*ledger_mapping/,'CA paywall must be enforced in the export API');
+ assert.match(route,/has_plan_feature[\s\S]*tally_compatible_exports/,'CA paywall must be enforced in the export API');
  assert.match(route,/!ctx\.ca\|\|!ctx\.clientId/,'Tally export must require a selected CA client');
  assert.match(route,/if\(preview\.issues\.length\)return NextResponse\.json/,'not all vouchers reviewed: reject download');
  assert.match(route,/Content-Disposition/);
+ assert.match(route,/export_tally_statement_snapshot/);
+ assert(!route.includes('exportData('));
+ assert.equal(prepareVouchers([{...rows[0],splits:[],ledger_account:null,review_required:true}],'Main Bank Ledger',{allowUnreviewed:true}).vouchers[0].entries[0].ledger,'Suspense A/c');
+ assert.equal(prepareVouchers([{...rows[0],splits:[],ledger_account:'Cash'}],'Main Bank Ledger').vouchers[0].type,'Contra');
  console.log('PASS Tally import XML parse, exact debit/credit balance, Unicode safety, review and CA entitlement gates');
 }finally{await fs.rm(directory,{recursive:true,force:true});}

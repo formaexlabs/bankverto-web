@@ -47,4 +47,28 @@ export const statementConversionGuides = [
    ['Download the XML for import', 'Save the voucher XML and check the import in the intended Tally company. Compare the posted transactions against the statement and verify the totals before relying on the entries.'],
   ],
  },
+ {
+  slug: 'password-protected-bank-statement-converter',
+  path: '/features/password-protected-bank-statement-converter',
+  title: 'Password-Protected Bank Statement PDF to Excel and CSV',
+  description: 'Convert a bank PDF you can unlock into reviewable Excel and CSV transaction rows. Learn how to handle protected statements and check the results.',
+  intro: 'If your bank issued an encrypted statement, you do not need to create an unprotected copy first. Upload the original PDF and enter its correct password when prompted. Only convert statements you are authorized to access.',
+  sections: [
+   ['Find the correct PDF password', 'Check the instructions in the original statement delivery email or your bank’s official help. Password conventions vary by bank, product and delivery method. Bankverto does not recover or bypass unknown passwords.'],
+   ['Supply the password when requested', 'Upload the complete PDF in your chosen account. The processing prompt accepts the password needed to open that document. Do not share banking login credentials or one-time passcodes.'],
+   ['Review transaction rows and download', 'Check the extracted dates, original narration, debit or credit direction and amounts against the source. Resolve any missing fields only when you can verify the original. Download Excel or CSV when you are satisfied with the available rows.'],
+  ],
+ },
+ {
+  slug: 'credit-card-statement-converter',
+  path: '/features/credit-card-statement-converter',
+  title: 'Credit Card Statement PDF to Excel and CSV',
+  description: 'Turn supported credit card statement PDFs into transaction rows for Excel and CSV review. Separate purchases, refunds and card payments.',
+  intro: 'A card statement may present purchases, refunds, interest and repayments differently from a current account. Convert the original statement into transaction rows before deciding how to classify them.',
+  sections: [
+   ['Start with the correct statement period', 'Upload the complete statement for the relevant card account, including all transaction pages. Do not use a screenshot of your available credit or payment summary instead of the statement itself.'],
+   ['Distinguish purchases from card payments', 'Compare the debit and credit direction with the printed transaction fields. A card repayment is not a second purchase in a combined account view. Preserve the original reference and review any ambiguous amount or date.'],
+   ['Review the numeric spreadsheet', 'Open Excel and verify amount cells, currency and transaction dates. Filter refunds, fees and interest separately. Review the original if the statement groups installment balances or pending authorization amounts with posted transactions.'],
+  ],
+ },
 ] as const;

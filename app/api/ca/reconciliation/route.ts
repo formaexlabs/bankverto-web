@@ -8,12 +8,15 @@ export async function GET(request:Request){
  const p=new URL(request.url).searchParams;
  const rawPage=p.get("page")||"1";
  if(!/^[1-9][0-9]{0,3}$/.test(rawPage))return NextResponse.json({error:"Choose a valid reconciliation page."},{status:400});
+ const clientId=p.get("clientId");
+ if(clientId&&!/^[0-9a-f-]{36}$/i.test(clientId))return NextResponse.json({error:"Invalid client."},{status:400});
  const page=Number(rawPage),pageSize=100,offset=(page-1)*pageSize;
  let q=c.s.from("ca_reconciliation_items")
-  .select("id,transaction_id,status,note,transactions(transaction_date,merchant_name,description,transaction_label,transaction_type,payment_rail,direction,amount::text,currency)",{count:"exact"})
+  .select(`id,transaction_id,status,note,transactions${clientId?"!inner":""}(transaction_date,merchant_name,description,transaction_label,transaction_type,payment_rail,direction,amount::text,currency${clientId?",documents!inner(client_documents!inner(client_id))":""})`,{count:"exact"})
   .eq("workspace_id",c.w.workspace_id)
   .order("created_at",{ascending:false})
   .order("id",{ascending:false});
+ if(clientId)q=q.eq("transactions.documents.client_documents.client_id",clientId);
  if(["open","matched","ignored"].includes(p.get("status")||""))q=q.eq("status",p.get("status"));
  const {data,error,count}=await q.range(offset,offset+pageSize-1);
  if(error||!Number.isSafeInteger(count)||count===null||count<0)return NextResponse.json({error:"Could not verify the complete reconciliation queue."},{status:503});

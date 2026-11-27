@@ -113,7 +113,7 @@ test('allows an unreported currency and dates printed out of order without recon
   assert.equal(page.rows.length,2);
   assert.deepEqual(parseVisionRows('[[null,null,"-0.10",null]]'),[[null,null,'-0.10',null]]);
   assert.deepEqual(parseVisionRows('[[null,null,"1,23,456.70",null]]'),[[null,null,'123456.70',null]]);
-  assert.throws(()=>parseVisionRows('[["2026-02-30","Invalid date","2.20",null]]'),{message:'invalid_output'});
+  assert.deepEqual(parseVisionRows('[ ["2026-02-30","Invalid date","2.20",null] ]'),[[null,'Invalid date','2.20',null]]);
 });
 
 test('reports the Workers AI rate limit without replaying a page', async context => {
@@ -136,15 +136,14 @@ test('preserves decimal lexemes when Gemma returns numeric amounts', async conte
 test('normalizes named vision rows and unicode minus without guessing ambiguous amounts', () => {
   assert.deepEqual(parseVisionRows('[{"date":"2026-11-01","narration":"Fare","amount":" −12.50 "}]'),
     [['2026-11-01','Fare','-12.50',null]]);
-  assert.throws(()=>parseVisionRows('[["2026-11-01","Fare","12,50",null]]'),
-    {message:'invalid_output',cause:'invalid_money'});
+  assert.deepEqual(parseVisionRows('[["2026-11-01","Fare","12,50",null]]'),[['2026-11-01','Fare',null,null]]);
 });
 
-test('normalizes unambiguous model dates and rejects ambiguous or impossible dates', () => {
+test('normalizes unambiguous model dates and retains ambiguous or impossible dates for review', () => {
   const parse = date => parseVisionRows(JSON.stringify([[date,'Fare','-12.50',null]]))[0][0];
   for (const date of [' 2026/11/3 ', '2026-11-3']) assert.equal(parse(date),'2026-11-03');
   for (const date of ['23/11/2026','11/23/2026']) assert.equal(parse(date),'2026-11-23');
-  for (const date of ['03/11/2026','31/02/2026']) assert.throws(()=>parse(date),{cause:'invalid_date'});
+  for (const date of ['03/11/2026','31/02/2026']) assert.equal(parse(date),null);
 });
 
 test('normalizes named months and uses a stated ordering for ambiguous numeric dates', () => {
@@ -154,7 +153,7 @@ test('normalizes named months and uses a stated ordering for ambiguous numeric d
   }
   assert.equal(parse('03/11/2026','DMY'),'2026-11-03');
   assert.equal(parse('03/11/2026','MDY'),'2026-03-11');
-  assert.throws(()=>parse('31 February 2026'),{cause:'invalid_date'});
+  assert.equal(parse('31 February 2026'),null);
 });
 
 test('reads explicit decimal-comma evidence without changing JSON numeric values', async context => {
@@ -176,7 +175,7 @@ test('accepts an omitted running balance and equivalent named descriptions witho
     {cause:'invalid_row_shape'});
 });
 
-test('maps provider-declared column roles in any order and rejects conflicting amount columns', async context => {
+test('maps provider-declared column roles in any order and retains conflicting amount columns for review', async context => {
   let data = {currency:'EUR',decimal_separator:'comma',
     columns:['balance','credit','ignore','date','debit','narration'],
     rows:[['1.000,00',null,'reference','2026-11-03','12,50','Fare'],
@@ -188,7 +187,7 @@ test('maps provider-declared column roles in any order and rejects conflicting a
     ['2026-11-04','Refund','12.50','1012.5'],
   ]);
   data.rows[0][1] = '12,50';
-  await assert.rejects(vision.extractPage(image),{cause:'invalid_money'});
+  assert.equal((await vision.extractPage(image)).rows[0][2],null);
   data = {columns:['narration','date','amount'],rows:[['Fare','2026-11-03',-12.5]]};
   assert.deepEqual((await vision.extractPage(image)).rows,[['2026-11-03','Fare','-12.5',null]]);
   data.columns.push('amount');
@@ -287,7 +286,7 @@ test('Gemma is the sole vision authority even with legacy Clef flags',async cont
 });
 test('ambiguous dates are not inferred from other rows; only model-declared ordering is used',()=>{
   const raw=JSON.stringify([['03/11/2026','A','1.00',null],['23/11/2026','B','2.00',null]]);
-  assert.throws(()=>parseVisionRows(raw),{cause:'invalid_date'});
+  assert.equal(parseVisionRows(raw)[0][0],null);
   assert.deepEqual(parseVisionRows(raw,'DMY').map(r=>r[0]),['2026-11-03','2026-11-23']);
 });
 
@@ -451,7 +450,7 @@ test('Gemma extraction keeps every valid transaction when optional balances are 
   assert.equal(page.openingBalance,'0');
   assert.equal(page.closingBalance,'999999.99');
   assert.equal(page.coverage,'transactions');
-  assert.throws(()=>parseVisionRows('[["2026-11-01","Synthetic debit","unreadable","100"]]'),{cause:'invalid_money'});
+  assert.deepEqual(parseVisionRows('[["2026-11-01","Synthetic debit","unreadable","100"]]'),[['2026-11-01','Synthetic debit',null,'100']]);
 });
 
 

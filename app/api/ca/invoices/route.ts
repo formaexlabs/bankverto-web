@@ -6,16 +6,19 @@ export async function GET(request:Request){
  const ctx=await caInvoiceContext(request);
  if(!ctx)return NextResponse.json({error:'CA workspace manager access required.'},{status:403});
  const {s,workspaceId}=ctx;
+ const clientId=new URL(request.url).searchParams.get("clientId");
+ if(clientId&&!/^[0-9a-f-]{36}$/i.test(clientId))return NextResponse.json({error:"Invalid client."},{status:400});
+ let invoices=s.from('ca_invoices').select('id,client_id,invoice_number,counterparty,invoice_date,due_date,amount,currency,direction,created_at').eq('workspace_id',workspaceId);
+ if(clientId)invoices=invoices.eq("client_id",clientId);
  const [invoiceResult,clientResult,matchResult]=await Promise.all([
-  s.from('ca_invoices').select('id,client_id,invoice_number,counterparty,invoice_date,due_date,amount,currency,direction,created_at')
-   .eq('workspace_id',workspaceId).order('created_at',{ascending:false}).limit(250),
+  invoices.order('created_at',{ascending:false}).limit(250),
   s.from('ca_clients').select('id,name').eq('workspace_id',workspaceId).eq('status','active').order('name'),
   s.from('ca_invoice_matches').select('invoice_id,transaction_id,matched_at,transactions(transaction_date,merchant_name,description,amount,currency,direction)')
    .eq('workspace_id',workspaceId).limit(250),
  ]);
  if(invoiceResult.error||clientResult.error||matchResult.error)return NextResponse.json({error:'Invoice register is unavailable.'},{status:503});
  return NextResponse.json({
-  invoices:invoiceResult.data||[],clients:clientResult.data||[],matches:matchResult.data||[],
+  invoices:invoiceResult.data||[],clients:clientResult.data||[],matches:(matchResult.data||[]).filter(m=>!clientId||invoiceResult.data?.some(i=>i.id===m.invoice_id)),
   workspaceId,scope:'manual_exact_single_transaction',limit:250,
  });
 }

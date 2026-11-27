@@ -156,10 +156,10 @@ assert.equal((overviewCss.match(/\{/g)||[]).length,(overviewCss.match(/\}/g)||[]
 
 
 // Exact cash-flow tables remain accessible, with smaller visual surface density.
-const analytics=read('app/analytics/page.tsx');
-const reports=read('app/ca/reports/page.tsx');
-tsx('app/analytics/page.tsx');
-tsx('app/ca/reports/page.tsx');
+const analytics=read('app/analytics/AnalyticsView.tsx');
+const reports=read('app/ca/reports/ReportsView.tsx');
+tsx('app/analytics/AnalyticsView.tsx');
+tsx('app/ca/reports/ReportsView.tsx');
 assert(analytics.includes("className='analytics-data-details'><summary>View exact monthly values</summary>"),
  'Cash-flow table must remain discoverable through a native disclosure');
 assert(analytics.includes('<TableFrame label="Chart data"')&&analytics.includes('<caption>Monthly chart values'),
@@ -273,7 +273,7 @@ const personalCategoryApi=read('app/api/categories/route.ts');
 const caCategoryApi=read('app/api/ca/categories/route.ts');
 const transactionUpdate=read('app/api/transactions/[id]/route.ts');
 const categoryMigration=read('database/supabase/migrations/20261122173116_statement_narration_categories.sql');
-const personalTransactionPage=read('app/transactions/page.tsx');
+const personalTransactionPage=read('app/transactions/TransactionsView.tsx');
 tsx('app/api/categories/route.ts');
 tsx('app/api/ca/categories/route.ts');
 tsx('app/api/transactions/[id]/route.ts');

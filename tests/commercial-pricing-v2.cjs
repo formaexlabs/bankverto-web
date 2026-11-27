@@ -44,7 +44,7 @@ assert(pricing.includes('No Tally ledger-mapping exports on Free'),'CA Free Tall
 assert(pricing.toLowerCase().includes('professional client processing needs a ca workspace'),'Personal is not a cheap CA replacement');
 assert(pricing.includes('paymentReady')&&pricing.includes('purchasable')&&pricing.includes(':null}'),'paid checkout must remain disabled until ready');
 assert(pricing.includes('visible.map')&&!pricing.includes('comparePlans'),'buyers should see all eligible plans without a collapse control');
-assert(exportRoute.includes("p_feature_key:'ledger_mapping'")&&exportRoute.includes("if(!ctx.ca||!ctx.clientId)"),
+assert(exportRoute.includes("p_feature_key:'tally_compatible_exports'")&&exportRoute.includes("if(!ctx.ca||!ctx.clientId)"),
  'actual Tally route must enforce CA entitlement and client scope');
 assert(accounts.includes('multiple_accounts_plan_required'),'personal financial-account limits must be clear in API');
 assert(css.includes('.pricing-grid-ca:has(>.plan-card:nth-child(4):last-child)')&&css.includes('grid-column:span 3'),'four available practice cards should be symmetrically laid out');

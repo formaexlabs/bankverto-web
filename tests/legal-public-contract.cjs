@@ -48,7 +48,7 @@ assert(privacy.includes('href="/contact#privacy"'),
 assert(privacy.includes('Cloudflare Workers AI as an external processor'));
 assert(privacy.includes('not on-device AI'));
 assert(privacy.includes('may remain despite reference redaction'));
-assert(privacy.includes('Your question and financial totals used for these features are not sent'));
+assert(privacy.includes('You may use local summaries without sending this information'));
 assert(privacy.includes('Necessary browser storage'));
 assert(!privacy.includes('Cookie choices and agreement'));
 assert(privacy.includes('Storage failures, unreferenced objects or provider backups'),

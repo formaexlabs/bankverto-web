@@ -16,4 +16,4 @@ export function unifiedSemanticScopeConfigured(enabled:unknown,version:unknown):
   return enabled==='1'&&version===UNIFIED_SEMANTIC_NOTICE_VERSION;
 }
 
-export const ASSISTANT_NOTICE_VERSION='2026-10-10-cloudflare-1';
+export const ASSISTANT_NOTICE_VERSION='2026-11-27-cloudflare-2';

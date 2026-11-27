@@ -1,5 +1,5 @@
 "use client";
-import {Suspense,useCallback,useContext,useEffect,useRef,useState,useSyncExternalStore} from "react";import Link from "./WorkspaceNavLink";import {usePathname,useSearchParams} from "next/navigation";import {createClient} from "@/lib/supabase/browser";import Brand from "./Brand";
+import {Suspense,useCallback,useContext,useEffect,useRef,useState,useSyncExternalStore} from "react";import Link from "./WorkspaceNavLink";import {usePathname,useSearchParams,useRouter} from "next/navigation";import {createClient} from "@/lib/supabase/browser";import Brand from "./Brand";
 import ActionIcon from './ActionIcon';
 import {settingsHref} from '@/lib/workspace-routes';
 import {caNavigationMembership} from "@/lib/ca-navigation";
@@ -8,16 +8,14 @@ import {iconForRoute,productIcons} from './icons/iconRegistry';
 const {upload:UploadGlyph,settings:SettingsGlyph,support:SupportGlyph,admin:AdminGlyph,switchWorkspace:SwitchGlyph}=productIcons;
 import {NavigationContext} from "./NavigationContext";
 import WorkspaceCommand from "./WorkspaceCommand";
-const personalPrimary=[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"]];const personalMore=[["Money Assistant","/assistant"],["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Financial reports","/reports"]];const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Statements","/ca/documents"],["Review","/ca/review"]];
-const practiceToolGroups=[
- {title:"Accounting",items:[["Reconciliation","/ca/reconciliation"],["Invoice matching","/ca/invoices"],["Account mapping","/ca/ledger"]]},
- {title:"Practice tools",items:[["Saved rules","/ca/rules"],["Reports","/ca/reports"],["Activity history","/ca/audit"]]},
-];
-const practiceMore=practiceToolGroups.flatMap(group=>group.items);
+const personalPrimary=[["Overview","/dashboard"],["Transactions","/transactions"],["Accounts","/accounts"],["Analytics","/analytics"],["Plan","/plan"],["Money Assistant","/assistant"]];
+const personalMore=[["Statements","/statements"],["Merchant rules","/merchant-memory"],["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Financial reports","/reports"]];
+const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Statements","/ca/documents"],["Books & matching","/ca/books"],["Tally & rules","/ca/tally"],["Reports","/ca/reports"]];
+const practiceMore=[["Review","/ca/review"],["Reconciliation","/ca/reconciliation"],["Invoice matching","/ca/invoices"],["Account mapping","/ca/ledger"],["Saved rules","/ca/rules"],["Activity history","/ca/audit"]];
 const subscribeWorkspace=(notify:()=>void)=>{window.addEventListener('popstate',notify);window.addEventListener('focus',notify);return()=>{window.removeEventListener('popstate',notify);window.removeEventListener('focus',notify)}};
 const workspaceSnapshot=()=>workspaceCookieValue(document.cookie);
 const emptyWorkspace=()=>'';
-function NavigationContent({caWorkspaceId}:{caWorkspaceId?:string}){const pathname=usePathname();const search=useSearchParams().toString();const navRef=useRef<HTMLElement|null>(null);const ca=!!caWorkspaceId||pathname.startsWith("/ca")||pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1";const portal=pathname==="/ca/portal";const routeKey=pathname+'?'+search;
+function NavigationContent({caWorkspaceId}:{caWorkspaceId?:string}){const router=useRouter();const pathname=usePathname();const search=useSearchParams().toString();const navRef=useRef<HTMLElement|null>(null);const ca=!!caWorkspaceId||pathname.startsWith("/ca")||pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1";const portal=pathname==="/ca/portal";const routeKey=pathname+'?'+search;
 const [openRoute,setOpenRoute]=useState('');const open=openRoute===routeKey;
 const setOpen=useCallback((value:boolean|((previous:boolean)=>boolean))=>setOpenRoute((typeof value==='function'?value(open):value)?routeKey:''),[open,routeKey]);
 const savedWorkspace=useSyncExternalStore(subscribeWorkspace,workspaceSnapshot,emptyWorkspace);
@@ -54,10 +52,36 @@ useEffect(()=>{
  return()=>{document.body.style.overflow=previous;window.removeEventListener("keydown",onKey);document.removeEventListener("pointerdown",outside);media.removeEventListener("change",resize)};
 },[open,setOpen]);
 useEffect(()=>{if(!ca)return;const controller=new AbortController();fetch("/api/ca/workspaces",{signal:controller.signal,cache:"no-store"}).then(async r=>{const d=await r.json().catch(()=>({}));if(controller.signal.aborted)return;if(!r.ok)throw Error();const match=caNavigationMembership<{workspace_id:string;workspace_name:string;role:string;client_id?:string|null}>(d.workspaces||[],workspace,portal);if(!workspace&&match)setWorkspace(match.workspace_id);setAccess({key:accessKey,name:match?.workspace_name||"CA practice",client:!!match&&!["owner","admin"].includes(match.role),clientId:match?.client_id||'',resolved:Boolean(match)})}).catch(()=>{if(!controller.signal.aborted)setAccess({key:accessKey,name:'CA practice',client:false,clientId:'',resolved:false})});return()=>controller.abort()},[ca,workspace,portal,accessKey]);
+const [directory,setDirectory]=useState<{workspace:string;clients:{id:string;name:string;status:string}[]}>({workspace:'',clients:[]});
+useEffect(()=>{
+ if(!ca||!workspace||!accessResolved||clientAccess)return;
+ const controller=new AbortController();
+ fetch('/api/ca/clients?workspaceId='+encodeURIComponent(workspace),{cache:'no-store',signal:controller.signal}).then(r=>r.ok?r.json():null).then(d=>{if(!controller.signal.aborted&&d?.workspaceId===workspace&&Array.isArray(d.clients))setDirectory({workspace,clients:d.clients.filter((c:{status:string})=>c.status==='active')})}).catch(()=>{});
+ return()=>controller.abort();
+},[ca,workspace,accessResolved,clientAccess]);
+const activeClient=new URLSearchParams(search).get('clientId')||'';
+const currentClients=directory.workspace===workspace?directory.clients:[];
+const changeClient=(id:string)=>{const q=new URLSearchParams(search);q.set('workspaceId',workspace);if(id)q.set('clientId',id);else q.delete('clientId');try{sessionStorage.setItem('bankverto-client:'+workspace,id)}catch{}router.replace(pathname+'?'+q.toString(),{scroll:false});};
+useEffect(()=>{
+ if(!ca||!workspace||!accessResolved||clientAccess||directory.workspace!==workspace)return;
+ // Only active, currently authorized clients may be restored from this tab's selection.
+ const q=new URLSearchParams(search),explicit=q.get('clientId');
+ try{
+  if(explicit&&directory.clients.some(c=>c.id===explicit)){sessionStorage.setItem('bankverto-client:'+workspace,explicit);return;}
+  if(explicit)return;
+  const saved=sessionStorage.getItem('bankverto-client:'+workspace);
+  if(saved&&directory.clients.some(c=>c.id===saved)){q.set('workspaceId',workspace);q.set('clientId',saved);router.replace(pathname+'?'+q.toString(),{scroll:false})}
+ }catch{}
+},[ca,workspace,accessResolved,clientAccess,directory,search,router,pathname]);
 const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/")
-  ||href==="/statements"&&pathname==="/upload"&&!ca
+  ||href==="/transactions"&&(!ca&&["/statements","/merchant-memory","/upload"].some(p=>pathname===p||pathname.startsWith(p+"/")))
+  ||href==="/analytics"&&pathname==="/reports"
+  ||href==="/plan"&&["/budgets","/subscriptions"].includes(pathname)
+  ||href==="/ca/books"&&["/ca/review","/ca/reconciliation","/ca/invoices"].includes(pathname)
+  ||href==="/ca/tally"&&["/ca/ledger","/ca/rules"].includes(pathname)
+  ||href==="/ca/reports"&&pathname==="/ca/audit"
   ||href==="/ca/documents"&&pathname==="/ca/upload"
-  ;const caHref=(href:string)=>workspace&&href.startsWith("/ca")?`${href}?workspaceId=${encodeURIComponent(workspace)}`:href;
+  ;const caHref=(href:string)=>{if(!workspace||!href.startsWith('/ca'))return href;const url=new URL(href,'https://bankverto.invalid');url.searchParams.set('workspaceId',workspace);if(activeClient)url.searchParams.set('clientId',activeClient);return url.pathname+'?'+url.searchParams.toString();};
 const primary=ca?(!accessResolved?[["Overview","/ca"]]:clientAccess?[["Client portal","/ca/portal"],["Documents","/ca/documents"]]:practicePrimary):personalPrimary;
 const navLinks=(items:string[][])=>items.map(([label,href])=>{const Icon=iconForRoute(href);return <Link key={href} className={active(href)?"active":""} aria-current={pathname===href?"page":active(href)?"location":undefined} href={caHref(href)}><Icon size={18} strokeWidth={1.5} aria-hidden="true"/><span>{label}</span></Link>});
 const commandDestinations=[
@@ -78,11 +102,11 @@ return <header ref={navRef} className={`app-nav workspace-navigation workbench-n
   <WorkspaceCommand key={pathname+search} onOpen={()=>setOpen(false)} destinations={commandDestinations}/>
   <p className="mobile-workspace-name">{ca?workspaceName||"CA practice":"Personal finance"}</p>
   <Link className="app-nav-link workspace-change" href="/workspaces"><SwitchGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Switch workspace</span></Link>
-  {(ca?accessResolved&&(!clientAccess||!!clientId):pathname!=="/dashboard"&&pathname!=="/upload"&&pathname!=="/ca/upload")&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><UploadGlyph size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
+  {(ca?accessResolved&&(!clientAccess||!!clientId):pathname!=="/upload"&&pathname!=="/ca/upload")&&<Link className="btn primary app-upload" href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):"/upload"}><UploadGlyph size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
+  {ca&&accessResolved&&!clientAccess&&<label className="active-client-picker">Active client<select aria-label="Active client" value={activeClient} onChange={e=>changeClient(e.target.value)}><option value="">All clients</option>{currentClients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
   <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
    <div className="app-nav-section"><span className="nav-section-label">{ca?"Practice":"Finances"}</span>{navLinks(primary)}</div>
-   {ca&&accessResolved&&!clientAccess&&practiceToolGroups.map(group=><div className="app-nav-section workbench-nav-group" key={group.title}><span className="nav-section-label">{group.title}</span>{navLinks(group.items)}</div>)}
-   {!ca&&<div className="app-nav-section workbench-nav-group"><span className="nav-section-label">Planning &amp; reports</span>{navLinks(personalMore)}</div>}
+
   </nav>
   <div className="app-nav-actions">
    {(!ca||accessResolved&&!clientAccess)&&<Link className={active(ca?"/ca/billing":"/billing")?"app-nav-link active":"app-nav-link"} aria-current={pathname===(ca?"/ca/billing/upgrade":"/billing/upgrade")?"page":active(ca?"/ca/billing":"/billing")?"location":undefined} href={ca?caHref("/ca/billing/upgrade"):"/billing/upgrade"}><productIcons.billing size={18} strokeWidth={1.5} aria-hidden="true"/><span>Plans &amp; billing</span></Link>}

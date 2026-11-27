@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {exportHeaders,transactionExportRow} from '../lib/exports/rows.ts';
-import {transactionWorkbook} from '../lib/exports/workbook.ts';
+import {transactionWorkbook,workbookCell} from '../lib/exports/workbook.ts';
 import {formatDecimal,formatTransactionDecimal,formatCurrencyDecimal,formatIndianDecimal} from '../lib/decimal-format.ts';
 const values=['9007199254740.11','=HYPERLINK("https://example.invalid","test")','+SUM(1,2)','<Merchant & Sons>','Crédit café','-123.4500'];
 const buffer=await transactionWorkbook(['Exact values'],values.map(value=>[value]));
@@ -48,3 +48,9 @@ console.log('PASS transaction exports contain exactly the seven requested column
 assert.deepEqual(transactionExportRow({statement_sequence:1,transaction_date:'2026-11-01',transaction_label:'UPI payment sent',manual_description:'Monthly groceries',merchant_raw:'BANK RAW',amount:'10.01',transaction_type:'transfer'}),[1,'2026-11-01',undefined,'Monthly groceries','BANK RAW','10.01','transfer']);
 
 assert.equal(transactionExportRow({description:'Historical extracted text',merchant_raw:'Original',transaction_label:'Payment'})[3],'Payment');
+
+assert.equal(workbookCell('Amount','1250.5000').value,1250.5);
+assert.equal(workbookCell('Amount','9007199254740993.1101').type,String);
+assert.equal(workbookCell('Original bank narration','=SUM(1,2)').type,String);
+assert.equal(workbookCell('Statement row','8').value,8);
+console.log('PASS numeric Excel amount/row cells and exact over-precision fallback');

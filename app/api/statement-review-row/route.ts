@@ -13,10 +13,15 @@ export async function POST(req:Request){
   ||body.direction!==null&&!['debit','credit'].includes(body.direction)||typeof body.confirmColumns!=='boolean'){
   return NextResponse.json({error:'Confirm the missing source fields and provide a reason.'},{status:400});
  }
- // The guarded RPC rechecks current ownership, locks and pending positions.
- // Amounts, balances and source text are never accepted from the browser.
- const result=await s.rpc('complete_statement_review_row',{p_document_id:body.documentId,p_sequence:body.sequence,
-  p_date:body.date,p_direction:body.direction,p_confirm_columns:body.confirmColumns,p_reason:body.reason.trim()});
+ const modelExtracted=body.modelExtracted===true;
+ if(modelExtracted&&(body.description!==null&&(typeof body.description!=='string'||body.description.trim().length<1||body.description.trim().length>1500)
+  ||body.amount!==null&&(typeof body.amount!=='string'||! /^[0-9]{1,16}(?:\.[0-9]{1,4})?$/.test(body.amount)))){
+  return NextResponse.json({error:'Enter only the missing fields exactly as they appear in your original statement.'},{status:400});
+ }
+ // The guarded RPC confirms only missing fields, never overwriting established source evidence.
+ const args={p_document_id:body.documentId,p_sequence:body.sequence,p_date:body.date,p_direction:body.direction,p_reason:body.reason.trim()};
+ const result=modelExtracted?await s.rpc('complete_ai_statement_review_row',{...args,p_description:body.description,p_amount:body.amount}):
+  await s.rpc('complete_statement_review_row',{...args,p_confirm_columns:body.confirmColumns});
  if(result.error){
   const code=String(result.error.message||'');
   return NextResponse.json({error:code.includes('ledger_reconciliation_failed')?'The confirmed fields contradict the printed balance chain. Check the original statement.'

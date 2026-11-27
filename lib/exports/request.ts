@@ -10,6 +10,7 @@ export async function exportData(request: Request, feature: string, ca = false) 
   if (!user) return {error:'Sign in to export transactions.', status:401} as const;
   const url = new URL(request.url);
   let workspaceId: string;
+  let membership: {workspace_id:string;role:string;client_id:string|null}|undefined;
   if (ca) {
     const requested = requestedCAWorkspace(request);
     const {data, error} = await client.rpc('get_user_ca_workspaces');
@@ -17,6 +18,7 @@ export async function exportData(request: Request, feature: string, ca = false) 
     const selected = requested ? memberships.find(w=>w.workspace_id===requested) : memberships.find(w=>['admin','owner'].includes(w.role))||memberships[0];
     if (error || !selected) return {error:'Workspace not found.',status:404} as const;
     if (!['admin','owner'].includes(selected.role) && !selected.client_id) return {error:'Client access is required.',status:403} as const;
+    membership=selected;
     workspaceId = selected.workspace_id;
   } else {
     const {data} = await client.from('workspaces').select('id').eq('owner_id',user.id).eq('workspace_type','personal').order('created_at').limit(1).maybeSingle();
@@ -39,8 +41,6 @@ export async function exportData(request: Request, feature: string, ca = false) 
   let clientId=ca?url.searchParams.get('clientId'):null;
   if(clientId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientId))return {error:'Invalid client.',status:400} as const;
   if(ca){
-    const {data:memberships}=await client.rpc('get_user_ca_workspaces');
-    const membership=((memberships||[]) as {workspace_id:string;role:string;client_id:string|null}[]).find(w=>w.workspace_id===workspaceId);
     if(!membership)return {error:'Workspace not found.',status:404} as const;
     if(!['admin','owner'].includes(membership.role)){
       if(!membership.client_id)return {error:'Client access is required.',status:403} as const;

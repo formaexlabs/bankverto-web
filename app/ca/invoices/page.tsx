@@ -36,7 +36,7 @@ function CAInvoiceRegister({query}:{query:string}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[ready,setReady]=useState(false);
  const request=useRef<AbortController|null>(null);
  const [candidateError,setCandidateError]=useState(''),[candidateRetryKey,setCandidateRetryKey]=useState(0);
- const [form,setForm]=useState(initial);
+ const [form,setForm]=useState({...initial,clientId:new URLSearchParams(query).get("clientId")||""});
  const [showCreate,setShowCreate]=useState(false),[deleteId,setDeleteId]=useState('');
  const [agingFilter,setAgingFilter]=useState<'all'|InvoiceAgingStatus>('all');
  const [invoiceSearch,setInvoiceSearch]=useState('');

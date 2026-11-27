@@ -19,7 +19,7 @@ async function verify(path,params,expectedError){
  if(expectedError){assert.equal(calls.length,0,'invalid date scope must not reach analytics RPC');assert.match(text(result),expectedError)}
  else{assert.equal(calls.length,1);assert.equal(calls[0].p_from,params.from||null);assert.equal(calls[0].p_to,params.to||null)}
 }
-(async()=>{for(const path of ['app/analytics/page.tsx','app/reports/page.tsx']){
+(async()=>{for(const path of ['app/analytics/AnalyticsView.tsx','app/reports/page.tsx']){
  for(const value of ['2026-02-29','2026-04-31','bad-date'])await verify(path,{from:value},/valid calendar dates/);
  await verify(path,{from:'2026-10-20',to:'2026-10-19'},/start date/);
  await verify(path,{from:'2024-02-29',to:'2024-03-01'});

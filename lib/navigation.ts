@@ -1,4 +1,4 @@
-const privatePage = /^\/(dashboard|transactions|analytics|assistant|merchant-memory|upload|ca|settings|billing|admin|statements|workspaces|accounts|budgets|reports|subscriptions)(\/|$)/;
+const privatePage = /^\/(dashboard|transactions|analytics|assistant|merchant-memory|upload|ca|settings|billing|admin|statements|workspaces|accounts|budgets|plan|reports|subscriptions)(\/|$)/;
 
 export function isProtectedPage(pathname: string): boolean {
  return privatePage.test(pathname);

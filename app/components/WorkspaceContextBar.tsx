@@ -12,8 +12,8 @@ const pages:Record<string,string>={
  '/billing':'Billing and usage','/billing/upgrade':'Compare plans','/admin':'Administration',
  '/admin/coverage':'Format coverage','/admin/diagnostics':'Service diagnostics','/ca':'Overview','/ca/clients':'Clients',
  '/ca/documents':'Statements','/ca/review':'Review queue','/ca/reconciliation':'Reconciliation',
- '/ca/ledger':'Ledger mapping','/ca/rules':'Rules','/ca/team':'Team',
- '/ca/invoices':'Invoice matching','/ca/reports':'Reports','/ca/audit':'Audit trail','/ca/billing':'Billing and usage',
+ '/ca/ledger':'Account mapping','/ca/rules':'Saved rules','/ca/books':'Books & matching','/ca/tally':'Tally & rules','/plan':'Plan',
+ '/ca/invoices':'Invoice matching','/ca/reports':'Reports','/ca/audit':'Activity history','/ca/billing':'Billing and usage',
  '/ca/billing/upgrade':'Compare plans','/ca/settings':'Settings','/ca/support':'Support',
  '/ca/portal':'Client portal','/ca/upload':'Upload statements',
 };

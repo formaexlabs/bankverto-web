@@ -61,7 +61,7 @@ const guides=compile('lib/statement-conversion-guides.ts');
 const guidePaths=guides.statementConversionGuides.map(guide=>guide.path);
 const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'@/lib/personal-finance-topics':topics,'@/lib/statement-conversion-guides':guides}).default();
 const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
-const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),...topicPaths,...guidePaths,'/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
+const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),...topicPaths,...guidePaths,'/pricing','/terms','/privacy','/support','/contact'];
 assert.deepEqual(sitemap.map(item=>new URL(item.url).pathname),routes);
 assert(sitemap.every(item=>new URL(item.url).origin===seo.PUBLIC_SITE_ORIGIN));
 assert.equal(sitemap[0].url,seo.homeMetadata.alternates.canonical,'sitemap homepage must exactly match canonical');
@@ -125,9 +125,9 @@ assert(read('app/layout.tsx').includes('metadataBase:new URL(PUBLIC_SITE_ORIGIN)
 assert(!read('app/layout.tsx').includes('alternates:{canonical'),
  'root canonical must not be inherited by every private route');
 const graph=seo.publicFinancialSoftwareSchema['@graph'];
-assert.deepEqual(graph.map(e=>e['@type']),['WebSite','SoftwareApplication']);
+assert.deepEqual(graph.map(e=>e['@type']),['Organization','WebSite','SoftwareApplication','ItemList']);
 assert(!JSON.stringify(graph).includes('aggregateRating'),'do not invent reviews');
-assert(!JSON.stringify(graph).includes('"price"'),'do not invent checkout prices');
+assert.equal(graph.find(e=>e['@type']==='SoftwareApplication').offers.price,'0','only advertise actual free access');
 const dangerous=seo.safeJsonLd({sample:'</script><script>alert(1)</script>'});
 assert(!dangerous.includes('</script>'),'structured data must not inject scripts');
 assert(dangerous.includes('\\u003c/script>'),'JSON-LD must escape literal <');

@@ -30,7 +30,7 @@ export default function HomeV2Hero(){
   <div className={styles.inner}>
    <div className={styles.copy}>
     <p className={styles.eyebrow}>BANKVERTO / THE FINANCIAL RECORDS WORKSPACE</p>
-    <h1 id="bv-hero-heading" className={styles.headline}>Every statement.<span>A clearer record.</span></h1>
+    <h1 id="bv-hero-heading" className={styles.headline}>Convert Bank Statements<span>to Excel, CSV &amp; Tally XML.</span></h1>
     <p className={styles.description}>From a bank file to a calm, reviewable ledger. Keep the original narration beside every amount, check what needs attention, and export the records you trust.</p>
     <div className={styles.actions}>
      <Link className={styles.primary} href="/upload">Start with a statement <ArrowRight size={18} aria-hidden="true"/></Link>

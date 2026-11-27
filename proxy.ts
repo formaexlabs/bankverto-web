@@ -11,10 +11,11 @@ import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 // Login, signup, APIs, workspace pages and policy/support account workflows
 // deliberately keep the existing authenticated path.
 const publicFastPaths=new Set([
- '/', '/features', '/bank-statement-converter', '/personal-finance',
+ '/', '/features', '/personal-finance',
  '/personal-finance/subscription-tracker', '/personal-finance/ai-money-assistant',
  '/features/pdf-bank-statement-converter', '/features/image-bank-statement-converter',
  '/features/bank-export-converter', '/features/bank-statement-to-tally-xml',
+ '/features/password-protected-bank-statement-converter', '/features/credit-card-statement-converter',
  '/accountant-workspace', '/pricing', '/terms', '/privacy', '/refunds',
  '/cookies', '/contact', '/subprocessors',
 ]);

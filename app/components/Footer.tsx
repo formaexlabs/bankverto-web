@@ -10,6 +10,14 @@ const product=[
  ["Features","/features"],
  ["Pricing","/pricing"],
 ];
+const converters=[
+ ["Bank Statement to Excel","/features/pdf-bank-statement-converter"],
+ ["Image to Excel","/features/image-bank-statement-converter"],
+ ["Bank Statement to Tally XML","/features/bank-statement-to-tally-xml"],
+ ["Bank Export Converter","/features/bank-export-converter"],
+ ["Subscription Tracker","/personal-finance/subscription-tracker"],
+ ["Money Assistant","/personal-finance/ai-money-assistant"],
+];
 const practice=[
  ["Personal Finance","/personal-finance"],
  ["CA Workspace","/accountant-workspace"],
@@ -25,6 +33,7 @@ const legal=[
 ];
 const groups=[
  {title:"Product",label:"Product and pricing",links:product},
+ {title:"Converters",label:"Statement converters",links:converters},
  {title:"Workspaces",label:"Finance and accounting workspaces",links:practice},
  {title:"Support",label:"Help and contact",links:trust},
 ];

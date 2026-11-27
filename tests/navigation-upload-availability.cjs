@@ -14,7 +14,7 @@ m.require=name=>{
  if(name==='react')return {...React,useContext:()=>false,useEffect:()=>{},useRef:()=>({current:null}),useSyncExternalStore:()=>'',useState:initial=>[states.length?states.shift():initial,()=>{}]};
  if(name==='./WorkspaceNavLink')return {default:'a'};
  if(name==='./Brand'||name==='./ActionIcon'||name==='./WorkspaceCommand')return {default:icon};
- if(name==='next/navigation')return {usePathname:()=>pathname,useSearchParams:()=>new URLSearchParams({workspaceId:workspace})};
+ if(name==='next/navigation')return {useRouter:()=>({replace:()=>{}}),usePathname:()=>pathname,useSearchParams:()=>new URLSearchParams({workspaceId:workspace})};
  if(name==='./icons/iconRegistry')return {iconForRoute:()=>icon,productIcons:new Proxy({},{get:()=>icon})};
  if(name==='lucide-react')return new Proxy({},{get:()=>icon});
  if(name==='./NavigationContext')return {NavigationContext:{}};
@@ -27,7 +27,7 @@ m.require=name=>{
 m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);
 function render(route,{ca=true,resolved=true,restricted=false,clientId=''}={}){
  pathname=route;
- states=['','',{key:JSON.stringify([ca,workspace,route==='/ca/portal']),name:'Test practice',client:restricted,clientId,resolved},false];
+ states=['','',{key:JSON.stringify([ca,workspace,route==='/ca/portal']),name:'Test practice',client:restricted,clientId,resolved},false,{workspace:'',clients:[]}];
  return renderToStaticMarkup(React.createElement(m.exports.default,ca?{caWorkspaceId:workspace}:{}));
 }
 function upload(html){return html.match(/<a[^>]*class="[^"]*app-upload[^"]*"[^>]*>/)?.[0]||'';}
@@ -42,12 +42,12 @@ for(const route of ['/ca/portal','/ca/documents','/ca/upload']){
 }
 assert(!upload(render('/ca',{resolved:false})),'do not offer a guessed workspace upload before membership resolves');
 assert(!upload(render('/ca/portal',{restricted:true})),'client without an assigned client must not get manager upload');
-assert(!upload(render('/dashboard',{ca:false})),'personal dashboard retains its existing primary upload action');
+assert(upload(render('/dashboard',{ca:false})),'personal dashboard has the sidebar upload action');
 assert(!upload(render('/upload',{ca:false})),'personal uploader does not duplicate its upload entry');
 assert(upload(render('/transactions',{ca:false})).includes('href="/upload"'),'personal navigation destination stays personal');
 const active=render('/ca/upload');
 assert.match(active,/<a class="active" aria-current="location" href="\/ca\/documents\?workspaceId=/,'upload highlights its parent Statements section');
 assert.match(render('/ca/documents'),/<a class="active" aria-current="page" href="\/ca\/documents\?workspaceId=/,'exact statement route is the current page');
 assert.match(render('/ca/documents/fixture'),/<a class="active" aria-current="location" href="\/ca\/documents\?workspaceId=/,'document detail highlights parent section');
-assert.match(render('/reports',{ca:false}),/<a class="active" aria-current="page" href="\/reports"/,'financial reports have a distinct current page');
+assert.match(render('/reports',{ca:false}),/<a class="active" aria-current="location" href="\/analytics"/,'financial reports highlight the consolidated analytics hub');
 console.log('PASS upload availability across 14 CA routes, client/workspace scope, unresolved membership, active Statements and Personal behavior');

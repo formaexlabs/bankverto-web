@@ -1,0 +1,15 @@
+"use client";
+import {useSearchParams} from 'next/navigation';
+import {Suspense} from 'react';
+import WorkbenchTabs from '@/app/components/WorkbenchTabs';
+import Review from '../review/page';
+import Reconciliation from '../reconciliation/page';
+import Invoices from '../invoices/page';
+const tabs=[['review','Review queue'],['reconciliation','Reconciliation'],['invoices','Invoice matching']] as const;
+function Books(){
+  const params=useSearchParams(),query=Object.fromEntries(params.entries()),tab=tabs.some(([key])=>key===query.tab)?query.tab:'review';
+  return <div><WorkbenchTabs label="CA books workflow" path="/ca/books" tabs={tabs} active={tab} query={query}/>
+    <div key={params.toString()}>{tab==='reconciliation'?<Reconciliation/>:tab==='invoices'?<Invoices/>:<Review/>}</div>
+  </div>;
+}
+export default function BooksPage(){return <Suspense fallback={<p>Loading books…</p>}><Books/></Suspense>}

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import LegalLayout from '../components/LegalLayout';
 import {publicPageMetadata} from '@/lib/seo';
 
-export const metadata=publicPageMetadata({path:'/subprocessors',title:'Service providers & data processing | Bankverto',description:'See which providers support Bankverto, what information they handle, and what to check before supplying client records or restricted financial data.'});
+export const metadata={...publicPageMetadata({path:'/subprocessors',title:'Service providers & data processing | Bankverto',description:'See which providers support Bankverto, what information they handle, and what to check before supplying client records or restricted financial data.'}),robots:{index:false,follow:true}};
 
 export default function Providers(){
  return <LegalLayout title="Service providers" version="November 22, 2026"

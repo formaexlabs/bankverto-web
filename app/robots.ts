@@ -12,7 +12,7 @@ export default function robots():MetadataRoute.Robots{
    disallow:[
     "/api/","/auth/","/login","/signup","/reset-password","/forgot-password",
     "/dashboard","/accounts","/workspaces","/statements","/transactions",
-    "/analytics","/upload","/billing","/ca","/budgets","/reports",
+    "/analytics","/upload","/billing","/ca","/budgets","/plan","/reports",
     "/settings","/assistant","/subscriptions","/merchant-memory",
    ],
   },

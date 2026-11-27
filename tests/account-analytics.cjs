@@ -12,7 +12,7 @@ const component=()=>null;
   calls.push({name,args});return {data:{currency:'INR',currencies:['INR'],count:0,credits:0,debits:0,months:[],categories:[],merchants:[]}};
  }};
  const imports={'@/app/components/FilterPanel':{default:component},'@/app/components/TableFrame':{default:component},'@/app/components/PageHeader':{default:component},'@/app/components/IndiaPeriodLinks':{default:'fy-links'},'./AnalyticsAccountSelect':{default:'account-select'},'next/link':{default:'link'},'@/lib/supabase/server':{createClient:async()=>client},'@/lib/decimal-format':{formatCurrencyDisplay:()=>'',sumDecimals:()=>''},'@/lib/transaction-filters':compile('lib/transaction-filters.ts',{})};
- const page=compile('app/analytics/page.tsx',imports).default;
+ const page=compile('app/analytics/AnalyticsView.tsx',imports).default;
  const render=params=>page({searchParams:Promise.resolve(params)});
  let tree=await render({accountId,from:'2026-01-01',to:'2026-12-31',currency:'INR'});
  assert.deepEqual(calls.pop(),{name:'personal_analytics_for_account',args:{p_account_id:accountId,p_from:'2026-01-01',p_to:'2026-12-31',p_currency:'INR'}});

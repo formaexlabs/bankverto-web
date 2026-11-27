@@ -50,8 +50,11 @@ const narrationLabels: Record<string, readonly [flow: NarrationRow['direction'],
 type NarrationRow = {description: string; direction: 'debit' | 'credit'};
 type LedgerRow = NarrationRow & {date: string; amount: string; balance: string | null; page: number; pageRow: number; currency: string | null};
 
-function narrationCandidates(rows: NarrationRow[]) {
+type CandidateLedgerRow = Omit<LedgerRow,'date'|'description'|'amount'|'direction'> & {date:string|null;description:string|null;amount:string|null;direction:'debit'|'credit'|null};
+
+function narrationCandidates(rows: Array<{description:string|null;direction:'debit'|'credit'|null}>) {
   return rows.flatMap((row, index) => {
+    if(!row.description||!row.direction)return [];
     const evidence = row.description.split(/(?:^|[\s/|;])(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i, 1)[0];
     if (/\b(?:failed|cancelled|canceled|pending|rejected|requested|declined)\b/i.test(evidence)) return [];
     // Expand only explicit bank shorthand for the minimized enrichment input.
@@ -66,7 +69,7 @@ function narrationCandidates(rows: NarrationRow[]) {
 }
 
 async function descriptionCues(
-  rows: Array<Pick<LedgerRow, 'description' | 'direction'>>, provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal,
+  rows: Array<Pick<CandidateLedgerRow, 'description' | 'direction'>>, provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal,
 ) {
   const labels = new Map<number, string>();
   const candidates = narrationCandidates(rows);
@@ -182,9 +185,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   if (validation.error) throw new Error('dispatch_authorization_unavailable');
   if (validation.data !== true) return 'terminal';
 
-  // Historical SQL finalizer currently requires this opaque lease prefix. It does not select a provider.
-  const checkpointFinalizer = process.env.BANKVERTO_CHECKPOINT_FINALIZER === '1';
-  const worker = (checkpointFinalizer ? 'cloudflare-vision:' : 'groq-vision:') + randomUUID();
+  const worker = 'cloudflare-vision:' + randomUUID();
   const lease = {p_job_id: message.jobId, p_worker_id: worker};
   const claim = await db.rpc('claim_processing_job', lease);
   if (claim.error) throw new Error('processing_claim_unavailable');
@@ -261,10 +262,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     if(!/^[0-9a-f]{64}$/i.test(process.env.BANKVERTO_PROCESSING_INPUT_KEY?.trim()??''))throw Error('checkpoint_setup_pending');
     const provider = createStatementVision();
-    const transactionLimit=checkpointFinalizer?10000:4000;
+    const transactionLimit=10000;
     // Probe the new RPC contract before any paid reading. Missing migrations
     // must not consume AI capacity or silently select a weaker finalizer.
-    if(checkpointFinalizer){
+    {
       const ready=await db.rpc('cloudflare_statement_finalizer_ready');
       if(ready.error||ready.data!==true)throw Error('checkpoint_finalizer_setup_pending');
     }
@@ -301,7 +302,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if(result.error)throw Error('checkpoint_continuation_failed');
       return 'deferred' as const;
     }
-    const rows: LedgerRow[] = [];
+    const rows: CandidateLedgerRow[] = [];
     const currencies = new Set<string>();
     const broughtForwardLabels: string[] = [];
     const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
@@ -351,7 +352,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           const boundaryContext=recoverBoundary && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
             ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1'):undefined;
           extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount});
-          if (extracted.rows.some(([date,description,signed])=>!date||!signed||!description?.trim())) throw Error('unreadable_transaction_fields');
+          // A nullable model field is retained for source review, not a page failure.
         } catch (error) {
           // Persist the failure reason with the fenced lease. A later explicit
           // retry can adapt the request; a queue redelivery cannot replay it.
@@ -361,7 +362,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           }
           throw error;
         }
-        // Never mark an incomplete or unreadable result as reusable.
+        // Save the model's exact rows, including unresolved fields.
         const checkpoint=sealPageCheckpoint(binding,extracted);
         await persistChunk(chunk,{status:'completed',attempts:chunk.attempts+1,progress:100,
           completed_at:new Date().toISOString(),checkpoint,error_code:null,error_message:null},progress(completedCount+1));
@@ -375,8 +376,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if(extracted.broughtForwardBalance!=null)broughtForwardLabels.push(extracted.broughtForwardBalance);
       if (extracted.closingBalance !== null) closingBalanceLabels.push(extracted.closingBalance);
       for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
-        if (!date || !signed || !description?.trim()) throw Error('unreadable_transaction_fields');
-        rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
+        rows.push({date, description:description?.trim()?description:null, amount:signed?.replace(/^-/, '')??null, direction:signed==null?null:signed.startsWith('-') ? 'debit' : 'credit',
           balance, page:page.pageNumber, pageRow:index + 1, currency:extracted.currency});
       }
       if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
@@ -416,7 +416,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     // Optional, bounded model summary. Never put a new provider failure on the
     // critical path: retain the original page labels on timeout or malformed output.
-    if(firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&jobDeadlineAt-Date.now()>45_000&&checkpointFinalizer){
+    if(firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&jobDeadlineAt-Date.now()>45_000){
       try{
         const summary=await provider.resolveStatementSummary({pageCount,firstPage,lastPage,firstRows:rows.slice(0,5),lastRows:rows.slice(-5)},deadline);
         // Preserve explicit model labels on abstention; never overwrite ledger rows.
@@ -426,7 +426,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         summaryOrder=summary.order;
       }catch{/* Optional summary failure cannot reject the extracted transactions. */}
     }
-    const finalized = await db.rpc(checkpointFinalizer?'finalize_cloudflare_statement_checkpoints':'finalize_groq_statement', {
+    const finalized = await db.rpc('finalize_cloudflare_statement_checkpoints', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
       p_financial: {

@@ -65,8 +65,29 @@ export async function POST(request:Request){
  }
  const context={summaries,date_range:{from:effectiveFrom,to:effectiveTo},assistant_tier:tier,history_days:historyDays,scope:'This answer uses processed personal transactions within your plan\'s history limit. Currencies are shown separately. Spending excludes transfers, cash withdrawals, investments and reversals. Money in and money out include account movements.'};
  const deterministic=fallback(question,context);
+ let result:unknown;
+ if(body?.useAI===true){
+  try{
+   const recentFrom=new Date(Math.max(Date.parse(effectiveFrom+'T00:00:00Z'),Date.parse(effectiveTo+'T00:00:00Z')-1095*86400000)).toISOString().slice(0,10);
+   const [budgets,accounts,recurring,planning]=await Promise.all([
+    s.rpc('personal_budget_planning',{p_month:indiaCalendarDate().slice(0,7)+'-01'}),
+    s.from('financial_accounts').select('account_type,currency,active').eq('workspace_id',w.id).limit(100),
+    s.rpc('get_personal_recurring_insights',{p_from:recentFrom,p_to:effectiveTo}),
+    s.from('personal_planning_records').select('kind,currency,current_amount::text,target_amount::text,target_date,as_of').eq('workspace_id',w.id).limit(100),
+   ]);
+   // Do not send names, account identifiers, bank references or raw narrations.
+   const compactSummaries=summaries.map(a=>({currency:a.currency,count:a.count,inflow:a.inflow,outflow:a.outflow,spending:a.spending,net_movement:a.net_movement,categories:(a.categories||[]).slice(0,15).map((c:{name:string;amount:string})=>({name:c.name,amount:c.amount}))}));
+   const compactBudgets=Array.isArray(budgets.data)?budgets.data.slice(0,30).map(b=>({category:b.category_name,currency:b.currency,monthly_limit:b.monthly_limit,spent:b.spent,remaining:b.remaining})):null;
+   const compactRecurring=Array.isArray(recurring.data)?recurring.data.slice(0,30).map((r,i)=>({series:i+1,currency:r.currency,latest_amount:r.latest_amount,previous_amount:r.previous_amount,latest_date:r.latest_date,interval_days:r.interval_days})):null;
+   if(!budgets.error&&!accounts.error&&!recurring.error&&!planning.error){
+    const {answerMoneyAssistant}=await import('@/lib/processing/workers-ai.mjs');
+    result=await answerMoneyAssistant(question,{summaries:compactSummaries,date_range:context.date_range,scope:context.scope,budgets:compactBudgets,accounts:accounts.data,recurring:compactRecurring,planning:planning.data},AbortSignal.timeout(45_000));
+   }
+  }catch{/* Provider or context failure preserves the calculated local answer. */}
+ }
+ const reply=assistantReply(result,deterministic,{from:effectiveFrom,to:effectiveTo,historyDays,tier});
  return NextResponse.json({
-  ...assistantReply(undefined,deterministic,{from:effectiveFrom,to:effectiveTo,historyDays,tier}),
-  aiStatus:body?.useAI===true?'provider_unavailable':'not_requested',
+  ...reply,
+  aiStatus:body?.useAI===true?(reply.provider==='cloudflare_workers_ai'?'completed':'provider_unavailable'):'not_requested',
  });
 }

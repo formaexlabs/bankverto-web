@@ -33,7 +33,7 @@ export default async function Pricing(){
    <ProcessingAvailability/>
    <section className={styles.intro} aria-labelledby="pricing-heading">
     <p className={styles.eyebrow}>PLANS &amp; PRICING</p>
-    <h1 id="pricing-heading">A plan for <span>your kind of work.</span></h1>
+    <h1 id="pricing-heading">Bank Statement Converter <span>Plans for Individuals &amp; CAs.</span></h1>
     <p className={styles.lead}>Compare Personal Finance and CA Workspace plans. All prices and monthly limits come from the current catalog.</p>
    </section>
    <section id="compare-plans" className={styles.checkout} aria-labelledby="compare-heading">

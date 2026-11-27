@@ -6,7 +6,7 @@ const upload=read('app/upload/UploadClient.tsx');
 const processing=read('app/components/ProcessingStatus.tsx');
 const footer=read('app/components/Footer.tsx');
 const sql=read('supabase/migrations/20261012065000_qwen3_financial_finalization.sql');
-assert(nav.includes('href==="/statements"&&pathname==="/upload"&&!ca'),'personal Upload must highlight Statements');
+assert(nav.includes('href==="/transactions"&&(!ca&&["/statements","/merchant-memory","/upload"]'),'personal Upload must highlight Transactions');
 assert(nav.includes('href==="/ca/documents"&&pathname==="/ca/upload"'),'CA Upload must highlight Documents');
 assert(nav.includes('aria-current={pathname===href?"page":active(href)?"location":undefined}'),'primary active navigation must be announced');
 assert(nav.includes('active("/admin")'),'admin page should highlight owner-only Admin entry');

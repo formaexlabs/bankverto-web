@@ -61,7 +61,7 @@ function request(route,host='bankverto.com'){
  // session lookup. Private routes, API requests and login still retain that check.
  const beforePublic=sessionLookups;
  for(const publicPath of [
-  '/','/features','/bank-statement-converter','/personal-finance',
+  '/','/features','/personal-finance','/features/password-protected-bank-statement-converter','/features/credit-card-statement-converter',
   '/accountant-workspace','/pricing','/terms','/privacy','/refunds',
   '/cookies','/contact','/subprocessors',
  ]){
