@@ -230,7 +230,7 @@ No installation, paid lookup, OAuth grant, or account connection was made.
 
 1. Retain the existing rendered-HTML checks and 43-URL draft sitemap gate.
    Capture a public-only baseline of the currently deployed canonical origin
-   using the free site audit (50-page initial limit, Lighthouse enabled).
+   using the free HTML site audit (50-page initial limit, Lighthouse and JavaScript rendering disabled unless separately authorized).
 2. After the approved release, repeat the same scoped crawl and export CSV or
    JSON. Compare status codes, canonical destinations, titles/descriptions,
    headings, image alt coverage, internal links, redirect chains and
@@ -254,3 +254,9 @@ in this workspace. OpenSEO self-hosting and live Lighthouse verification are
 therefore deferred, not claimed complete. The existing Phase 7 release gates
 remain unchanged; no production code, database or billing changes accompany
 this documentation-only checkpoint.
+
+### OpenSEO cost clarification and public search baseline
+
+Official https://openseo.so/docs/site-audits and /docs/billing distinguish free HTML crawling from credit-consuming Lighthouse and JavaScript rendering. Hosted Lighthouse can use up to about $0.14 per audit; JS rendering also consumes credits. Docker rendering requires a separate service key and self-hosted Lighthouse needs a DataForSEO key. Keep both disabled in the free baseline; use existing local/browser verification when available. No account or third-party credentials were connected.
+
+Search retrieval on 27 Nov returned the legacy /bank-statement-converter listing with older cached text, while a direct web retrieval followed its redirect to the homepage (crawl dated five days earlier). This is consistent with search cache lag, not proof of current Google indexing or live HTTP status. The newer retrieved homepage title includes bank statement converter, personal finance and CA tools. The sitemap was not accessible through this search retrieval tool, so the actual sitemap check remains pending. Preserve the redirect; do not create a duplicate landing page or request indexing for it. No actual OpenSEO crawl or Lighthouse score is claimed.
