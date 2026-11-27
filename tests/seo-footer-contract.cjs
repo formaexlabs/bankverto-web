@@ -220,3 +220,10 @@ assert(read('app/components/LegalLayout.tsx').includes('href="/privacy#subproces
 assert(read('app/components/LegalLayout.tsx').includes('href="/privacy#cookies"'));
 assert(config.includes('source: "/_next/static/media/:font(')&&config.includes('key: "X-Robots-Tag", value: "noindex"'),'font files should stay renderable but not be indexed');
 console.log('PASS distinct bank review scenarios, richer finance guides, canonical policy links, breadcrumb schemas and font index controls');
+
+// Workspace links should point directly to consolidated workbenches, while public support remains crawlable.
+assert(footer.includes('new URLSearchParams({tab:"support"})'));
+assert(footer.includes('if(ca&&workspaceId)helpParams.set("workspaceId",workspaceId)'));
+assert(footer.includes('(ca?"/ca/settings":"/settings")+"?"+helpParams.toString()'));
+assert(footer.includes('<Link href="/privacy#cookies">Cookies</Link>'));
+assert(!footer.includes('<Link href="/cookies">Cookies</Link>'));
