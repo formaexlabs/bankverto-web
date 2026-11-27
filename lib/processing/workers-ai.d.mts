@@ -9,7 +9,8 @@ export type VisionRecoveryOptions = {recoverTruncation?: boolean; pageNumber?:nu
 export function createStatementVision(env?: Record<string, string | undefined>): {
   model: string;
   timeoutMs: number;
-  resolveStatementSummary(input:{pageCount:number;firstPage:ExtractedPage;lastPage:ExtractedPage;firstRows:Array<{date:string;direction:string;amount:string;balance:string|null;currency:string|null}>;lastRows:Array<{date:string;direction:string;amount:string;balance:string|null;currency:string|null}>},signal?:AbortSignal):Promise<{currency:string|null;order:'asc'|'desc'|null;openingBalance:string|null;closingBalance:string|null}>;
+  resolveStatementSummary(input:{pageCount:number;firstPage:ExtractedPage;lastPage:ExtractedPage;firstRows:Array<{date:string|null;direction:string|null;amount:string|null;balance:string|null;currency:string|null}>;lastRows:Array<{date:string|null;direction:string|null;amount:string|null;balance:string|null;currency:string|null}>},signal?:AbortSignal):Promise<{currency:string|null;order:'asc'|'desc'|null;openingBalance:string|null;closingBalance:string|null}>;
+  extractGrid(grid:import('./grid-pages.mjs').GridPage,signal?:AbortSignal,options?:Pick<VisionRecoveryOptions,'recoverTruncation'|'pageNumber'|'pageCount'>):Promise<ExtractedPage>;
   extractPage(image: Buffer, signal?: AbortSignal, text?: string, options?:VisionRecoveryOptions): Promise<ExtractedPage>;
 };
 export function createStatementWorkersAi(env?: Record<string, string | undefined>): {
@@ -17,3 +18,5 @@ export function createStatementWorkersAi(env?: Record<string, string | undefined
   suggestDescriptionCues(rows: Array<{direction: 'debit' | 'credit'; minimizedNarration: string}>, signal?: AbortSignal): Promise<Array<{index: number; cue: string}>>;
   suggestMerchantCategories(rows: Array<{direction:'debit'|'credit'; merchant:string; rail:'card'|'upi'|'commercial_transfer'|'bank_event'; original:string}>, signal?: AbortSignal): Promise<Array<{index:number;category:string;evidence:string;title?:string;confidence?:number}>>;
 };
+
+export function answerMoneyAssistant(question:string,context:unknown,signal?:AbortSignal,env?:Record<string,string|undefined>):Promise<{provider:'cloudflare_workers_ai';answer:string}>;

@@ -23,7 +23,11 @@ export function createClient(){
   observed.add(client);pruneUploadResumeState();
   client.auth.onAuthStateChange((event,session)=>{
    const owner=session?.user.id??null;
-   if(event==='SIGNED_OUT'||(event==='INITIAL_SESSION'&&owner===null)||(resumeOwner!==undefined&&resumeOwner!==owner))clearUploadResumeState();
+   if(event==='SIGNED_OUT'||(event==='INITIAL_SESSION'&&owner===null)||(resumeOwner!==undefined&&resumeOwner!==owner)){
+    clearUploadResumeState();
+    if(typeof document!=='undefined')for(const key of ['bankverto_last_workspace','bankverto_ca_workspace'])document.cookie=key+'=; Path=/; Max-Age=0; SameSite=Lax; Secure';
+    try{for(let i=sessionStorage.length-1;i>=0;i--){const key=sessionStorage.key(i);if(key?.startsWith('bankverto-client:'))sessionStorage.removeItem(key)}}catch{}
+   }
    resumeOwner=owner;
   });
  }

@@ -9,7 +9,7 @@ function pages(dir){
   return fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
     const location=path.join(dir,entry.name);
     if(entry.isDirectory())return pages(location);
-    return entry.name==='page.tsx'?[location.replace(/\\/g,'/')]:[];
+    return (entry.name==='page.tsx'||entry.name.endsWith('View.tsx'))?[location.replace(/\\/g,'/')]:[];
   });
 }
 const routes=pages('app');
@@ -34,7 +34,7 @@ for(const file of [
   }
 }
 
-const homepage=read('app/page.tsx');
+const homepage=read('app/(public)/page.tsx');
 const home=read('app/components/HomeExperience.tsx');
 assert.match(homepage,/from\('billing_plans'\)/,'public limits must be loaded from catalog');
 assert.match(homepage,/\.in\('code',\['personal_free','ca_free'\]\)/);
@@ -75,8 +75,8 @@ for(const untrusted of [
 }
 assert.equal(freePlanAllowance(null),null);
 
-const pricing=read('app/pricing/PricingCheckout.tsx');
-const pricingPage=read('app/pricing/page.tsx');
+const pricing=read('app/(public)/pricing/PricingCheckout.tsx');
+const pricingPage=read('app/(public)/pricing/page.tsx');
 const workspacePlans=read('app/components/WorkspaceUpgrade.tsx');
 assert(!pricingPage.includes("'ca_enterprise'"),'inactive enterprise must not be marketed');
 assert(pricing.includes("p.code!=='ca_enterprise'"));
@@ -90,15 +90,15 @@ assert(pricing.includes('!paymentReady')&&pricing.includes('purchasable'),
 assert(pricing.includes('href="/refunds"'),'material refunds remain discoverable');
 const invoiceApi=read('app/api/ca/invoices/route.ts');
 assert(!invoiceApi.includes('preview limit'),'live invoice workflows must not use prototype wording');
-assert(read('app/ca/invoices/page.tsx').includes('Invoice PDFs and partial-payment matching are not supported'),
+assert(read('app/(app)/ca/invoices/InvoicesView.tsx').includes('Invoice PDFs are not imported or verified'),
   'material accounting limitations must remain next to the relevant action');
 
 const shell=read('app/components/PersistentShell.tsx');
 const footer=read('app/components/Footer.tsx');
-const cookies=read('app/cookies/page.tsx');
+const cookies=read('app/(public)/privacy/CookiePolicy.tsx');
 assert(!shell.includes('CookieConsent'),'do not interrupt for nonoptional cookies');
 assert(!footer.includes('bankverto:cookie-preferences'),'remove inert cookie settings action');
-assert(read('app/privacy/page.tsx').includes('<Link href="/cookies">Cookie Policy</Link>'),'cookie disclosures remain accessible from Privacy');
+assert(read('app/(public)/privacy/page.tsx').includes('<Link href="/privacy#cookies">Cookie Policy</Link>'),'cookie disclosures remain accessible from Privacy');
 assert(cookies.includes('Only necessary cookies'));
 assert(cookies.includes('Legacy notice preference'),'document historical cookie storage');
 assert(cookies.includes('Optional analytics are off until you explicitly allow them') && cookies.includes('<AnalyticsPreferenceButton/>'),'provide a real opt-in and a way to revise optional analytics preferences');

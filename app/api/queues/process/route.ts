@@ -7,7 +7,7 @@ export const POST: (request: Request) => Promise<Response> = handleCallback(
       throw new Error('invalid_queue_message');
     }
     const {runCloudflarePdfJob} = await import('@/lib/processing/statement-job');
-    const result = await runCloudflarePdfJob({jobId:message.jobId,dispatchToken:message.dispatchToken});
+    const result=await runCloudflarePdfJob({jobId:message.jobId,dispatchToken:message.dispatchToken},undefined,false);
     if (result === 'deferred') throw new Error('processing_deferred');
   },
   {visibilityTimeoutSeconds:300,retry:()=>({afterSeconds:30})},

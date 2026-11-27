@@ -83,7 +83,7 @@ assert(homeStyle.includes('.featureRows>li:first-child{border-top:1px'),'task li
 assert(!homeStyle.includes('.windowBar i{'),'decorative faux-window dots should be removed');
 assert(homeStyle.includes('@media(max-width:660px)'),'phone treatment must remain explicit');
 
-assert(hero.includes('Every statement.<span>A clearer record.</span>'),'Hero needs a visibly different headline, not a recycled design');
+assert(hero.includes('Convert Bank Statements<span>to Excel, CSV &amp; Tally XML.</span>'),'Hero describes the requested searchable output formats');
 assert(hero.includes('aria-label="Explore Bankverto workspaces"')&&hero.includes('href="/personal-finance"')&&hero.includes('href="/accountant-workspace"'),'New hero must expose distinct and real Personal / CA routes');
 assert(heroStyle.includes('.headline span:after')&&heroStyle.includes('.workspaceRoutes{display:grid;'),'Editorial hierarchy and workspace routes must be present in final CSS');
 assert(heroStyle.includes('@media(max-width:510px){.workspaceRoutes{grid-template-columns:minmax(0,1fr)'),'Workspace routes must remain usable on phones');

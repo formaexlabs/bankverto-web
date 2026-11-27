@@ -1,0 +1,25 @@
+.report :global(.report-actions){display:flex;flex-wrap:wrap;gap:8px}
+@media print{
+ :global(body):has(.report) :global(.persistent-nav),
+ :global(body):has(.report) :global(.workbench-tabs),
+ :global(body):has(.report) :global(footer),
+ :global(body):has(.report) :global(.skip-link),
+ .report :global(.section-actions),.report :global(.report-jump-links),
+ .report :global(form),.report :global(.table-scroll-cue),
+ .report :global(.report-drilldowns),.report :global(button){display:none}
+ :global(body):has(.report) :global(.app-root){display:block;min-height:0;background:white}
+ :global(body):has(.report) :global(.root-content){width:100%;padding:0;display:block}
+ .report{width:100%;max-width:none;padding:0;color:black;background:white}
+ .report :global(.table-wrap){overflow:visible}
+ .report :global(table){display:table;width:100%;font-size:9pt;table-layout:auto;min-width:0}
+ /* Existing narrow-viewport rules hide table headings with !important.
+    Restore them only in report printing so each page retains column labels. */
+ .report :global(.mobile-card-table thead){display:table-header-group;position:static!important;width:auto!important;height:auto!important;padding:0!important;margin:0!important;overflow:visible!important;clip:auto!important;white-space:normal!important}
+ .report :global(tbody){display:table-row-group}
+ .report :global(tr){display:table-row;break-inside:avoid}
+ .report :global(th),.report :global(td){display:table-cell;overflow-wrap:anywhere;white-space:normal}
+ .report :global(.mobile-card-table td){padding:4px!important;width:auto!important;text-align:left!important}
+ .report :global(td)::before{display:none}
+ .report :global(h1),.report :global(h2){break-after:avoid}
+ .report :global(.card){box-shadow:none;max-width:100%}
+}

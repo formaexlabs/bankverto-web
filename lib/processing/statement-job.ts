@@ -2,11 +2,13 @@ import 'server-only';
 import {createHash, randomUUID} from 'node:crypto';
 import {createServiceAdmin} from '../supabase/service-admin';
 import {readStatementImage, readStatementPdf, renderPageDetailViews} from './source-rendering';
-import {isNativeStatementMime,isVisualStatementMime} from '../statement-processing-formats';
-import {hasStatementVisionConsent} from './vision-consent';
+import {isNativeStatementMime,isVisualStatementMime,isGenericTableMime,isStructuredFinancialMime} from '../statement-processing-formats';
+import {hasStatementVisionConsent,hasStatementGridConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
-import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './statement-completeness.mjs';
+import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './page-checkpoint-coverage.mjs';
+import {statementTopic} from '../processing-priority';
+import type * as NativeReader from './native-import';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 
 const maxUploadBytes = 25 * 1024 * 1024;
@@ -50,8 +52,11 @@ const narrationLabels: Record<string, readonly [flow: NarrationRow['direction'],
 type NarrationRow = {description: string; direction: 'debit' | 'credit'};
 type LedgerRow = NarrationRow & {date: string; amount: string; balance: string | null; page: number; pageRow: number; currency: string | null};
 
-function narrationCandidates(rows: NarrationRow[]) {
+type CandidateLedgerRow = Omit<LedgerRow,'date'|'description'|'amount'|'direction'> & {date:string|null;description:string|null;amount:string|null;direction:'debit'|'credit'|null};
+
+function narrationCandidates(rows: Array<{description:string|null;direction:'debit'|'credit'|null}>) {
   return rows.flatMap((row, index) => {
+    if(!row.description||!row.direction)return [];
     const evidence = row.description.split(/(?:^|[\s/|;])(?:REF(?:ERENCE)?|TRANSACTION ID|TXN ID|UTR|RRN)\s*[:#=]/i, 1)[0];
     if (/\b(?:failed|cancelled|canceled|pending|rejected|requested|declined)\b/i.test(evidence)) return [];
     // Expand only explicit bank shorthand for the minimized enrichment input.
@@ -66,7 +71,7 @@ function narrationCandidates(rows: NarrationRow[]) {
 }
 
 async function descriptionCues(
-  rows: Array<Pick<LedgerRow, 'description' | 'direction'>>, provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal,
+  rows: Array<Pick<CandidateLedgerRow, 'description' | 'direction'>>, provider: ReturnType<typeof createStatementWorkersAi>, signal: AbortSignal,
 ) {
   const labels = new Map<number, string>();
   const candidates = narrationCandidates(rows);
@@ -174,7 +179,7 @@ export async function enrichReviewedStatement(documentId: string) {
 }
 
 /** Jobs share the existing identity, retry accounting and fenced worker lease. */
-export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken: string}): Promise<CloudflareDispatchStatus> {
+export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken: string}, tableReader?:typeof NativeReader, priority=false): Promise<CloudflareDispatchStatus> {
   const jobDeadlineAt = Date.now() + 250_000;
   const deadline = AbortSignal.timeout(250_000);
   const db = createServiceAdmin(deadline);
@@ -182,9 +187,21 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   if (validation.error) throw new Error('dispatch_authorization_unavailable');
   if (validation.data !== true) return 'terminal';
 
-  // Historical SQL finalizer currently requires this opaque lease prefix. It does not select a provider.
-  const checkpointFinalizer = process.env.BANKVERTO_CHECKPOINT_FINALIZER === '1';
-  const worker = (checkpointFinalizer ? 'cloudflare-vision:' : 'groq-vision:') + randomUUID();
+  // Older queued table deliveries can still arrive on the previous visual topic.
+  // Re-route the authenticated delivery before claiming a lease or downloading a file.
+  const routingJob=await db.from('processing_jobs').select('document_id,workspace_id,status').eq('id',message.jobId).maybeSingle();
+  if(routingJob.error)throw Error('processing_routing_unavailable');
+  if(!routingJob.data||['completed','failed','awaiting_input','cancelled'].includes(routingJob.data.status))return 'terminal';
+  const routingSource=await db.from('documents').select('mime_type').eq('id',routingJob.data.document_id).eq('workspace_id',routingJob.data.workspace_id).maybeSingle();
+  if(routingSource.error)throw Error('processing_routing_unavailable');
+  if (routingSource.data && isNativeStatementMime(routingSource.data.mime_type)!==Boolean(tableReader)) {
+    const {send}=await import('@vercel/queue');
+    await send(statementTopic(isNativeStatementMime(routingSource.data.mime_type),priority),message,{
+      idempotencyKey:'processing-relay:'+message.jobId+':'+createHash('sha256').update(message.dispatchToken).digest('hex').slice(0,32),
+    });
+    return 'completed'; // acknowledge delivery only; the destination owns the job.
+  }
+  const worker = 'cloudflare-vision:' + randomUUID(); // Existing fenced RPC contract.
   const lease = {p_job_id: message.jobId, p_worker_id: worker};
   const claim = await db.rpc('claim_processing_job', lease);
   if (claim.error) throw new Error('processing_claim_unavailable');
@@ -218,12 +235,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return await update('failed', 'failed', 5, 'unsupported_document', 'The stored statement is unavailable or could not be verified.') ? 'terminal' : 'deferred';
     }
 
-    const nativeSource = isNativeStatementMime(source.mime_type);
+    const genericTable = isGenericTableMime(source.mime_type);
+    const nativeSource = isStructuredFinancialMime(source.mime_type);
     if (nativeSource && paidReadingStarted) {
       return await update('failed','failed',job.progress,'processing_failed',
         'Processing stopped after reading started. Start processing to retry manually.') ? 'terminal' : 'deferred';
     }
-    if (!nativeSource && !await hasStatementVisionConsent(db,job.document_id,source.uploaded_by)) {
+    if (!nativeSource && !await (genericTable?hasStatementGridConsent:hasStatementVisionConsent)(db,job.document_id,source.uploaded_by)) {
       return await update('failed', 'failed', 5, 'processing_notice_required',
         'Statement processing acknowledgment is required. Start processing again from your saved statement.') ? 'terminal' : 'deferred';
     }
@@ -245,8 +263,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const inputs = password?.startsWith('native-options:') ? JSON.parse(password.slice('native-options:'.length)) : {};
       if (!await update('processing','native_parsing',30,null,null)) return 'deferred';
       paidReadingStarted = true;
-      const {parseNativeStatement} = await import('./native-import');
-      const native = await parseNativeStatement(bytes, source.original_filename, source.mime_type, inputs, deadline);
+      if(!tableReader)throw Error('native_worker_unavailable');
+      const native = await tableReader.parseNativeStatement(bytes, source.original_filename, source.mime_type, inputs, deadline);
       const finalized = await db.rpc('finalize_native_statement_with_balances',{
         ...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,p_balances:native.balances,
       });
@@ -261,10 +279,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     if(!/^[0-9a-f]{64}$/i.test(process.env.BANKVERTO_PROCESSING_INPUT_KEY?.trim()??''))throw Error('checkpoint_setup_pending');
     const provider = createStatementVision();
-    const transactionLimit=checkpointFinalizer?10000:4000;
+    const transactionLimit=10000;
     // Probe the new RPC contract before any paid reading. Missing migrations
     // must not consume AI capacity or silently select a weaker finalizer.
-    if(checkpointFinalizer){
+    {
       const ready=await db.rpc('cloudflare_statement_finalizer_ready');
       if(ready.error||ready.data!==true)throw Error('checkpoint_finalizer_setup_pending');
     }
@@ -284,9 +302,16 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         'Processing stopped after reading started. Start processing to retry manually.') ? 'terminal' : 'deferred';
     }
     const completed = new Map(chunks.filter(chunk=>chunk.status==='completed').map(chunk=>[chunk.page_start,chunk]));
-    const readPages = async () => source.mime_type === 'application/pdf' ?
-      readStatementPdf(bytes, manifest, maxPages, password, page=>completed.has(page)) :
-      [await readStatementImage(bytes, manifest, source.mime_type)];
+    const readPages = async () => {
+      if(genericTable){
+        if(createHash('sha256').update(bytes).digest('hex')!==source.source_sha256)throw Error('source_checksum_mismatch');
+        if(!tableReader)throw Error('native_worker_unavailable');
+        const {gridPages}=await import('./grid-pages.mjs');
+        return gridPages(await tableReader.decodeStatementGrid(bytes,source.original_filename,source.mime_type,deadline),maxPages);
+      }
+      if(source.mime_type==='application/pdf')return readStatementPdf(bytes,manifest,maxPages,password,page=>completed.has(page));
+      return [await readStatementImage(bytes,manifest,source.mime_type)];
+    };
     async function persistChunk(chunk:Chunk, patch:Record<string,unknown>, progress:number) {
       const result = await createServiceAdmin(AbortSignal.timeout(8000)).rpc('update_processing_job',{
         ...lease,p_patch:{status:'processing',stage:'groq_parsing',progress,error_code:null,error_message:null},
@@ -301,7 +326,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if(result.error)throw Error('checkpoint_continuation_failed');
       return 'deferred' as const;
     }
-    const rows: LedgerRow[] = [];
+    const rows: CandidateLedgerRow[] = [];
     const currencies = new Set<string>();
     const broughtForwardLabels: string[] = [];
     const openingBalanceLabels: string[] = [], closingBalanceLabels: string[] = [];
@@ -347,6 +372,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         try {
           const recoverTruncation=chunk.error_code==='output_truncated';
           const recoverBoundary=['unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'].includes(chunk.error_code??'');
+          if('grid' in page){
+            // The spreadsheet scope is verified again immediately before transmission.
+            if(!await hasStatementGridConsent(db,job.document_id,source.uploaded_by))throw Error('processing_notice_required');
+            extracted=await provider.extractGrid(page.grid,deadline,{recoverTruncation,pageNumber:page.pageNumber,pageCount:page.pageCount});
+          }else{
           const detailImages=(recoverTruncation||recoverBoundary)?await renderPageDetailViews(page.jpeg):[];
           // Provide adjacent page evidence on the first pass, not just after a
           // rejected read. This is context for the model, not a row/layout rule.
@@ -354,7 +384,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           const boundaryContext=page.pageCount>1 && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
             ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1').catch(()=>undefined):undefined;
           extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount});
-          if (extracted.rows.some(([date,description,signed])=>!date||!signed||!description?.trim())) throw Error('unreadable_transaction_fields');
+          }
+          // A nullable model field is retained for source review, not a page failure.
         } catch (error) {
           // Persist the failure reason with the fenced lease. A later explicit
           // retry can adapt the request; a queue redelivery cannot replay it.
@@ -364,7 +395,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           }
           throw error;
         }
-        // Never mark an incomplete or unreadable result as reusable.
+        // Save the model's exact rows, including unresolved fields.
         const checkpoint=sealPageCheckpoint(binding,extracted);
         await persistChunk(chunk,{status:'completed',attempts:chunk.attempts+1,progress:100,
           completed_at:new Date().toISOString(),checkpoint,error_code:null,error_message:null},progress(completedCount+1));
@@ -378,8 +409,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if(extracted.broughtForwardBalance!=null)broughtForwardLabels.push(extracted.broughtForwardBalance);
       if (extracted.closingBalance !== null) closingBalanceLabels.push(extracted.closingBalance);
       for (const [index, [date, description, signed, balance]] of extracted.rows.entries()) {
-        if (!date || !signed || !description?.trim()) throw Error('unreadable_transaction_fields');
-        rows.push({date, description, amount:signed.replace(/^-/, ''), direction:signed.startsWith('-') ? 'debit' : 'credit',
+        rows.push({date, description:description?.trim()?description:null, amount:signed?.replace(/^-/, '')??null, direction:signed==null?null:signed.startsWith('-') ? 'debit' : 'credit',
           balance, page:page.pageNumber, pageRow:index + 1, currency:extracted.currency});
       }
       if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
@@ -402,7 +432,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
     if (deadline.aborted || jobDeadlineAt-Date.now()<25_000) return await yieldIfProgressed();
-    let currency = currencies.size === 1 ? [...currencies][0] : null;
+    let currency = currencies.size === 1 && (!genericTable || rows.every(row=>row.currency!==null)) ? [...currencies][0] : null;
     // Store the model's source balance labels, even for a non-reconciling
     // ledger. Reconciliation happens only on read after the statement is saved.
     let summaryOrder:'asc'|'desc'|null=null;
@@ -411,7 +441,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     // Optional, bounded model summary. Never put a new provider failure on the
     // critical path: retain the original page labels on timeout or malformed output.
-    if(firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&jobDeadlineAt-Date.now()>30_000&&checkpointFinalizer){
+    if(!genericTable&&firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&jobDeadlineAt-Date.now()>30_000){
       try{
         const summary=await provider.resolveStatementSummary({pageCount,firstPage,lastPage,firstRows:rows.slice(0,5),lastRows:rows.slice(-5)},deadline);
         // Preserve explicit model labels on abstention; never overwrite ledger rows.
@@ -434,11 +464,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     } catch {
       // Description credentials are optional for statement extraction.
     }
-    const finalized = await db.rpc(checkpointFinalizer?'finalize_cloudflare_statement_checkpoints':'finalize_groq_statement', {
+    const finalized = await db.rpc('finalize_cloudflare_statement_checkpoints', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
       p_financial: {
-        currency, verification:'model_extracted', model:provider.model.replace(/^@/, ''),
+        currency, source_unit:genericTable?'grid_chunk':'page', verification:'model_extracted', model:provider.model.replace(/^@/, ''),
         ...statementLabels,
         ...(summaryOrder?{statement_order:summaryOrder}:{}),
       },

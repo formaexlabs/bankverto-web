@@ -1,16 +1,16 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const dashboard=fs.readFileSync('app/dashboard/page.tsx','utf8');
+const dashboard=fs.readFileSync('app/(app)/dashboard/page.tsx','utf8');
 const durable=fs.readFileSync('supabase/migrations/20260927160000_durable_usage_and_access.sql','utf8');
 const familyIsolation=fs.readFileSync('supabase/migrations/20261006060000_separate_personal_ca_upload_quotas.sql','utf8');
 
 assert.match(dashboard,/Monthly uploads/,'dashboard must label quota as monthly');
 assert.match(dashboard,/Resets \$\{resetLabel\}/,'dashboard must show the next monthly reset');
 assert.match(dashboard,/at 05:30 IST/,'monthly UTC quota reset must be shown in local Indian time');
-const billing=fs.readFileSync('app/billing/page.tsx','utf8');
+const billing=fs.readFileSync('app/(app)/billing/BillingView.tsx','utf8');
 assert.match(billing,/Deleting a statement does not restore the monthly upload or page allowance/,'Billing must explain that deleting statements does not refund quotas');
-assert.match(dashboard,/href='\/billing'/,'usage details must be accessible from the dashboard');
+assert.match(dashboard,/href='\/settings\?tab=billing'/,'usage details must be accessible from the dashboard');
 assert.match(durable,/create table public\.document_usage/i,'durable usage ledger must exist');
 assert.match(durable,/document_id uuid primary key/i,'usage ledger keeps document identity independently');
 assert.doesNotMatch(durable,/document_id uuid[^;]*references public\.documents/i,'usage ledger must not cascade away when a document is deleted');

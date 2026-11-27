@@ -1,0 +1,427 @@
+'use client';
+import {inferredColumnNames} from '@/lib/statement-evidence';
+import {financialFaultLabel,reviewFieldLabel} from '@/lib/extraction-evidence';
+import {balanceDeltas} from '@/lib/balance-deltas';
+import FilterPanel from '@/app/components/FilterPanel';
+
+import TableFrame from "@/app/components/TableFrame";
+import {useEffect,useId,useMemo,useState} from 'react';
+import reviewStyles from './StatementReview.module.css';
+import {
+  directionLabel,
+  extractionConfidenceLabel,
+  identityRole,
+  merchantQualityLabel,
+  railLabel,
+  typeLabel,
+} from '@/lib/transaction-identity';
+import {formatDate} from '@/lib/display-date';
+import {transactionMeaning,upiReviewHints} from '@/lib/transaction-meaning';
+import ConfirmAction from '../../components/ConfirmAction';
+import TransactionAccounting from '../../components/TransactionAccounting';
+import SourceReview,{type SourceSelection} from '../../components/SourceReview';
+import {formatCurrencyDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
+
+type Row={
+  id:string;
+  transaction_date:string;
+  value_date:string|null;
+  transaction_time:string|null;
+  bank_reference:string|null;
+  running_balance:number|string|null;
+  statement_sequence:number|null;
+  source_page:number|null;
+  source_row:number|null;
+  source_serial:string|null;
+  source_bbox:Record<string,unknown>|null;
+  extraction_evidence:Record<string,unknown>|null;
+  financial_confidence:number|null;
+  narration_confidence:number|null;
+  review_fields:string[]|null;
+  merchant_name:string|null;
+  merchant_name_source:string|null;
+  merchant_name_confidence:number|null;
+  merchant_name_incomplete:boolean;
+  merchant_raw:string|null;
+  description:string|null;
+  manual_description?:string|null;
+  amount:number|string;
+  currency:string;
+  direction:string;
+  confidence:number|null;
+  review_required:boolean;
+  category_id:string|null;
+  category_source:string|null;
+  category_confidence:number|null;
+  category_review_required:boolean;
+  category_rationale:string|null;
+  transaction_label:string|null;semantic_model?:string|null;semantic_counterparty?:string|null;
+  transaction_type:string|null;
+  payment_rail:string|null;
+  identity_type:string|null;
+};
+
+type Category={id:string;name:string;kind:string};
+
+type FlowFilter='all'|'credit'|'debit';
+
+export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId,sourceSha256}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null}){
+  const ledgerId=useId();
+  const [selected,setSelected]=useState<string[]>([]);
+  const [bulkBusy,setBulkBusy]=useState(false);
+  const [bulkMessage,setBulkMessage]=useState('');
+  const [sourceRowId,setSourceRowId]=useState<string|null>(null);
+  const [sourceHidden,setSourceHidden]=useState(false);
+  const [bulkCategory,setBulkCategory]=useState('');
+  const [undo,setUndo]=useState<{id:string;patch:Record<string,unknown>}|null>(null);
+  const [rows,setRows]=useState<Row[]>(initialRows);
+  const deltas=useMemo(()=>balanceDeltas(rows,documentId),[rows,documentId]);
+  const [draftNames,setDraftNames]=useState<Record<string,string>>({});
+  const [descriptionEditor,setDescriptionEditor]=useState<{id:string;value:string}|null>(null);
+  const [descriptionError,setDescriptionError]=useState('');
+  const [categories,setCategories]=useState<Category[]>([]);
+  const [categoriesLoaded,setCategoriesLoaded]=useState(false);
+  const [categoryError,setCategoryError]=useState('');
+  const [categoryRetry,setCategoryRetry]=useState(0);
+  const [query,setQuery]=useState('');
+  const [review,setReview]=useState(false);
+  const [flow,setFlow]=useState<FlowFilter>('all');
+  const [from,setFrom]=useState('');
+  const [to,setTo]=useState('');
+  const [minAmount,setMinAmount]=useState('');
+  const [maxAmount,setMaxAmount]=useState('');
+  const [saving,setSaving]=useState<string|null>(null);
+  const [lastSaved,setLastSaved]=useState<string|null>(null);
+  const [error,setError]=useState('');
+
+  const [renderedRows,setRenderedRows]=useState(initialRows);
+  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setSourceRowId(null);setSourceHidden(false);setUndo(null);}
+  const categoryKey=JSON.stringify([caWorkspaceId,categoryRetry]);
+  const [renderedCategories,setRenderedCategories]=useState(categoryKey);
+  if(renderedCategories!==categoryKey){setRenderedCategories(categoryKey);setCategories([]);setCategoriesLoaded(false);setCategoryError('');}
+
+  useEffect(()=>{
+    const controller=new AbortController();
+    const url=caWorkspaceId
+      ?'/api/ca/categories?workspaceId='+encodeURIComponent(caWorkspaceId)
+      :'/api/categories';
+
+    fetch(url,{signal:controller.signal,cache:'no-store'})
+      .then(async response=>{
+        const body:unknown=await response.json().catch(()=>({}));
+        if(controller.signal.aborted)return;
+        const data=(body&&typeof body==='object'?body:{}) as {categories?:Category[];error?:string};
+        if(!response.ok)throw new Error(data.error||'Could not load categories.');
+        setCategories(Array.isArray(data.categories)?data.categories:[]);
+        setCategoriesLoaded(true);
+      })
+      .catch(reason=>{if(!controller.signal.aborted)setCategoryError(reason instanceof Error?reason.message:'Could not load categories.')});
+    return()=>controller.abort();
+  },[caWorkspaceId,categoryRetry]);
+
+
+  const meanings=useMemo(()=>new Map(rows.map(row=>[row.id,transactionMeaning(row)])),[rows]);
+
+  const visible=useMemo(()=>{
+    if(hideFilters)return rows;
+    const normalizedQuery=query.trim().toLowerCase();
+    const min=minAmount.trim()===''?null:Number(minAmount);
+    const max=maxAmount.trim()===''?null:Number(maxAmount);
+
+    return rows.filter(row=>{
+      const meaning=meanings.get(row.id);
+      const haystack=[meaning?.title,meaning?.reference,meaning?.maskedIdentifier,row.merchant_name,row.merchant_raw,row.description]
+        .map(value=>String(value||'').toLowerCase())
+        .join(' ');
+      const amount=Math.abs(Number(row.amount));
+
+      return (!normalizedQuery||haystack.includes(normalizedQuery))
+        &&(!review||(row.review_required||row.category_review_required||row.merchant_name_incomplete))
+        &&(flow==='all'||row.direction===flow)
+        &&(!from||row.transaction_date>=from)
+        &&(!to||row.transaction_date<=to)
+        &&(min===null||Number.isNaN(min)||amount>=min)
+        &&(max===null||Number.isNaN(max)||amount<=max);
+    });
+  },[rows,meanings,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
+
+  const sourceRow=documentId?(visible.find(row=>row.id===sourceRowId)||visible[0]):undefined;
+  const sourceSelection:SourceSelection|null=sourceRow&&!sourceHidden?{
+    transactionId:sourceRow.id,page:sourceRow.source_page,row:sourceRow.source_row,
+    narration:sourceRow.merchant_raw||'',name:sourceRow.merchant_name||'Transaction',
+    sourceSerial:sourceRow.source_serial,hasCrop:!!sourceRow.source_bbox,
+    financialConfidence:sourceRow.financial_confidence,narrationConfidence:sourceRow.narration_confidence,
+    reviewFields:sourceRow.review_fields,extractionEvidence:sourceRow.extraction_evidence,
+  }:null;
+  const visibleSelected=visible.filter(row=>selected.includes(row.id)).map(row=>row.id);
+  const relatedUpi=useMemo(()=>upiReviewHints(documentId?visible:[]),[documentId,visible]);
+
+  async function update(id:string,patch:Record<string,unknown>){
+    if(saving)return false;
+    setSaving(id);
+    setError('');
+    try{
+      const response=await fetch('/api/transactions/'+id,{
+        method:'PATCH',
+        signal:AbortSignal.timeout(15000),
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(patch),
+      });
+      const body:unknown=await response.json().catch(()=>({}));
+      const data=(body&&typeof body==='object'?body:{}) as {transaction?:Partial<Row>;error?:string};
+      if(!response.ok)throw new Error(data.error||'Could not save transaction. Please try again.');
+      const previous=rows.find(row=>row.id===id);
+      if(previous)setUndo({id,patch:Object.fromEntries(Object.keys(patch).map(key=>[key,key==='manual_description'?(previous.manual_description??null):previous[key as keyof Row]]))});
+      setRows(currentRows=>currentRows.map(row=>row.id===id?{...row,...(data.transaction||{})}:row));
+      setLastSaved(id);
+      if('merchant_name' in patch){
+        setDraftNames(current=>{
+          const next={...current};
+          delete next[id];
+          return next;
+        });
+      }
+      return true;
+    }catch(reason){
+      setError(reason instanceof Error?reason.message:'Could not save transaction.');
+      return false;
+    }finally{
+      setSaving(null);
+    }
+  }
+
+  const needsReview=(row:Row)=>row.review_required||row.category_review_required||row.merchant_name_incomplete;
+
+  async function saveAndMarkReviewed(row:Row){
+    const name=(draftNames[row.id]??row.merchant_name??row.merchant_raw??'').trim();
+    if(!name){setError('Confirm a counterparty name before marking this transaction reviewed.');return}
+    if(row.category_review_required&&!row.category_id){setError('Choose a category before marking this transaction reviewed.');return}
+    const patch:Record<string,unknown>={merchant_name:name,review_required:false};
+    if(row.category_id)patch.category_id=row.category_id;
+    await update(row.id,patch);
+  }
+
+  async function reviewSelected(){
+    setBulkBusy(true);setBulkMessage('');
+    const failed:string[]=[],saved:string[]=[];
+    try{
+      for(const row of rows.filter(r=>visibleSelected.includes(r.id))){
+        const name=(draftNames[row.id]??row.merchant_name??row.merchant_raw??'').trim();
+        if(!name||row.category_review_required&&!row.category_id){failed.push(row.id);continue;}
+        const patch:Record<string,unknown>={merchant_name:name,review_required:false};
+        if(row.category_id)patch.category_id=row.category_id;
+        if(await update(row.id,patch))saved.push(row.id);else failed.push(row.id);
+      }
+      setSelected(current=>current.filter(id=>!saved.includes(id)));
+      setBulkMessage(`${saved.length} transactions marked reviewed.${failed.length?` ${failed.length} could not be confirmed; check their names and categories and retry.`:''}`);
+    }finally{setBulkBusy(false);}
+  }
+
+  async function applyRelatedCategory(categoryId:string,ids:string[]){
+    setBulkBusy(true);setBulkMessage('');
+    let saved=0;
+    try{
+      for(const id of ids)if(await update(id,{category_id:categoryId}))saved++;
+      setBulkMessage(`${saved} of ${ids.length} visible transactions categorized. Financial values and financial-review flags were not changed.`);
+      return saved===ids.length;
+    }finally{setBulkBusy(false);}
+  }
+
+  function clearFilters(){
+    setQuery('');
+    setReview(false);
+    setFlow('all');
+    setFrom('');
+    setTo('');
+    setMinAmount('');
+    setMaxAmount('');
+  }
+
+  function selectSource(id:string){setSourceRowId(id);setSourceHidden(false);}
+
+  const filtered=query||review||flow!=='all'||from||to||minAmount||maxAmount;
+  const noFinalizedRows=rows.length===0;
+
+  return <div className='transaction-table-shell'>
+    {categoryError&&<p role='alert' className='status warn'>{categoryError} <button type='button' className='btn small' onClick={()=>setCategoryRetry(value=>value+1)}>Retry categories</button></p>}
+    {bulkMessage&&<p role='status'>{bulkMessage}</p>}
+    {error&&<p role='alert' className='status warn'>{error}</p>}
+    {undo&&!readOnly&&<p role='status'>Last correction saved. <button type='button' className='btn small' disabled={saving!==null||bulkBusy} onClick={async()=>{const previous=undo;if(await update(previous.id,previous.patch))setUndo(null)}}>Undo correction</button></p>}
+    {readOnly&&<p className='ledger-readonly-note'>This record is read-only. Review locks and workspace permissions control corrections.</p>}
+
+    {!hideFilters&&!noFinalizedRows&&<FilterPanel active={Boolean(filtered)}><div className='ledger-filters'>
+      <label className='ledger-search'>
+        <span>Search</span>
+        <span className='search-control'>
+          <input aria-label='Search transactions' value={query} onChange={event=>setQuery(event.target.value)} placeholder='Description or bank narration'/>
+        </span>
+      </label>
+
+      <label>
+        <span>From</span>
+        <input type='date' value={from} onChange={event=>setFrom(event.target.value)}/>
+      </label>
+
+      <label>
+        <span>To</span>
+        <input type='date' value={to} onChange={event=>setTo(event.target.value)}/>
+      </label>
+
+      <div className='ledger-segments' role='group' aria-label='Transaction direction'>
+        <span>Flow</span>
+        <div>
+          {(['all','credit','debit'] as const).map(value=><button type='button' key={value} aria-pressed={flow===value} className={flow===value?'active':''} onClick={()=>setFlow(value)}>
+            {value==='all'?'All':value==='credit'?'Inflow':'Outflow'}
+          </button>)}
+        </div>
+      </div>
+
+      <div className='amount-filter'>
+        <span>Amount</span>
+        <span className='amount-range'>
+          <label>Minimum<input aria-label='Minimum amount' inputMode='decimal' value={minAmount} onChange={event=>setMinAmount(event.target.value)}/></label>
+          <label>Maximum<input aria-label='Maximum amount' inputMode='decimal' value={maxAmount} onChange={event=>setMaxAmount(event.target.value)}/></label>
+        </span>
+      </div>
+
+      <label className='review-filter'>
+        <span>Review</span>
+        <span><input type='checkbox' checked={review} onChange={event=>setReview(event.target.checked)}/>Needs review</span>
+      </label>
+    </div></FilterPanel>}
+
+    {!hideFilters&&!noFinalizedRows&&<div className='ledger-result-line'>
+      <span>{visible.length} visible on this statement page{selected.length>visibleSelected.length?' · '+(selected.length-visibleSelected.length)+' selected outside current filters (not included in actions)':''}</span>
+      {!readOnly&&<div className='review-batch-actions'><button type='button' className='btn small' disabled={bulkBusy||saving!==null} onClick={()=>setSelected(visible.slice(0,50).map(r=>r.id))}>Select up to 50 visible rows</button>{visibleSelected.length>0&&<><label className={reviewStyles.bulkCategory}>Category to apply<select value={bulkCategory} disabled={bulkBusy||saving!==null} onChange={e=>setBulkCategory(e.target.value)}><option value="">Choose category</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label><ConfirmAction label={`Categorize ${visibleSelected.length} selected`} title="Apply this category to selected transactions?" description="Confirm that the category fits every selected visible transaction. This changes only category assignments, not amounts or financial review flags." confirmLabel="Apply category" busy={bulkBusy} disabled={saving!==null||!categories.some(category=>category.id===bulkCategory)} onConfirm={()=>applyRelatedCategory(bulkCategory,visibleSelected)}/><ConfirmAction label={`Mark ${visibleSelected.length} reviewed`} title='Confirm the selected transactions?' description='Check the displayed names and categories against their sources before confirming. Transactions with a missing required category will remain selected.' confirmLabel='Mark selected reviewed' busy={bulkBusy} disabled={saving!==null} onConfirm={reviewSelected}/></>}{selected.length>0&&<button type='button' className='btn small quiet' disabled={bulkBusy} onClick={()=>setSelected([])}>Clear selection</button>}</div>}
+      {filtered&&<button type='button' onClick={clearFilters}>Clear filters</button>}
+    </div>}
+
+    {documentId&&visible.length>0&&<p className={reviewStyles.instructions}>Focus a transaction row and use ↑ / ↓ to move through source evidence. Enter opens the evidence; Tab reaches the row&apos;s editing controls. {sourceHidden&&<button type="button" className="btn small" onClick={()=>setSourceHidden(false)}>Show source pane</button>}</p>}
+    <div className={sourceSelection?'source-review-layout '+reviewStyles.layout:''}>
+    {sourceSelection&&documentId&&<SourceReview documentId={documentId} workspaceId={caWorkspaceId} selection={sourceSelection} sourceSha256={sourceSha256} focusOnOpen={false} onClose={()=>setSourceHidden(true)}/>}
+    {!noFinalizedRows&&<TableFrame label="Transactions" className='table-wrap ledger-table-wrap'>
+      <table className='table identity-ledger transaction-ledger mobile-card-table'>
+        <thead><tr>{!readOnly&&<th id={ledgerId+'-select'} scope='col'>Select</th>}<th id={ledgerId+'-date'} scope="col">Date</th><th id={ledgerId+'-description'} scope="col">Transaction description</th><th id={ledgerId+'-narration'} scope="col">Original bank narration</th><th id={ledgerId+'-category'} scope="col">Category</th><th id={ledgerId+'-posting-type'} scope="col">Transaction type</th><th id={ledgerId+'-amount'} scope="col" className="numeric">Amount</th><th id={ledgerId+'-action'} scope="col">Action</th></tr></thead>
+        <tbody>
+          {visible.map(row=>{
+            const meaning=meanings.get(row.id)!;
+            const upiHint=relatedUpi.get(row.id);
+            return <tr key={row.id} tabIndex={documentId?(sourceRow?.id===row.id?0:-1):undefined} data-current-source={sourceSelection?.transactionId===row.id||undefined} onFocus={event=>{if(documentId)setSourceRowId(row.id);}} onKeyDown={event=>{
+              if(!documentId||event.target!==event.currentTarget)return;
+              if(event.key==='Enter'){event.preventDefault();selectSource(row.id);return;}
+              const index=visible.findIndex(item=>item.id===row.id);
+              const next=event.key==='ArrowDown'?index+1:event.key==='ArrowUp'?index-1:event.key==='Home'?0:event.key==='End'?visible.length-1:-1;
+              if(next<0||next>=visible.length)return;
+              event.preventDefault();selectSource(visible[next].id);
+              (event.currentTarget.parentElement?.children[next] as HTMLElement|undefined)?.focus();
+            }}>
+            {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
+            <td headers={ledgerId+'-date'} data-label='Date'>
+              <div className='statement-date'>
+                <strong><time dateTime={row.transaction_date}>{formatDate(row.transaction_date)}</time></strong>
+                {row.transaction_time&&<span>{row.transaction_time}</span>}
+                {row.value_date&&row.value_date!==row.transaction_date&&<span>Value {formatDate(row.value_date)}</span>}
+              </div>
+            </td>
+            <td headers={ledgerId+'-description'} data-label='Transaction description' className='ledger-description-cell'>
+              <div className='merchant-cell'>
+                <div className='transaction-meaning'>
+                  <strong>{meaning.title}</strong>
+                  <span>
+                    {meaning.payee&&<i>{meaning.payee}</i>}
+                    {meaning.suggestedCounterparty&&<i>AI suggested: {meaning.suggestedCounterparty}</i>}
+                    {caWorkspaceId&&meaning.reference&&<i>Ref {meaning.reference}</i>}
+                    {caWorkspaceId&&meaning.maskedIdentifier&&<i>{meaning.maskedIdentifier}</i>}
+                    {meaning.conflict&&<i>Check transaction direction</i>}
+                  </span>
+                </div>
+                {!readOnly&&(descriptionEditor?.id===row.id?<div className='transaction-description-editor' onKeyDown={event=>{if(event.key==='Escape'&&saving===null){setDescriptionEditor(null);setDescriptionError('')}}}>
+                  <label htmlFor={ledgerId+'-edit-'+row.id}>Transaction description</label>
+                  <textarea id={ledgerId+'-edit-'+row.id} rows={2} maxLength={2000} value={descriptionEditor.value} disabled={saving!==null||bulkBusy} onChange={event=>{setDescriptionEditor({id:row.id,value:event.target.value});setDescriptionError('')}}/>
+                  {descriptionError&&<p role='alert' className='error'>{descriptionError}</p>}
+                  <div className='row-actions'>
+                    <button type='button' className='btn small primary' disabled={saving!==null||bulkBusy} onClick={async()=>{const description=descriptionEditor.value.trim();if(!description){setDescriptionError('Enter a transaction description.');return}if(await update(row.id,{manual_description:description})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be saved. Try again.')}}>{saving===row.id?'Saving…':'Save description'}</button>
+                    <button type='button' className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>{setDescriptionEditor(null);setDescriptionError('')}}>Cancel</button>
+                    {row.manual_description&&<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={async()=>{if(await update(row.id,{manual_description:null})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be reset. Try again.')}}>Reset to automatic</button>}
+                  </div>
+                </div>:<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={()=>{setDescriptionEditor({id:row.id,value:meaning.title});setDescriptionError('')}}>Edit description</button>)}
+                {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
+                {documentId&&<button type='button' className='source-row-button' aria-pressed={sourceSelection?.transactionId===row.id} onClick={()=>selectSource(row.id)}>Inspect evidence{row.source_page?(row.extraction_evidence?.source_unit==='grid_chunk'?' · chunk ':' · p. ')+row.source_page:''}</button>}
+                <details className='bank-narration transaction-review-details'>
+                  <summary>{caWorkspaceId?'Review evidence':'Payee and review details'}</summary>
+                  <label className='transaction-payee-editor'>
+                    <span className='evidence-label'>{identityRole(row.identity_type)}</span>
+                    <textarea
+                      rows={2}
+                      aria-label='Cleaned counterparty or statement evidence'
+                      className='cell-input merchant-clean-name'
+                      disabled={readOnly||saving!==null||bulkBusy}
+                      value={draftNames[row.id]??row.merchant_name??row.merchant_raw??''}
+                      onChange={event=>setDraftNames(current=>({...current,[row.id]:event.target.value}))}
+                      onBlur={event=>{
+                        if(readOnly)return;
+                        const name=event.target.value.trim();
+                        if(!name){setError('Counterparty name cannot be empty.');return}
+                        if(name!==(row.merchant_name??row.merchant_raw??''))void update(row.id,{merchant_name:name});
+                      }}
+                    />
+                  </label>
+
+                  <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
+                  {row.category_review_required&&row.category_rationale&&<small className='muted phone-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
+                  <div className='transaction-audit-meta'>
+                    {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {row.currency} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
+                    {inferredColumnNames(row.extraction_evidence).length>0&&<p><b>Inferred columns</b>{inferredColumnNames(row.extraction_evidence).join(', ')}</p>}
+                    {row.review_fields?.map(field=><p key={field}>{reviewFieldLabel(field)}</p>)}
+                    {financialFaultLabel(row.extraction_evidence)&&<p className='status warn'>{financialFaultLabel(row.extraction_evidence)}. No financial value was changed.</p>}
+                    {meaning.reference&&<p><b>Bank reference</b>{meaning.reference}</p>}
+                    {meaning.maskedIdentifier&&<p><b>Masked identifier</b>{meaning.maskedIdentifier}</p>}
+                    {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,row.currency)}</p>}
+                    <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?(row.extraction_evidence?.source_unit==='grid_chunk'?' · Spreadsheet chunk ':' · Page ')+row.source_page:''}</p>
+                  </div>
+                </details>
+              </div>
+            </td>
+            <td headers={ledgerId+'-narration'} data-label='Original bank narration' className='ledger-narration-cell'>
+              <p className='original-bank-narration desktop-bank-narration'>{row.merchant_raw||'—'}</p>
+              {row.merchant_raw?<details className='ledger-narration-disclosure'><summary title='Original bank narration — tap or focus to expand'><span className='narration-toggle-label'>Original bank narration</span><span className='original-bank-narration'>{row.merchant_raw}</span></summary></details>:<p className='original-bank-narration phone-missing-narration'>—</p>}
+            </td>
+            <td headers={ledgerId+'-category'} data-label='Category'>
+              <div className='category-cell'>
+                <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null||bulkBusy||!categoriesLoaded} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
+                  <option value=''>Needs category review</option>
+                  {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
+                  {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
+                </select>
+                {upiHint?.recurring&&row.category_review_required&&<small className='muted' role='note'>Possible recurring monthly UPI payment — confirm the purpose.</small>}
+                {!readOnly&&row.category_id&&!row.category_review_required&&['user','manual'].includes(row.category_source||'')&&upiHint&&upiHint.otherIds.length>0&&<ConfirmAction label={`Apply category to ${upiHint.otherIds.length} matching visible rows`} title='Apply this category to matching UPI payments?' description='These visible transactions have the same complete payee address, direction, currency and memo purpose (when present). A payee can have several purposes; confirm the category fits every matching row. No future rule will be created.' confirmLabel='Apply category' disabled={saving!==null} busy={bulkBusy} onConfirm={()=>applyRelatedCategory(row.category_id!,upiHint.otherIds)}/>}
+                {row.category_id&&row.category_review_required&&<span className='needs-review'>Suggested · Confirm category</span>}
+                {row.category_review_required&&row.category_rationale&&<small className='muted desktop-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
+              </div>
+            </td>
+            <td headers={ledgerId+'-posting-type'} data-label='Transaction type' className='transaction-type-cell'>
+              <div className='transaction-posting-type'>
+                <strong>{row.direction==='debit'?'Debit posted':row.direction==='credit'?'Credit posted':'Direction needs review'}</strong>
+                {(row.transaction_type||row.payment_rail)&&<span>{[row.transaction_type?typeLabel(row.transaction_type):null,row.payment_rail?railLabel(row.payment_rail):null].filter(Boolean).join(' · ')}</span>}
+              </div>
+            </td>
+            <td headers={ledgerId+'-amount'} data-label='Amount' role='cell'>
+              <div className={'ledger-amount '+row.direction}>
+                <strong className='desktop-ledger-amount'>{row.direction==='debit'?'−':'+'}{row.currency&&row.currency!=='XXX'?row.currency+' ':''}{formatTransactionDecimal(row.amount,row.currency)}</strong>
+                <span className='desktop-ledger-amount'>{directionLabel(row.direction)}{row.currency==='XXX'&&' · Currency unconfirmed'}</span>
+                <div className='ledger-amount-values'><strong>{row.direction==='debit'?'−':'+'}{row.currency&&row.currency!=='XXX'?row.currency+' ':''}{formatTransactionDecimal(row.amount,row.currency)}</strong>
+                <span>{directionLabel(row.direction)}{row.currency==='XXX'&&' · Currency unconfirmed'}</span></div>
+                {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
+              </div>
+            </td>
+            <td headers={ledgerId+'-action'} data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>Save &amp; mark reviewed</button>:<button className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>void update(row.id,{review_required:true})}>Flag for review</button>}{lastSaved===row.id&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
+          </tr>})}
+        </tbody>
+      </table>
+    </TableFrame>}
+
+    </div>
+    {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'No transactions have been finalized for this statement. Check its processing status above for the next step.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
+  </div>;
+}
+

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import {processingReadiness} from '@/lib/processing-readiness';
-import {isNativeStatementMime,isVisualStatementMime} from '@/lib/statement-processing-formats';
+import {isStructuredFinancialMime,isGenericTableMime,isVisualStatementMime} from '@/lib/statement-processing-formats';
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isRecoverableAIProviderError,isLegacyLayoutProviderError } from "@/lib/processing-errors";
@@ -98,12 +98,13 @@ export async function POST(req: Request) {
     return NextResponse.json({error:'Could not verify the statement source.'},{status:503});
   }
   const mimeType = source.data.mime_type;
-  const nativeSource = isNativeStatementMime(mimeType);
-  if (!nativeSource && !isVisualStatementMime(mimeType)) {
+  const genericTable=isGenericTableMime(mimeType);
+  const nativeSource=isStructuredFinancialMime(mimeType);
+  if (!nativeSource && !genericTable && !isVisualStatementMime(mimeType)) {
     return NextResponse.json({error:'This statement file type is unsupported.'},{status:415});
   }
   if (partialRecovery || (!nativeSource && Object.keys(interpretation).length > 0) ||
-      (nativeSource && password !== undefined)) {
+      ((nativeSource||genericTable) && password !== undefined)) {
     return NextResponse.json({error:'This recovery option is unavailable. Upload a new copy of the source statement.',code:'processing_interpretation_unavailable'},{status:422});
   }
   if (!(await processingReadiness(mimeType)).ready) {
@@ -111,11 +112,11 @@ export async function POST(req: Request) {
   }
   if (!nativeSource) {
     try {
-      const [{createServiceAdmin},{hasStatementVisionConsent}] = await Promise.all([
+      const [{createServiceAdmin},{hasStatementVisionConsent,hasStatementGridConsent}] = await Promise.all([
         import('@/lib/supabase/service-admin'),import('@/lib/processing/vision-consent'),
       ]);
-      if (!await hasStatementVisionConsent(createServiceAdmin(AbortSignal.timeout(8000)),job.document_id,source.data.uploaded_by)) {
-        return NextResponse.json({error:'Upload the original statement again to acknowledge Cloudflare document processing.',code:'processing_notice_required'},{status:409});
+      if (!await (genericTable?hasStatementGridConsent:hasStatementVisionConsent)(createServiceAdmin(AbortSignal.timeout(8000)),job.document_id,source.data.uploaded_by)) {
+        return NextResponse.json({error:genericTable?'Select the original spreadsheet again to acknowledge the current spreadsheet AI processing notice.':'Upload the original statement again to acknowledge Cloudflare document processing.',code:'processing_notice_required'},{status:409});
       }
     } catch {
       return NextResponse.json({error:'Could not verify the statement processing acknowledgment.'},{status:503});
@@ -150,7 +151,7 @@ export async function POST(req: Request) {
 
   // Server-computed priority only. The client cannot choose a queue or tier.
   // The same lease / Cloudflare limits still apply to both queues.
-  const topic=await processingTopic(supabase,user.id,job.workspace_id);
+  const topic=await processingTopic(supabase,user.id,job.workspace_id,nativeSource||genericTable);
   try {
     const { send } = await import("@vercel/queue");
     await send(topic, { jobId: job.id, dispatchToken }, {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertPagePlan,assertPageCoverage,collectModelStatementLabels,balanceLabelKey} from '../lib/processing/statement-completeness.mjs';
+import {assertPagePlan,assertPageCoverage,collectModelStatementLabels,balanceLabelKey} from '../lib/processing/page-checkpoint-coverage.mjs';
 
 function fixture(n) {
   const chunks=Array.from({length:n},(_,i)=>({id:'chunk-'+i,chunk_index:i,page_start:i+1,page_end:i+1,status:'completed',checkpoint:{ciphertext:'synthetic'}}));

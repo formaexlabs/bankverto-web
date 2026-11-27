@@ -44,7 +44,7 @@ try{
  assert(!verifyRazorpaySubscriptionSignature('sub_attacker',payment,goodSubscription));
  const sync=fs.readFileSync('app/api/billing/sync-plans/route.ts','utf8');
  const status=fs.readFileSync('app/api/billing/admin-status/route.ts','utf8');
- const form=fs.readFileSync('app/admin/RazorpayActivation.tsx','utf8');
+ const form=fs.readFileSync('app/(app)/admin/RazorpayActivation.tsx','utf8');
  assert(sync.includes("providerReadiness.mode!=='live'"));
  assert(status.includes("provider.mode==='live'"));
  assert(form.includes("status.mode==='test'"));

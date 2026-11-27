@@ -21,7 +21,7 @@ function compile(file,mocks={}){
  assert.equal(currencies.automaticBillingCurrency(catalogue,null),'INR','unknown location uses the configured base currency');
  assert.equal(currencies.automaticBillingCurrency({plans:{},packs:{}},'GBP'),'INR','unactivated international catalogue stays INR');
  assert.equal(currencies.automaticBillingCurrency({plans:{x:{GBP:{currency:'USD',amount_minor:2}}},packs:{}},'GBP'),'INR','a mismatched currency key cannot select a quote');
- const checkoutSource=fs.readFileSync('app/pricing/PricingCheckout.tsx','utf8');
+ const checkoutSource=fs.readFileSync('app/(public)/pricing/PricingCheckout.tsx','utf8');
  assert(!checkoutSource.includes('localStorage'),'a stale browser currency choice cannot override geolocation');
  assert(!checkoutSource.includes('chooseCurrency'),'billing currency has no manual picker');
 

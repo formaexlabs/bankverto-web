@@ -49,6 +49,24 @@
           "topic": "bankverto-semantic-enrichment"
         }
       ]
+    },
+    "app/api/queues/process-native/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "bankverto-native-statements"
+        }
+      ]
+    },
+    "app/api/queues/process-native-priority/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "bankverto-native-statements-priority"
+        }
+      ]
     }
   },
   "crons": [

@@ -1,0 +1,40 @@
+import {xmlText,type Voucher} from './accounting';
+import {validateTallyLedgers} from './tally-ledgers';
+const key=(name:string)=>name.trim().toLocaleLowerCase('en');
+const exact=(name:unknown):name is string=>typeof name==='string'&&name.length>0&&name.length<=160&&name===name.trim()&&!/[\x00-\x1f]/.test(name);
+
+export function missingTallyMasters(vouchers:Voucher[],chartInput:unknown,bank:string,suspense:string){
+ const chart=validateTallyLedgers(chartInput);
+ const existing=new Set(chart.map(x=>key(x.name)));
+ // The chart must explicitly contain both saved base ledgers. Never create
+ // bank, suspense, Contra or linked-bill masters via this generic generator.
+ if(!chart.some(e=>e.name===bank)||!chart.some(e=>e.name===suspense))return {names:[],groups:[]};
+ const groups=[...new Set(chart.flatMap(x=>x.group?[x.group]:[]))].sort((a,b)=>a.localeCompare(b));
+ const candidates=new Map<string,string>(),blocked=new Set<string>();
+ for(const voucher of vouchers){
+  for(let i=0;i<voucher.entries.length;i++){
+   const entry=voucher.entries[i],name=entry.ledger,k=key(name);
+   if(existing.has(k))continue;
+   if(voucher.type==='Contra'||entry.billAllocations?.length||i===0&&voucher.invoiceNumber||!exact(name)||k===key(bank)||k===key(suspense)){blocked.add(k);continue;}
+   const previous=candidates.get(k);
+   if(previous&&previous!==name)blocked.add(k);
+   else candidates.set(k,name);
+  }
+ }
+ const names=[...candidates].filter(([k])=>!blocked.has(k)).map(([,name])=>name).sort((a,b)=>a.localeCompare(b));
+ // A bounded separate master file; larger charts need manual ledger setup.
+ return {names:names.length<=100?names:[],groups:groups.length<=100?groups:[]};
+}
+
+export function tallyMasterXml(company:string,choices:unknown,allowed:{names:string[];groups:string[]}){
+ if(!exact(company)||!Array.isArray(choices)||choices.length<1||choices.length>100)throw Error('Choose 1–100 missing ledgers and their exact parent groups.');
+ const names=new Set(allowed.names),groups=new Set(allowed.groups),seen=new Set<string>();
+ const entries=choices.map(row=>{
+  if(!row||typeof row!=='object'||Object.keys(row).some(k=>!['name','group'].includes(k))||!exact(row.name)||!exact(row.group)||!names.has(row.name)||!groups.has(row.group)||seen.has(key(row.name)))throw Error('Choose each missing ledger once and select an existing chart group.');
+  seen.add(key(row.name));
+  return '<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="'+xmlText(row.name)+'" ACTION="Create"><NAME>'+xmlText(row.name)+'</NAME><PARENT>'+xmlText(row.group)+'</PARENT></LEDGER></TALLYMESSAGE>';
+ });
+ // Master and voucher imports are distinct Tally operations. No Alter,
+ // opening balances, inferred groups or transaction entries are emitted.
+ return '<?xml version="1.0" encoding="UTF-8"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>All Masters</REPORTNAME><STATICVARIABLES><SVCURRENTCOMPANY>'+xmlText(company)+'</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC><REQUESTDATA>'+entries.join('')+'</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>';
+}

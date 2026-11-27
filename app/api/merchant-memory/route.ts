@@ -31,3 +31,12 @@ export async function DELETE(request:Request){
  if(!data)return NextResponse.json({error:"Merchant rule not found."},{status:404});
  return NextResponse.json({ok:true});
 }
+
+export async function POST(request:Request){
+ const ctx=await personalWorkspaceContext();if('error' in ctx)return ctx.error;
+ const body=await request.json().catch(()=>null);
+ if(!body||typeof body.id!=='string'||!UUID.test(body.id))return NextResponse.json({error:'Choose a saved merchant rule.'},{status:400});
+ const result=await ctx.s.rpc('apply_personal_merchant_memory',{p_rule_id:body.id});
+ if(result.error)return NextResponse.json({error:'Could not apply saved correction. Check your unlocked statements.'},{status:409});
+ return NextResponse.json({updated:result.data});
+}

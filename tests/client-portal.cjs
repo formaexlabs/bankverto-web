@@ -14,13 +14,13 @@ function builder(table){
  q.then=(resolve,reject)=>Promise.resolve({data:docs,count:total,error:failure==='documents'?{code:'42703'}:null}).then(resolve,reject);
  return q;
 }
-const file='app/ca/portal/page.tsx',m=new Module(file,module);m.filename=file;m.paths=module.paths;
+const file='app/(app)/ca/portal/page.tsx',m=new Module(file,module);m.filename=file;m.paths=module.paths;
 const original=m.require.bind(m);
 m.require=name=>({
  'next/link':{default:Link},'next/headers':{cookies:async()=>({get:()=>({value:workspace})})},
  '@/app/components/TableFrame':{default:()=>null},'@/app/components/PageHeader':{default:()=>null},
- '@/lib/display-date':{formatDate:date=>date},'../../components/ExportControls':{default:ExportControls},
- '../../components/AccessPanel':{default:AccessPanel},
+ '@/lib/display-date':{formatDate:date=>date},'../../../components/ExportControls':{default:ExportControls},
+ '../../../components/AccessPanel':{default:AccessPanel},
  '@/lib/supabase/server':{createClient:async()=>({
   auth:{getUser:async()=>({data:{user:signedIn?{id:'synthetic-user'}:null},error:failure==='auth'?{code:'unavailable'}:null})},
   from:builder,rpc:async()=>({data:entitled,error:failure==='access'?{code:'unavailable'}:null})

@@ -6,14 +6,14 @@ import {pathToFileURL} from 'node:url';
 import ts from 'typescript';
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'bankverto-review-'));
 try{
- for(const name of ['india','decimal-format','transaction-filters','accounting','statement-completeness','debt-planning']){
+ for(const name of ['india','decimal-format','transaction-filters','accounting','fy-statement-coverage','debt-planning']){
   const source=await fs.readFile('lib/'+name+'.ts','utf8');
   const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace(/from '(\.\/[^']+)'/g,"from '$1.mjs'");
   await fs.writeFile(path.join(temp,name+'.mjs'),code);
  }
  const load=name=>import(pathToFileURL(path.join(temp,name+'.mjs')));
  const {prepareVouchers,tallyXml}=await load('accounting');
- const {coverageReport,financialYearStart}=await load('statement-completeness');
+ const {coverageReport,financialYearStart}=await load('fy-statement-coverage');
  const {debtProjection}=await load('debt-planning');
  const row={id:'a',transaction_date:'2026-04-01',amount:'9007199254740993.12',direction:'debit',currency:'INR',ledger_account:'Meals & Travel',merchant_raw:'UPI <merchant> “मित्र”',review_required:false,category_review_required:false,merchant_name_incomplete:false};
  const {vouchers,issues}=prepareVouchers([row],'Bank');
@@ -44,7 +44,7 @@ try{
  const sourceReview=await fs.readFile('app/components/SourceReview.tsx','utf8');
  const sourceCropRoute=await fs.readFile('app/api/documents/[id]/source-crop/route.ts','utf8');
  const caReviewRoute=await fs.readFile('app/api/ca/review/route.ts','utf8');
- const statementDetail=await fs.readFile('app/statements/[id]/StatementDetail.tsx','utf8');
+ const statementDetail=await fs.readFile('app/(app)/statements/[id]/StatementDetail.tsx','utf8');
  assert.match(sourceReview,/Exact extracted row/,'source review must surface precise row crops when coordinates exist');
  assert.match(sourceReview,/Financial evidence[\s\S]*Narration evidence/,'source review must separate financial and narration confidence');
  assert.match(sourceReview,/Fields to verify/,'source review must expose field-level review reasons');
@@ -56,7 +56,7 @@ try{
  assert.match(statementDetail,/source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields/,'statement detail must load extraction evidence fields');
 
  const formatBridge=await fs.readFile('lib/format-coverage-bridge.ts','utf8');
- const coveragePage=await fs.readFile('app/admin/coverage/page.tsx','utf8');
+ const coveragePage=await fs.readFile('app/(app)/admin/coverage/page.tsx','utf8');
  assert.match(formatBridge,/import 'server-only'/,'format coverage bridge must be server-only');
  assert.match(formatBridge,/createServiceAdmin[\s\S]*statement_format_coverage[\s\S]*statement_format_observations/,'coverage reads authorized structural telemetry in the server');
  assert.doesNotMatch(formatBridge,/\/v1\/internal\/format-coverage/,'coverage operates without the legacy service');

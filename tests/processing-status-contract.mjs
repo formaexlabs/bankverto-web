@@ -1,9 +1,11 @@
+import stylesheetContract from './stylesheet-contract.cjs';
+const {styleSection}=stylesheetContract;
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const component=fs.readFileSync('app/components/ProcessingStatus.tsx','utf8');
-const css=fs.readFileSync('app/styles/route-refinements.css','utf8');
-const dashboard=fs.readFileSync('app/dashboard/DashboardLive.tsx','utf8');
+const css=styleSection('route-refinements.css');
+const dashboard=fs.readFileSync('app/(app)/dashboard/DashboardLive.tsx','utf8');
 
 assert.match(component,/worker_claimed:'resume'/,'worker claims must not masquerade as uploading');
 assert.match(component,/if\(progress>=60\)return 'enriching'/,'68% resume must map back to enrichment');

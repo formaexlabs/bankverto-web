@@ -17,7 +17,12 @@ process.env.NEXT_PUBLIC_SUPABASE_URL='https://synthetic.supabase.co';
 const path='proxy.ts',mod=new Module(path,module);
 mod.filename=path;mod.paths=module.paths;
 let sessionLookups=0;
+const converterModule=new Module('converter-catalog',module);converterModule._compile(ts.transpileModule(fs.readFileSync('lib/bank-converter-guides.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'converter-catalog');
+const importGuidesModule=new Module('guide-catalog',module);importGuidesModule._compile(ts.transpileModule(fs.readFileSync('lib/statement-import-guides.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'guide-catalog');
 const imports={
+  './lib/anonymous-preview':{anonymousPreviewConfig:()=>null},
+  './lib/statement-import-guides':importGuidesModule.exports,
+  './lib/bank-converter-guides':converterModule.exports,
   'next/server':{NextResponse:ResponseMock},
   '@/lib/security-policy':policyModule.exports,
   '@supabase/ssr':{createServerClient:()=>({auth:{getUser:async()=>{sessionLookups++;return {data:{user:null}}}}})},
@@ -60,10 +65,12 @@ function request(route,host='bankverto.com'){
  // All allowlisted public pages must return without a network-backed Supabase
  // session lookup. Private routes, API requests and login still retain that check.
  const beforePublic=sessionLookups;
+ for(const route of ['/try-converter','/try-converter/upload','/api/anonymous-preview/verify','/try-converter/upload/convert']){const response=await mod.exports.proxy(request(route));assert.equal(response.status,404);assert.equal(response.headers.get('X-Robots-Tag'),'noindex, nofollow')}
+ assert.equal(sessionLookups,beforePublic,'disabled trial routes must not consult auth');
  for(const publicPath of [
-  '/','/features','/bank-statement-converter','/personal-finance',
+  '/','/features','/personal-finance','/features/password-protected-bank-statement-converter','/features/credit-card-statement-converter',
   '/accountant-workspace','/pricing','/terms','/privacy','/refunds',
-  '/cookies','/contact','/subprocessors',
+  '/cookies','/contact','/subprocessors','/converters',...converterModule.exports.bankConverterGuides.map(g=>'/converters/'+g.slug),...importGuidesModule.exports.statementImportGuides.map(g=>'/guides/'+g.slug),
  ]){
   const fastPage=await mod.exports.proxy(request(publicPath));
   assert.equal(fastPage.status,200,'public page stays accessible: '+publicPath);

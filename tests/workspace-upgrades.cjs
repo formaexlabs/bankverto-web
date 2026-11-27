@@ -11,11 +11,11 @@ function compile(path,overrides={}){
  mod._compile(compiled,path);return mod.exports;
 }
 const {billingDestination}=compile('lib/upgrade-routing.ts');
-assert.equal(billingDestination('personal','wrong-workspace'),'/billing');
-assert.equal(billingDestination('ca','practice-1'),'/ca/billing?workspaceId=practice-1');
-assert.equal(billingDestination('ca','a&b'),'/ca/billing?workspaceId=a%26b');
+assert.equal(billingDestination('personal','wrong-workspace'),'/settings?tab=billing');
+assert.equal(billingDestination('ca','practice-1'),'/ca/settings?tab=billing&workspaceId=practice-1');
+assert.equal(billingDestination('ca','a&b'),'/ca/settings?tab=billing&workspaceId=a%26b');
 const currencyHelpers=compile('lib/currencies.ts',{'./currency-data.json':{default:JSON.parse(fs.readFileSync('lib/currency-data.json','utf8'))}});
-const Checkout=compile('app/pricing/PricingCheckout.tsx',{
+const Checkout=compile('app/(public)/pricing/PricingCheckout.tsx',{
  '@/lib/currencies':currencyHelpers,
  'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)},
  '@/lib/upgrade-routing':{billingDestination},
@@ -32,14 +32,14 @@ assert.match(personal,/Paid plan prices are shown for comparison only/);
 assert.doesNotMatch(personal,/Show free only/,'eligible plans remain visible without a free-only toggle');
 assert.match(personal,/personal_plus/,'comparison includes actual catalog prices without enabling purchase');
 assert.doesNotMatch(personal,/ca_solo|Workspace for billing|aria-label="Product"|Extra processing pages/);
-assert.match(personal,/href="\/billing">Open workspace/);
+assert.match(personal,/href="\/settings\?tab=billing">Open workspace/);
 assert.doesNotMatch(personal,/>Choose plan<|Subscriptions opening after payment setup/,'deferred paid cards have no false checkout controls');
 const practice=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',currentPlanCode:'ca_free',paymentReady:false});
 assert.doesNotMatch(practice,/Show free only/);
 assert.match(practice,/ca_solo/,'comparison includes active paid plans');
 assert.doesNotMatch(practice,/ca_practice/,'inactive plans are not offered to new subscribers');
 assert.doesNotMatch(practice,/personal_plus|Workspace for billing|aria-label="Product"/);
-assert.match(practice,/href="\/ca\/billing\?workspaceId=practice-1">Open workspace/);
+assert.match(practice,/href="\/ca\/settings\?tab=billing&amp;workspaceId=practice-1">Open workspace/);
 assert.doesNotMatch(practice,/>Choose plan<|Subscriptions opening after payment setup/,'no repeated unavailable checkout controls');
 const admin=render({lockedFamily:'ca',lockedWorkspaceId:'practice-1',canPurchase:false,paymentReady:true});
 assert.doesNotMatch(admin,/<button(?![^>]*disabled)[^>]*>Choose plan/,'admins cannot start a purchase');
@@ -58,19 +58,19 @@ assert.equal(caNavigationMembership(memberships,'revoked-practice'),undefined);
 assert.equal(caNavigationMembership([],''),undefined);
 console.log('PASS generic CA navigation resolves the right membership and unavailable explicit selections fail closed');
 
-const Settings=compile('app/settings/SettingsClient.tsx',{'@/lib/upload-resume':compile('lib/upload-resume.ts'),'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}},'@/app/components/PolicyAcceptance':compile('app/components/PolicyAcceptance.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/display-date':compile('lib/display-date.ts')})}).default;
+const Settings=compile('app/(app)/settings/SettingsClient.tsx',{'@/lib/upload-resume':compile('lib/upload-resume.ts'),'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}},'@/app/components/PolicyAcceptance':compile('app/components/PolicyAcceptance.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/display-date':compile('lib/display-date.ts')})}).default;
 const account={email:'test@example.com',emailConfirmed:true,createdAt:'2026-10-05T00:00:00Z'};
-const PracticeSettings=compile('app/ca/settings/CASettingsClient.tsx',{
+const PracticeSettings=compile('app/(app)/ca/settings/CASettingsClient.tsx',{
  '@/app/components/ConfirmAction':compile('app/components/ConfirmAction.tsx'),
  '@/lib/ca-workspace-request':compile('lib/ca-workspace-request.ts'),
 }).default;
 const caSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:true,canManageBilling:true}));
-assert.match(caSettings,/href="\/ca\/billing\?workspaceId=practice-1"/,'managers can open practice billing from practice settings');
+assert.match(caSettings,/href="\/ca\/settings\?tab=billing&amp;workspaceId=practice-1"/,'managers can open practice billing from practice settings');
 assert.doesNotMatch(caSettings,/href="\/ca\/team\?workspaceId=practice-1"/);
 assert.doesNotMatch(caSettings,/href="\/(?:billing|dashboard)"|Invitations|Requests/);
-assert.match(caSettings,/href="\/ca\/billing\/upgrade\?workspaceId=practice-1"/);
+assert.match(caSettings,/href="\/ca\/settings\?tab=billing&amp;billingView=plans&amp;workspaceId=practice-1"/);
 const clientSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:false,canManageBilling:false}));
-assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration|href="\/ca\/billing/,'client users cannot access practice billing links');
+assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration|href="\/ca\/settings\?tab=billing/,'client users cannot access practice billing links');
 assert.doesNotMatch(clientSettings,/Save name|Delete CA workspace/,'non-owner cannot manage workspace lifecycle');
 assert.doesNotMatch(caSettings,/Change password|Review cookie choices|Sign out/,'CA preferences are distinct from global account settings');
 assert.match(caSettings,/href="\/privacy#privacy-preferences"/,'CA settings links to account privacy choice');
@@ -78,7 +78,7 @@ assert.doesNotMatch(caSettings,/Save privacy preference|Allow enhanced AI|Withdr
 const personalSettings=renderToStaticMarkup(React.createElement(Settings,account));
 assert.match(personalSettings,/href="\/privacy#privacy-preferences"/,'Personal settings links to account privacy choice');
 assert.doesNotMatch(personalSettings,/Save privacy preference|Allow enhanced AI|Withdraw enhanced AI consent/);
-assert.match(personalSettings,/href="\/billing"/,'personal billing is available through account settings');assert.match(personalSettings,/href="\/billing\/upgrade"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
+assert.match(personalSettings,/href="\/settings\?tab=billing"/,'personal billing is available through account settings');assert.match(personalSettings,/href="\/settings\?tab=billing&amp;billingView=plans"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
 const AuthForm=compile('app/components/AuthForm.tsx',{
  '@/lib/legal-policy':compile('lib/legal-policy.ts'),
  '@/lib/navigation':compile('lib/navigation.ts'),
@@ -102,12 +102,12 @@ assert.doesNotMatch(signinMarkup,/type="radio"|type="checkbox"/);
 assert.match(signinMarkup,/next=%2Fprivacy%23privacy-preferences/);
 console.log('PASS signup legal choice rendering, no selected optional AI, adult gate, and privacy sign-in return');
 console.log('PASS settings billing isolation and client permission handling');
-const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+'?workspaceId=practice-1'},children);
+const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+(href.includes('?')?'&':'?')+'workspaceId=practice-1'},children);
 const AccessPanel=compile('app/components/AccessPanel.tsx',{'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)}}).default;
-const FeatureAccess=compile('app/components/FeatureAccess.tsx',{'../ca/CAWorkspaceLink':{default:ScopedLink},'./AccessPanel':{default:AccessPanel}}).default;
+const FeatureAccess=compile('app/components/FeatureAccess.tsx',{'../(app)/ca/CAWorkspaceLink':{default:ScopedLink},'./AccessPanel':{default:AccessPanel}}).default;
 const feature={feature:'Ledger mapping',plan:'CA Solo',description:'Map categories to ledger accounts.'};
 const paidGate=renderToStaticMarkup(React.createElement(FeatureAccess,feature));
-assert.match(paidGate,/Plan &amp; usage/);assert.match(paidGate,/\/ca\/billing\?workspaceId=practice-1/);assert.doesNotMatch(paidGate,/Switch workspace|Access required/);
+assert.match(paidGate,/Plan &amp; usage/);assert.match(paidGate,/\/ca\/settings\?tab=billing&amp;workspaceId=practice-1/);assert.doesNotMatch(paidGate,/Switch workspace|Access required/);
 const roleGate=renderToStaticMarkup(React.createElement(FeatureAccess,{...feature,planRequired:false}));
 assert.match(roleGate,/Practice manager access required/);assert.doesNotMatch(roleGate,/Plan &amp; usage|billing\/upgrade/);
 console.log('PASS inactive plan gates show plan status without misleading checkout controls');
@@ -117,7 +117,7 @@ console.log('PASS inactive plan gates show plan status without misleading checko
   const queries=[];
   const client={
    auth:{getUser:async()=>({data:{user:{id:'user'}}})},
-   rpc:async()=>({data:[{workspace_id:'practice-a',workspace_name:'Other practice',role:'admin'},{workspace_id:'practice-b',workspace_name:'Selected practice',role}],error:null}),
+   rpc:async(name,args)=>{if(name==='get_ca_practice_workflow_status'){assert.equal(args.p_workspace,'practice-b');return {data:[],error:null}};assert.equal(name,'get_user_ca_workspaces');return {data:[{workspace_id:'practice-a',workspace_name:'Other practice',role:'admin'},{workspace_id:'practice-b',workspace_name:'Selected practice',role}],error:null}},
    from(table){
     const filters=[];const query={table,filters};queries.push(query);
     const builder={
@@ -126,14 +126,15 @@ console.log('PASS inactive plan gates show plan status without misleading checko
     };return builder;
    }
   };
-  const Page=compile('app/ca/page.tsx',{
+  const Page=compile('app/(app)/ca/page.tsx',{
    'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)},
    'next/headers':{cookies:async()=>({get:()=>({value:'practice-a'})})},
    'next/navigation':{redirect:href=>{throw Error('redirect:'+href)}},
-   '../components/AppNav':{default:()=>null},
-   '../components/RefreshPage':{default:()=>React.createElement('button',null,'Refresh overview')},
+   '../../components/AppNav':{default:()=>null},
+   '../../components/RefreshPage':{default:()=>React.createElement('button',null,'Refresh overview')},
    '@/lib/supabase/server':{createClient:async()=>client},
    '@/lib/display-date':{formatDate:value=>value},
+   '@/lib/ca-practice-status':compile('lib/ca-practice-status.ts'),
   }).default;
   const element=await Page({searchParams:Promise.resolve({workspaceId:requested})});
   return {markup:renderToStaticMarkup(element),queries};

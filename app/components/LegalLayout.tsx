@@ -1,3 +1,4 @@
+import "./PublicLegalRules.css";
 import Link from 'next/link';
 import Brand from './Brand';
 import SupportContact from './SupportContact';
@@ -32,7 +33,7 @@ export default function LegalLayout({title,children,summary,version,reviewed,sho
    <div className="policy-body">{body}{showContact&&<><BusinessDisclosure/><SupportContact/></>}</div>
    </div>
    <div className="policy-end"><a href="#policy-top">Back to top ↑</a></div>
-   <hr/><nav className="auth-legal" aria-label="Related policies"><Link href="/terms">Terms & software licence</Link><Link href="/privacy">Privacy</Link><Link href="/subprocessors">Service providers</Link><Link href="/refunds">Refunds & cancellation</Link><Link href="/cookies">Cookies</Link><Link href="/contact">Contact</Link></nav>
+   <hr/><nav className="auth-legal" aria-label="Related policies"><Link href="/terms">Terms & software licence</Link><Link href="/privacy">Privacy</Link><Link href="/privacy#subprocessors">Service providers</Link><Link href="/refunds">Refunds & cancellation</Link><Link href="/privacy#cookies">Cookies</Link><Link href="/contact">Contact</Link></nav>
   </article>
  </main>;
 }

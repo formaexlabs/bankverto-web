@@ -3,7 +3,9 @@ import crypto from "node:crypto";
 import {createClient as storageClient} from "@supabase/supabase-js";
 import {exportWorkerOperation} from "@/lib/exports/worker";
 import {csvCell,exportHeaders,transactionExportRow} from "@/lib/exports/rows";
-import {transactionWorkbook} from "@/lib/exports/workbook";
+import {transactionWorkbook,exportSummary} from "@/lib/exports/workbook";
+import {prepareVouchers,tallyXml,type AccountingRow} from "@/lib/accounting";
+import {tallyWorkbook} from "@/lib/exports/tally-xlsx";
 
 const pageSize=5000;
 
@@ -14,26 +16,47 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
  if(['completed','failed','missing'].includes(claim.status))return;
  if(claim.status!=='claimed')throw new Error("export_busy");
  const job=claim.job;
- if(!job||!['csv','json','xlsx'].includes(job.format)||!Number.isInteger(job.row_count)||job.row_count<0||job.row_count>100000)throw new Error("export_job_missing");
+ if(!job||!['csv','json','xlsx','tally_xml','tally_xlsx'].includes(job.format)||!Number.isInteger(job.row_count)||job.row_count<0||job.row_count>100000)throw new Error("export_job_missing");
  try{
   const headers=[...exportHeaders];
   const rows:unknown[][]=[];
+  const summarySource:Record<string,unknown>[]=[];
+  const tally=job.format==='tally_xml'||job.format==='tally_xlsx';
+  const tallyRows:AccountingRow[]=[];
+  let tallyOptions:{company:string;bankLedger:string;suspenseLedger:string;allowUnreviewed:boolean;ledgers:{name:string}[]}|undefined;
   for(let offset=0;offset<Number(job.row_count||0);offset+=pageSize){
    const {rows:items}=await exportWorkerOperation(job.id,workerId,'read',offset);
    if(!Array.isArray(items)||items.length!==Math.min(pageSize,job.row_count-offset))throw new Error("export_snapshot_incomplete");
-   for(const item of items)rows.push(transactionExportRow((item.payload||{}) as Record<string,unknown>));
+   for(const item of items){
+    if(tally){
+      const payload=item.payload as {row?:AccountingRow;options?:typeof tallyOptions}|null;
+      if(!payload?.row)throw Error('export_snapshot_incomplete');
+      if(item.ordinal===1)tallyOptions=payload.options;
+      tallyRows.push(payload.row);
+    }else {const payload=(item.payload||{}) as Record<string,unknown>;rows.push(transactionExportRow(payload));if(job.format==='xlsx')summarySource.push({currency:payload.currency,amount:payload.amount,direction:payload.direction});}
+   }
   }
-  if(rows.length!==Number(job.row_count||0))throw new Error("export_snapshot_incomplete");
+  if((tally?tallyRows.length:rows.length)!==Number(job.row_count||0))throw new Error("export_snapshot_incomplete");
 
   let bytes:Buffer;let contentType:string;
-  if(job.format==="csv"){
+  if(tally){
+   if(!tallyOptions||!tallyRows.length||tallyRows.length>25000||!Array.isArray(tallyOptions.ledgers))throw Error('export_snapshot_incomplete');
+   const preview=prepareVouchers(tallyRows,tallyOptions.bankLedger,{suspenseLedger:tallyOptions.suspenseLedger,allowUnreviewed:tallyOptions.allowUnreviewed});
+   const ledgers=new Set(tallyOptions.ledgers.map(x=>x.name));
+   if(preview.issues.length||(ledgers.size&&preview.vouchers.some(v=>v.entries.some(e=>!ledgers.has(e.ledger))))){
+    await exportWorkerOperation(job.id,workerId,'reject');return;
+   }
+   const xml=tallyXml(preview.vouchers,tallyOptions.company);
+   bytes=job.format==='tally_xml'?Buffer.from(xml,'utf8'):Buffer.from(await tallyWorkbook(preview.vouchers));
+   contentType=job.format==='tally_xml'?'application/xml':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  }else if(job.format==="csv"){
    bytes=Buffer.from("\ufeff"+[headers,...rows].map(row=>row.map(csvCell).join(",")).join("\r\n"),"utf8");
    contentType="text/csv; charset=utf-8";
   }else if(job.format==="json"){
    bytes=Buffer.from(JSON.stringify({workspaceId:job.workspace_id,transactions:rows.map(row=>Object.fromEntries(headers.map((key,index)=>[key,row[index]??null])))}),"utf8");
    contentType="application/json";
   }else if(job.format==="xlsx"){
-   bytes=Buffer.from(await transactionWorkbook(headers,rows));
+   bytes=Buffer.from(await transactionWorkbook(headers,rows,[exportSummary(summarySource)]));
    contentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   }else throw new Error("invalid_export_format");
 

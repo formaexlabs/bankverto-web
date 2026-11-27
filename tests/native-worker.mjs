@@ -92,3 +92,23 @@ test('native monetary column interpretation is independent of balance-chain arit
    assert.deepEqual(unknown,{error:'native_transaction_requires_review'});
  }
 });
+
+test('generic table transport preserves raw records without interpreting financial columns',async()=>{
+ async function raw(bytes,mime){
+  const thread=new Worker(new URL('../processing/native/parse.mjs',import.meta.url),{
+    env:{},workerData:{bytes:Buffer.from(bytes),filename:'synthetic',mime,inputs:{},rawGrid:true},
+  });
+  try{return await new Promise((resolve,reject)=>{thread.once('message',resolve);thread.once('error',reject);thread.once('exit',()=>reject(Error('worker exited')));});}
+  finally{await thread.terminate()}
+ }
+ const unusual='Account extract\r\nWhen;Details;Movement;Available\r\n21/11/26;"Fee; note\r\ncontinuation";(2,13);999,99\r\n\r\n21/11/26;Other;3,00;?\r\n';
+ const decoded=await raw(unusual,'text/csv');
+ assert.equal(decoded.kind,'csv');
+ assert.equal(decoded.records.join(''),unusual);
+ assert.equal(decoded.records.length,5);
+ assert.match(decoded.records[2],/\r\ncontinuation/);
+ const workbook=await raw(xlsx,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ assert.equal(workbook.kind,'xlsx');
+ assert.deepEqual(workbook.records,csv.trim().split('\n').map(line=>line.split(',')));
+ assert(!('rows' in workbook));
+});

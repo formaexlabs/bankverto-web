@@ -1,41 +1,9 @@
 import type {Metadata,Viewport} from "next";
 import localFont from "next/font/local";
-import "./globals.css";
-import "./styles/marketing-auth.css";
-import "./styles/product-core-1.css";
-import "./styles/product-core-2.css";
-import "./styles/product-core-3.css";
-import "./styles/ca-workflows.css";
-import "./styles/statement-footer.css";
-import "./styles/responsive-1180.css";
-import "./styles/responsive-920.css";
-import "./styles/responsive-660.css";
-import "./styles/responsive-global.css";
-import "./styles/route-refinements.css";
-import "./styles/mobile-hardening.css";
-import "./styles/typography-motion.css";
-import "./styles/ca-workspace-layout.css";
-import "./styles/review-planning.css";
-import PersistentShell from "./components/PersistentShell";
+import "./styles/tokens.css";
+import "./styles/base.css";
 import OptionalAnalytics from "./components/OptionalAnalytics";
 import {PUBLIC_SITE_ORIGIN, PUBLIC_OG_IMAGE, HOME_TITLE} from "@/lib/seo";
-import "./styles/workspace-clarity.css";
-import "./styles/workspace-design.css";
-import "./styles/system/shell.css";
-import "./styles/system/components.css";
-import "./styles/system/workflows.css";
-import "./styles/system/public.css";
-import "./styles/system/responsive.css";
-import "./styles/india.css";
-import "./styles/mobile-ledger.css";
-import "./styles/device-viewport.css";
-import "./styles/experience-polish.css";
-import "./styles/experience-layout.css";
-import "./styles/revamp-v2.css";
-import "./styles/device-refinement.css";
-import "./styles/ca-billing-refinement.css";
-import "./styles/pricing-system.css";
-import "./styles/icon-system.css";
 
 // Keep ordinary UI weights on Medium; reserve Ultrabold for explicit display emphasis.
 const neueCorp=localFont({
@@ -67,5 +35,5 @@ export const dynamic="force-dynamic";
 
 export default function RootLayout({children}:{children:React.ReactNode}){
  const designPreview=process.env.VERCEL_ENV==='preview'&&process.env.BANKVERTO_DESIGN_PREVIEW==='1';
- return <html lang="en-IN" className={neueCorp.variable}><body>{designPreview&&<aside role="note" className="status warn">Design-only preview · No customer data, account access or payments.</aside>}<PersistentShell>{children}</PersistentShell>{!designPreview&&<OptionalAnalytics/>}</body></html>;
+ return <html lang="en-IN" className={neueCorp.variable}><body>{designPreview&&<aside role="note" className="status warn">Design-only preview · No customer data, account access or payments.</aside>}{children}{!designPreview&&<OptionalAnalytics/>}</body></html>;
 }

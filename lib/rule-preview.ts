@@ -5,8 +5,8 @@ export function literalRuleMatch(source:string,pattern:string):boolean{
  const clean=pattern.trim();
  return clean.length>=3&&clean.length<=500&&fold(source).includes(fold(clean));
 }
-export type PreviewRule={id?:string;pattern:string;merchant_name:string|null;category_id:string|null;enabled:boolean};
+export type PreviewRule={id?:string;pattern:string;merchant_name:string|null;category_id:string|null;enabled:boolean;ledger_account?:string|null;voucher_type_override?:string|null};
 export function conflictingRule(source:string,draft:PreviewRule,rules:PreviewRule[]):boolean{
  const matches=[draft,...rules.filter(rule=>rule.enabled&&rule.id!==draft.id&&literalRuleMatch(source,rule.pattern))];
- return new Set(matches.map(rule=>rule.merchant_name?.trim()).filter(Boolean)).size>1||new Set(matches.map(rule=>rule.category_id).filter(Boolean)).size>1;
+ return new Set(matches.map(rule=>rule.ledger_account).filter(Boolean)).size>1||new Set(matches.map(rule=>rule.voucher_type_override).filter(Boolean)).size>1||new Set(matches.map(rule=>rule.merchant_name?.trim()).filter(Boolean)).size>1||new Set(matches.map(rule=>rule.category_id).filter(Boolean)).size>1;
 }

@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {loadAccountStatementHealth} from '@/lib/account-statement-health';
 import {createClient} from '@/lib/supabase/server';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function context(id:string){
@@ -14,9 +15,9 @@ async function context(id:string){
 export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
  const {id}=await params,ctx=await context(id);
  if(!ctx)return NextResponse.json({error:'Account not found.'},{status:404});
- const {data,error}=await ctx.s.rpc('personal_financial_account_analytics',{p_account_id:id});
+ const [{data,error},statementHealth]=await Promise.all([ctx.s.rpc('personal_financial_account_analytics',{p_account_id:id}),loadAccountStatementHealth(ctx.s,ctx.workspaceId,id,ctx.account.currency)]);
  if(error)return NextResponse.json({error:'Account analytics are unavailable.'},{status:503});
- return NextResponse.json({account:ctx.account,analytics:data},{headers:{'Cache-Control':'private, no-store'}});
+ return NextResponse.json({account:ctx.account,analytics:data,statementHealth},{headers:{'Cache-Control':'private, no-store'}});
 }
 export async function DELETE(_:Request,{params}:{params:Promise<{id:string}>}){
  const {id}=await params,ctx=await context(id);

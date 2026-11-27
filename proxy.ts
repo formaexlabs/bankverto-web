@@ -1,3 +1,6 @@
+import {anonymousPreviewConfig} from './lib/anonymous-preview';
+import {statementImportGuides} from './lib/statement-import-guides';
+import {bankConverterGuides} from './lib/bank-converter-guides';
 import {securityPolicy} from "@/lib/security-policy";
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
@@ -11,14 +14,18 @@ import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 // Login, signup, APIs, workspace pages and policy/support account workflows
 // deliberately keep the existing authenticated path.
 const publicFastPaths=new Set([
- '/', '/features', '/bank-statement-converter', '/personal-finance',
+ '/', '/features', '/personal-finance', '/converters',
+ ...bankConverterGuides.map(g=>'/converters/'+g.slug),
+ ...statementImportGuides.map(g=>'/guides/'+g.slug),
  '/personal-finance/subscription-tracker', '/personal-finance/ai-money-assistant',
  '/features/pdf-bank-statement-converter', '/features/image-bank-statement-converter',
  '/features/bank-export-converter', '/features/bank-statement-to-tally-xml',
+ '/features/password-protected-bank-statement-converter', '/features/credit-card-statement-converter',
  '/accountant-workspace', '/pricing', '/terms', '/privacy', '/refunds',
  '/cookies', '/contact', '/subprocessors',
 ]);
 
+const trialPaths=new Set(['/try-converter','/try-converter/upload','/api/anonymous-preview/verify','/try-converter/upload/convert']);
 function privateResponse(response:NextResponse){
  response.headers.set('Cache-Control','private, no-store, max-age=0');
  response.headers.set('CDN-Cache-Control','no-store');
@@ -32,11 +39,14 @@ export async function proxy(request:NextRequest){
  // Only an explicitly flagged Vercel Preview may render without database credentials.
  // A mistaken flag on Production is ignored; a credentialed Preview with this flag is blocked.
  const designPreview=process.env.VERCEL_ENV==='preview'&&process.env.BANKVERTO_DESIGN_PREVIEW==='1';
- const policy=securityPolicy(nonce,process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NODE_ENV==='development',designPreview);
+ const path=request.nextUrl.pathname;
+ const trialConfig=trialPaths.has(path)?anonymousPreviewConfig():null;
+ const trial=trialConfig&&['/try-converter','/try-converter/upload'].includes(path)?(path==='/try-converter'?'challenge':'upload'):null;
+ const policy=securityPolicy(nonce,process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NODE_ENV==='development',designPreview,trial);
  // Always replace client-supplied CSP/nonce headers before Next renders scripts.
  const headers=new Headers(request.headers);
  headers.set('x-nonce',nonce);headers.set('Content-Security-Policy',policy);
- const response=designPreview?handleDesignPreview(request,headers):await handleRequest(request,headers);
+ const response=designPreview?handleDesignPreview(request,headers):trialPaths.has(path)&&(!trialConfig||request.nextUrl.origin!=='https://'+trialConfig.host)?privateResponse(new NextResponse(null,{status:404})):await handleRequest(request,headers);
  response.headers.set('Content-Security-Policy',policy);
  // HTML nonces cannot be reused by a CDN cache.
  response.headers.set('Cache-Control','private, no-store, max-age=0');
@@ -58,6 +68,16 @@ function handleDesignPreview(request:NextRequest,headers:Headers){
 
 async function handleRequest(request:NextRequest,headers:Headers){
  const path=request.nextUrl.pathname;
+ // Retired human routes must not propagate obsolete invitation secrets into
+ // a login return URL. Forward only a syntactically valid workspace scope.
+ if(['GET','HEAD'].includes(request.method)&&['/ca/invite/accept','/ca/invites','/ca/requests'].includes(path)){
+  const workspaceId=request.nextUrl.searchParams.get('workspaceId');
+  const safeScope=path!=='/ca/invite/accept'&&workspaceId&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(workspaceId);
+  const destination=new URL(safeScope?'/ca/documents':'/workspaces',request.nextUrl.origin);
+  if(safeScope)destination.searchParams.set('workspaceId',workspaceId!);
+  else destination.searchParams.set('choose','1');
+  return privateResponse(NextResponse.redirect(destination,307));
+ }
  // Move human page traffic to the owned domain while preserving legacy
  // provider callbacks and in-flight authentication exchanges on their origin.
  if(request.nextUrl.hostname==='bankverto.vercel.app'
@@ -79,6 +99,8 @@ async function handleRequest(request:NextRequest,headers:Headers){
  // Preserve nonce CSP, private cache policy, domain redirects and API protections
  // while eliminating unneeded authentication network traffic on public pages.
  if((request.method==='GET'||request.method==='HEAD')&&publicFastPaths.has(path))return response;
+ // These exact endpoints own their separate one-use quota and strict origin checks.
+ if(trialPaths.has(path))return privateResponse(response);
  const pendingCookies=new Map<string,{name:string;value:string;options:any}>();
  const supabase=createServerClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

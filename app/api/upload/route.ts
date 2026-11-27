@@ -1,5 +1,5 @@
 import {uploadMime} from '@/lib/upload-source';
-import {PREVIOUS_PROCESSING_NOTICE_VERSION,PROCESSING_NOTICE_VERSION,unifiedSemanticScopeConfigured} from '@/lib/legal-policy';
+import {PREVIOUS_PROCESSING_NOTICE_VERSION,PROCESSING_NOTICE_VERSION,GRID_PROCESSING_NOTICE_VERSION,unifiedSemanticScopeConfigured} from '@/lib/legal-policy';
 import {processingReadiness} from '@/lib/processing-readiness';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
@@ -30,7 +30,12 @@ export async function POST(req: Request) {
     return NextResponse.json({error: 'Invalid upload details'}, {status: 400});
   }
   if(body.requestId!=null)return NextResponse.json({error: 'Document requests are no longer available.',code:'feature_removed'}, {status:410});
-  if(body.processingAcknowledged!==true||![PROCESSING_NOTICE_VERSION,PREVIOUS_PROCESSING_NOTICE_VERSION].includes(body.processingNoticeVersion))return NextResponse.json({error:'Acknowledge the current document processing notice before uploading.'},{status:400});
+  const {isGenericTableMime}=await import('@/lib/statement-processing-formats');
+  if(isGenericTableMime(body.mimeType)&&body.processingNoticeVersion!==GRID_PROCESSING_NOTICE_VERSION)
+    return NextResponse.json({error:'Review the current spreadsheet AI processing notice before uploading.',code:'processing_notice_required'},{status:409});
+  if(!isGenericTableMime(body.mimeType)&&body.processingNoticeVersion===GRID_PROCESSING_NOTICE_VERSION)
+    return NextResponse.json({error:'Reload the upload page for the correct processing notice.',code:'processing_notice_required'},{status:409});
+  if(body.processingAcknowledged!==true||![PROCESSING_NOTICE_VERSION,PREVIOUS_PROCESSING_NOTICE_VERSION,GRID_PROCESSING_NOTICE_VERSION].includes(body.processingNoticeVersion))return NextResponse.json({error:'Acknowledge the current document processing notice before uploading.'},{status:400});
   if (body.processingNoticeVersion === PREVIOUS_PROCESSING_NOTICE_VERSION) {
     const {isVisualStatementMime} = await import('@/lib/statement-processing-formats');
     if (isVisualStatementMime(body.mimeType)) {

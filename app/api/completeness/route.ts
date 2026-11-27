@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server';
 import {workflowContext,UUID} from '@/lib/workflow-context';
-import {coverageReport,financialYearStart,type StatementCoverage} from '@/lib/statement-completeness';
+import {coverageReport,financialYearStart,type StatementCoverage} from '@/lib/fy-statement-coverage';
 import {statementBalanceEvidence} from '@/lib/statement-evidence';
 import {validCalendarDate} from '@/lib/transaction-filters';
 

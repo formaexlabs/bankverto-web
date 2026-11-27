@@ -1,16 +1,17 @@
+const {styleSection}=require('./stylesheet-contract.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const ts=require('typescript');
 
 const read=path=>fs.readFileSync(path,'utf8');
 const paths=[
- 'app/reports/page.tsx',
- 'app/merchant-memory/page.tsx',
- 'app/ca/audit/page.tsx',
- 'app/ca/ledger/page.tsx',
- 'app/ca/rules/page.tsx',
- 'app/ca/invoices/page.tsx',
- 'app/ca/documents/page.tsx',
+ 'app/(app)/reports/ReportsView.tsx',
+ 'app/(app)/merchant-memory/MerchantMemoryView.tsx',
+ 'app/(app)/ca/audit/AuditView.tsx',
+ 'app/(app)/ca/ledger/LedgerView.tsx',
+ 'app/(app)/ca/rules/RulesView.tsx',
+ 'app/(app)/ca/invoices/InvoicesView.tsx',
+ 'app/(app)/ca/documents/page.tsx',
 ];
 for(const path of paths){
  const source=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
@@ -20,14 +21,9 @@ for(const path of paths){
 
 const reports=read(paths[0]);
 assert(reports.includes('countsVerified=sourceCounts.every('));
-assert(reports.includes('Number.isSafeInteger(item.count)'));
-for(const [field,error] of [
- ['documents','documentsError'],['completed','completedError'],
- ['failed','failedError'],['reviews','reviewsError'],['duplicates','duplicatesError'],
-]){
- assert(reports.includes('verifiedCount('+field+','+error+')'),
-  field+' failures must show an unavailable value, not an invented zero');
-}
+const reportLoader=read('lib/personal-report.ts');
+assert(reportLoader.includes("Number.isSafeInteger(v)&&v>=0")&&reportLoader.includes("r.error||!count(r.count)?null:r.count"));
+for(let i=0;i<5;i++)assert(reports.includes('verifiedCount(sourceCounts['+i+'])'),'all five source counts show unavailable instead of invented zero');
 assert(reports.includes('role="alert">Some workspace-wide source counts could not be verified.'));
 assert(reports.includes('reports-page')&&reports.includes('report-quality-grid'));
 assert(!reports.includes('<dd>{documents??0}</dd>'));
@@ -71,7 +67,7 @@ assert(invoices.includes("const suffix=query?'?'+query:''")&&!invoices.includes(
  'Every CA invoice request must use the currently authorized practice scope');
 assert(invoices.includes('setReady(true)')&&invoices.includes("if(!ready)return <main"),
  'Invoice register and counts are unavailable until its complete data is verified');
-assert(invoices.includes('candidateError?<div className="status warn" role="alert">')&&invoices.includes('Retry candidates'),
+assert(invoices.includes('candidateError?<div className="status warn" role="alert">')&&invoices.includes('Retry payments'),
  'Failed candidate queries must not be mislabeled as no matching transactions');
 assert(invoices.includes('request.current?.abort()')&&invoices.includes('AbortSignal.timeout(30000)'),
  'Previous practice invoice requests must not overwrite a new selection');
@@ -84,6 +80,6 @@ assert(documents.includes('error?<div className="empty-state" role="status">'),
 assert(documents.includes('{workspace&&!selectedClient?.deletion_started_at&&<Link'),
  'Do not show practice upload actions before authorized workspace context exists');
 
-assert(read('app/styles/workspace-clarity.css').includes('.reports-page .report-summary'));
-assert(read('app/styles/workspace-clarity.css').includes('@media(max-width:660px){.reports-page .report-summary'));
+assert(styleSection('workspace-clarity.css').includes('.reports-page .report-summary'));
+assert(styleSection('workspace-clarity.css').includes('@media(max-width:660px){.reports-page .report-summary'));
 console.log('PASS specialist Personal/CA reports, corrections, audit, ledger, rules, invoices and statements: verified empty states, practice switching and responsive consistency');

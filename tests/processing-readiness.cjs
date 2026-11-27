@@ -74,6 +74,8 @@ mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','u
     assert.equal((await mod.exports.processingReadiness()).ready,true);
     visionConfigured=false;
     assert.equal((await mod.exports.processingReadiness('application/pdf')).ready,false);
+    assert.equal((await mod.exports.processingReadiness('text/csv')).ready,false);
+    assert.equal((await mod.exports.processingReadiness('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')).ready,false);
     assert.equal((await mod.exports.processingReadiness('application/x-ofx')).ready,true);
     console.log('PASS authenticated readiness, independent visual and native readiness, and safe outage handling');
   } finally {

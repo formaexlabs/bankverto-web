@@ -1,3 +1,4 @@
+const {styleSection}=require('./stylesheet-contract.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const Module=require('node:module');
@@ -8,7 +9,7 @@ function compile(path,mocks={}){
  mod.filename=path;
  mod.paths=module.paths;
  const original=mod.require.bind(mod);
- mod.require=name=>Object.hasOwn(mocks,name)?mocks[name]:original(name);
+ mod.require=name=>Object.hasOwn(mocks,name)?mocks[name]:name.endsWith('.css')?{}:original(name);
  mod._compile(ts.transpileModule(read(path),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},
  }).outputText,path);
@@ -38,15 +39,15 @@ assert.deepEqual(footerLinks('practice'),[
 assert.deepEqual(footerLinks('trust'),[['Help','/support'],['Contact','/contact']],'Support footer should not repeat policy directories or provider disclosures');
 assert.deepEqual(footerLinks('legal'),[['Privacy policy','/privacy'],['Terms & software licence','/terms'],['Refunds & cancellation','/refunds']],'Public legal bar should stay concise and clear');
 assert(footer.includes('{title:"Support",label:"Help and contact",links:trust}'),'public support section uses a focused name');
-assert(read('app/privacy/page.tsx').includes('<Link href="/cookies">Cookie Policy</Link>'),'Cookie Policy must remain discoverable from Privacy');
-assert(read('app/privacy/page.tsx').includes('href="/subprocessors"'),'provider disclosures remain discoverable from Privacy');
+assert(read('app/(public)/privacy/page.tsx').includes('<Link href="/privacy#cookies">Cookie Policy</Link>'),'Cookie Policy must remain discoverable from Privacy');
+assert(read('app/(public)/privacy/page.tsx').includes('href="/privacy#subprocessors"'),'provider disclosures remain discoverable from Privacy');
 const landing=read('app/components/FeatureLanding.tsx');
 assert(landing.includes('<Link href="/features">Features</Link>'),'flagship headers link to the Features hub');
 assert(!landing.includes('>Converter</Link>'),'converter must not appear as a duplicate top-level header tab');
-assert(read('app/features/page.tsx').includes('href="/" className={styles.textLink}>Open the statement converter'),'Features links directly to the canonical converter homepage');
+assert(read('app/(public)/features/page.tsx').includes('href="/" className={styles.textLink}>Open the statement converter'),'Features links directly to the canonical converter homepage');
 
 assert(!landing.includes('resourceDirectories'),'retired format listings must not clutter flagship pages');
-const publicCss=read('app/styles/system/public.css');
+const publicCss=styleSection('system/public.css');
 assert.match(publicCss,/\.reference-footer \.global-footer-bottom\{display:flex;grid-template-columns:none;justify-content:space-between/);
 assert.match(publicCss,/\.reference-footer \.footer-links-desktop\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 assert.match(footer,/<details key=\{group.title\}><summary>/);
@@ -59,9 +60,13 @@ const topics=compile('lib/personal-finance-topics.ts');
 const topicPaths=[topics.subscriptionTracker.path,topics.aiMoneyAssistant.path];
 const guides=compile('lib/statement-conversion-guides.ts');
 const guidePaths=guides.statementConversionGuides.map(guide=>guide.path);
-const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'@/lib/personal-finance-topics':topics,'@/lib/statement-conversion-guides':guides}).default();
+const banks=compile('lib/bank-converter-guides.ts');
+const importGuides=compile('lib/statement-import-guides.ts');
+const bankPaths=['/converters',...banks.bankConverterGuides.map(g=>'/converters/'+g.slug),...importGuides.statementImportGuides.map(g=>'/guides/'+g.slug)];
+assert.equal(banks.bankConverterGuides.length,21);
+const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'@/lib/personal-finance-topics':topics,'@/lib/statement-conversion-guides':guides,'@/lib/bank-converter-guides':banks,'@/lib/statement-import-guides':importGuides}).default();
 const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
-const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),...topicPaths,...guidePaths,'/pricing','/terms','/privacy','/refunds','/cookies','/support','/contact','/policies','/subprocessors'];
+const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),...topicPaths,...guidePaths,...bankPaths,'/pricing','/terms','/privacy','/support','/contact'];
 assert.deepEqual(sitemap.map(item=>new URL(item.url).pathname),routes);
 assert(sitemap.every(item=>new URL(item.url).origin===seo.PUBLIC_SITE_ORIGIN));
 assert.equal(sitemap[0].url,seo.homeMetadata.alternates.canonical,'sitemap homepage must exactly match canonical');
@@ -72,17 +77,15 @@ for(const path of ['/api/','/auth/','/login','/signup','/dashboard','/ca','/work
  assert(robots.rules.disallow.includes(path),'robots must disallow private route '+path);
 }
 const publicFiles=[
- ['app/page.tsx','/'],
- ['app/features/page.tsx','/features'],
- ['app/pricing/layout.tsx','/pricing'],
- ['app/terms/layout.tsx','/terms'],
- ['app/privacy/layout.tsx','/privacy'],
- ['app/refunds/page.tsx','/refunds'],
- ['app/cookies/layout.tsx','/cookies'],
- ['app/support/layout.tsx','/support'],
- ['app/contact/page.tsx','/contact'],
- ['app/policies/layout.tsx','/policies'],
- ['app/subprocessors/page.tsx','/subprocessors'],
+ ['app/(public)/page.tsx','/'],
+ ['app/(public)/features/page.tsx','/features'],
+ ['app/(public)/pricing/layout.tsx','/pricing'],
+ ['app/(public)/terms/layout.tsx','/terms'],
+ ['app/(public)/privacy/layout.tsx','/privacy'],
+ ['app/(public)/refunds/page.tsx','/refunds'],
+ ['app/(app)/support/layout.tsx','/support'],
+ ['app/(public)/contact/page.tsx','/contact'],
+ ['app/(app)/policies/layout.tsx','/policies'],
 ];
 const descriptions=new Set();
 const titles=new Set();
@@ -92,10 +95,10 @@ for(const [path,route] of publicFiles){
   '@/lib/seo':seo,
   'react/jsx-runtime':{jsx:()=>({}),jsxs:()=>({})},
   'next/link':()=>null,
-  '../components/LegalLayout':()=>null,'../components/Brand':()=>null,
-  '../components/BusinessDisclosure':()=>null,
-  '../components/PublicWorkspacesMenu':()=>null,
-  '../components/BenefitReveal':()=>null,
+  '../../components/LegalLayout':()=>null,'../../components/Brand':()=>null,
+  '../../components/BusinessDisclosure':()=>null,
+  '../../components/PublicWorkspacesMenu':()=>null,
+  '../../components/BenefitReveal':()=>null,
   './FeaturesPage.module.css':{},
   'next/headers':{headers:async()=>({get:()=>null})},
   'lucide-react':{},
@@ -118,20 +121,20 @@ for(const [path,route] of publicFiles){
  assert(content.includes('publicPageMetadata')||content.includes('homeMetadata'),
   'pages must explicitly share canonical metadata contract');
 }
-assert.equal(descriptions.size,11);
-assert(!read('app/support/page.tsx').includes('export const metadata'),
+assert.equal(descriptions.size,9);
+assert(!read('app/(app)/support/page.tsx').includes('export const metadata'),
  'child metadata must not override the support canonical from layout');
 assert(read('app/layout.tsx').includes('metadataBase:new URL(PUBLIC_SITE_ORIGIN)'));
 assert(!read('app/layout.tsx').includes('alternates:{canonical'),
  'root canonical must not be inherited by every private route');
 const graph=seo.publicFinancialSoftwareSchema['@graph'];
-assert.deepEqual(graph.map(e=>e['@type']),['WebSite','SoftwareApplication']);
+assert.deepEqual(graph.map(e=>e['@type']),['Organization','WebSite','SoftwareApplication','ItemList']);
 assert(!JSON.stringify(graph).includes('aggregateRating'),'do not invent reviews');
-assert(!JSON.stringify(graph).includes('"price"'),'do not invent checkout prices');
+assert.equal(graph.find(e=>e['@type']==='SoftwareApplication').offers.price,'0','only advertise actual free access');
 const dangerous=seo.safeJsonLd({sample:'</script><script>alert(1)</script>'});
 assert(!dangerous.includes('</script>'),'structured data must not inject scripts');
 assert(dangerous.includes('\\u003c/script>'),'JSON-LD must escape literal <');
-assert(read('app/page.tsx').includes('type="application/ld+json"'));
+assert(read('app/(public)/page.tsx').includes('type="application/ld+json"'));
 const image=read('app/opengraph-image.tsx');
 assert(image.includes('ImageResponse'));
 assert(image.includes('width:1200,height:630'));
@@ -144,10 +147,10 @@ console.log('PASS footer aligned, 11 canonical/unique public pages, safe structu
 for(const page of catalog.publicProductPages){
  const path='/'+page.slug;
  assert(!robots.rules.disallow.some(rule=>path.startsWith(rule)),'public guide must be crawlable: '+path);
- const metadata=compile('app/'+page.slug+'/page.tsx',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'../components/PublicWorkspacesMenu':()=>null,
+ const metadata=compile('app/(public)/'+page.slug+'/page.tsx',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'../../components/PublicWorkspacesMenu':()=>null,
   './FeaturesPage.module.css':{},
   'next/headers':{headers:async()=>({get:()=>null})},
-  'lucide-react':{},'../components/FeatureLanding':()=>null}).metadata;
+  'lucide-react':{},'../../components/FeatureLanding':()=>null}).metadata;
  assert.equal(metadata.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+path);
  assert(!titles.has(metadata.title),'duplicate guide title');titles.add(metadata.title);
  assert(!descriptions.has(metadata.description),'duplicate guide description');descriptions.add(metadata.description);
@@ -156,7 +159,7 @@ for(const page of catalog.publicProductPages){
 }
 for(const path of topicPaths){
  assert(!robots.rules.disallow.some(rule=>path.startsWith(rule)));
- const {metadata}=compile('app'+path+'/page.tsx',{
+ const {metadata}=compile('app/(public)'+path+'/page.tsx',{
   '@/lib/seo':seo,'@/lib/personal-finance-topics':topics,'../PersonalFinanceTopic':()=>null,
  });
  assert.equal(metadata.alternates.canonical,seo.PUBLIC_SITE_ORIGIN+path);
@@ -164,8 +167,8 @@ for(const path of topicPaths){
  assert(!descriptions.has(metadata.description));descriptions.add(metadata.description);
 }
 assert.equal(new Set(sitemap.map(item=>item.url)).size,sitemap.length,'sitemap URLs must be unique');
-const features=read('app/features/page.tsx');
-const featureStyles=read('app/features/FeaturesPage.module.css');
+const features=read('app/(public)/features/page.tsx');
+const featureStyles=read('app/(public)/features/FeaturesPage.module.css');
 const config=read('next.config.ts');
 assert(features.includes("path:'/features'")&&features.includes('data-features-page'),'the Features hub must have canonical metadata and a public page');
 assert(features.includes('safeJsonLd(schema)')&&features.includes('nonce={nonce}')&&features.includes('BreadcrumbList'),'Features structured data must be secure and crawlable');
@@ -185,7 +188,7 @@ const retired={
  '/bank-statement-to-excel':'/features/pdf-bank-statement-converter',
 };
 for(const [route,destination] of Object.entries(retired)){
- assert(!fs.existsSync('app'+route+'/page.tsx'),'retired route should have no independent page: '+route);
+ assert(!fs.existsSync('app/(public)'+route+'/page.tsx')&&!fs.existsSync('app/(app)'+route+'/page.tsx'),'retired route should have no independent page: '+route);
  assert(!sitemap.some(item=>new URL(item.url).pathname===route),'sitemap must not list retired page '+route);
  assert(config.includes('source: "'+route+'", destination: "'+destination+'", permanent: true'),'permanent redirect must target relevant Features content: '+route);
 }
@@ -194,3 +197,37 @@ assert(!fs.existsSync('app/components/PublicProductGuide.tsx'),'the unused repea
 assert(!fs.existsSync('app/components/PublicProductGuide.module.css'),'unused guide styling should be removed');
 assert(!read('app/components/HomeExperience.tsx').includes('<a href="#workflow">How it works</a>'),'homepage header should not repeat its existing workflow section');
 console.log('PASS central Features hub, permanent redirects, canonical public site structure and removed duplication');
+
+const reviewExamples=compile('lib/bank-guide-review-examples.ts').bankReviewExamples;
+const uniqueBanks=new Set(banks.bankConverterGuides.map(g=>g.bankSlug));
+assert.equal(uniqueBanks.size,19);
+assert.deepEqual(new Set(Object.keys(reviewExamples)),uniqueBanks,'every bank guide needs an explicit editorial example');
+assert.equal(new Set(Object.values(reviewExamples).map(g=>g.heading)).size,uniqueBanks.size);
+for(const [bank,example] of Object.entries(reviewExamples)){
+ assert(example.scenario.length>100&&example.check.length>100,bank+' needs a substantive scenario and source review instruction');
+ if(example.official)assert.equal(new URL(example.official[1]).protocol,'https:');
+}
+for(const topic of [topics.subscriptionTracker,topics.aiMoneyAssistant]){
+ assert(topic.sections.length>=6);
+ assert(topic.faqs.length>=5);
+ assert(topic.example.rows.length>=3);
+ assert(topic.related.every(([,path])=>routes.includes(path)),'topic cross-links should be canonical sitemap URLs');
+}
+assert(read('app/(public)/personal-finance/PersonalFinanceTopic.tsx').includes('BreadcrumbList'));
+assert(read('app/(public)/pricing/page.tsx').includes('BreadcrumbList'));
+assert(read('app/(public)/converters/page.tsx').includes('BreadcrumbList'));
+assert(read('app/components/LegalLayout.tsx').includes('href="/privacy#subprocessors"'));
+assert(read('app/components/LegalLayout.tsx').includes('href="/privacy#cookies"'));
+assert(config.includes('source: "/_next/static/media/:font(')&&config.includes('key: "X-Robots-Tag", value: "noindex"'),'font files should stay renderable but not be indexed');
+console.log('PASS distinct bank review scenarios, richer finance guides, canonical policy links, breadcrumb schemas and font index controls');
+
+// Workspace links should point directly to consolidated workbenches, while public support remains crawlable.
+assert(footer.includes('new URLSearchParams({tab:"support"})'));
+assert(footer.includes('if(ca&&workspaceId)helpParams.set("workspaceId",workspaceId)'));
+assert(footer.includes('(ca?"/ca/settings":"/settings")+"?"+helpParams.toString()'));
+assert(footer.includes('<Link href="/privacy#cookies">Cookies</Link>'));
+assert(!footer.includes('<Link href="/cookies">Cookies</Link>'));
+
+require('./workspace-public-faq.cjs');
+
+for(const title of [seo.HOME_TITLE,...catalog.publicProductPages.map(page=>page.title)])assert(title.length<58,'primary public title must stay below the 58-character editorial target');

@@ -1,18 +1,18 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=path=>fs.readFileSync(path,'utf8').replace(/\s+/g,' ');
-const terms=read('app/terms/page.tsx');
-const privacy=read('app/privacy/page.tsx');
-const refunds=read('app/refunds/page.tsx');
-const cookies=read('app/cookies/page.tsx');
-const help=read('app/support/page.tsx');
+const terms=read('app/(public)/terms/page.tsx');
+const privacy=read('app/(public)/privacy/page.tsx');
+const refunds=read('app/(public)/refunds/page.tsx');
+const cookies=read('app/(public)/privacy/CookiePolicy.tsx');
+const help=read('app/(app)/support/page.tsx');
 const layout=read('app/components/LegalLayout.tsx');
 const disclosure=read('app/components/BusinessDisclosure.tsx');
 const footer=read('app/components/Footer.tsx');
 const signup=read('app/components/AuthForm.tsx');
 const api=read('app/api/legal/accept/route.ts');
 const migration=read('supabase/migrations/20261013184500_legal_policy_consent_20261013.sql');
-const contact=read('app/contact/page.tsx');
+const contact=read('app/(public)/contact/page.tsx');
 
 for(const [name,document] of Object.entries({terms,privacy,refunds,cookies,help})){
   assert(document.length>1000,'public legal/support route must not be placeholder: '+name);
@@ -41,14 +41,14 @@ assert(refunds.includes('does not impose a seven-day limit on complaints'),
  'voluntary unused-purchase window must not limit statutory remedies');
 assert(contact.includes('48 hours')&&contact.includes('one month')&&contact.includes('reopen'),
  'complaint deadlines and follow-up must be discoverable without sign-in');
-assert(privacy.includes('<Link href="/cookies">Cookie Policy</Link>'),'Cookie Policy stays visible through Privacy');
-assert(privacy.includes('href="/subprocessors"'),'service provider disclosures remain linked through Privacy');
+assert(privacy.includes('<Link href="/privacy#cookies">Cookie Policy</Link>'),'Cookie Policy stays visible through Privacy');
+assert(privacy.includes('href="/privacy#subprocessors"'),'service provider disclosures remain linked through Privacy');
 assert(privacy.includes('href="/contact#privacy"'),
  'privacy requests must remain available without sign-in');
 assert(privacy.includes('Cloudflare Workers AI as an external processor'));
 assert(privacy.includes('not on-device AI'));
 assert(privacy.includes('may remain despite reference redaction'));
-assert(privacy.includes('Your question and financial totals used for these features are not sent'));
+assert(privacy.includes('You may use local summaries without sending this information'));
 assert(privacy.includes('Necessary browser storage'));
 assert(!privacy.includes('Cookie choices and agreement'));
 assert(privacy.includes('Storage failures, unreferenced objects or provider backups'),

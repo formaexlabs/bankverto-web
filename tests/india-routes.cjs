@@ -97,7 +97,7 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
  assert.equal((await planning.POST(request('/api/planning',{...snapshot,asOf:'2026-04-02'}))).status,400,'IST tomorrow remains disallowed');assert.equal(planningWrites,1);
  const budgetRPC=[];
  const budgetDb={auth:db.auth,rpc:async(name,args)=>{budgetRPC.push({name,args});return {data:name==='ensure_personal_workspace'?workspace:[],error:null}},from:()=>{const q={select:()=>q,or:()=>q,order:async()=>({data:[],error:null})};return q}};
- const budget=compile('app/api/budgets/route.ts',{'next/server':response,'@/lib/india':{indiaCalendarDate:()=>midnightDate},'@/lib/supabase/server':{createClient:async()=>budgetDb}});
+ const budget=compile('app/api/budgets/route.ts',{'next/server':response,'@/lib/india':{indiaCalendarDate:()=>midnightDate},'@/lib/supabase/server':{createClient:async()=>budgetDb},'@/lib/personal-commitments':compile('lib/personal-commitments.ts',{'./decimal-format.ts':compile('lib/decimal-format.ts')})});
  assert.equal((await budget.GET(new Request('https://example.test/api/budgets'))).status,200);
  assert.equal(budgetRPC.find(x=>x.name==='personal_budget_planning').args.p_month,'2026-04-01','default budget month switches at IST midnight');
  budgetRPC.length=0;

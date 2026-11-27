@@ -118,7 +118,7 @@ assert.match(envExample,/RAZORPAY_YEARLY_TOTAL_COUNT=/);
 assert.doesNotMatch(envExample,/NEXT_PUBLIC_RAZORPAY_KEY_ID/,'checkout key ID is returned by the server and should not be duplicated as a public env variable');
 
 const statusRoute=fs.readFileSync('app/api/billing/admin-status/route.ts','utf8');
-const activationPanel=fs.readFileSync('app/admin/RazorpayActivation.tsx','utf8');
+const activationPanel=fs.readFileSync('app/(app)/admin/RazorpayActivation.tsx','utf8');
 assert.match(statusRoute,/\.rpc\('is_admin'\)/,'Razorpay readiness must be limited to the sole approved administrator');
 assert.match(statusRoute,/razorpayReadinessStatus/,'admin readiness must verify provider connectivity server-side');
 assert.match(statusRoute,/billingBridgeConfigured/,'admin readiness must verify the trusted processing billing bridge');
@@ -159,7 +159,7 @@ assert.match(inviteAcceptanceRoute,/POST=retiredFeatureResponse/,'invitation acc
 assert.match(fs.readFileSync('lib/retired-feature-response.ts','utf8'),/status:410/,'the shared retired handler returns HTTP 410');
 
 const featureTierMigration=fs.readFileSync('supabase/migrations/20261003133000_feature_tier_enforcement.sql','utf8');
-const pricingSource=fs.readFileSync('app/pricing/PricingCheckout.tsx','utf8');
+const pricingSource=fs.readFileSync('app/(public)/pricing/PricingCheckout.tsx','utf8');
 const budgetApi=fs.readFileSync('app/api/budgets/route.ts','utf8');
 const moneyAssistant=fs.readFileSync('app/api/assistant/route.ts','utf8');
 assert.match(featureTierMigration,/features=coalesce\(features,'\[\]'::jsonb\)-'api_access'/,'API access must be removed from the canonical plan catalog');

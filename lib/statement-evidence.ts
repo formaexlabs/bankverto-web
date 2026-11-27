@@ -6,8 +6,8 @@ export function inferredColumnNames(evidence:unknown):string[]{
  const fields=(decision as Record<string,unknown>).inferred_fields;
  return Array.isArray(fields)?[...new Set(fields.filter((field):field is string=>typeof field==='string'&&Object.hasOwn(columns,field)).map(field=>columns[field]))]:[];
 }
-export type PendingStatementRow={statement_sequence:number;source_page?:number;source_row?:number;description:string;
- merchant_raw?:string;amount:string;currency:string;direction:'debit'|'credit'|null;transaction_date:string|null;
+export type PendingStatementRow={statement_sequence:number;source_page?:number;source_row?:number;description:string|null;
+ merchant_raw?:string|null;amount:string|null;currency:string;direction:'debit'|'credit'|null;transaction_date:string|null;
  running_balance?:string|null;extraction_evidence?:{printed_transaction_date?:string};review_pending_fields:string[]};
 export function pendingStatementRows(metadata:unknown):PendingStatementRow[]{
  if(!metadata||typeof metadata!=='object')return [];

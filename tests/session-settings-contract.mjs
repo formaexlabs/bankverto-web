@@ -1,3 +1,5 @@
+import stylesheetContract from './stylesheet-contract.cjs';
+const {styleSection}=stylesheetContract;
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -6,9 +8,9 @@ const browser=fs.readFileSync('lib/supabase/browser.ts','utf8');
 const server=fs.readFileSync('lib/supabase/server.ts','utf8');
 const cookieOptions=fs.readFileSync('lib/supabase/cookie-options.ts','utf8');
 const shell=fs.readFileSync('app/components/PersistentShell.tsx','utf8');
-const cookiePolicy=fs.readFileSync('app/cookies/page.tsx','utf8');
-const settings=fs.readFileSync('app/settings/SettingsClient.tsx','utf8');
-const settingsStyles=fs.readFileSync('app/styles/workspace-clarity.css','utf8');
+const cookiePolicy=fs.readFileSync('app/(public)/privacy/CookiePolicy.tsx','utf8');
+const settings=fs.readFileSync('app/(app)/settings/SettingsClient.tsx','utf8');
+const settingsStyles=styleSection('workspace-clarity.css');
 
 assert.match(cookieOptions,/30\*24\*60\*60/,'auth cookies expire after 30 days instead of persisting for 400 days');
 assert.match(browser,/persistSession:true/,'browser auth session persistence must be explicit');

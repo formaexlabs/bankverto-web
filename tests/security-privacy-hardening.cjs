@@ -24,7 +24,7 @@ assert(policy.includes("default-src 'self'")&&policy.includes("'strict-dynamic'"
 const cookie=read('lib/supabase/cookie-options.ts');
 assert(cookie.includes('30*24*60*60')&&!cookie.includes('400*24*60*60'),
  'browser session cookies must not persist for over a year');
-const session=read('app/settings/SettingsClient.tsx');
+const session=read('app/(app)/settings/SettingsClient.tsx');
 assert(session.includes('signOut({scope})')&&session.includes("signOut('global')"),
  'users need a reliable global refresh-session revocation action');
 assert(session.includes('globalSignOutPending')&&session.includes('Confirm sign out everywhere'),

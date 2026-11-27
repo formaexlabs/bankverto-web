@@ -1,3 +1,4 @@
+const {styleSection}=require('./stylesheet-contract.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const ts=require('typescript');
@@ -8,13 +9,13 @@ function parse(path,kind=ts.ScriptKind.TSX){
  assert.equal(file.parseDiagnostics.length,0,path+' TSX/TS syntax: '+file.parseDiagnostics.map(d=>d.messageText).join('; '));
  return file;
 }
-const features=read('app/features/page.tsx');
-const featureCss=read('app/features/FeaturesPage.module.css');
-const guide=read('app/features/StatementConversionGuide.tsx');
+const features=read('app/(public)/features/page.tsx');
+const featureCss=read('app/(public)/features/FeaturesPage.module.css');
+const guide=read('app/(public)/features/StatementConversionGuide.tsx');
 const guideCss=read('app/components/FeatureLanding.module.css');
-const prices=read('app/pricing/PricingCheckout.tsx');
-const priceCss=read('app/styles/pricing-system.css');
-for(const file of ['app/features/page.tsx','app/features/StatementConversionGuide.tsx','app/pricing/page.tsx','app/pricing/PricingCheckout.tsx'])parse(file);
+const prices=read('app/(public)/pricing/PricingCheckout.tsx');
+const priceCss=styleSection('pricing-system.css');
+for(const file of ['app/(public)/features/page.tsx','app/(public)/features/StatementConversionGuide.tsx','app/(public)/pricing/page.tsx','app/(public)/pricing/PricingCheckout.tsx'])parse(file);
 parse('lib/statement-conversion-guides.ts',ts.ScriptKind.TS);
 
 // Format-specific editorial guides use the existing authoritative format registry.
@@ -58,12 +59,12 @@ assert(prices.includes("const visible=plans.filter("));
 assert(priceCss.includes('.pricing-system .pricing-plan.is-suggested{border-color:#fc5000!important'));
 assert(priceCss.includes('.pricing-system .pricing-plan.is-suggested::before{content:none}'),'recommendation should be a restrained outline, not fake elevation');
 assert(priceCss.includes('.pricing-system .pricing-period-option:disabled{opacity:1'),'disabled billing intervals remain readable');
-assert(read('app/pricing/page.tsx').includes('paymentReady={paymentReady}'),'catalog readiness must remain a checkout boundary');
+assert(read('app/(public)/pricing/page.tsx').includes('paymentReady={paymentReady}'),'catalog readiness must remain a checkout boundary');
 
 // Authentication presentation is quiet; its actual session and consent mechanics stay unchanged.
 const auth=read('app/components/AuthForm.tsx');
-const authCss=read('app/styles/system/public.css');
-const revampCss=read('app/styles/revamp-v2.css');
+const authCss=styleSection('system/public.css');
+const revampCss=styleSection('revamp-v2.css');
 parse('app/components/AuthForm.tsx');
 assert(auth.includes('safeReturnTo(next)'),'safe post-auth redirect is essential');
 assert(auth.includes("'/api/auth/signup'")&&auth.includes("createClient().auth.signInWithPassword"),'the existing identity workflow remains authoritative');
@@ -83,7 +84,7 @@ assert(auth.includes('confirmAdult:adult')&&auth.includes('!accepted||!adult'),'
 
 // Keep the footer strictly navigational; the requested redundant conversion banner is removed.
 const footer=read('app/components/Footer.tsx');
-const footerCss=read('app/styles/system/public.css');
+const footerCss=styleSection('system/public.css');
 parse('app/components/Footer.tsx');
 assert(!footer.includes('footer-intro')&&!footer.includes('Your statement is the starting point.'),'remove the redundant shared footer CTA');
 assert(!footer.includes('footer-callouts')&&!footer.includes('footer-wordmark'),'remove decorative promotional-card clutter');

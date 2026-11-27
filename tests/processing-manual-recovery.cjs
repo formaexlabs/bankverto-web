@@ -10,8 +10,8 @@ function parse(path){
  assert.equal(source.parseDiagnostics.length,0,
   path+' TSX parser errors: '+source.parseDiagnostics.map(d=>d.messageText).join('; '));
 }
-const detailPath='app/statements/[id]/StatementProcessing.tsx';
-const dashboardPath='app/dashboard/DashboardLive.tsx';
+const detailPath='app/(app)/statements/[id]/StatementProcessing.tsx';
+const dashboardPath='app/(app)/dashboard/DashboardLive.tsx';
 parse(detailPath);
 parse(dashboardPath);
 const detail=read(detailPath),dashboard=read(dashboardPath);

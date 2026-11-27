@@ -1,12 +1,13 @@
+const {styleSection}=require('./stylesheet-contract.cjs');
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const read=path=>fs.readFileSync(path,'utf8').replace(/\s+/g,' ');
 const sql=read('supabase/migrations/20261013115000_commercial_pricing_v2.sql');
-const pricing=read('app/pricing/PricingCheckout.tsx');
-const terms=read('app/terms/page.tsx');
+const pricing=read('app/(public)/pricing/PricingCheckout.tsx');
+const terms=read('app/(public)/terms/page.tsx');
 const accounts=read('app/api/accounts/route.ts');
 const exportRoute=read('app/api/export/tally/route.ts');
-const css=read('app/styles/system/public.css');
+const css=styleSection('system/public.css');
 const catalogue=new Map([...sql.matchAll(/\('(personal|ca)_[a-z_]+',\d+,\d+,\d+,/g)].map(m=>{
  const vals=/\('([^']+)',(\d+),(\d+),(\d+),/.exec(m[0]);
  return [vals[1],{price:Number(vals[2]),uploads:Number(vals[3]),pages:Number(vals[4])}];
@@ -44,7 +45,7 @@ assert(pricing.includes('No Tally ledger-mapping exports on Free'),'CA Free Tall
 assert(pricing.toLowerCase().includes('professional client processing needs a ca workspace'),'Personal is not a cheap CA replacement');
 assert(pricing.includes('paymentReady')&&pricing.includes('purchasable')&&pricing.includes(':null}'),'paid checkout must remain disabled until ready');
 assert(pricing.includes('visible.map')&&!pricing.includes('comparePlans'),'buyers should see all eligible plans without a collapse control');
-assert(exportRoute.includes("p_feature_key:'ledger_mapping'")&&exportRoute.includes("if(!ctx.ca||!ctx.clientId)"),
+assert(exportRoute.includes("p_feature_key:'tally_compatible_exports'")&&exportRoute.includes("if(!ctx.ca||!ctx.clientId)"),
  'actual Tally route must enforce CA entitlement and client scope');
 assert(accounts.includes('multiple_accounts_plan_required'),'personal financial-account limits must be clear in API');
 assert(css.includes('.pricing-grid-ca:has(>.plan-card:nth-child(4):last-child)')&&css.includes('grid-column:span 3'),'four available practice cards should be symmetrically laid out');

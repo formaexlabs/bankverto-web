@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const ts=require('typescript');
 const read=path=>fs.readFileSync(path,'utf8');
 
-const files=['app/accounts/page.tsx','app/ca/clients/page.tsx','app/ca/reconciliation/page.tsx','app/budgets/page.tsx'];
+const files=['app/(app)/accounts/page.tsx','app/(app)/ca/clients/page.tsx','app/(app)/ca/reconciliation/ReconciliationView.tsx','app/(app)/budgets/BudgetsView.tsx'];
 for(const path of files){
  const source=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.equal(source.parseDiagnostics.length,0,

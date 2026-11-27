@@ -24,7 +24,7 @@ const steps=[
  {name:'Export',body:'Download your checked records as Excel or CSV.',Icon:Download},
 ];
 
-export default function HomeExperience({personalFree,caFree}:{personalFree:PublicFreePlan|null;caFree:PublicFreePlan|null}){
+export default function HomeExperience({personalFree,caFree,anonymousPreview=false}:{personalFree:PublicFreePlan|null;caFree:PublicFreePlan|null;anonymousPreview?:boolean}){
  const personalAllowance=freePlanAllowance(personalFree);
  const caAllowance=freePlanAllowance(caFree);
  const [selected,setSelected]=useState(0);
@@ -41,7 +41,7 @@ export default function HomeExperience({personalFree,caFree}:{personalFree:Publi
    </div>
   </header>
 
-  <HomeV2Hero/>
+  <HomeV2Hero anonymousPreview={anonymousPreview}/>
 
   <aside className={styles.trustStrip} aria-label="What you can check before exporting"><div className={styles.container}><ul><li><Check size={16} strokeWidth={1.8} aria-hidden="true"/>Original narration stays visible</li><li><Check size={16} strokeWidth={1.8} aria-hidden="true"/>Review uncertain transaction rows</li><li><Link href="/privacy#statement-processing">Read how source files are handled <ArrowRight size={15} aria-hidden="true"/></Link></li></ul></div></aside>
 

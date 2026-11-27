@@ -59,7 +59,8 @@ assert len(vouchers[0].findall('ALLLEDGERENTRIES.LIST'))==3
 print('Tally voucher XML parses, balances exactly and keeps Unicode + escape semantics')
 `],{input:xml,encoding:'utf8'});
  assert.equal(parsed.status,0,parsed.stderr||parsed.stdout);
- for(const bad of ['bad\u0001string','bad\ud800','bad\udc00','bad\ufffe','bad\ufdd0','bad\u{1fffe}'])
+ assert.equal(xmlText('bad\u0001string'),'bad string');
+ for(const bad of ['bad\ud800','bad\udc00','bad\ufffe','bad\ufdd0','bad\u{1fffe}'])
   assert.throws(()=>xmlText(bad),/unsupported XML characters/);
  assert.equal(xmlText('सुरक्षित & <विश्लेषण>'),'सुरक्षित &amp; &lt;विश्लेषण&gt;');
  assert.equal(prepareVouchers([{...rows[0],currency:'USD'}],'Main Bank Ledger').issues.length,1);
@@ -72,10 +73,30 @@ print('Tally voucher XML parses, balances exactly and keeps Unicode + escape sem
  assert.equal(prepareVouchers([{...rows[0],splits:[
   {label:'One',ledger_account:'Main Bank Ledger',amount:'15.75'}
  ]}],'Main Bank Ledger').issues.length,1);
+ const received={...checked,id:'multi-bill',direction:'credit',amount:'20.0001',ledger_account:'Suspense A/c',
+  bill_allocations:[{invoiceNumber:'INV & 001',ledger:'Party A',amount:'5.0001'},{invoiceNumber:'INV-002',ledger:'Party A',amount:'10'},{invoiceNumber:'INV-003',ledger:'Party B',amount:'1'}]};
+ const billPreview=prepareVouchers([received],'Main Bank Ledger');
+ assert.equal(billPreview.issues.length,0);
+ assert.equal(billPreview.vouchers[0].entries.length,4);
+ assert.equal(billPreview.vouchers[0].entries[0].amount,'15.0001');
+ assert.equal(billPreview.vouchers[0].entries[0].billAllocations.length,2);
+ const billXML=tallyXml(billPreview.vouchers,'Test Company');
+ assert.equal((billXML.match(/<BILLALLOCATIONS.LIST>/g)||[]).length,3);
+ assert.match(billXML,/<NAME>INV &amp; 001<\/NAME><BILLTYPE>Agst Ref<\/BILLTYPE><AMOUNT>5.0001<\/AMOUNT>/);
+ assert.equal(prepareVouchers([{...received,amount:'1'}],'Main Bank Ledger').issues.length,1);
+ assert.equal(prepareVouchers([{...received,splits:[{label:'Different party',amount:'20.0001',ledger_account:'Party C'}]}],'Main Bank Ledger').issues.length,1);
+ assert.equal(prepareVouchers([{...received,voucher_type_override:'Contra'}],'Main Bank Ledger').issues.length,1);
  const route=await fs.readFile('app/api/export/tally/route.ts','utf8');
- assert.match(route,/has_plan_feature[\s\S]*ledger_mapping/,'CA paywall must be enforced in the export API');
+ assert.match(route,/has_plan_feature[\s\S]*tally_compatible_exports/,'CA paywall must be enforced in the export API');
  assert.match(route,/!ctx\.ca\|\|!ctx\.clientId/,'Tally export must require a selected CA client');
- assert.match(route,/if\(preview\.issues\.length\)return NextResponse\.json/,'not all vouchers reviewed: reject download');
- assert.match(route,/Content-Disposition/);
+ const worker=await fs.readFile('app/api/queues/export/route.ts','utf8');
+ assert.match(worker,/if\(preview\.issues\.length[\s\S]*?exportWorkerOperation\(job.id,workerId,'reject'\)/,'not all vouchers reviewed: reject queued generation');
+ assert.match(route,/prepare_tally_statement_export/);
+ assert.match(route,/send\('bankverto-exports'/);
+ assert.match(route,/status:202/);
+ assert.match(route,/export_tally_statement_snapshot/);
+ assert(!route.includes('exportData('));
+ assert.equal(prepareVouchers([{...rows[0],splits:[],ledger_account:null,review_required:true}],'Main Bank Ledger',{allowUnreviewed:true}).vouchers[0].entries[0].ledger,'Suspense A/c');
+ assert.equal(prepareVouchers([{...rows[0],splits:[],ledger_account:'Cash'}],'Main Bank Ledger').vouchers[0].type,'Contra');
  console.log('PASS Tally import XML parse, exact debit/credit balance, Unicode safety, review and CA entitlement gates');
 }finally{await fs.rm(directory,{recursive:true,force:true});}

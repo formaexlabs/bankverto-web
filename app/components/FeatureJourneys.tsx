@@ -54,7 +54,7 @@ function Personal({copy,page,preview}:Props){
   <section className={styles.personalHero} aria-labelledby="feature-headline">
    <div className={styles.personalMast}><span>PERSONAL FINANCE / WORKSPACE</span><span>ACCOUNTS · SPENDING · PLANNING</span></div>
    <div className={styles.personalCanvas}>
-    <div className={styles.personalTitle}><p className={styles.overline}>KNOW WHERE YOUR MONEY GOES</p><h1 id="feature-headline">Make sense of <em>your money.</em></h1>
+    <div className={styles.personalTitle}><p className={styles.overline}>KNOW WHERE YOUR MONEY GOES</p><h1 id="feature-headline">Personal finance <em>and budget tracking.</em></h1>
      <p>{page.intro}</p><div className={styles.personalActions}><Action copy={copy}/><a href="#your-tools" className={styles.secondary}>Discover your tools <ArrowRight size={17} aria-hidden="true"/></a></div><small>{copy.note}</small>
     </div>
     <figure className={styles.personalDashboard}>{preview}<figcaption className={styles.sampleLine}>Illustrative data · Personal Finance workspace</figcaption></figure>
@@ -77,7 +77,7 @@ function Practice({copy,page,preview,evidence}:Props){
  return <article className={styles.practice}>
   <section className={styles.practiceHero} aria-labelledby="feature-headline">
    <div className={styles.practiceMast}><span>CA / PRACTICE</span><span>CLIENT RECORDS · REVIEW · PREPARATION</span></div>
-   <div className={styles.practiceHeroGrid}><div className={styles.practiceTitle}><p className={styles.overline}>A WORKBENCH FOR CLIENT RECORDS</p><h1 id="feature-headline">Every client. <em>In the right place.</em></h1><p>{page.intro}</p>
+   <div className={styles.practiceHeroGrid}><div className={styles.practiceTitle}><p className={styles.overline}>A WORKBENCH FOR CLIENT RECORDS</p><h1 id="feature-headline">CA workspace for <em>client bank statements.</em></h1><p>{page.intro}</p>
     <div className={styles.practiceActions}><Action copy={copy}/><a href="#practice-flow" className={styles.secondary}>See the workflow <ArrowRight size={17} aria-hidden="true"/></a></div><small>{copy.note}</small>
    </div><div className={styles.practiceDashboard}>{preview}</div></div>
    <div className={styles.practiceFooter}><span><Users size={18} aria-hidden="true"/> Organise</span><span><ScanLine size={18} aria-hidden="true"/> Review</span><span><BookOpen size={18} aria-hidden="true"/> Prepare</span><small>SAMPLE CLIENT DATA</small></div>

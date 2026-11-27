@@ -10,6 +10,15 @@ const product=[
  ["Features","/features"],
  ["Pricing","/pricing"],
 ];
+const converters=[
+ ["All bank converters","/converters"],
+ ["Bank Statement to Excel","/features/pdf-bank-statement-converter"],
+ ["Image to Excel","/features/image-bank-statement-converter"],
+ ["Bank Statement to Tally XML","/features/bank-statement-to-tally-xml"],
+ ["Bank Export Converter","/features/bank-export-converter"],
+ ["Subscription Tracker","/personal-finance/subscription-tracker"],
+ ["Money Assistant","/personal-finance/ai-money-assistant"],
+];
 const practice=[
  ["Personal Finance","/personal-finance"],
  ["CA Workspace","/accountant-workspace"],
@@ -25,13 +34,14 @@ const legal=[
 ];
 const groups=[
  {title:"Product",label:"Product and pricing",links:product},
+ {title:"Converters",label:"Statement converters",links:converters},
  {title:"Workspaces",label:"Finance and accounting workspaces",links:practice},
  {title:"Support",label:"Help and contact",links:trust},
 ];
 
 function FooterContent(){
  const pathname=usePathname(),query=useSearchParams();
- if(isProtectedPage(pathname)){const ca=pathname.startsWith("/ca")||pathname==="/upload"&&query.get("ca")==="1";const workspaceId=query.get("workspaceId");const helpHref=ca?"/ca/support"+(workspaceId?"?"+new URLSearchParams({workspaceId}):""):"/support";return <footer className="workspace-footer"><span>Bankverto · {pathname.startsWith("/workspaces")?"Workspaces":ca?"CA practice":"Personal workspace"}</span><nav aria-label="Workspace footer"><Link href="/policies">Policies &amp; agreement</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refunds">Refunds & cancellation</Link><Link href={helpHref}>Help</Link><Link href="/contact">Contact</Link><Link href="/cookies">Cookies</Link></nav></footer>}
+ if(isProtectedPage(pathname)){const ca=pathname.startsWith("/ca")||pathname==="/upload"&&query.get("ca")==="1";const workspaceId=query.get("workspaceId");const helpParams=new URLSearchParams({tab:"support"});if(ca&&workspaceId)helpParams.set("workspaceId",workspaceId);const helpHref=(ca?"/ca/settings":"/settings")+"?"+helpParams.toString();return <footer className="workspace-footer"><span>Bankverto · {pathname.startsWith("/workspaces")?"Workspaces":ca?"CA practice":"Personal workspace"}</span><nav aria-label="Workspace footer"><Link href="/policies">Policies &amp; agreement</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/refunds">Refunds & cancellation</Link><Link href={helpHref}>Help</Link><Link href="/contact">Contact</Link><Link href="/privacy#cookies">Cookies</Link></nav></footer>}
  return <footer className="global-footer reference-footer">
  <div className="global-footer-grid">
   <section className="footer-brand-column"><Brand href="/" className="footer-brand"/></section>

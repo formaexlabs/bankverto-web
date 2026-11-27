@@ -1,3 +1,5 @@
+import stylesheetContract from './stylesheet-contract.cjs';
+const {styleSection}=stylesheetContract;
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -6,23 +8,23 @@ const migration=read('supabase/migrations/20261001053000_transaction_edit_rpc_an
 const teamMigration=read('supabase/migrations/20261001122000_ca_team_assignment_rpc.sql');
 const defaultsMigration=read('supabase/migrations/20261001122500_secure_postgres_default_privileges.sql');
 const auditPolicy=read('supabase/migrations/20261002191704_allow_scoped_audit_insert.sql');
-const transactionPage=read('app/transactions/page.tsx');
-const transactionTable=read('app/transactions/TransactionTable.tsx');
-const statementPage=read('app/statements/[id]/StatementDetail.tsx');
-const upload=read('app/upload/UploadClient.tsx');
+const transactionPage=read('app/(app)/transactions/TransactionsView.tsx');
+const transactionTable=read('app/(app)/transactions/TransactionTable.tsx');
+const statementPage=read('app/(app)/statements/[id]/StatementDetail.tsx');
+const upload=read('app/(app)/upload/UploadClient.tsx');
 const nav=read('app/components/AppNav.tsx');
 const audit=read('lib/audit.ts');
 const confirmAction=read('app/components/ConfirmAction.tsx');
-const refinements=read('app/styles/route-refinements.css');
-const analytics=read('app/analytics/page.tsx');
-const analyticsCss=read('app/styles/product-core-3.css');
+const refinements=styleSection('route-refinements.css');
+const analytics=read('app/(app)/analytics/AnalyticsView.tsx');
+const analyticsCss=styleSection('product-core-3.css');
 const reviewAnalyticsMigration=read('supabase/migrations/20261003121500_fix_analytics_and_review_persistence.sql');
 const reviewValidationMigration=read('supabase/migrations/20261003122000_fix_transaction_review_patch_validation.sql');
 const featureTierMigration=read('supabase/migrations/20261003133000_feature_tier_enforcement.sql');
 const assistantRoute=read('app/api/assistant/route.ts');
 const budgetRoute=read('app/api/budgets/route.ts');
-const portalPage=read('app/ca/portal/page.tsx');
-const pricingCheckout=read('app/pricing/PricingCheckout.tsx');
+const portalPage=read('app/(app)/ca/portal/page.tsx');
+const pricingCheckout=read('app/(public)/pricing/PricingCheckout.tsx');
 
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.update_transaction_review/i);
 assert.match(migration,/NOT public\.is_ca_workspace_manager\(v_tx\.workspace_id\)/i,'CA transaction edits must be manager-only');
@@ -78,7 +80,7 @@ assert.match(statementPage,/readOnly=\{!canEditTransactions\|\|locked\}/,'CA cli
 assert.match(upload,/identify names/i,'upload flow must describe transaction naming without provider branding');
 assert.doesNotMatch(upload,/upload-meta|upload-processing-info/,'the two annotated uploader texts are removed');
 assert.match(read('app/components/Footer.tsx'),/href="\/privacy"/,'the dedicated policy stays accessible through the footer');
-const privacyPolicy=read('app/privacy/page.tsx');
+const privacyPolicy=read('app/(public)/privacy/page.tsx');
 assert.match(privacyPolicy,/Uploading requests statement extraction and external AI enrichment[\s\S]*outside India/,'the dedicated privacy policy describes the requested processing');
 assert.doesNotMatch(upload,/Keep your original files\. We delete them/,'retention detail belongs on the privacy page');
 assert.match(upload,/processingAcknowledged:true/,'explicit processing action retains its versioned server acknowledgement');
@@ -90,23 +92,23 @@ assert.match(refinements,/\.mobile-card-table td::before\{content:attr\(data-lab
 assert.match(refinements,/env\(safe-area-inset-bottom\)/);
 
 const mobileTables=[
- 'app/accounts/page.tsx',
- 'app/billing/page.tsx',
- 'app/budgets/page.tsx',
- 'app/ca/audit/page.tsx',
- 'app/ca/billing/page.tsx',
- 'app/ca/clients/page.tsx',
- 'app/ca/documents/page.tsx',
- 'app/ca/ledger/page.tsx',
- 'app/ca/portal/page.tsx',
- 'app/ca/reports/page.tsx',
- 'app/ca/review/page.tsx',
- 'app/cookies/page.tsx',
- 'app/reports/page.tsx',
- 'app/statements/page.tsx',
- 'app/subscriptions/page.tsx',
- 'app/merchant-memory/MerchantMemoryTable.tsx',
- 'app/transactions/TransactionTable.tsx',
+ 'app/(app)/accounts/page.tsx',
+ 'app/(app)/billing/BillingView.tsx',
+ 'app/(app)/budgets/BudgetsView.tsx',
+ 'app/(app)/ca/audit/AuditView.tsx',
+ 'app/(app)/ca/billing/BillingView.tsx',
+ 'app/(app)/ca/clients/page.tsx',
+ 'app/(app)/ca/documents/page.tsx',
+ 'app/(app)/ca/ledger/LedgerView.tsx',
+ 'app/(app)/ca/portal/page.tsx',
+ 'app/(app)/ca/reports/ReportsView.tsx',
+ 'app/(app)/ca/review/ReviewView.tsx',
+ 'app/(public)/privacy/CookiePolicy.tsx',
+ 'app/(app)/reports/ReportsView.tsx',
+ 'app/(app)/statements/StatementsView.tsx',
+ 'app/(app)/subscriptions/SubscriptionsView.tsx',
+ 'app/(app)/merchant-memory/MerchantMemoryTable.tsx',
+ 'app/(app)/transactions/TransactionTable.tsx',
 ];
 for(const path of mobileTables){
  const source=read(path);
@@ -115,12 +117,12 @@ for(const path of mobileTables){
  assert.equal(unlabeled.length,0,path+' has mobile table cells without data-label');
 }
 
-assert.match(read('app/ca/rules/page.tsx'),/saved-rule-list/,'rules use responsive record lists instead of a wide table');
-assert.match(read('app/styles/workspace-design.css'),/rule-library-layout\{grid-template-columns:1fr\}/,'rule panels must stack below desktop widths');
+assert.match(read('app/(app)/ca/rules/RulesView.tsx'),/saved-rule-list/,'rules use responsive record lists instead of a wide table');
+assert.match(styleSection('workspace-design.css'),/rule-library-layout\{grid-template-columns:1fr\}/,'rule panels must stack below desktop widths');
 
 const confirmFiles=[
- 'app/budgets/page.tsx',
- 'app/merchant-memory/MerchantMemoryTable.tsx',
+ 'app/(app)/budgets/BudgetsView.tsx',
+ 'app/(app)/merchant-memory/MerchantMemoryTable.tsx',
 ];
 for(const path of confirmFiles)assert.doesNotMatch(read(path),/\bconfirm\(/,path+' must not use browser-native confirm()');
 

@@ -4,15 +4,17 @@ function nodes(tree){const list=[];function visit(node){if(!node||typeof node!==
 const accountId='00000000-0000-4000-8000-000000000001',foreign='00000000-0000-4000-8000-000000000002';
 const component=()=>null;
 (async()=>{
- const calls=[],filters=[];let accountError=null;
+ const calls=[],filters=[];let accountError=null,withRank=false;
  const query={data:[{id:accountId,name:'Everyday account',active:true}],select(){return this},eq(key,value){filters.push([key,value]);return this},order(){return this},get error(){return accountError}};
  const client={auth:{getUser:async()=>({data:{user:{id:'owner'}}})},from:()=>query,rpc:async(name,args)=>{
   if(name==='ensure_personal_workspace')return {data:'personal-workspace'};
   if(name==='has_plan_feature')return {data:true};
-  calls.push({name,args});return {data:{currency:'INR',currencies:['INR'],count:0,credits:0,debits:0,months:[],categories:[],merchants:[]}};
+  calls.push({name,args});
+  if(name==='get_personal_spending_drilldown')return {data:{count:1,amount:'12.34',rows:[{id:'test',date:'2026-01-02',amount:'12.34',merchant:'Synthetic counterparty',category:'Food',event_kind:'Spending',document_id:'test-doc'}]}};
+  return {data:{currency:'INR',currencies:['INR'],count:withRank?1:0,credits:0,debits:withRank?1:0,months:[],categories:withRank?[{name:'Food',count:1,amount:'12.34'}]:[],merchants:withRank?[{name:'Synthetic counterparty',count:1,amount:'12.34'}]:[],advanced_analytics:withRank}};
  }};
  const imports={'@/app/components/FilterPanel':{default:component},'@/app/components/TableFrame':{default:component},'@/app/components/PageHeader':{default:component},'@/app/components/IndiaPeriodLinks':{default:'fy-links'},'./AnalyticsAccountSelect':{default:'account-select'},'next/link':{default:'link'},'@/lib/supabase/server':{createClient:async()=>client},'@/lib/decimal-format':{formatCurrencyDisplay:()=>'',sumDecimals:()=>''},'@/lib/transaction-filters':compile('lib/transaction-filters.ts',{})};
- const page=compile('app/analytics/page.tsx',imports).default;
+ const page=compile('app/(app)/analytics/AnalyticsView.tsx',imports).default;
  const render=params=>page({searchParams:Promise.resolve(params)});
  let tree=await render({accountId,from:'2026-01-01',to:'2026-12-31',currency:'INR'});
  assert.deepEqual(calls.pop(),{name:'personal_analytics_for_account',args:{p_account_id:accountId,p_from:'2026-01-01',p_to:'2026-12-31',p_currency:'INR'}});
@@ -25,8 +27,16 @@ const component=()=>null;
  await render({});assert.equal(calls.pop().name,'personal_analytics');
  for(const invalid of ['malformed',foreign]){await render({accountId:invalid});assert.equal(calls.length,0,'invalid or inaccessible accounts must never fall back to consolidated analytics');}
  accountError={message:'unavailable'};await render({accountId});assert.equal(calls.length,0);accountError=null;
+ withRank=true;calls.length=0;
+ tree=await render({accountId,from:'2026-01-01',to:'2026-12-31',currency:'INR',detail:'merchant',rank:'1'});
+ assert.deepEqual(calls.pop(),{name:'get_personal_spending_drilldown',args:{p_account_id:accountId,p_from:'2026-01-01',p_to:'2026-12-31',p_currency:'INR',p_kind:'merchant',p_name:'Synthetic counterparty',p_page:1}});
+ const detailLinks=nodes(tree).filter(n=>n.type==='link'&&String(n.props.href).includes('detail='));
+ assert.equal(detailLinks.length,2);assert(detailLinks.every(n=>!n.props.href.includes('Synthetic')&&n.props.href.includes('accountId=')));
+ assert(nodes(tree).some(n=>n.type==='link'&&n.props.href==='/statements/test-doc'));
+ calls.length=0;withRank=false;
+ await render({detail:'merchant',rank:'1'});assert(!calls.some(c=>c.name==='get_personal_spending_drilldown'));
  const pushed=[];
- const select=compile('app/analytics/AnalyticsAccountSelect.tsx',{'next/navigation':{useRouter:()=>({push:url=>pushed.push(url)})}}).default({accounts:query.data,accountId:'',from:'2026-01-01',to:'2026-12-31'});
+ const select=compile('app/(app)/analytics/AnalyticsAccountSelect.tsx',{'next/navigation':{useRouter:()=>({push:url=>pushed.push(url)})}}).default({accounts:query.data,accountId:'',from:'2026-01-01',to:'2026-12-31'});
  const input=nodes(select).find(n=>n.type==='select');assert.equal(input.props.name,'accountId');input.props.onChange({target:{value:accountId}});
  const url=new URL(pushed.pop(),'https://example.test');assert.equal(url.searchParams.get('accountId'),accountId);assert.equal(url.searchParams.get('from'),'2026-01-01');assert.equal(url.searchParams.get('to'),'2026-12-31');assert(!url.searchParams.has('currency'),'switching accounts resets a possibly unrelated source currency');
  input.props.onChange({target:{value:''}});assert(!new URL(pushed.pop(),'https://example.test').searchParams.has('accountId'));

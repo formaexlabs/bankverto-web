@@ -4,7 +4,7 @@ import type {Metadata} from "next";
  * never publish themselves as competing canonical hosts. */
 export const PUBLIC_SITE_ORIGIN="https://bankverto.com";
 export const PUBLIC_OG_IMAGE=`${PUBLIC_SITE_ORIGIN}/opengraph-image`;
-export const HOME_TITLE="Bank Statement Converter, Personal Finance & CA Tools | Bankverto";
+export const HOME_TITLE="Bankverto: Bank Statement Converter to Excel, CSV & Tally";
 const SOCIAL_ALT="Bankverto — financial records, made reviewable";
 
 export function publicPageMetadata({
@@ -38,7 +38,7 @@ export function publicPageMetadata({
 }
 
 const HOME_DESCRIPTION=
- "Convert bank statements to Excel or CSV. Track budgets and subscriptions, review spending summaries, and review client statements in the CA Workspace.";
+ "Convert PDF and scanned bank statements to Excel or CSV. Prepare TallyPrime XML in eligible CA plans, or track spending and budgets in Personal Finance.";
 
 export const homeMetadata=publicPageMetadata({
  path:"/",title:HOME_TITLE,
@@ -49,10 +49,21 @@ export const publicFinancialSoftwareSchema={
  "@context":"https://schema.org",
  "@graph":[
   {
+   "@type":"Organization",
+   "@id":`${PUBLIC_SITE_ORIGIN}/#organization`,
+   name:"Bankverto",
+   alternateName:"BankVerto",
+   url:PUBLIC_SITE_ORIGIN,
+   logo:{ "@type":"ImageObject",url:`${PUBLIC_SITE_ORIGIN}/icon-512.png`,width:512,height:512 },
+   parentOrganization:{"@type":"Organization",name:"Formaexlabs"},
+  },
+  {
    "@type":"WebSite",
    "@id":`${PUBLIC_SITE_ORIGIN}/#website`,
    name:"Bankverto",
    url:PUBLIC_SITE_ORIGIN,
+   alternateName:["BankVerto","bankverto.com"],
+   publisher:{"@id":`${PUBLIC_SITE_ORIGIN}/#organization`},
    inLanguage:"en-IN",
    description:HOME_DESCRIPTION,
   },
@@ -66,6 +77,8 @@ export const publicFinancialSoftwareSchema={
    operatingSystem:"Web browser",
    inLanguage:"en-IN",
    isAccessibleForFree:true,
+   publisher:{"@id":`${PUBLIC_SITE_ORIGIN}/#organization`},
+   offers:{"@type":"Offer",price:"0",priceCurrency:"INR",url:`${PUBLIC_SITE_ORIGIN}/pricing`},
    featureList:[
     "Bank statement processing",
     "Transaction review and correction",
@@ -75,7 +88,21 @@ export const publicFinancialSoftwareSchema={
     "Excel, CSV and plan-enabled JSON exports",
     "CA client workspaces and statement review",
     "CA practice reports and invoice matching",
+    "Plan-enabled TallyPrime XML voucher preparation",
    ],
+  },
+  {
+   "@type":"ItemList",
+   "@id":`${PUBLIC_SITE_ORIGIN}/#sitenav`,
+   name:"Primary Navigation",
+   itemListElement:[
+    ["Bank Statement to Excel","/features/pdf-bank-statement-converter"],
+    ["Bank Statement to Tally XML","/features/bank-statement-to-tally-xml"],
+    ["CA Workspace","/accountant-workspace"],
+    ["Personal Finance","/personal-finance"],
+    ["Pricing","/pricing"],
+    ["Features","/features"],
+   ].map(([name,path],index)=>({"@type":"SiteNavigationElement",position:index+1,name,url:PUBLIC_SITE_ORIGIN+path})),
   },
  ],
 } as const;
