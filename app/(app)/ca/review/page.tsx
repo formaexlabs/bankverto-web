@@ -4,6 +4,7 @@ import {financialFaultLabel,reviewFieldLabel} from '@/lib/extraction-evidence';
 import {balanceDeltas} from '@/lib/balance-deltas';
 import PageHeader from '@/app/components/PageHeader';
 import styles from '@/app/components/WorkspaceDesk.module.css';
+import reviewStyles from '../../transactions/StatementReview.module.css';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import {formatCurrencyDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
 import SourceReview,{type SourceSelection} from '../../../components/SourceReview';
@@ -24,10 +25,11 @@ export default function CAReview(){
  const [queueReady,setQueueReady]=useState(false);
  const [filter,setFilter]=useState<"all"|"duplicates"|"financial">("all");
  const request=useRef<AbortController|null>(null);
- const [sourceReview,setSourceReview]=useState<{documentId:string;selection:SourceSelection}|null>(null);
+ const [sourceRowId,setSourceRowId]=useState<string|null>(null);
+ const [sourceHidden,setSourceHidden]=useState(false);
  const loadData=useCallback(()=>{
  request.current?.abort();const controller=new AbortController();request.current=controller;
- setQueueReady(false);setSourceReview(null);setItems([]);setWorkspaceId(undefined);setFilter("all");
+ setQueueReady(false);setSourceRowId(null);setSourceHidden(false);setItems([]);setWorkspaceId(undefined);setFilter("all");
  const selected=new URLSearchParams(window.location.search).get("workspaceId")||workspaceCookieValue(document.cookie);
  return fetch("/api/ca/review"+window.location.search,{cache:"no-store",signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])}).then(async response=>{
  const data=await response.json().catch(()=>({}));
@@ -51,34 +53,44 @@ export default function CAReview(){
    setItems(rows=>rows.map(row=>row.id===x.id?{...row,tallyOverride:ledger?{ledger_account:ledger,voucher_type_override:null}:null}:row));setLedgerMessage('Client ledger saved. Confirm the source and approve the transaction in its statement.');
   }catch(e){setError(e instanceof Error?e.message:'Could not save ledger.')}finally{setLedgerBusy('')}
  }
- function inspect(x:Item){
-  setSourceReview({documentId:x.document_id,selection:{
-   transactionId:x.id,page:x.source_page,row:x.source_row,narration:x.merchant_raw||"",name:x.merchant_name||x.description||"Transaction",
-   sourceSerial:x.source_serial,hasCrop:!!x.source_bbox,financialConfidence:x.financial_confidence,narrationConfidence:x.narration_confidence,reviewFields:x.review_fields,extractionEvidence:x.extraction_evidence,
-  }});
- }
+ function inspect(x:Item){setSourceRowId(x.id);setSourceHidden(false);}
 
  const deltas=balanceDeltas(items);
  const financial=(x:Item)=>Boolean(financialFaultLabel(x.extraction_evidence))||(deltas.has(x.id)&&deltas.get(x.id)!=="0");
  const visible=items.filter(x=>filter==="all"||filter==="duplicates"&&x.duplicate_candidate||filter==="financial"&&financial(x));
+ const sourceRow=visible.find(x=>x.id===sourceRowId)||visible[0];
+ const sourceReview:{documentId:string;selection:SourceSelection}|null=sourceRow&&!sourceHidden?{documentId:sourceRow.document_id,selection:{
+  transactionId:sourceRow.id,page:sourceRow.source_page,row:sourceRow.source_row,narration:sourceRow.merchant_raw||"",name:sourceRow.merchant_name||sourceRow.description||"Transaction",
+  sourceSerial:sourceRow.source_serial,hasCrop:!!sourceRow.source_bbox,financialConfidence:sourceRow.financial_confidence,narrationConfidence:sourceRow.narration_confidence,reviewFields:sourceRow.review_fields,extractionEvidence:sourceRow.extraction_evidence,
+ }}:null;
  return <main className={"page ca-page "+styles.desk}>
   <PageHeader iconKey="review" className={styles.header}><div><h1>Transactions to review</h1><p className="muted">Check flagged names, amounts and possible duplicates against your original statement.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/documents">Documents</Link><Link className="btn" href="/ca/reconciliation">Reconciliation</Link></div></PageHeader>
   {ledgerMessage&&<p role="status">{ledgerMessage}</p>}
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
-  {queueReady&&!loading&&<section className={styles.queueToolbar} aria-label="Loaded review queue"><div><strong>{items.length} loaded for review</strong><small>Showing up to 200 flagged records, not the practice total.</small></div><div className="record-filters" role="group" aria-label="Review filters">{(["all","duplicates","financial"] as const).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setSourceReview(null)}}>{key==="all"?"All loaded":key==="duplicates"?"Possible duplicates":"Financial evidence"}</button>)}</div><span role="status">{visible.length} shown</span></section>}
-  <div className={sourceReview?"source-review-layout":""}>
+  {queueReady&&!loading&&<section className={styles.queueToolbar} aria-label="Loaded review queue"><div><strong>{items.length} loaded for review</strong><small>Showing up to 200 flagged records, not the practice total.</small></div><div className="record-filters" role="group" aria-label="Review filters">{(["all","duplicates","financial"] as const).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setSourceRowId(null)}}>{key==="all"?"All loaded":key==="duplicates"?"Possible duplicates":"Financial evidence"}</button>)}</div><span role="status">{visible.length} shown</span></section>}
+  {queueReady&&!loading&&visible.length>0&&<p className={reviewStyles.instructions}>Focus a review row and use ↑ / ↓ to move through the source evidence. Enter opens the evidence; Tab reaches the ledger and statement actions. {sourceHidden&&<button type="button" className="btn small" onClick={()=>setSourceHidden(false)}>Show source pane</button>}</p>}
+  <div className={sourceReview?"source-review-layout "+reviewStyles.layout:""}>
+  {sourceReview&&<SourceReview documentId={sourceReview.documentId} workspaceId={workspaceId} selection={sourceReview.selection} focusOnOpen={false} onClose={()=>setSourceHidden(true)}/>}
+
   <section className="card" aria-busy={loading}>
-   {loading?<p role="status" className="muted">Loading review queue…</p>:!queueReady?<div className="empty-state" role="status"><h2>Review queue unavailable</h2><p>Retry loading before inspecting records. An unavailable queue is not a cleared queue.</p></div>:items.length===0?<div className="empty-state"><h2>Review queue is clear</h2><p className="muted">No transactions you can access need review.</p><Link className="btn" href="/ca/documents">Open client documents</Link></div>:visible.length===0?<div className="empty-state"><h2>No loaded records match this filter</h2><button type="button" className="btn" onClick={()=>setFilter("all")}>Show all loaded records</button></div>:<TableFrame label="Review queue" className="table-wrap"><table className="identity-ledger mobile-card-table ca-review-table"><thead><tr><th scope="col">Date</th><th scope="col">Counterparty / evidence</th><th scope="col">What happened</th><th scope="col" className="numeric">Amount</th><th scope="col">Document</th><th scope="col">Review reason</th><th scope="col">Action</th></tr></thead><tbody>{visible.map(x=>{const presented=transactionMeaning(x);return <tr key={x.id}>
+   {loading?<p role="status" className="muted">Loading review queue…</p>:!queueReady?<div className="empty-state" role="status"><h2>Review queue unavailable</h2><p>Retry loading before inspecting records. An unavailable queue is not a cleared queue.</p></div>:items.length===0?<div className="empty-state"><h2>Review queue is clear</h2><p className="muted">No transactions you can access need review.</p><Link className="btn" href="/ca/documents">Open client documents</Link></div>:visible.length===0?<div className="empty-state"><h2>No loaded records match this filter</h2><button type="button" className="btn" onClick={()=>setFilter("all")}>Show all loaded records</button></div>:<TableFrame label="Review queue" className="table-wrap"><table className="identity-ledger mobile-card-table ca-review-table"><thead><tr><th scope="col">Date</th><th scope="col">Counterparty / evidence</th><th scope="col">What happened</th><th scope="col" className="numeric">Amount</th><th scope="col">Document</th><th scope="col">Review reason</th><th scope="col">Action</th></tr></thead><tbody>{visible.map(x=>{const presented=transactionMeaning(x);return <tr key={x.id} tabIndex={sourceRow?.id===x.id?0:-1} data-current-source={sourceReview?.selection.transactionId===x.id||undefined} onFocus={()=>setSourceRowId(x.id)} onKeyDown={event=>{
+   if(event.target!==event.currentTarget)return;
+   if(event.key==='Enter'){event.preventDefault();inspect(x);return;}
+   const index=visible.findIndex(row=>row.id===x.id);
+   const next=event.key==='ArrowDown'?index+1:event.key==='ArrowUp'?index-1:event.key==='Home'?0:event.key==='End'?visible.length-1:-1;
+   if(next<0||next>=visible.length)return;
+   event.preventDefault();inspect(visible[next]);
+   (event.currentTarget.parentElement?.children[next] as HTMLElement|undefined)?.focus();
+  }}>
     <td data-label="Date"><div className="statement-date"><strong>{x.transaction_date}</strong>{x.transaction_time&&<span>{x.transaction_time}</span>}{x.value_date&&x.value_date!==x.transaction_date&&<span>Value {x.value_date}</span>}</div></td>
     <td data-label="Counterparty"><div className="merchant-cell"><span className="evidence-label">{identityRole(x.identity_type)}</span><strong>{x.merchant_name?transactionDisplayName(x.merchant_name):x.description||"—"}</strong><span className={"name-quality "+(x.merchant_name_incomplete?"needs-review":"")}>{merchantQualityLabel(x.merchant_name_source,x.merchant_name_incomplete)}</span>{x.merchant_raw&&<details className="bank-narration"><summary>View source evidence</summary><span>{x.merchant_raw}</span><div className="transaction-audit-meta">{x.bank_reference&&<p><b>Bank reference</b>{x.bank_reference}</p>}{x.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(x.running_balance,x.currency||"XXX")}</p>}<p><b>Statement position</b>{x.statement_sequence?"Row "+x.statement_sequence:"Source row "+(x.source_row??"—")}{x.source_page?(x.extraction_evidence?.source_unit==="grid_chunk"?" · Spreadsheet chunk ":" · Page ")+x.source_page:""}</p></div></details>}</div></td>
     <td data-label="Transaction"><div className="transaction-meaning"><strong>{presented.title}</strong><span>{presented.suggestedCounterparty&&<i>AI suggested: {presented.suggestedCounterparty}</i>}<i>{railLabel(x.payment_rail)}</i><i>{typeLabel(x.transaction_type)}</i></span></div></td>
     <td data-label="Amount"><div className={"ledger-amount "+x.direction}><strong>{x.direction==="debit"?"−":"+"}{x.currency||"XXX"} {formatTransactionDecimal(x.amount,x.currency)}</strong><span>{directionLabel(x.direction)}</span></div></td>
     <td data-label="Document">{x.documents?.original_filename||"—"}</td>
     <td data-label="Review reason"><div className="review-evidence-flags">{x.duplicate_candidate&&<span>Duplicate candidate</span>}{x.review_fields?.length?x.review_fields.map(field=><span key={field}>{reviewFieldLabel(field)}</span>):<span>General review</span>}{financialFaultLabel(x.extraction_evidence)&&<span className="status warn">{financialFaultLabel(x.extraction_evidence)} · source review required</span>}{deltas.has(x.id)&&deltas.get(x.id)!=='0'&&<span className='status warn'>Balance delta: {x.currency} {deltas.get(x.id)} · compare printed rows</span>}<small>Financial {confidence(x.financial_confidence)} · Narration {confidence(x.narration_confidence)}</small></div></td>
-    <td data-label="Action"><div className="review-action-stack">{ledgerChoices.length>0&&<label>Client Tally ledger<select aria-label="Client Tally ledger" value={x.tallyOverride?.ledger_account||''} disabled={Boolean(ledgerBusy)} onChange={e=>void mapLedger(x,e.target.value)}><option value="">Use saved mapping</option>{ledgerChoices.map(name=><option value={name} key={name}>{name}</option>)}</select></label>}<button type="button" className="btn small primary" onClick={()=>inspect(x)}>Inspect evidence</button><Link className="btn small" href={"/ca/documents/"+x.document_id}>Open statement</Link></div></td>
+    <td data-label="Action"><div className="review-action-stack">{ledgerChoices.length>0&&<label>Client Tally ledger<select aria-label="Client Tally ledger" value={x.tallyOverride?.ledger_account||''} disabled={Boolean(ledgerBusy)} onChange={e=>void mapLedger(x,e.target.value)}><option value="">Use saved mapping</option>{ledgerChoices.map(name=><option value={name} key={name}>{name}</option>)}</select></label>}<button type="button" className="btn small primary" aria-pressed={sourceReview?.selection.transactionId===x.id} onClick={()=>inspect(x)}>Inspect evidence</button><Link className="btn small" href={"/ca/documents/"+x.document_id}>Open statement</Link></div></td>
    </tr>})}</tbody></table></TableFrame>}
   </section>
-  {sourceReview&&<SourceReview documentId={sourceReview.documentId} workspaceId={workspaceId} selection={sourceReview.selection} onClose={()=>setSourceReview(null)}/>} 
   </div>
  </main>;
 }

@@ -1,6 +1,6 @@
 .layout { min-width:0; align-items:start; }
 .layout > :global(.source-review) { min-width:0; max-width:100%; }
-.layout > :global(.ledger-table-wrap) { min-width:0; max-width:100%; }
+.layout > :global(.ledger-table-wrap), .layout > :global(.card) { min-width:0; max-width:100%; }
 .layout tr[data-current-source] > td { background:var(--surface-2); }
 .layout tr:focus-visible { outline:2px solid var(--ink);outline-offset:-2px; }
 .instructions { font-size:13px;line-height:1.6;color:var(--steel); }
