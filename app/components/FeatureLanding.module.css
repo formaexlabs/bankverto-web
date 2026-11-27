@@ -62,7 +62,7 @@
 .personalSurface{padding:22px;background:#faf9f6}
 .previewHeading,.cardTop,.categoryRow>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .previewHeading small,.cardTop small,.caTitle small,.sidebarLabel,.caStats small{font-size:10px;line-height:1.4;color:var(--muted);letter-spacing:.06em;font-weight:600}
-.previewHeading h3,.caTitle h3{font-size:20px;line-height:1.2;font-weight:600;margin-top:6px}
+.previewHeading .previewTitle,.caTitle .previewTitle{font-size:20px;line-height:1.2;font-weight:600;margin-top:6px}
 .smallPeriod{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:11px;white-space:nowrap}
 .metricGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
 .metricGrid>div{min-width:0;display:grid;gap:6px;padding:17px;background:var(--paper);border:1px solid var(--line);border-radius:9px}
@@ -70,7 +70,7 @@
 .metricGrid strong{font-size:clamp(22px,2.5vw,31px);line-height:1.15;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .metricGrid small{font-size:11px;color:var(--muted)}
 .spendingCard{margin-top:10px;padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:9px}
-.cardTop h4{font-size:16px;font-weight:600;margin-top:5px}
+.cardTop .previewTitle{font-size:16px;font-weight:600;margin-top:5px}
 .cardTop svg{color:var(--orange-deep)}
 .categoryList{display:grid;gap:16px;margin-top:20px}
 .categoryRow>div:first-child{font-size:12px}
@@ -182,7 +182,7 @@
  .metricGrid>div{padding:13px}
  .metricGrid strong{font-size:24px}
  .spendingCard{padding:15px}
- .previewHeading h3,.caTitle h3{font-size:17px}
+ .previewHeading .previewTitle,.caTitle .previewTitle{font-size:17px}
  .caSurface{grid-template-columns:1fr}
  .caSidebar{display:flex;flex-direction:row;align-items:center;gap:7px;padding:10px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}
  .caSidebar .sidebarLabel,.caSidebar .sidebarClient{display:none}
@@ -234,7 +234,7 @@
 .sidebarClient{color:#4d4841;font-size:12.5px;font-weight:600}
 .selectedClient{color:var(--preview-ink);font-size:12.5px;font-weight:750;border-color:#dfd8cf;background:#fff}
 .caRecords{background:#faf9f6;color:var(--preview-ink)}
-.caTitle h3{color:var(--preview-ink);font-size:21px;line-height:1.25;font-weight:750;letter-spacing:-.025em;overflow-wrap:anywhere}
+.caTitle .previewTitle{color:var(--preview-ink);font-size:21px;line-height:1.25;font-weight:750;letter-spacing:-.025em;overflow-wrap:anywhere}
 .caTitle>span{color:#47423a;border-color:#dad5cc;background:#fffdf9;font-size:11px;font-weight:650}
 .caStats>div{background:#fff;border-color:#d9d7d1;gap:8px}
 .caStats strong{color:var(--preview-ink);font-size:30px;font-weight:750;line-height:1.12;font-variant-numeric:tabular-nums}
@@ -248,7 +248,7 @@
 @media(max-width:520px){
  .windowIdentity strong{font-size:13px}
  .windowTop>span{font-size:10px}
- .caTitle h3{font-size:19px}
+ .caTitle .previewTitle{font-size:19px}
  .caStats strong{font-size:27px}
  .caTableRow>span{font-size:12px}
  .caReviewNote{font-size:12px}
