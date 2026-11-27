@@ -26,7 +26,7 @@ export const statementConversionGuides = [
  {
   slug: 'bank-export-converter',
   path: '/features/bank-export-converter',
-  title: 'Convert OFX, QFX, MT940 and Bank XML to Excel or CSV',
+  title: 'OFX, QFX, MT940 & XML to Excel or CSV',
   description: 'Import supported OFX, QFX, MT940, camt.053 XML, CSV or Excel bank exports, review transactions and download Excel, CSV or eligible JSON.',
   intro: 'When your bank offers a structured export, upload that file to Bankverto to review and export the transaction records. Supported inputs include OFX, QFX, MT940, camt.053 XML, CSV and Excel bank statements.',
   sections: [
@@ -50,7 +50,7 @@ export const statementConversionGuides = [
  {
   slug: 'password-protected-bank-statement-converter',
   path: '/features/password-protected-bank-statement-converter',
-  title: 'Password-Protected Bank Statement PDF to Excel and CSV',
+  title: 'Password-Protected Bank PDFs to Excel & CSV',
   description: 'Convert a bank PDF you can unlock into reviewable Excel and CSV transaction rows. Learn how to handle protected statements and check the results.',
   intro: 'If your bank issued an encrypted statement, you do not need to create an unprotected copy first. Upload the original PDF and enter its correct password when prompted. Only convert statements you are authorized to access.',
   sections: [
