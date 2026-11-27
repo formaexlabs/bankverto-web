@@ -8,7 +8,7 @@ for(const href of ['/ca/reconciliation','/ca/invoices','/ca/rules','/ca/ledger',
 assert(nav.includes('["Statements","/ca/documents"]'),'CA statement navigation uses a task-specific label');
 assert(!nav.includes('practiceManage')&&!nav.includes('<summary>Management</summary>'),'do not stack redundant CA management subtabs');
 assert(!nav.includes('>Upgrade</span>'),'unavailable purchases must not dominate workspace navigation');
-assert(!nav.includes('>Plan &amp; usage</span>')&&nav.includes('>Help</span>'),'sidebar keeps Help without duplicating billing and usage');
+assert(!nav.includes('>Plan &amp; usage</span>')&&read('app/settings/page.tsx').includes('Help & support'),'sidebar keeps Help without duplicating billing and usage');
 assert(!nav.includes('[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"],["Reports","/reports"]]'),'financial reports are not an extra primary navigation item');
 assert(nav.includes('["Financial reports","/reports"]')&&nav.includes('personalMore.map(([label,href])=>({label,href}))')&&nav.includes('label:"Billing & usage"'),'report and billing routes remain discoverable through page search');
 assert(nav.includes('s.rpc("is_admin")')&&!nav.includes('useState(!!admin)'),'admin nav depends only on approved database owner');

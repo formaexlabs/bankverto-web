@@ -25,9 +25,10 @@ async function fetchAllowance(url:string,signal?:AbortSignal):Promise<UploadAllo
  if(!response.ok||!allowance)throw Error('Your upload allowance could not be loaded. Retry shortly.');
  return allowance;
 }
-export default function Upload({caContext}:{caContext?:{workspaceId:string;clientId:string}}){
+export default function Upload({caContext,embedded=false,onBusyChange}:{caContext?:{workspaceId:string;clientId:string};embedded?:boolean;onBusyChange?:(busy:boolean)=>void}){
  const router=useRouter();
  const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]);
+ useEffect(()=>{onBusyChange?.(busy)},[busy,onBusyChange]);
  const [processingReady,setProcessingReady]=useState(false),[readinessChecked,setReadinessChecked]=useState(false);
  const [allowanceResult,setAllowanceResult]=useState<{url:string;value:UploadAllowance}|null>(null),[allowanceError,setAllowanceError]=useState(''),[allowanceVersion,setAllowanceVersion]=useState(0);
  useEffect(()=>{const controller=new AbortController();fetch('/api/processing-readiness',{signal:controller.signal,cache:'no-store'}).then(async r=>{if(r.ok){const b=await r.json();setProcessingReady(b.ready===true)}}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setReadinessChecked(true)});return()=>controller.abort()},[]);
@@ -196,5 +197,5 @@ export default function Upload({caContext}:{caContext?:{workspaceId:string;clien
   <div className={styles.batchFooter}><div className={styles.batchFooterCopy}><strong>{busy?'Transferring statements':entries.some(e=>e.stage!=='queued')?'Ready to submit selected files':entries.length?'Files transferred':'Add files to continue'}</strong><small>{processingReady?'Processing continues on each saved statement page.':'Processing availability is being checked or is unavailable.'}</small></div><div className='upload-actions'>{busy&&<button type='button' className='btn' onClick={()=>{batchController.current?.abort();setEntries(current=>current.map(entry=>({...entry,password:''})))}}>Stop transfer</button>}<button type='button' className='btn primary' disabled={busy||!processingReady||!entries.some(e=>e.stage!=='queued')} onClick={()=>void submit()}>{busy?'Uploading batch…':entries.some(e=>e.stage==='error')?'Retry & process remaining':entries.length===1?'Upload & process':'Upload & process batch'}</button>{entries.some(e=>e.stage==='queued')&&<Link className='btn' href={isCA?'/ca/documents?'+new URLSearchParams({workspaceId}):'/statements'}>View statements</Link>}</div></div>
   </section>
  </section>;
- return caContext?form:<main className='shell dashboard'>{form}</main>;
+ return caContext||embedded?form:<main className='shell dashboard'>{form}</main>;
 }
