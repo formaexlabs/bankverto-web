@@ -23,7 +23,7 @@ assert.doesNotMatch(shell,/CookieConsent/,'essential-only cookies do not require
 assert.match(cookiePolicy,/Only necessary cookies/,'the public cookie policy explains essential storage');
 assert.match(cookiePolicy,/Up to 30 days per refreshed cookie/,'cookie notice must match the actual session TTL');
 assert.doesNotMatch(settings,/Review cookie choices|<PolicyAcceptance/,'settings no longer duplicates cookie consent or current-policy signup controls');
-assert.match(fs.readFileSync('app/components/Footer.tsx','utf8'),/href="\/cookies"/,'footer keeps the cookie policy accessible');
+assert.match(fs.readFileSync('app/components/Footer.tsx','utf8'),/href="\/privacy#cookies"/,'footer keeps the cookie policy accessible');
 assert.match(fs.readFileSync('app/components/AuthForm.tsx','utf8'),/acceptTerms:accepted/,'signup records current policy acceptance');
 assert.match(settings,/Change password/,'account settings keep the password change action discoverable');
 assert.match(settings,/signOut\(\{scope\}\)/,'global sign-out scope is explicitly supported');
