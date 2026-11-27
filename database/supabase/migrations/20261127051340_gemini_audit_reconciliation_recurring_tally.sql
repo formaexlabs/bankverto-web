@@ -165,6 +165,8 @@ revoke all on function public.finalize_cloudflare_statement_checkpoints(uuid,tex
 grant execute on function public.finalize_cloudflare_statement_checkpoints(uuid,text,text,integer,jsonb,jsonb) to service_role;
 
 
+-- Persist a human decision separately from automatically inferred hints.
+alter table public.transactions add column if not exists recurring_classification_manual boolean not null default false;
 -- Detect recurring debits dynamically, retaining manually classified payments.
 -- Match the production char(3) currency column to the RPC text contract.
 create or replace function public.get_personal_recurring_insights(p_from date default null,p_to date default null)
@@ -184,9 +186,9 @@ begin
   return query
   with source as (
     select coalesce(nullif(trim(t.merchant_name),''),nullif(trim(t.description),''),nullif(trim(t.merchant_raw),''),'Unknown') as merchant,
-      t.currency::text as currency,t.subscription,t.recurring,t.amount,t.transaction_date,t.statement_sequence,t.id
+      t.currency::text as currency,(case when recurring_classification_manual then coalesce(t.subscription,false) else (coalesce(t.subscription,false) or lower(coalesce(t.transaction_type,''))='subscription' or lower(coalesce(t.transaction_label,'')) ~ '(^|[^a-z])(subscription|auto[ -]?renewal)([^a-z]|$)') end) as subscription,coalesce(t.recurring,false) as recurring,t.amount,t.transaction_date,t.statement_sequence,t.id
     from public.transactions t
-    where t.workspace_id=v_workspace and t.direction='debit' and t.amount>0
+    where t.workspace_id=v_workspace and t.direction='debit' and t.amount>0 and (not t.recurring_classification_manual or t.recurring or t.subscription)
       and t.transaction_date between v_from and v_to
       and coalesce(t.transaction_type,'') not in ('transfer','cash_withdrawal','cash_deposit','refund')
       and not exists(select 1 from public.transaction_links l where l.debit_id=t.id and l.kind in ('transfer','card_settlement'))
@@ -243,6 +245,75 @@ revoke all on function public.sync_ca_invoice_reconciliation() from public,anon,
 create trigger sync_ca_invoice_reconciliation after insert or delete on public.ca_invoice_matches
 for each row execute function public.sync_ca_invoice_reconciliation();
 
+-- CA rules may resolve a Tally counterpart ledger and voucher type separately
+-- from the category. Ambiguous matches must not post an arbitrary ledger.
+alter table public.ca_rules add column if not exists ledger_account text check(ledger_account is null or length(trim(ledger_account)) between 1 and 160);
+alter table public.ca_rules add column if not exists voucher_type_override text check(voucher_type_override is null or voucher_type_override in ('Payment','Receipt','Contra'));
+
+create function public.apply_ca_rule_to_unreviewed(p_workspace_id uuid,p_rule_id uuid,p_client_id uuid default null)
+returns integer language plpgsql security definer set search_path='' as $$
+declare r public.ca_rules%rowtype; updated integer; category_kind text;
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(p_workspace_id) is distinct from true
+    or public.has_plan_feature(auth.uid(),p_workspace_id,'custom_rules') is distinct from true
+ then raise exception 'rule_access_denied'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_workspace_id::text,915));
+ select * into r from public.ca_rules where id=p_rule_id and workspace_id=p_workspace_id and enabled for share;
+ if r.id is null then raise exception 'rule_unavailable';end if;
+ if p_client_id is not null and not exists(select 1 from public.ca_clients where id=p_client_id and workspace_id=p_workspace_id) then
+  raise exception 'rule_client_unavailable';end if;
+ select kind::text into category_kind from public.categories where id=r.category_id and (workspace_id is null or workspace_id=p_workspace_id);
+ with candidates as (
+  select t.id from public.transactions t join public.documents d on d.id=t.document_id
+  where t.workspace_id=p_workspace_id and t.review_required and d.status='completed'
+   and (p_client_id is null or exists(select 1 from public.client_documents cd where cd.document_id=d.id and cd.client_id=p_client_id))
+   and not exists(select 1 from public.document_review_signoffs s where s.document_id=d.id and s.reopened_at is null)
+   and not exists(select 1 from public.review_periods p where p.workspace_id=p_workspace_id and t.transaction_date between p.period_start and p.period_end and p.reopened_at is null and exists(select 1 from public.client_documents cd where cd.document_id=d.id and cd.client_id=p.client_id))
+   and position(lower(trim(r.pattern)) in lower(coalesce(t.merchant_raw,t.description,'')))>0
+   and (select count(*) from public.ca_rules x where x.workspace_id=p_workspace_id and x.enabled
+      and position(lower(trim(x.pattern)) in lower(coalesce(t.merchant_raw,t.description,'')))>0)=1
+   and ((r.merchant_name is not null and coalesce(t.merchant_name_source,'') not in ('manual','merchant_memory')) or
+     (category_kind is not null and t.category_source is distinct from 'manual' and (category_kind='transfer' or (category_kind='income' and t.direction='credit') or (category_kind='expense' and t.direction='debit'))))
+  order by t.id limit 10000
+ )
+ update public.transactions t set
+  merchant_name=case when r.merchant_name is not null and coalesce(t.merchant_name_source,'') not in ('manual','merchant_memory') then r.merchant_name else t.merchant_name end,
+  merchant_name_source=case when r.merchant_name is not null and coalesce(t.merchant_name_source,'') not in ('manual','merchant_memory') then 'workspace_rule' else t.merchant_name_source end,
+  merchant_name_confidence=case when r.merchant_name is not null and coalesce(t.merchant_name_source,'') not in ('manual','merchant_memory') then null else t.merchant_name_confidence end,
+  merchant_name_incomplete=case when r.merchant_name is not null and coalesce(t.merchant_name_source,'') not in ('manual','merchant_memory') then false else t.merchant_name_incomplete end,
+  category_id=case when category_kind is not null and t.category_source is distinct from 'manual' and (category_kind='transfer' or (category_kind='income' and t.direction='credit') or (category_kind='expense' and t.direction='debit')) then r.category_id else t.category_id end,
+  category_source=case when category_kind is not null and t.category_source is distinct from 'manual' and (category_kind='transfer' or (category_kind='income' and t.direction='credit') or (category_kind='expense' and t.direction='debit')) then 'workspace_rule' else t.category_source end,
+  category_review_required=case when category_kind is not null and t.category_source is distinct from 'manual' and (category_kind='transfer' or (category_kind='income' and t.direction='credit') or (category_kind='expense' and t.direction='debit')) then true else t.category_review_required end,review_required=true
+ from candidates c where t.id=c.id;
+ get diagnostics updated=row_count;
+ insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)
+ values(p_workspace_id,auth.uid(),'ca_rule_applied','ca_rule',p_rule_id,jsonb_build_object('client_id',p_client_id,'updated_count',updated));
+ return updated;
+end;$$;
+revoke all on function public.apply_ca_rule_to_unreviewed(uuid,uuid,uuid) from public,anon;
+grant execute on function public.apply_ca_rule_to_unreviewed(uuid,uuid,uuid) to authenticated;
+
+-- Only an explicit human approval of the mapped row resolves its open item;
+-- a later review flag reopens only the item resolved by that approval.
+create function public.sync_ca_review_reconciliation() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(new.workspace_id) is distinct from true then return new;end if;
+ if old.review_required and not new.review_required and not new.category_review_required
+   and (exists(select 1 from public.ca_ledger_mappings m where m.workspace_id=new.workspace_id and m.category_id=new.category_id)
+    or exists(select 1 from public.ca_client_ledger_mappings m join public.client_documents cd on cd.client_id=m.client_id where m.workspace_id=new.workspace_id and m.category_id=new.category_id and cd.document_id=new.document_id)
+    or exists(select 1 from public.ca_transaction_tally_overrides o where o.workspace_id=new.workspace_id and o.transaction_id=new.id)) then
+  update public.ca_reconciliation_items set status='matched',note='Reviewed with mapped ledger',resolved_by=auth.uid(),resolved_at=now()
+   where workspace_id=new.workspace_id and transaction_id=new.id and status='open';
+ elsif not old.review_required and new.review_required then
+  update public.ca_reconciliation_items set status='open',note='Classification review reopened',resolved_by=null,resolved_at=null
+   where workspace_id=new.workspace_id and transaction_id=new.id and status='matched' and note='Reviewed with mapped ledger';
+ end if;
+ return new;
+end;$$;
+revoke all on function public.sync_ca_review_reconciliation() from public,anon,authenticated;
+create trigger sync_ca_review_reconciliation after update of review_required on public.transactions
+for each row execute function public.sync_ca_review_reconciliation();
+
 -- Dedicated, statement- and client-scoped accounting export. SECURITY INVOKER
 -- preserves transaction, document, invoice and allocation RLS.
 create function public.export_tally_statement_snapshot(p_document_id uuid,p_client_id uuid)
@@ -262,7 +333,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
     'id',t.id,'transaction_date',t.transaction_date,'amount',t.amount::text,
     'direction',t.direction,'currency',t.currency,'merchant_raw',t.merchant_raw,'merchant_name',t.merchant_name,
-    'ledger_account',l.ledger_account,'review_required',t.review_required,
+    'ledger_account',coalesce(o.ledger_account,r.ledger_account,cl.ledger_account,case when exists(select 1 from public.ca_tally_profiles p,jsonb_array_elements(p.ledgers) x where p.client_id=p_client_id and x->>'name'=i.counterparty) then i.counterparty end,l.ledger_account,i.counterparty),'voucher_type_override',coalesce(o.voucher_type_override,r.voucher_type_override),'review_required',t.review_required,
     'category_review_required',t.category_review_required,'merchant_name_incomplete',t.merchant_name_incomplete,
     'bank_reference',t.bank_reference,'payment_rail',t.payment_rail,
     'invoice_number',i.invoice_number,'invoice_counterparty',i.counterparty,
@@ -272,6 +343,14 @@ begin
   from (select * from public.transactions where document_id=p_document_id and workspace_id=v_workspace
     order by statement_sequence nulls last,id limit 25001) t
   left join public.ca_ledger_mappings l on l.workspace_id=t.workspace_id and l.category_id=t.category_id
+  left join public.ca_transaction_tally_overrides o on o.workspace_id=t.workspace_id and o.client_id=p_client_id and o.transaction_id=t.id
+  left join public.ca_client_ledger_mappings cl on cl.workspace_id=t.workspace_id and cl.client_id=p_client_id and cl.category_id=t.category_id
+  left join lateral (
+    select max(cr.ledger_account) ledger_account,max(cr.voucher_type_override) voucher_type_override
+    from public.ca_rules cr where cr.workspace_id=t.workspace_id and cr.enabled
+      and position(lower(trim(cr.pattern)) in lower(coalesce(t.merchant_raw,t.description,'')))>0
+    having count(*)=1
+  ) r on true
   left join public.ca_invoice_matches m on m.transaction_id=t.id and m.workspace_id=t.workspace_id
   left join public.ca_invoices i on i.id=m.invoice_id and i.workspace_id=v_workspace and i.client_id=p_client_id;
   if jsonb_array_length(result)>25000 then raise exception 'export_row_limit'; end if;
@@ -381,3 +460,180 @@ END;$$;
 REVOKE ALL ON FUNCTION public.complete_ai_statement_review_row(uuid,integer,text,text,text,text,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.complete_ai_statement_review_row(uuid,integer,text,text,text,text,text) TO authenticated;
 
+
+-- Each client has its own exact Tally company and ledger catalogue.
+create table public.ca_tally_profiles(
+ client_id uuid primary key references public.ca_clients(id) on delete cascade,
+ workspace_id uuid not null references public.workspaces(id) on delete cascade,
+ company text not null check(length(trim(company)) between 1 and 160),
+ bank_ledger text not null check(length(trim(bank_ledger)) between 1 and 160),
+ suspense_ledger text not null check(length(trim(suspense_ledger)) between 1 and 160),
+ ledgers jsonb not null default '[]'::jsonb check(jsonb_typeof(ledgers)='array' and jsonb_array_length(ledgers)<=5000 and octet_length(ledgers::text)<=750000),
+ updated_at timestamptz not null default now(),
+ check(bank_ledger<>suspense_ledger)
+);
+alter table public.ca_tally_profiles enable row level security;
+revoke all on public.ca_tally_profiles from public,anon,authenticated;
+grant select on public.ca_tally_profiles to authenticated;
+grant all on public.ca_tally_profiles to service_role;
+create policy ca_tally_profile_manager_read on public.ca_tally_profiles for select to authenticated using(public.is_ca_workspace_manager(workspace_id));
+create function public.save_ca_tally_profile(p_workspace uuid,p_client uuid,p_company text,p_bank text,p_suspense text,p_ledgers jsonb)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(p_workspace) is distinct from true
+ or public.has_plan_feature(auth.uid(),p_workspace,'tally_compatible_exports') is distinct from true
+ or not exists(select 1 from public.ca_clients where id=p_client and workspace_id=p_workspace)
+ then raise exception 'tally_profile_access_denied';end if;
+ if p_company is null or p_bank is null or p_suspense is null or p_ledgers is null
+ or length(trim(p_company)) not between 1 and 160 or length(trim(p_bank)) not between 1 and 160
+ or length(trim(p_suspense)) not between 1 and 160 or lower(trim(p_bank))=lower(trim(p_suspense))
+ or jsonb_typeof(p_ledgers)<>'array' or jsonb_array_length(p_ledgers)>5000 or octet_length(p_ledgers::text)>750000
+ or exists(select 1 from jsonb_array_elements(p_ledgers) x where jsonb_typeof(x)<>'object'
+  or jsonb_typeof(x->'name') is distinct from 'string' or length(trim(x->>'name')) not between 1 and 160
+  or (x->>'group' is not null and length(x->>'group')>160))
+ or (select count(distinct lower(trim(x->>'name'))) from jsonb_array_elements(p_ledgers) x)<>jsonb_array_length(p_ledgers)
+ then raise exception 'invalid_tally_profile';end if;
+ if jsonb_array_length(p_ledgers)>0 and (not exists(select 1 from jsonb_array_elements(p_ledgers) x where x->>'name'=trim(p_bank))
+ or not exists(select 1 from jsonb_array_elements(p_ledgers) x where x->>'name'=trim(p_suspense)))
+ then raise exception 'tally_profile_ledgers_missing';end if;
+ insert into public.ca_tally_profiles(client_id,workspace_id,company,bank_ledger,suspense_ledger,ledgers)
+ values(p_client,p_workspace,trim(p_company),trim(p_bank),trim(p_suspense),p_ledgers)
+ on conflict(client_id) do update set company=excluded.company,bank_ledger=excluded.bank_ledger,suspense_ledger=excluded.suspense_ledger,
+ ledgers=excluded.ledgers,updated_at=now();
+ insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)
+ values(p_workspace,auth.uid(),'ca_tally_profile_saved','ca_client',p_client,jsonb_build_object('ledger_count',jsonb_array_length(p_ledgers)));
+end;$$;
+revoke all on function public.save_ca_tally_profile(uuid,uuid,text,text,text,jsonb) from public,anon;
+grant execute on function public.save_ca_tally_profile(uuid,uuid,text,text,text,jsonb) to authenticated;
+
+create table public.ca_client_ledger_mappings(
+ id uuid primary key default gen_random_uuid(),
+ workspace_id uuid not null references public.workspaces(id) on delete cascade,
+ client_id uuid not null references public.ca_clients(id) on delete cascade,
+ category_id uuid not null references public.categories(id) on delete cascade,
+ ledger_account text not null check(length(trim(ledger_account)) between 1 and 160),
+ tax_code text check(tax_code is null or length(tax_code)<=100),
+ created_by uuid not null,
+ updated_at timestamptz not null default now(),
+ unique(client_id,category_id)
+);
+alter table public.ca_client_ledger_mappings enable row level security;
+revoke all on public.ca_client_ledger_mappings from public,anon,authenticated;
+grant select,insert,update,delete on public.ca_client_ledger_mappings to authenticated;
+grant all on public.ca_client_ledger_mappings to service_role;
+create policy ca_client_ledger_manager on public.ca_client_ledger_mappings for all to authenticated
+ using(public.is_ca_workspace_manager(workspace_id) and public.has_plan_feature(auth.uid(),workspace_id,'ledger_mapping'))
+ with check(public.is_ca_workspace_manager(workspace_id)
+ and public.has_plan_feature(auth.uid(),workspace_id,'ledger_mapping')
+ and exists(select 1 from public.ca_clients c where c.id=client_id and c.workspace_id=ca_client_ledger_mappings.workspace_id)
+ and exists(select 1 from public.categories c where c.id=category_id and (c.workspace_id is null or c.workspace_id=ca_client_ledger_mappings.workspace_id))
+ and not exists(select 1 from public.ca_tally_profiles p where p.client_id=ca_client_ledger_mappings.client_id and jsonb_array_length(p.ledgers)>0
+ and not exists(select 1 from jsonb_array_elements(p.ledgers) x where x->>'name'=ca_client_ledger_mappings.ledger_account)));
+
+-- A reviewed row can use its own exact client ledger without changing its
+-- canonical extracted amount, category, or any other client's export.
+create table public.ca_transaction_tally_overrides(
+ client_id uuid not null references public.ca_clients(id) on delete cascade,
+ transaction_id uuid not null references public.transactions(id) on delete cascade,
+ workspace_id uuid not null references public.workspaces(id) on delete cascade,
+ ledger_account text not null check(length(trim(ledger_account)) between 1 and 160),
+ voucher_type_override text check(voucher_type_override is null or voucher_type_override in ('Payment','Receipt','Contra')),
+ updated_by uuid not null,updated_at timestamptz not null default now(),
+ primary key(client_id,transaction_id)
+);
+alter table public.ca_transaction_tally_overrides enable row level security;
+revoke all on public.ca_transaction_tally_overrides from public,anon,authenticated;
+grant select on public.ca_transaction_tally_overrides to authenticated;
+grant all on public.ca_transaction_tally_overrides to service_role;
+create policy ca_transaction_tally_manager_read on public.ca_transaction_tally_overrides for select to authenticated using(public.is_ca_workspace_manager(workspace_id));
+create function public.set_ca_transaction_tally_override(p_workspace uuid,p_client uuid,p_transaction uuid,p_ledger text,p_voucher text default null)
+returns void language plpgsql security definer set search_path='' as $$
+declare t public.transactions%rowtype;
+begin
+ if auth.uid() is null or public.is_ca_workspace_manager(p_workspace) is distinct from true
+ or public.has_plan_feature(auth.uid(),p_workspace,'ledger_mapping') is distinct from true
+ then raise exception 'tally_override_access_denied';end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_workspace::text,915));
+ select * into t from public.transactions where id=p_transaction and workspace_id=p_workspace for update;
+ if t.id is null or not exists(select 1 from public.client_documents cd join public.ca_clients c on c.id=cd.client_id
+ where cd.document_id=t.document_id and cd.client_id=p_client and c.workspace_id=p_workspace)
+ then raise exception 'tally_override_access_denied';end if;
+ perform public.assert_financial_document_unlocked(t.document_id,t.transaction_date);
+ if p_ledger is null then
+  delete from public.ca_transaction_tally_overrides where client_id=p_client and transaction_id=p_transaction;
+ else
+  if p_voucher is not null and p_voucher not in ('Payment','Receipt','Contra')
+  or p_voucher='Payment' and t.direction<>'debit' or p_voucher='Receipt' and t.direction<>'credit'
+  or not exists(select 1 from public.ca_tally_profiles p,jsonb_array_elements(p.ledgers) x
+   where p.workspace_id=p_workspace and p.client_id=p_client and x->>'name'=trim(p_ledger) and x->>'name'<>p.bank_ledger)
+  then raise exception 'tally_override_invalid_ledger';end if;
+  insert into public.ca_transaction_tally_overrides(client_id,transaction_id,workspace_id,ledger_account,voucher_type_override,updated_by)
+  values(p_client,p_transaction,p_workspace,trim(p_ledger),p_voucher,auth.uid())
+  on conflict(client_id,transaction_id) do update set ledger_account=excluded.ledger_account,voucher_type_override=excluded.voucher_type_override,updated_by=excluded.updated_by,updated_at=now();
+ end if;
+ insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)
+ values(p_workspace,auth.uid(),'ca_tally_row_mapping_changed','transaction',p_transaction,jsonb_build_object('client_id',p_client,'ledger',p_ledger,'voucher_type',p_voucher));
+end;$$;
+revoke all on function public.set_ca_transaction_tally_override(uuid,uuid,uuid,text,text) from public,anon;
+grant execute on function public.set_ca_transaction_tally_override(uuid,uuid,uuid,text,text) to authenticated;
+
+-- A user can explicitly replay a saved merchant correction against exact
+-- historical source matches. Never override independent manual corrections
+-- or signed-off periods, and never modify financial facts.
+create function public.apply_personal_merchant_memory(p_rule_id uuid)
+returns integer language plpgsql security definer set search_path='' as $$
+declare r public.merchant_memory%rowtype; ws uuid; category_kind text; updated integer;
+begin
+ if auth.uid() is null then raise exception 'authentication_required';end if;
+ select w.id into ws from public.workspaces w where w.owner_id=auth.uid() and w.workspace_type='personal' order by w.created_at limit 1;
+ if ws is null then raise exception 'personal_workspace_required';end if;
+ perform pg_advisory_xact_lock(hashtextextended(ws::text,915));
+ select * into r from public.merchant_memory where id=p_rule_id and workspace_id=ws for share;
+ if r.id is null then raise exception 'merchant_memory_not_found';end if;
+ select kind::text into category_kind from public.categories where id=r.category_id and (workspace_id is null or workspace_id=ws);
+ with eligible as(
+  select t.id from public.transactions t join public.documents d on d.id=t.document_id
+  where t.workspace_id=ws and d.status='completed'
+   and lower(trim(coalesce(t.merchant_raw,t.merchant_name,'')))=r.merchant_key
+   and not exists(select 1 from public.document_review_signoffs s where s.document_id=d.id and s.reopened_at is null)
+   and not exists(select 1 from public.review_periods p where p.workspace_id=ws and p.financial_account_id=d.financial_account_id and p.reopened_at is null
+    and t.transaction_date between p.period_start and p.period_end)
+   and (coalesce(t.merchant_name_source,'')<>'manual' or (t.category_source is distinct from 'manual' and category_kind is not null))
+   order by t.id limit 10000
+ )
+ update public.transactions t set
+  merchant_name=case when coalesce(t.merchant_name_source,'')<>'manual' then r.canonical_name else t.merchant_name end,
+  merchant_name_source=case when coalesce(t.merchant_name_source,'')<>'manual' then 'merchant_memory' else t.merchant_name_source end,
+  merchant_name_confidence=case when coalesce(t.merchant_name_source,'')<>'manual' then null else t.merchant_name_confidence end,
+  merchant_name_incomplete=case when coalesce(t.merchant_name_source,'')<>'manual' then false else t.merchant_name_incomplete end,
+  category_id=case when t.category_source is distinct from 'manual' and (category_kind='transfer' or (category_kind='expense' and t.direction='debit') or (category_kind='income' and t.direction='credit')) then r.category_id else t.category_id end,
+  category_source=case when t.category_source is distinct from 'manual' and (category_kind='transfer' or (category_kind='expense' and t.direction='debit') or (category_kind='income' and t.direction='credit')) then 'merchant_memory' else t.category_source end,
+  category_confidence=case when t.category_source is distinct from 'manual' and (category_kind='transfer' or (category_kind='expense' and t.direction='debit') or (category_kind='income' and t.direction='credit')) then null else t.category_confidence end,
+  category_review_required=case when t.category_source is distinct from 'manual' and (category_kind='transfer' or (category_kind='expense' and t.direction='debit') or (category_kind='income' and t.direction='credit')) then false else t.category_review_required end
+ from eligible e where t.id=e.id;
+ get diagnostics updated=row_count;
+ insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)
+ values(ws,auth.uid(),'merchant_memory_applied','merchant_memory',p_rule_id,jsonb_build_object('updated_count',updated));
+ return updated;
+end;$$;
+revoke all on function public.apply_personal_merchant_memory(uuid) from public,anon;
+grant execute on function public.apply_personal_merchant_memory(uuid) to authenticated;
+
+create function public.set_personal_transaction_recurring(p_transaction uuid,p_recurring boolean,p_subscription boolean)
+returns void language plpgsql security definer set search_path='' as $$
+declare t public.transactions%rowtype;
+begin
+ if auth.uid() is null or p_recurring is null or p_subscription is null or (p_subscription and not p_recurring)
+ then raise exception 'invalid_recurring_classification';end if;
+ select * into t from public.transactions where id=p_transaction for update;
+ if t.id is null or t.direction<>'debit' or not exists(select 1 from public.workspaces w where w.id=t.workspace_id and w.owner_id=auth.uid() and w.workspace_type='personal')
+ then raise exception 'recurring_access_denied';end if;
+ perform public.assert_financial_document_unlocked(t.document_id,t.transaction_date);
+ if exists(select 1 from public.transaction_links l where l.debit_id=t.id and l.kind in ('transfer','card_settlement'))
+ then raise exception 'recurring_linked_transfer';end if;
+ update public.transactions set recurring=p_recurring,subscription=p_subscription,recurring_classification_manual=true where id=t.id;
+ insert into public.audit_logs(workspace_id,actor_id,action,entity_type,entity_id,metadata)
+ values(t.workspace_id,auth.uid(),'recurring_classification_changed','transaction',t.id,jsonb_build_object('recurring',p_recurring,'subscription',p_subscription));
+end;$$;
+revoke all on function public.set_personal_transaction_recurring(uuid,boolean,boolean) from public,anon;
+grant execute on function public.set_personal_transaction_recurring(uuid,boolean,boolean) to authenticated;

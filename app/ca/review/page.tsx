@@ -13,13 +13,14 @@ import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 import {transactionDisplayName,transactionMeaning} from '@/lib/transaction-meaning';
 import {directionLabel,identityRole,merchantQualityLabel,railLabel,typeLabel} from "@/lib/transaction-identity";
 
-type Item={id:string;transaction_date:string;value_date:string|null;transaction_time:string|null;bank_reference:string|null;running_balance:string|null;statement_sequence:number|null;source_page:number|null;source_row:number|null;source_serial:string|null;source_bbox:Record<string,unknown>|null;extraction_evidence:Record<string,unknown>|null;financial_confidence:number|null;narration_confidence:number|null;review_fields:string[]|null;merchant_name:string|null;merchant_name_source:string|null;merchant_name_confidence:number|null;merchant_name_incomplete:boolean;merchant_raw:string|null;description:string|null;manual_description?:string|null;transaction_label:string|null;semantic_model?:string|null;semantic_counterparty?:string|null;category_source:string|null;transaction_type:string|null;payment_rail:string|null;identity_type:string|null;direction:string;amount:string;currency:string;ai_confidence:number|null;duplicate_candidate:boolean;document_id:string;documents?:{original_filename:string}|null};
+type Item={tallyOverride?:{ledger_account:string;voucher_type_override:string|null}|null;id:string;transaction_date:string;value_date:string|null;transaction_time:string|null;bank_reference:string|null;running_balance:string|null;statement_sequence:number|null;source_page:number|null;source_row:number|null;source_serial:string|null;source_bbox:Record<string,unknown>|null;extraction_evidence:Record<string,unknown>|null;financial_confidence:number|null;narration_confidence:number|null;review_fields:string[]|null;merchant_name:string|null;merchant_name_source:string|null;merchant_name_confidence:number|null;merchant_name_incomplete:boolean;merchant_raw:string|null;description:string|null;manual_description?:string|null;transaction_label:string|null;semantic_model?:string|null;semantic_counterparty?:string|null;category_source:string|null;transaction_type:string|null;payment_rail:string|null;identity_type:string|null;direction:string;amount:string;currency:string;ai_confidence:number|null;duplicate_candidate:boolean;document_id:string;documents?:{original_filename:string}|null};
 
 function confidence(value:number|null){if(value==null||!Number.isFinite(Number(value)))return '—';return Math.round(Math.max(0,Math.min(1,Number(value)))*100)+'%'}
 
 export default function CAReview(){
  const [items,setItems]=useState<Item[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [workspaceId,setWorkspaceId]=useState<string|undefined>(undefined);
+ const [ledgerChoices,setLedgerChoices]=useState<string[]>([]),[clientScope,setClientScope]=useState(''),[ledgerBusy,setLedgerBusy]=useState(''),[ledgerMessage,setLedgerMessage]=useState('');
  const [queueReady,setQueueReady]=useState(false);
  const [filter,setFilter]=useState<"all"|"duplicates"|"financial">("all");
  const request=useRef<AbortController|null>(null);
@@ -34,10 +35,22 @@ export default function CAReview(){
  if(!response.ok)throw Error(data?.error||"Could not load review queue.");
  if(typeof data?.workspace?.workspace_id!=="string"||!data.workspace.workspace_id||selected&&selected!==data.workspace.workspace_id||!Array.isArray(data.transactions)||!data.transactions.every((row:Item)=>row&&typeof row.id==="string"&&typeof row.document_id==="string"))throw Error("The selected practice’s review queue could not be verified.");
  setItems(data.transactions);setWorkspaceId(data.workspace.workspace_id);setQueueReady(true);
+ const client=new URLSearchParams(window.location.search).get('clientId')||'';setClientScope(client);setLedgerChoices([]);
+ if(client){const profile=await fetch('/api/ca/tally-profile?'+new URLSearchParams({workspaceId:data.workspace.workspace_id,clientId:client}),{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+ if(!controller.signal.aborted&&profile?.profile?.ledgers)setLedgerChoices(profile.profile.ledgers.filter((l:{name:string})=>l.name!==profile.profile.bank_ledger).map((l:{name:string})=>l.name));}
  }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[]);
  const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
+ async function mapLedger(x:Item,ledger:string){
+  if(!workspaceId||!clientScope||ledgerBusy)return;
+  setLedgerBusy(x.id);setLedgerMessage('');setError('');
+  try{
+   const response=await fetch('/api/ca/review?'+new URLSearchParams({workspaceId,clientId:clientScope}),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transactionId:x.id,ledgerAccount:ledger||null,voucherType:null}),signal:AbortSignal.timeout(15000)});
+   const b=await response.json();if(!response.ok)throw Error(b.error||'Could not save ledger.');
+   setItems(rows=>rows.map(row=>row.id===x.id?{...row,tallyOverride:ledger?{ledger_account:ledger,voucher_type_override:null}:null}:row));setLedgerMessage('Client ledger saved. Confirm the source and approve the transaction in its statement.');
+  }catch(e){setError(e instanceof Error?e.message:'Could not save ledger.')}finally{setLedgerBusy('')}
+ }
  function inspect(x:Item){
   setSourceReview({documentId:x.document_id,selection:{
    transactionId:x.id,page:x.source_page,row:x.source_row,narration:x.merchant_raw||"",name:x.merchant_name||x.description||"Transaction",
@@ -50,6 +63,7 @@ export default function CAReview(){
  const visible=items.filter(x=>filter==="all"||filter==="duplicates"&&x.duplicate_candidate||filter==="financial"&&financial(x));
  return <main className={"page ca-page "+styles.desk}>
   <PageHeader iconKey="review" className={styles.header}><div><h1>Transactions to review</h1><p className="muted">Check flagged names, amounts and possible duplicates against your original statement.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/documents">Documents</Link><Link className="btn" href="/ca/reconciliation">Reconciliation</Link></div></PageHeader>
+  {ledgerMessage&&<p role="status">{ledgerMessage}</p>}
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
   {queueReady&&!loading&&<section className={styles.queueToolbar} aria-label="Loaded review queue"><div><strong>{items.length} loaded for review</strong><small>Showing up to 200 flagged records, not the practice total.</small></div><div className="record-filters" role="group" aria-label="Review filters">{(["all","duplicates","financial"] as const).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setSourceReview(null)}}>{key==="all"?"All loaded":key==="duplicates"?"Possible duplicates":"Financial evidence"}</button>)}</div><span role="status">{visible.length} shown</span></section>}
   <div className={sourceReview?"source-review-layout":""}>
@@ -61,7 +75,7 @@ export default function CAReview(){
     <td data-label="Amount"><div className={"ledger-amount "+x.direction}><strong>{x.direction==="debit"?"−":"+"}{x.currency||"XXX"} {formatTransactionDecimal(x.amount,x.currency)}</strong><span>{directionLabel(x.direction)}</span></div></td>
     <td data-label="Document">{x.documents?.original_filename||"—"}</td>
     <td data-label="Review reason"><div className="review-evidence-flags">{x.duplicate_candidate&&<span>Duplicate candidate</span>}{x.review_fields?.length?x.review_fields.map(field=><span key={field}>{reviewFieldLabel(field)}</span>):<span>General review</span>}{financialFaultLabel(x.extraction_evidence)&&<span className="status warn">{financialFaultLabel(x.extraction_evidence)} · source review required</span>}{deltas.has(x.id)&&deltas.get(x.id)!=='0'&&<span className='status warn'>Balance delta: {x.currency} {deltas.get(x.id)} · compare printed rows</span>}<small>Financial {confidence(x.financial_confidence)} · Narration {confidence(x.narration_confidence)}</small></div></td>
-    <td data-label="Action"><div className="review-action-stack"><button type="button" className="btn small primary" onClick={()=>inspect(x)}>Inspect evidence</button><Link className="btn small" href={"/ca/documents/"+x.document_id}>Open statement</Link></div></td>
+    <td data-label="Action"><div className="review-action-stack">{ledgerChoices.length>0&&<label>Client Tally ledger<select aria-label="Client Tally ledger" value={x.tallyOverride?.ledger_account||''} disabled={Boolean(ledgerBusy)} onChange={e=>void mapLedger(x,e.target.value)}><option value="">Use saved mapping</option>{ledgerChoices.map(name=><option value={name} key={name}>{name}</option>)}</select></label>}<button type="button" className="btn small primary" onClick={()=>inspect(x)}>Inspect evidence</button><Link className="btn small" href={"/ca/documents/"+x.document_id}>Open statement</Link></div></td>
    </tr>})}</tbody></table></TableFrame>}
   </section>
   {sourceReview&&<SourceReview documentId={sourceReview.documentId} workspaceId={workspaceId} selection={sourceReview.selection} onClose={()=>setSourceReview(null)}/>} 

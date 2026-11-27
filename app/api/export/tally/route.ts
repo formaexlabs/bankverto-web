@@ -19,10 +19,18 @@ export async function POST(request:Request){
   if(rate.error||rate.data!==true)return NextResponse.json({error:'Export capacity is unavailable. Please retry.'},{status:rate.error?503:429});
   const result=await ctx.s.rpc('export_tally_statement_snapshot',{p_document_id:doc.id,p_client_id:ctx.clientId});
   if(result.error)return NextResponse.json({error:result.error.message.includes('export_row_limit')?'This statement exceeds the export row limit.':'Could not read this statement for export.'},{status:result.error.message.includes('export_row_limit')?413:503});
+  const profile=await ctx.s.from('ca_tally_profiles').select('company,ledgers').eq('workspace_id',ctx.workspaceId).eq('client_id',ctx.clientId).maybeSingle();
+  if(profile.error)return NextResponse.json({error:'Could not verify client ledger settings.'},{status:503});
+  const ledgerNames=new Set<string>((Array.isArray(profile.data?.ledgers)?profile.data.ledgers:[]).map((ledger:{name:string})=>ledger.name));
+  if(profile.data?.company&&body.company.trim()!==profile.data.company)return NextResponse.json({error:'Use the exact company saved for this client.'},{status:400});
   const rows=(result.data||[]) as AccountingRow[];
   if(!rows.length)return NextResponse.json({error:'No transactions match this statement and date range.'},{status:400});
   try{
     const preview=prepareVouchers(rows,body.bankLedger,{suspenseLedger:typeof body.suspenseLedger==='string'?body.suspenseLedger:undefined,allowUnreviewed:body.allowUnreviewed===true});
+    if(ledgerNames.size){
+      for(const row of preview.vouchers.filter(v=>v.entries.some(e=>!ledgerNames.has(e.ledger))))preview.issues.push({id:row.id,message:'A ledger is not in the client’s imported Chart of Accounts.'});
+      preview.vouchers=preview.vouchers.filter(v=>v.entries.every(e=>ledgerNames.has(e.ledger)));
+    }
     const xml=tallyXml(preview.vouchers,body.company);
     if(!body.download)return NextResponse.json({count:rows.length,ready:preview.vouchers.length,issues:preview.issues.slice(0,30),issueCount:preview.issues.length,vouchers:preview.vouchers.slice(0,10)},{headers:{'Cache-Control':'private, no-store'}});
     if(preview.issues.length)return NextResponse.json({error:`Resolve ${preview.issues.length} transaction issues before exporting.`,issues:preview.issues.slice(0,30)},{status:409});

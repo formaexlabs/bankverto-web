@@ -47,9 +47,9 @@ assert(settingsCss.includes('.settings-page .settings-jump-nav>a:focus-visible')
 // Navigation presents the authorized route families without duplicating report destinations.
 const appNav=read('app/components/AppNav.tsx'),contextBar=read('app/components/WorkspaceContextBar.tsx'),shellCss=read('app/styles/system/shell.css');
 tsx('app/components/AppNav.tsx');tsx('app/components/WorkspaceContextBar.tsx');
-assert(appNav.includes('title:"Accounting"')&&appNav.includes('title:"Practice tools"'));
-assert(appNav.includes('["Financial reports","/reports"]')&&appNav.includes('Planning &amp; reports'));
-assert(appNav.includes('accessResolved&&!clientAccess&&practiceToolGroups.map'));
+assert(appNav.includes('"Books & matching"')&&appNav.includes('"Tally & rules"'));
+assert(appNav.includes('["Financial reports","/reports"]')&&appNav.includes('["Plan","/plan"]'));
+assert(appNav.includes('accessResolved&&!clientAccess?practiceMore.map'));
 assert(appNav.includes('caNavigationMembership<')&&appNav.includes('encodeURIComponent(workspace)'));
 assert(appNav.includes('mobileTrigger?.focus({preventScroll:true})')&&appNav.includes('!items.includes(document.activeElement as HTMLElement)'));
 assert(appNav.includes('pathname===href?"page":active(href)?"location":undefined'));

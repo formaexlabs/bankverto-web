@@ -15,16 +15,27 @@ async function context(request:Request){
  const access=await s.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:w.workspace_id,p_feature_key:'ledger_mapping'});
  if(access.error)return {error:NextResponse.json({error:'Plan access could not load. Retry shortly.'},{status:503})};
  if(access.data!==true)return {error:NextResponse.json({error:'Ledger mapping requires CA Solo or higher.',code:'plan_required'},{status:403})};
- return {s,user,workspaceId:w.workspace_id};
+ const clientId=new URL(request.url).searchParams.get('clientId');
+ if(clientId){
+  if(!isUUID(clientId))return {error:NextResponse.json({error:'Choose a valid client.'},{status:400})};
+  const selected=await s.from('ca_clients').select('id').eq('workspace_id',w.workspace_id).eq('id',clientId).maybeSingle();
+  if(selected.error||!selected.data)return {error:NextResponse.json({error:'Client unavailable.'},{status:404})};
+ }
+ return {s,user,workspaceId:w.workspace_id,clientId};
 }
 const columns='id,category_id,ledger_account,tax_code';
+const table=(c:{clientId:string|null})=>c.clientId?'ca_client_ledger_mappings':'ca_ledger_mappings';
 const invalid=()=>NextResponse.json({error:'Choose a valid category and a ledger account up to 200 characters. Tax codes may contain up to 100 characters.'},{status:400});
 
 export async function GET(request:Request){
  const c=await context(request);if('error' in c)return c.error;
- const {data,error}=await c.s.from('ca_ledger_mappings').select(columns).eq('workspace_id',c.workspaceId).order('updated_at',{ascending:false}).order('id');
+ let q=c.s.from(table(c)).select(columns).eq('workspace_id',c.workspaceId);
+ if(c.clientId)q=q.eq('client_id',c.clientId);
+ const {data,error}=await q.order('updated_at',{ascending:false}).order('id');
  if(error)return NextResponse.json({error:'Could not load ledger mappings.'},{status:503});
- return NextResponse.json({mappings:data||[]});
+ const profile=c.clientId?await c.s.from('ca_tally_profiles').select('ledgers').eq('workspace_id',c.workspaceId).eq('client_id',c.clientId).maybeSingle():null;
+ if(profile?.error)return NextResponse.json({error:'Could not read the client ledger chart.'},{status:503});
+ return NextResponse.json({mappings:data||[],ledgers:profile?.data?.ledgers||[]});
 }
 
 async function save(request:Request,editing:boolean){
@@ -37,9 +48,11 @@ async function save(request:Request,editing:boolean){
  const patch={ledger_account:b.ledgerAccount,tax_code:b.taxCode,updated_at:new Date().toISOString()};
  // Editing stays bound to the row and its category. Creation never silently
  // overwrites another manager's existing mapping for this category.
- const result=editing
-  ?await c.s.from('ca_ledger_mappings').update(patch).eq('id',payload.id).eq('workspace_id',c.workspaceId).eq('category_id',b.categoryId).select(columns).maybeSingle()
-  :await c.s.from('ca_ledger_mappings').insert({...patch,workspace_id:c.workspaceId,category_id:b.categoryId,created_by:c.user.id}).select(columns).single();
+ const result=editing?await (()=>{
+  let update=c.s.from(table(c)).update(patch).eq('id',payload.id).eq('workspace_id',c.workspaceId).eq('category_id',b.categoryId);
+  if(c.clientId)update=update.eq('client_id',c.clientId);
+  return update.select(columns).maybeSingle();
+ })():await c.s.from(table(c)).insert({...patch,workspace_id:c.workspaceId,category_id:b.categoryId,created_by:c.user.id,...(c.clientId?{client_id:c.clientId}:{})}).select(columns).single();
  if(result.error)return NextResponse.json({error:result.error.code==='23505'?'This category already has a mapping. Reload the list and edit it.':'Could not save ledger mapping.'},{status:result.error.code==='23505'?409:503});
  if(!result.data)return NextResponse.json({error:'Mapping not found. Reload the list.'},{status:404});
  await recordAudit(c.s,{workspaceId:c.workspaceId,action:editing?'ledger_mapping_updated':'ledger_mapping_created',entityType:'ca_ledger_mapping',entityId:result.data.id,metadata:{category_id:b.categoryId}});
@@ -52,7 +65,9 @@ export async function DELETE(request:Request){
  const c=await context(request);if('error' in c)return c.error;
  const id=new URL(request.url).searchParams.get('id');
  if(!isUUID(id))return NextResponse.json({error:'Invalid mapping reference.'},{status:400});
- const {data,error}=await c.s.from('ca_ledger_mappings').delete().eq('id',id).eq('workspace_id',c.workspaceId).select('id').maybeSingle();
+ let q=c.s.from(table(c)).delete().eq('id',id).eq('workspace_id',c.workspaceId);
+ if(c.clientId)q=q.eq('client_id',c.clientId);
+ const {data,error}=await q.select('id').maybeSingle();
  if(error)return NextResponse.json({error:'Could not delete ledger mapping. Retry shortly.'},{status:503});
  if(!data)return NextResponse.json({error:'Mapping not found. Reload the list.'},{status:404});
  await recordAudit(c.s,{workspaceId:c.workspaceId,action:'ledger_mapping_deleted',entityType:'ca_ledger_mapping',entityId:id});

@@ -12,6 +12,7 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
   const [preview,setPreview]=useState<Preview|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[planRequired,setPlanRequired]=useState(false);
   const suffix='?'+new URLSearchParams({workspaceId,clientId});
   useEffect(()=>{const controller=new AbortController();fetch('/api/ca/documents'+suffix,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),cache:'no-store'}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Could not load statements.');setDocuments(b.documents||[])}).catch(e=>{if(!controller.signal.aborted)setError(e.message)});return()=>controller.abort()},[suffix]);
+  useEffect(()=>{const controller=new AbortController();fetch('/api/ca/tally-profile'+suffix,{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])}).then(async r=>{if(!r.ok)return;const b=await r.json();if(controller.signal.aborted||!b.profile)return;setCompany(b.profile.company);setBankLedger(b.profile.bank_ledger);setSuspenseLedger(b.profile.suspense_ledger)}).catch(()=>{});return()=>controller.abort()},[suffix]);
   async function prepare(download:boolean){
     setBusy(true);setError('');setPlanRequired(false);
     try{

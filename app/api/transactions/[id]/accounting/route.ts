@@ -4,9 +4,9 @@ import {workflowContext,UUID} from '@/lib/workflow-context';
 async function context(request:Request,id:string){
   const ctx=await workflowContext(request,true);if('error' in ctx)return {error:ctx.error} as const;
   if(!UUID.test(id))return {error:NextResponse.json({error:'Invalid transaction.'},{status:400})} as const;
-  const {data:sourceRow,error}=await ctx.s.from('transactions').select('id,document_id,workspace_id,transaction_date,amount::text,currency,direction,documents!inner(financial_account_id,client_documents(client_id))').eq('id',id).eq('workspace_id',ctx.workspaceId).maybeSingle();
+  const {data:sourceRow,error}=await ctx.s.from('transactions').select('id,document_id,workspace_id,transaction_date,amount::text,currency,direction,recurring,subscription,documents!inner(financial_account_id,client_documents(client_id))').eq('id',id).eq('workspace_id',ctx.workspaceId).maybeSingle();
   if(error||!sourceRow)return {error:NextResponse.json({error:'Transaction unavailable.'},{status:404})} as const;
-  type Row={id:string;document_id:string;workspace_id:string;transaction_date:string;amount:string;currency:string;direction:string;documents:{financial_account_id:string|null;client_documents:{client_id:string}[]}};
+  type Row={id:string;document_id:string;workspace_id:string;transaction_date:string;amount:string;currency:string;direction:string;recurring:boolean;subscription:boolean;documents:{financial_account_id:string|null;client_documents:{client_id:string}[]}};
   const row=sourceRow as unknown as Row;
   return {...ctx,row};
 }
@@ -31,14 +31,15 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
     ctx.s.from('transaction_allocations').select('label,amount::text,ledger_account').eq('transaction_id',id).order('position')
   ]);
   if(error||linkError||allocationError)return NextResponse.json({error:'Matching information could not load. Try again.'},{status:503});
-  return NextResponse.json({candidates:(candidates||[]).slice(0,40),truncated:(candidates||[]).length>40,links:links||[],allocations:allocations||[]},{headers:{'Cache-Control':'private, no-store'}});
+  return NextResponse.json({recurring:ctx.row.recurring===true,subscription:ctx.row.subscription===true,canClassifyRecurring:!ctx.ca&&ctx.row.direction==='debit',candidates:(candidates||[]).slice(0,40),truncated:(candidates||[]).length>40,links:links||[],allocations:allocations||[]},{headers:{'Cache-Control':'private, no-store'}});
 }
 export async function POST(request:Request,{params}:{params:Promise<{id:string}>}){
   const {id}=await params;const ctx=await context(request,id);if('error' in ctx)return ctx.error;
-  const body=await request.json().catch(()=>null) as {allocations?:unknown;counterpartId?:string;kind?:string;removeLinkId?:string}|null;
+  const body=await request.json().catch(()=>null) as {allocations?:unknown;counterpartId?:string;kind?:string;removeLinkId?:string;recurring?:boolean;subscription?:boolean}|null;
   if(!body)return NextResponse.json({error:'Choose an accounting action.'},{status:400});
   let result;
-  if(Array.isArray(body.allocations))result=await ctx.s.rpc('set_transaction_allocations',{p_transaction:id,p_allocations:body.allocations});
+  if(!ctx.ca&&typeof body.recurring==='boolean'&&typeof body.subscription==='boolean')result=await ctx.s.rpc('set_personal_transaction_recurring',{p_transaction:id,p_recurring:body.recurring,p_subscription:body.subscription});
+  else if(Array.isArray(body.allocations))result=await ctx.s.rpc('set_transaction_allocations',{p_transaction:id,p_allocations:body.allocations});
   else if(body.removeLinkId&&UUID.test(body.removeLinkId)){
     const {data:link}=await ctx.s.from('transaction_links').select('id').eq('id',body.removeLinkId).eq('workspace_id',ctx.workspaceId).or(`debit_id.eq.${id},credit_id.eq.${id}`).maybeSingle();
     if(!link)return NextResponse.json({error:'Transaction link not found.'},{status:404});

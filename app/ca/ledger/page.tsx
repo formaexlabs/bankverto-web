@@ -17,6 +17,7 @@ export default function CALedger(){const query=useSearchParams().toString();retu
 function LedgerLibrary({query}:{query:string}){
  const suffix=query?'?'+query:'';
  const [restricted,setRestricted]=useState(false),[planRequired,setPlanRequired]=useState(false);
+ const [ledgerNames,setLedgerNames]=useState<{name:string;group?:string|null}[]>([]);
  const [items,setItems]=useState<Mapping[]>([]),[cats,setCats]=useState<Category[]>([]);
  const [editing,setEditing]=useState(''),[category,setCategory]=useState(''),[account,setAccount]=useState(''),[tax,setTax]=useState(''),[search,setSearch]=useState('');
  const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[ready,setReady]=useState(false);
@@ -34,11 +35,11 @@ if(!categoryResponse.ok)throw Error(categoryData.error||'Could not load categori
 if(!Array.isArray(mappingData.mappings)||!Array.isArray(categoryData.categories))throw Error('Mapping library response was incomplete. Retry.');
 setRestricted(false);
 setReady(true);
-setItems(mappingData.mappings||[]);
+setItems(mappingData.mappings||[]);setLedgerNames(Array.isArray(mappingData.ledgers)?mappingData.ledgers:[]);
 setCats(categoryData.categories||[]);
 }).catch(e=>{if(!controller.signal.aborted){setReady(false);setError(e instanceof Error&&e.name==='TimeoutError'?'The request took too long. Please retry.':e instanceof Error?e.message:'Could not connect. Please retry.')}}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[suffix]);
  const load=(...args:Parameters<typeof loadData>)=>{return loadData(...args)};
- useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
+ useEffect(()=>{void loadData();const refresh=()=>{void loadData()};window.addEventListener('bankverto-tally-profile-saved',refresh);return()=>{request.current?.abort();window.removeEventListener('bankverto-tally-profile-saved',refresh)}},[loadData]);
  function retry(){setReady(false);setLoading(true);setError('');void load()}
  function reset(){setEditing('');setCategory('');setAccount('');setTax('')}
  function edit(mapping:Mapping){if(editor.current)editor.current.open=true;setEditing(mapping.id);setCategory(mapping.category_id);setAccount(mapping.ledger_account);setTax(mapping.tax_code||'');setError('');setMessage('');requestAnimationFrame(()=>{accountInput.current?.focus();accountInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
@@ -66,7 +67,7 @@ setCats(categoryData.categories||[]);
  const unmapped=cats.filter(item=>!mappedIds.has(item.id));
  const available=editing?cats.filter(item=>item.id===category):unmapped;
  function startMapping(id:string){if(busy||!ready)return;setEditing('');setCategory(id);setAccount('');setTax('');setError('');setMessage('');if(editor.current)editor.current.open=true;requestAnimationFrame(()=>{if(editor.current)editor.current.open=true;accountInput.current?.focus();accountInput.current?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})})}
- return <main className={"page ca-page "+styles.desk}><PageHeader iconKey="ledger" className={styles.header}><div><h1>Account mapping</h1><p className="muted">Choose the account in your books for each transaction category.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></PageHeader>
+ return <main className={"page ca-page "+styles.desk}><datalist id="mapping-tally-ledgers">{ledgerNames.map(l=><option key={l.name} value={l.name}>{l.group}</option>)}</datalist><PageHeader iconKey="ledger" className={styles.header}><div><h1>{new URLSearchParams(query).get('clientId')?'Client account mapping':'Account mapping'}</h1><p className="muted">Choose the exact ledger for each transaction category. Client mappings override practice defaults.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/reconciliation">Reconciliation</Link><Link className="btn" href="/ca/documents">Documents</Link></div></PageHeader>
  {loading?<div className="workflow-loading" role="status"><span/><span/><span/><p>Loading your ledger mappings…</p></div>:restricted?<FeatureAccess feature="Ledger mapping" plan="CA Solo" description="Assign accounting ledgers and tax codes to transaction categories before export." planRequired={planRequired}/>:!ready?<section className="card" role="alert"><h2>Ledger mappings unavailable</h2><p className="muted">{error||'The practice mappings and available categories could not be verified.'} No mappings have been changed.</p><button type="button" className="btn" onClick={retry}>Retry loading mappings</button></section>:<>
  {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" disabled={Boolean(busy)} onClick={retry}>Reload mappings</button></div>}{message&&<div role="status" className="status ok">{message}</div>}
  <section className="record-summary" aria-label="Category mapping library summary"><div><span>Mapped categories</span><strong>{cats.length-unmapped.length}</strong></div><div><span>Unmapped categories</span><strong>{unmapped.length}</strong></div><div><span>Saved mappings</span><strong>{items.length}</strong></div></section>
@@ -75,7 +76,7 @@ setCats(categoryData.categories||[]);
   <details ref={editor} className="mapping-editor" open={items.length===0||Boolean(editing)}><summary>{editing?'Edit mapping':'Add a mapping'}<ActionIcon name="disclosure"/></summary><section className="card rule-editor"><div className="rule-editor-heading"><p className="muted">One mapping per category. Changes apply to new exports; saved export snapshots keep their original values.</p></div>
    <form className="workflow-form" onSubmit={save} aria-busy={busy==='save'}><fieldset disabled={Boolean(busy)} className="rule-fields">
     <label>Category<select required disabled={Boolean(editing)} value={category} onChange={e=>setCategory(e.target.value)}><option value="">Choose an unmapped category</option>{available.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>{editing&&<span className="field-hint">To map a different category, create a separate mapping.</span>}</label>
-    <label>Ledger account<input ref={accountInput} required maxLength={200} value={account} onChange={e=>setAccount(e.target.value)} placeholder="Exact account name in your books"/></label>
+    <label>Ledger account<input ref={accountInput} list="mapping-tally-ledgers" required maxLength={200} value={account} onChange={e=>setAccount(e.target.value)} placeholder="Exact account name in your books"/></label>
     <label>Tax code <span className="muted">Optional</span><input maxLength={100} value={tax} onChange={e=>setTax(e.target.value)} placeholder="Code used in your accounting system"/></label>
    </fieldset><div className="rule-editor-actions"><button className="btn primary" disabled={Boolean(busy)||!account.trim()||!category}>{busy==='save'?'Saving…':editing?'Save changes':'Create mapping'}</button>{editing&&<button type="button" className="btn quiet" disabled={Boolean(busy)} onClick={reset}>Cancel edit</button>}</div></form>
   </section></details>

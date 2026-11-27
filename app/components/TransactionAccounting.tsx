@@ -7,13 +7,14 @@ type Candidate={id:string;transaction_date:string;merchant_name:string|null;merc
 type Link={id:string;kind:string;debit_id:string;credit_id:string};
 export default function TransactionAccounting({id,amount,currency,workspaceId}:{id:string;amount:string;currency:string;workspaceId?:string}){
   const [open,setOpen]=useState(false),[kind,setKind]=useState('transfer'),[candidates,setCandidates]=useState<Candidate[]>([]),[links,setLinks]=useState<Link[]>([]),[allocations,setAllocations]=useState<Allocation[]>([]),[counterpart,setCounterpart]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[refresh,setRefresh]=useState(0),[truncated,setTruncated]=useState(false);
+  const [canClassify,setCanClassify]=useState(false),[recurring,setRecurring]=useState(false),[subscription,setSubscription]=useState(false);
   const suffix=workspaceId?'?'+new URLSearchParams({workspaceId,kind}):'?kind='+kind;
   const requestKey=JSON.stringify([open,id,suffix,refresh]);
   const [renderedRequest,setRenderedRequest]=useState(requestKey);
   if(renderedRequest!==requestKey){setRenderedRequest(requestKey);setBusy(open);setError('');setCandidates([]);setLinks([]);setAllocations([]);setCounterpart('');}
   useEffect(()=>{
     if(!open)return;const controller=new AbortController();
-    fetch('/api/transactions/'+id+'/accounting'+suffix,{signal:controller.signal,cache:'no-store'}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Could not load accounting details.');setCandidates(b.candidates||[]);setLinks(b.links||[]);setAllocations(b.allocations||[]);setTruncated(b.truncated===true);setCounterpart('')}).catch(e=>{if(!controller.signal.aborted)setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setBusy(false)});
+    fetch('/api/transactions/'+id+'/accounting'+suffix,{signal:controller.signal,cache:'no-store'}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Could not load accounting details.');setCanClassify(b.canClassifyRecurring===true);setRecurring(b.recurring===true);setSubscription(b.subscription===true);setCandidates(b.candidates||[]);setLinks(b.links||[]);setAllocations(b.allocations||[]);setTruncated(b.truncated===true);setCounterpart('')}).catch(e=>{if(!controller.signal.aborted)setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setBusy(false)});
     return()=>controller.abort();
   },[open,id,suffix,refresh]);
   async function save(body:Record<string,unknown>){
@@ -26,7 +27,7 @@ export default function TransactionAccounting({id,amount,currency,workspaceId}:{
   const change=(i:number,key:keyof Allocation,value:string)=>setAllocations(current=>current.map((a,n)=>n===i?{...a,[key]:value}:a));
   return <details className='transaction-accounting' open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>Match or split</summary>
     {open&&<div className='transaction-accounting-body'>
-      {busy&&<p role='status'>Loading or saving…</p>}{error&&<p role='alert' className='status warn'>{error} <button type='button' className='btn small' disabled={busy} onClick={()=>setRefresh(n=>n+1)}>Reload details</button></p>}{message&&<p role='status'>{message}</p>}
+      {busy&&<p role='status'>Loading or saving…</p>}{canClassify&&<section><h3>Recurring payment</h3><label><input type='checkbox' checked={recurring} onChange={e=>{setRecurring(e.target.checked);if(!e.target.checked)setSubscription(false)}}/>Recurring debit</label><label><input type='checkbox' checked={subscription} onChange={e=>{setSubscription(e.target.checked);if(e.target.checked)setRecurring(true)}}/>Subscription</label><button type='button' className='btn small' disabled={busy} onClick={()=>void save({recurring,subscription})}>Save recurring classification</button></section>}{error&&<p role='alert' className='status warn'>{error} <button type='button' className='btn small' disabled={busy} onClick={()=>setRefresh(n=>n+1)}>Reload details</button></p>}{message&&<p role='status'>{message}</p>}
       <h4>Match another transaction</h4><p className='field-hint'>These are possible matches. Confirm them against the source; amounts and dates alone do not establish a relationship.</p>
       {links.length?links.map(l=><p key={l.id}>Confirmed {l.kind.replaceAll('_',' ')} <button type='button' className='btn small' disabled={busy} onClick={()=>void save({removeLinkId:l.id})}>Remove link</button></p>):<>
         <label>Relationship<select value={kind} disabled={busy} onChange={e=>setKind(e.target.value)}><option value='transfer'>Transfer between own accounts</option><option value='card_settlement'>Credit-card repayment</option><option value='refund'>Refund of a purchase</option></select></label>
