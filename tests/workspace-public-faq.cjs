@@ -8,7 +8,7 @@ function compile(file,mocks={}){
  assert.equal(out.diagnostics.length,0);mod._compile(out.outputText,file);return mod.exports;
 }
 const common={'next/link':{default:link},'lucide-react':new Proxy({},{get:()=>icon})};
-const journeys=compile('app/components/FeatureJourneys.tsx',{...common,'./BenefitReveal':{default:icon}});
+const journeys=compile('app/components/FeatureJourneys.tsx',{...common,'./BenefitReveal':{default:({text})=>React.createElement('h2',null,text)}});
 const seo=compile('lib/seo.ts'),catalog=compile('lib/public-product-pages.ts');
 const landing=compile('app/components/FeatureLanding.tsx',{...common,'./Brand':{default:icon},'./PublicWorkspacesMenu':{default:icon},'./FeatureJourneys':journeys,'next/headers':{headers:async()=>({get:()=> 'synthetic-nonce'})},'@/lib/seo':seo,'@/lib/personal-finance-topics':{subscriptionTracker:{path:'/personal-finance/subscription-tracker'},aiMoneyAssistant:{path:'/personal-finance/ai-money-assistant'}}});
 (async()=>{for(const page of catalog.publicProductPages){
@@ -16,6 +16,7 @@ const landing=compile('app/components/FeatureLanding.tsx',{...common,'./Brand':{
  const html=renderToStaticMarkup(await landing.default({page,kind:personal?'personal':'ca'}));
  assert.equal((html.match(/<h1\b/g)||[]).length,1);
  assert.match(html,personal?/<h1[^>]*>Personal finance <em>and budget tracking\.<\/em>/:/<h1[^>]*>CA workspace for <em>client bank statements\.<\/em>/);
+ const levels=[...html.matchAll(/<h([1-6])\b/g)].map(m=>Number(m[1])); assert(levels.every((level,i)=>i===0||level<=levels[i-1]+1),levels.join(','));
  const script=html.match(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/s);assert(script);assert(script[0].includes('nonce="synthetic-nonce"'));
  const graph=JSON.parse(script[1])['@graph'];
  const faq=graph.find(n=>n['@type']==='FAQPage');
