@@ -213,3 +213,44 @@ are not established by these HTML or synthetic tests. Existing production
 and database remain untouched. Genuine review/backlink acquisition and
 verified official brand profiles remain external work; no fabricated reviews,
 profiles, external publication, or deletion of a listing of unverified ownership.
+
+## Phase 6/7 supplement — OpenSEO evaluation (27 November 2026)
+
+The owner requested OpenSEO for later SEO phases. The candidate is the
+OpenSEO suite at https://openseo.gg/ (hosted documentation at
+https://openseo.so/docs/site-audits; upstream
+https://github.com/duckduckdeploy/openseo). This is external QA tooling,
+not a Bankverto runtime dependency. The upstream describes an MIT-licensed
+self-hosted suite with 117 technical checks, Lighthouse, Search Console,
+keyword/SERP/backlink research, rank tracking, and a 76-tool MCP interface.
+The crawler is free of lookup credits; some search data lookups are metered.
+No installation, paid lookup, OAuth grant, or account connection was made.
+
+### Acceptance workflow
+
+1. Retain the existing rendered-HTML checks and 43-URL draft sitemap gate.
+   Capture a public-only baseline of the currently deployed canonical origin
+   using the free site audit (50-page initial limit, Lighthouse enabled).
+2. After the approved release, repeat the same scoped crawl and export CSV or
+   JSON. Compare status codes, canonical destinations, titles/descriptions,
+   headings, image alt coverage, internal links, redirect chains and
+   indexability. Inspect desktop/mobile Lighthouse findings by page template.
+   A blocked or failed crawl is incomplete, not a pass. Do not weaken the
+   production firewall or private-route protections to accommodate a crawler.
+3. Compare Google Search Console's actual indexed URLs, declared/selected
+   canonicals, query impressions, clicks and CTR. Use public competitor
+   research and verified content gaps for the editorial roadmap. No paid
+   keyword/SERP/backlink API calls or third-party access grants by default.
+4. Keep the crawler strictly on public marketing, feature, guide, converter
+   and legal URLs. Exclude authenticated workspace and API paths, statement
+   files, upload/preview submissions and private financial data. Never expose
+   credentials, customer records or document URLs to the SEO tool.
+5. Record crawled URL counts, failed/blocked pages, actionable issues and
+   before/after results. Fix genuine findings, rerun the same audit and keep
+   GSC as the source of truth for Google's indexing. No guaranteed rankings.
+
+Local Docker/PostgreSQL and a working Chromium executable remain unavailable
+in this workspace. OpenSEO self-hosting and live Lighthouse verification are
+therefore deferred, not claimed complete. The existing Phase 7 release gates
+remain unchanged; no production code, database or billing changes accompany
+this documentation-only checkpoint.
