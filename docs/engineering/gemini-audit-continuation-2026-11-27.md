@@ -39,15 +39,25 @@ extraction; it does not determine whether a statement is accepted.
 ## Further audit implementation
 - Distinguished fiscal-year scope coverage from page-checkpoint coverage through module names and contracts.
 - Exported normal XLSX transaction workbooks with a per-currency Summary sheet; queued and synchronous paths keep the existing seven transaction columns. Tally XLSX includes a reconciliation summary by voucher type. Totals are post-extraction and preserve exact decimal strings where necessary.
-- Added account-detail statement coverage across completed labelled/confirmed periods, missing completed fiscal months, unknown periods and dated source-labelled balances; no inferred running balance or cross-currency sums.
+- Added account-directory and account-detail statement coverage across completed labelled/confirmed periods, missing completed fiscal months, unknown periods and dated source-labelled balances; no inferred running balance or cross-currency sums.
 - Split public and authenticated route groups; shared tokens/base, scoped public CSS and scoped workspace shell CSS replace the old 33 global files. Preserve tested accessibility/mobile rules and security policy; raw public stylesheet is 111 KB (gzip about 20 KB), plus component modules, so the requested 50 KB raw budget and full visual parity are not yet proven.
-- Added a canonical /converters directory, 21 bank/output guide routes, individually sourced official bank guidance, unique URLs, JSON-LD, related links and interactive **fictional** output examples. Expanded the six solution articles with source-review guidance. No real bank statement upload, external publishing, or universal supported-layout claim.
+- Added a canonical /converters directory, 21 bank/output guide routes, individually sourced official bank guidance, unique URLs, JSON-LD, related links and interactive **fictional** output examples. Expanded the six solution articles with format-specific examples, source-review guidance and FAQs; added two researched product comparison guides and two Tally import/troubleshooting guides with official links. No real bank statement upload, external publishing, or universal supported-layout claim.
 
 ## Remaining audit and production gates
 - **Phase 0–1:** Native worker isolation (separate queue/topic and safe in-flight drain); generic CSV/XLS/XLSX conversion to raw-grid AI interpretation with explicit updated data-processing notice, durable checkpoints, source review and native format regressions. Do not send a previously local-only document to an AI provider using its old consent. Legacy deterministic table layout paths therefore remain. Do not claim all extraction is AI-only.
-- **Phase 3–4:** Optional separate Tally ledger master mode, account assignment suggestions, directory/net-worth date and coverage indicators, analytics drilldown, budget-template UX, wider personal multi-sheet/PDF report pack, CA sync status/crop and keyboard source review. Real TallyPrime acceptance is essential.
+- **Phase 3–4:** Optional separate Tally ledger master mode, account assignment suggestions, net-worth indicators, analytics drilldown, budget-template UX, wider personal multi-sheet/PDF report pack, CA sync status/crop and keyboard source review. Real TallyPrime acceptance is essential.
 - **Phase 5:** Complete visual regression on desktop/mobile, further CSS budget and unnecessary override cleanup, context bar and retired route/legal consolidation while preserving tested policy URLs and obligations.
-- **Phase 6:** Verify editorial solution-guide depth against target, expand bank pages and four researched comparison/troubleshooting guides. Public caching requires safe CSP design (never cache nonce-bearing HTML with reused nonce). The anonymous one-file/five-page actual upload is not present; synthetic demo is not live AI. Do not expose an unauthenticated financial-document processing endpoint without tested privacy, abuse, retention and capacity protections. Search Console, verified brand profiles and authentic external reviews/backlinks require verified external access.
+- **Phase 6:** Further expand bank-specific editorial pages if needed and validate editorial accuracy before publication. The six rendered solution guides independently measured 1,460–1,515 words each, within the requested 1,200–1,800 range. Public caching requires safe CSP design (never cache nonce-bearing HTML with reused nonce). The anonymous one-file/five-page actual upload is not present; synthetic demo is not live AI. Do not expose an unauthenticated financial-document processing endpoint without tested privacy, abuse, retention and capacity protections. Search Console, verified brand profiles and authentic external reviews/backlinks require verified external access.
 - **Phase 7:** Full canonical migration replay against a disposable equivalent database, licensed isolated TallyPrime company import, signed-in isolated synthetic E2E and mobile/browser visual tests. No production migration, merge or deployment until gates are resolved.
+
+## Latest local verification
+The complete production build and prebuild regression chain, migration-integrity,
+request-boundary, India-policy and database fixture suites passed. Lint reported
+zero errors and nine existing warnings. In a credential-free design-only preview,
+42 public sitemap routes (excluding authenticated support) returned 200 with the
+correct canonical URL, H1, nonce CSP and no-store. All six article length checks
+passed. Chromium, Docker and Supabase/Postgres executables were unavailable in
+this environment; HTML/API contracts do not substitute for visual, signed-in or
+full canonical migration replay.
 
 No real statements, customer data or paid provider calls are needed for these synthetic tests.

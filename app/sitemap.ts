@@ -1,3 +1,4 @@
+import {statementImportGuides} from '@/lib/statement-import-guides';
 import {bankConverterGuides} from '@/lib/bank-converter-guides';
 import type {MetadataRoute} from "next";
 import {aiMoneyAssistant, subscriptionTracker} from "@/lib/personal-finance-topics";
@@ -16,6 +17,7 @@ export default function sitemap():MetadataRoute.Sitemap{
   ...statementConversionGuides.map(({path})=>({path,changeFrequency:"monthly" as const,priority:0.8})),
   {path:"/converters",changeFrequency:"monthly" as const,priority:0.8},
   ...bankConverterGuides.map(g=>({path:"/converters/"+g.slug,changeFrequency:"monthly" as const,priority:0.7})),
+  ...statementImportGuides.map(g=>({path:"/guides/"+g.slug,changeFrequency:"monthly" as const,priority:0.7})),
   {path:"/pricing",changeFrequency:"weekly" as const,priority:0.9},
   {path:"/terms",changeFrequency:"monthly" as const,priority:0.3},
   {path:"/privacy",changeFrequency:"monthly" as const,priority:0.3},

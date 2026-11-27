@@ -1,4 +1,4 @@
-import {formatReviewGuidance,sharedConversionReview} from '@/lib/conversion-review-guidance';
+import {formatReviewGuidance,formatWorkflowDetails,sharedConversionReview} from '@/lib/conversion-review-guidance';
 import SyntheticPreview from '../converters/synthetic-preview';
 import Link from 'next/link';
 import {ArrowRight,FileCheck2,FileUp} from 'lucide-react';
@@ -62,7 +62,7 @@ export default async function StatementConversionGuide({guide}: {guide: (typeof 
         </li>
        ))}
       </ol>
-      {[...(formatReviewGuidance[guide.slug]??[]),...sharedConversionReview].map(([heading,body])=><section key={heading}><h2>{heading}</h2><p>{body}</p></section>)}
+      {[...(formatReviewGuidance[guide.slug]??[]),...(formatWorkflowDetails[guide.slug]??[]),...sharedConversionReview].map(([heading,body])=><section key={heading}><h2>{heading}</h2><p>{body}</p></section>)}
       <SyntheticPreview tally={accountingExport}/>
       <section>
        <h2 id="compare-methods">Compare conversion methods</h2>

@@ -10,7 +10,8 @@ assert.equal(ast.parseDiagnostics.length,0,ast.parseDiagnostics.map(d=>d.message
 assert(!code.includes('select("financial_account_id")'),
  'A document row scan is subject to truncation and cannot serve exact counts.');
 
-async function scenario({accounts=[],counts={},countErrors={},accountError=null,planError=null,adminError=null}={}){
+async function scenario({accounts=[],counts={},countErrors={},accountError=null,planError=null,adminError=null,includeHealth=false,healthFailures=[]}={}){
+ const healthCalls=[];
  const queries=[],workspaceId='personal-synthetic-workspace';
  let active=0,peak=0;
  const supabase={
@@ -41,6 +42,10 @@ async function scenario({accounts=[],counts={},countErrors={},accountError=null,
  };
  const mocks={
   'next/server':{NextResponse:{json:(data,opts={})=>({status:opts.status??200,json:async()=>data})}},
+  '@/lib/account-statement-health':{loadAccountStatementHealth:async(_s,w,id,currency)=>{
+    healthCalls.push({w,id,currency});if(healthFailures.includes(id))throw Error('private detail');
+    return {year:2026,through:'2026-10-31',missingMonths:['2026-05'],unknownPeriods:0,balance:'1.23',balanceDate:'2026-10-31',history:[{date:'2026-10-31',balance:'1.23'}]};
+  }},
   '@/lib/personal-workspace-context':{personalWorkspaceContext:async()=>({
     s:supabase,user:{id:'synthetic-owner'},workspaceId,
   })},
@@ -49,8 +54,8 @@ async function scenario({accounts=[],counts={},countErrors={},accountError=null,
  const requireOriginal=mod.require.bind(mod);
  mod.require=(name)=>Object.hasOwn(mocks,name)?mocks[name]:requireOriginal(name);
  mod._compile(ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
- const response=await mod.exports.GET();
- return {status:response.status,body:await response.json(),queries,peak,workspaceId};
+ const response=await mod.exports.GET(includeHealth?new Request("https://example.invalid/api/accounts?include=statement-health"):undefined);
+ return {status:response.status,body:await response.json(),queries,peak,workspaceId,healthCalls};
 }
 
 (async()=>{
@@ -87,5 +92,10 @@ async function scenario({accounts=[],counts={},countErrors={},accountError=null,
  assert.equal(capacityFailed.status,200);
  assert.equal(capacityFailed.body.capacity.known,false,
   'Unknown plan access must never be represented as an unlimited active-account plan');
+ const included=await scenario({accounts:[{id:'one',currency:'INR'},{id:'two',currency:'USD'}],includeHealth:true,healthFailures:['two']});
+ assert.equal(included.status,200);assert.equal(included.body.accounts[0].statementHealth.balance,'1.23');assert.equal(included.body.accounts[0].statementHealth.history,undefined);
+ assert.equal(included.body.accounts[1].statementHealth,null);assert.deepEqual(included.healthCalls.map(x=>x.currency),['INR','USD']);
+ assert(included.healthCalls.every(x=>x.w===included.workspaceId));
+ assert.equal((await scenario({accounts:[{id:'one'}]})).healthCalls.length,0);
  console.log('PASS exact personal account statement totals, workspace scoping, >1,000 rows, bounded batches, database errors and unknown plan capacity');
 })().catch(error=>{console.error(error);process.exitCode=1});

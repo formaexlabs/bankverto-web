@@ -4,7 +4,7 @@ import {personalWorkspaceContext} from "@/lib/personal-workspace-context";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TYPES=new Set(["bank","credit_card","cash","wallet","investment","other"]);
 
-export async function GET(){
+export async function GET(request?:Request){
  const ctx=await personalWorkspaceContext();if("error" in ctx)return ctx.error;
  const [{data:accounts,error},{data:entitlements,error:planError},{data:isAdmin,error:adminError}]=await Promise.all([
   ctx.s.from("financial_accounts").select("id,name,institution,account_type,currency,last4,active,created_at,updated_at").eq("workspace_id",ctx.workspaceId).order("active",{ascending:false}).order("created_at"),
@@ -16,6 +16,8 @@ export async function GET(){
  // counts for each account and never render a failed count as zero.
  const accountRows=accounts||[];
  const counts=new Map<string,number>();
+ const includeHealth=request&&new URL(request.url).searchParams.get("include")==="statement-health";
+ const health=new Map<string,unknown>();
  for(let start=0;start<accountRows.length;start+=8){
   const batch=accountRows.slice(start,start+8);
   const results=await Promise.all(batch.map(account=>ctx.s.from("documents")
@@ -29,6 +31,11 @@ export async function GET(){
    }
    counts.set(batch[index].id,count);
   }
+  if(includeHealth){
+   const {loadAccountStatementHealth}=await import('@/lib/account-statement-health');
+   const values=await Promise.all(batch.map(account=>loadAccountStatementHealth(ctx.s,ctx.workspaceId,account.id,account.currency).catch(()=>null)));
+   batch.forEach((account,index)=>{const h=values[index];health.set(account.id,h?{year:h.year,through:h.through,missingMonths:h.missingMonths,unknownPeriods:h.unknownPeriods,balance:h.balance,balanceDate:h.balanceDate}:null);});
+  }
  }
  const plan=Array.isArray(entitlements)?entitlements[0]:null;
  const known=!planError&&!adminError&&Boolean(plan);
@@ -36,8 +43,8 @@ export async function GET(){
   ?plan.plan_code==='personal_pro'||plan.plan_code==='personal_pro_annual'?6
    :plan.plan_code==='personal_plus'||plan.plan_code==='personal_plus_annual'?3:1
   :null;
- return NextResponse.json({accounts:(accounts||[]).map(a=>({...a,statementCount:counts.get(a.id)||0})),
-  capacity:{limit,known,planCode:plan?.plan_code||null}});
+ return NextResponse.json({accounts:(accounts||[]).map(a=>({...a,statementCount:counts.get(a.id)||0,...(includeHealth?{statementHealth:health.get(a.id)??null}:{})})),
+  capacity:{limit,known,planCode:plan?.plan_code||null}},{headers:{"Cache-Control":"private, no-store"}});
 
 }
 

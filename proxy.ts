@@ -1,3 +1,4 @@
+import {statementImportGuides} from './lib/statement-import-guides';
 import {bankConverterGuides} from './lib/bank-converter-guides';
 import {securityPolicy} from "@/lib/security-policy";
 import {createServerClient} from "@supabase/ssr";
@@ -14,6 +15,7 @@ import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 const publicFastPaths=new Set([
  '/', '/features', '/personal-finance', '/converters',
  ...bankConverterGuides.map(g=>'/converters/'+g.slug),
+ ...statementImportGuides.map(g=>'/guides/'+g.slug),
  '/personal-finance/subscription-tracker', '/personal-finance/ai-money-assistant',
  '/features/pdf-bank-statement-converter', '/features/image-bank-statement-converter',
  '/features/bank-export-converter', '/features/bank-statement-to-tally-xml',

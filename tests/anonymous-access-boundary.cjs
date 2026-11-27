@@ -18,7 +18,9 @@ const path='proxy.ts',mod=new Module(path,module);
 mod.filename=path;mod.paths=module.paths;
 let sessionLookups=0;
 const converterModule=new Module('converter-catalog',module);converterModule._compile(ts.transpileModule(fs.readFileSync('lib/bank-converter-guides.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'converter-catalog');
+const importGuidesModule=new Module('guide-catalog',module);importGuidesModule._compile(ts.transpileModule(fs.readFileSync('lib/statement-import-guides.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'guide-catalog');
 const imports={
+  './lib/statement-import-guides':importGuidesModule.exports,
   './lib/bank-converter-guides':converterModule.exports,
   'next/server':{NextResponse:ResponseMock},
   '@/lib/security-policy':policyModule.exports,
@@ -65,7 +67,7 @@ function request(route,host='bankverto.com'){
  for(const publicPath of [
   '/','/features','/personal-finance','/features/password-protected-bank-statement-converter','/features/credit-card-statement-converter',
   '/accountant-workspace','/pricing','/terms','/privacy','/refunds',
-  '/cookies','/contact','/subprocessors','/converters',...converterModule.exports.bankConverterGuides.map(g=>'/converters/'+g.slug),
+  '/cookies','/contact','/subprocessors','/converters',...converterModule.exports.bankConverterGuides.map(g=>'/converters/'+g.slug),...importGuidesModule.exports.statementImportGuides.map(g=>'/guides/'+g.slug),
  ]){
   const fastPage=await mod.exports.proxy(request(publicPath));
   assert.equal(fastPage.status,200,'public page stays accessible: '+publicPath);
