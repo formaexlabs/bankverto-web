@@ -17,7 +17,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
  const {data:workspaces,error:workspaceError}=await s.rpc("get_user_ca_workspaces");
  if(workspaceError)return <main className="page ca-page"><div role="alert" className="status warn">CA workspaces could not load.</div></main>;
  const membership=requested?(workspaces||[]).find((w:{workspace_id:string})=>w.workspace_id===requested):(workspaces||[]).find((w:{role:string})=>["owner","admin"].includes(w.role));
- if(!membership||!["owner","admin"].includes(membership.role))return <main className="page ca-page"><section className="card"><h1>Manager access required</h1><p className="muted">Practice-wide reports are limited to CA workspace owners and administrators.</p><Link className="btn" href="/workspaces">Choose workspace</Link></section></main>;
+ if(!membership||!["owner","admin"].includes(membership.role))return <main className="page ca-page"><section className="card"><h1>Manager access required</h1><p className="muted">Practice-wide reports are limited to CA workspace owners and administrators.</p><Link className="btn" href="/workspaces?choose=1">Choose workspace</Link></section></main>;
  const workspaceId=membership.workspace_id;
  const {data:allowed}=await s.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:"advanced_reports"});
  if(allowed!==true)return <main className="page ca-page"><PageHeader iconKey="reports"><div><h1>Practice reports</h1><p className="muted">Statement activity and review work across your practice.</p></div></PageHeader><FeatureAccess feature="Practice reports" plan="CA Practice" description="Review statement volumes, reconciliation work and transactions that still need checking."/></main>;

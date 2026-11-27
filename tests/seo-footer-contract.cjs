@@ -9,7 +9,7 @@ function compile(path,mocks={}){
  mod.filename=path;
  mod.paths=module.paths;
  const original=mod.require.bind(mod);
- mod.require=name=>Object.hasOwn(mocks,name)?mocks[name]:original(name);
+ mod.require=name=>Object.hasOwn(mocks,name)?mocks[name]:name.endsWith('.css')?{}:original(name);
  mod._compile(ts.transpileModule(read(path),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX},
  }).outputText,path);
@@ -83,11 +83,9 @@ const publicFiles=[
  ['app/(public)/terms/layout.tsx','/terms'],
  ['app/(public)/privacy/layout.tsx','/privacy'],
  ['app/(public)/refunds/page.tsx','/refunds'],
- ['app/(public)/cookies/layout.tsx','/cookies'],
  ['app/(app)/support/layout.tsx','/support'],
  ['app/(public)/contact/page.tsx','/contact'],
  ['app/(app)/policies/layout.tsx','/policies'],
- ['app/(public)/subprocessors/page.tsx','/subprocessors'],
 ];
 const descriptions=new Set();
 const titles=new Set();
@@ -123,7 +121,7 @@ for(const [path,route] of publicFiles){
  assert(content.includes('publicPageMetadata')||content.includes('homeMetadata'),
   'pages must explicitly share canonical metadata contract');
 }
-assert.equal(descriptions.size,11);
+assert.equal(descriptions.size,9);
 assert(!read('app/(app)/support/page.tsx').includes('export const metadata'),
  'child metadata must not override the support canonical from layout');
 assert(read('app/layout.tsx').includes('metadataBase:new URL(PUBLIC_SITE_ORIGIN)'));

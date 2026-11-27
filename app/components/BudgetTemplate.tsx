@@ -53,7 +53,7 @@ export default function BudgetTemplate({onApplied}:{onApplied?:()=>Promise<void>
   </header>
   {error&&<p role="alert" className="status warn">{error}</p>}
   {saved>0&&<p role="status" className={styles.callout}><Check size={18} aria-hidden="true"/><span>
-   {saved} {saved===1?'budget added':'budgets added'}. {!onApplied&&<Link href="/budgets">Open Budgets</Link>}
+   {saved} {saved===1?'budget added':'budgets added'}. {!onApplied&&<Link href="/plan?tab=budgets">Open Budgets</Link>}
   </span></p>}
   {preview&&(preview.limits.length===0?
    <p role="status" className={styles.callout}>No new limits found. Check your existing budgets and that both months have categorised transactions, or create a budget manually.</p>:

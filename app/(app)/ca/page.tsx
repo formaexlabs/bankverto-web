@@ -16,7 +16,7 @@ export default async function CAWorkspaceHome({searchParams}:{searchParams:Promi
  const query=await searchParams;
  const requested=query.workspaceId||(await cookies()).get("bankverto_ca_workspace")?.value;
  const {data:memberships,error}=await s.rpc("get_user_ca_workspaces");
- if(error)return <main className="page ca-page"><section className="card"><h1>CA workspace unavailable</h1><p className="muted">Workspace access could not be resolved. Refresh to try again.</p><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
+ if(error)return <main className="page ca-page"><section className="card"><h1>CA workspace unavailable</h1><p className="muted">Workspace access could not be resolved. Refresh to try again.</p><Link className="btn" href="/workspaces?choose=1">All workspaces</Link></section></main>;
  const membership=requested?(memberships||[]).find((w:{workspace_id:string})=>w.workspace_id===requested):(memberships||[]).find((w:{role:string})=>["owner","admin"].includes(w.role))||(memberships||[])[0];
  if(!membership)return <main className="page ca-page"><section className="card"><h1>No CA workspace yet</h1><p className="muted">Create a practice workspace before adding clients or documents.</p><Link className="btn primary" href="/workspaces/new">Create CA workspace</Link></section></main>;
  if(!["owner","admin"].includes(membership.role))redirect(hrefFor("/ca/portal",membership.workspace_id));

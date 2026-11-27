@@ -13,7 +13,7 @@ const tsx=path=>{
 const personal='app/(app)/settings/SettingsClient.tsx';
 const practice='app/(app)/ca/settings/CASettingsClient.tsx';
 const ledger='app/(app)/transactions/TransactionTable.tsx';
-const review='app/(app)/ca/review/page.tsx';
+const review='app/(app)/ca/review/ReviewView.tsx';
 for(const file of [personal,practice,ledger,review])tsx(file);
 const p=read(personal),c=read(practice),t=read(ledger),r=read(review);
 const settingsCss=styleSection('workspace-clarity.css');
@@ -49,7 +49,7 @@ assert(settingsCss.includes('.settings-page .settings-jump-nav>a:focus-visible')
 const appNav=read('app/components/AppNav.tsx'),contextBar=read('app/components/WorkspaceContextBar.tsx'),shellCss=styleSection('system/shell.css');
 tsx('app/components/AppNav.tsx');tsx('app/components/WorkspaceContextBar.tsx');
 assert(appNav.includes('"Books & matching"')&&appNav.includes('"Tally & rules"'));
-assert(appNav.includes('["Financial reports","/reports"]')&&appNav.includes('["Plan","/plan"]'));
+assert(appNav.includes('["Financial reports","/analytics?tab=reports"]')&&appNav.includes('["Plan","/plan"]'));
 assert(appNav.includes('accessResolved&&!clientAccess?practiceMore.map'));
 assert(appNav.includes('caNavigationMembership<')&&appNav.includes('encodeURIComponent(workspace)'));
 assert(appNav.includes('mobileTrigger?.focus({preventScroll:true})')&&appNav.includes('!items.includes(document.activeElement as HTMLElement)'));
@@ -188,8 +188,8 @@ assert(overviewCss.includes('.analytics-data-details>summary:focus-visible'),
 
 
 // Personal and CA records: filters are presentation-only, totals remain authoritative.
-const accountsPage=read('app/(app)/accounts/page.tsx'),budgetsPage=read('app/(app)/budgets/page.tsx'),subscriptionsPage=read('app/(app)/subscriptions/page.tsx'),invoicePage=read('app/(app)/ca/invoices/page.tsx'),reconciliationPage=read('app/(app)/ca/reconciliation/page.tsx');
-for(const path of ['app/(app)/accounts/page.tsx','app/(app)/budgets/page.tsx','app/(app)/subscriptions/page.tsx','app/(app)/ca/invoices/page.tsx','app/(app)/ca/reconciliation/page.tsx'])tsx(path);
+const accountsPage=read('app/(app)/accounts/page.tsx'),budgetsPage=read('app/(app)/budgets/BudgetsView.tsx'),subscriptionsPage=read('app/(app)/subscriptions/SubscriptionsView.tsx'),invoicePage=read('app/(app)/ca/invoices/InvoicesView.tsx'),reconciliationPage=read('app/(app)/ca/reconciliation/ReconciliationView.tsx');
+for(const path of ['app/(app)/accounts/page.tsx','app/(app)/budgets/BudgetsView.tsx','app/(app)/subscriptions/SubscriptionsView.tsx','app/(app)/ca/invoices/InvoicesView.tsx','app/(app)/ca/reconciliation/ReconciliationView.tsx'])tsx(path);
 assert(accountsPage.includes("accountFilter==='all'||account.active===(accountFilter==='active')"));
 assert(accountsPage.includes('saving||loading||!accountsReady||!capacityReady||atCapacity'));
 assert(budgetsPage.includes('<meter min={0} max={100}')&&budgetsPage.includes("utilization===null"));
@@ -203,21 +203,21 @@ assert(read('app/(app)/ca/clients/page.tsx').includes('styles.clientDesk')&&read
 assert(r.includes('setQueueReady(false)')&&r.includes('Review queue unavailable')&&r.includes('selected!==data.workspace.workspace_id')&&r.includes('visible.map(x=>')&&r.includes('balanceDeltas(items)'));
 assert(deskCss.includes('@media(max-width:660px)')&&deskCss.includes('@media(prefers-reduced-motion:reduce)'));
 assert(p.includes('styles.settingsDesk')&&c.includes('styles.settingsDesk'));
-assert(read('app/(app)/billing/page.tsx').includes('Payment records unavailable')&&read('app/(app)/billing/page.tsx').includes('Subscription records unavailable'));
-assert(read('app/(app)/ca/billing/page.tsx').includes('styles.billingSummary')&&read('app/(app)/ca/billing/page.tsx').includes('data?.workspace?.is_owner===true'));
+assert(read('app/(app)/billing/BillingView.tsx').includes('Payment records unavailable')&&read('app/(app)/billing/BillingView.tsx').includes('Subscription records unavailable'));
+assert(read('app/(app)/ca/billing/BillingView.tsx').includes('styles.billingSummary')&&read('app/(app)/ca/billing/BillingView.tsx').includes('data?.workspace?.is_owner===true'));
 assert(read('app/components/WorkspaceUpgrade.tsx').includes('styles.planContext')&&read('app/components/WorkspaceUpgrade.tsx').includes('canPurchase={canPurchase}'));
 assert(invoicePage.includes('visibleInvoices.find(x=>x.id===selectedId)')&&invoicePage.includes('invoiceSearch.trim().toLowerCase()'));
 assert(invoicePage.includes("'/api/ca/invoices/match'+suffix")&&invoicePage.includes('if(!current||busy||!ready)return'));
 assert(invoicePage.includes('styles.invoiceFilterPanel')&&invoicePage.includes('styles.invoiceDesk')&&invoicePage.includes('Matching evidence'));
 assert(deskCss.includes('grid-template-areas:"library editor"')&&deskCss.includes('.desk .invoiceDesk'));
-assert(read('app/(app)/ca/ledger/page.tsx').includes('styles.libraryDesk')&&read('app/(app)/ca/rules/page.tsx').includes('styles.libraryDesk'));
-assert(read('app/(app)/ca/ledger/page.tsx').includes('function edit(mapping:Mapping){if(editor.current)editor.current.open=true;'));
+assert(read('app/(app)/ca/ledger/LedgerView.tsx').includes('styles.libraryDesk')&&read('app/(app)/ca/rules/RulesView.tsx').includes('styles.libraryDesk'));
+assert(read('app/(app)/ca/ledger/LedgerView.tsx').includes('function edit(mapping:Mapping){if(editor.current)editor.current.open=true;'));
 assert(reconciliationPage.includes('aria-pressed={selected?.id===item.id}')&&reconciliationPage.includes('Amount unavailable'));
 assert(workflowCss.includes('.budget-usage meter')&&workflowCss.includes('.record-filterbar'));
 
 // Report scopes and accounting-library filters preserve source boundaries.
-const personalReports=read('app/(app)/reports/page.tsx'),mappingPage=read('app/(app)/ca/ledger/page.tsx'),rulesPage=read('app/(app)/ca/rules/page.tsx');
-for(const path of ['app/(app)/reports/page.tsx','app/(app)/ca/ledger/page.tsx','app/(app)/ca/rules/page.tsx'])tsx(path);
+const personalReports=read('app/(app)/reports/ReportsView.tsx'),mappingPage=read('app/(app)/ca/ledger/LedgerView.tsx'),rulesPage=read('app/(app)/ca/rules/RulesView.tsx');
+for(const path of ['app/(app)/reports/ReportsView.tsx','app/(app)/ca/ledger/LedgerView.tsx','app/(app)/ca/rules/RulesView.tsx'])tsx(path);
 assert(analytics.includes("id='cash-flow-summary'")&&analytics.includes("id='monthly-movement'")&&analytics.includes("id='spending-breakdown'"));
 assert(personalReports.includes('Export controls have their own date range.')&&personalReports.includes('id="report-source-quality"'));
 assert(reports.includes('value===null||!Number.isSafeInteger(value)||value<0')&&reports.includes('encodeURIComponent(workspaceId)'));
@@ -294,7 +294,7 @@ assert(personalTransactionPage.includes("rpc('search_personal_transactions'"),
  'Personal transaction list must load server-filtered statement rows');
 const recordWorkbenchCss=read('app/components/RecordWorkbench.module.css');
 assert(personalTransactionPage.includes('aria-label="Transaction views"')&&personalTransactionPage.includes("new URLSearchParams(href(1).split('?')[1]||'')")&&personalTransactionPage.includes("params.delete('review');params.delete('flow')"),'quick views preserve other server filters and reset pagination');
-const personalStatementsPage=read('app/(app)/statements/page.tsx');
+const personalStatementsPage=read('app/(app)/statements/StatementsView.tsx');
 assert(personalStatementsPage.includes('styles.recordPanel')&&personalStatementsPage.includes('<StatementCompleteness/>')&&personalStatementsPage.includes('<ExportControls/>'),'statement workbench keeps source checks and export');
 assert(recordWorkbenchCss.includes('.views a[aria-current=page]')&&recordWorkbenchCss.includes('@media(max-width:660px)')&&recordWorkbenchCss.includes('@media(prefers-reduced-motion:reduce)'));
 assert(categoryMigration.includes('new.category_id is null and new.category_source is null'),

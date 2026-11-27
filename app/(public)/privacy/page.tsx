@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import LegalLayout from '../../components/LegalLayout';
+import CookiePolicy from './CookiePolicy';
+import ProviderDisclosures from './ProviderDisclosures';
 import SemanticPrivacyPreference from '../../components/SemanticPrivacyPreference';
 
 const contents=[
  ['information','Information we use'],['your-choices','Your processing choices'],['optional-analytics','Optional website analytics'],
  ['statement-processing','Statements and AI'],['privacy-preferences','Enhanced AI privacy choice'],['retention','Retention and deletion'],
  ['international','International processing'],['rights','Your privacy rights'],
- ['regional-rights','Regional rights'],['children','Children and security'],['format-support-notice','Optional format support'],
+ ['regional-rights','Regional rights'],['children','Children and security'],['format-support-notice','Optional format support'],['cookies','Cookie policy'],['subprocessors','Service providers'],
 ].map(([id,label])=>({id,label}));
 
 export default function Privacy(){
@@ -90,5 +92,7 @@ export default function Privacy(){
    <p>Effective 29 October 2026. Notice <code>2026-10-29-format-support-1</code> applies only if you separately choose to share a copy for troubleshooting a failed statement. General policy acceptance does not authorize this upload. It is not permission for training or a certification corpus.</p>
    <p>New access expires after 14 days or when you withdraw sharing. Scheduled cleanup deletes the copy after previously issued short-lived upload tokens expire; retries can delay physical deletion. Minimal consent and support receipts remain under the account and service-record rules above.</p>
   </section>
+ <CookiePolicy/>
+  <ProviderDisclosures/>
  </LegalLayout>;
 }

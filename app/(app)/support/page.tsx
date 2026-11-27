@@ -3,13 +3,13 @@ import {createClient} from '@/lib/supabase/server';
 import LegalLayout from '../../components/LegalLayout';
 import SupportContact from '../../components/SupportContact';
 import BusinessDisclosure from '../../components/BusinessDisclosure';
-import SupportClient from './SupportClient';
+import {redirect} from 'next/navigation';
 
 
 export default async function Support(){
  const client=await createClient();
  const {data:{user}}=await client.auth.getUser();
- if(user)return <SupportClient standalone/>;
+ if(user)redirect('/settings?tab=support');
  return <LegalLayout title="Help & privacy requests" showContact={false} version="October 10, 2026" summary="You can contact Bankverto without creating an account or signing in. For account-specific requests, we may need to verify your identity before sharing or removing records.">
   <h2>Get help with Bankverto</h2><SupportContact/><p>Our <Link href="/contact">public contact page</Link> explains billing, privacy and complaint follow-up, whether or not you can sign in.</p>
   <h2>Privacy, deletion and billing</h2><p>Use the same email for access, correction, portability, deletion, processing objections or billing questions. Tell us what you need and whether the information belongs to a personal account or an organization’s workspace. Share only the details needed to identify the request.</p>

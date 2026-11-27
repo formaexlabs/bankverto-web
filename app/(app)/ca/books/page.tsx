@@ -2,9 +2,9 @@
 import {useSearchParams} from 'next/navigation';
 import {Suspense} from 'react';
 import WorkbenchTabs from '@/app/components/WorkbenchTabs';
-import Review from '../review/page';
-import Reconciliation from '../reconciliation/page';
-import Invoices from '../invoices/page';
+import Review from '../review/ReviewView';
+import Reconciliation from '../reconciliation/ReconciliationView';
+import Invoices from '../invoices/InvoicesView';
 const tabs=[['review','Review queue'],['reconciliation','Reconciliation'],['invoices','Invoice matching']] as const;
 function Books(){
   const params=useSearchParams(),query=Object.fromEntries(params.entries()),tab=tabs.some(([key])=>key===query.tab)?query.tab:'review';

@@ -1,0 +1,57 @@
+/* Remaining pricing-only rules, isolated from shared public CSS. */
+:where(html:has(.public-root)) .plan-availability{margin:24px 0;padding:22px 26px;background:var(--orange-soft);border:1px solid #e6cbbb;border-radius:var(--radius-panel)}:where(html:has(.public-root)) .plan-availability strong{font-size:18px}:where(html:has(.public-root)) .plan-availability p{margin:6px 0 0;color:var(--steel)}:where(html:has(.public-root)) .plan-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}:where(html:has(.public-root)) .pricing-shell{min-height:100dvh}:where(html:has(.public-root)) .pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}:where(html:has(.public-root)) .plan-card{display:flex;flex-direction:column;min-height:410px}:where(html:has(.public-root)) .plan-card h2{font-size:clamp(34px,4vw,52px);font-weight:500;letter-spacing:-.05em}:where(html:has(.public-root)) .plan-card h2 small{font-size:12px;color:var(--muted);font-weight:550}:where(html:has(.public-root)) .plan-card ul{padding-left:18px;margin:22px 0 28px;color:var(--steel);font-size:12px;line-height:1.65}:where(html:has(.public-root)) .plan-card .btn{margin-top:auto}:where(html:has(.public-root)) .pricing-grid>article:not(.card){padding:18px 0}:where(html:has(.public-root)) .pricing-grid>article:not(.card) h3{margin:0}@media(max-width:1180px){
+  :where(html:has(.public-root)) .pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}@media(max-width:660px){:where(html:has(.public-root)) .pricing-grid{grid-template-columns:1fr}
+}@media(max-width:660px){:where(html:has(.public-root)) .plan-card{min-height:auto}
+}:where(html:has(.public-root)) .current-plan{display:inline-block;align-self:flex-start;padding:4px 8px;margin:0 0 12px;border:1px solid var(--line);border-radius:6px;font-size:12px}:where(html:has(.public-root)) .plan-card h2.plan-name{font-size:19px;font-weight:600;line-height:1.4;margin:0 0 20px}:where(html:has(.public-root)) .plan-card .plan-price{font-size:38px;font-weight:600;line-height:1.3;letter-spacing:-.035em;margin:0 0 16px;color:var(--ink)}:where(html:has(.public-root)) .plan-card .plan-price small{font-size:13px;font-weight:400;letter-spacing:0}:where(html:has(.public-root)) .pricing-shell .plan-card{border-radius:20px}:where(html:has(.public-root)) .plan-availability {background:var(--surface-2);border-color:var(--line);border-radius:10px;padding:20px 24px
+}:where(html:has(.public-root)) .plan-availability strong {font-size:15px
+}:where(html:has(.public-root)) .plan-availability p {font-size:13px;line-height:1.7
+}:where(html:has(.public-root)) .plan-policy-links{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:16px;font-size:13px}:where(html:has(.public-root)) .plan-policy-links a{text-decoration:underline;text-underline-offset:3px}:where(html:has(.public-root)) .pricing-shell .plan-card {border-color:var(--line-soft);min-width:0;border-radius:12px;padding:24px
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-heading {min-height:78px;display:block
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-heading .plan-name {font:600 18px/1.5 var(--sans);letter-spacing:-.02em;margin:0 0 10px
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-price {font:600 32px/1.3 var(--sans);letter-spacing:-.035em;min-height:42px;margin:16px 0
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-price small {font-size:12px;font-weight:400;letter-spacing:0;margin-left:4px
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card>.muted {font-size:12px;line-height:1.7;min-height:42px;margin:0 0 12px
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card ul {font-size:14px;line-height:1.6;padding:20px 0 0;border-top:1px solid var(--line-soft);margin:0 0 24px;flex:1;list-style:none;display:grid;align-content:start;gap:10px
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .current-plan {position:static;align-self:start;font-size:11px;margin:0;padding:4px 8px;border-radius:5px;background:var(--surface-2)
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card {box-shadow:none}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .pricing-grid {gap:var(--layout-gap);align-items:stretch
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .pricing-grid{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px;align-items:stretch
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card{
+ grid-column:span 2;display:flex;flex-direction:column;min-height:452px;
+ border:1px solid var(--line-soft);background:var(--paper);padding:26px
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-heading{
+ min-height:unset;display:flex;justify-content:space-between;align-items:start;gap:10px
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-heading .plan-name{
+ font-size:18px;margin:0
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-audience{
+ margin:13px 0 0;color:var(--steel);font-size:13px;line-height:1.5
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-price{
+ margin:16px 0 12px;min-height:42px;font-size:clamp(26px,3vw,34px)
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card ul{
+ font-size:14px;line-height:1.6;gap:9px;margin-top:14px;margin-bottom:20px
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card ul li{
+ padding-left:15px;position:relative
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card ul li::before{
+ content:"";position:absolute;top:9px;left:0;width:5px;height:5px;background:var(--orange);border-radius:100%
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card>.btn{
+ margin-top:auto;min-height:42px;display:flex;align-items:center;justify-content:center
+}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-terms-footnote{
+ margin-top:24px;max-width:85ch;font-size:13px;line-height:1.8
+}@media(max-width:1000px){
+ :where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}@media(max-width:1000px){
+ :where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card{grid-column:auto;min-height:430px}
+}@media(max-width:660px){
+ :where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .pricing-grid{grid-template-columns:minmax(0,1fr)}
+}@media(max-width:660px){
+ :where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .pricing-grid>.plan-card{min-height:unset;padding:22px}
+}@media(max-width:660px){
+ :where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card ul{margin-bottom:24px}
+}:where(html:has(.public-root)) .pricing-shell .plan-card{border:1px solid #dce4d7;border-radius:16px;background:var(--paper)}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card:has(.plan-price):first-child{background:#edf3e8}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card ul li{display:flex;align-items:flex-start;gap:10px}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card ul li>svg{flex:none;margin-top:3px;color:var(--green-ink)}:where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .plan-card>.muted{font-size:13px;line-height:1.65}@media(min-width:661px) and (max-width:1180px){
+ :where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(odd):last-child):has(>.plan-card:nth-child(3)){grid-template-columns:repeat(4,minmax(0,1fr))}
+}@media(min-width:661px) and (max-width:1180px){
+ :where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(odd):last-child):has(>.plan-card:nth-child(3))>.plan-card{grid-column:span 2}
+}@media(min-width:661px) and (max-width:1180px){
+ :where(html:has(.public-root)) :is(.pricing-shell,.workspace-upgrade) .pricing-grid:has(>.plan-card:nth-child(odd):last-child):has(>.plan-card:nth-child(3))>.plan-card:last-child{grid-column:2/span 2}
+}:where(html:has(.public-root)) .pricing-purchase-notice{color:var(--muted);line-height:1.65;font-size:14px}:where(html:has(.public-root)) :where(.pricing-shell,.pricing-content) .plan-card{border:1px solid var(--bv-hairline-light);box-shadow:none}:where(html:has(.public-root)) :where(.pricing-shell,.pricing-content) .plan-price{font-variant-numeric:tabular-nums;letter-spacing:-.05em}:where(html:has(.public-root)) :where(.pricing-shell,.pricing-content) :is(.pricing-grid,.plan-card){min-width:0}

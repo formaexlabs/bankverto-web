@@ -60,7 +60,7 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
   }
 
   return <section className='card statements-card' aria-label='Recent statements'>
-    <div className='section-head'><div><h2>Recent statements</h2><p className='muted'>Processing status updates automatically.</p></div><div className='row-actions'><Link className='btn' href='/statements'>All statements</Link><button className='btn' onClick={()=>void refresh().catch(()=>setActionError('Could not load statements.'))}>Refresh</button></div></div>
+    <div className='section-head'><div><h2>Recent statements</h2><p className='muted'>Processing status updates automatically.</p></div><div className='row-actions'><Link className='btn' href='/transactions?tab=statements'>All statements</Link><button className='btn' onClick={()=>void refresh().catch(()=>setActionError('Could not load statements.'))}>Refresh</button></div></div>
     {actionError&&<div className='status warn' style={{marginBottom:12}}>{actionError}</div>}
     {docs.length?<TableFrame label="Recent statements" className='table-wrap'><table className='table statement-table mobile-card-table'><thead><tr><th scope="col">File</th><th scope="col">Processing</th><th scope="col">Created</th><th scope="col"><span className='sr-only'>Actions</span></th></tr></thead><tbody>
       {docs.map(d=>{const j=jobs[d.id];const awaiting=d.status==='awaiting_input'||j?.status==='awaiting_input';return <tr key={d.id}>

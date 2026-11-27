@@ -32,7 +32,7 @@ export default function AssistantPage(){
  {loading&&<p className={styles.emptyAnswer} role="status">Checking the selected records…</p>}
  {!loading&&!answer&&!error&&<div className={styles.emptyAnswer}><h3>No summary yet</h3><p>Choose a question and date range to calculate a summary of your records.</p></div>}
  {error&&<div role="alert" className="assistant-response"><strong>Answer unavailable</strong><p className="muted">{error}</p></div>}
- {answer&&<div role="status" className="assistant-response"><div className="eyebrow">{aiAnswer?"AI-assisted answer":"Calculated summary"}</div>{scope&&<p className="muted">Records from {scope.from} through {scope.to}.</p>}<p>{answer}</p><nav aria-label="Related finance views"><Link href="/analytics">Analytics</Link> · <Link href="/budgets">Budgets</Link> · <Link href="/subscriptions">Subscriptions</Link> · <Link href="/accounts">Accounts</Link></nav><p className="muted">Answers use your processed transactions. Missing statements can make them incomplete.</p></div>}
+ {answer&&<div role="status" className="assistant-response"><div className="eyebrow">{aiAnswer?"AI-assisted answer":"Calculated summary"}</div>{scope&&<p className="muted">Records from {scope.from} through {scope.to}.</p>}<p>{answer}</p><nav aria-label="Related finance views"><Link href="/analytics">Analytics</Link> · <Link href="/plan?tab=budgets">Budgets</Link> · <Link href="/plan?tab=subscriptions">Subscriptions</Link> · <Link href="/accounts">Accounts</Link></nav><p className="muted">Answers use your processed transactions. Missing statements can make them incomplete.</p></div>}
  </section></div><BudgetTemplate/></main>;
 }
 

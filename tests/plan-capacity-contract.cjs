@@ -4,7 +4,7 @@ const read=path=>fs.readFileSync(path,'utf8');
 const accounts=read('app/api/accounts/route.ts');
 const accountsPage=read('app/(app)/accounts/page.tsx');
 const caApi=read('app/api/ca/billing/route.ts');
-const caPage=read('app/(app)/ca/billing/page.tsx');
+const caPage=read('app/(app)/ca/billing/BillingView.tsx');
 const pricing=read('app/(public)/pricing/PricingCheckout.tsx');
 const caps=read('supabase/migrations/20261013115000_commercial_pricing_v2.sql');
 const clients=read('supabase/migrations/20260927166000_scope_and_capacity.sql');

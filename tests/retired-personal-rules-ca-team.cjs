@@ -19,7 +19,7 @@ assert(!access.includes('Team management'),'no retired upgrade/paywall panel');
 const caRules=fs.readFileSync('app/api/ca/rules/route.ts','utf8');
 assert(!caRules.includes('advanced_rules')&&!caRules.includes('/api/personal/rules'),
  'CA Rules API no longer accepts Personal route behavior');
-const caRulesPage=fs.readFileSync('app/(app)/ca/rules/page.tsx','utf8');
+const caRulesPage=fs.readFileSync('app/(app)/ca/rules/RulesView.tsx','utf8');
 assert(!caRulesPage.includes('PersonalRules'),'CA rules UI no longer bundles Personal UI');
 const migration=fs.readFileSync('supabase/migrations/20261011183000_retire_personal_rules_and_ca_team.sql','utf8');
 for(const clause of [

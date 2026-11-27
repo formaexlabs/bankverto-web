@@ -20,7 +20,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
  const {data:workspaceId}=await supabase.rpc('ensure_personal_workspace');
- if(!workspaceId)return <main className='shell'><div className='card' style={{marginTop:48}}><h1>Workspace unavailable</h1><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
+ if(!workspaceId)return <main className='shell'><div className='card' style={{marginTop:48}}><h1>Workspace unavailable</h1><Link className='btn' href='/workspaces?choose=1'>View workspaces</Link></div></main>;
  const params=await searchParams;
  const from=params.from||'',to=params.to||'';
  const rangeError=filterRangeError({from,to,min:'',max:''});
@@ -139,7 +139,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
     </>}
    </section>}
    {!advanced&&<section className='card section-space'>
-    <div className='section-head'><div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/billing/upgrade'>Upgrade</Link></div>
+    <div className='section-head'><div><h2>More history when you need it</h2><p className='muted'>Free includes core cash-flow totals plus the top 3 recent breakdowns. Plus expands this view to 8 months, top-8 rankings, annualized spending and historical comparisons.</p></div><Link className='btn primary' href='/settings?tab=billing&billingView=plans'>Upgrade</Link></div>
    </section>}
 
   </>}

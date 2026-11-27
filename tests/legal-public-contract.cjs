@@ -4,7 +4,7 @@ const read=path=>fs.readFileSync(path,'utf8').replace(/\s+/g,' ');
 const terms=read('app/(public)/terms/page.tsx');
 const privacy=read('app/(public)/privacy/page.tsx');
 const refunds=read('app/(public)/refunds/page.tsx');
-const cookies=read('app/(public)/cookies/page.tsx');
+const cookies=read('app/(public)/privacy/CookiePolicy.tsx');
 const help=read('app/(app)/support/page.tsx');
 const layout=read('app/components/LegalLayout.tsx');
 const disclosure=read('app/components/BusinessDisclosure.tsx');

@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
-const bill=read('app/(app)/ca/billing/page.tsx');
+const bill=read('app/(app)/ca/billing/BillingView.tsx');
 const checkout=read('app/(public)/pricing/PricingCheckout.tsx');
 const css=styleSection('ca-billing-refinement.css');
 const layout=read('app/layout.tsx');

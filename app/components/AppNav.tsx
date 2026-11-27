@@ -9,11 +9,12 @@ const {upload:UploadGlyph,settings:SettingsGlyph,admin:AdminGlyph,switchWorkspac
 import {NavigationContext} from "./NavigationContext";
 import WorkspaceCommand from "./WorkspaceCommand";
 import dynamic from "next/dynamic";
+const CreatePracticeDialog=dynamic(()=>import("./CreatePracticeDialog"));
 const UploadDrawer=dynamic(()=>import("./UploadDrawer"));
 const personalPrimary=[["Overview","/dashboard"],["Transactions","/transactions"],["Accounts","/accounts"],["Analytics","/analytics"],["Plan","/plan"],["Money Assistant","/assistant"]];
-const personalMore=[["Statements","/statements"],["Merchant rules","/merchant-memory"],["Budgets","/budgets"],["Subscriptions","/subscriptions"],["Financial reports","/reports"]];
+const personalMore=[["Statements","/transactions?tab=statements"],["Merchant rules","/transactions?tab=merchants"],["Budgets","/plan?tab=budgets"],["Subscriptions","/plan?tab=subscriptions"],["Financial reports","/analytics?tab=reports"]];
 const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Statements","/ca/documents"],["Books & matching","/ca/books"],["Tally & rules","/ca/tally"],["Reports","/ca/reports"]];
-const practiceMore=[["Review","/ca/review"],["Reconciliation","/ca/reconciliation"],["Invoice matching","/ca/invoices"],["Account mapping","/ca/ledger"],["Saved rules","/ca/rules"],["Activity history","/ca/audit"]];
+const practiceMore=[["Review","/ca/books?tab=review"],["Reconciliation","/ca/books?tab=reconciliation"],["Invoice matching","/ca/books?tab=invoices"],["Account mapping","/ca/tally?tab=mapping"],["Saved rules","/ca/tally?tab=rules"],["Activity history","/ca/reports?tab=activity"]];
 const subscribeWorkspace=(notify:()=>void)=>{window.addEventListener('popstate',notify);window.addEventListener('focus',notify);return()=>{window.removeEventListener('popstate',notify);window.removeEventListener('focus',notify)}};
 const workspaceSnapshot=()=>workspaceCookieValue(document.cookie);
 const emptyWorkspace=()=>'';
@@ -65,6 +66,13 @@ useEffect(()=>{
  fetch('/api/ca/clients?workspaceId='+encodeURIComponent(workspace),{cache:'no-store',signal:controller.signal}).then(r=>r.ok?r.json():null).then(d=>{if(!controller.signal.aborted&&d?.workspaceId===workspace&&Array.isArray(d.clients))setDirectory({workspace,clients:d.clients.filter((c:{status:string})=>c.status==='active')})}).catch(()=>{});
  return()=>controller.abort();
 },[ca,workspace,accessResolved,clientAccess]);
+const [createRoute,setCreateRoute]=useState('');
+useEffect(()=>{
+ if(ca&&(!accessResolved||!workspace))return;
+ // Store only mode and the already authorized CA selection, never account/client data.
+ document.cookie='bankverto_last_workspace='+(ca?'ca':'personal')+'; Path=/; SameSite=Lax; Secure';
+ if(ca)document.cookie='bankverto_ca_workspace='+encodeURIComponent(workspace)+'; Path=/; SameSite=Lax; Secure';
+},[ca,workspace,accessResolved]);
 const activeClient=new URLSearchParams(search).get('clientId')||'';
 const currentClients=directory.workspace===workspace?directory.clients:[];
 const changeClient=(id:string)=>{const q=new URLSearchParams(search);q.set('workspaceId',workspace);if(id)q.set('clientId',id);else q.delete('clientId');try{sessionStorage.setItem('bankverto-client:'+workspace,id)}catch{}router.replace(pathname+'?'+q.toString(),{scroll:false});};
@@ -94,11 +102,11 @@ const commandDestinations=[
  ...primary.map(([label,href])=>({label,href:caHref(href)})),
  ...(ca?accessResolved&&!clientAccess?practiceMore.map(([label,href])=>({label,href:caHref(href)})):[]:personalMore.map(([label,href])=>({label,href}))),
  ...(!ca||accessResolved&&(!clientAccess||clientId)?[{label:"Upload statements",href:ca?clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload"):personalUploadHref}]:[]),
- ...(!ca||accessResolved&&!clientAccess?[{label:"Billing & usage",href:ca?caHref("/ca/billing"):"/billing"}]:[]),
- ...(!ca||accessResolved&&!clientAccess?[{label:"Compare plans",href:ca?caHref("/ca/billing/upgrade"):"/billing/upgrade"}]:[]),
+ ...(!ca||accessResolved&&!clientAccess?[{label:"Billing & usage",href:ca?caHref("/ca/settings?tab=billing"):"/settings?tab=billing"}]:[]),
+ ...(!ca||accessResolved&&!clientAccess?[{label:"Compare plans",href:ca?caHref("/ca/settings?tab=billing&billingView=plans"):"/settings?tab=billing&billingView=plans"}]:[]),
  {label:"Settings",href:settingsHref(ca?"ca":"personal",workspace)},
- {label:"Help & support",href:ca?caHref("/ca/support"):"/support"},
- {label:"Switch workspace",href:"/workspaces"},
+ {label:"Help & support",href:ca?caHref("/ca/settings?tab=support"):"/settings?tab=support"},
+ {label:"Switch workspace",href:"/workspaces?choose=1"},
 ];
 return <header ref={navRef} className={`app-nav workspace-navigation workbench-navigation ${open?"menu-open":""}`}>
  <Brand href={ca?caHref("/ca"):"/dashboard"}/>
@@ -107,7 +115,7 @@ return <header ref={navRef} className={`app-nav workspace-navigation workbench-n
  <div id="app-navigation" className="app-nav-panel">
   <WorkspaceCommand key={pathname+search} onOpen={()=>setOpen(false)} destinations={commandDestinations}/>
   <p className="mobile-workspace-name">{ca?workspaceName||"CA practice":"Personal finance"}</p>
-  <details className="workspace-switch-details" open={switchOpen} onToggle={e=>setSwitchOpen(e.currentTarget.open)}><summary className="app-nav-link workspace-change"><SwitchGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Switch workspace</span></summary><div><Link href="/dashboard" onClick={()=>setSwitchOpen(false)}>Personal finance</Link>{switchItems.map(w=><Link key={w.workspace_id} href={(w.role==='owner'||w.role==='admin'?'/ca':'/ca/portal')+'?'+new URLSearchParams({workspaceId:w.workspace_id})} onClick={()=>{document.cookie='bankverto_ca_workspace='+encodeURIComponent(w.workspace_id)+'; Path=/; SameSite=Lax; Secure';setSwitchOpen(false)}}>{w.workspace_name}</Link>)}<Link href="/workspaces" onClick={()=>setSwitchOpen(false)}>Manage workspaces</Link></div></details>
+  <details className="workspace-switch-details" open={switchOpen} onToggle={e=>setSwitchOpen(e.currentTarget.open)}><summary className="app-nav-link workspace-change"><SwitchGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Switch workspace</span></summary><div><Link href="/dashboard" onClick={()=>setSwitchOpen(false)}>Personal finance</Link>{switchItems.map(w=><Link key={w.workspace_id} href={(w.role==='owner'||w.role==='admin'?'/ca':'/ca/portal')+'?'+new URLSearchParams({workspaceId:w.workspace_id})} onClick={()=>{document.cookie='bankverto_ca_workspace='+encodeURIComponent(w.workspace_id)+'; Path=/; SameSite=Lax; Secure';setSwitchOpen(false)}}>{w.workspace_name}</Link>)}<button type="button" className="btn" aria-haspopup="dialog" onClick={()=>{setOpen(false);setCreateRoute(routeKey)}}>New CA practice</button><Link href="/workspaces?choose=1" onClick={()=>setSwitchOpen(false)}>Manage workspaces</Link></div></details>
   {(ca?accessResolved&&(!clientAccess||!!clientId):pathname!=="/upload"&&pathname!=="/ca/upload")&&<Link className="btn primary app-upload" aria-haspopup="dialog" onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();setOpen(false);setDrawerRoute(routeKey)}}} href={ca?(clientAccess&&clientId?`/ca/upload?workspaceId=${encodeURIComponent(workspace)}&clientId=${encodeURIComponent(clientId)}`:caHref("/ca/upload")):personalUploadHref}><UploadGlyph size={16} aria-hidden="true"/><span>Upload statement</span></Link>}
   {ca&&accessResolved&&!clientAccess&&<label className="active-client-picker">Active client<select aria-label="Active client" value={activeClient} onChange={e=>changeClient(e.target.value)}><option value="">All clients</option>{currentClients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
   <nav className="app-nav-main" aria-label={ca?"CA workspace":"Personal workspace"}>
@@ -119,6 +127,7 @@ return <header ref={navRef} className={`app-nav workspace-navigation workbench-n
    {adminAccess&&<Link className={active("/admin")?"app-nav-link active":"app-nav-link"} aria-current={active("/admin")?"page":undefined} href="/admin"><AdminGlyph size={18} strokeWidth={1.5} aria-hidden="true"/><span>Admin</span></Link>}
   </div>
  </div>
+ {createRoute===routeKey&&<CreatePracticeDialog onClose={()=>setCreateRoute('')}/>}
  {drawerOpen&&<UploadDrawer ca={ca} workspace={workspace} selectedClient={clientAccess?clientId:activeClient} selectedAccount={accountScope||undefined} clients={clientAccess?[]:currentClients} onClose={()=>setDrawerRoute('')}/>}
  <nav className="mobile-dock" aria-label="Quick navigation">{navLinks(primary.slice(0,3))}<button type="button" aria-expanded={open} aria-controls="app-navigation" onClick={()=>setOpen(value=>!value)}><ActionIcon name={open?'close':'menu'} size={20}/><span>{open?'Close':'Menu'}</span></button></nav>
 </header>}

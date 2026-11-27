@@ -23,7 +23,7 @@ export default function WorkspaceContextBar(){
  const pathname=usePathname(),query=useSearchParams();
  const ca=pathname.startsWith('/ca')||pathname==='/upload'&&query.get('ca')==='1';
  const workspaceId=query.get('workspaceId');
- const href=(path:string)=>{const params=new URLSearchParams();if(ca&&workspaceId)params.set('workspaceId',workspaceId);const clientId=query.get('clientId');if(ca&&clientId)params.set('clientId',clientId);return path+(params.size?'?'+params:'');};
+ const href=(path:string)=>{if(path==='/statements')return '/transactions?tab=statements';const params=new URLSearchParams();if(ca&&workspaceId)params.set('workspaceId',workspaceId);const clientId=query.get('clientId');if(ca&&clientId)params.set('clientId',clientId);return path+(params.size?'?'+params:'');};
  const parent=pathname.startsWith('/statements/')?'/statements':pathname.startsWith('/ca/documents/')?'/ca/documents':pathname.startsWith('/accounts/')?'/accounts':pathname.startsWith('/ca/clients/')?'/ca/clients':null;
  const title=ca&&pathname==='/upload'?'Upload client statements':pages[pathname]||(parent==='/statements'?'Statement review':parent==='/ca/documents'?'Document review':parent==='/accounts'?'Account overview':parent==='/ca/clients'?'Client overview':'Workspace');
  if(!parent)return null;

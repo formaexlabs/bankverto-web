@@ -10,14 +10,14 @@ import PricingCheckout from '../(public)/pricing/PricingCheckout';
 
 export default async function WorkspaceUpgrade({family,requestedWorkspace}:{family:'personal'|'ca';requestedWorkspace?:string}){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
- if(!user)redirect('/login?next='+encodeURIComponent(family==='ca'?'/ca/billing/upgrade'+(requestedWorkspace?'?'+new URLSearchParams({workspaceId:requestedWorkspace}):''):'/billing/upgrade'));
+ if(!user)redirect('/login?next='+encodeURIComponent(billingDestination(family,requestedWorkspace,'plans')));
  let workspaceId='',workspaceName='',currentCode='',canPurchase=true,usageError=false;
  if(family==='ca'){
   const requested=requestedWorkspace||(await cookies()).get('bankverto_ca_workspace')?.value;
   const {data:memberships,error}=await s.rpc('get_user_ca_workspaces');
   if(error)return <main className="page ca-page"><h1>Upgrades could not load</h1><p role="alert">Refresh the page to try again.</p></main>;
   const workspace=requested?(memberships||[]).find((w:any)=>w.workspace_id===requested):(memberships||[]).find((w:any)=>['owner','admin'].includes(w.role));
-  if(!workspace||!['owner','admin'].includes(workspace.role))return <main className="page ca-page"><h1>Upgrade access unavailable</h1><p>Choose a practice you manage to view its plans.</p><Link className="btn" href="/workspaces">Choose workspace</Link></main>;
+  if(!workspace||!['owner','admin'].includes(workspace.role))return <main className="page ca-page"><h1>Upgrade access unavailable</h1><p>Choose a practice you manage to view its plans.</p><Link className="btn" href="/workspaces?choose=1">Choose workspace</Link></main>;
   workspaceId=workspace.workspace_id;workspaceName=workspace.workspace_name;
   const {data:owned}=await s.from('workspaces').select('id').eq('id',workspaceId).eq('owner_id',user.id).maybeSingle();
   canPurchase=Boolean(owned);

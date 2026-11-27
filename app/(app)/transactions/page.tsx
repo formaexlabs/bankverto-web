@@ -1,7 +1,7 @@
 import WorkbenchTabs from '@/app/components/WorkbenchTabs';
 import Transactions from './TransactionsView';
-import Statements from '../statements/page';
-import MerchantMemory from '../merchant-memory/page';
+import Statements from '../statements/StatementsView';
+import MerchantMemory from '../merchant-memory/MerchantMemoryView';
 import TransferReview from './TransferReview';
 const tabs=[['transactions','All transactions'],['statements','Statements'],['transfers','Transfer review'],['merchants','Merchant rules']] as const;
 type Props=Parameters<typeof Transactions>[0];

@@ -26,6 +26,26 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Old standalone views are permanent workbench aliases. Keep query scope and bookmarks.
+      {source: "/statements", destination: "/transactions?tab=statements", permanent: false},
+      {source: "/merchant-memory", destination: "/transactions?tab=merchants", permanent: false},
+      {source: "/budgets", destination: "/plan?tab=budgets", permanent: false},
+      {source: "/subscriptions", destination: "/plan?tab=subscriptions", permanent: false},
+      {source: "/reports", destination: "/analytics?tab=reports", permanent: false},
+      {source: "/billing", destination: "/settings?tab=billing", permanent: false},
+      {source: "/billing/upgrade", destination: "/settings?tab=billing&billingView=plans", permanent: false},
+      {source: "/ca/review", destination: "/ca/books?tab=review", permanent: false},
+      {source: "/ca/reconciliation", destination: "/ca/books?tab=reconciliation", permanent: false},
+      {source: "/ca/invoices", destination: "/ca/books?tab=invoices", permanent: false},
+      {source: "/ca/ledger", destination: "/ca/tally?tab=mapping", permanent: false},
+      {source: "/ca/rules", destination: "/ca/tally?tab=rules", permanent: false},
+      {source: "/ca/audit", destination: "/ca/reports?tab=activity", permanent: false},
+      {source: "/ca/billing", destination: "/ca/settings?tab=billing", permanent: false},
+      {source: "/ca/billing/upgrade", destination: "/ca/settings?tab=billing&billingView=plans", permanent: false},
+      {source: "/ca/support", destination: "/ca/settings?tab=support", permanent: false},
+
+      {source: "/cookies", destination: "/privacy#cookies", permanent: true},
+      {source: "/subprocessors", destination: "/privacy#subprocessors", permanent: true},
       {source: "/eula", destination: "/terms#software-licence", permanent: true},
       {source: "/bank-statement-converter", destination: "/", permanent: true},
       {source: "/pdf-to-excel", destination: "/features/pdf-bank-statement-converter", permanent: true},

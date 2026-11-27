@@ -29,10 +29,10 @@ if(!signal?.aborted)setItems(d.workspaces);
  },[retired,loading,error,query,items,saved,path,router]);
  if(retired)return <>{children}</>;
  if(loading)return <RouteSkeleton variant="ca"/>;
- if(error)return <main className="page ca-page"><section className="card"><h1>Workspace access unavailable</h1><p className="status warn" role="alert">{error}</p><button className="btn" onClick={()=>void load()}>Retry</button><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
+ if(error)return <main className="page ca-page"><section className="card"><h1>Workspace access unavailable</h1><p className="status warn" role="alert">{error}</p><button className="btn" onClick={()=>void load()}>Retry</button><Link className="btn" href="/workspaces?choose=1">All workspaces</Link></section></main>;
  const access=caPageAccess(path,query.get('workspaceId')||saved,items);
- if(access==='missing')return <main className="page ca-page"><section className="card"><h1>No CA workspace yet</h1><p className="muted">Create a practice to add clients and upload their statements.</p><Link className="btn primary" href="/workspaces/new">Create CA workspace</Link><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
- if(access==='selection_required')return <main className="page ca-page"><section className="card"><h1>Choose an available workspace</h1><p className="muted">You no longer have access to this workspace. Choose another practice.</p><Link className="btn primary" href="/workspaces">Choose workspace</Link></section></main>;
+ if(access==='missing')return <main className="page ca-page"><section className="card"><h1>No CA workspace yet</h1><p className="muted">Create a practice to add clients and upload their statements.</p><Link className="btn primary" href="/workspaces/new">Create CA workspace</Link><Link className="btn" href="/workspaces?choose=1">All workspaces</Link></section></main>;
+ if(access==='selection_required')return <main className="page ca-page"><section className="card"><h1>Choose an available workspace</h1><p className="muted">You no longer have access to this workspace. Choose another practice.</p><Link className="btn primary" href="/workspaces?choose=1">Choose workspace</Link></section></main>;
  if(!query.get('workspaceId'))return <RouteSkeleton variant="ca"/>;
  return <Fragment key={query.get('workspaceId')+':'+(query.get('clientId')||'')}>{children}</Fragment>;
 }

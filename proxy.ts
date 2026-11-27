@@ -63,6 +63,16 @@ function handleDesignPreview(request:NextRequest,headers:Headers){
 
 async function handleRequest(request:NextRequest,headers:Headers){
  const path=request.nextUrl.pathname;
+ // Retired human routes must not propagate obsolete invitation secrets into
+ // a login return URL. Forward only a syntactically valid workspace scope.
+ if(['GET','HEAD'].includes(request.method)&&['/ca/invite/accept','/ca/invites','/ca/requests'].includes(path)){
+  const workspaceId=request.nextUrl.searchParams.get('workspaceId');
+  const safeScope=path!=='/ca/invite/accept'&&workspaceId&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(workspaceId);
+  const destination=new URL(safeScope?'/ca/documents':'/workspaces',request.nextUrl.origin);
+  if(safeScope)destination.searchParams.set('workspaceId',workspaceId!);
+  else destination.searchParams.set('choose','1');
+  return privateResponse(NextResponse.redirect(destination,307));
+ }
  // Move human page traffic to the owned domain while preserving legacy
  // provider callbacks and in-flight authentication exchanges on their origin.
  if(request.nextUrl.hostname==='bankverto.vercel.app'

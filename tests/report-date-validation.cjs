@@ -43,7 +43,7 @@ async function verifyCaDetail(){
  access=false;await page({query});assert.equal(calls.length,0,'plan gate');
  access=true;role='user';await page({query});assert.equal(calls.length,0,'manager gate');
 }
-(async()=>{for(const path of ['app/(app)/analytics/AnalyticsView.tsx','app/(app)/reports/page.tsx']){
+(async()=>{for(const path of ['app/(app)/analytics/AnalyticsView.tsx','app/(app)/reports/ReportsView.tsx']){
  for(const value of ['2026-02-29','2026-04-31','bad-date'])await verify(path,{from:value},/valid calendar dates/);
  await verify(path,{from:'2026-10-20',to:'2026-10-19'},/start date/);
  await verify(path,{from:'2024-02-29',to:'2024-03-01'});

@@ -11,7 +11,7 @@ assert(!nav.includes('practiceManage')&&!nav.includes('<summary>Management</summ
 assert(!nav.includes('>Upgrade</span>'),'unavailable purchases must not dominate workspace navigation');
 assert(!nav.includes('>Plan &amp; usage</span>')&&read('app/(app)/settings/page.tsx').includes('Help & support'),'sidebar keeps Help without duplicating billing and usage');
 assert(!nav.includes('[["Overview","/dashboard"],["Statements","/statements"],["Transactions","/transactions"],["Analytics","/analytics"],["Accounts","/accounts"],["Reports","/reports"]]'),'financial reports are not an extra primary navigation item');
-assert(nav.includes('["Financial reports","/reports"]')&&nav.includes('personalMore.map(([label,href])=>({label,href}))')&&nav.includes('label:"Billing & usage"'),'report and billing routes remain discoverable through page search');
+assert(nav.includes('["Financial reports","/analytics?tab=reports"]')&&nav.includes('personalMore.map(([label,href])=>({label,href}))')&&nav.includes('label:"Billing & usage"'),'report and billing routes remain discoverable through page search');
 assert(nav.includes('s.rpc("is_admin")')&&!nav.includes('useState(!!admin)'),'admin nav depends only on approved database owner');
 const dashboard=read('app/(app)/dashboard/page.tsx');
 assert(dashboard.includes("supabase.rpc('is_admin')")&&!dashboard.includes("profile?.role"),'admin quota is checked by owner-identity RPC');
@@ -24,7 +24,7 @@ assert(status.includes('Availability depends on the plan')&&!status.includes('Up
 const settings=read('app/(app)/settings/SettingsClient.tsx');
 const practice=read('app/(app)/ca/settings/CASettingsClient.tsx');
 assert(!settings.includes('Upgrade Personal')&&!practice.includes('Upgrade practice'),'settings should not repeatedly upsell deferred purchases');
-assert(settings.includes('id="billing"')&&settings.includes('href="/billing"')&&practice.includes("href={href('/ca/billing')}"),'billing is accessible from scoped settings instead of the sidebar');
+assert(settings.includes('id="billing"')&&settings.includes('href="/settings?tab=billing"')&&practice.includes("href={href('/ca/settings?tab=billing')}"),'billing is accessible from scoped settings instead of the sidebar');
 assert(!practice.includes('settings-admin-links'),'practice activity links do not duplicate the sidebar');
 assert(!practice.includes('How your team sees this workspace.'),'retired team setup not promoted');
 const picker=read('app/(app)/workspaces/page.tsx');
@@ -106,7 +106,7 @@ assert(!home.includes('Processing availability applies')&&!home.includes('Paid c
 assert(pricingPage.includes('paymentReady={paymentReady}')&&!pricingPage.includes('Paid checkout is currently unavailable.'),'pricing reflects configured checkout readiness');
 const breadcrumbs=read('app/components/WorkspaceContextBar.tsx');
 assert(!breadcrumbs.includes('workspace-context-actions'),'breadcrumb no longer duplicates Help and Switch workspace');
-const invoice=read('app/(app)/ca/invoices/page.tsx');
+const invoice=read('app/(app)/ca/invoices/InvoicesView.tsx');
 assert(!invoice.includes('per practice in this preview'),'working invoice register is not labelled a prototype');
 console.log('PASS reduced navigation hierarchy, sole-admin routing, truthful billing/copy, and no retired-feature claims');
 

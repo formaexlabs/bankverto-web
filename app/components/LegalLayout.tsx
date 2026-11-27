@@ -1,3 +1,4 @@
+import "./PublicLegalRules.css";
 import Link from 'next/link';
 import Brand from './Brand';
 import SupportContact from './SupportContact';

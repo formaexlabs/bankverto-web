@@ -36,7 +36,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
 
  const {data:workspaceId}=await supabase.rpc('ensure_personal_workspace');
- if(!workspaceId)return <main className='shell'><div className='card unavailable-card'><h1>Workspace unavailable</h1><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
+ if(!workspaceId)return <main className='shell'><div className='card unavailable-card'><h1>Workspace unavailable</h1><Link className='btn' href='/workspaces?choose=1'>View workspaces</Link></div></main>;
 
  const result=validRange?await supabase.rpc('search_personal_transactions',{
   p_page:page,

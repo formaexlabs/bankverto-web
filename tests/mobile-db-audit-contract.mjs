@@ -93,20 +93,20 @@ assert.match(refinements,/env\(safe-area-inset-bottom\)/);
 
 const mobileTables=[
  'app/(app)/accounts/page.tsx',
- 'app/(app)/billing/page.tsx',
- 'app/(app)/budgets/page.tsx',
- 'app/(app)/ca/audit/page.tsx',
- 'app/(app)/ca/billing/page.tsx',
+ 'app/(app)/billing/BillingView.tsx',
+ 'app/(app)/budgets/BudgetsView.tsx',
+ 'app/(app)/ca/audit/AuditView.tsx',
+ 'app/(app)/ca/billing/BillingView.tsx',
  'app/(app)/ca/clients/page.tsx',
  'app/(app)/ca/documents/page.tsx',
- 'app/(app)/ca/ledger/page.tsx',
+ 'app/(app)/ca/ledger/LedgerView.tsx',
  'app/(app)/ca/portal/page.tsx',
  'app/(app)/ca/reports/ReportsView.tsx',
- 'app/(app)/ca/review/page.tsx',
- 'app/(public)/cookies/page.tsx',
- 'app/(app)/reports/page.tsx',
- 'app/(app)/statements/page.tsx',
- 'app/(app)/subscriptions/page.tsx',
+ 'app/(app)/ca/review/ReviewView.tsx',
+ 'app/(public)/privacy/CookiePolicy.tsx',
+ 'app/(app)/reports/ReportsView.tsx',
+ 'app/(app)/statements/StatementsView.tsx',
+ 'app/(app)/subscriptions/SubscriptionsView.tsx',
  'app/(app)/merchant-memory/MerchantMemoryTable.tsx',
  'app/(app)/transactions/TransactionTable.tsx',
 ];
@@ -117,11 +117,11 @@ for(const path of mobileTables){
  assert.equal(unlabeled.length,0,path+' has mobile table cells without data-label');
 }
 
-assert.match(read('app/(app)/ca/rules/page.tsx'),/saved-rule-list/,'rules use responsive record lists instead of a wide table');
+assert.match(read('app/(app)/ca/rules/RulesView.tsx'),/saved-rule-list/,'rules use responsive record lists instead of a wide table');
 assert.match(styleSection('workspace-design.css'),/rule-library-layout\{grid-template-columns:1fr\}/,'rule panels must stack below desktop widths');
 
 const confirmFiles=[
- 'app/(app)/budgets/page.tsx',
+ 'app/(app)/budgets/BudgetsView.tsx',
  'app/(app)/merchant-memory/MerchantMemoryTable.tsx',
 ];
 for(const path of confirmFiles)assert.doesNotMatch(read(path),/\bconfirm\(/,path+' must not use browser-native confirm()');

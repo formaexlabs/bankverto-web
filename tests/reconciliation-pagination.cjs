@@ -4,7 +4,7 @@ const Module=require('node:module');
 const ts=require('typescript');
 
 const routeFile='app/api/ca/reconciliation/route.ts';
-const pageFile='app/(app)/ca/reconciliation/page.tsx';
+const pageFile='app/(app)/ca/reconciliation/ReconciliationView.tsx';
 for(const path of [routeFile,pageFile]){
  const source=ts.createSourceFile(path,fs.readFileSync(path,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.equal(source.parseDiagnostics.length,0,

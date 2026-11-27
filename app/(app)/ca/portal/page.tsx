@@ -8,7 +8,7 @@ import {createClient} from "@/lib/supabase/server";
 import {cookies} from "next/headers";
 
 function PortalUnavailable(){
- return <main className="page ca-page"><PageHeader iconKey="portal"><div><h1>Client portal</h1><p className="muted">Statements shared with your accounting firm.</p></div></PageHeader><section className="card" role="alert"><h2>Unable to load your portal</h2><p>Please refresh this page. If the problem continues, contact your practice.</p><Link className="btn" href="/workspaces">All workspaces</Link></section></main>;
+ return <main className="page ca-page"><PageHeader iconKey="portal"><div><h1>Client portal</h1><p className="muted">Statements shared with your accounting firm.</p></div></PageHeader><section className="card" role="alert"><h2>Unable to load your portal</h2><p>Please refresh this page. If the problem continues, contact your practice.</p><Link className="btn" href="/workspaces?choose=1">All workspaces</Link></section></main>;
 }
 
 export default async function CAPortal({searchParams}:{searchParams:Promise<{workspaceId?:string;page?:string}>}){
@@ -26,10 +26,10 @@ export default async function CAPortal({searchParams}:{searchParams:Promise<{wor
  if(selected)memberQuery=memberQuery.eq("workspace_id",selected);
  const {data:membership,error:membershipError}=await memberQuery.maybeSingle();
  if(membershipError)return <PortalUnavailable/>;
- if(!membership?.workspace_id||!membership.client_id)return <main className="page ca-page"><PageHeader iconKey="portal"><div><h1>No client workspace access</h1><p className="muted">This login has no linked client record. Contact your practice for access.</p></div><Link className="btn" href="/workspaces">All workspaces</Link></PageHeader></main>;
+ if(!membership?.workspace_id||!membership.client_id)return <main className="page ca-page"><PageHeader iconKey="portal"><div><h1>No client workspace access</h1><p className="muted">This login has no linked client record. Contact your practice for access.</p></div><Link className="btn" href="/workspaces?choose=1">All workspaces</Link></PageHeader></main>;
  const {data:portalAccess,error:accessError}=await supabase.rpc("has_plan_feature",{p_user_id:user.id,p_workspace_id:membership.workspace_id,p_feature_key:"client_portal"});
  if(accessError)return <PortalUnavailable/>;
- if(portalAccess!==true)return <main className="page ca-page"><PageHeader iconKey="portal"><div><h1>Client portal</h1><p className="muted">Your statements shared with the practice.</p></div></PageHeader><AccessPanel title="Portal access is not active" description="The practice needs a CA Practice plan or higher to use the client portal. Ask your practice contact to check its subscription." secondary={<Link className="access-secondary" href="/workspaces">All workspaces</Link>}/></main>;
+ if(portalAccess!==true)return <main className="page ca-page"><PageHeader iconKey="portal"><div><h1>Client portal</h1><p className="muted">Your statements shared with the practice.</p></div></PageHeader><AccessPanel title="Portal access is not active" description="The practice needs a CA Practice plan or higher to use the client portal. Ask your practice contact to check its subscription." secondary={<Link className="access-secondary" href="/workspaces?choose=1">All workspaces</Link>}/></main>;
 
  const [{data:client,error:clientError},{data:docs,count,error:docsError}]=await Promise.all([
   supabase.from("ca_clients").select("id,name,status").eq("id",membership.client_id).eq("workspace_id",membership.workspace_id).maybeSingle(),

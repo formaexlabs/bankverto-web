@@ -5,12 +5,12 @@ const ts=require('typescript');
 
 const read=path=>fs.readFileSync(path,'utf8');
 const paths=[
- 'app/(app)/reports/page.tsx',
- 'app/(app)/merchant-memory/page.tsx',
- 'app/(app)/ca/audit/page.tsx',
- 'app/(app)/ca/ledger/page.tsx',
- 'app/(app)/ca/rules/page.tsx',
- 'app/(app)/ca/invoices/page.tsx',
+ 'app/(app)/reports/ReportsView.tsx',
+ 'app/(app)/merchant-memory/MerchantMemoryView.tsx',
+ 'app/(app)/ca/audit/AuditView.tsx',
+ 'app/(app)/ca/ledger/LedgerView.tsx',
+ 'app/(app)/ca/rules/RulesView.tsx',
+ 'app/(app)/ca/invoices/InvoicesView.tsx',
  'app/(app)/ca/documents/page.tsx',
 ];
 for(const path of paths){

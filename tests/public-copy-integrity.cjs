@@ -9,7 +9,7 @@ function pages(dir){
   return fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
     const location=path.join(dir,entry.name);
     if(entry.isDirectory())return pages(location);
-    return entry.name==='page.tsx'?[location.replace(/\\/g,'/')]:[];
+    return (entry.name==='page.tsx'||entry.name.endsWith('View.tsx'))?[location.replace(/\\/g,'/')]:[];
   });
 }
 const routes=pages('app');
@@ -90,12 +90,12 @@ assert(pricing.includes('!paymentReady')&&pricing.includes('purchasable'),
 assert(pricing.includes('href="/refunds"'),'material refunds remain discoverable');
 const invoiceApi=read('app/api/ca/invoices/route.ts');
 assert(!invoiceApi.includes('preview limit'),'live invoice workflows must not use prototype wording');
-assert(read('app/(app)/ca/invoices/page.tsx').includes('Invoice PDFs are not imported or verified'),
+assert(read('app/(app)/ca/invoices/InvoicesView.tsx').includes('Invoice PDFs are not imported or verified'),
   'material accounting limitations must remain next to the relevant action');
 
 const shell=read('app/components/PersistentShell.tsx');
 const footer=read('app/components/Footer.tsx');
-const cookies=read('app/(public)/cookies/page.tsx');
+const cookies=read('app/(public)/privacy/CookiePolicy.tsx');
 assert(!shell.includes('CookieConsent'),'do not interrupt for nonoptional cookies');
 assert(!footer.includes('bankverto:cookie-preferences'),'remove inert cookie settings action');
 assert(read('app/(public)/privacy/page.tsx').includes('<Link href="/cookies">Cookie Policy</Link>'),'cookie disclosures remain accessible from Privacy');

@@ -1,6 +1,6 @@
 import WorkbenchTabs from '@/app/components/WorkbenchTabs';
-import Budgets from '../budgets/page';
-import Subscriptions from '../subscriptions/page';
+import Budgets from '../budgets/BudgetsView';
+import Subscriptions from '../subscriptions/SubscriptionsView';
 const tabs=[['budgets','Budgets & goals'],['subscriptions','Subscriptions']] as const;
 export default async function PlanPage({searchParams}:{searchParams:Promise<{tab?:string}>}){
   const query=await searchParams,tab=query.tab==='subscriptions'?'subscriptions':'budgets';

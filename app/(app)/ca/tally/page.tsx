@@ -4,8 +4,8 @@ import {Suspense} from 'react';
 import WorkbenchTabs from '@/app/components/WorkbenchTabs';
 import TallyClientProfile from '@/app/components/TallyClientProfile';
 import AccountingExport from '@/app/components/AccountingExport';
-import Ledger from '../ledger/page';
-import Rules from '../rules/page';
+import Ledger from '../ledger/LedgerView';
+import Rules from '../rules/RulesView';
 const tabs=[['mapping','Account mapping'],['rules','Saved rules'],['export','Export to Tally']] as const;
 function Tally(){
   const params=useSearchParams(),query=Object.fromEntries(params.entries()),tab=tabs.some(([key])=>key===query.tab)?query.tab:'mapping';

@@ -8,14 +8,14 @@ function visit(directory){
  for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
   const file=path.join(directory,entry.name);
   if(entry.isDirectory())visit(file);
-  else if(entry.name==="page.tsx")pages.push(file.replaceAll(path.sep,"/"));
+  else if(entry.name==="page.tsx"||entry.name.endsWith("View.tsx"))pages.push(file.replaceAll(path.sep,"/"));
  }
 }
 visit("app");
 const groups={
  public:["app/(public)/page.tsx","app/(public)/features/page.tsx","app/(public)/pricing/page.tsx","app/(public)/personal-finance/page.tsx","app/(public)/accountant-workspace/page.tsx","app/(app)/login/page.tsx","app/(app)/signup/page.tsx","app/(public)/privacy/page.tsx"],
- personal:["app/(app)/dashboard/page.tsx","app/(app)/transactions/page.tsx","app/(app)/analytics/page.tsx","app/(app)/accounts/page.tsx","app/(app)/budgets/page.tsx","app/(app)/statements/page.tsx"],
- practice:["app/(app)/ca/page.tsx","app/(app)/ca/clients/page.tsx","app/(app)/ca/invoices/page.tsx","app/(app)/ca/review/page.tsx","app/(app)/ca/reconciliation/page.tsx"],
+ personal:["app/(app)/dashboard/page.tsx","app/(app)/transactions/page.tsx","app/(app)/analytics/page.tsx","app/(app)/accounts/page.tsx","app/(app)/budgets/BudgetsView.tsx","app/(app)/statements/StatementsView.tsx"],
+ practice:["app/(app)/ca/page.tsx","app/(app)/ca/clients/page.tsx","app/(app)/ca/invoices/InvoicesView.tsx","app/(app)/ca/review/ReviewView.tsx","app/(app)/ca/reconciliation/ReconciliationView.tsx"],
  owner:["app/(app)/admin/page.tsx","app/(app)/admin/coverage/page.tsx","app/(app)/admin/diagnostics/page.tsx"],
 };
 for(const [group,required] of Object.entries(groups))for(const route of required)assert(pages.includes(route),group+" route absent from audit "+route);

@@ -74,7 +74,7 @@ const req=status=>new Request('https://example.test/api/ca/reconciliation',{
   assert.equal(denied.status,400);
   assert(!events.some(x=>x.action.startsWith('audit')),
          'failed mutation must not record successful status change');
-  const page=fs.readFileSync('app/(app)/ca/reconciliation/page.tsx','utf8');
+  const page=fs.readFileSync('app/(app)/ca/reconciliation/ReconciliationView.tsx','utf8');
   assert.match(page,/manual decision, not a verified invoice match/i);
   assert.match(page,/no invoice or external payment evidence was verified/i);
   assert.match(page,/Mark matched manually/);

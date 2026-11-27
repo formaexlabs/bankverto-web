@@ -21,7 +21,7 @@ export default async function Dashboard(){
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
 
  const {data:personalId}=await supabase.rpc('ensure_personal_workspace');
- if(!personalId)return <main className='shell dashboard'><div className='card' style={{marginTop:48}}><h1>Personal workspace unavailable</h1><p className='muted'>We could not open your workspace. Please refresh and try again.</p><Link className='btn' href='/workspaces'>View workspaces</Link></div></main>;
+ if(!personalId)return <main className='shell dashboard'><div className='card' style={{marginTop:48}}><h1>Personal workspace unavailable</h1><p className='muted'>We could not open your workspace. Please refresh and try again.</p><Link className='btn' href='/workspaces?choose=1'>View workspaces</Link></div></main>;
 
  const [{data:docs,error:documentsError,count:documentCount},{data:adminAllowed},{data:entitlements,error:planError},{data:usage,error:usageError},{count:reviewCount,error:reviewError},{count:processingCount,error:processingError},{count:issueCount,error:issueError}]=await Promise.all([
   supabase.from('documents').select('id,original_filename,status,created_at',{count:'exact'}).eq('workspace_id',personalId).order('created_at',{ascending:false}).limit(10),
@@ -54,10 +54,10 @@ export default async function Dashboard(){
   </PageHeader>
   <section className={styles.summary} aria-labelledby="overview-metrics"><div className={styles.panelHeading}><h2 id="overview-metrics">Statement activity</h2><span>All records in this workspace</span></div>
    <dl className={styles.metrics}>
-    <div><dt>Statements</dt><dd>{documentsError?'—':documentCount??0}</dd><Link className='overview-metric-action' href='/statements'>All statements <ActionIcon name="external"/></Link></div>
-    <div><dt>In pipeline</dt><dd>{activeJobs??'—'}</dd><Link className='overview-metric-action' href='/statements'>View processing <ActionIcon name="external"/></Link></div>
+    <div><dt>Statements</dt><dd>{documentsError?'—':documentCount??0}</dd><Link className='overview-metric-action' href='/transactions?tab=statements'>All statements <ActionIcon name="external"/></Link></div>
+    <div><dt>In pipeline</dt><dd>{activeJobs??'—'}</dd><Link className='overview-metric-action' href='/transactions?tab=statements'>View processing <ActionIcon name="external"/></Link></div>
     <div data-attention={attention===null?'unknown':attention>0?'required':'clear'}><dt>Needs attention</dt><dd>{attention??'—'}</dd><p>{processingIssues===null?'Statement status unavailable':`${processingIssues} statement ${processingIssues===1?'issue':'issues'}`} · {reviewError?'Review status unavailable':`${reviewCount??0} ${(reviewCount??0)===1?'transaction':'transactions'} to review`}</p></div>
-    <div><dt>Monthly uploads</dt><dd>{adminAllowed===true?'∞':plan&&!usageError&&!planError?`${monthlyUploads}/${uploadLimit??'∞'}`:'—'}</dd><p>{adminAllowed===true?'Unlimited uploads':plan&&!usageError&&!planError?`${monthlyPages}/${pageLimit??'∞'} pages used · Resets ${resetLabel}`:'Usage information unavailable'}</p>{adminAllowed!==true&&plan&&!usageError&&!planError&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='overview-metric-action' href='/billing'>View usage <ActionIcon name="external"/></Link>}</div>
+    <div><dt>Monthly uploads</dt><dd>{adminAllowed===true?'∞':plan&&!usageError&&!planError?`${monthlyUploads}/${uploadLimit??'∞'}`:'—'}</dd><p>{adminAllowed===true?'Unlimited uploads':plan&&!usageError&&!planError?`${monthlyPages}/${pageLimit??'∞'} pages used · Resets ${resetLabel}`:'Usage information unavailable'}</p>{adminAllowed!==true&&plan&&!usageError&&!planError&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='overview-metric-action' href='/settings?tab=billing'>View usage <ActionIcon name="external"/></Link>}</div>
    </dl>
   </section>
   <section className={styles.summary} aria-labelledby="finance-overview"><div className={styles.panelHeading}><h2 id="finance-overview">Your financial overview</h2><span>This month · imported records</span></div><dl className={styles.metrics}>
@@ -73,12 +73,12 @@ export default async function Dashboard(){
     <section className={styles.taskPanel}><div className={styles.panelHeading}><h2>Review queue</h2><ListChecks size={18} aria-hidden="true"/></div>
      {attention===null?<p className={styles.note}>Review counts unavailable. Refresh to check current status.</p>:attention===0?<p className={styles.note}>No statements or transactions currently waiting for review.</p>:null}
      {!reviewError&&(reviewCount??0)>0&&<Link className={styles.taskLink} href='/transactions?review=1'><span><strong>Review transactions</strong><small>{reviewCount} flagged for review</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>}
-     {!issueError&&(issueCount??0)>0&&<Link className={styles.taskLink} href='/statements'><span><strong>Review statement issues</strong><small>{issueCount} statement issues</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>}
+     {!issueError&&(issueCount??0)>0&&<Link className={styles.taskLink} href='/transactions?tab=statements'><span><strong>Review statement issues</strong><small>{issueCount} statement issues</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>}
     </section>
     <section className={styles.taskPanel}><div className={styles.panelHeading}><h2>Manage your finances</h2></div>
      <Link className={styles.taskLink} href='/accounts'><Wallet size={18} aria-hidden="true"/><span><strong>Accounts</strong><small>Organise your financial records</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
      <Link className={styles.taskLink} href='/analytics'><ChartNoAxesCombined size={18} aria-hidden="true"/><span><strong>Cash flow &amp; spending</strong><small>Explore your imported transactions</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
-     <Link className={styles.taskLink} href='/budgets'><CalendarClock size={18} aria-hidden="true"/><span><strong>Budgets</strong><small>View your spending plans</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+     <Link className={styles.taskLink} href='/plan?tab=budgets'><CalendarClock size={18} aria-hidden="true"/><span><strong>Budgets</strong><small>View your spending plans</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
     </section>
    </aside>
    <div className={styles.records}><DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/></div>

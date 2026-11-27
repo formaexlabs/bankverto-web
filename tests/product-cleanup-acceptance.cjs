@@ -8,7 +8,7 @@ assert(!footer.includes('Business enquiries')&&!footer.includes('SUPPORT_EMAIL')
 assert(footer.includes('href={helpHref}')&&footer.includes('"/ca/support"')&&footer.includes('["Help","/support"]'),'support links remain available and respect the workspace');
 const settings=fs.readFileSync('app/(app)/settings/SettingsClient.tsx','utf8');
 assert(!settings.includes('<PolicyAcceptance')&&!settings.includes('Privacy and cookies'),'privacy duplication removed from Settings');
-assert(settings.includes('href="/billing"'),'billing remains available after removing the sidebar shortcut');
+assert(settings.includes('href="/settings?tab=billing"'),'billing remains available after removing the sidebar shortcut');
 const signup=fs.readFileSync('app/components/AuthForm.tsx','utf8');
 const signupApi=fs.readFileSync('app/api/auth/signup/route.ts','utf8');
 assert(signup.includes('acceptTerms')&&signup.includes('confirmAdult'),'signup still requires consent');

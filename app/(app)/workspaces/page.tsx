@@ -1,6 +1,8 @@
 
 import ActionIcon from '@/app/components/ActionIcon';
 import Link from "next/link";
+import {cookies} from 'next/headers';
+import {workspaceResumeDestination} from '@/lib/workspace-resume';
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import Brand from "../../components/Brand";
@@ -8,7 +10,7 @@ import WorkspaceChoice from "./WorkspaceChoice";
 
 type CAWorkspace={workspace_id:string;workspace_name:string;role:string};
 
-export default async function WorkspacesPage(){
+export default async function WorkspacesPage({searchParams}:{searchParams:Promise<{choose?:string}>}){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)redirect("/login");
@@ -16,6 +18,9 @@ export default async function WorkspacesPage(){
   supabase.rpc("ensure_personal_workspace"),
   supabase.rpc("get_user_ca_workspaces")
  ]);
+ const jar=await cookies(),query=await searchParams;
+ const destination=workspaceResumeDestination(jar.get("bankverto_last_workspace")?.value,personalError?null:personalId,jar.get("bankverto_ca_workspace")?.value,caError?[]:ca||[],query.choose==="1");
+ if(destination)redirect(destination);
  return <main className="workspace-picker">
   <header><Brand/><Link className="workspace-header-action" href="/settings">Account settings <span aria-hidden="true"><ActionIcon name="external"/></span></Link></header>
   <div className="workspace-picker-heading"><h1>Choose a workspace</h1><p>Personal finance or CA practice.</p></div>
