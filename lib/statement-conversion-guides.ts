@@ -28,7 +28,7 @@ export const statementConversionGuides = [
   path: '/features/bank-export-converter',
   title: 'OFX, QFX, MT940 & XML to Excel or CSV',
   description: 'Import supported OFX, QFX, MT940, camt.053 XML, CSV or Excel bank exports, review transactions and download Excel, CSV or eligible JSON.',
-  intro: 'When your bank offers a structured export, upload that file to Bankverto to review and export the transaction records. Supported inputs include OFX, QFX, MT940, camt.053 XML, CSV and Excel bank statements.',
+  intro: 'When your bank offers a structured export, upload that file to BankVerto to review and export the transaction records. Supported inputs include OFX, QFX, MT940, camt.053 XML, CSV and Excel bank statements.',
   sections: [
    ['Choose the source file from your bank', 'OFX and QFX are structured financial exports. MT940 and camt.053 carry bank statement records. For CSV or Excel, keep the original headers and transaction rows so you can compare the imported fields against the bank file.'],
    ['Verify the account, currency and date range', 'Check which account and dates the export covers before sorting or combining records. Compare debits and credits with the source, especially if the bank presents them as signed amounts.'],
@@ -39,7 +39,7 @@ export const statementConversionGuides = [
   slug: 'bank-statement-to-tally-xml',
   path: '/features/bank-statement-to-tally-xml',
   title: 'Bank Statement to Tally XML',
-  description: 'Prepare Tally XML vouchers from a completed client bank statement in Bankverto’s CA Workspace. Preview voucher mappings before downloading.',
+  description: 'Prepare Tally XML vouchers from a completed client bank statement in BankVerto’s CA Workspace. Preview voucher mappings before downloading.',
   intro: 'Prepare Tally XML vouchers from a completed statement in your CA Workspace. Select one client, the Tally company and the bank ledger before previewing the export.',
   sections: [
    ['Choose one client statement', 'Open the client in the correct practice workspace, then choose a completed statement. Accounting exports require CA Solo or higher and the appropriate workspace permissions.'],
@@ -54,7 +54,7 @@ export const statementConversionGuides = [
   description: 'Convert a bank PDF you can unlock into reviewable Excel and CSV transaction rows. Learn how to handle protected statements and check the results.',
   intro: 'If your bank issued an encrypted statement, you do not need to create an unprotected copy first. Upload the original PDF and enter its correct password when prompted. Only convert statements you are authorized to access.',
   sections: [
-   ['Find the correct PDF password', 'Check the instructions in the original statement delivery email or your bank’s official help. Password conventions vary by bank, product and delivery method. Bankverto does not recover or bypass unknown passwords.'],
+   ['Find the correct PDF password', 'Check the instructions in the original statement delivery email or your bank’s official help. Password conventions vary by bank, product and delivery method. BankVerto does not recover or bypass unknown passwords.'],
    ['Supply the password when requested', 'Upload the complete PDF in your chosen account. The processing prompt accepts the password needed to open that document. Do not share banking login credentials or one-time passcodes.'],
    ['Review transaction rows and download', 'Check the extracted dates, original narration, debit or credit direction and amounts against the source. Resolve any missing fields only when you can verify the original. Download Excel or CSV when you are satisfied with the available rows.'],
   ],
