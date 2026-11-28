@@ -17,15 +17,15 @@ const neueCorp=localFont({
 
 export const metadata:Metadata={
  metadataBase:new URL(PUBLIC_SITE_ORIGIN),
- applicationName:"Bankverto",
+ applicationName:"BankVerto",
  title:HOME_TITLE,
  description:"Import bank statements, review transactions and export checked records in Personal and CA workspaces. Supports PDF, CSV, Excel and native statement formats.",
  openGraph:{
-  type:"website",locale:"en_IN",siteName:"Bankverto",
-  images:[{url:PUBLIC_OG_IMAGE,width:1200,height:630,alt:"Bankverto — financial records, made reviewable"}],
+  type:"website",locale:"en_IN",siteName:"BankVerto",
+  images:[{url:PUBLIC_OG_IMAGE,width:1200,height:630,alt:"BankVerto — financial records, made reviewable"}],
  },
  twitter:{card:"summary_large_image",images:[PUBLIC_OG_IMAGE]},
- icons:{icon:[{url:"/icon.svg?v=20261009b",type:"image/svg+xml"},{url:"/icon-192.png?v=20261009b",type:"image/png",sizes:"192x192"}],shortcut:"/icon.svg?v=20261009b",apple:"/apple-touch-icon.png?v=20261009b"},
+ icons:{icon:[{url:"/icon-192.png?v=20261009b",type:"image/png",sizes:"192x192"},{url:"/icon.svg?v=20261009b",type:"image/svg+xml"}],shortcut:"/icon-192.png?v=20261009b",apple:"/apple-touch-icon.png?v=20261009b"},
 };
 
 export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:"cover",themeColor:"#ffffff"};

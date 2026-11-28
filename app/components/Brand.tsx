@@ -10,5 +10,5 @@ export function BrandMark({className=""}:{className?:string}){
 }
 
 export default function Brand({href="/",compact=false,className=""}:BrandProps){
- return <Link className={`brand-lockup ${compact?"brand-lockup-compact":""} ${className}`.trim()} href={href} aria-label="Bankverto home"><BrandMark/>{!compact&&<span className="brand-word">Bankverto</span>}</Link>;
+ return <Link className={`brand-lockup ${compact?"brand-lockup-compact":""} ${className}`.trim()} href={href} aria-label="BankVerto home"><BrandMark/>{!compact&&<span className="brand-word">Bankverto</span>}</Link>;
 }

@@ -4,8 +4,10 @@ import type {Metadata} from "next";
  * never publish themselves as competing canonical hosts. */
 export const PUBLIC_SITE_ORIGIN="https://bankverto.com";
 export const PUBLIC_OG_IMAGE=`${PUBLIC_SITE_ORIGIN}/opengraph-image`;
-export const HOME_TITLE="Bankverto: Bank Statement Converter to Excel, CSV & Tally";
-const SOCIAL_ALT="Bankverto — financial records, made reviewable";
+export const HOME_TITLE="BankVerto: Bank Statement Converter to Excel, CSV & Tally";
+const SOCIAL_ALT="BankVerto — financial records, made reviewable";
+
+const canonicalBrand=(value:string)=>value.replace(/\bBankverto\b/g,"BankVerto");
 
 export function publicPageMetadata({
   path,title,description,
@@ -22,16 +24,16 @@ export function publicPageMetadata({
     openGraph:{
       type:"website",
       locale:"en_IN",
-      siteName:"Bankverto",
+      siteName:"BankVerto",
       url:canonical,
-      title,
-      description,
+      title:canonicalBrand(title),
+      description:canonicalBrand(description),
       images:[{url:PUBLIC_OG_IMAGE,width:1200,height:630,alt:SOCIAL_ALT}],
     },
     twitter:{
       card:"summary_large_image",
-      title,
-      description,
+      title:canonicalBrand(title),
+      description:canonicalBrand(description),
       images:[{url:PUBLIC_OG_IMAGE,alt:SOCIAL_ALT}],
     },
   };
@@ -51,8 +53,8 @@ export const publicFinancialSoftwareSchema={
   {
    "@type":"Organization",
    "@id":`${PUBLIC_SITE_ORIGIN}/#organization`,
-   name:"Bankverto",
-   alternateName:"BankVerto",
+   name:"BankVerto",
+   alternateName:"Bankverto",
    url:PUBLIC_SITE_ORIGIN,
    logo:{ "@type":"ImageObject",url:`${PUBLIC_SITE_ORIGIN}/icon-512.png`,width:512,height:512 },
    parentOrganization:{"@type":"Organization",name:"Formaexlabs"},
@@ -60,9 +62,9 @@ export const publicFinancialSoftwareSchema={
   {
    "@type":"WebSite",
    "@id":`${PUBLIC_SITE_ORIGIN}/#website`,
-   name:"Bankverto",
+   name:"BankVerto",
    url:PUBLIC_SITE_ORIGIN,
-   alternateName:["BankVerto","bankverto.com"],
+   alternateName:["Bankverto","bankverto.com"],
    publisher:{"@id":`${PUBLIC_SITE_ORIGIN}/#organization`},
    inLanguage:"en-IN",
    description:HOME_DESCRIPTION,
@@ -70,7 +72,7 @@ export const publicFinancialSoftwareSchema={
   {
    "@type":"SoftwareApplication",
    "@id":`${PUBLIC_SITE_ORIGIN}/#application`,
-   name:"Bankverto",
+   name:"BankVerto",
    url:PUBLIC_SITE_ORIGIN,
    description:HOME_DESCRIPTION,
    applicationCategory:"FinanceApplication",

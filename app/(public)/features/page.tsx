@@ -17,8 +17,8 @@ import BenefitReveal from '../../components/BenefitReveal';
 
 export const metadata=publicPageMetadata({
  path:'/features',
- title:'Bank Statement, Finance & CA Features | Bankverto',
- description:'Explore statement conversion to Excel, CSV and JSON, plus Bankverto’s expense tracking, budgets, subscriptions, reconciliation and CA accounting tools.',
+ title:'Bank Statement, Finance & CA Features | BankVerto',
+ description:'Explore statement conversion to Excel, CSV and JSON, plus BankVerto’s expense tracking, budgets, subscriptions, reconciliation and CA accounting tools.',
 });
 
 type Feature={title:string;body:string;Icon:LucideIcon;href?:string};
@@ -43,10 +43,10 @@ const clientFeatures:Feature[]=[
  {title:'Audit Trail and Review History',body:'Look back at important review decisions and activity records for accountability where available.',Icon:ShieldCheck},
 ];
 const questions=[
- {question:'Which kinds of files can I use?',answer:'Bankverto works with supported bank statement PDFs, readable JPG or PNG images, spreadsheets and some native bank export files. Use the original statement from your bank when possible. This is for bank statements rather than every kind of document.'},
+ {question:'Which kinds of files can I use?',answer:'BankVerto works with supported bank statement PDFs, readable JPG or PNG images, spreadsheets and some native bank export files. Use the original statement from your bank when possible. This is for bank statements rather than every kind of document.'},
  {question:'Do I need to understand file formats?',answer:'No. If you simply want to review or share a table of transactions, start with a spreadsheet. Excel is a formatted workbook; CSV is a simpler table for compatible imports. JSON is mainly for structured data work and is available only on eligible plans.'},
  {question:'Can I scan a printed bank statement?',answer:'A clear photo or scan can be processed when the format is supported. Include the full page, column headings and dates, and check every important amount against the original. Blurry images, missing rows and cropped balances can lead to errors.'},
- {question:'Does Bankverto automatically connect to my bank?',answer:'Bankverto starts with the statement files you upload. Budgets and insights use the statement records in your workspace.'},
+ {question:'Does BankVerto automatically connect to my bank?',answer:'BankVerto starts with the statement files you upload. Budgets and insights use the statement records in your workspace.'},
  {question:'Can a CA use it for different clients?',answer:'Yes. The CA Workspace groups client records and includes review and accounting preparation tools. Permissions, allowances and some features depend on the practice plan. It does not replace professional judgement or automatically submit tax returns.'},
 ];
 function DetailCard({item}:{item:Feature}){
@@ -54,7 +54,7 @@ function DetailCard({item}:{item:Feature}){
  return <article className={styles.featureRow}><span className={styles.featureIcon}><Icon size={22} strokeWidth={1.5} aria-hidden="true"/></span><div className={styles.featureCopy}><h3>{item.href?<Link href={item.href}>{item.title}</Link>:item.title}</h3><p>{item.body}</p></div></article>;
 }
 function Illustration(){
- return <div className={styles.storyboard} aria-label="Synthetic example comparing a bank statement line with a structured transaction">
+ return <div className={styles.storyboard} data-nosnippet aria-label="Synthetic example comparing a bank statement line with a structured transaction">
   <div className={styles.storyboardTop}><strong>FROM SOURCE TO RECORD</strong><span>SYNTHETIC EXAMPLE · NO FILE PROCESSED</span></div>
   <div className={styles.proofGrid}>
    <div className={styles.proofPane}>
@@ -85,9 +85,9 @@ export default async function FeaturesPage(){
  const nonce=(await headers()).get('x-nonce')||undefined;
  const url=PUBLIC_SITE_ORIGIN+'/features';
  const schema={'@context':'https://schema.org','@graph':[
-  {'@type':'WebPage','@id':url+'#webpage',url,name:'Bankverto features',description:'Explore Bankverto statement conversion, personal money tools and CA client workflows.',isPartOf:{'@id':PUBLIC_SITE_ORIGIN+'/#website'},about:{'@id':PUBLIC_SITE_ORIGIN+'/#application'},breadcrumb:{'@id':url+'#breadcrumb'}},
+  {'@type':'WebPage','@id':url+'#webpage',url,name:'BankVerto features',description:'Explore BankVerto statement conversion, personal money tools and CA client workflows.',isPartOf:{'@id':PUBLIC_SITE_ORIGIN+'/#website'},about:{'@id':PUBLIC_SITE_ORIGIN+'/#application'},breadcrumb:{'@id':url+'#breadcrumb'}},
   {'@type':'BreadcrumbList','@id':url+'#breadcrumb',itemListElement:[
-   {'@type':'ListItem',position:1,name:'Bankverto',item:PUBLIC_SITE_ORIGIN+'/'},
+   {'@type':'ListItem',position:1,name:'BankVerto',item:PUBLIC_SITE_ORIGIN+'/'},
    {'@type':'ListItem',position:2,name:'Features',item:url},
   ]},
  ]};
@@ -102,7 +102,7 @@ export default async function FeaturesPage(){
    <nav className={styles.breadcrumb} aria-label="Breadcrumb"><Link href="/">Home</Link><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">Features</span></nav>
    <section className={styles.hero} aria-labelledby="features-heading">
     <div className={styles.heroCopy}><p className={styles.eyebrow}><span/> EVERYTHING IN ONE PLACE</p>
-     <h1 id="features-heading">Bankverto features for <em>statements, finances and accounting.</em></h1>
+     <h1 id="features-heading">BankVerto features for <em>statements, finances and accounting.</em></h1>
      <p className={styles.heroIntro}>Find the right tool for your task. Turn statements into useful records, make plans for your own money, or organise client work—explained without jargon.</p>
      <div className={styles.heroActions}><Link href="/signup" className={styles.primaryCta}>Create free account <ArrowUpRight size={18} aria-hidden="true"/></Link><a href="#explore" className={styles.secondaryCta}>Browse the features <ArrowRight size={17} aria-hidden="true"/></a></div>
      <p className={styles.heroNote}>What’s available depends on your workspace and plan. All examples below use sample figures.</p>
@@ -145,7 +145,7 @@ export default async function FeaturesPage(){
    <section id="clients" className={styles.section} aria-labelledby="clients-heading">
     <div className={styles.sectionLead}><div><p className={styles.eyebrow}>03 / CLIENT WORK</p><h2 id="clients-heading">A calmer way to keep <em>client records moving.</em></h2></div><p>Designed for chartered accountants, bookkeepers and practices that need each client’s bank records organised and reviewed.</p></div>
     <div className={styles.featuresGrid}>{clientFeatures.map(item=><DetailCard item={item} key={item.title}/>)}</div>
-    <div className={styles.clientNote}><span className={styles.clientNoteIcon}><ShieldCheck size={24} aria-hidden="true"/></span><div><strong>Review remains part of the job.</strong><p>Bankverto helps organise and prepare records. It does not certify statements, automatically file returns or guarantee another accounting system’s import will work without checking.</p></div><Link href="/accountant-workspace">Explore CA Workspace <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
+    <div className={styles.clientNote}><span className={styles.clientNoteIcon}><ShieldCheck size={24} aria-hidden="true"/></span><div><strong>Review remains part of the job.</strong><p>BankVerto helps organise and prepare records. It does not certify statements, automatically file returns or guarantee another accounting system’s import will work without checking.</p></div><Link href="/accountant-workspace">Explore CA Workspace <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
    </section>
    <section className={styles.faq} aria-labelledby="faq-heading">
     <div><p className={styles.eyebrow}>GOOD TO KNOW</p><h2 id="faq-heading">Simple answers, upfront.</h2><p>Need more detail before uploading something important? These are the things worth checking.</p></div>
