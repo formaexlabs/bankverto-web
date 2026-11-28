@@ -49,7 +49,9 @@ assert(!landing.includes('>Converter</Link>'),'converter must not appear as a du
 assert(read('app/(public)/features/page.tsx').includes('href="/" className={styles.textLink}>Open the statement converter'),'Features links directly to the canonical converter homepage');
 
 assert(!landing.includes('resourceDirectories'),'retired format listings must not clutter flagship pages');
-const publicCss=styleSection('system/public.css');
+const publicCss=styleSection('system/public.css','public');
+const supportCss=styleSection('system/public.css','app-shell');
+assert.match(supportCss,/\.reference-footer \.footer-links-desktop\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(publicCss,/\.reference-footer \.global-footer-bottom\{display:flex;grid-template-columns:none;justify-content:space-between/);
 assert.match(publicCss,/\.reference-footer \.footer-links-desktop\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(footer,/<details key=\{group.title\}><summary>/);
