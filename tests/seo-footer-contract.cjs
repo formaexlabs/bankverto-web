@@ -68,6 +68,18 @@ const guidePaths=guides.statementConversionGuides.map(guide=>guide.path);
 const banks=compile('lib/bank-converter-guides.ts');
 const importGuides=compile('lib/statement-import-guides.ts');
 const bankPaths=['/converters',...banks.bankConverterGuides.map(g=>'/converters/'+g.slug),...importGuides.statementImportGuides.map(g=>'/guides/'+g.slug)];
+for(const guide of banks.bankConverterGuides){
+ const title=guide.title+' | Bankverto';
+ assert(title.length<=60,'bank converter title should stay within 60 characters: '+title);
+ assert(guide.description.length<=160,'bank converter description should stay within 160 characters: '+guide.slug);
+}
+for(const guide of importGuides.statementImportGuides){
+ const title=guide.title+' | Bankverto';
+ assert(title.length<=60,'workflow guide title should stay within 60 characters: '+title);
+ assert(guide.description.length<=160,'workflow guide description should stay within 160 characters: '+guide.slug);
+}
+assert(read('app/(app)/policies/layout.tsx').includes('robots:{index:false,follow:true}'),'internal policy management page remains intentionally noindex');
+
 assert.equal(banks.bankConverterGuides.length,21);
 const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'@/lib/personal-finance-topics':topics,'@/lib/statement-conversion-guides':guides,'@/lib/bank-converter-guides':banks,'@/lib/statement-import-guides':importGuides}).default();
 const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
