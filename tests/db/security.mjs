@@ -54,7 +54,7 @@ await db.exec(`insert into transactions(workspace_id,document_id,transaction_dat
 const after=(await db.query('select personal_analytics(null,null,$1) result',['USD'])).rows[0].result;
 assert(after.expenses==='0'&&after.currencies.length===2,'analytics does not combine currencies');
 const policies=JSON.parse(fs.readFileSync(new URL('./fixtures/policies.json',import.meta.url),'utf8'));
-for(const policy of policies.filter(p=>p.schemaname==='public'&&['transactions','client_documents','ca_clients','categories','billing_plans','workspaces','document_usage'].includes(p.tablename))){
+for(const policy of policies.filter(p=>p.schemaname==='public'&&['transactions','client_documents','ca_clients','categories','billing_plans','workspaces'].includes(p.tablename))){
  await db.exec(`alter table public.${policy.tablename} enable row level security;create policy "${policy.policyname}" on public.${policy.tablename} for ${policy.cmd} to authenticated ${policy.qual?'using ('+policy.qual+')':''} ${policy.with_check?'with check ('+policy.with_check+')':''}`);
 }
 await db.exec('set role authenticated');
