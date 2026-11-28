@@ -35,7 +35,7 @@ try{
  const xml=tallyXml(prepared.vouchers,'मित्र & Sons');
  const repeatedXml=tallyXml(prepared.vouchers,'मित्र & Sons');
  assert.equal(repeatedXml,xml,'identical exports must preserve voucher IDs for TallyPrime re-import');
- const guidValues=[...xml.matchAll(/<GUID>(.*?)<\\/GUID>/g)].map(([,value])=>value);
+ const guidValues=[...xml.matchAll(/<GUID>(.*?)<\/GUID>/g)].map(([,value])=>value);
  const remoteIds=[...xml.matchAll(/REMOTEID="([^"]+)"/g)].map(([,value])=>value);
  assert.equal(guidValues.length,prepared.vouchers.length,'every voucher must carry a stable GUID');
  assert.deepEqual(guidValues,remoteIds,'Tally GUID and REMOTEID must remain aligned');
