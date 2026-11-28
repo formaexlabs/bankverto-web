@@ -12,6 +12,11 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
  if(error||!job)return NextResponse.json({error:"Export not found."},{status:404});
  if(!job.expires_at||!Number.isFinite(Date.parse(job.expires_at))||Date.parse(job.expires_at)<=Date.now())return NextResponse.json({error:"This export has expired. Create a new export."},{status:410});
  if(job.status!=="completed"||!job.storage_path)return NextResponse.json({error:"Export is not ready yet."},{status:409});
+ // Storage cleanup policies also grant scoped object reads. Require the dedicated download gate
+ // explicitly, so cleanup access cannot produce a user-facing signed download.
+ const {data:allowed,error:authorizationError}=await s.rpc("can_download_transaction_export",{p_path:job.storage_path});
+ if(authorizationError)return NextResponse.json({error:"Export download access could not be checked."},{status:503,headers:{"Cache-Control":"private, no-store"}});
+ if(allowed!==true)return NextResponse.json({error:"Export download access is no longer available."},{status:403,headers:{"Cache-Control":"private, no-store"}});
  const {data:signed,error:signedError}=await s.storage.from("bankverto-exports").createSignedUrl(job.storage_path,60,{download:job.format==='tally_xml'?'bankverto-tally-vouchers.xml':job.format==='tally_xlsx'?'bankverto-tally-vouchers.xlsx':`bankverto-export.${job.format}`});
  if(signedError||!signed?.signedUrl)return NextResponse.json({error:"Export download could not be prepared."},{status:503});
  return NextResponse.redirect(signed.signedUrl,{status:302,headers:{'Cache-Control':'private, no-store'}});
