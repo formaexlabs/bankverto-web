@@ -49,7 +49,7 @@ assert(settingsCss.includes('.settings-page .settings-jump-nav>a:focus-visible')
 const appNav=read('app/components/AppNav.tsx'),contextBar=read('app/components/WorkspaceContextBar.tsx'),shellCss=styleSection('system/shell.css');
 tsx('app/components/AppNav.tsx');tsx('app/components/WorkspaceContextBar.tsx');
 assert(appNav.includes('"Books & matching"')&&appNav.includes('"Tally & rules"'));
-assert(appNav.includes('["Financial reports","/analytics?tab=reports"]')&&appNav.includes('["Plan","/plan"]'));
+assert(appNav.includes('["Financial reports","/analytics?tab=reports"]')&&appNav.includes('["Planning","/plan"]'));
 assert(appNav.includes('accessResolved&&!clientAccess?practiceMore.map'));
 assert(appNav.includes('caNavigationMembership<')&&appNav.includes('encodeURIComponent(workspace)'));
 assert(appNav.includes('mobileTrigger?.focus({preventScroll:true})')&&appNav.includes('!items.includes(document.activeElement as HTMLElement)'));

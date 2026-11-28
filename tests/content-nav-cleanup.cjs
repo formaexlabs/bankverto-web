@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
 const nav=read('app/components/AppNav.tsx');
-assert(nav.includes('["Plan","/plan"]')&&nav.includes('["Analytics","/analytics"]')&&nav.includes('["Transactions","/transactions"]'),'Personal tools are grouped in workbench routes');
+assert(nav.includes('["Planning","/plan"]')&&nav.includes('["Analytics","/analytics"]')&&nav.includes('["Transactions","/transactions"]'),'Personal tools are grouped in workbench routes');
 assert(nav.includes('["Books & matching","/ca/books"]')&&nav.includes('["Tally & rules","/ca/tally"]'),'CA specialist tools use consolidated workbenches');
 for(const href of ['/ca/books?tab=reconciliation','/ca/books?tab=invoices','/ca/tally?tab=rules','/ca/tally?tab=mapping','/ca/reports','/ca/reports?tab=activity'])assert(nav.includes('"'+href+'"'),'all CA tools stay discoverable');
 assert(nav.includes('["Statements","/ca/documents"]'),'CA statement navigation uses a task-specific label');
