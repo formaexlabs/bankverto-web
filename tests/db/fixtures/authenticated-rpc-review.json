@@ -89,7 +89,7 @@
       "designated platform owner"
     ],
     "anon_execute": false,
-    "definition": "CREATE OR REPLACE FUNCTION public.can_upload()\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare v_plan public.billing_plans%rowtype; v_used bigint;\nbegin\n if auth.uid() is null then return false; end if;\n if public.is_admin() then return true; end if;\n select * into v_plan from public.billing_plans where id=public.current_personal_plan(auth.uid());\n if v_plan.id is null then return false; end if;\n select upload_count into v_used from public.get_monthly_personal_usage(auth.uid());\n return v_plan.upload_limit is null or v_used<v_plan.upload_limit;\nend; $function$\n"
+    "definition": "CREATE OR REPLACE FUNCTION public.can_upload()\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY INVOKER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare v_plan public.billing_plans%rowtype; v_used bigint;\nbegin\n if auth.uid() is null then return false; end if;\n if public.is_admin() then return true; end if;\n select * into v_plan from public.billing_plans where id=public.current_personal_plan(auth.uid());\n if v_plan.id is null then return false; end if;\n select upload_count into v_used from public.get_monthly_personal_usage(auth.uid());\n return v_plan.upload_limit is null or v_used<v_plan.upload_limit;\nend; $function$\n"
   },
   {
     "signature": "confirm_ca_invoice_match(uuid,uuid)",
@@ -249,7 +249,7 @@
       "current actor"
     ],
     "anon_execute": false,
-    "definition": "CREATE OR REPLACE FUNCTION public.get_effective_personal_entitlements(p_user_id uuid)\n RETURNS TABLE(plan_id uuid, plan_code text, upload_limit integer, page_limit integer, features jsonb)\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select p.id,p.code,p.upload_limit,p.page_limit,p.features from public.billing_plans p\n where p_user_id=auth.uid() and p.id=public.current_personal_plan(p_user_id);\n$function$\n"
+    "definition": "CREATE OR REPLACE FUNCTION public.get_effective_personal_entitlements(p_user_id uuid)\n RETURNS TABLE(plan_id uuid, plan_code text, upload_limit integer, page_limit integer, features jsonb)\n LANGUAGE sql\n STABLE SECURITY INVOKER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n select p.id,p.code,p.upload_limit,p.page_limit,p.features from public.billing_plans p\n where p_user_id=auth.uid() and p.id=public.current_personal_plan(p_user_id);\n$function$\n"
   },
   {
     "signature": "get_monthly_personal_usage(uuid)",
@@ -258,7 +258,7 @@
       "current actor"
     ],
     "anon_execute": false,
-    "definition": "CREATE OR REPLACE FUNCTION public.get_monthly_personal_usage(p_user_id uuid)\n RETURNS TABLE(upload_count bigint, page_count bigint)\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n select count(*)::bigint,\n        coalesce(sum(u.pages),0)::bigint\n from public.document_usage u\n join public.workspaces w on w.id=u.workspace_id\n where p_user_id=(select auth.uid())\n   and u.user_id=p_user_id\n   and w.owner_id=p_user_id\n   and w.workspace_type='personal'\n   and u.quota_reset_at is null\n   and u.period_start=date_trunc('month',now() at time zone 'UTC')::date;\n$function$\n"
+    "definition": "CREATE OR REPLACE FUNCTION public.get_monthly_personal_usage(p_user_id uuid)\n RETURNS TABLE(upload_count bigint, page_count bigint)\n LANGUAGE sql\n STABLE SECURITY INVOKER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n select count(*)::bigint,\n        coalesce(sum(u.pages),0)::bigint\n from public.document_usage u\n join public.workspaces w on w.id=u.workspace_id\n where p_user_id=(select auth.uid())\n   and u.user_id=p_user_id\n   and w.owner_id=p_user_id\n   and w.workspace_type='personal'\n   and u.quota_reset_at is null\n   and u.period_start=date_trunc('month',now() at time zone 'UTC')::date;\n$function$\n"
   },
   {
     "signature": "get_personal_budget_summary(date)",
