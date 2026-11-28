@@ -2,7 +2,7 @@ import fs from 'node:fs';
 export async function run(db,assert){
  const covered=new Set();
  const catalog=JSON.parse(fs.readFileSync(new URL('./fixtures/authenticated-rpc-review.json',import.meta.url),'utf8'));
- assert(catalog.length===60&&new Set(catalog.map(x=>x.signature)).size===60,'all 60 focused authenticated SECURITY DEFINER signatures classified individually');
+ assert(catalog.length===60&&new Set(catalog.map(x=>x.signature)).size===60,'all 60 focused authenticated RPC signatures classified individually');
  await db.exec('reset role');
  // Fill only schema metadata absent from the older synthetic fixture. This is
  // an authorization harness, not a substitute for full PostgreSQL replay.
@@ -45,6 +45,14 @@ export async function run(db,assert){
  await db.query(`insert into ca_invoices(id,workspace_id,client_id,invoice_number,counterparty,invoice_date,amount,currency,direction,created_by) values($1,$2,$3,'synthetic-audit','Synthetic shop','2026-09-13',10,'INR','payable',$4)`,[invoice,practice,client,owner]);
  await db.query(`insert into support_requests(id,user_id,kind,message,status) values($1,$2,'support','Synthetic isolation check','open')`,[ticket,owner]);
  await db.query(`insert into export_schedules(workspace_id,requested_by,format,frequency,enabled,next_run_at) values($1,$2,'csv','daily',true,now()+interval '1 day')`,[practice,owner]);
+ await db.query(`select set_config('request.jwt.claim.sub',$1,false)`,[owner]);
+ await db.exec("select set_config('request.jwt.claim.role','authenticated',false);set role authenticated");
+ const ownerEntitlements=(await db.query('select * from get_effective_personal_entitlements($1)',[owner])).rows;
+ assert(ownerEntitlements.length<=1&&ownerEntitlements.every(row=>typeof row.plan_code==='string'),'owner can read only their own effective personal entitlements');
+ const ownerUsage=(await db.query('select * from get_monthly_personal_usage($1)',[owner])).rows;
+ assert(ownerUsage.length===1&&Number(ownerUsage[0].upload_count)>=0&&Number(ownerUsage[0].page_count)>=0,'owner can read their own monthly personal usage');
+ assert(typeof (await db.query('select can_upload() allowed')).rows[0].allowed==='boolean','caller-scoped upload eligibility remains callable');
+ await db.exec('reset role');
  await db.query(`select set_config('request.jwt.claim.sub',$1,false)`,[outsider]);
  await db.exec("select set_config('request.jwt.claim.role','authenticated',false);set role authenticated");
  for(const name of ['current_personal_plan','get_effective_personal_entitlements','get_monthly_personal_usage']){
