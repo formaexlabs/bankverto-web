@@ -35,7 +35,9 @@ assert.deepEqual(footerLinks('product'),[
 assert.deepEqual(footerLinks('practice'),[
  ['Personal Finance','/personal-finance'],
  ['CA Workspace','/accountant-workspace'],
-],'Only Personal and CA are workspaces');
+ ['Subscription Tracker','/personal-finance/subscription-tracker'],
+ ['Money Assistant','/personal-finance/ai-money-assistant'],
+],'Workspace links include their relevant finance features, not converter links');
 assert.deepEqual(footerLinks('trust'),[['Help','/support'],['Contact','/contact']],'Support footer should not repeat policy directories or provider disclosures');
 assert.deepEqual(footerLinks('legal'),[['Privacy policy','/privacy'],['Terms & software licence','/terms'],['Refunds & cancellation','/refunds']],'Public legal bar should stay concise and clear');
 assert(footer.includes('{title:"Support",label:"Help and contact",links:trust}'),'public support section uses a focused name');
@@ -49,8 +51,9 @@ assert(read('app/(public)/features/page.tsx').includes('href="/" className={styl
 assert(!landing.includes('resourceDirectories'),'retired format listings must not clutter flagship pages');
 const publicCss=styleSection('system/public.css');
 assert.match(publicCss,/\.reference-footer \.global-footer-bottom\{display:flex;grid-template-columns:none;justify-content:space-between/);
-assert.match(publicCss,/\.reference-footer \.footer-links-desktop\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+assert.match(publicCss,/\.reference-footer \.footer-links-desktop\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(footer,/<details key=\{group.title\}><summary>/);
+assert(!footerLinks('converters').some(([,href])=>href.startsWith('/personal-finance/')),'finance tools must not be grouped under converters');
 for(const route of ['/privacy','/terms','/refunds'])assert(footerLinks('legal').some(([,href])=>href===route),'essential legal destination must be present in public footer: '+route);
 
 const seo=compile('lib/seo.ts');
