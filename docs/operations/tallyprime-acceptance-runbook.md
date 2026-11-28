@@ -4,7 +4,7 @@
 
 This is an external acceptance test, not a synthetic unit test. It must be performed by an authorized adult operator using a licensed TallyPrime installation and a newly created disposable company. Use only the synthetic data generated below. Never import this pack into a production company or a real client's books.
 
-The required gate is XML voucher import followed by a repeat import of the identical XML. The XLSX file is generated for review/recordkeeping only in this acceptance pack; do not count it as a TallyPrime bank-transaction import. TallyHelp states that bank transactions are not supported through the Import Data from Excel feature; statement reconciliation uses the separate Bank Reconciliation → Alt+O → Bank Statements workflow.
+The required gate is XML voucher import followed by a repeat import of the identical XML. The UI also offers a separate TallyPrime Excel voucher workbook, so that format needs its own mapping/import check before it can be described as TallyPrime-importable or re-import-safe. Do not confuse either voucher export with TallyPrime's separate bank-statement reconciliation import, which is performed from Bank Reconciliation → Alt+O → Bank Statements.
 
 ## 1. Generate the acceptance pack
 
@@ -21,7 +21,7 @@ Get-ChildItem $pack
 The pack contains:
 
 - `bankverto-tally-qa.xml` — the required XML import fixture.
-- `bankverto-tally-qa.xlsx` — review/recordkeeping spreadsheet only; not part of the TallyPrime import pass.
+- `bankverto-tally-qa.xlsx` — separate voucher workbook for a second, user-defined Excel-mapping acceptance test; it is not part of the XML acceptance pass.
 - `expected.json` — exact synthetic rows, vouchers, and expected counts.
 
 The generator intentionally includes one synthetic review-required transaction routed to `QA Suspense` using the explicit acceptance-only suspense override. This checks the suspense path; it is not permission to export unreviewed production transactions by default.
@@ -70,22 +70,36 @@ Also verify the `QA-INV-A` bill allocation for INR 120.00 and `QA-INV-B` for INR
 
 Pass only if the company still contains six vouchers total, with the same 3 Payment / 2 Receipt / 1 Contra distribution, no duplicate vouchers, no import exceptions, and the same ledger totals and bill allocations. The generated XML carries stable per-transaction identifiers; this real import confirms that the installed TallyPrime release accepts them and applies its same-GUID overwrite behavior.
 
-## 5. Evidence required to close the acceptance item
+## 5. Separate TallyPrime Excel voucher acceptance
+
+The Excel option is a separate product format and must not be marked as imported just because the workbook opens in Excel. TallyPrime supports user-defined Excel import through mapping templates, but TallyHelp says bank transactions are not imported through the generic Excel-import feature; bank-statement reconciliation uses the separate Bank Statements workflow. BankVerto's workbook contains voucher rows, not a raw bank-statement file.
+
+1. Use a second fresh disposable company, or restore a clean backup of the XML test company before this test.
+2. In TallyPrime, create a user-defined voucher mapping template for `bankverto-tally-qa.xlsx`. Map the voucher date, voucher type, voucher number, ledger name, ledger amount, debit/credit side, narration, instrument number/date, bill reference/type, and bill amount columns.
+3. Configure multiple ledger details across rows where the workbook represents one voucher with multiple ledger entries. TallyHelp documents a multiple-rows ledger-detail mapping option for vouchers with multiple ledger allocations.
+4. Import the workbook and verify the same six vouchers, exact amounts, bill allocations, and bank allocations. Capture every exception and any field that TallyPrime does not map.
+5. Repeat the import of the identical workbook into the same disposable company. Record whether TallyPrime overwrites the same vouchers or creates duplicates. Do not claim XLSX re-import safety unless the voucher count remains six and all values remain unchanged.
+
+If the workbook cannot be imported accurately through the supported mapping workflow, the product copy should describe it as an Excel workbook for review/export rather than implying direct TallyPrime import. Keep the XML result and Excel result as separate acceptance outcomes.
+
+## 6. Evidence required to close the acceptance item
 
 Record the following using synthetic data only:
 
 - TallyPrime release/version and operating system.
 - Disposable company name and confirmation it was freshly created.
-- First-import created/altered/ignored/error/exception counts.
-- Second-import created/altered/ignored/error/exception counts.
-- Day Book voucher count before and after the second import.
+- XML first-import created/altered/ignored/error/exception counts.
+- XML second-import created/altered/ignored/error/exception counts.
+- XML Day Book voucher count before and after the second import.
+- Excel mapping-template name, first-import counts, repeat-import counts, and whether duplicates appeared.
 - Confirmation of the two bill references and bank allocations.
 - Any Tally.Imp error text and the relevant synthetic XML fragment if the test fails.
 
-Acceptance is **pending** until the adult operator records a clean first import and a clean repeat import. Unit tests, XML parsing, and a successful website build do not substitute for this real TallyPrime test.
+Acceptance is **pending** until the adult operator records a clean XML first import and repeat import. The separate Excel format remains pending until its mapping and repeat-import behavior are verified too. Unit tests, XML parsing, and a successful website build do not substitute for either real TallyPrime test.
 
 ## References
 
 - [TallyHelp: Import Data from XML or JSON](https://help.tallysolutions.com/import-data-from-xml-or-json/)
-- [TallyHelp: Import Data FAQ, including unique voucher IDs and same-GUID overwrite](https://help.tallysolutions.com/import-data-faq/)
+- [TallyHelp: Import Data FAQ, including unique voucher IDs, same-GUID overwrite, and the separate bank-statement workflow](https://help.tallysolutions.com/import-data-faq/)
+- [TallyHelp: Understanding Import Data from Excel and mapping templates](https://help.tallysolutions.com/getting-started-with-importing-data-into-tallyprime/)
 - [TallyHelp: XML Integration and message structure](https://help.tallysolutions.com/xml-integration/)
