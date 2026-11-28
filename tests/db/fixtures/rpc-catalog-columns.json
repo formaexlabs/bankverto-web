@@ -4030,5 +4030,13 @@
     "udt_name": "timestamptz",
     "is_nullable": "YES",
     "column_default": null
+  },
+  {
+    "table_name": "transactions",
+    "column_name": "recurring_classification_manual",
+    "data_type": "boolean",
+    "udt_name": "bool",
+    "is_nullable": "NO",
+    "column_default": "false"
   }
 ]

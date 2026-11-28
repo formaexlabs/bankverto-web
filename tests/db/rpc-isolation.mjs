@@ -2,7 +2,7 @@ import fs from 'node:fs';
 export async function run(db,assert){
  const covered=new Set();
  const catalog=JSON.parse(fs.readFileSync(new URL('./fixtures/authenticated-rpc-review.json',import.meta.url),'utf8'));
- assert(catalog.length===58&&new Set(catalog.map(x=>x.signature)).size===58,'all 58 authenticated SECURITY DEFINER signatures classified individually');
+ assert(catalog.length===60&&new Set(catalog.map(x=>x.signature)).size===60,'all 60 focused authenticated SECURITY DEFINER signatures classified individually');
  await db.exec('reset role');
  // Fill only schema metadata absent from the older synthetic fixture. This is
  // an authorization harness, not a substitute for full PostgreSQL replay.
@@ -16,6 +16,9 @@ export async function run(db,assert){
  }
  for(const c of columns)if(tables.has(c.table_name)&&!keys.has(c.table_name+'.'+c.column_name))await db.exec('alter table public.'+identifier(c.table_name)+' add column '+identifier(c.column_name)+' '+columnType(c));
  await db.exec("create unique index if not exists rpc_fixture_personal_owner on public.workspaces(owner_id) where workspace_type='personal';create unique index if not exists rpc_fixture_membership on public.workspace_members(workspace_id,user_id)");
+ if(!(await db.query("select to_regprocedure('public.assert_financial_document_unlocked(uuid,date)') as fn")).rows[0].fn){
+  await db.exec("create function public.assert_financial_document_unlocked(p_document uuid,p_date date default null) returns void language plpgsql as $begin return;end;$;");
+ }
  for(const entry of catalog){
   assert(entry.classification==='user_facing'&&!entry.anon_execute&&entry.authorization.length>0,entry.signature+' has explicit authenticated guard review');
   await db.exec(entry.definition);
@@ -59,7 +62,7 @@ export async function run(db,assert){
   ['assign_ca_document_client',[caDocument,client]],['confirm_ca_invoice_match',[invoice,transaction]],
   ['create_ca_invoice',[practice,client,'foreign-new','Synthetic shop','2026-09-13',null,'10','INR','payable']],
   ['delete_ca_invoice',[invoice]],['delete_personal_financial_account',[account]],['disable_export_schedule',[practice]],
-  ['enforce_ca_workspace_limits',[practice,true,false]],['finish_ca_client_deletion',[practice,client,[]]],
+  ['enforce_ca_workspace_limits',[practice,true,false]],['get_ca_invoice_payment_candidates',[practice,invoice,0]],['finish_ca_client_deletion',[practice,client,[]]],
   ['finish_ca_workspace_deletion',[practice,[]]],['get_ca_workspace_usage',[practice]],['get_platform_security_summary',[]],
   ['personal_financial_account_analytics',[account]],['post_support_ticket_message',[ticket,'Foreign reply']],
   ['prepare_ca_client_deletion',[practice,client]],['prepare_ca_workspace_deletion',[practice,'Synthetic practice']],
@@ -68,7 +71,7 @@ export async function run(db,assert){
   ['remove_ca_invoice_match',[invoice]],['rename_ca_workspace',[practice,'Foreign name']],['save_export_schedule',[practice,'daily','csv',client]],
   ['set_document_deletion_intent',[document,true]],['set_document_financial_account',[document,account]],
   ['set_document_review_scope',[document,'Synthetic account','2026-09-01','2026-09-30']],
-  ['set_document_review_signoff',[document,true,null]],['set_review_period',[personal,null,account,'2026-09-01','2026-09-30',true,null]],
+  ['set_document_review_signoff',[document,true,null]],['set_personal_transaction_recurring',[transaction,true,true]],['set_review_period',[personal,null,account,'2026-09-01','2026-09-30',true,null]],
   ['set_support_ticket_status',[ticket,'closed']],['set_transaction_allocations',[transaction,JSON.stringify([])]],
   ['set_transaction_link',[transaction,transaction,'transfer']],['suggest_ca_invoice_matches',[invoice]],
   ['update_personal_financial_account',[account,'Foreign name',null,'bank','INR',null,true]],
@@ -79,6 +82,8 @@ export async function run(db,assert){
   let message='';try{await db.query(`select ${name}(${args.map((_,i)=>'$'+(i+1)).join(',')})`,args)}catch(error){message=error.message}
   assert(/access_denied|not_found|manager_required|owner_required/.test(message),name+' denies foreign read/mutation before changing data: '+message);
  }
+ const recurringState=(await db.query('select coalesce(recurring,false) recurring,coalesce(subscription,false) subscription from transactions where id=$1',[transaction])).rows[0];
+ assert(recurringState.recurring===false&&recurringState.subscription===false,'foreign recurring classification remains unchanged');
  covered.add('fail_transaction_export_dispatch');
  assert((await db.query('select fail_transaction_export_dispatch($1) allowed',[job])).rows[0].allowed===false,'export dispatch recovery cannot affect a foreign/missing export');
  // Actor-only RPCs have no foreign user parameter; verify their output/creation scope.
