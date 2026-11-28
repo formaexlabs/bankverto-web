@@ -3,9 +3,9 @@ import LegalLayout from "../../components/LegalLayout";
 import { publicPageMetadata } from "@/lib/seo";
 export const metadata = publicPageMetadata({
   path: "/refunds",
-  title: "Refunds & Cancellation | Bankverto",
+  title: "Refunds & Cancellation | BankVerto",
   description:
-    "Review Bankverto subscriptions, cancellation, refund requests, CA processing page packs, payment issues and consumer grievance procedures.",
+    "Review BankVerto subscriptions, cancellation, refund requests, CA processing page packs, payment issues and consumer grievance procedures.",
 });
 export default function Refunds() {
   return (
@@ -25,7 +25,7 @@ export default function Refunds() {
       </p>
       <h2>Digital delivery</h2>
       <p>
-        Bankverto supplies online software access and processing capacity;
+        BankVerto supplies online software access and processing capacity;
         nothing is physically shipped. Paid access or page credits are added to
         the selected workspace after payment is verified. If you were charged
         but access or credits are missing, contact support before paying again.
@@ -39,7 +39,7 @@ export default function Refunds() {
         arrangement is made. Access normally continues through an already-paid
         period unless a payment or legal issue requires otherwise. Cancelling
         does not itself refund the current period or delete your records.
-        Cancelling a bank mandate alone may not cancel your Bankverto
+        Cancelling a bank mandate alone may not cancel your BankVerto
         subscription; check Billing too. If cancellation cannot be completed,
         contact support before the next renewal. We do not charge a separate
         cancellation fee. We confirm the cancellation outcome and effective
@@ -102,7 +102,7 @@ export default function Refunds() {
       <p>
         If your bank shows a debit but Billing has not confirmed the purchase,
         do not pay again immediately. Send the payment reference and the
-        approximate time and amount. Bankverto checks the provider record before
+        approximate time and amount. BankVerto checks the provider record before
         activating access or resolving the charge. A browser success message
         alone is not proof of a completed payment.
       </p>
@@ -115,7 +115,7 @@ export default function Refunds() {
         This is an estimate, not a guaranteed credit date. We give the applicable
         estimate and explain any known initiation delay. If the stated time
         passes, reply with your request and refund references so we can trace
-        the refund with the provider. Bankverto does not require an OTP, UPI PIN,
+        the refund with the provider. BankVerto does not require an OTP, UPI PIN,
         card PIN, online-banking password or a further payment to refund you.
       </p>
       <h2>Raise or escalate a complaint</h2>

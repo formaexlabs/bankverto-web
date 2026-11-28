@@ -6,18 +6,18 @@ export default function Terms() {
       title="Terms of service & software licence"
       version="November 1, 2026"
       reviewed="October 23, 2026"
-      summary="Your records remain yours. Use Bankverto only for statements you are authorized to process, and check extracted transactions against the source. These terms cover account access, usage, billing and legal rights."
+      summary="Your records remain yours. Use BankVerto only for statements you are authorized to process, and check extracted transactions against the source. These terms cover account access, usage, billing and legal rights."
     >
-      <h2>Using Bankverto</h2>
+      <h2>Using BankVerto</h2>
       <p>
-        Formaexlabs provides Bankverto to read statements, help you review
+        Formaexlabs provides BankVerto to read statements, help you review
         transactions, and prepare financial summaries and accounting records.
         You must be at least 18 years old and legally able to enter into this
         agreement. If you act for an organization, you must have authority to do
         so.
       </p>
       <p>
-        Bankverto is delivered online; no physical goods are shipped. Access and
+        BankVerto is delivered online; no physical goods are shipped. Access and
         processing capacity for a paid purchase are supplied to the selected
         workspace after payment verification. Contact us through the public
         <Link href="/contact"> customer-care page</Link> if payment is confirmed
@@ -26,9 +26,9 @@ export default function Terms() {
       <h2 id="software-licence">Software licence (EULA)</h2>
       <p>
         While you meet these terms and your plan conditions, you have a limited,
-        non-exclusive right to access and use Bankverto for your own finances or
+        non-exclusive right to access and use BankVerto for your own finances or
         your authorized professional work. Account access may not be transferred
-        or resold. Bankverto and its licensors keep the rights to the software,
+        or resold. BankVerto and its licensors keep the rights to the software,
         branding and service; you keep the rights to your records and exports.
         This licence does not give us ownership of your bank statements.
       </p>
@@ -60,17 +60,17 @@ export default function Terms() {
         OCR, extraction and AI categorization can make mistakes or leave records
         incomplete. Check results against the original documents before using
         them for accounting, tax, financial decisions or other important
-        purposes. Bankverto is software, not a bank or a provider of regulated
+        purposes. BankVerto is software, not a bank or a provider of regulated
         financial, tax, legal or audit advice. An extraction-quality indicator
         may help identify records needing review; it does not certify
         correctness or completeness.
       </p>
       <h2 id="regulatory-role">Service scope and regulated records</h2>
       <p>
-        Bankverto processes files you upload. It does not connect directly to
+        BankVerto processes files you upload. It does not connect directly to
         banks through the RBI Account Aggregator framework, hold deposits,
         initiate bank transfers or act as your investment adviser. We do not
-        represent Bankverto as an RBI-licensed Account Aggregator. A financial
+        represent BankVerto as an RBI-licensed Account Aggregator. A financial
         account in the workspace is an organizational record for your uploads.
         If your practice needs a data-processing agreement, regulated
         service-provider contract or particular residency or transfer terms,
@@ -143,7 +143,7 @@ export default function Terms() {
         that apply to you. Disputes may be brought before the courts or consumer
         commissions with jurisdiction under applicable law. These terms do not
         require arbitration or restrict a consumer’s statutory choice of forum.
-        Bankverto does not file income-tax or GST returns on your behalf, move
+        BankVerto does not file income-tax or GST returns on your behalf, move
         money between bank accounts, or provide bank or investment services.
         Ledger mapping, Tally preparation and tax-related categories are review
         aids; a bank statement is not a GST tax invoice and does not establish

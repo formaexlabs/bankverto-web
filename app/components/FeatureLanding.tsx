@@ -103,10 +103,10 @@ const content:Record<FeatureLandingKind,LandingCopy>={
   ],
   focusLabel:'PRACTICE-GRADE REVIEW',
   focusTitle:'Evidence first. Then the books.',
-  focusBody:'Use original narration, dates and debit or credit direction to inspect uncertain rows. Bankverto helps prepare records; professional review remains essential.',
+  focusBody:'Use original narration, dates and debit or credit direction to inspect uncertain rows. BankVerto helps prepare records; professional review remains essential.',
   finalTitle:'Give every client a more organised workflow.',
   finalBody:'Set up your practice workspace, bring in client statements and keep review tied to the right source.',
-  questions:['How do I keep client records separate?','Can I check the source behind each row?','Does Bankverto connect directly to accounting software?'],
+  questions:['How do I keep client records separate?','Can I check the source behind each row?','Does BankVerto connect directly to accounting software?'],
  },
 };
 const nav=[
@@ -126,7 +126,7 @@ function WindowTop({title,detail}:{title:string;detail:string}){
  return <div className={styles.windowTop}><div className={styles.windowIdentity}><span className={styles.windowMark} aria-hidden="true"/><strong>{title}</strong></div><span>{detail}</span></div>;
 }
 function ConverterPreview(){
- return <div className={styles.previewPanel} aria-label="Illustrative bank statement conversion interface">
+ return <div className={styles.previewPanel} data-nosnippet aria-label="Illustrative bank statement conversion interface">
   <WindowTop title="Convert & review" detail="EXAMPLE WORKFLOW"/>
   <div className={styles.converterSurface}>
    <div className={styles.documentCard}>
@@ -152,7 +152,7 @@ const categories=[
  {label:'Transport',amount:'₹120',band:'small'},
 ];
 function PersonalPreview(){
- return <div className={styles.previewPanel} aria-label="Illustrative personal finance overview">
+ return <div className={styles.previewPanel} data-nosnippet aria-label="Illustrative personal finance overview">
   <WindowTop title="Personal overview" detail="SAMPLE DATA · INR"/>
   <div className={styles.personalSurface}>
    <div className={styles.previewHeading}><div><small>FINANCIAL ACTIVITY</small><div className={styles.previewTitle}>September overview</div></div><span className={styles.smallPeriod}>Sep 2026</span></div>
@@ -165,7 +165,7 @@ function PersonalPreview(){
  </div>;
 }
 function CAPreview(){
- return <div className={styles.previewPanel} aria-label="Illustrative CA client statement workspace">
+ return <div className={styles.previewPanel} data-nosnippet aria-label="Illustrative CA client statement workspace">
   <WindowTop title="Practice workspace" detail="SAMPLE DATA"/>
   <div className={styles.caSurface}>
    <div className={styles.caSidebar}><span className={styles.sidebarLabel}>CLIENTS</span><div className={styles.selectedClient}><Building2 size={16} aria-hidden="true"/><span>Sample client A</span></div><div className={styles.sidebarClient}><Building2 size={16} aria-hidden="true"/><span>Sample client B</span></div><span className={styles.sidebarLabel}>WORKSPACE</span><div className={styles.sidebarClient}><FolderOpen size={16} aria-hidden="true"/><span>Statements</span></div><div className={styles.sidebarClient}><ListChecks size={16} aria-hidden="true"/><span>Review</span></div></div>
@@ -198,7 +198,7 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
   {'@type':'WebPage','@id':url+'#webpage',url,name:page.title,description:page.description,isPartOf:{'@id':PUBLIC_SITE_ORIGIN+'/#website'},breadcrumb:{'@id':url+'#breadcrumb'},about:{'@id':PUBLIC_SITE_ORIGIN+'/#application'}},
   {'@type':'FAQPage','@id':url+'#faq',mainEntity:page.sections.map(([heading,body],index)=>({'@type':'Question',name:copy.questions[index]||heading,acceptedAnswer:{'@type':'Answer',text:body}}))},
   {'@type':'BreadcrumbList','@id':url+'#breadcrumb',itemListElement:[
-   {'@type':'ListItem',position:1,name:'Bankverto',item:PUBLIC_SITE_ORIGIN+'/'},
+   {'@type':'ListItem',position:1,name:'BankVerto',item:PUBLIC_SITE_ORIGIN+'/'},
    {'@type':'ListItem',position:2,name:page.name,item:url},
   ]},
  ]};
@@ -219,7 +219,7 @@ export default async function FeatureLanding({page,kind}:{page:PublicProductPage
      <Link href={aiMoneyAssistant.path}>Money Assistant<ArrowRight size={16} aria-hidden="true"/></Link>
     </div>
    </nav>}
-   <nav className={styles.related} aria-label="Other Bankverto workspaces"><span>Explore Bankverto</span><div>{nav.filter(item=>item.href!='/pricing'&&item.href!=='/'+page.slug).map(item=><Link href={item.href} key={item.href}>{item.label}<ArrowRight size={16} aria-hidden="true"/></Link>)}</div></nav>
+   <nav className={styles.related} aria-label="Other BankVerto workspaces"><span>Explore BankVerto</span><div>{nav.filter(item=>item.href!='/pricing'&&item.href!=='/'+page.slug).map(item=><Link href={item.href} key={item.href}>{item.label}<ArrowRight size={16} aria-hidden="true"/></Link>)}</div></nav>
   </div>
  </main>;
 }

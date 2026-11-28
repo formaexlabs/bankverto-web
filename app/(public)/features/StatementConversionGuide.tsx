@@ -13,7 +13,7 @@ export default async function StatementConversionGuide({guide}: {guide: (typeof 
  const accountingExport = guide.slug === 'bank-statement-to-tally-xml';
  const faqs=[
   ['Which file should I upload?', guide.intro],
-  ['Can I use a password-protected bank statement?', 'Yes, when you have the correct password and authorization to access the PDF. Enter the PDF password at the processing prompt. Bankverto does not bypass encryption.'],
+  ['Can I use a password-protected bank statement?', 'Yes, when you have the correct password and authorization to access the PDF. Enter the PDF password at the processing prompt. BankVerto does not bypass encryption.'],
   ['What happens if the source has unreadable fields?', 'Review unresolved fields using the original statement. Valid transaction rows remain available; incomplete source rows are not included in financial totals or exports until their missing fields are confirmed.'],
   ['Will Excel amounts behave like numbers?', 'Ordinary transaction amounts are stored as numeric cells in Excel. Values beyond Excel’s exact precision are preserved as text so rounding does not silently change the source amount.'],
   ['Is the original bank narration preserved?', 'The extracted source narration is retained separately from merchant or category suggestions. Compare it to the source before using the records.'],
@@ -66,7 +66,7 @@ export default async function StatementConversionGuide({guide}: {guide: (typeof 
       <SyntheticPreview tally={accountingExport}/>
       <section>
        <h2 id="compare-methods">Compare conversion methods</h2>
-       <div style={{overflowX:'auto'}}><table><thead><tr><th>Method</th><th>Best for</th><th>Review needed</th></tr></thead><tbody><tr><td>Bankverto</td><td>PDF, image and supported bank export workflows</td><td>Compare source rows, flags and mappings.</td></tr><tr><td>Manual copy and paste</td><td>Short, small statements</td><td>Verify every cell, especially wrapped narration and signs.</td></tr><tr><td>Bank CSV</td><td>Accounts offering structured exports</td><td>Confirm the date range, currency and column conventions.</td></tr></tbody></table></div>
+       <div style={{overflowX:'auto'}}><table><thead><tr><th>Method</th><th>Best for</th><th>Review needed</th></tr></thead><tbody><tr><td>BankVerto</td><td>PDF, image and supported bank export workflows</td><td>Compare source rows, flags and mappings.</td></tr><tr><td>Manual copy and paste</td><td>Short, small statements</td><td>Verify every cell, especially wrapped narration and signs.</td></tr><tr><td>Bank CSV</td><td>Accounts offering structured exports</td><td>Confirm the date range, currency and column conventions.</td></tr></tbody></table></div>
       </section>
       <section>
        <h2 id="frequently-asked-questions">Frequently asked questions</h2>
@@ -91,7 +91,7 @@ export default async function StatementConversionGuide({guide}: {guide: (typeof 
        </Link>
        <p className={styles.guideActionHint}>Sign-in required. Available exports and limits depend on your workspace and plan.</p>
        <div className={styles.guideEvidence}><FileCheck2 size={17} strokeWidth={1.5} aria-hidden="true"/><span>Review dates, amounts and original bank narration before relying on exported records.</span></div>
-       <Link className={styles.guidePrivacy} href="/privacy#statement-processing">How Bankverto handles source files</Link>
+       <Link className={styles.guidePrivacy} href="/privacy#statement-processing">How BankVerto handles source files</Link>
       </div>
      </aside>
     </div>
