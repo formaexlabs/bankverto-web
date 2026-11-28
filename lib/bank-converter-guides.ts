@@ -24,6 +24,6 @@ const banks:Bank[]=[
 export const bankConverterGuides=banks.flatMap(([bankSlug,bank,market,currency,source,download,review])=>
  (bankSlug==='hdfc'||bankSlug==='sbi'?['excel','tally']:['excel']).map(output=>({
   bankSlug,slug:bankSlug+'-bank-statement-to-'+output,bank,market,currency,source,download,review,output:output as 'excel'|'tally',
-  title:bank+' Statement to '+(output==='tally'?'Tally XML':'Excel and CSV'),
+  title:(bankSlug==='pnb'?'Punjab National Bank':bankSlug==='sbi'?'State Bank of India':bank)+' Statement to '+(output==='tally'?'Tally XML':(bankSlug==='pnb'||bankSlug==='sbi'?'Excel':'Excel and CSV')),
   description:'How to prepare a '+bank+' statement for '+(output==='tally'?'reviewed Tally voucher export':'Excel or CSV conversion')+', verify original records and choose the appropriate export.',
  })));
