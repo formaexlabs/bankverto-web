@@ -68,7 +68,7 @@ try{
  end;$$;
  `);
  await db.exec(readFileSync('tests/db/fixtures/functions/finalize_document_processing.sql','utf8'));
- await db.exec(readFileSync('database/supabase/migrations/20261127051340_gemini_audit_reconciliation_recurring_tally.sql','utf8'));
+ await db.exec(readFileSync('database/supabase/migrations/20261127193754_gemini_audit_reconciliation_recurring_tally.sql','utf8'));
  const [owner,ca,personal,doc,job,client,foreignClient,outsider,invoice]=Array.from({length:9},randomUUID);
  const sha='a'.repeat(64),worker='cloudflare-vision:'+randomUUID();
  await db.query("insert into workspaces(id,workspace_type,owner_id) values($1,'ca',$3),($2,'personal',$3)",[ca,personal,owner]);
