@@ -181,6 +181,15 @@
   },
   {
     "schemaname": "public",
+    "tablename": "document_usage",
+    "policyname": "usage_owner_read",
+    "roles": "{authenticated}",
+    "cmd": "SELECT",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR is_ca_workspace_manager(workspace_id) OR is_admin())",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
     "tablename": "documents",
     "policyname": "documents_delete_scoped",
     "roles": "{authenticated}",
