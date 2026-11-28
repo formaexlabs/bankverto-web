@@ -4,7 +4,7 @@
 
 This is an external acceptance test, not a synthetic unit test. It must be performed by an authorized adult operator using a licensed TallyPrime installation and a newly created disposable company. Use only the synthetic data generated below. Never import this pack into a production company or a real client's books.
 
-The required gate is XML voucher import followed by a repeat import of the identical XML. The XLSX file is generated for a separate optional check; do not count XLSX acceptance as passed unless its own TallyPrime mapping/import path is verified.
+The required gate is XML voucher import followed by a repeat import of the identical XML. The XLSX file is generated for review/recordkeeping only in this acceptance pack; do not count it as a TallyPrime bank-transaction import. TallyHelp states that bank transactions are not supported through the Import Data from Excel feature; statement reconciliation uses the separate Bank Reconciliation → Alt+O → Bank Statements workflow.
 
 ## 1. Generate the acceptance pack
 
@@ -21,7 +21,7 @@ Get-ChildItem $pack
 The pack contains:
 
 - `bankverto-tally-qa.xml` — the required XML import fixture.
-- `bankverto-tally-qa.xlsx` — optional spreadsheet fixture.
+- `bankverto-tally-qa.xlsx` — review/recordkeeping spreadsheet only; not part of the TallyPrime import pass.
 - `expected.json` — exact synthetic rows, vouchers, and expected counts.
 
 The generator intentionally includes one synthetic review-required transaction routed to `QA Suspense` using the explicit acceptance-only suspense override. This checks the suspense path; it is not permission to export unreviewed production transactions by default.
@@ -39,17 +39,16 @@ Create a fresh company named exactly `Bankverto Synthetic QA`. Do not clone or r
 | `QA Party` | Sundry Debtors; enable bill-wise details and maintain balances bill-by-bill |
 | `Cash` | Use the default Cash ledger or create it under Cash-in-Hand |
 
-Keep the company features consistent with the import requirements. In particular, bill-wise entry must be enabled for `QA Party` before importing the bill allocations.
+Keep the target company's F11 features consistent with the requirements of the voucher data. In particular, bill-wise entry must be enabled for `QA Party` before importing the bill allocations.
 
 ## 3. First XML import
 
 1. Take a backup of the disposable company before importing.
 2. In TallyPrime, open **Alt+O → Import → Configuration**.
-3. Set exception handling to **Stop Import at First Exception**. Do not choose Ignore Exceptions.
-4. Open **Alt+O → Import → Transactions**.
-5. Select `bankverto-tally-qa.xml` from the generated output folder and import it.
-6. Review the import summary and Exceptions report. Do not accept a partial import as a pass.
-7. Open Day Book and verify the imported vouchers and ledger entries.
+3. Open **Alt+O → Import → Transactions**.
+4. Select `bankverto-tally-qa.xml` from the generated output folder and review the pre-import summary before proceeding.
+5. Do not enable an option that ignores import errors. After import, inspect the Exceptions report and the generated `Tally.Imp` log. Any error or exception is a failed acceptance run; do not accept a partial import.
+6. Open Day Book and verify the imported vouchers and ledger entries.
 
 Expected first-import result:
 
@@ -65,7 +64,7 @@ Also verify the `QA-INV-A` bill allocation for INR 120.00 and `QA-INV-B` for INR
 ## 4. Repeat-import / idempotency check
 
 1. Open **Alt+O → Import → Configuration**.
-2. Set **Overwrite voucher when a voucher with the same GUID exists** to **Yes**.
+2. Set **Overwrite voucher when a voucher with the same GUID exists** to **Yes**. TallyHelp documents that importing the same voucher into the same company with this option set to No creates a duplicate; setting it to Yes overwrites the existing voucher.
 3. Import the exact same `bankverto-tally-qa.xml` file again into the same disposable company.
 4. Re-open Day Book and Statistics.
 
@@ -88,5 +87,5 @@ Acceptance is **pending** until the adult operator records a clean first import 
 ## References
 
 - [TallyHelp: Import Data from XML or JSON](https://help.tallysolutions.com/import-data-from-xml-or-json/)
-- [TallyHelp: Understanding Import Data and overwrite configuration](https://help.tallysolutions.com/getting-started-with-importing-data-into-tallyprime/)
-- [TallyHelp: Import Data FAQ](https://help.tallysolutions.com/import-data-faq/)
+- [TallyHelp: Import Data FAQ, including unique voucher IDs and same-GUID overwrite](https://help.tallysolutions.com/import-data-faq/)
+- [TallyHelp: XML Integration and message structure](https://help.tallysolutions.com/xml-integration/)
