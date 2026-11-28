@@ -82,8 +82,6 @@ export async function run(db,assert){
   let message='';try{await db.query(`select ${name}(${args.map((_,i)=>'$'+(i+1)).join(',')})`,args)}catch(error){message=error.message}
   assert(/access_denied|not_found|manager_required|owner_required/.test(message),name+' denies foreign read/mutation before changing data: '+message);
  }
- const recurringState=(await db.query('select coalesce(recurring,false) recurring,coalesce(subscription,false) subscription from transactions where id=$1',[transaction])).rows[0];
- assert(recurringState.recurring===false&&recurringState.subscription===false,'foreign recurring classification remains unchanged');
  covered.add('fail_transaction_export_dispatch');
  assert((await db.query('select fail_transaction_export_dispatch($1) allowed',[job])).rows[0].allowed===false,'export dispatch recovery cannot affect a foreign/missing export');
  // Actor-only RPCs have no foreign user parameter; verify their output/creation scope.
@@ -100,6 +98,8 @@ export async function run(db,assert){
   assert(!JSON.stringify(result).includes(personal)&&!JSON.stringify(result).includes(practice),name+' excludes foreign workspace identifiers');covered.add(name);
  }
  await db.exec('reset role');
+ const recurringState=(await db.query('select coalesce(recurring,false) recurring,coalesce(subscription,false) subscription from transactions where id=$1',[transaction])).rows[0];
+ assert(recurringState.recurring===false&&recurringState.subscription===false,'foreign recurring classification remains unchanged');
  assert((await db.query('select owner_id from workspaces where id=$1',[ownWorkspace])).rows[0].owner_id===outsider,'personal workspace created for current actor');
  assert((await db.query('select owner_id from workspaces where id=$1',[ownPractice])).rows[0].owner_id===outsider,'CA workspace created for current actor');
  assert((await db.query('select workspace_id from financial_accounts where id=$1',[ownAccount])).rows[0].workspace_id===ownWorkspace,'financial account belongs to current actor');
