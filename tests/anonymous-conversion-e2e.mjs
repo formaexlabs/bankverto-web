@@ -34,7 +34,7 @@ function pdf(n){
 try{
  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema cron;
  create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;`);
- await db.exec(readFileSync('database/supabase/migrations/20261127165659_anonymous_conversion_reservations.sql','utf8'));
+ await db.exec(readFileSync('database/supabase/migrations/20261127193810_anonymous_conversion_reservations.sql','utf8'));
  await db.exec('set role service_role');
  const service={rpc:async(name,args)=>{
   assert(['reserve_anonymous_conversion','consume_anonymous_conversion'].includes(name));

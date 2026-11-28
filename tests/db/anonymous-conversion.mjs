@@ -6,7 +6,7 @@ try{
  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema cron;
  create table cron.job(jobname text,schedule text,command text);
  create function cron.schedule(n text,s text,c text) returns bigint language plpgsql as $$begin insert into cron.job values(n,s,c);return 1;end$$;`);
- await db.exec(readFileSync('database/supabase/migrations/20261127165659_anonymous_conversion_reservations.sql','utf8'));
+ await db.exec(readFileSync('database/supabase/migrations/20261127193810_anonymous_conversion_reservations.sql','utf8'));
  const hash=n=>n.toString(16).padStart(64,'0'),notice='2026-11-27-anonymous-preview-1';
  const reserve=(n,visitor=n,challenge=n,version=notice)=>db.query('select public.reserve_anonymous_conversion($1,$2,$3,$4) as ok',[hash(n),hash(visitor+1000),hash(challenge+2000),version]).then(r=>r.rows[0].ok);
  const consume=(n,visitor=n,version=notice)=>db.query('select public.consume_anonymous_conversion($1,$2,$3) as ok',[hash(n),hash(visitor+1000),version]).then(r=>r.rows[0].ok);
