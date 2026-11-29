@@ -28,3 +28,17 @@ assert.match(css,/background:var\(--paper\)/,'processing surface should use the 
 assert.match(css,/processing-compact\{width:min\(300px,100%\)/,'compact status must not stretch across the whole table cell');
 assert.match(css,/processing-compact\.processing-completed[\s\S]*processing-track[\s\S]*display:none/,'completed compact status must not render a redundant full progress bar');
 
+const processingJob=fs.readFileSync('lib/processing/statement-job.ts','utf8');
+const statementDetail=fs.readFileSync('app/(app)/statements/[id]/StatementDetail.tsx','utf8');
+const envExample=fs.readFileSync('.env.example','utf8');
+const vercel=JSON.parse(fs.readFileSync('vercel.json','utf8'));
+assert.match(processingJob,/const VISION_CONCURRENCY = 3/,'vision extraction must use a bounded three-page concurrency');
+assert.match(processingJob,/Promise\.allSettled\(batch\.map/,'a page batch must settle every sibling before propagating a failure');
+assert.match(processingJob,/jobDeadlineAt-Date\.now\(\)<provider\.timeoutMs\+10_000/,'each extraction batch must preserve the provider timeout and persistence margin');
+assert.match(processingJob,/nextAssemblyPage/,'page results must be reassembled in source page order');
+assert.doesNotMatch(processingJob,/provider\.timeoutMs\+20_000/,'the obsolete 20-second yield margin must be removed');
+assert.match(statementDetail,/from\('processing_chunks'\)/,'statement status must load saved page counts from durable chunks');
+assert.match(component,/Continuing next batch \(/,'queued continuations must explain saved page progress');
+assert.match(component,/Page \{savedPageCount\} of \{totalPageCount\}/,'active extraction must show page progress beside the percentage');
+assert.match(envExample,/BANKVERTO_VISION_TIMEOUT_MS=60000/,'the recommended per-page vision timeout must be documented as 60 seconds');
+assert.equal(vercel.functions['app/api/queues/process/route.ts'].maxDuration,300,'the processing worker must retain its 300-second Vercel limit');
