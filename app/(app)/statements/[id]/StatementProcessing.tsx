@@ -15,6 +15,8 @@ import { startVisiblePolling } from '@/lib/visible-polling';
 type Job = {
   enrichment_completed_rows?: number;
   enrichment_total_rows?: number;
+  completed_pages?: number;
+  total_pages?: number;
   id: string;
   status: string;
   stage: string | null;
@@ -163,6 +165,8 @@ export default function StatementProcessing({
         errorCode={errorCode}
         completedRows={job?.enrichment_completed_rows}
         totalRows={job?.enrichment_total_rows}
+        completedPages={job?.completed_pages}
+        totalPages={job?.total_pages}
       />}
       {status==='failed'&&!sourceReview&&canProcess&&documentId&&<FormatSupportUpload documentId={documentId}/>}
       {waitingForUpload && (

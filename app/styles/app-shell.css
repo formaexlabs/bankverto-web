@@ -2273,3 +2273,5 @@
     animation: none;
   }
 }
+:where(html:has(.workspace-root)) .processing-status .processing-meta-primary{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;min-width:0}
+@media(max-width:660px){:where(html:has(.workspace-root)) .processing-status .processing-meta-primary{justify-content:flex-start}}

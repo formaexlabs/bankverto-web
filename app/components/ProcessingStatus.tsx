@@ -99,7 +99,7 @@ function formatEta(seconds:number){
 type Sample={progress:number;at:number};
 
 export default function ProcessingStatus({
- stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,
+ stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,completedPages,totalPages,
 }:{
  stage?:string|null;
  status?:string|null;
@@ -112,20 +112,29 @@ export default function ProcessingStatus({
  continuations?:number|null;
  completedRows?:number|null;
  totalRows?:number|null;
+ completedPages?:number|null;
+ totalPages?:number|null;
 }){
  const rawProgress=Number(progress||0);
  const safeProgress=Number.isFinite(rawProgress)?Math.max(0,Math.min(100,rawProgress)):0;
  const current=processingStage(stage,status,safeProgress);
  const coverageLabel=enrichmentCoverageLabel(completedRows,totalRows);
+ const completedPageCount=Math.max(0,Math.floor(Number(completedPages||0)));
+ const totalPageCount=Math.max(0,Math.floor(Number(totalPages||0)));
  const index=PIPELINE.findIndex(item=>item.key===current);
  const terminal=['completed','failed','partial','awaiting_input'].includes(current);
  const queued=status==='queued'&&current!=='awaiting_upload';
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
  const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;
  const extractionError=isExtractionFailure(errorCode);
- const label=queued?(isRecoverableAIProviderError(errorCode)?'Waiting for processing capacity':'Waiting to resume processing'):current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
+ const continuing=continuationCount>0||completedPageCount>0;
+ const savedPageCount=Math.min(completedPageCount,totalPageCount||completedPageCount);
+ const queuedLabel=totalPageCount>0
+  ? `Continuing next batch (${savedPageCount} of ${totalPageCount} pages saved)...`
+  : 'Continuing next batch...';
+ const label=queued?(continuing?queuedLabel:isRecoverableAIProviderError(errorCode)?'Waiting for processing capacity':'Waiting to resume processing'):current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
  const step=queued?0:index>=0?index+1:current==='completed'?PIPELINE.length:0;
  const percent=current==='completed'?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
  const clock=useBrowserClock();
@@ -176,7 +185,7 @@ export default function ProcessingStatus({
   return `Status updated ${mins}m ago`;
  },[updatedAt,continuationCount,clock]);
 
- return <div className={`processing-status ${compact?'processing-compact':styles.processing} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}`}>
+ return <div className={`processing-status ${compact?'processing-compact':styles.processing} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}${current==='extracting'&&totalPageCount>0?`, page ${savedPageCount} of ${totalPageCount}`:''}`}>
    <div className='processing-head'>
     <div className='processing-copy'>
      {!compact&&<span className='processing-kicker'>Processing workspace</span>}
@@ -185,7 +194,10 @@ export default function ProcessingStatus({
      {coverageLabel&&<small>{coverageLabel}</small>}
     </div>
     <div className='processing-meta'>
-     {determinate&&<b>{Math.round(percent)}%</b>}
+     <div className='processing-meta-primary'>
+      {determinate&&<b>{Math.round(percent)}%</b>}
+      {active&&current==='extracting'&&totalPageCount>0&&<span className='processing-eta'>Page {savedPageCount} of {totalPageCount}</span>}
+     </div>
      {active&&<span className='processing-eta'>{etaLabel}</span>}{current==='failed'&&<span className='processing-eta'>Stopped · action needed</span>}
     </div>
    </div>
