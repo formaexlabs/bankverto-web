@@ -7,6 +7,7 @@ import {formatDateTime} from "@/lib/display-date";
 import Link from 'next/link';
 import {notFound,redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
+import {createServiceAdmin} from '@/lib/supabase/service-admin';
 import TransactionTable from '../../transactions/TransactionTable';
 import StatementProcessing from './StatementProcessing';
 import SemanticEnrichmentStatus,{type SemanticStatus} from './SemanticEnrichmentStatus';
@@ -39,7 +40,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const uploadHref=(ca?'/ca/upload':'/upload')+(newUploadParams.size?'?'+newUploadParams:'');
  const canEditTransactions=!ca||globalAdmin===true||['owner','admin'].includes(role);const canProcess=doc.uploaded_by===user.id||canEditTransactions;
  const [{data:job},{data:transactions,error,count},{data:accounts},{data:markdown}]=await Promise.all([
-  s.from('processing_jobs').select('id,status,stage,progress,attempts,continuations,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows').eq('document_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
+  s.from('processing_jobs').select('id,status,stage,progress,attempts,continuations,continuation_units,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows').eq('document_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
   s.from('transactions').select('id,transaction_date,value_date,transaction_time,bank_reference,running_balance::text,statement_sequence,source_page,source_row,source_serial,source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields,merchant_name,merchant_name_source,merchant_name_confidence,merchant_name_incomplete,merchant_raw,description,manual_description,amount::text,currency,direction,confidence,review_required,category_id,category_source,category_confidence,category_review_required,category_rationale,transaction_label,semantic_model,semantic_counterparty,transaction_type,payment_rail,identity_type',{count:'exact'}).eq('document_id',id).order('transaction_date',{ascending:false}).order('statement_sequence',{ascending:false}).order('id',{ascending:false}).range((page-1)*size,page*size-1),
   ca?Promise.resolve({data:[] as any[]}):s.from('financial_accounts').select('id,name,institution,currency,active').eq('workspace_id',doc.workspace_id).order('active',{ascending:false}).order('created_at'),
   s.from('document_markdown').select('expires_at').eq('document_id',id).maybeSingle(),
@@ -54,7 +55,29 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const sourceStored=job?.stage==='awaiting_upload'&&doc.storage_path&&!doc.source_deleted_at
   ? (await s.storage.from('bank-statements').exists(doc.storage_path).catch(()=>null))?.data===true
   : false;
- const displayJob=sourceStored&&job?{...job,stage:'queued'}:job;
+ let completedPages=0;
+ let totalPages=Number(doc.page_count??0);
+ if(job&&['queued','processing'].includes(job.status)&&job.stage!=='awaiting_upload'){
+  if(Number(job.progress??0)<60)completedPages=Math.max(0,Number(job.continuation_units??0));
+  try{
+   // processing_chunks intentionally has no authenticated-user SELECT grant.
+   // This scoped server-only read runs only after the document's RLS check above.
+   const progressAdmin=createServiceAdmin(AbortSignal.timeout(5000));
+   const {data:chunks,error:chunkError}=await progressAdmin.from('processing_chunks')
+    .select('status,page_start,page_end').eq('job_id',job.id).eq('document_id',id)
+    .eq('workspace_id',doc.workspace_id).order('chunk_index');
+   if(!chunkError&&Array.isArray(chunks)){
+    completedPages=chunks.filter(chunk=>chunk.status==='completed').length;
+    totalPages=chunks.length||totalPages;
+   }
+  }catch{/* Page counts are optional UI telemetry; job status remains authoritative. */}
+ }
+ const displayJob=job?{
+  ...job,
+  ...(sourceStored?{stage:'queued'}:{}),
+  completed_pages:completedPages,
+  total_pages:totalPages,
+ }:job;
  const evidence=statementBalanceEvidence(doc.statement_metadata||{});
  const pendingRows=pendingStatementRows(evidence),missingChecks=missingCheckLabels(evidence);
  let calculated:ReturnType<typeof calculatedStatementBalances>=null;
