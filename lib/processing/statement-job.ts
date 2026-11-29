@@ -528,6 +528,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['region_ownership_unverified', 'Overlapping page regions disagree about transaction ownership. Review is required.'],
       ['page_coverage_unverified', 'The reader could not independently establish that an empty page contains no transactions. Review is required.'],
       ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
+      ['statement_pdf_image_unreadable', 'A PDF page contains an embedded image that could not be safely decoded. Review the original statement before retrying.'],
     ]);
     const diagnostic = diagnostics.get(error?.message ?? '');
     if (diagnostic) {
@@ -545,7 +546,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         stack: error?.stack,
       });
     }
-    const changed = await update('failed', missingRows || unreadable || completenessReview || nativeReview ? 'review_required' : 'failed', paidReadingStarted ? Math.max(latestProgress,30) : 5,
+    const changed = await update('failed', missingRows || unreadable || completenessReview || nativeReview || error?.message === 'statement_pdf_image_unreadable' ? 'review_required' : 'failed', paidReadingStarted ? Math.max(latestProgress,30) : 5,
       nativeReview ?? (missingRows ? 'possible_missing_transaction_rows' : unreadable ? 'unreadable_transaction_fields' : empty ? 'no_transactions_detected' : rateLimited ? 'ai_provider_http_429' : diagnostic ? error?.message ?? 'processing_failed' : 'processing_failed'),
       missingRows ? 'A page appears to contain transactions, but extraction found no rows on that page. Review the statement before relying on these results.' :
       unreadable ? 'The model could not read a required transaction field.' :
