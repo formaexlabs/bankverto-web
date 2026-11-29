@@ -2027,3 +2027,43 @@
  :where(html:has(.workspace-root)) .app-root svg.lucide{transition:none}
 }
 @media (min-width:1024px){:where(html:has(.workspace-root)) .has-persistent-nav .workspace-context-bar{display:none}}
+
+/* Auth refinement: calm editorial hierarchy with clear form and recovery states. */
+:where(html:has(.workspace-root)) .auth-shell{border-color:var(--bv-hairline-light);box-shadow:0 18px 54px rgba(29,37,29,.08)}
+:where(html:has(.workspace-root)) .auth-aside{background:var(--bv-deep);color:#f5f4ee}
+:where(html:has(.workspace-root)) .auth-story-kicker{margin:0;color:#e6a47f;font:650 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+:where(html:has(.workspace-root)) .auth-story h2{max-width:12ch;text-wrap:balance}
+:where(html:has(.workspace-root)) .auth-story>p:not(.auth-story-kicker){max-width:48ch}
+:where(html:has(.workspace-root)) .auth-form{padding-block:clamp(36px,6vh,72px)}
+:where(html:has(.workspace-root)) .auth-card{max-width:460px}
+:where(html:has(.workspace-root)) .auth-tabs{gap:28px;margin-bottom:36px}
+:where(html:has(.workspace-root)) .auth-tabs a{min-height:40px;font-size:13px}
+:where(html:has(.workspace-root)) .auth-card>p.muted{max-width:42ch;margin:10px 0 0;line-height:1.65}
+:where(html:has(.workspace-root)) .auth-fields{gap:18px;margin-top:26px}
+:where(html:has(.workspace-root)) .auth-fields>label:not(.consent-field){gap:8px;font-size:13px;font-weight:650}
+:where(html:has(.workspace-root)) .auth-fields .consent-field{line-height:1.55;font-size:12px}
+:where(html:has(.workspace-root)) .auth-fields .consent-field input{flex:0 0 18px}
+:where(html:has(.workspace-root)) .auth-resend{width:100%;min-height:46px;margin-top:12px}
+:where(html:has(.workspace-root)) .auth-legal{gap:20px;flex-wrap:wrap}
+:where(html:has(.workspace-root)) .auth-tabs a:focus-visible,:where(html:has(.workspace-root)) .auth-legal a:focus-visible,:where(html:has(.workspace-root)) .auth-fields a:focus-visible,:where(html:has(.workspace-root)) .auth-resend:focus-visible,:where(html:has(.workspace-root)) .password-field button:focus-visible{outline:2px solid var(--bv-ember);outline-offset:3px;border-radius:4px}
+@media(max-width:920px){
+ :where(html:has(.workspace-root)) .auth-shell{width:min(720px,calc(100% - 32px));grid-template-columns:minmax(0,1fr)}
+ :where(html:has(.workspace-root)) .auth-aside{min-height:0;padding:26px 30px}
+ :where(html:has(.workspace-root)) .auth-story{margin:38px 0 26px}
+ :where(html:has(.workspace-root)) .auth-story h2{font-size:clamp(40px,9vw,62px)}
+ :where(html:has(.workspace-root)) .auth-ledger-art{margin-top:26px}
+ :where(html:has(.workspace-root)) .auth-form{padding:38px 30px 42px}
+}
+@media(max-width:520px){
+ :where(html:has(.workspace-root)) .auth-shell{width:calc(100% - 16px);margin:8px auto;border-radius:14px;min-height:calc(100dvh - 16px)}
+ :where(html:has(.workspace-root)) .auth-aside{padding:20px 20px 16px}
+ :where(html:has(.workspace-root)) .auth-brand{min-height:32px}
+ :where(html:has(.workspace-root)) .auth-story{margin:26px 0 20px}
+ :where(html:has(.workspace-root)) .auth-story h2{margin:12px 0;font-size:clamp(36px,10vw,48px)}
+ :where(html:has(.workspace-root)) .auth-story>p:not(.auth-story-kicker){font-size:14px}
+ :where(html:has(.workspace-root)) .auth-ledger-art{margin-top:20px}
+ :where(html:has(.workspace-root)) .auth-ledger-art>div{grid-template-columns:76px 1fr;gap:10px;padding:12px 0}
+ :where(html:has(.workspace-root)) .auth-form{padding:30px 20px 34px}
+ :where(html:has(.workspace-root)) .auth-tabs{margin-bottom:28px}
+ :where(html:has(.workspace-root)) .auth-legal{gap:14px;margin-top:24px}
+}
