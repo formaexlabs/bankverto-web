@@ -463,6 +463,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const binding:PageBinding={workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
         sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount};
       if(chunk.status==='completed'){
+        // Finish any earlier uncompleted pages before advancing past this saved page.
+        // This keeps the in-memory reorder buffer bounded to one three-page batch.
+        if(pendingBatch.length){
+          const result=await dispatchBatch(pendingBatch.splice(0,pendingBatch.length));
+          if(result)return result;
+        }
         readyPages.set(page.pageNumber,openPageCheckpoint(binding,chunk.checkpoint));
         flushReadyPages();
         continue;
