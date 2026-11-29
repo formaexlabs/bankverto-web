@@ -58,7 +58,9 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  let completedPages=0;
  let totalPages=Number(doc.page_count??0);
  if(job&&['queued','processing'].includes(job.status)&&job.stage!=='awaiting_upload'){
-  if(Number(job.progress??0)<60)completedPages=Math.max(0,Number(job.continuation_units??0));
+  completedPages=Number(job.progress??0)<60
+   ? Math.max(0,Number(job.continuation_units??0))
+   : totalPages;
   try{
    // processing_chunks intentionally has no authenticated-user SELECT grant.
    // This scoped server-only read runs only after the document's RLS check above.
