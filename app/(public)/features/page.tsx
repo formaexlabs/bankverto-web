@@ -17,8 +17,8 @@ import BenefitReveal from '../../components/BenefitReveal';
 
 export const metadata=publicPageMetadata({
  path:'/features',
- title:'Bank Statement, Finance & CA Features | BankVerto',
- description:'Explore statement conversion to Excel, CSV and JSON, plus BankVerto’s expense tracking, budgets, subscriptions, reconciliation and CA accounting tools.',
+ title:'Bank Statement Converter & CA Features | Bankverto',
+ description:'Explore statement conversion to Excel, CSV and JSON, plus Bankverto’s expense tracking, budgets, subscriptions, reconciliation and CA accounting tools.',
 });
 
 type Feature={title:string;body:string;Icon:LucideIcon;href?:string};
@@ -60,9 +60,9 @@ function Illustration(){
    <div className={styles.proofPane}>
     <span className={styles.proofLabel}><FileText size={16} strokeWidth={1.5} aria-hidden="true"/>ORIGINAL BANK STATEMENT</span>
     <strong className={styles.proofBank}>Northstar Bank</strong>
-    <span className={styles.proofMeta}>Account activity · November 2026</span>
+    <span className={styles.proofMeta}>Account activity · Sample statement</span>
     <div className={styles.proofSourceRow}>
-     <span>02 Nov 2026</span>
+     <span>Sample date</span>
      <code>SALARY CREDIT / REF 0172026 / IMPS</code>
      <strong>+ ₹42,000.00</strong>
     </div>
@@ -71,7 +71,7 @@ function Illustration(){
    <div className={styles.proofPane}>
     <span className={styles.proofLabel}><FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true"/>STRUCTURED PREVIEW</span>
     <dl className={styles.proofFields}>
-     <div><dt>Date</dt><dd>02 Nov 2026</dd></div>
+     <div><dt>Date</dt><dd>Sample date</dd></div>
      <div><dt>Description</dt><dd>Salary credit</dd></div>
      <div><dt>Amount</dt><dd>+ ₹42,000.00</dd></div>
      <div><dt>Source row</dt><dd>1 of 3</dd></div>
@@ -85,9 +85,9 @@ export default async function FeaturesPage(){
  const nonce=(await headers()).get('x-nonce')||undefined;
  const url=PUBLIC_SITE_ORIGIN+'/features';
  const schema={'@context':'https://schema.org','@graph':[
-  {'@type':'WebPage','@id':url+'#webpage',url,name:'BankVerto features',description:'Explore BankVerto statement conversion, personal money tools and CA client workflows.',isPartOf:{'@id':PUBLIC_SITE_ORIGIN+'/#website'},about:{'@id':PUBLIC_SITE_ORIGIN+'/#application'},breadcrumb:{'@id':url+'#breadcrumb'}},
+  {'@type':'WebPage','@id':url+'#webpage',url,name:'Bankverto features',description:'Explore Bankverto statement conversion, personal money tools and CA client workflows.',isPartOf:{'@id':PUBLIC_SITE_ORIGIN+'/#website'},about:{'@id':PUBLIC_SITE_ORIGIN+'/#application'},breadcrumb:{'@id':url+'#breadcrumb'}},
   {'@type':'BreadcrumbList','@id':url+'#breadcrumb',itemListElement:[
-   {'@type':'ListItem',position:1,name:'BankVerto',item:PUBLIC_SITE_ORIGIN+'/'},
+   {'@type':'ListItem',position:1,name:'Bankverto',item:PUBLIC_SITE_ORIGIN+'/'},
    {'@type':'ListItem',position:2,name:'Features',item:url},
   ]},
  ]};

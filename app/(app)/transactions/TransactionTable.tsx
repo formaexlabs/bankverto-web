@@ -222,7 +222,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     let saved=0;
     try{
       for(const id of ids)if(await update(id,{category_id:categoryId}))saved++;
-      setBulkMessage(`${saved} of ${ids.length} visible transactions categorized. Financial values and financial-review flags were not changed.`);
+      setBulkMessage(`${saved} of ${ids.length} matching transactions categorized. Financial values and financial-review flags were not changed.`);
       return saved===ids.length;
     }finally{setBulkBusy(false);}
   }
@@ -238,6 +238,14 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   }
 
   function selectSource(id:string){setSourceRowId(id);setSourceHidden(false);}
+
+  function merchantTransactionIds(row:Row){
+    const key=(row.merchant_name||row.semantic_counterparty||row.merchant_raw||'').trim().toLocaleLowerCase();
+    if(!key)return [];
+    return rows.filter(candidate=>candidate.direction===row.direction&&candidate.currency===row.currency&&
+      (candidate.merchant_name||candidate.semantic_counterparty||candidate.merchant_raw||'').trim().toLocaleLowerCase()===key
+    ).map(candidate=>candidate.id).filter(id=>id!==row.id);
+  }
 
   const filtered=query||review||flow!=='all'||from||to||minAmount||maxAmount;
   const noFinalizedRows=rows.length===0;
@@ -368,7 +376,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   </label>
 
                   <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
-                  {row.category_review_required&&row.category_rationale&&<small className='muted phone-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
                   <div className='transaction-audit-meta'>
                     {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {row.currency} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
                     {inferredColumnNames(row.extraction_evidence).length>0&&<p><b>Inferred columns</b>{inferredColumnNames(row.extraction_evidence).join(', ')}</p>}
@@ -388,15 +395,17 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td headers={ledgerId+'-category'} data-label='Category'>
               <div className='category-cell'>
-                <select aria-label='Transaction category' className='cell-input' disabled={readOnly||saving!==null||bulkBusy||!categoriesLoaded} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
-                  <option value=''>Needs category review</option>
+                <select aria-label='Transaction category' className='cell-input category-select' disabled={readOnly||saving!==null||bulkBusy||!categoriesLoaded} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
+                  <option value=''>Uncategorized</option>
                   {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
                 {upiHint?.recurring&&row.category_review_required&&<small className='muted' role='note'>Possible recurring monthly UPI payment — confirm the purpose.</small>}
+                {!readOnly&&row.category_id&&row.category_review_required&&<button type='button' className='btn small category-confirm' aria-label='Confirm assigned category' title='Confirm this assigned category' disabled={saving!==null||bulkBusy} onClick={()=>void update(row.id,{category_id:row.category_id,review_required:false})}>✓ Confirm</button>}
                 {!readOnly&&row.category_id&&!row.category_review_required&&['user','manual'].includes(row.category_source||'')&&upiHint&&upiHint.otherIds.length>0&&<ConfirmAction label={`Apply category to ${upiHint.otherIds.length} matching visible rows`} title='Apply this category to matching UPI payments?' description='These visible transactions have the same complete payee address, direction, currency and memo purpose (when present). A payee can have several purposes; confirm the category fits every matching row. No future rule will be created.' confirmLabel='Apply category' disabled={saving!==null} busy={bulkBusy} onConfirm={()=>applyRelatedCategory(row.category_id!,upiHint.otherIds)}/>}
+                {!readOnly&&row.category_id&&!row.category_review_required&&merchantTransactionIds(row).length>0&&<ConfirmAction label={`Apply to all ${merchantTransactionIds(row).length} from ${row.merchant_name||row.semantic_counterparty||'this merchant'}`} title='Apply this category to all matching merchant transactions?' description='This updates matching transactions in the loaded statement with the same merchant, direction and currency. Confirm that the purpose is the same for every match. No future rule will be created.' confirmLabel='Apply to all matching transactions' disabled={saving!==null} busy={bulkBusy} onConfirm={()=>applyRelatedCategory(row.category_id!,merchantTransactionIds(row))}/>}
                 {row.category_id&&row.category_review_required&&<span className='needs-review'>Suggested · Confirm category</span>}
-                {row.category_review_required&&row.category_rationale&&<small className='muted desktop-category-rationale' role='note'>Why this needs review: {row.category_rationale}. Check the source before confirming a category.</small>}
+                {row.category_review_required&&row.category_rationale&&<details className='category-rationale-popover'><summary aria-label='Why this category needs review' title='Why this category needs review'>?</summary><span role='note'>{row.category_rationale}</span></details>}
               </div>
             </td>
             <td headers={ledgerId+'-posting-type'} data-label='Transaction type' className='transaction-type-cell'>
@@ -424,4 +433,3 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'No transactions have been finalized for this statement. Check its processing status above for the next step.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
   </div>;
 }
-

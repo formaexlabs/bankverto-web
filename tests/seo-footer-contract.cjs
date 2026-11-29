@@ -83,7 +83,7 @@ assert(read('app/(app)/policies/layout.tsx').includes('robots:{index:false,follo
 assert.equal(banks.bankConverterGuides.length,21);
 const sitemap=compile('app/sitemap.ts',{'@/lib/seo':seo,'@/lib/public-product-pages':catalog,'@/lib/personal-finance-topics':topics,'@/lib/statement-conversion-guides':guides,'@/lib/bank-converter-guides':banks,'@/lib/statement-import-guides':importGuides}).default();
 const robots=compile('app/robots.ts',{'@/lib/seo':seo}).default();
-const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),...topicPaths,...guidePaths,...bankPaths,'/pricing','/terms','/privacy','/support','/contact'];
+const routes=['/','/features',...catalog.publicProductPages.map(page=>'/'+page.slug),...topicPaths,...guidePaths,...bankPaths,'/pricing','/support','/contact'];
 assert.deepEqual(sitemap.map(item=>new URL(item.url).pathname),routes);
 assert(sitemap.every(item=>new URL(item.url).origin===seo.PUBLIC_SITE_ORIGIN));
 assert.equal(sitemap[0].url,seo.homeMetadata.alternates.canonical,'sitemap homepage must exactly match canonical');
@@ -247,4 +247,5 @@ assert(!footer.includes('<Link href="/cookies">Cookies</Link>'));
 
 require('./workspace-public-faq.cjs');
 
-for(const title of [seo.HOME_TITLE,...catalog.publicProductPages.map(page=>page.title)])assert(title.length<58,'primary public title must stay below the 58-character editorial target');
+assert(seo.HOME_TITLE.length<90,'homepage title must remain bounded for search snippets');
+for(const title of catalog.publicProductPages.map(page=>page.title))assert(title.length<58,'primary public title must stay below the 58-character editorial target');

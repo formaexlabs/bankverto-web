@@ -19,8 +19,6 @@ export default function sitemap():MetadataRoute.Sitemap{
   ...bankConverterGuides.map(g=>({path:"/converters/"+g.slug,changeFrequency:"monthly" as const,priority:0.7})),
   ...statementImportGuides.map(g=>({path:"/guides/"+g.slug,changeFrequency:"monthly" as const,priority:0.7})),
   {path:"/pricing",changeFrequency:"weekly" as const,priority:0.9},
-  {path:"/terms",changeFrequency:"monthly" as const,priority:0.3},
-  {path:"/privacy",changeFrequency:"monthly" as const,priority:0.3},
   {path:"/support",changeFrequency:"monthly" as const,priority:0.6},
   {path:"/contact",changeFrequency:"monthly" as const,priority:0.6},
  ].map(({path,...meta})=>({url:PUBLIC_SITE_ORIGIN+path,...meta}));

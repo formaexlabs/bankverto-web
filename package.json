@@ -44,7 +44,8 @@
     "@napi-rs/canvas": "1.1.1",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.0",
-    "@vercel/queue": "^0.5.1",
+    "@vercel/queue": "0.11.0",
+    "fflate": "0.8.3",
     "lucide-react": "^0.468.0",
     "next": "16.4.6",
     "pdfjs-dist": "6.5.438",
@@ -53,8 +54,7 @@
     "react-dom": "^19.2.0",
     "sharp": "0.35.5",
     "tus-js-client": "4.3.1",
-    "write-excel-file": "4.1.1",
-    "fflate": "0.8.3"
+    "write-excel-file": "4.1.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
@@ -67,6 +67,8 @@
     "typescript": "^5.7.0"
   },
   "overrides": {
-    "fast-glob": "file:tools/next-eslint-glob"
+    "fast-glob": "file:tools/next-eslint-glob",
+    "minimatch": "11.0.1",
+    "zod": "4.6.7"
   }
 }

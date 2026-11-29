@@ -58,7 +58,9 @@ const mock=mode==='--request'||mode==='--evaluate';
 const provider=mock?createStatementWorkersAi({BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic'}):createStatementWorkersAi();
 if(mock)globalThis.fetch=async(_url,options)=>{
   request=JSON.parse(options.body);
-  return Response.json(mode==='--request'?{success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({r:JSON.parse(request.messages[1].content).map(([id])=>[id,null,'Uncertain transfer',null,1,50])})}}]}}:JSON.parse(readFileSync(process.argv[3],'utf8')));
+  const input=JSON.parse(request.messages[1].content);
+  const items=input.map(row=>({clean_description:'Uncertain transfer',merchant_name:null,category_slug:null,confidence:0.5,review_reason:'Purpose is unclear from the available narration.'}));
+  return Response.json(mode==='--request'?{success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items})}}]}}:JSON.parse(readFileSync(process.argv[3],'utf8')));
 };
 const start=performance.now();
 const proposals=await provider.classifyTransactions(rows,AbortSignal.timeout(120_000));
