@@ -26,21 +26,22 @@ function fixturePdf() {
 
 function fixturePdfWithImage(width, height) {
   const image = createCanvas(1,1).toBuffer('image/jpeg');
-  const contents = 'q 100 0 0 100 0 0 cm /Im1 Do Q\\n';
+  const contents = 'q 100 0 0 100 0 0 cm /Im1 Do Q\n';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 200] /Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>',
-    `<< /Length ${contents.length} >>\\nstream\\n${contents}endstream`,
-    `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.length} >>\\nstream\\n${image.toString('latin1')}\\nendstream`,
+    \`<< /Length \${contents.length} >>\nstream\n\${contents}endstream\`,
+    \`<< /Type /XObject /Subtype /Image /Width \${width} /Height \${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length \${image.length} >>\nstream\n\${image.toString('latin1')}\nendstream\`,
   ];
-  let source = '%PDF-1.4\\n';
+  let source = '%PDF-1.4\n';
   const index = objects.map((object, i) => {
     const offset = Buffer.byteLength(source, 'latin1');
-    source += `${i + 1} 0 obj\\n${object}\\nendobj\\n`;
-    return String(offset).padStart(10, '0') + ' 00000 n \\n';
+    source += \`\${i + 1} 0 obj\n\${object}\nendobj\n\`;
+    return String(offset).padStart(10, '0') + ' 00000 n \n';
   });
-  source += `xref\\n0 6\\n0000000000 65535 f \\n${index.join('')}trailer\\n<< /Size 6 /Root 1 0 R >>\\nstartxref\\n${Buffer.byteLength(source, 'latin1')}\\n%%EOF\\n`;
+  const xrefOffset = Buffer.byteLength(source, 'latin1');
+  source += \`xref\n0 6\n0000000000 65535 f \n\${index.join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n\${xrefOffset}\n%%EOF\n\`;
   return Buffer.from(source, 'latin1');
 }
 
