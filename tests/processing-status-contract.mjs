@@ -32,6 +32,7 @@ const processingJob=fs.readFileSync('lib/processing/statement-job.ts','utf8');
 const statementDetail=fs.readFileSync('app/(app)/statements/[id]/StatementDetail.tsx','utf8');
 const envExample=fs.readFileSync('.env.example','utf8');
 const vercel=JSON.parse(fs.readFileSync('vercel.json','utf8'));
+const shellCss=fs.readFileSync('app/styles/app-shell.css','utf8');
 assert.match(processingJob,/const VISION_CONCURRENCY = 3/,'vision extraction must use a bounded three-page concurrency');
 assert.match(processingJob,/Promise\.allSettled\(batch\.map/,'a page batch must settle every sibling before propagating a failure');
 assert.match(processingJob,/jobDeadlineAt-Date\.now\(\)<provider\.timeoutMs\+10_000/,'each extraction batch must preserve the provider timeout and persistence margin');
@@ -42,3 +43,7 @@ assert.match(component,/Continuing next batch \(/,'queued continuations must exp
 assert.match(component,/Page \{savedPageCount\} of \{totalPageCount\}/,'active extraction must show page progress beside the percentage');
 assert.match(envExample,/BANKVERTO_VISION_TIMEOUT_MS=60000/,'the recommended per-page vision timeout must be documented as 60 seconds');
 assert.equal(vercel.functions['app/api/queues/process/route.ts'].maxDuration,300,'the processing worker must retain its 300-second Vercel limit');
+assert.match(processingJob,/jobDeadlineAt = Date\\.now\\(\\) \\+ 270_000/,'the worker deadline must be 270 seconds');
+assert.match(processingJob,/AbortSignal\\.timeout\\(270_000\\)/,'the abort deadline must match the worker deadline');
+assert.match(component,/processing-meta-primary/,'page progress and percentage must share one visual row');
+assert.match(shellCss,/processing-meta-primary\\{display:flex/,'the page progress row must remain aligned responsively');
