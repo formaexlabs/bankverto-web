@@ -25,7 +25,7 @@ function fixturePdf() {
 }
 
 function fixturePdfWithImage(width, height) {
-  const image = createCanvas(1,1).toBuffer('image/jpeg');
+  const image = createCanvas(Math.min(width, 100), Math.min(height, 100)).toBuffer('image/jpeg');
   const contents = 'q 100 0 0 100 0 0 cm /Im1 Do Q\n';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
