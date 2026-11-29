@@ -2067,3 +2067,209 @@
  :where(html:has(.workspace-root)) .auth-tabs{margin-bottom:28px}
  :where(html:has(.workspace-root)) .auth-legal{gap:14px;margin-top:24px}
 }
+
+/* CA workspace navigation refresh. Kept behind the CA-only AppNav hook. */
+.ca-navigation.workspace-navigation.workbench-navigation {
+  color: var(--ink);
+  background: var(--cream);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .workspace-identity {
+  color: var(--ink);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .workspace-identity small,
+.ca-navigation.workspace-navigation.workbench-navigation .mobile-workspace-name {
+  color: var(--muted);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .mobile-workspace-name strong {
+  color: var(--ink);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .app-nav-panel {
+  color: var(--ink);
+  background: var(--cream);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .app-nav-section > a,
+.ca-navigation.workspace-navigation.workbench-navigation .app-nav-actions > a {
+  min-height: 44px;
+  color: var(--ink);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .app-nav-section > a.active,
+.ca-navigation.workspace-navigation.workbench-navigation .app-nav-actions > a.active {
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: inset 2px 0 var(--orange-deep);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .ca-nav-task-actions {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 14px;
+  margin: 0 0 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .workspace-change {
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .workspace-change:hover {
+  background: var(--cream-panel);
+  border-color: var(--line-soft);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .app-upload {
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--orange);
+  border-color: var(--orange);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .active-client-picker {
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .active-client-picker select {
+  min-width: 0;
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation .app-nav-actions {
+  padding-top: 12px;
+  border-color: var(--line);
+}
+
+.ca-navigation.workspace-navigation.workbench-navigation :is(a, button, summary, select):focus-visible {
+  outline: 2px solid var(--orange-deep);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1023px) {
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-panel {
+    position: fixed;
+    inset-block-start: calc(72px + env(safe-area-inset-top));
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    width: auto;
+    max-block-size: calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 18px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--cream);
+    color: var(--ink);
+    box-shadow: none;
+    z-index: 70;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .mobile-workspace-name {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+    padding: 2px 0 14px;
+    margin: 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .workspace-switch-details[open] > div :is(a, button) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .mobile-workspace-name > small {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .mobile-workspace-name > strong {
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-section > a,
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-actions > a,
+  .ca-navigation.workspace-navigation.workbench-navigation .workspace-change {
+    min-height: 44px;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 660px) {
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-panel {
+    inset-block-start: calc(68px + env(safe-area-inset-top));
+    inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    max-block-size: calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 14px;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-main {
+    min-width: 0;
+    gap: 14px;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-section {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-section > a,
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-actions > a {
+    min-height: 44px;
+    padding-block: 10px;
+    font-size: 14px;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .nav-section-label {
+    padding: 2px 10px 4px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .app-upload {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .active-client-picker select {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-actions {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ca-navigation.workspace-navigation.workbench-navigation .app-nav-panel {
+    animation: none;
+  }
+}

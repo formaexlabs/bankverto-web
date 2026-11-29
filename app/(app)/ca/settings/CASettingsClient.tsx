@@ -4,6 +4,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import PageHeader from '@/app/components/PageHeader';
 import styles from '@/app/components/WorkspaceDesk.module.css';
+import pageStyles from './CASettings.module.css';
 import ConfirmAction from '@/app/components/ConfirmAction';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 
@@ -53,11 +54,11 @@ export default function CASettingsClient({workspaceId,workspaceName,isOwner,canM
   }catch(e){setError(e instanceof Error?e.message:'Could not delete this practice. Please retry.');return false}finally{setRemoving(false)}
  }
 
- return <div className={"settings-layout practice-settings "+styles.desk+" "+styles.settingsDesk}><div className="settings-content">
-  <PageHeader iconKey="settings" className={styles.header}><div><h1>CA workspace settings</h1><p className="muted">{savedName}</p></div></PageHeader>
-  {error&&<p className="status warn settings-feedback" role="alert">{error}</p>}
-  {message&&<p className="status ok settings-feedback" role="status">{message}</p>}
-  {pendingDeletion&&<p className="status warn" role="status">Deletion has started. This practice is reserved for cleanup; resume deletion below.</p>}
+ return <div className={"settings-layout settings-page practice-settings "+pageStyles.page+" "+styles.desk+" "+styles.settingsDesk}><div className="settings-content">
+  <PageHeader iconKey="settings" className={styles.header}><div><h1>CA workspace settings</h1><p className="muted practice-settings-identity">{savedName}</p></div></PageHeader>
+  {error&&<p className={"status warn settings-feedback "+pageStyles.feedback} role="alert">{error}</p>}
+  {message&&<p className={"status ok settings-feedback "+pageStyles.feedback} role="status">{message}</p>}
+  {pendingDeletion&&<p className={"status warn "+pageStyles.feedback} role="status">Deletion has started. This practice is reserved for cleanup; resume deletion below.</p>}
   <div className="settings-panel-grid"><nav className="settings-jump-nav" aria-label="Settings sections"><a href="#practice">Workspace details</a>{canManageBilling&&<a href="#billing">Plan and payments</a>}<a href="#sign-in">Sign-in settings</a><a href="#privacy">Privacy</a>{isOwner&&<a href="#delete-workspace">Delete workspace</a>}</nav><div className="settings-section-stack">
   <section id="practice" className="settings-section"><div className="settings-section-heading"><h2>Workspace details</h2></div><div className="settings-section-body">
    {isOwner?<form className="practice-name-form" onSubmit={rename} aria-busy={saving}><label htmlFor="practice-name">Workspace name<input id="practice-name" name="name" minLength={2} maxLength={100} required value={name} onChange={e=>setName(e.target.value)} disabled={saving||removing||pendingDeletion}/></label><div className="settings-action-row">{name!==savedName&&<button type="button" className="btn quiet" disabled={saving||removing||pendingDeletion} onClick={()=>setName(savedName)}>Discard changes</button>}<button className="btn primary" disabled={saving||removing||pendingDeletion||name.trim()===savedName||name.trim().length<2}>{saving?'Saving…':'Save name'}</button></div></form>:<><strong>{savedName}</strong><p className="muted">Only the workspace owner can rename or delete this practice.</p></>}
