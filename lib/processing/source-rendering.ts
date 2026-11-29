@@ -14,7 +14,7 @@ function openStatementPdf(data: Uint8Array, password?: string) {
     wasmUrl: join(base, 'wasm') + sep,
     enableXfa: false,
     useSystemFonts: false,
-    stopAtErrors: true,
+    stopAtErrors: false,
     maxImageSize: 25_000_000,
   });
 }
@@ -48,7 +48,11 @@ async function renderStatementPage(document: Awaited<ReturnType<typeof openState
     const viewport = page.getViewport({scale: maxVisionSide / Math.max(size.width, size.height)});
     const canvas = createCanvas(Math.max(1, Math.ceil(viewport.width)), Math.max(1, Math.ceil(viewport.height)));
     await page.render({canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff'}).promise;
-    return {jpeg:canvas.toBuffer('image/jpeg', 90), text:await readEmbeddedPageText(page)};
+    let jpeg = canvas.toBuffer('image/jpeg', 85);
+    if (jpeg.length > 3_800_000) {
+      jpeg = await sharp(jpeg).jpeg({quality: 72}).toBuffer();
+    }
+    return {jpeg, text: await readEmbeddedPageText(page)};
   } finally {
     page.cleanup();
   }
@@ -65,7 +69,7 @@ function verifyStatementSource(bytes: Buffer, manifest: SourceManifest) {
 
 export async function readStatementImage(bytes: Buffer, manifest: SourceManifest, mime: string) {
   verifyStatementSource(bytes, manifest);
-  const image = sharp(bytes, {limitInputPixels:25_000_000, failOn:'warning'});
+  const image = sharp(bytes, {limitInputPixels:25_000_000, failOn:'error'});
   const metadata = await image.metadata();
   if ((mime === 'image/png' ? metadata.format !== 'png' : mime !== 'image/jpeg' || metadata.format !== 'jpeg') ||
       (metadata.pages ?? 1) !== 1 || !metadata.width || !metadata.height) throw Error('invalid_image_source');
