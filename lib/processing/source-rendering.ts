@@ -1,8 +1,33 @@
+import {AsyncLocalStorage} from 'node:async_hooks';
 import {createHash} from 'node:crypto';
 import {createCanvas} from '@napi-rs/canvas';
 import {join, sep} from 'node:path';
 import sharp from 'sharp';
 import {getDocument, type PDFPageProxy} from 'pdfjs-dist/legacy/build/pdf.mjs';
+
+// PDF.js reports recoverable image omissions through console.warn when
+// stopAtErrors is false. AsyncLocalStorage keeps warnings scoped to the page
+// render that caused them, even when Vercel processes concurrent statements.
+const pdfImageWarnings = new AsyncLocalStorage<string[]>();
+const originalConsoleWarn = console.warn.bind(console);
+console.warn = (...args: Parameters<typeof console.warn>) => {
+  const warnings = pdfImageWarnings.getStore();
+  const message = args.map(value => String(value)).join(' ');
+  if (warnings && /Image exceeded maximum allowed size and was removed|Unable to decode (?:inline )?image|Image dimensions are missing, or not numbers/.test(message)) {
+    warnings.push(message.slice(0, 500));
+  }
+  originalConsoleWarn(...args);
+};
+
+async function renderPdfPageWithImageValidation(render: () => Promise<void>) {
+  const warnings: string[] = [];
+  await pdfImageWarnings.run(warnings, render);
+  if (warnings.length) {
+    const error = new Error('statement_pdf_image_unreadable');
+    Object.defineProperty(error, 'cause', {value: warnings[0]});
+    throw error;
+  }
+}
 
 function openStatementPdf(data: Uint8Array, password?: string) {
   const base = join(process.cwd(), 'node_modules', 'pdfjs-dist');
@@ -15,8 +40,9 @@ function openStatementPdf(data: Uint8Array, password?: string) {
     enableXfa: false,
     useSystemFonts: false,
     stopAtErrors: false,
-    // Never silently drop a scanned statement image; render it and let the model read it.
-    maxImageSize: -1,
+    // Bound embedded-image decoding; recoverable omissions are detected during page rendering.
+    maxImageSize: 25_000_000,
+    verbosity: 1,
   });
 }
 
@@ -48,7 +74,7 @@ async function renderStatementPage(document: Awaited<ReturnType<typeof openState
     if (!(Number.isFinite(size.width) && Number.isFinite(size.height) && size.width > 0 && size.height > 0)) throw new Error('invalid_page_size');
     const viewport = page.getViewport({scale: maxVisionSide / Math.max(size.width, size.height)});
     const canvas = createCanvas(Math.max(1, Math.ceil(viewport.width)), Math.max(1, Math.ceil(viewport.height)));
-    await page.render({canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff'}).promise;
+    await renderPdfPageWithImageValidation(() => page.render({canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff'}).promise);
     let jpeg = canvas.toBuffer('image/jpeg', 85);
     if (jpeg.length > 3_800_000) {
       jpeg = await sharp(jpeg).jpeg({quality: 72}).toBuffer();
@@ -103,8 +129,8 @@ export async function renderStructuredStatementCrop(bytes: Buffer, manifest: Sou
       const top = Math.max(0,Math.floor(Math.min(b,d)-12)), bottom = Math.min(Math.ceil(viewport.height),Math.ceil(Math.max(b,d)+12));
       if (right<=left || bottom<=top) return null;
       const canvas = createCanvas(right-left,bottom-top);
-      await page.render({canvas:canvas as unknown as HTMLCanvasElement,viewport,
-        transform:[1,0,0,1,-left,-top],background:'#ffffff'}).promise;
+      await renderPdfPageWithImageValidation(() => page.render({canvas:canvas as unknown as HTMLCanvasElement,viewport,
+        transform:[1,0,0,1,-left,-top],background:'#ffffff'}).promise);
       return canvas.toBuffer('image/png');
     } finally {page.cleanup();}
   } finally {await task.destroy();}
