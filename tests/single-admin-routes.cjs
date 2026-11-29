@@ -8,6 +8,18 @@ for(const path of sources){
  assert(s.includes(".rpc('is_admin')"),path+' relies on server-verified owner identity');
  assert(!s.includes("profile?.role"),path+' cannot trust a plain role label');
 }
+const adminPage=fs.readFileSync('app/(app)/admin/page.tsx','utf8');
+assert(adminPage.includes("from './AdminWorkspace.module.css'"),'Admin uses route-scoped presentation styles');
+for(const label of ['Users','Documents','Jobs awaiting completion','Transactions','Completed documents','Failed documents'])
+	assert(adminPage.includes(`['${label}',`),'activity metric remains visible: '+label);
+assert(adminPage.includes('<dl className={styles.metricGrid}>')&&adminPage.includes('{metrics.map'),
+	'all six activity counts share one labeled metrics surface');
+assert(adminPage.includes("value===null?'Unavailable'"),'unavailable activity counts remain explicit');
+assert(!adminPage.includes('Document outcomes'),'document outcomes are not hidden in a separate disclosure');
+const inbox=fs.readFileSync('app/(app)/admin/SupportInbox.tsx','utf8');
+assert(inbox.includes("fetch('/api/support/messages?ticketId='"),'support conversation endpoint remains unchanged');
+assert(inbox.includes("fetch('/api/support/messages',{method:'POST'"),'support reply endpoint remains unchanged');
+assert(inbox.includes("fetch('/api/support/messages',{method:'PATCH'"),'support status endpoint remains unchanged');
 const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
 assert(nav.includes('s.rpc("is_admin")'),'admin link only shows for verified owner');
 const layoutCode=fs.readFileSync('app/(app)/admin/layout.tsx','utf8');

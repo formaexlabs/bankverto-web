@@ -47,11 +47,11 @@ assert(features.includes('className={styles.featureCopy}'));
 assert(features.includes('className={styles.guideGrid}')&&features.includes('className={styles.guideCard}'));
 assert(!features.includes('className={styles.featureCard}'),'feature templates should not drift back to cloned floating cards');
 assert(featureCss.includes('.featuresGrid{display:grid;grid-template-columns:repeat(2,'));
-assert(featureCss.includes('.featureRow{display:grid;grid-template-columns:30px'));
+assert(featureCss.includes('.featureRow{display:grid;grid-template-columns:28px'));
 assert(featureCss.includes('.guideGrid{display:grid;grid-template-columns:repeat(2,'));
-assert(featureCss.includes('.featureRow{padding:19px 0'),'feature row spacing must be deliberate on phones');
+assert(featureCss.includes('.featureRow{display:grid;grid-template-columns:28px 24px minmax(0,1fr);gap:11px;min-width:0;align-items:start;padding:19px 2px 20px 0'),'feature rows should keep deliberate content-led spacing');
 assert(features.includes('statementConversionGuides.map(guide=>'),'all SEO guide routes should remain in the feature directory');
-assert(features.includes('everydayFeatures.map(item=>')&&features.includes('clientFeatures.map(item=>'),'both workspaces retain their full feature inventory');
+assert(features.includes('personalFeatures.map((item,index)=>')&&features.includes('practiceFeatures.map((item,index)=>'),'both workspaces retain their full feature inventory');
 
 // Pricing remains governed by existing currency, plan, role, and checkout logic.
 assert(prices.includes("const purchasable=currenciesReady&&paymentReady&&canPurchase&&p.active&&Boolean(localPrice)"));

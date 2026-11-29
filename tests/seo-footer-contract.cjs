@@ -46,7 +46,7 @@ assert(read('app/(public)/privacy/page.tsx').includes('href="/privacy#subprocess
 const landing=read('app/components/FeatureLanding.tsx');
 assert(landing.includes('<Link href="/features">Features</Link>'),'flagship headers link to the Features hub');
 assert(!landing.includes('>Converter</Link>'),'converter must not appear as a duplicate top-level header tab');
-assert(read('app/(public)/features/page.tsx').includes('href="/" className={styles.textLink}>Open the statement converter'),'Features links directly to the canonical converter homepage');
+assert(read('app/(public)/features/page.tsx').includes('href="/" className={styles.sectionLink}>Open the statement converter'),'Features links directly to the canonical converter homepage');
 
 assert(!landing.includes('resourceDirectories'),'retired format listings must not clutter flagship pages');
 const publicCss=styleSection('system/public.css','public');
@@ -189,8 +189,8 @@ const featureStyles=read('app/(public)/features/FeaturesPage.module.css');
 const config=read('next.config.ts');
 assert(features.includes("path:'/features'")&&features.includes('data-features-page'),'the Features hub must have canonical metadata and a public page');
 assert(features.includes('safeJsonLd(schema)')&&features.includes('nonce={nonce}')&&features.includes('BreadcrumbList'),'Features structured data must be secure and crawlable');
-for(const anchor of ['convert','photos-and-scans','save-as-spreadsheet','other-file-formats','personal','budgets','clients'])assert(features.includes('id="'+anchor+'"'),'missing contextual Features section '+anchor);
-assert(features.includes('everydayFeatures.map')&&features.includes('clientFeatures.map')&&features.includes('questions.map'),'Features covers converter, Personal and CA work');
+for(const anchor of ['convert','photos-and-scans','save-as-spreadsheet','other-file-formats','personal','clients'])assert(features.includes('id="'+anchor+'"'),'missing contextual Features section '+anchor);
+assert(features.includes("id:'budgets'")&&features.includes('personalFeatures.map')&&features.includes('practiceFeatures.map')&&features.includes('questions.map'),'Features covers converter, Personal and CA work with a retained budget anchor');
 assert(featureStyles.includes('.hero{display:grid')&&featureStyles.includes('@media(max-width:520px)'),'Features must be responsive');
 const retired={
  '/bank-statement-converter':'/',

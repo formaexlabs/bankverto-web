@@ -32,7 +32,7 @@ export default async function SubscriptionsPage(){
  const subscriptions=insights.filter(x=>x.is_subscription);
  const recurring=insights.filter(x=>!x.is_subscription&&x.is_recurring);
  const upcoming=calendarAccess===true&&!error?subscriptions.map(x=>({x,date:nextObservedSubscriptionDate(x.latest_date,x.interval_days,today)})).filter((x):x is {x:Insight;date:Date}=>!!x.date).sort((a,b)=>a.date.getTime()-b.date.getTime()).slice(0,12):[];
- return <main className={"shell dashboard subscriptions-page "+styles.desk}>
+ return <main className={"shell dashboard subscriptions-page "+styles.desk+' '+styles.subscriptions}>
   <PageHeader iconKey="subscriptions" className={styles.header}><div><h1>Subscriptions</h1><p className="muted">These patterns come from past transactions. A recurring payment does not confirm a subscription or future charge.</p></div><div className="section-actions"><Link className="btn" href="/transactions">Open transactions</Link><Link className="btn" href="/plan">Open budgets</Link></div></PageHeader>
   {error?<section className="analytics-empty" role="alert"><h2>Subscription insights unavailable</h2><p>Recurring-payment records could not load. No subscription or payment counts can be verified.</p><Link className="btn" href="/plan?tab=subscriptions">Retry loading</Link></section>:insights.length===0?<section className="analytics-empty"><h2>No recurring payments detected yet.</h2><p>Process more statements to establish recurring patterns and subscription evidence.</p><Link className="btn primary" href="/upload">Upload statement</Link></section>:<>
    <section className={styles.recurringSummary} aria-label="Recurring activity summary">
@@ -49,4 +49,3 @@ export default async function SubscriptionsPage(){
   </>}
  </main>;
 }
-

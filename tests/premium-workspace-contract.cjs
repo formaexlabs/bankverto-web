@@ -26,7 +26,7 @@ for(const [scope,source] of [['Personal',p],['CA',c]]){
  assert(source.includes('aria-label="Settings sections"'),scope+' section links need an accessible label');
  assert(source.includes('href="#billing"')||scope==='CA'&&source.includes('href="#practice"'),scope+' should expose relevant section links');
 }
-assert(p.includes('<a href="#session">Sessions</a>'));
+assert(p.includes('<a href="#session">Sign-in and sessions</a>'));
 assert(p.indexOf('href="#support"')<p.indexOf('href="#session"'),
  'Personal jump-link order must match the document order');
 assert(p.indexOf('<section id="support"')<p.indexOf('<section id="session"'),
@@ -167,8 +167,10 @@ assert(analytics.includes('<TableFrame label="Chart data"')&&analytics.includes(
  'Chart bars need an exact text data table');
 assert(analytics.includes("aria-label={`${month.label}: money in"),
  'Monthly bars must have readable textual values');
-assert(analytics.includes("className='cashflow-bars' role='img' tabIndex={0}"),
- 'Monthly chart bars must expose their textual label with a meaningful graphic role');
+assert(analytics.includes("className='cashflow-chart' role='region'")&&analytics.includes("aria-label='Monthly money-in and money-out chart'")&&analytics.includes('tabIndex={0}'),
+ 'The monthly chart should provide one labeled keyboard-scroll region');
+assert(analytics.includes("className='cashflow-bars' role='img' aria-label=")&&!analytics.includes("className='cashflow-bars' role='img' tabIndex={0}"),
+ 'Static monthly bars expose text without adding decorative tab stops');
 assert(analytics.includes("accountId?supabase.rpc('personal_analytics_for_account'"),
  'Per-account analytics must stay scoped on the server');
 assert(analytics.includes("p_workspace_id:workspaceId,p_feature_key:'advanced_reports'"),

@@ -8,9 +8,9 @@ import PublicWorkspacesMenu from './PublicWorkspacesMenu';
 import ActionIcon from './ActionIcon';
 import {statementFormatIcons} from './icons/iconRegistry';
 import HomeV2Hero from './HomeV2Hero';
+import BenefitReveal from './BenefitReveal';
 import {freePlanAllowance,type PublicFreePlan} from '@/lib/public-plan-copy';
 import styles from './HomeExperience.module.css';
-import BenefitReveal from './BenefitReveal';
 
 const example=[
  {date:'02 Sep',raw:'UPI/SWIGGY/402018/FOOD ORDER',name:'Swiggy',category:'Food & dining',amount:'− ₹684.00'},
@@ -65,9 +65,12 @@ export default function HomeExperience({personalFree,caFree,anonymousPreview=fal
    <div className={styles.sectionCopy}><span className={styles.sectionIndex}>04 / SUPPORTED SOURCES</span><h2>Different formats. Familiar records.</h2><p>Import supported PDFs, images, spreadsheets and native bank exports. The currency comes from your statement, with separate totals for different currencies.</p><p>Bank-specific layouts can need review or fail validation. Check the extracted rows against your own original before relying on them.</p><Link className={styles.textLink} href="/upload">Convert a bank statement <ArrowRight size={17} aria-hidden="true"/></Link></div>
   </div></section>
 
-  <section id="built-for" className={styles.section+' '+styles.tinted}><div className={styles.container}>
-   <div className={styles.centerHeading}><BenefitReveal tone="warm" scale="display" align="center" label="TWO WORKSPACES" text="For your own finances. For your practice."/><p>Choose the workspace that fits the records you are working with.</p></div>
-   <div className={styles.audiences}><article><UserRound size={28} strokeWidth={1.5} aria-hidden="true"/><h3>Personal Finance</h3><p>Track expenses, set budgets and manage recurring subscriptions. On eligible plans, ask the Money Assistant about your imported transactions.</p><small>{personalAllowance?'Personal Free · '+personalAllowance:'Start with Personal Free.'}</small><Link href="/signup">Create a personal workspace <ArrowRight size={17} aria-hidden="true"/></Link></article><article><Building2 size={28} strokeWidth={1.5} aria-hidden="true"/><h3>Chartered Accountant Workspace</h3><p>Keep client bank statements separate, review transactions for reconciliation and prepare accounting exports on eligible plans.</p><small>{caAllowance?'CA Free · '+caAllowance:'Start with CA Free.'}</small><Link href="/signup?next=%2Fworkspaces%2Fnew">Set up your practice <ArrowRight size={17} aria-hidden="true"/></Link></article></div>
+  <section id="built-for" className={styles.section+' '+styles.tinted} aria-labelledby="workspace-heading"><div className={styles.container}>
+   <div className={styles.workspaceHeading}><span className={styles.sectionIndex}>05 / CHOOSE A WORKSPACE</span><BenefitReveal id="workspace-heading" text="Keep your own finances apart from client work."/><p>Bankverto has two distinct workspaces. Choose based on whose records you are working with; plan limits and available tools stay visible before you commit.</p></div>
+   <div className={styles.audiences} role="group" aria-labelledby="workspace-heading">
+    <article><div className={styles.audienceLabel}><UserRound size={20} aria-hidden="true"/><span>FOR YOUR OWN RECORDS</span></div><h3>Personal Finance</h3><p>Review your own bank, card or wallet statements, then use available tools to understand spending and plan monthly budgets.</p><ul><li>Explore transactions by account and date</li><li>Create and review monthly budgets</li><li>Recurring-payment tools and Money Assistant on eligible plans</li></ul><small>{personalAllowance?'Personal Free · '+personalAllowance:'Check current Personal Free limits on pricing.'}</small><Link href="/personal-finance">Explore Personal Finance <ArrowRight size={17} aria-hidden="true"/></Link></article>
+    <article><div className={styles.audienceLabel}><Building2 size={20} aria-hidden="true"/><span>FOR CLIENT RECORDS</span></div><h3>CA Workspace</h3><p>Keep each client’s bank statements in the right practice context and review rows before accounting use.</p><ul><li>Keep client statements and periods in scope</li><li>Check transaction rows against original narration</li><li>Manual export options and client limits depend on the CA plan</li></ul><small>{caAllowance?'CA Free · '+caAllowance:'Check current CA Free limits on pricing.'}</small><Link href="/accountant-workspace">Explore the CA Workspace <ArrowRight size={17} aria-hidden="true"/></Link></article>
+   </div>
   </div></section>
 
   <section className={styles.section}><div className={styles.container+' '+styles.questions}><h2>Before you start.</h2><div className={styles.faq}>
