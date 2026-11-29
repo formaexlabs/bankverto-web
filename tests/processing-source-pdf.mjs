@@ -24,6 +24,26 @@ function fixturePdf() {
   return new Uint8Array(Buffer.from(source + `xref\n0 6\n0000000000 65535 f \n${index.join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${source.length}\n%%EOF\n`));
 }
 
+function fixturePdfWithImage(width, height) {
+  const image = createCanvas(Math.min(width, 100), Math.min(height, 100)).toBuffer('image/jpeg');
+  const contents = 'q 100 0 0 100 0 0 cm /Im1 Do Q\n';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 200] /Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${contents.length} >>\nstream\n${contents}endstream`,
+    `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.length} >>\nstream\n${image.toString('latin1')}\nendstream`,
+  ];
+  let source = '%PDF-1.4\n';
+  const index = objects.map((object, i) => {
+    const offset = Buffer.byteLength(source, 'latin1');
+    source += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return String(offset).padStart(10, '0') + ' 00000 n \n';
+  });
+  const xrefOffset = Buffer.byteLength(source, 'latin1');
+  source += `xref\n0 6\n0000000000 65535 f \n${index.join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return Buffer.from(source, 'latin1');
+}
 test('renders checksum-bound PNG and JPEG inputs for vision and rejects MIME mismatch', async () => {
   const canvas=createCanvas(120,80);
   for(const [mime,bytes] of [
@@ -74,6 +94,25 @@ test('checks stored source bytes before rendering and returns numbered JPEG page
   assert.equal(pages[0].text,'Debit 25.00');
   assert.equal((await sharp(pages[0].jpeg).metadata()).height,2500);
 
+});
+
+test('renders embedded PDF images below the pixel safety limit', async () => {
+  const bytes = fixturePdfWithImage(100, 100);
+  const manifest = {byteSize:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+  const pages = [];
+  for await (const page of readStatementPdf(bytes, manifest, 1)) pages.push(page);
+  assert.equal(pages.length, 1);
+  assert.equal(pages[0].jpeg.readUInt16BE(), 0xffd8);
+});
+
+test('fails visibly when PDF.js omits an oversized embedded statement image', async () => {
+  const bytes = fixturePdfWithImage(6000, 5000);
+  const manifest = {byteSize:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+  await assert.rejects(async () => {
+    for await (const page of readStatementPdf(bytes, manifest, 1)) {
+      assert.fail('an omitted embedded image must not be returned as a valid page');
+    }
+  }, {message:'statement_pdf_image_unreadable'});
 });
 
 test('sends the rendered page to vision and stops after a provider error', async context => {
