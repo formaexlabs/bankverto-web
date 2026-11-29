@@ -51,7 +51,7 @@ cases.push(
  ['debit','UPI/123456789012/syntheticaccess.paytm3@',null,null]
 );
 const selection=process.env.BANKVERTO_BENCHMARK_EDGE==='1'?cases.slice(20):cases.slice(0,20);
-const rows=selection.map(([direction,rawNarration,,,possibleAdjustment])=>({direction,rawNarration,possibleAdjustment}));
+const rows=selection.map(([direction,rawNarration,,,possibleAdjustment])=>({direction,rawNarration,amount:null,currency:null,workspaceType:'personal',possibleAdjustment}));
 const mode=process.argv[2];
 let request;
 const mock=mode==='--request'||mode==='--evaluate';
