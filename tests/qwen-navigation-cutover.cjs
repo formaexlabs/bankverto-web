@@ -19,16 +19,16 @@ assert(!upload.includes('acknowledged,setAcknowledged'),'do not reintroduce the 
 assert.equal((upload.match(/type='checkbox'/g)||[]).length,0,'no separate upload checkbox');
 assert(!upload.includes('semanticAcknowledged')&&!upload.includes('semanticNoticeVersion'),'upload presents no separate expanded consent payload');
 const signup=read('app/components/AuthForm.tsx');
-assert(signup.includes("[policyChoice,setPolicyChoice]=useState<'standard'|'enhanced'|null>(null)")&&signup.includes("semanticAvailable&&policyChoice==='enhanced'"),'signup legal choices are unselected and enhanced AI is explicitly opt-in');
-assert(signup.includes('<legend>Terms and privacy acceptance</legend>')&&signup.includes('name="policy-choice" value="standard"')&&signup.includes('name="policy-choice" value="enhanced"'),'one legal-acceptance section allows standard or enhanced processing');
+assert(!signup.includes('policyChoice')&&!signup.includes('semanticOptIn')&&!signup.includes('Allow enhanced AI'),'signup does not request or submit the optional AI preference');
 assert(signup.includes('confirmAdult:adult')&&signup.includes('!accepted||!adult'),'adult confirmation and legal assent remain independent signup gates');
-assert(signup.includes('semanticAccountNoticeVersion:ACCOUNT_SEMANTIC_NOTICE_VERSION'),'account consent uses a separate version');
+assert(signup.includes("error?.code==='email_not_confirmed'"),'only an explicit unconfirmed-email sign-in result enables resend');
 for(const path of ['app/(app)/settings/SettingsClient.tsx','app/(app)/ca/settings/CASettingsClient.tsx']){
  const settings=read(path);
  assert(!settings.includes('SemanticPrivacyPreference')&&settings.includes('href="/privacy#privacy-preferences"'),'settings link to the Privacy Policy without consent controls');
 }
 const privacy=read('app/(public)/privacy/page.tsx');
 assert(privacy.includes('id="privacy-preferences"')&&privacy.includes('<SemanticPrivacyPreference/>')&&privacy.includes('Historical transactions are not automatically reprocessed or recategorized.'),'policy contains disclosure and account choice');
+assert(privacy.includes('Creating an account does not enable or authorize optional enhanced AI')&&privacy.includes('does not make statement extraction local-only'),'policy distinguishes default-off enhanced AI from required upload processing');
 const preference=read('app/components/SemanticPrivacyPreference.tsx');
 assert(preference.includes("r.status===401")&&preference.includes('/login?next=%2Fprivacy%23privacy-preferences'),'public policy does not require authentication and signed-out users can return after login');
 assert(preference.includes('(preference.enabled||preference.available)')&&preference.includes('(nextEnabled&&!preference.available)')&&preference.includes('enabled:nextEnabled'),'withdrawal remains possible even when enhancements are unavailable');

@@ -51,12 +51,14 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
  const priorFlags=[process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION];
  try{
   process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='1';process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION=policy.UNIFIED_SEMANTIC_NOTICE_VERSION;
-  assert.equal((await signup.POST(request('/api/auth/signup',{...accepted,semanticOptIn:false}))).status,200);
-  assert.deepEqual(signupCalls.at(-1).options.data,signupCalls[0].options.data,'standard processing does not grant optional AI consent');
-  assert.equal((await signup.POST(request('/api/auth/signup',{...accepted,semanticOptIn:true,semanticAccountNoticeVersion:'wrong'}))).status,409);
-  assert.equal((await signup.POST(request('/api/auth/signup',{...accepted,semanticOptIn:true,semanticAccountNoticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION}))).status,200);
-  assert.equal(signupCalls.at(-1).options.data.semantic_enrichment_opt_in,true);
-  assert.equal(signupCalls.at(-1).options.data.semantic_account_notice_version,policy.ACCOUNT_SEMANTIC_NOTICE_VERSION);
+  for(const legacyChoice of [
+   {semanticOptIn:false},
+   {semanticOptIn:true,semanticAccountNoticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION},
+   {semanticOptIn:true,semanticAccountNoticeVersion:'wrong'},
+  ]){
+   assert.equal((await signup.POST(request('/api/auth/signup',{...accepted,...legacyChoice}))).status,200);
+   assert.deepEqual(signupCalls.at(-1).options.data,signupCalls[0].options.data,'signup never grants optional AI consent; preference remains separate');
+  }
   assert.equal((await upload.POST(request('/api/upload',{...uploadBody,processingAcknowledged:true,semanticAcknowledged:true,semanticNoticeVersion:'forged'}))).status,200);
   assert.equal(rpcCalls.at(-1).args.p_notice_version,policy.PROCESSING_NOTICE_VERSION,'browser cannot select a semantic notice');
   assert.equal(rpcCalls.at(-1).args.p_semantic_available,true);

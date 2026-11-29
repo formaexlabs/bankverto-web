@@ -102,6 +102,14 @@ assert(read('app/(public)/privacy/page.tsx').includes('<Link href="/privacy#cook
 assert(cookies.includes('Only necessary cookies'));
 assert(cookies.includes('Legacy notice preference'),'document historical cookie storage');
 assert(cookies.includes('Optional analytics are off until you explicitly allow them') && cookies.includes('<AnalyticsPreferenceButton/>'),'provide a real opt-in and a way to revise optional analytics preferences');
+const privacyPage=read('app/(public)/privacy/page.tsx');
+const termsPage=read('app/(public)/terms/page.tsx');
+const signupForm=read('app/components/AuthForm.tsx');
+const signupRoute=read('app/api/auth/signup/route.ts');
+assert(privacyPage.includes('<SemanticPrivacyPreference/>')&&privacyPage.includes('Creating an account does not enable or authorize optional enhanced AI'),'account-level optional AI preference remains managed on Privacy and default-off');
+assert(privacyPage.includes('does not make statement extraction local-only')&&privacyPage.includes('If you do not want a statement sent for the disclosed processing, do not upload it'),'Privacy distinguishes enhanced AI from the upload-specific AI processing requirement');
+assert(!signupForm.includes('semanticOptIn')&&!signupRoute.includes('semantic_enrichment_opt_in'),'signup UI and server never capture optional enhanced AI consent');
+assert(!termsPage.includes('reviewed="October 23, 2026"'),'Terms does not claim a review date earlier than its displayed version');
 
 const schedule=read('app/components/ScheduledExportControls.tsx');
 assert(!schedule.includes('free-tier cron')&&!schedule.includes('queue delivery'),
