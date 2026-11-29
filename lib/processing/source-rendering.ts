@@ -15,7 +15,8 @@ function openStatementPdf(data: Uint8Array, password?: string) {
     enableXfa: false,
     useSystemFonts: false,
     stopAtErrors: false,
-    maxImageSize: 25_000_000,
+    // Never silently drop a scanned statement image; render it and let the model read it.
+    maxImageSize: -1,
   });
 }
 
