@@ -165,13 +165,13 @@ export async function enrichReviewedStatement(documentId: string) {
       if(await enrichUnknownMerchantCategories(db,documentId,deadline))return;
     }
   } catch { /* Optional AI categorization must not block review or exports. */ }
-  const claimed = await db.rpc('claim_modal_description_enrichment',{p_document_id:documentId});
+  const claimed = await db.rpc('claim_legacy_statement_description_enrichment',{p_document_id:documentId});
   if (claimed.error || !claimed.data || !Array.isArray(claimed.data.rows)) return;
   const claim = claimed.data;
   const rows = claim.rows.filter((row: LedgerRow) => typeof row.description === 'string' && ['credit','debit'].includes(row.direction));
   const cues = await descriptionCues(rows,provider,deadline);
   if (!cues.size) return;
-  const result = await db.rpc('save_modal_transaction_descriptions',{
+  const result = await db.rpc('save_legacy_statement_transaction_descriptions',{
     p_job_id:claim.job_id,p_source_sha256:claim.source_sha256,
     p_labels:[...cues].map(([index,cue])=>({sequence:rows[index].statement_sequence,cue})),
   });
@@ -314,7 +314,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     };
     async function persistChunk(chunk:Chunk, patch:Record<string,unknown>, progress:number) {
       const result = await createServiceAdmin(AbortSignal.timeout(8000)).rpc('update_processing_job',{
-        ...lease,p_patch:{status:'processing',stage:'groq_parsing',progress,error_code:null,error_message:null},
+        ...lease,p_patch:{status:'processing',stage:'cloudflare_vision',progress,error_code:null,error_message:null},
         p_chunk_id:chunk.id,p_chunk_patch:patch,
       });
       if (result.error || result.data !== true) throw Error('checkpoint_write_failed');
@@ -363,7 +363,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         // Yield only after durable forward progress, never replay an interrupted paid page automatically.
         if (deadline.aborted || jobDeadlineAt-Date.now()<provider.timeoutMs+20_000) return await yieldIfProgressed();
         if (!paidReadingStarted) {
-          if (!await update('processing', 'groq_parsing', 30, null, null)) return 'deferred';
+          if (!await update('processing', 'cloudflare_vision', 30, null, null)) return 'deferred';
           paidReadingStarted = true;
         }
         visionPage=page.pageNumber;
