@@ -75,7 +75,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const detailRows=(drilldown?.data?.rows||[]) as SpendingEvent[];
 
 
- return <main className={'shell dashboard analytics-page '+styles.planning}>
+ return <main className={'shell dashboard analytics-page '+styles.planning+' '+styles.analytics}>
 
   <PageHeader iconKey="analytics" className={styles.header}><div><h1>Analytics</h1><p className='muted'>{selectedAccount?.name||'All accounts'} · {dateLabel} · {Number(count).toLocaleString('en-IN')} transactions</p></div>{canAccessReports===true&&<Link className='btn' href={reportHref}>{accountId?'Workspace financial report':'Financial report'}</Link>}</PageHeader>
   <section className={styles.scopePanel} aria-label="Reporting filters"><div className={styles.panelHead}><h2>Report scope</h2><span>Account · Dates · Currency</span></div><div className={styles.scopeBody}>
@@ -108,8 +108,8 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
      <div><h2 id='cash-flow-title'>{advanced?'Monthly movement':'Recent movement'}</h2><p>{advanced?'Up to eight most recent months with recorded transactions.':'Up to three most recent months with recorded transactions on Free.'}</p></div>
      <div className='chart-legend' aria-label='Chart legend'><span><i className='inflow-key'/>Money in</span><span><i className='outflow-key'/>Money out</span></div>
     </div>
-    {months.length?<><p className='chart-coverage' id='chart-coverage'>Showing {months.length} month{months.length===1?'':'s'} · {chartCount.toLocaleString('en-IN')} of {Number(count).toLocaleString('en-IN')} transactions in this range ({currency}). The totals above cover the full range; this chart covers the months shown. Use the date filters to inspect an earlier period.</p><div className='cashflow-chart' aria-describedby='chart-coverage' style={{'--month-count':months.length} as CSSProperties}>{months.map(month=><div className='cashflow-month' key={month.key}>
-     <div className='cashflow-bars' role='img' tabIndex={0} aria-label={`${month.label}: money in ${money(month.inflow)}, money out ${money(month.outflow)}`} style={{'--inflow':heightPct(month.inflow,movementMax),'--outflow':heightPct(month.outflow,movementMax)} as CSSProperties} title={`Money in ${money(month.inflow)} · Money out ${money(month.outflow)}`}>
+    {months.length?<><p className='chart-coverage' id='chart-coverage'>Showing {months.length} month{months.length===1?'':'s'} · {chartCount.toLocaleString('en-IN')} of {Number(count).toLocaleString('en-IN')} transactions in this range ({currency}). The totals above cover the full range; this chart covers the months shown. Use the date filters to inspect an earlier period.</p><div className='cashflow-chart' role='region' aria-label='Monthly money-in and money-out chart' aria-describedby='chart-coverage' tabIndex={0} style={{'--month-count':months.length} as CSSProperties}>{months.map(month=><div className='cashflow-month' key={month.key}>
+     <div className='cashflow-bars' role='img' aria-label={`${month.label}: money in ${money(month.inflow)}, money out ${money(month.outflow)}`} style={{'--inflow':heightPct(month.inflow,movementMax),'--outflow':heightPct(month.outflow,movementMax)} as CSSProperties} title={`Money in ${money(month.inflow)} · Money out ${money(month.outflow)}`}>
       <i className='inflow-bar'/><i className='outflow-bar'/>
      </div>
      <strong>{month.label}</strong><small>{month.count} tx</small>

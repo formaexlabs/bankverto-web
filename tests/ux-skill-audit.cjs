@@ -51,14 +51,14 @@ assert(css.includes('prefers-reduced-motion:reduce')&&css.includes('opacity:1!im
 assert(css.includes("animation:benefitSettle var(--duration-state) var(--ease-out-quart) both")&&tokens.includes("--ease-out-quart:cubic-bezier(.165,.84,.44,1)")&&!css.includes("600ms"),"one-time heading motion uses canonical easing and no legacy word timing");
 const publicPages=["app/components/HomeExperience.tsx","app/(public)/features/page.tsx"];
 for(const file of publicPages)assert(read(file).includes("<BenefitReveal"),"existing benefit reveal belongs to its flagship editorial layout "+file);
-assert(read("app/components/HomeExperience.tsx").includes('className={styles.centerHeading}><BenefitReveal'),"homepage word reveal belongs to the workspace choice, not a separate section");
-assert(read("app/(public)/features/page.tsx").includes('id="personal-heading" text="Know your money.'),"Features reveal replaces the personal section heading");
+assert(read("app/components/HomeExperience.tsx").includes('className={styles.workspaceHeading}><span className={styles.sectionIndex}')&&read("app/components/HomeExperience.tsx").includes('BenefitReveal id="workspace-heading"'),"homepage word reveal belongs to the workspace choice, not a separate section");
+assert(read("app/(public)/features/page.tsx").includes('id="personal-heading" text="Understand your spending.'),"Features reveal replaces the personal section heading");
 const pricingPage=read("app/(public)/pricing/page.tsx");
 assert(pricingPage.includes('id="compare-heading"')&&pricingPage.includes('id="pricing-heading"')&&pricingPage.includes('<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} paymentReady={paymentReady}/>'),"Pricing comparison has one visible page heading and an accessible functional workspace switch");
 const journeys=read("app/components/FeatureJourneys.tsx");
 assert((journeys.match(/<BenefitReveal/g)||[]).length===3,"Converter, Personal and CA pages need distinct statement copy");
 assert(journeys.includes('<section className={styles.converterDetails}')&&journeys.includes('<section className={styles.practiceCapabilities}'),"feature reveals belong to existing sections");
-const distinctive=["A useful export starts","See what you spend","Keep every client record"];
+const distinctive=["A useful export starts","Review spending against your budget limits","Keep every client record"];
 for(const text of distinctive)assert(journeys.includes(text),"each product should have an original benefit line "+text);
 const details=read("app/components/FeatureJourneys.module.css"),features=read("app/(public)/features/FeaturesPage.module.css"),pricing=read("app/(public)/pricing/PricingExperience.module.css");
 for(const source of [details,features,pricing])assert(!source.includes("linear-gradient(")&&!source.includes("radial-gradient("),"public redesigns should use solid brand surfaces");
@@ -77,6 +77,7 @@ assert(error.includes("Reload this page")&&error.includes('href="/features"'),"e
 assert(missing.includes("We couldn't find that page.")&&missing.includes('href="/features"'),"404 state must direct visitors to the correct product destination");
 assert(docs.includes("Reload client statements"),"retry labels should identify the action");
 assert(read("app/(app)/accounts/[id]/page.tsx").includes("Back to accounts"),"account detail load failures need a concrete recovery action");
-assert(read("app/(public)/features/page.tsx").includes("Create free account"),"CTA must describe what signup does");
+const featuresPage=read("app/(public)/features/page.tsx");
+assert(featuresPage.includes('href="/upload"')&&featuresPage.includes("Upload a statement")&&featuresPage.includes("Sign-in is required for full conversion"),"statement CTA must identify its upload destination and disclose sign-in");
 assert(read("app/(public)/pricing/page.tsx").includes("<PricingCheckout plans={plans.data||[]} packs={packs.data||[]} paymentReady={paymentReady}/>"),"payment calculations and permissions stay in the original checkout");
 console.log("PASS source-level UI audit for "+pages.length+" route files; shared states, focus, microcopy, contrast, checkout and one-time motion");

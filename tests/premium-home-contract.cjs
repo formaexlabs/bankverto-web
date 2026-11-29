@@ -83,16 +83,17 @@ assert(homeStyle.includes('.featureRows>li:first-child{border-top:1px'),'task li
 assert(!homeStyle.includes('.windowBar i{'),'decorative faux-window dots should be removed');
 assert(homeStyle.includes('@media(max-width:660px)'),'phone treatment must remain explicit');
 
-assert(hero.includes('Convert Bank Statements<span>to Excel, CSV &amp; Tally XML.</span>'),'Hero describes the requested searchable output formats');
-assert(hero.includes('aria-label="Explore Bankverto workspaces"')&&hero.includes('href="/personal-finance"')&&hero.includes('href="/accountant-workspace"'),'New hero must expose distinct and real Personal / CA routes');
-assert(heroStyle.includes('.headline span:after')&&heroStyle.includes('.workspaceRoutes{display:grid;'),'Editorial hierarchy and workspace routes must be present in final CSS');
-assert(heroStyle.includes('@media(max-width:510px){.workspaceRoutes{grid-template-columns:minmax(0,1fr)'),'Workspace routes must remain usable on phones');
+assert(hero.includes('Bank statements<span>to records you can review.</span>'),'Hero should state the reviewable-record outcome without format clutter');
+assert(home.includes('role="group" aria-labelledby="workspace-heading"')&&home.includes('href="/personal-finance"')&&home.includes('href="/accountant-workspace"'),'Homepage workspace chooser must be a named group with distinct real Personal / CA routes');
+assert(heroStyle.includes('.headline span:after')&&!hero.includes('workspaceRoutes'),'Keep the editorial hero hierarchy separate from the workspace chooser');
+assert(homeStyle.includes('.audiences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'),'Workspace choices should form a clear two-path comparison');
 for(const chapter of ['01 / CONVERSION WORKFLOW','02 / TRANSACTION REVIEW','03 / PRACTICE DESK','04 / SUPPORTED SOURCES']){
  assert(home.includes(chapter),'Homepage chapters should be visibly organized: '+chapter);
 }
 assert(homeStyle.includes('.sectionIndex{display:inline-flex'),'Editorial section labels must be styled');
-assert(homeStyle.includes('.audiences article+article{border-left:1px'),'Workspace comparison should use a unified flat panel');
-assert(homeStyle.includes('.audiences article+article{border-left:0;border-top:1px'),'Workspace panel must stack accessibly on phones');
+assert(homeStyle.includes('.audiences article+article{border-left:1px solid var(--line)}'),'Workspace comparison should use a unified flat panel');
+assert(homeStyle.includes('.audiences article+article{border-left:0;border-top:1px solid var(--line)}'),'Workspace panel must stack accessibly on phones');
+assert(home.includes('Manual export options and client limits depend on the CA plan'),'CA chooser should qualify manual exports and client limits');
 
 assert(hero.includes('aria-label="Previous source row"')&&hero.includes('aria-label="Next source row"'),'source evidence must remain navigable in every preview format');
 assert(hero.includes('disabled={selected===0}')&&hero.includes('disabled={selected===transactions.length-1}'),'source navigation must stop at sample boundaries');

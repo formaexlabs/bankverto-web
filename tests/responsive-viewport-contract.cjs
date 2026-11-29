@@ -30,16 +30,17 @@ for(const path of [
  'app/(public)/features/FeaturesPage.module.css','app/(public)/pricing/PricingExperience.module.css',
 ])assert(modules[path].includes('@media(max-width:360px)'),'every public header and hero requires a small-cover layout: '+path);
 const features=modules['app/(public)/features/FeaturesPage.module.css'];
-const lastHero=features.lastIndexOf('.hero{min-height:0;');
-const fullEditorial=features.indexOf('/* Editorial catalogue, not a repeated dashboard hero. */');
-assert(lastHero>fullEditorial,'mobile editorial hero must override the final desktop hero, not vice versa');
-const desktopHeroType=features.lastIndexOf('font-size:clamp(49px,5.5vw,78px)');
+const desktopHero=features.indexOf('.hero{display:grid;');
+const mobileHero=features.indexOf('.hero{grid-template-columns:1fr;');
+assert(desktopHero>=0&&mobileHero>desktopHero,'mobile editorial hero must override the desktop hero, not vice versa');
+const desktopHeroType=features.indexOf('font-size:clamp(43px,5.4vw,70px)');
 const compactHeroType=features.lastIndexOf('font-size:clamp(32px,9vw,37px)');
-assert(desktopHeroType>fullEditorial&&compactHeroType>desktopHeroType,'desktop headline scale cannot override narrow cover typography');
+assert(desktopHeroType>desktopHero&&compactHeroType>mobileHero&&compactHeroType>desktopHeroType,'desktop headline scale cannot override narrow cover typography');
 assert(menu.includes('animation:bvMenuReveal var(--duration-overlay)')&&menu.includes('.menu[open]>.panel{animation:none}')&&!menu.includes('filter:blur(2px)'),'menu shares overlay timing and disables nonessential reduced-motion effects');
-assert(features.includes('@media(max-width:600px){.proofGrid{grid-template-columns:minmax(0,1fr)')&&
- features.includes('.proofPane{min-height:0;padding:15px}')&&
- features.includes('.proofArrow{min-height:28px;transform:rotate(90deg)')&&
+assert(features.includes('@media(max-width:520px)')&&
+ features.includes('.proofGrid{grid-template-columns:minmax(0,1fr);gap:7px;padding:10px}')&&
+ features.includes('.proofPane{min-height:0;padding:14px}')&&
+ features.includes('.proofArrow{min-height:27px;transform:rotate(90deg)')&&
  !features.includes('.storyFrame{'),
  'Synthetic statement artwork must reflow into complete, readable proof panels on narrow covers');
 // The Personal hero now uses a real, clearly disclosed sample dashboard rather than an orbit illustration.

@@ -69,6 +69,7 @@ export default async function Dashboard(){
   {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}
   {(processingError||issueError||reviewError||planError||usageError)&&<p role='status' className='status warn'>Some workspace or plan counts are unavailable. Refresh to try again; missing counts are shown as a dash.</p>}
   <div className={styles.workArea}>
+   <div className={styles.records}><DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/></div>
    <aside className={styles.taskRail} aria-label="Workspace tasks">
     <section className={styles.taskPanel}><div className={styles.panelHeading}><h2>Review queue</h2><ListChecks size={18} aria-hidden="true"/></div>
      {attention===null?<p className={styles.note}>Review counts unavailable. Refresh to check current status.</p>:attention===0?<p className={styles.note}>No statements or transactions currently waiting for review.</p>:null}
@@ -81,7 +82,6 @@ export default async function Dashboard(){
      <Link className={styles.taskLink} href='/plan?tab=budgets'><CalendarClock size={18} aria-hidden="true"/><span><strong>Budgets</strong><small>View your spending plans</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
     </section>
    </aside>
-   <div className={styles.records}><DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/></div>
   </div>
  </main>;
 }

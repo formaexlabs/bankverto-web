@@ -2,8 +2,11 @@
 import {useState} from 'react';
 import {supportDeadlines} from '@/lib/support-deadlines';
 import {formatDateTime} from '@/lib/display-date';
+import styles from './AdminWorkspace.module.css';
+
 type Request={id:string;kind:string;message:string;status:string;response:string|null;created_at:string};
 type Reply={id:string;author_role:'admin'|'customer';body:string;created_at:string};
+
 export default function SupportInbox({items,loadError=false}:{items:Request[];loadError?:boolean}){
  const [tickets,setTickets]=useState(items),[open,setOpen]=useState(''),[threads,setThreads]=useState<Record<string,Reply[]>>({});
  const [filter,setFilter]=useState<'all'|'active'|'resolved'|'closed'>('all');
@@ -35,22 +38,25 @@ export default function SupportInbox({items,loadError=false}:{items:Request[];lo
   }catch(e){setFeedback(e instanceof Error?e.message:'Status change failed')}finally{setBusy('')}
  }
  const active=tickets.filter(t=>t.status==='open'||t.status==='in_progress').length;
- return <section className="card support-inbox" style={{marginTop:20}}>
-  <div className="section-head"><div><h2>Support inbox</h2><p className="muted">{loadError?'Request counts unavailable.':`${active} active · ${tickets.length} in the latest loaded requests (up to 100).`} Admin replies are visible under Help for the submitting user.</p></div></div>
-  {feedback&&<p role="status" className="status">{feedback}</p>}
-  {loadError&&<p role="alert" className="status warn">Support requests could not load. Refresh this page to try again.</p>}
-  {!loadError&&tickets.length>0&&<div className="rule-library-filters"><label>Find a request<input type="search" value={reference} onChange={event=>setReference(event.target.value)} placeholder="Reference or request type"/></label><div className="record-filterbar"><div className="record-filters" role="group" aria-label="Support inbox status">{(['all','active','resolved','closed'] as const).map(value=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value==='all'?'All':value==='active'?'Active':value==='resolved'?'Resolved':'Closed'}</button>)}</div><span role="status">{visible.length} of {tickets.length} shown</span></div></div>}
-  {!tickets.length?<p className="muted">{loadError?'Requests are unavailable.':'No support or privacy requests yet.'}</p>:visible.length===0?<div className="empty-state"><h3>No matching requests</h3><button type="button" className="btn small" onClick={()=>{setFilter('all');setReference('')}}>Clear filters</button></div>:visible.map(t=><article key={t.id} className="record-row">
-   <button type="button" className="btn" aria-expanded={open===t.id} aria-controls={open===t.id?`support-thread-${t.id}`:undefined} onClick={()=>void select(t.id)}>{t.kind} · {t.status.replaceAll('_',' ')} · {t.id.slice(0,8)}</button>
-   <p className="request-deadline">Received {formatDateTime(t.created_at)} · acknowledge by {formatDateTime(supportDeadlines(t.created_at).acknowledgementBy)} · resolution target {formatDateTime(supportDeadlines(t.created_at).resolutionBy)}</p>
-   {open===t.id&&<div className="support-thread" id={`support-thread-${t.id}`} aria-busy={loadingThread===t.id}>
+ return <section className={`card support-inbox ${styles.inbox}`}>
+  <div className={`section-head ${styles.inboxHeader}`}><div><p className="eyebrow">Customer requests</p><h2>Support inbox</h2><p className={`muted ${styles.inboxSummary}`}>{loadError?'Request counts unavailable.':`${active} active · ${tickets.length} in the latest loaded requests (up to 100).`} Admin replies are visible under Help for the submitting user.</p></div></div>
+  {feedback&&<p role="status" className={`status ${styles.feedback}`}>{feedback}</p>}
+  {loadError&&<p role="alert" className={`status warn ${styles.feedback}`}>Support requests could not load. Refresh this page to try again.</p>}
+  {!loadError&&tickets.length>0&&<div className={`rule-library-filters ${styles.filters}`}>
+   <label className={styles.searchField}>Find a request<input type="search" value={reference} onChange={event=>setReference(event.target.value)} placeholder="Reference or request type"/></label>
+   <div className={`record-filterbar ${styles.filterBar}`}><div className={`record-filters ${styles.filterButtons}`} role="group" aria-label="Support inbox status">{(['all','active','resolved','closed'] as const).map(value=><button className={styles.filterButton} key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value==='all'?'All':value==='active'?'Active':value==='resolved'?'Resolved':'Closed'}</button>)}</div><span className={styles.resultCount} role="status">{visible.length} of {tickets.length} shown</span></div>
+  </div>}
+  {!tickets.length?<p className={`muted ${styles.emptyMessage}`}>{loadError?'Requests are unavailable.':'No support or privacy requests yet.'}</p>:visible.length===0?<div className={`empty-state ${styles.emptyState}`}><h3>No matching requests</h3><button type="button" className="btn small" onClick={()=>{setFilter('all');setReference('')}}>Clear filters</button></div>:visible.map(t=><article key={t.id} className={`record-row ${styles.ticket}`}>
+   <button type="button" className={`btn ${styles.ticketToggle}`} aria-expanded={open===t.id} aria-controls={open===t.id?`support-thread-${t.id}`:undefined} onClick={()=>void select(t.id)}><span className={styles.ticketTitle}>{t.kind}<span className={styles.ticketReference}>Ref {t.id.slice(0,8)}</span></span><span className={styles.ticketStatus}>{t.status.replaceAll('_',' ')}</span></button>
+   <p className={`request-deadline ${styles.deadline}`}><span><strong>Received</strong> {formatDateTime(t.created_at)}</span><span><strong>Acknowledge by</strong> {formatDateTime(supportDeadlines(t.created_at).acknowledgementBy)}</span><span><strong>Resolution target</strong> {formatDateTime(supportDeadlines(t.created_at).resolutionBy)}</span></p>
+   {open===t.id&&<div className={`support-thread ${styles.thread}`} id={`support-thread-${t.id}`} aria-busy={loadingThread===t.id}>
     {loadingThread===t.id&&<p role="status" className="muted">Loading conversation…</p>}
-    <div className="support-thread-history"><p className="request-message"><strong>Customer · Original request</strong></p><p className="request-message">{t.message}</p>
-     {t.response&&<p className="request-message"><strong>Previous admin reply</strong> {t.response}</p>}
-     {(threads[t.id]||[]).map(m=><div key={m.id} className="support-thread-message"><strong>{m.author_role==='admin'?'Bankverto support':'Customer'} · {formatDateTime(m.created_at)}</strong><p className="request-message">{m.body}</p></div>)}
+    <div className={styles.threadHistory}><div className={styles.originalRequest}><p className={styles.messageLabel}><strong>Customer · Original request</strong></p><p className="request-message">{t.message}</p></div>
+     {t.response&&<div className={styles.previousReply}><p className={styles.messageLabel}><strong>Previous admin reply</strong></p><p className="request-message">{t.response}</p></div>}
+     {(threads[t.id]||[]).map(m=><div key={m.id} className={`support-thread-message ${styles.threadMessage}`}><strong className={styles.messageLabel}>{m.author_role==='admin'?'Bankverto support':'Customer'} · {formatDateTime(m.created_at)}</strong><p className="request-message">{m.body}</p></div>)}
     </div>
-    <label>Reply to requester<textarea rows={4} maxLength={4000} value={draft[t.id]||''} onChange={e=>setDraft(p=>({...p,[t.id]:e.target.value}))} placeholder="Your response will appear in their Help ticket."/></label>
-    <div className="row-actions">
+    <label className={styles.replyField}>Reply to requester<textarea rows={4} maxLength={4000} value={draft[t.id]||''} onChange={e=>setDraft(p=>({...p,[t.id]:e.target.value}))} placeholder="Your response will appear in their Help ticket."/></label>
+    <div className={`row-actions ${styles.ticketActions}`}>
      <button type="button" className="btn primary" disabled={busy===t.id||(draft[t.id]||'').trim().length<2} onClick={()=>void send(t.id)}>{busy===t.id?'Updating…':'Send reply'}</button>
      {(['open','in_progress','resolved','closed'] as const).filter(v=>v!==t.status).map(v=><button key={v} type="button" className="btn small" disabled={busy===t.id} onClick={()=>void changeStatus(t.id,v)}>{v==='resolved'?'Mark resolved':v==='closed'?'Close':v==='in_progress'?'In progress':'Reopen'}</button>)}
     </div>

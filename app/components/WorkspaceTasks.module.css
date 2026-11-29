@@ -1,8 +1,7 @@
 /* Scoped working layouts for upload, processing and financial planning. */
 .header{padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid var(--line)}
 :is(.upload,.planning) .header{align-items:center;padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid var(--line)}
-:is(.upload,.planning) .header>div:first-child{display:block}
-:is(.upload,.planning) .header :global(.page-symbol){display:none}
+:is(.upload,.planning) .header>div:first-child{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:16px;align-items:start;min-width:0}
 :is(.upload,.planning) .header h1{font-size:clamp(32px,3.5vw,48px);line-height:1.1;font-weight:750;letter-spacing:-.045em;margin:0}
 .upload{min-width:0}
 .intakeHeading,.panelHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0}
@@ -58,9 +57,21 @@
 .budgetSummary{margin:20px 0;min-width:0}
 .budgetSummary>:global(.card){padding:18px;margin:0}
 .budgetSummary :global(.report-facts){margin-top:12px}
+.accounts .directoryRecords :global(.section-head>label){flex:0 1 300px;min-width:min(100%,220px)}
+.accounts .directoryEditor :global(.account-create>summary){font-size:14px}
+.analytics :global(.scopePanel){margin-top:18px}
+.analytics .scopeBody :global(.filter-panel){border:0;border-radius:0;background:transparent}
+.analytics :global(.cashflow-chart){overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-inline:12px}
+.analytics :global(.cashflow-chart:focus-visible){outline:2px solid var(--orange-deep);outline-offset:3px}
+.budgets .templateDisclosure,.budgets .goalsSection{min-width:0;border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+.budgets .templateDisclosure>summary{display:list-item;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:14px;font-weight:650;cursor:pointer;list-style-position:inside}
+.budgets .templateDisclosure>p{max-width:65ch;margin:12px 0;color:var(--steel);font-size:13px;line-height:1.6}
+.budgets .goalsSection :global(.personal-planning){margin:0;border:0}
+.budgets .goalsSection :global(.personal-planning>summary){display:list-item;min-height:44px;padding:12px 0;font-size:16px;font-weight:700;cursor:pointer;list-style-position:inside}
+.budgets :is(.templateDisclosure,.goalsSection) :global(summary:focus-visible){outline:2px solid var(--orange-deep);outline-offset:3px}
 @media(min-width:1500px){.directory{grid-template-columns:minmax(0,1fr) minmax(280px,320px);grid-template-areas:"records editor"}.directoryEditor{grid-area:editor}.directoryRecords{grid-area:records}}
 @media(max-width:1023px){.upload :global(.upload-intake){grid-template-columns:minmax(0,1fr)}}
-@media(max-width:660px){:is(.upload,.planning) .header{padding-bottom:16px;margin-bottom:16px}.upload :global(.upload-drop){min-height:180px}.batchFooter{align-items:stretch;padding:14px}.upload .batchFooter :global(.upload-actions){width:100%;justify-content:flex-start}.upload .batchFooter :global(.upload-actions>.btn){flex:1 1 140px;min-width:0}.batchPanel>.panelHead,.scopePanel>.panelHead,.scopeBody{padding:12px}.processing:global(.processing-status){padding:14px}.processing :global(.processing-stages){grid-template-columns:repeat(2,minmax(0,1fr))}.processing :global(.processing-stages>li){padding:8px}.monthScope{padding:14px}.monthScope label{width:100%}}
+@media(max-width:660px){:is(.upload,.planning) .header{padding-bottom:16px;margin-bottom:16px}:is(.upload,.planning) .header>div:first-child{grid-template-columns:46px minmax(0,1fr);column-gap:12px}.upload :global(.upload-drop){min-height:180px}.batchFooter{align-items:stretch;padding:14px}.upload .batchFooter :global(.upload-actions){width:100%;justify-content:flex-start}.upload .batchFooter :global(.upload-actions>.btn){flex:1 1 140px;min-width:0}.batchPanel>.panelHead,.scopePanel>.panelHead,.scopeBody{padding:12px}.processing:global(.processing-status){padding:14px}.processing :global(.processing-stages){grid-template-columns:repeat(2,minmax(0,1fr))}.processing :global(.processing-stages>li){padding:8px}.monthScope{padding:14px}.monthScope label{width:100%}}
 @media(prefers-reduced-motion:reduce){.processing :global(.processing-stages>li){transition:none}}
 
 .processing :global(.processing-stages>li){transition:border-color var(--motion-feedback) var(--ease-out-quart),background-color var(--motion-feedback) var(--ease-out-quart)}

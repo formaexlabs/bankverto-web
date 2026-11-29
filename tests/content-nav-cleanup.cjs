@@ -45,9 +45,10 @@ const journeyMotion=read('app/components/FeatureJourneys.module.css');
 const featuresMotion=read('app/(public)/features/FeaturesPage.module.css');
 const pricingMotion=read('app/(public)/pricing/PricingExperience.module.css');
 for(const stylesheet of [journeyMotion,featuresMotion,pricingMotion]){
- assert(stylesheet.includes('@media (pointer:coarse)')&&stylesheet.includes('animation:none!important'),'continuous decor should not slow touch devices');
+ if(/animation\s*:\s*[^;]+/.test(stylesheet))assert(stylesheet.includes('@media (pointer:coarse)')&&stylesheet.includes('animation:none!important'),'continuous decor should not slow touch devices');
  assert(stylesheet.includes('prefers-reduced-motion:reduce'),'accessible reduced motion must remain');
 }
+assert(!featuresMotion.includes('animation:'),'the Features landing stays static rather than adding continuous decorative motion');
 assert(!journeyMotion.includes('filter:drop-shadow(')&&!journeyMotion.includes('animation:drift 9s'),'large sample dashboards should not animate under expensive raster filters');
 const home=read('app/components/HomeExperience.tsx');
 const homeStyles=read('app/components/HomeExperience.module.css');

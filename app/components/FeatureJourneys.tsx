@@ -54,7 +54,7 @@ function Personal({copy,page,preview}:Props){
   <section className={styles.personalHero} aria-labelledby="feature-headline">
    <div className={styles.personalMast}><span>PERSONAL FINANCE / WORKSPACE</span><span>ACCOUNTS · SPENDING · PLANNING</span></div>
    <div className={styles.personalCanvas}>
-    <div className={styles.personalTitle}><p className={styles.overline}>KNOW WHERE YOUR MONEY GOES</p><h1 id="feature-headline">Personal finance <em>and budget tracking.</em></h1>
+    <div className={styles.personalTitle}><p className={styles.overline}>YOUR OWN MONEY, IN ONE VIEW</p><h1 id="feature-headline">Understand spending.<em>Plan month by month.</em></h1>
      <p>{page.intro}</p><div className={styles.personalActions}><Action copy={copy}/><a href="#your-tools" className={styles.secondary}>Discover your tools <ArrowRight size={17} aria-hidden="true"/></a></div><small>{copy.note}</small>
     </div>
     <figure className={styles.personalDashboard}>{preview}<figcaption className={styles.sampleLine}>Illustrative data · Personal Finance workspace</figcaption></figure>
@@ -68,8 +68,8 @@ function Personal({copy,page,preview}:Props){
   <section className={styles.personalEditorial} id="your-tools"><div className={styles.personalLabel}><p className={styles.overline}>INSIDE PERSONAL FINANCE</p><h2>{copy.featuresTitle}</h2><p>{copy.featuresIntro}</p></div>
    <div className={styles.personalList}>{copy.features.map((item,i)=><article key={item.title}><span>0{i+1}</span><div><h3>{item.title}</h3><p>{item.body}</p></div><item.Icon size={23} aria-hidden="true"/></article>)}</div>
   </section>
-  <section className={styles.personalPlan}><div><p className={styles.overline}>FROM ACTIVITY TO A PLAN</p><BenefitReveal tone="warm" text="See what you spend. Decide what to budget and save next."/></div><div className={styles.personalTimeline}>{copy.steps.map((step,i)=><div key={step.title}><b>{i+1}</b><h3>{step.title}</h3><p>{step.body}</p></div>)}</div></section>
-  <div className={styles.personalHighlight}><Landmark size={27} aria-hidden="true"/><div><h2>{copy.focusTitle}</h2><p>{copy.focusBody}</p></div><Link href="/features#net-worth">Explore planning <ArrowRight size={17} aria-hidden="true"/></Link></div>
+  <section className={styles.personalPlan}><div><p className={styles.overline}>FROM ACTIVITY TO A PLAN</p><BenefitReveal tone="warm" text="Review spending against your budget limits."/></div><div className={styles.personalTimeline}>{copy.steps.map((step,i)=><div key={step.title}><b>{i+1}</b><h3>{step.title}</h3><p>{step.body}</p></div>)}</div></section>
+  <div className={styles.personalHighlight}><Landmark size={27} aria-hidden="true"/><div><h2>{copy.focusTitle}</h2><p>{copy.focusBody}</p></div><Link href="/features#personal">Explore Personal Finance features <ArrowRight size={17} aria-hidden="true"/></Link></div>
   <Answers copy={copy} page={page}/><End copy={copy}/>
  </article>;
 }

@@ -76,7 +76,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
   const query=params.toString();return '/transactions'+(query?'?'+query:'');
  };
  const selectedView=review?'review':flow||'all';
- const views=[['all','All transactions'],['credit','Money in'],['debit','Money out'],['review','Needs review']] as const;
+ const views=[['all','All'],['credit','Money in'],['debit','Money out'],['review','Needs review']] as const;
  const resultLabel=count
   ?'Showing '+String((page-1)*size+1)+'–'+String(Math.min(page*size,count))+' of '+String(count)
   :'No matching records';
@@ -94,7 +94,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
 
   <>
    <section className={'ledger-shell '+styles.recordPanel} aria-label="Transaction records">
-    <div className={styles.toolbar}><nav className={styles.views} aria-label="Transaction views">{views.map(([view,label])=><Link key={view} href={viewHref(view)} aria-current={selectedView===view?'page':undefined}>{label}</Link>)}</nav><ExportControls/></div>
+    <div className={styles.toolbar}><div className={styles.viewGroup}><span className={styles.viewLabel}>View</span><nav className={styles.views} aria-label="Transaction views">{views.map(([view,label])=><Link key={view} href={viewHref(view)} aria-current={selectedView===view?'page':undefined}>{label}</Link>)}</nav></div><ExportControls/></div>
     <div className={styles.filterTitle}><strong>{validRange&&!result.error?`${count} matching record${count===1?'':'s'}`:'Adjust filters'}</strong>{filtered&&<Link href='/transactions'>Reset all filters</Link>}</div>
     <FilterPanel active={Boolean(filtered)} invalid={Boolean(validationError)}><form className='ledger-filters ledger-server-filters' method='get'>
      <label className='ledger-search'><span>Search all records</span><span className='search-control'><input name='q' defaultValue={q} maxLength={200} placeholder='Counterparty or bank reference'/></span></label>

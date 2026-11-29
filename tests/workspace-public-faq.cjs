@@ -15,7 +15,7 @@ const landing=compile('app/components/FeatureLanding.tsx',{...common,'./Brand':{
  const personal=page.slug==='personal-finance';
  const html=renderToStaticMarkup(await landing.default({page,kind:personal?'personal':'ca'}));
  assert.equal((html.match(/<h1\b/g)||[]).length,1);
- assert.match(html,personal?/<h1[^>]*>Personal finance <em>and budget tracking\.<\/em>/:/<h1[^>]*>CA workspace for <em>client bank statements\.<\/em>/);
+ assert.match(html,personal?/<h1[^>]*>Understand spending\.<em>Plan month by month\.<\/em>/:/<h1[^>]*>CA workspace for <em>client bank statements\.<\/em>/);
  const levels=[...html.matchAll(/<h([1-6])\b/g)].map(m=>Number(m[1])); assert(levels.every((level,i)=>i===0||level<=levels[i-1]+1),levels.join(','));
  const script=html.match(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/s);assert(script);assert(script[0].includes('nonce="synthetic-nonce"'));
  const graph=JSON.parse(script[1])['@graph'];
