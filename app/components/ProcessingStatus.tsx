@@ -194,8 +194,10 @@ export default function ProcessingStatus({
      {coverageLabel&&<small>{coverageLabel}</small>}
     </div>
     <div className='processing-meta'>
-     {determinate&&<b>{Math.round(percent)}%</b>}
-     {active&&current==='extracting'&&totalPageCount>0&&<span className='processing-eta'>Page {savedPageCount} of {totalPageCount}</span>}
+     <div className='processing-meta-primary'>
+      {determinate&&<b>{Math.round(percent)}%</b>}
+      {active&&current==='extracting'&&totalPageCount>0&&<span className='processing-eta'>Page {savedPageCount} of {totalPageCount}</span>}
+     </div>
      {active&&<span className='processing-eta'>{etaLabel}</span>}{current==='failed'&&<span className='processing-eta'>Stopped · action needed</span>}
     </div>
    </div>
