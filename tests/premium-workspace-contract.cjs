@@ -167,6 +167,8 @@ assert(analytics.includes('<TableFrame label="Chart data"')&&analytics.includes(
  'Chart bars need an exact text data table');
 assert(analytics.includes("aria-label={`${month.label}: money in"),
  'Monthly bars must have readable textual values');
+assert(analytics.includes("className='cashflow-bars' role='img' tabIndex={0}"),
+ 'Monthly chart bars must expose their textual label with a meaningful graphic role');
 assert(analytics.includes("accountId?supabase.rpc('personal_analytics_for_account'"),
  'Per-account analytics must stay scoped on the server');
 assert(analytics.includes("p_workspace_id:workspaceId,p_feature_key:'advanced_reports'"),
