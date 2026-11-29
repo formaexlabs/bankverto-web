@@ -133,7 +133,7 @@ export default function OptionalAnalytics() {
     <p style={{margin: "0 0 12px"}}>
       With your permission, we use PostHog to measure page visits and workspace usage.
       No statements, balances, transaction descriptions or form inputs are sent.
-      See our <Link href="/cookies">Cookie Policy</Link>.
+      See our <Link href="/privacy#cookies">Cookie Policy</Link>.
     </p>
     <div style={{display: "flex", gap: 8, flexWrap: "wrap"}}>
       <button type="button" onClick={() => setConsent("granted")} style={{
