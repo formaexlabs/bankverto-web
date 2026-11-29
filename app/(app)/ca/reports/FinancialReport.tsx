@@ -36,8 +36,8 @@ export default async function FinancialReport({query}:{query:{workspaceId?:strin
  type DetailRow={id:string;documentId:string;date:string;amount:string;direction:'credit'|'debit';counterparty:string;sequence:number|null;unreviewed:boolean};
  const detailRows=(drilldown?.data?.rows||[]) as DetailRow[];
 
- return <main className="page ca-page">
-  <PageHeader iconKey="reports"><div><h1>Bank activity and invoice aging</h1><p className="muted">A client-scoped or practice-wide view of posted statement activity and manager-confirmed invoice payments.</p></div>{period&&report&&<a className="btn" href={'/api/ca/financial-report?'+params}>Download report CSV</a>}</PageHeader>
+ return <main className="page ca-page ca-financial-report">
+  <PageHeader iconKey="reports"><div><h1>Bank activity and invoice aging</h1><p className="muted">A client-scoped or practice-wide view of posted statement activity and manager-confirmed invoice payments.</p></div>{period&&report&&<div className="report-period-export"><span className="eyebrow">Current period report</span><a className="btn" href={'/api/ca/financial-report?'+params}>Download report CSV</a></div>}</PageHeader>
   <p className="status warn">Bank-derived reports are not an accrual profit and loss statement, balance sheet or tax return. The figures use extracted posted rows and registered invoices; unresolved source fields are excluded until confirmed. Review and complete statements before relying on totals. Currencies are never combined.</p>
   <form className="workflow-form card" action="/ca/reports" method="get"><input type="hidden" name="tab" value="financial"/><input type="hidden" name="workspaceId" value={workspaceId}/>{clientId&&<input type="hidden" name="clientId" value={clientId}/>}
    <label>From<input name="from" type="date" required defaultValue={query.from||period?.from}/></label><label>Through<input name="to" type="date" required defaultValue={query.to||period?.to}/></label><button className="btn primary">Run report</button></form>

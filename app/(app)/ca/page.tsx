@@ -7,7 +7,7 @@ import {createClient} from "@/lib/supabase/server";
 import {getPracticeStatus} from "@/lib/ca-practice-status";
 import {formatDate} from "@/lib/display-date";
 import {ArrowUpRight, FileText,CheckCircle2,Upload,Users,ClipboardList,Scale} from "lucide-react";
-import styles from "@/app/components/WorkspaceOverview.module.css";
+import styles from "./CAOverview.module.css";
 
 const hrefFor=(href:string,workspaceId:string)=>href+"?workspaceId="+encodeURIComponent(workspaceId);
 
@@ -44,15 +44,21 @@ export default async function CAWorkspaceHome({searchParams}:{searchParams:Promi
  return <main className={"page ca-page ca-home "+styles.overview}>
   <PageHeader iconKey="overview" className={styles.header}><div className="workbench-title"><span className="workbench-kicker">Chartered Accountant</span><h1>Practice overview</h1><p className="muted">Clients, source documents and review work in one organized practice desk.</p></div><div className={styles.headerActions}><Link className={styles.primaryAction} href={hrefFor('/ca/upload',workspaceId)}><Upload size={17} aria-hidden="true"/>Upload statement</Link><Link className="btn" href={hrefFor('/ca/clients',workspaceId)}>Clients</Link></div></PageHeader>
   {summaryError&&<p className="status warn" role="alert">Some practice counts could not load. Refresh to retry; unavailable counts appear as a dash.</p>}
-  <section className={styles.summary} aria-labelledby="workload-heading"><div className={styles.panelHeading}><h2 id="workload-heading">Practice workload</h2><span>{client?.data?.name||"All clients in practice · shared statements may count for each client"}</span></div><dl className={styles.metrics}>
-   <div><dt><Link href={hrefFor('/ca/clients',workspaceId)}>Clients <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(clients)}</dd></div>
-   <div><dt><Link href={hrefFor('/ca/documents',workspaceId)}>Statements <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(documents)}</dd></div>
-   <div><dt><Link href={hrefFor('/ca/documents',workspaceId)}>In pipeline <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(processing)}</dd></div>
-   <div><dt><Link href={scope('/ca/books')+'&tab=review'}>To review <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(reviews)}</dd></div>
-   <div><dt><Link href={scope('/ca/books')+'&tab=reconciliation'}>Open reconciliation (client rows) <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{total('open_reconciliation')}</dd></div>
-   <div><dt><Link href={scope('/ca/books')+'&tab=invoices'}>Unmatched invoices <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{total('unmatched_invoices')}</dd></div>
-   <div><dt><Link href={scope('/ca/tally')+'&tab=export'}>Tally client-statement candidates <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{total('tally_candidates')}</dd></div>
-  </dl></section>
+  <section className={styles.summary} aria-labelledby="workload-heading"><div className={styles.panelHeading}><h2 id="workload-heading">Practice workload</h2><span>{client?.data?.name||"All clients in practice · shared statements may count for each client"}</span></div>
+   <div className={styles.metricGroups}>
+    <section className={styles.metricGroup} aria-labelledby="practice-volume-heading"><h3 id="practice-volume-heading">Practice volume</h3><dl className={styles.metrics}>
+     <div><dt><Link href={hrefFor('/ca/clients',workspaceId)}>Clients <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(clients)}</dd></div>
+     <div><dt><Link href={hrefFor('/ca/documents',workspaceId)}>Statements <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(documents)}</dd></div>
+    </dl></section>
+    <section className={styles.metricGroup} aria-labelledby="practice-work-heading"><h3 id="practice-work-heading">Work needing attention</h3><dl className={styles.metrics}>
+     <div><dt><Link href={hrefFor('/ca/documents',workspaceId)}>In pipeline <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(processing)}</dd></div>
+     <div><dt><Link href={scope('/ca/books')+'&tab=review'}>To review <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{number(reviews)}</dd></div>
+     <div><dt><Link href={scope('/ca/books')+'&tab=reconciliation'}>Open reconciliation (client rows) <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{total('open_reconciliation')}</dd></div>
+     <div><dt><Link href={scope('/ca/books')+'&tab=invoices'}>Unmatched invoices <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{total('unmatched_invoices')}</dd></div>
+     <div><dt><Link href={scope('/ca/tally')+'&tab=export'}>Tally client-statement candidates <ArrowUpRight size={14} aria-hidden="true"/></Link></dt><dd>{total('tally_candidates')}</dd></div>
+    </dl></section>
+   </div>
+  </section>
   <div className={styles.workArea}>
   <aside className={styles.taskRail} aria-label="Practice tasks">
   {!attention.error&&!reviews.error&&!attention.count&&!reviews.count?<section className={styles.taskPanel}><div className={styles.panelHeading}><h2>Review queue</h2><CheckCircle2 size={18} aria-hidden="true"/></div><p className={styles.note}>No statements or transactions waiting for a check.</p></section>:<section className={styles.taskPanel} aria-labelledby="attention-heading"><div className={styles.panelHeading}><h2 id="attention-heading">Needs your attention</h2><ClipboardList size={18} aria-hidden="true"/></div>

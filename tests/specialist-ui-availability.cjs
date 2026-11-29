@@ -75,8 +75,8 @@ assert(invoices.includes('request.current?.abort()')&&invoices.includes('AbortSi
 const documents=read(paths[6]);
 assert(documents.includes('Array.isArray(data.documents)')&&documents.includes('Array.isArray(data.clients)'),
  'CA document lists must reject malformed results rather than show no statements');
-assert(documents.includes('error?<div className="empty-state" role="status">'),
- 'A failed CA documents fetch cannot show an empty table');
+assert(documents.includes('error&&docs.length===0?')&&documents.includes('Statements unavailable')&&documents.includes('role="alert"')&&documents.includes('Reload client statements'),
+ 'A failed CA documents fetch must show a retryable unavailable state rather than an empty list');
 assert(documents.includes('{workspace&&!selectedClient?.deletion_started_at&&<Link'),
  'Do not show practice upload actions before authorized workspace context exists');
 

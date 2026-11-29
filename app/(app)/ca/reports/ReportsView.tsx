@@ -50,7 +50,7 @@ export default async function CAReports({searchParams}:{searchParams:Promise<{wo
  const completed=(recentDocs||[]).filter(d=>d.status==="completed").length;
  const attention=(recentDocs||[]).filter(d=>["failed","awaiting_input","partial"].includes(d.status)).length;
  return <main className="page ca-page ca-reports-page">
-  <PageHeader iconKey="reports"><div><h1>Practice reports</h1><p className="muted">Review activity for this practice and the clients you can access.</p></div><div className="section-actions"><ExportControls workspaceId={workspaceId} clientId={clientId}/><Link className="btn" href={scope("/ca/books",clientId)+"&tab=review"}>Review queue</Link></div></PageHeader>
+  <PageHeader iconKey="reports"><div><h1>Practice reports</h1><p className="muted">Review activity for this practice and the clients you can access.</p></div><div className="section-actions"><div className="report-transaction-export"><span className="eyebrow">General transaction export · selected scope</span><ExportControls workspaceId={workspaceId} clientId={clientId}/></div><Link className="btn" href={scope("/ca/books",clientId)+"&tab=review"}>Review queue</Link></div></PageHeader>
   {summaryError&&<p className="status warn" role="alert">Some report data could not load. Refresh to retry; unavailable counts are not shown as zero.</p>}
   <div className="report-scope-line"><span>Reporting scope</span><strong>{membership.workspace_name||'Selected CA practice'}</strong><span>{selected?.name||(clientId?"Selected client":"All workspace records")}</span></div>
   <section className="summary-strip" aria-label="Selected-scope report totals">
