@@ -24,13 +24,13 @@ test('checkpoint ciphertext authenticates every source and tenant binding',()=>{
   }
 });
 
-test('redelivery advances only from an explicitly yielded checkpoint boundary',()=>{
+test('redelivery resumes an intact plan and never an explicit hard failure',()=>{
   const job={progress:40,continuations:1,continuation_units:2};
   const chunks=[{status:'completed'},{status:'completed'},{status:'queued'},{status:'queued'}];
   assert.equal(isSafeContinuation(job,chunks),true);
   assert.equal(isSafeContinuation(job,[]),false);
-  assert.equal(isSafeContinuation({...job,continuations:0},chunks),false);
-  assert.equal(isSafeContinuation(job,[...chunks.slice(0,2),{status:'processing'},chunks[3]]),false);
-  assert.equal(isSafeContinuation(job,[...chunks.slice(0,3),{status:'completed'}]),false);
+  assert.equal(isSafeContinuation({...job,continuations:0},chunks),true);
+  assert.equal(isSafeContinuation({...job,continuations:0},[...chunks.slice(0,2),{status:'processing'},chunks[3]]),true);
+  assert.equal(isSafeContinuation({...job,continuations:0},[...chunks.slice(0,2),{status:'failed'},chunks[3]]),false);
   assert.equal(isSafeContinuation({...job,progress:5},[{status:'processing'}]),true);
 });

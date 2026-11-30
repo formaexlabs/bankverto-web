@@ -40,5 +40,16 @@ const message={jobId:'11111111-1111-4111-8111-111111111111',dispatchToken:'synth
   assert.deepEqual(lanes,[[false,false],[false,false],[false,true],[true,false],[true,true]]);
   visionStatus='deferred';
   await assert.rejects(POST(message),error=>retry(error).afterSeconds===30);
+  // A checkpoint handoff already saved verified pages: redeliver quickly, never after the long contention delay.
+  visionStatus='continued';
+  for(const route of ['process','process-priority','process-native','process-native-priority']){
+    const handler=compile('app/api/queues/'+route+'/route.ts').POST;
+    const {retry:routeRetry}=registered.at(-1).opts;
+    await assert.rejects(handler(message),error=>error.message==='processing_continued'&&routeRetry(error).afterSeconds===5,route);
+    visionStatus='deferred';
+    await assert.rejects(handler(message),error=>error.message==='processing_deferred'&&routeRetry(error).afterSeconds===30,route);
+    visionStatus='continued';
+  }
+  assert.equal(registered[0].opts.retry(new Error('unexpected')).afterSeconds,30,'unknown failures keep the conservative delay');
   console.log('PASS four isolated queue topics preserve lane, including pre-cutover messages');
 })().catch(error=>{console.error(error);process.exitCode=1});

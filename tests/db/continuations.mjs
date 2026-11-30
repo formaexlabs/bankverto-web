@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 
 export async function run(db, assert) {
+  await db.exec(fs.readFileSync('database/supabase/migrations/20261130090000_large_statement_budgeted_yield.sql','utf8'));
   const job = '55555555-5555-4555-8555-555555555555';
   const signature = 'a'.repeat(64);
   async function reject(sql, args, message, description) {
@@ -15,7 +16,9 @@ export async function run(db, assert) {
   assert(chunks.length === 2 && chunks.every((c, i) => c.page_start === i + 1 && c.page_end === i + 1), 'extraction plan bounds each chunk to one page');
   await db.query("select prepare_processing_chunks($1,'current',2)", [job]);
   assert((await db.query('select id from processing_chunks where job_id=$1 order by chunk_index', [job])).rows[0].id === chunks[0].id, 'resuming preserves existing chunk identities');
-  await reject("select yield_processing_job($1,'current')", [job], 'processing_no_checkpoint_progress', 'worker cannot reset failure attempts without durable progress');
+  await db.query("update processing_jobs set stalled_yields=5 where id=$1", [job]);
+  await reject("select yield_processing_job($1,'current')", [job], 'processing_no_checkpoint_progress', 'worker cannot reset failure attempts forever without durable progress');
+  await db.query("update processing_jobs set stalled_yields=0 where id=$1", [job]);
   await db.query("update processing_chunks set status='completed',checkpoint='{}' where id=$1", [chunks[0].id]);
   await db.query("select prepare_processing_enrichment($1,'current',$2)", [job, signature]);
   await db.query("select yield_processing_job($1,'current')", [job]);
@@ -42,7 +45,9 @@ export async function run(db, assert) {
   const claimedDoc = (await db.query('select error_code,error_message from documents where id=(select document_id from processing_jobs where id=$1)', [job])).rows[0];
   assert(!claimed.error_code && !claimed.error_message && !claimedDoc.error_code && !claimedDoc.error_message, 'claiming a healthy retry clears stale job and document errors');
   await reject("select save_processing_enrichment($1,'current',$2,0,'cipher','nonce')", [job, signature], 'processing_lease_lost', 'previous delivery cannot save AI results after yielding');
-  await reject("select yield_processing_job($1,'next')", [job], 'processing_no_checkpoint_progress', 're-reading a completed chunk is not new progress');
+  await db.query("update processing_jobs set stalled_yields=5 where id=$1", [job]);
+  await reject("select yield_processing_job($1,'next')", [job], 'processing_no_checkpoint_progress', 're-reading a completed chunk is not new progress once the stall budget is spent');
+  await db.query("update processing_jobs set stalled_yields=0 where id=$1", [job]);
   await db.query("select save_processing_enrichment($1,'next',$2,0,'cipher','nonce')", [job, signature]);
   await db.query("select yield_processing_job($1,'next')", [job]);
   assert((await db.query('select continuation_units from processing_jobs where id=$1', [job])).rows[0].continuation_units === 2, 'encrypted AI batch advances durable progress');

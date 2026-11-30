@@ -119,11 +119,14 @@ export default function ProcessingStatus({
  const coverageLabel=enrichmentCoverageLabel(completedRows,totalRows);
  const index=PIPELINE.findIndex(item=>item.key===current);
  const terminal=['completed','failed','partial','awaiting_input'].includes(current);
- const queued=status==='queued'&&current!=='awaiting_upload';
+ // A checkpoint handoff keeps verified pages saved and restarts automatically within seconds.
+ // Show that real progress instead of an empty "queued" state, which reads as a stalled job.
+ const resuming=status==='queued'&&String(stage||'').toLowerCase()==='continuing'&&safeProgress>=30;
+ const queued=status==='queued'&&current!=='awaiting_upload'&&!resuming;
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
  const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;
  const extractionError=isExtractionFailure(errorCode);
- const label=queued?(isRecoverableAIProviderError(errorCode)?'Waiting for processing capacity':'Waiting to resume processing'):current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
+ const label=queued?(isRecoverableAIProviderError(errorCode)?'Waiting for processing capacity':'Waiting to resume processing'):resuming?'Continuing with saved pages':current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
  const step=queued?0:index>=0?index+1:current==='completed'?PIPELINE.length:0;
@@ -181,7 +184,7 @@ export default function ProcessingStatus({
     <div className='processing-copy'>
      {!compact&&<span className='processing-kicker'>Processing workspace</span>}
      <strong>{label}</strong>
-     {!compact&&<small>{queued?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.':supportingCopy(current,attemptCount,errorCode)}</small>}
+     {!compact&&<small>{queued?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.':resuming?'Pages already read are saved. The next batch starts automatically in a few seconds. You can leave this page.':supportingCopy(current,attemptCount,errorCode)}</small>}
      {coverageLabel&&<small>{coverageLabel}</small>}
     </div>
     <div className='processing-meta'>

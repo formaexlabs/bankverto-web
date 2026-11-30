@@ -14,7 +14,9 @@ import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 const maxUploadBytes = 25 * 1024 * 1024;
 const maxPages = 200;
 
-export type CloudflareDispatchStatus = 'completed' | 'terminal' | 'deferred';
+// 'continued' = the worker saved verified pages and deliberately handed the rest of the job to a
+// fresh invocation (execution budget). 'deferred' = nothing was advanced (lease held elsewhere, not due yet).
+export type CloudflareDispatchStatus = 'completed' | 'terminal' | 'deferred' | 'continued';
 
 class InputRequired extends Error {
   constructor(readonly code: 'password_required' | 'invalid_password') {super(code);}
@@ -320,11 +322,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (result.error || result.data !== true) throw Error('checkpoint_write_failed');
     }
     let completedCount = completed.size;
-    async function yieldIfProgressed() {
-      if (completedCount <= (job.continuation_units ?? 0)) throw Error('worker_deadline_exceeded');
+    async function yieldJob() {
+      // Budget exhausted: return the job to the queue. Progress is not required;
+      // the database bounds consecutive progress-free yields.
       const result=await createServiceAdmin(AbortSignal.timeout(8000)).rpc('yield_processing_job',lease);
       if(result.error)throw Error('checkpoint_continuation_failed');
-      return 'deferred' as const;
+      return 'continued' as const;
     }
     const rows: CandidateLedgerRow[] = [];
     const currencies = new Set<string>();
@@ -333,76 +336,79 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     let pageCount = 0;
     let firstPage:Awaited<ReturnType<typeof provider.extractPage>>|undefined,lastPage:Awaited<ReturnType<typeof provider.extractPage>>|undefined;
     const pageEvidence: Array<{number:number;count:number;rowCount:number;coverage?:string;digest:string}> = [];
-    for await (const page of await readPages()) {
-      if (pageCount === 0) {
-        if (chunks.length === 0) {
-          const prepared = await db.rpc('prepare_processing_chunks',{...lease,p_page_count:page.pageCount});
-          if (prepared.error) throw Error('checkpoint_setup_pending');
-          chunks = await loadChunks();
-        }
-        assertPagePlan(page.pageCount,chunks);
-        // Only a new or explicitly reset job may clear an interrupted chunk.
-        // Preserve the recovery reason and completed ciphertext; never reset paid work on redelivery.
-        if (job.progress < 30) {
-          for (const pending of chunks.filter(c=>c.status==='processing'||c.status==='failed'||c.status==='retrying')) {
-            await persistChunk(pending,{status:'queued',progress:0,checkpoint:null,completed_at:null},job.progress);
-            pending.status='queued';
-          }
-        }
+    // Large statements: pages are extracted by a small concurrent pool and every
+    // finished page is durably checkpointed immediately. Rows are then assembled
+    // strictly in page order from those results, so concurrency never changes
+    // ledger order. Running out of execution budget hands the job back to the
+    // queue (completed pages are never re-read) instead of failing it.
+    const poolSize = Math.min(8, Math.max(1, Math.floor(Number(process.env.BANKVERTO_VISION_CONCURRENCY)) || 4));
+    const transientProviderErrors = new Set(['provider_timeout','provider_unreachable','provider_failed','provider_rate_limited','provider_cancelled','invalid_output']);
+    const recoverableReadErrors = ['output_truncated','unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'];
+    const hasBudget = () => !deadline.aborted && jobDeadlineAt-Date.now()>=provider.timeoutMs+20_000;
+    const pause = (ms:number) => new Promise<void>(resolve=>setTimeout(resolve,ms));
+    const uploadedBy = source.uploaded_by;
+    class PageDeferred extends Error { constructor(){super('page_deferred');} }
+    type PageWork = {page:any;chunk:Chunk;binding:Record<string,unknown>};
+    let batch: PageWork[] = [];
+    const nextProgress = (pages:number) => 30+Math.floor(29*completedCount/pages);
+
+    async function extractWithRetry(work:PageWork) {
+      const {page,chunk,binding} = work;
+      if (!hasBudget()) throw new PageDeferred();
+      if (!paidReadingStarted) {
+        if (!await update('processing','cloudflare_vision',30,null,null)) throw new PageDeferred();
+        paidReadingStarted = true;
       }
-      if (page.pageNumber!==pageEvidence.length+1 || (pageCount!==0 && page.pageCount!==pageCount)) throw Error('page_checkpoint_incomplete');
-      const chunk = chunks[page.pageNumber-1];
-      if (!chunk) throw Error('checkpoint_integrity_failed');
-      const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
-        sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount:page.pageCount};
-      const progress = (count:number)=>30+Math.floor(29*count/page.pageCount);
-      let extracted: Awaited<ReturnType<typeof provider.extractPage>>;
-      if (chunk.status==='completed') {
-        extracted=openPageCheckpoint(binding,chunk.checkpoint);
-      } else {
-        // Yield only after durable forward progress, never replay an interrupted paid page automatically.
-        if (deadline.aborted || jobDeadlineAt-Date.now()<provider.timeoutMs+20_000) return await yieldIfProgressed();
-        if (!paidReadingStarted) {
-          if (!await update('processing', 'cloudflare_vision', 30, null, null)) return 'deferred';
-          paidReadingStarted = true;
+      visionPage = page.pageNumber;
+      await persistChunk(chunk,{status:'processing',attempts:chunk.attempts+1,progress:0,
+        started_at:new Date().toISOString(),completed_at:null,checkpoint:null,error_code:null,error_message:null},nextProgress(page.pageCount));
+      const recoverTruncation = chunk.error_code==='output_truncated';
+      const recoverBoundary = recoverableReadErrors.slice(1).includes(chunk.error_code??'');
+      let lastTransient: unknown = null;
+      for (let attempt=0; attempt<3; attempt++) {
+        if (attempt>0) {
+          const scale = Number(process.env.BANKVERTO_VISION_RETRY_BASE_MS) >= 0 && process.env.BANKVERTO_VISION_RETRY_BASE_MS ? Number(process.env.BANKVERTO_VISION_RETRY_BASE_MS) : 1500;
+          const base = lastTransient instanceof Error && lastTransient.message==='provider_rate_limited' ? scale*3 : scale;
+          await pause(base*attempt+Math.floor(Math.random()*500));
+          if (!hasBudget()) break;
         }
-        visionPage=page.pageNumber;
-        await persistChunk(chunk,{status:'processing',attempts:chunk.attempts+1,progress:0,
-          started_at:new Date().toISOString(),completed_at:null,checkpoint:null,error_code:null,error_message:null},progress(completedCount));
         try {
-          const recoverTruncation=chunk.error_code==='output_truncated';
-          const recoverBoundary=['unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'].includes(chunk.error_code??'');
-          if('grid' in page){
-            // The spreadsheet scope is verified again immediately before transmission.
-            if(!await hasStatementGridConsent(db,job.document_id,source.uploaded_by))throw Error('processing_notice_required');
-            extracted=await provider.extractGrid(page.grid,deadline,{recoverTruncation,pageNumber:page.pageNumber,pageCount:page.pageCount});
-          }else{
-          const detailImages=(recoverTruncation||recoverBoundary)?await renderPageDetailViews(page.jpeg):[];
-          // Provide adjacent page evidence on the first pass, not just after a
-          // rejected read. This is context for the model, not a row/layout rule.
-          // An unavailable optional edge must never block the full-page evidence.
-          const boundaryContext=page.pageCount>1 && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
-            ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1').catch(()=>undefined):undefined;
-          extracted=await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount});
+          let extracted: Awaited<ReturnType<typeof provider.extractPage>>;
+          if ('grid' in page) {
+            if (!await hasStatementGridConsent(db,job.document_id,uploadedBy)) throw Error('processing_notice_required');
+            extracted = await provider.extractGrid(page.grid,deadline,{recoverTruncation,pageNumber:page.pageNumber,pageCount:page.pageCount});
+          } else {
+            const detailImages = (recoverTruncation||recoverBoundary) ? await renderPageDetailViews(page.jpeg) : [];
+            const boundaryContext = page.pageCount>1 && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
+              ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1').catch(()=>undefined) : undefined;
+            extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount});
           }
-          // A nullable model field is retained for source review, not a page failure.
+          const checkpoint = sealPageCheckpoint(binding as any,extracted);
+          completedCount++;
+          try {
+            await persistChunk(chunk,{status:'completed',attempts:chunk.attempts+1,progress:100,
+              completed_at:new Date().toISOString(),checkpoint,error_code:null,error_message:null},nextProgress(page.pageCount));
+          } catch (writeFailure) { completedCount--; throw writeFailure; }
+          latestProgress = Math.max(latestProgress,nextProgress(page.pageCount));
+          chunk.status = 'completed'; chunk.checkpoint = checkpoint;
+          return extracted;
         } catch (error) {
-          // Persist the failure reason with the fenced lease. A later explicit
-          // retry can adapt the request; a queue redelivery cannot replay it.
-          if(error instanceof Error && ['output_truncated','unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'].includes(error.message)){
+          const message = error instanceof Error ? error.message : '';
+          if (deadline.aborted || message==='worker_deadline_exceeded') break;
+          if (transientProviderErrors.has(message)) { lastTransient = error; continue; }
+          if (recoverableReadErrors.includes(message)) {
             await persistChunk(chunk,{status:'failed',attempts:chunk.attempts+1,progress:0,
-              checkpoint:null,error_code:error.message,error_message:null},progress(completedCount));
+              checkpoint:null,error_code:message,error_message:null},nextProgress(page.pageCount)).catch(()=>undefined);
           }
           throw error;
         }
-        // Save the model's exact rows, including unresolved fields.
-        const checkpoint=sealPageCheckpoint(binding,extracted);
-        await persistChunk(chunk,{status:'completed',attempts:chunk.attempts+1,progress:100,
-          completed_at:new Date().toISOString(),checkpoint,error_code:null,error_message:null},progress(completedCount+1));
-        completedCount++;
-        latestProgress=progress(completedCount);
-        visionPage=null;
       }
+      // Transient trouble or no time left: put the page back in the queue.
+      await persistChunk(chunk,{status:'queued',progress:0,checkpoint:null,completed_at:null},nextProgress(page.pageCount)).catch(()=>undefined);
+      throw new PageDeferred();
+    }
+
+    function aggregate(page:any, extracted:Awaited<ReturnType<typeof provider.extractPage>>) {
       firstPage??=extracted;lastPage=extracted;
       if (extracted.currency) currencies.add(extracted.currency);
       if (extracted.openingBalance !== null) openingBalanceLabels.push(extracted.openingBalance);
@@ -417,9 +423,49 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         digest:createHash('sha256').update(JSON.stringify(extracted)).digest('hex')});
       pageCount = page.pageCount;
     }
+
+    // Returns 'continued' when the budget ran out, otherwise undefined.
+    async function flush(): Promise<'continued'|undefined> {
+      const work = batch; batch = [];
+      if (!work.length) return undefined;
+      const settled = await Promise.allSettled(work.map(async item =>
+        item.chunk.status==='completed' ? openPageCheckpoint(item.binding as any,item.chunk.checkpoint) : await extractWithRetry(item)));
+      const hardFailure = settled.find(result=>result.status==='rejected' && !(result.reason instanceof PageDeferred)) as PromiseRejectedResult|undefined;
+      if (hardFailure) throw hardFailure.reason;
+      if (settled.some(result=>result.status==='rejected')) return await yieldJob();
+      settled.forEach((result,index)=>aggregate(work[index].page,(result as PromiseFulfilledResult<Awaited<ReturnType<typeof provider.extractPage>>>).value));
+      visionPage = null;
+      return undefined;
+    }
+
+    for await (const page of await readPages()) {
+      if (pageCount === 0 && pageEvidence.length === 0 && batch.length === 0) {
+        if (chunks.length === 0) {
+          const prepared = await db.rpc('prepare_processing_chunks',{...lease,p_page_count:page.pageCount});
+          if (prepared.error) throw Error('checkpoint_setup_pending');
+          chunks = await loadChunks();
+        }
+        assertPagePlan(page.pageCount,chunks);
+        // An interrupted page (timeout, crash, redelivery) simply goes back to
+        // the queue; its paid siblings keep their sealed checkpoints.
+        for (const pending of chunks.filter(c=>c.status==='processing'||c.status==='failed'||c.status==='retrying')) {
+          await persistChunk(pending,{status:'queued',progress:0,checkpoint:null,completed_at:null},job.progress);
+          pending.status='queued';
+        }
+      }
+      const expected = pageEvidence.length + batch.length + 1;
+      if (page.pageNumber!==expected || (page.pageCount!==(pageCount||batch[0]?.page.pageCount||page.pageCount))) throw Error('page_checkpoint_incomplete');
+      const chunk = chunks[page.pageNumber-1];
+      if (!chunk) throw Error('checkpoint_integrity_failed');
+      const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
+        sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount:page.pageCount};
+      batch.push({page,chunk,binding});
+      if (batch.length >= poolSize) { const outcome = await flush(); if (outcome) return outcome; }
+    }
+    { const outcome = await flush(); if (outcome) return outcome; }
     if (completedCount !== pageCount) throw Error('page_checkpoint_incomplete');
     assertPageCoverage(pageCount,pageEvidence,rows);
-    if (deadline.aborted || jobDeadlineAt-Date.now()<40_000) return await yieldIfProgressed();
+    if (deadline.aborted || jobDeadlineAt-Date.now()<40_000) return await yieldJob();
     const durableChunks=await loadChunks();
     assertPagePlan(pageCount,durableChunks,true);
     for(const chunk of durableChunks){
@@ -431,7 +477,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         createHash('sha256').update(JSON.stringify(saved)).digest('hex')!==evidence.digest)throw Error('checkpoint_integrity_failed');
     }
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
-    if (deadline.aborted || jobDeadlineAt-Date.now()<25_000) return await yieldIfProgressed();
+    if (deadline.aborted || jobDeadlineAt-Date.now()<25_000) return await yieldJob();
     let currency = currencies.size === 1 && (!genericTable || rows.every(row=>row.currency!==null)) ? [...currencies][0] : null;
     // Store the model's source balance labels, even for a non-reconciling
     // ledger. Reconciliation happens only on read after the statement is saved.

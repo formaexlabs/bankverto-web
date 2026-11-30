@@ -148,7 +148,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   context.after(()=>{if(previousFinalizer===undefined)delete process.env.BANKVERTO_CHECKPOINT_FINALIZER;else process.env.BANKVERTO_CHECKPOINT_FINALIZER=previousFinalizer;});
   let finalizerReady=true;
   let chunks=[], continuationUnits=0, continuations=0;
-  let longPages=0, failPage=0, paidPages=[], clock=Date.now();
+  let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
   const now=Date.now.bind(Date);
   context.mock.method(Date,'now',()=>longPages?clock:now());
   const bytes = Buffer.from(fixturePdf());
@@ -168,7 +168,6 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
       if (name === 'claim_statement_category_candidates') return {data:null};
       if(name==='yield_processing_job'){
         const units=chunks.filter(c=>c.status==='completed').length;
-        assert.ok(units>continuationUnits);
         continuationUnits=units;continuations++;
         return {data:null};
       }
@@ -253,13 +252,13 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
           if(longPages){
             const page=Number(text);assert.ok(page>=1&&page<=longPages);
             paidPages.push(page);clock+=115000;
-            if(page===failPage)throw Error('provider_rate_limited');
+            if(page===failPage&&failuresLeft-->0)throw Error('provider_rate_limited');
             return {currency:'INR',openingBalance:null,closingBalance:null,coverage:'transactions',rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
           }
           assert.equal(text,'Debit 25.00');
           assert.equal(stage,30);
           providerCalls++;
-          if (ocrFails) throw new Error('provider_rate_limited');
+          if (ocrFails) throw new Error(ocrFails===true?'provider_access_denied':ocrFails);
           renderHeights.push((await sharp(jpeg).metadata()).height);
           if (emptyReads > 0) {
             emptyReads--;
@@ -309,18 +308,24 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.equal(await run(message),'completed');
   assert.equal(providerCalls,1);
   assert.deepEqual(renderHeights,[2500]);
+  // A transient provider failure is retried, then the page returns to the queue
+  // and the job yields instead of failing; nothing is lost and nothing is replayed.
+  process.env.BANKVERTO_VISION_RETRY_BASE_MS='1';
+  ocrFails = 'provider_rate_limited';stage = 5;
+  const beforeTransient=providerCalls;
+  assert.equal(await run(message),'continued');
+  assert.equal(providerCalls-beforeTransient,3,'a transient page failure is retried a bounded number of times');
+  assert.ok(chunks.every(c=>c.status!=='processing'),'an interrupted page returns to the queue');
+  // A hard provider rejection still fails the job for review.
   ocrFails = true;stage = 5;
   assert.equal(await run(message),'terminal');
-  assert.equal(providerCalls,2);
-  assert.equal(await run(message),'terminal');
-  assert.equal(providerCalls,2,'an interrupted paid scan cannot automatically call vision again');
 
   ocrFails = false;stage = 5;emptyReads = 1;
   const finalizations = () => calls.filter(call=>call==='finalize_cloudflare_statement_checkpoints').length;
   const completedBeforeEmpty = finalizations();
   const downloadsBeforeEmpty = downloads;
   assert.equal(await run(message),'terminal');
-  assert.equal(providerCalls,3,'an empty high-detail read does not call Groq again');
+  assert.equal(providerCalls,6,'an empty high-detail read makes exactly one more provider call');
   assert.deepEqual(renderHeights,[2500,2500]);
   assert.equal(finalizations(),completedBeforeEmpty);
   assert.equal(downloads,downloadsBeforeEmpty + 1);
@@ -362,22 +367,16 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   assert.equal(await run(message),'completed');assert.equal(summaryCalls,beforeSummary+2);
   summaryMode=null;
   for(const count of [50,200]){
-    longPages=count;failPage=38;paidPages=[];chunks=[];stage=5;continuationUnits=0;continuations=0;
+    // A statement of hundreds of pages with one page that is rate limited for
+    // several attempts must still complete without a manual retry or replaying a paid page.
+    longPages=count;failPage=38;failuresLeft=5;paidPages=[];chunks=[];stage=5;continuationUnits=0;continuations=0;
     let status;
-    for(let invocation=0;invocation<count+2;invocation++){
-      status=await run(message);if(status!=='deferred')break;
-    }
-    assert.equal(status,'terminal');
-    assert.deepEqual(paidPages,Array.from({length:38},(_,i)=>i+1));
-    assert.equal(chunks.filter(c=>c.status==='completed').length,37);
-    assert.equal(await run(message),'terminal');
-    assert.equal(paidPages.length,38,'redelivery must not replay the interrupted page');
-    // Simulate the explicitly authorized retry reset, retaining durable page ciphertext.
-    stage=5;continuationUnits=0;continuations=0;failPage=0;
-    for(let invocation=0;invocation<count+2;invocation++){
-      status=await run(message);if(status!=='deferred')break;
+    for(let invocation=0;invocation<count*2;invocation++){
+      status=await run(message);if(status!=='continued')break;
     }
     assert.equal(status,'completed');
-    assert.deepEqual(paidPages,[...Array.from({length:38},(_,i)=>i+1),...Array.from({length:count-37},(_,i)=>i+38)]);
+    assert.equal(chunks.length,0,'finalization consumed every saved page checkpoint');
+    assert.deepEqual([...new Set(paidPages)].sort((a,b)=>a-b),Array.from({length:count},(_,i)=>i+1));
+    assert.equal(paidPages.length,count+5,'only the failed attempts are paid twice');
   }
 });

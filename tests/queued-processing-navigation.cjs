@@ -11,6 +11,18 @@ for(const progress of [0,5,35])for(const stage of ['queued','retrying','extracti
  assert.match(html,/continue automatically when capacity is available/);
  assert.doesNotMatch(html,/Uploading|percent complete|processing-stages|Estimating time/,'queued jobs cannot imply an active transfer or extraction');
 }
+// After a checkpoint handoff the job is queued but has real saved pages: show them, not an empty queue.
+for(const progress of [30,46,58]){
+ const html=renderToStaticMarkup(React.createElement(Status,{status:'queued',stage:'continuing',progress}));
+ assert.match(html,/Continuing with saved pages/);
+ assert.match(html,/Pages already read are saved/);
+ assert.match(html,new RegExp(progress+'%'),'saved progress stays visible while the next batch starts');
+ assert.match(html,/Step \d of 7/);
+ assert.doesNotMatch(html,/Waiting to resume processing|Queued</,'a handoff is not a stalled queue');
+}
+// Without real saved pages a continuing stage keeps the conservative queued presentation.
+assert.match(renderToStaticMarkup(React.createElement(Status,{status:'queued',stage:'continuing',progress:5})),/Waiting to resume processing/);
+assert.match(renderToStaticMarkup(React.createElement(Status,{status:'processing',stage:'continuing',progress:46})),/Extracting transaction rows/);
 const uploading=renderToStaticMarkup(React.createElement(Status,{status:'queued',stage:'awaiting_upload',progress:0}));
 assert.match(uploading,/Waiting for the source file/,'an actual unfinished upload retains its own state');
 assert.doesNotMatch(uploading,/Waiting to resume processing/);

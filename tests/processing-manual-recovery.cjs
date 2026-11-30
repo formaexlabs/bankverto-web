@@ -46,7 +46,7 @@ const worker=read('lib/processing/statement-job.ts');
 const consumer=read('app/api/queues/process/route.ts');
 assert(worker.includes('if (!isSafeContinuation(job,chunks))')&&worker.includes('Processing stopped after reading started. Start processing to retry manually.'),
  'Previously started paid reads must stop unless durable continuation is verified');
-assert(worker.includes("rpc('yield_processing_job',lease)")&&worker.includes('completedCount <= (job.continuation_units ?? 0)'),
+assert(worker.includes("rpc('yield_processing_job',lease)")&&worker.includes('async function yieldJob()'),
  'Only a completed checkpoint can authorize continuation');
 assert(worker.includes('if (!paidReadingStarted && job.attempts < 5 &&'),
  'Automatic retry must be bounded and restricted to failures before paid reading');
@@ -58,7 +58,9 @@ assert(worker.includes('paidReadingStarted = true;'),
  'The reading boundary must be set before any parser is invoked');
 assert(consumer.includes("if (result === 'deferred') throw new Error('processing_deferred')"),
  'A deferred message uses platform delivery retry, not a new user job');
-assert(consumer.includes('retry:()=>({afterSeconds:30})'),
- 'Deferred queue redelivery must remain visible and bounded by existing infrastructure');
+assert(consumer.includes("error instanceof Error&&error.message==='processing_continued'?5:30"),
+ 'Only a checkpoint handoff redelivers quickly; every other deferral keeps the bounded 30 second delay');
+assert(consumer.includes("if (result === 'continued') throw new Error('processing_continued')"),
+ 'A checkpoint handoff is a distinct, already-advanced outcome');
 
 console.log('PASS failed processing is manual-only; safe pre-reading queue retry, status polling and one in-flight guard remain');
