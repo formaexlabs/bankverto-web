@@ -162,7 +162,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
     rpc:async (name, args)=>{
       calls.push(name);
       if (name === 'validate_processing_dispatch') return {data:dispatchAuthorized};
-      if (name === 'claim_processing_job') return {data:{id:args.p_job_id,document_id:'document',workspace_id:'workspace',
+      if (name === 'claim_processing_job' || name === 'claim_processing_job_gated') return {data:{id:args.p_job_id,document_id:'document',workspace_id:'workspace',
         worker_id:args.p_worker_id,status:'processing',progress:stage,attempts:1,continuation_units:continuationUnits,continuations}};
       if (name === 'cloudflare_statement_finalizer_ready') return {data:finalizerReady};
       if (name === 'claim_statement_category_candidates') return {data:null};

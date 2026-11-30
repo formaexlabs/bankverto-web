@@ -2,6 +2,7 @@ import fs from 'node:fs';
 
 export async function run(db, assert) {
   await db.exec(fs.readFileSync('database/supabase/migrations/20261130090000_large_statement_budgeted_yield.sql','utf8'));
+  await db.exec(fs.readFileSync('database/supabase/migrations/20261130100000_processing_concurrency_gate.sql','utf8'));
   const job = '55555555-5555-4555-8555-555555555555';
   const signature = 'a'.repeat(64);
   async function reject(sql, args, message, description) {
@@ -70,4 +71,14 @@ export async function run(db, assert) {
   await reject("select yield_processing_job($1,'third')", [job], 'permission denied', 'client cannot manipulate worker failure budget');
   await reject("select prepare_processing_chunks($1,'third',3)", [job], 'permission denied', 'client cannot rebuild extraction checkpoints');
   await db.exec('reset role');
+  // Concurrency gate: standard jobs leave one slot for paid jobs.
+  await db.query("update processing_jobs set status='queued',worker_id=null,lease_until=null where id=$1", [job]);
+  const other = (await db.query("select id from processing_jobs where id<>$1 limit 1", [job])).rows[0];
+  const gate = async (id, priority, max) => (await db.query("select claim_processing_job_gated($1::uuid,'gate-worker',$2::boolean,$3::integer) r", [id, priority, max])).rows[0].r;
+  await db.query("update processing_jobs set status='processing',worker_id='holder',lease_until=now()+interval '5 minutes' where id=$1", [job]);
+  if (other) {
+    await db.query("update processing_jobs set status='queued' where id=$1", [other.id]);
+    assert((await gate(other.id, false, 2))?.busy === true, 'standard job waits when only the paid-reserved slot is left');
+    await db.query("update processing_jobs set status='queued',worker_id=null,lease_until=null where id=$1", [job]);
+  }
 }

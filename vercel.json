@@ -10,7 +10,8 @@
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
-          "topic": "bankverto-ocr-standalone"
+          "topic": "bankverto-ocr-standalone",
+          "maxDeliveries": 100
         }
       ]
     },
@@ -28,7 +29,8 @@
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
-          "topic": "bankverto-ocr-standalone-priority"
+          "topic": "bankverto-ocr-standalone-priority",
+          "maxDeliveries": 100
         }
       ]
     },
@@ -55,7 +57,8 @@
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
-          "topic": "bankverto-native-statements"
+          "topic": "bankverto-native-statements",
+          "maxDeliveries": 100
         }
       ]
     },
@@ -64,7 +67,8 @@
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
-          "topic": "bankverto-native-statements-priority"
+          "topic": "bankverto-native-statements-priority",
+          "maxDeliveries": 100
         }
       ]
     }

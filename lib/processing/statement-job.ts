@@ -205,8 +205,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   }
   const worker = 'cloudflare-vision:' + randomUUID(); // Existing fenced RPC contract.
   const lease = {p_job_id: message.jobId, p_worker_id: worker};
-  const claim = await db.rpc('claim_processing_job', lease);
+  // Global gate: only a couple of statements are read at once. Paid (priority)
+  // jobs may use every slot; standard jobs leave one free. A waiting job is
+  // redelivered by the queue and starts as soon as a slot frees up.
+  const maxActive = Math.min(6, Math.max(1, Math.floor(Number(process.env.BANKVERTO_PROCESSING_MAX_ACTIVE)) || 2));
+  const claim = await db.rpc('claim_processing_job_gated', {...lease, p_priority: priority, p_max_active: maxActive});
   if (claim.error) throw new Error('processing_claim_unavailable');
+  if (claim.data && typeof claim.data === 'object' && 'busy' in claim.data) return 'deferred';
   const job = Array.isArray(claim.data) ? claim.data[0] : claim.data;
   if (!job || !job.id) return 'deferred';
   if (job.status === 'completed') return 'completed';
