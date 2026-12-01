@@ -11,6 +11,10 @@ test('redacts identifiers and keeps unfamiliar payment formats',()=>{
 test('allows natural multilingual titles without word list; rejects identifiers',()=>{
   for(const title of ['Monthly brokerage','SMS alert charges','Deposit interest credited','Paiement mensuel','BookMyShow tickets'])assert.equal(safeSemanticTitle(title),title);
   assert.equal(safeSemanticTitle('Account 1234567890'),null);
+  const full='NACH auto-debit for a home loan EMI paid to the lender from the savings account';
+  assert.equal(safeSemanticTitle(full),null,'short-title boundary stays 72');
+  assert.equal(safeSemanticTitle(full,200),full,'full-context descriptions allowed up to 200');
+  assert.equal(safeSemanticTitle('x'.repeat(201),200),null);
 });
 test('direction and source evidence matter, not category keyword locks',()=>{
   const row={direction:'debit',original:'ACH BAJAJ FINANCE',scrubbedNarration:'ACH BAJAJ FINANCE'};
