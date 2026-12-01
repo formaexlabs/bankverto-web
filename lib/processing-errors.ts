@@ -10,7 +10,6 @@ export function isRecoverableAIProviderError(code:string|null|undefined){
     'provider_cancelled',
     'worker_deadline_exceeded',
     'checkpoint_lookup_failed',
-    'checkpoint_write_failed',
     'checkpoint_continuation_failed',
     'ai_provider_network_error',
     'ai_provider_unavailable',
