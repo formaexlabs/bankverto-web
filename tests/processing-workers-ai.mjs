@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import test from 'node:test';
-import { createStatementWorkersAi, createStatementVision, parseVisionRows } from '../lib/processing/workers-ai.mjs';
+import { createStatementWorkersAi, createStatementVision, parseVisionRows, setProviderUsageSink } from '../lib/processing/workers-ai.mjs';
 
 const environment = {
   BANKVERTO_ZERO_ROW_SHADOW_MODEL: 'off',
@@ -607,4 +607,19 @@ test('text grid transport and model extraction use no local interpretation or ba
  assert.equal(fetch.mock.callCount(),1);
  assert.deepEqual(value.rows,[['2026-11-20','Synthetic payment','-2.1234','5.00'],[null,'Unclear',null,null]]);
  assert.equal(value.closingBalance,'999.99');
+});
+
+test('reports provider usage to an optional meter without changing outcomes', async context => {
+  const seen = [];
+  setProviderUsageSink(event => { seen.push(event); throw new Error('a broken meter must not affect extraction'); });
+  context.after(() => setProviderUsageSink(null));
+  context.mock.method(globalThis, 'fetch', async () => Response.json({
+    success: true, result: { usage: { prompt_tokens: 1200, completion_tokens: 40 }, choices: [{ finish_reason: 'length', message: { content: '{}' } }] },
+  }));
+  const vision = createStatementVision(environment);
+  // The outcome (truncated output, handled inside) is irrelevant here; only metering is under test.
+  await vision.resolveStatementSummary({pageCount:1,firstPage:1,lastPage:1,firstRows:[],lastRows:[]}).catch(() => null);
+  assert.ok(seen.length >= 1);
+  assert.deepEqual(seen[0].usage, {inputTokens: 1200, outputTokens: 40});
+  assert.equal(seen[0].account, environment.BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID);
 });
