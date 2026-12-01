@@ -18,7 +18,6 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas", "pyodide"],
   outputFileTracingIncludes: {
-    "/try-converter/upload/convert": pdfAssets,
     "/api/queues/process": pdfAssets,
     "/api/queues/process-priority": pdfAssets,
     "/api/queues/process-native": statementWorkerAssets,
@@ -30,8 +29,8 @@ const nextConfig: NextConfig = {
       // Old standalone views are permanent workbench aliases. Keep query scope and bookmarks.
       {source: "/statements", destination: "/transactions?tab=statements", permanent: false},
       {source: "/merchant-memory", destination: "/transactions?tab=merchants", permanent: false},
-      {source: "/budgets", destination: "/plan?tab=budgets", permanent: false},
-      {source: "/subscriptions", destination: "/plan?tab=subscriptions", permanent: false},
+      {source: "/budgets", destination: "/subscriptions", permanent: true},
+      {source: "/plan", destination: "/subscriptions", permanent: true},
       {source: "/reports", destination: "/analytics?tab=reports", permanent: false},
       {source: "/billing", destination: "/settings?tab=billing", permanent: false},
       {source: "/billing/upgrade", destination: "/settings?tab=billing&billingView=plans", permanent: false},
@@ -45,19 +44,30 @@ const nextConfig: NextConfig = {
       {source: "/ca/billing/upgrade", destination: "/ca/settings?tab=billing&billingView=plans", permanent: false},
       {source: "/ca/support", destination: "/ca/settings?tab=support", permanent: false},
 
-      {source: "/cookies", destination: "/privacy#cookies", permanent: true},
+      // Retired public content and consolidated legal pages.
+      {source: "/guides/:path*", destination: "/", permanent: true},
+      {source: "/bank-converters/:path*", destination: "/", permanent: true},
+      {source: "/converters/:path*", destination: "/", permanent: true},
+      {source: "/statement-converter/:path*", destination: "/", permanent: true},
+      {source: "/features/:path*", destination: "/", permanent: true},
+      {source: "/try-converter/:path*", destination: "/", permanent: true},
+      {source: "/personal-finance/:path*", destination: "/personal", permanent: true},
+      {source: "/net-worth-tracker", destination: "/personal", permanent: true},
+      {source: "/budget-tracker", destination: "/personal", permanent: true},
+      {source: "/for-cas", destination: "/ca", permanent: true},
+      {source: "/accountant-workspace", destination: "/ca", permanent: true},
+      {source: "/chartered-accountants/:path*", destination: "/ca", permanent: true},
+      {source: "/cookies", destination: "/privacy", permanent: true},
+      {source: "/legal/privacy", destination: "/privacy", permanent: true},
       {source: "/subprocessors", destination: "/privacy#subprocessors", permanent: true},
+      {source: "/refunds", destination: "/terms", permanent: true},
+      {source: "/legal/terms", destination: "/terms", permanent: true},
+      {source: "/dpa", destination: "/security", permanent: true},
       {source: "/eula", destination: "/terms#software-licence", permanent: true},
       {source: "/bank-statement-converter", destination: "/", permanent: true},
-      {source: "/pdf-to-excel", destination: "/features/pdf-bank-statement-converter", permanent: true},
-      {source: "/pdf-to-csv", destination: "/features/pdf-bank-statement-converter", permanent: true},
-      {source: "/pdf-to-json", destination: "/features/pdf-bank-statement-converter", permanent: true},
-      {source: "/image-to-excel", destination: "/features/image-bank-statement-converter", permanent: true},
-      {source: "/image-to-csv", destination: "/features/image-bank-statement-converter", permanent: true},
-      {source: "/image-to-json", destination: "/features/image-bank-statement-converter", permanent: true},
-      {source: "/budget-tracker", destination: "/features#budgets", permanent: true},
-      {source: "/net-worth-tracker", destination: "/personal-finance", permanent: true},
-      {source: "/bank-statement-to-excel", destination: "/features/pdf-bank-statement-converter", permanent: true},
+      {source: "/pdf-to-:fmt(excel|csv|json)", destination: "/", permanent: true},
+      {source: "/image-to-:fmt(excel|csv|json)", destination: "/", permanent: true},
+      {source: "/bank-statement-to-excel", destination: "/", permanent: true},
     ];
   },
   async headers() {
@@ -78,12 +88,9 @@ const nextConfig: NextConfig = {
       headers: [{ key: "X-Robots-Tag", value: "noindex" }],
     }, {
       // Native form POST documents need a real Origin header. The confirmation
-      // handler sets its own policy; the challenge document is same-origin only.
-      source: "/:path((?!(?:auth/confirm|try-converter)/?$).*)",
+      // handler sets its own policy.
+      source: "/:path((?!auth/confirm/?$).*)",
       headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
-    }, {
-      source: "/try-converter",
-      headers: [{ key: "Referrer-Policy", value: "same-origin" }],
     }];
   }
 };

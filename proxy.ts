@@ -1,6 +1,3 @@
-import {anonymousPreviewConfig} from './lib/anonymous-preview';
-import {statementImportGuides} from './lib/statement-import-guides';
-import {bankConverterGuides} from './lib/bank-converter-guides';
 import {securityPolicy} from "@/lib/security-policy";
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse,type NextRequest} from "next/server";
@@ -14,18 +11,9 @@ import {isProtectedPage,safeReturnTo} from "@/lib/navigation";
 // Login, signup, APIs, workspace pages and policy/support account workflows
 // deliberately keep the existing authenticated path.
 const publicFastPaths=new Set([
- '/', '/features', '/personal-finance', '/converters',
- ...bankConverterGuides.map(g=>'/converters/'+g.slug),
- ...statementImportGuides.map(g=>'/guides/'+g.slug),
- '/personal-finance/subscription-tracker', '/personal-finance/ai-money-assistant',
- '/features/pdf-bank-statement-converter', '/features/image-bank-statement-converter',
- '/features/bank-export-converter', '/features/bank-statement-to-tally-xml',
- '/features/password-protected-bank-statement-converter', '/features/credit-card-statement-converter',
- '/accountant-workspace', '/pricing', '/terms', '/privacy', '/refunds',
- '/cookies', '/contact', '/subprocessors',
+ '/', '/personal', '/pricing', '/privacy', '/terms', '/security', '/contact',
 ]);
 
-const trialPaths=new Set(['/try-converter','/try-converter/upload','/api/anonymous-preview/verify','/try-converter/upload/convert']);
 function privateResponse(response:NextResponse){
  response.headers.set('Cache-Control','private, no-store, max-age=0');
  response.headers.set('CDN-Cache-Control','no-store');
@@ -40,13 +28,11 @@ export async function proxy(request:NextRequest){
  // A mistaken flag on Production is ignored; a credentialed Preview with this flag is blocked.
  const designPreview=process.env.VERCEL_ENV==='preview'&&process.env.BANKVERTO_DESIGN_PREVIEW==='1';
  const path=request.nextUrl.pathname;
- const trialConfig=trialPaths.has(path)?anonymousPreviewConfig():null;
- const trial=trialConfig&&['/try-converter','/try-converter/upload'].includes(path)?(path==='/try-converter'?'challenge':'upload'):null;
- const policy=securityPolicy(nonce,process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NODE_ENV==='development',designPreview,trial);
+ const policy=securityPolicy(nonce,process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NODE_ENV==='development',designPreview);
  // Always replace client-supplied CSP/nonce headers before Next renders scripts.
  const headers=new Headers(request.headers);
  headers.set('x-nonce',nonce);headers.set('Content-Security-Policy',policy);
- const response=designPreview?handleDesignPreview(request,headers):trialPaths.has(path)&&(!trialConfig||request.nextUrl.origin!=='https://'+trialConfig.host)?privateResponse(new NextResponse(null,{status:404})):await handleRequest(request,headers);
+ const response=designPreview?handleDesignPreview(request,headers):await handleRequest(request,headers);
  response.headers.set('Content-Security-Policy',policy);
  // HTML nonces cannot be reused by a CDN cache.
  response.headers.set('Cache-Control','private, no-store, max-age=0');
@@ -99,8 +85,6 @@ async function handleRequest(request:NextRequest,headers:Headers){
  // Preserve nonce CSP, private cache policy, domain redirects and API protections
  // while eliminating unneeded authentication network traffic on public pages.
  if((request.method==='GET'||request.method==='HEAD')&&publicFastPaths.has(path))return response;
- // These exact endpoints own their separate one-use quota and strict origin checks.
- if(trialPaths.has(path))return privateResponse(response);
  const pendingCookies=new Map<string,{name:string;value:string;options:any}>();
  const supabase=createServerClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

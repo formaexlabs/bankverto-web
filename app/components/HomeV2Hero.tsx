@@ -23,7 +23,7 @@ const jsonRows=JSON.stringify(transactions.map(({iso,description,narration,amoun
  amount:amount.toFixed(2),runningBalance:balance.toFixed(2),
 })),null,2);
 
-export default function HomeV2Hero({anonymousPreview=false}:{anonymousPreview?:boolean}){
+export default function HomeV2Hero(){
  const [format,setFormat]=useState<Format>('TABLE');
  const [selected,setSelected]=useState(0);
  return <section className={styles.hero} data-revamp-hero aria-labelledby="bv-hero-heading">
@@ -34,7 +34,6 @@ export default function HomeV2Hero({anonymousPreview=false}:{anonymousPreview?:b
     <p className={styles.description}>Upload a supported statement. Compare extracted rows with the original narration, then export checked data in the formats included with your workspace plan.</p>
     <div className={styles.actions}>
      <Link className={styles.primary} href="/upload">Upload a statement <ArrowRight size={18} aria-hidden="true"/></Link>
-     {anonymousPreview&&<a className={styles.secondary} href="/try-converter">Try a limited preview <ArrowRight size={17} aria-hidden="true"/></a>}
     </div>
     <div className={styles.availability}><ProcessingAvailability/></div>
     <p className={styles.foot}><Check size={16} aria-hidden="true"/> Supported PDF, image and bank exports · Sign-in required for full conversion</p>
