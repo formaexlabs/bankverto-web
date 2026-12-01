@@ -148,7 +148,8 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   context.after(()=>{if(previousFinalizer===undefined)delete process.env.BANKVERTO_CHECKPOINT_FINALIZER;else process.env.BANKVERTO_CHECKPOINT_FINALIZER=previousFinalizer;});
   let finalizerReady=true;
   let chunks=[], continuationUnits=0, continuations=0;
-  let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
+  let writeMode='ok', writeFailed=false;
+let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
   const now=Date.now.bind(Date);
   context.mock.method(Date,'now',()=>longPages?clock:now());
   const bytes = Buffer.from(fixturePdf());
@@ -176,6 +177,10 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
         return {data:null};
       }
       if (name === 'update_processing_job') {
+        if (writeMode==='lease_lost' && args.p_chunk_id) return {data:false};
+        if (writeMode==='schema' && args.p_chunk_id) return {data:null,error:{code:'42883',message:'function does not exist'}};
+        if (writeMode==='transient_once' && args.p_chunk_patch?.status==='completed' && !writeFailed) { writeFailed=true; return {data:null,error:{code:'network',message:'fetch failed'}}; }
+        if (writeMode==='always_down' && args.p_chunk_id) return {data:null,error:{code:'network',message:'fetch failed'}};
         stage = args.p_patch.progress;
         if(args.p_chunk_id){const chunk=chunks.find(c=>c.id===args.p_chunk_id);assert.ok(chunk);Object.assign(chunk,args.p_chunk_patch);}
         calls.push(args.p_patch.status);
@@ -366,6 +371,17 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   summaryMode='failure';stage=5;chunks=[];
   assert.equal(await run(message),'completed');assert.equal(summaryCalls,beforeSummary+2);
   summaryMode=null;
+  // Checkpoint-write trouble never fails a paid job.
+  process.env.BANKVERTO_VISION_RETRY_BASE_MS='1';
+  writeMode='lease_lost';stage=5;chunks=[];
+  assert.equal(await run(message),'deferred','a lost lease leaves the job to its new owner');
+  writeMode='schema';stage=5;chunks=[];
+  assert.equal(await run(message),'terminal','a schema/permission error is reported as such, not retried');
+  writeMode='always_down';stage=5;chunks=[];
+  assert.equal(await run(message),'continued','a database outage re-queues the job instead of failing it');
+  writeMode='transient_once';writeFailed=false;stage=5;chunks=[];
+  assert.notEqual(await run(message),'terminal','one transient write failure is retried');
+  writeMode='ok';chunks=[];
   for(const count of [50,200]){
     // A statement of hundreds of pages with one page that is rate limited for
     // several attempts must still complete without a manual retry or replaying a paid page.

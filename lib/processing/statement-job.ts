@@ -319,12 +319,33 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if(source.mime_type==='application/pdf')return readStatementPdf(bytes,manifest,maxPages,password,page=>completed.has(page));
       return [await readStatementImage(bytes,manifest,source.mime_type)];
     };
+    const pause = (ms:number) => new Promise<void>(resolve=>setTimeout(resolve,ms));
+    // Postgres/PostgREST codes that retrying cannot fix: bad data, missing function, no permission.
+    const terminalDbCodes = new Set(['22P02','23502','23505','42883','42501','PGRST202']);
     async function persistChunk(chunk:Chunk, patch:Record<string,unknown>, progress:number) {
-      const result = await createServiceAdmin(AbortSignal.timeout(8000)).rpc('update_processing_job',{
-        ...lease,p_patch:{status:'processing',stage:'cloudflare_vision',progress,error_code:null,error_message:null},
-        p_chunk_id:chunk.id,p_chunk_patch:patch,
-      });
-      if (result.error || result.data !== true) throw Error('checkpoint_write_failed');
+      // Network blips and 5xx responses from Supabase must never end a paid job:
+      // retry briefly, then hand the page back to the queue (it is simply re-read).
+      const backoffMs = [500,1500,4000];
+      for (let attempt=0;;attempt++) {
+        let failure: {code?:string;message?:string;details?:string}|null = null;
+        try {
+          const result = await createServiceAdmin(AbortSignal.timeout(8000)).rpc('update_processing_job',{
+            ...lease,p_patch:{status:'processing',stage:'cloudflare_vision',progress,error_code:null,error_message:null},
+            p_chunk_id:chunk.id,p_chunk_patch:patch,
+          });
+          if (!result.error && result.data === true) return;
+          // false = this worker no longer holds the lease; another delivery owns the job.
+          if (!result.error) throw Error('processing_lease_lost');
+          failure = result.error;
+        } catch (caught) {
+          if (caught instanceof Error && caught.message==='processing_lease_lost') throw caught;
+          failure = {code:'network',message:caught instanceof Error ? caught.message : String(caught)};
+        }
+        console.warn('statement_checkpoint_write_diagnostic',{jobId:job.id,chunk:chunk.id,attempt,code:failure.code,message:failure.message,details:failure.details});
+        if (failure.code && terminalDbCodes.has(failure.code)) throw Error('checkpoint_schema_or_data_error');
+        if (attempt>=backoffMs.length || deadline.aborted) throw Error('checkpoint_write_deferred');
+        await pause(backoffMs[attempt]);
+      }
     }
     let completedCount = completed.size;
     async function yieldJob() {
@@ -350,7 +371,6 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const transientProviderErrors = new Set(['provider_timeout','provider_unreachable','provider_failed','provider_rate_limited','provider_cancelled','invalid_output']);
     const recoverableReadErrors = ['output_truncated','unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'];
     const hasBudget = () => !deadline.aborted && jobDeadlineAt-Date.now()>=provider.timeoutMs+20_000;
-    const pause = (ms:number) => new Promise<void>(resolve=>setTimeout(resolve,ms));
     const uploadedBy = source.uploaded_by;
     class PageDeferred extends Error { constructor(){super('page_deferred');} }
     type PageWork = {page:any;chunk:Chunk;binding:Record<string,unknown>};
@@ -399,6 +419,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           return extracted;
         } catch (error) {
           const message = error instanceof Error ? error.message : '';
+          if (message==='checkpoint_write_deferred' || message==='processing_lease_lost' || message==='checkpoint_schema_or_data_error') throw error;
           if (deadline.aborted || message==='worker_deadline_exceeded') break;
           if (transientProviderErrors.has(message)) { lastTransient = error; continue; }
           if (recoverableReadErrors.includes(message)) {
@@ -435,7 +456,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (!work.length) return undefined;
       const settled = await Promise.allSettled(work.map(async item =>
         item.chunk.status==='completed' ? openPageCheckpoint(item.binding as any,item.chunk.checkpoint) : await extractWithRetry(item)));
-      const hardFailure = settled.find(result=>result.status==='rejected' && !(result.reason instanceof PageDeferred)) as PromiseRejectedResult|undefined;
+      const rejected = settled.filter(result=>result.status==='rejected') as PromiseRejectedResult[];
+      if (rejected.some(result=>result.reason?.message==='processing_lease_lost')) throw Error('processing_lease_lost');
+      const hardFailure = rejected.find(result=>!(result.reason instanceof PageDeferred) && result.reason?.message!=='checkpoint_write_deferred');
       if (hardFailure) throw hardFailure.reason;
       if (settled.some(result=>result.status==='rejected')) return await yieldJob();
       settled.forEach((result,index)=>aggregate(work[index].page,(result as PromiseFulfilledResult<Awaited<ReturnType<typeof provider.extractPage>>>).value));
@@ -537,6 +560,15 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const changed = await update('awaiting_input', 'awaiting_input', 5, passwordCode, 'Enter the correct PDF password to continue.');
       return changed ? 'terminal' : 'deferred';
     }
+    // Another delivery now owns the job: do not touch it, the queue will sort it out.
+    if (error?.message === 'processing_lease_lost') return 'deferred';
+    // The page was read but could not be saved after retries: requeue, never fail a paid job.
+    if (error?.message === 'checkpoint_write_deferred') {
+      try {
+        const requeued = await createServiceAdmin(AbortSignal.timeout(8000)).rpc('yield_processing_job',lease);
+        return requeued.error ? 'deferred' : 'continued';
+      } catch { return 'deferred'; }
+    }
     if (error?.message === 'source_checksum_mismatch' || error?.message === 'invalid_pdf_source') {
       const changed = await update('failed', 'failed', 5, 'source_checksum_mismatch',
         'The stored source could not be verified. Upload a new copy.');
@@ -573,6 +605,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['checkpoint_finalizer_setup_pending', 'The upgraded ledger writer is not available. No paid extraction was started.'],
       ['checkpoint_setup_pending', 'Page recovery storage is temporarily unavailable.'],
       ['checkpoint_write_failed', 'The last page could not be confirmed as saved. Manual recovery is required.'],
+      ['checkpoint_schema_or_data_error', 'The database rejected a page save. Contact support; your statement and saved pages are safe.'],
       ['checkpoint_continuation_failed', 'Processing could not safely continue. Your completed pages remain saved.'],
       ['page_checkpoint_incomplete', 'Not every source page has a verified checkpoint. No incomplete ledger was finalized.'],
       ['page_row_count_disagreement', 'An independent page count conflicts with the extracted rows. Review is required.'],
