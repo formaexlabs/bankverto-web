@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import LegalLayout from '../../components/LegalLayout';
+import LegalDocumentLayout from '@/components/public/LegalDocumentLayout';
 import CookiePolicy from './CookiePolicy';
 import ProviderDisclosures from './ProviderDisclosures';
 import SemanticPrivacyPreference from '../../components/SemanticPrivacyPreference';
@@ -12,7 +12,7 @@ const contents=[
 ].map(([id,label])=>({id,label}));
 
 export default function Privacy(){
- return <LegalLayout title="Privacy policy" version="November 1, 2026" reviewed="November 27, 2026" contents={contents}
+ return <LegalDocumentLayout title="Privacy policy" version="November 1, 2026" reviewed="November 27, 2026" contents={contents}
   summary="We use your information to run your account and process the records you choose. Original statements are removed after successful processing. You can review, export or delete extracted records and contact us about your privacy rights.">
   <h2 id="responsibility">Who handles your information</h2>
   <p>BankVerto is an independently operated software service using Formaexlabs as its trading name. Our <Link href="/contact#privacy">public privacy contact</Link> is available without signing in. BankVerto determines how account, billing, security and support information is used. For client records in a CA workspace, the practice determines the processing purposes and BankVerto provides the processing it requests. The practice must establish its authority to supply the records and grant access.</p>
@@ -98,5 +98,5 @@ export default function Privacy(){
   </section>
  <CookiePolicy/>
   <ProviderDisclosures/>
- </LegalLayout>;
+ </LegalDocumentLayout>;
 }

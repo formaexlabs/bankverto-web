@@ -15,6 +15,16 @@ const neueCorp=localFont({
 });
 
 
+// Public-site display and body faces (scoped to .bv2 in public-v2.css).
+const barlow=localFont({
+ src:[{path:"./fonts/barlow-condensed-800.woff2",weight:"800",style:"normal"},{path:"./fonts/barlow-condensed-900.woff2",weight:"900",style:"normal"}],
+ display:"swap",variable:"--font-barlow",fallback:["Arial Narrow","Arial","sans-serif"],
+});
+const dmSans=localFont({
+ src:[{path:"./fonts/dm-sans-variable.woff2",weight:"100 1000",style:"normal"}],
+ display:"swap",variable:"--font-dm-sans",adjustFontFallback:"Arial",
+});
+
 export const metadata:Metadata={
  metadataBase:new URL(PUBLIC_SITE_ORIGIN),
  applicationName:"Bankverto",
@@ -35,5 +45,5 @@ export const dynamic="force-dynamic";
 
 export default function RootLayout({children}:{children:React.ReactNode}){
  const designPreview=process.env.VERCEL_ENV==='preview'&&process.env.BANKVERTO_DESIGN_PREVIEW==='1';
- return <html lang="en-IN" className={neueCorp.variable}><body>{designPreview&&<aside role="note" className="status warn">Design-only preview · No customer data, account access or payments.</aside>}{children}{!designPreview&&<OptionalAnalytics/>}</body></html>;
+ return <html lang="en-IN" className={`${neueCorp.variable} ${barlow.variable} ${dmSans.variable}`}><body>{designPreview&&<aside role="note" className="status warn">Design-only preview · No customer data, account access or payments.</aside>}{children}{!designPreview&&<OptionalAnalytics/>}</body></html>;
 }

@@ -3,6 +3,8 @@ import {useSearchParams,useRouter} from 'next/navigation';
 import {Check} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
+import {motion} from 'motion/react';
+import {TACTILE_SPRING} from '@/lib/motion';
 import {automaticBillingCurrency,formatMinor,priceFor,type CurrencyCatalog} from '@/lib/currencies';
 import {billingDestination} from '@/lib/upgrade-routing';
 import {CheckoutDismissed,loadRazorpayCheckout,openRazorpayCheckout} from '@/lib/razorpay-checkout';
@@ -12,8 +14,8 @@ type Pack={code:string;name:string;pages:number;amount_inr_paise:number;active:b
 function planBullets(plan:Plan){
  const code=plan.code.replace('_annual','');
  const features:Record<string,string[]>={
-  personal_free:['PDF, CSV and image statement imports, including password-protected PDFs','One personal financial account','Transaction review, basic spending insights and 3 active budgets','CSV and Excel downloads','Money Assistant: up to 90 days per question'],
-  personal_plus:['Everything in Personal Free','Up to 3 personal bank, card or wallet accounts','Advanced budgets and subscription tracking','Extended analytics and Money Assistant: up to 2 years per question'],
+  personal_free:['PDF, CSV and image statement imports, including password-protected PDFs','One personal financial account','Transaction review and basic spending insights','CSV and Excel downloads','Money Assistant: up to 90 days per question'],
+  personal_plus:['Everything in Personal Free','Up to 3 personal bank, card or wallet accounts','Subscription tracking','Extended analytics and Money Assistant: up to 2 years per question'],
   personal_pro:['Everything in Personal Plus','Up to 6 personal financial accounts','Cash-flow summaries and financial reports','Scheduled exports, JSON and Money Assistant: up to 10 years per question'],
   ca_free:['One client record','PDF, CSV and image imports with transaction and narration review','Basic reconciliation, CSV and Excel','Manual invoice register and exact one-to-one matching','No Tally ledger-mapping exports on Free'],
   ca_solo:['Everything in CA Free','20 client records','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
@@ -26,8 +28,8 @@ function planBullets(plan:Plan){
  * the full feature detail shown by planBullets. All capabilities are catalog-backed. */
 function publicHighlights(plan:Plan){
  const highlights:Record<string,string[]>={
-  personal_free:['PDF, CSV & image imports','Transaction review & up to 3 budgets','CSV & Excel exports'],
-  personal_plus:['Everything in Personal Free','Advanced budgets & subscriptions','Analytics & Money Assistant (2 years/question)'],
+  personal_free:['PDF, CSV & image imports','Transaction review & spending insights','CSV & Excel exports'],
+  personal_plus:['Everything in Personal Free','Subscription tracking','Analytics & Money Assistant (2 years/question)'],
   personal_pro:['Everything in Personal Plus','Cash-flow & financial reports','Scheduled exports, JSON & Money Assistant (10 years/question)'],
   ca_free:['PDF, CSV & image imports','Transaction review & reconciliation','CSV & Excel exports; no Tally ledger mapping'],
   ca_solo:['Everything in CA Free','Ledger mapping & Tally XML INR vouchers','Category rules & practice audit trail'],
@@ -129,15 +131,15 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    <div className="pricing-public-field">
     <span className="pricing-public-label">Workspace</span>
     <div className="pricing-family-options" data-family={family} role="group" aria-label="Workspace type">
-     <button type="button" className={`pricing-family-option ${family==='personal'?'selected':''}`} aria-pressed={family==='personal'} onClick={()=>{setFamily('personal');setAnnual(false);setError('')}}><strong>Personal Finance</strong></button>
-     <button type="button" className={`pricing-family-option ${family==='ca'?'selected':''}`} aria-pressed={family==='ca'} onClick={()=>{setFamily('ca');setAnnual(false);setError('')}}><strong>CA Workspace</strong></button>
+     <button type="button" className={`pricing-family-option ${family==='personal'?'selected':''}`} aria-pressed={family==='personal'} onClick={()=>{setFamily('personal');setAnnual(false);setError('')}}>{family==='personal'&&<motion.span layoutId="pricing-workspace-pill" className="pill" transition={TACTILE_SPRING}/>}<strong>Personal Finance</strong></button>
+     <button type="button" className={`pricing-family-option ${family==='ca'?'selected':''}`} aria-pressed={family==='ca'} onClick={()=>{setFamily('ca');setAnnual(false);setError('')}}>{family==='ca'&&<motion.span layoutId="pricing-workspace-pill" className="pill" transition={TACTILE_SPRING}/>}<strong>CA Workspace</strong></button>
     </div>
    </div>
    <div className="pricing-public-field">
     <span className="pricing-public-label">Billing</span>
     <div className="pricing-period" data-annual={annual} role="group" aria-label="Billing interval">
-     <button type="button" className={`pricing-period-option ${!annual?'selected':''}`} aria-pressed={!annual} onClick={()=>setAnnual(false)}>Monthly</button>
-     <button type="button" className={`pricing-period-option ${annual?'selected':''}`} aria-pressed={annual} disabled={!annualAvailable} onClick={()=>setAnnual(true)}>Yearly</button>
+     <button type="button" className={`pricing-period-option ${!annual?'selected':''}`} aria-pressed={!annual} onClick={()=>setAnnual(false)}>{!annual&&<motion.span layoutId="pricing-interval-pill" className="pill" transition={TACTILE_SPRING}/>}<b>Monthly</b></button>
+     <button type="button" className={`pricing-period-option ${annual?'selected':''}`} aria-pressed={annual} disabled={!annualAvailable} onClick={()=>setAnnual(true)}>{annual&&<motion.span layoutId="pricing-interval-pill" className="pill" transition={TACTILE_SPRING}/>}<b>Yearly</b></button>
     </div>
    </div>
   </div>}
@@ -240,6 +242,6 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   </section>}
   {family==='ca'&&!lockedFamily&&packs.some(p=>p.active)&&paymentReady&&<p className="pricing-public-pack-note">Need more pages? Extra credits are available with an active paid CA workspace.</p>}
   <p className="muted plan-terms-footnote">{lockedFamily?'Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.':'Monthly allowances reset each UTC month, including on yearly plans. Unused pages do not roll over.'}</p>
-  <nav className="plan-policy-links" aria-label="Purchase policies"><Link href="/terms">Plan terms</Link><Link href="/refunds">Refunds &amp; cancellation</Link></nav>
+  <nav className="plan-policy-links" aria-label="Purchase policies"><Link href="/terms">Plan terms</Link><Link href="/terms#refunds">Refunds &amp; cancellation</Link></nav>
  </section>;
 }

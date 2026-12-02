@@ -60,7 +60,7 @@ const nextConfig: NextConfig = {
       {source: "/cookies", destination: "/privacy", permanent: true},
       {source: "/legal/privacy", destination: "/privacy", permanent: true},
       {source: "/subprocessors", destination: "/privacy#subprocessors", permanent: true},
-      {source: "/refunds", destination: "/terms", permanent: true},
+      {source: "/refunds", destination: "/terms#refunds", permanent: true},
       {source: "/legal/terms", destination: "/terms", permanent: true},
       {source: "/dpa", destination: "/security", permanent: true},
       {source: "/eula", destination: "/terms#software-licence", permanent: true},

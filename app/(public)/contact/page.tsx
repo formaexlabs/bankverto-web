@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import LegalLayout from '../../components/LegalLayout';
+import LegalDocumentLayout from '@/components/public/LegalDocumentLayout';
 import BusinessDisclosure from '../../components/BusinessDisclosure';
 import {SUPPORT_EMAIL,SUPPORT_EMAIL_URL} from '@/lib/contact';
 import {publicPageMetadata} from '@/lib/seo';
@@ -11,7 +11,7 @@ export const metadata=publicPageMetadata({
 });
 
 export default function Contact(){
- return <LegalLayout title="Contact & customer care" version="October 23, 2026" showContact={false}
+ return <LegalDocumentLayout title="Contact & customer care" version="October 23, 2026" showContact={false}
   summary="Email is available without an account. If you can sign in, Help also lets you submit a request, track replies and download a receipt.">
   <h2>Customer support</h2>
   <p>For account access, statement processing, billing or privacy help, email <a href={SUPPORT_EMAIL_URL}>{SUPPORT_EMAIL}</a>. You do not need to create an account to contact us. Signed-in users can also use <Link href="/support">Help & privacy requests</Link>.</p>
@@ -26,5 +26,5 @@ export default function Contact(){
   <h2>Share only what is needed</h2>
   <p>Never send passwords, OTPs, UPI PINs, card PINs, full card or bank-account numbers, or Aadhaar/PAN copies in a support message. Mask unrelated information in screenshots. BankVerto does not ask you to make another payment to receive a refund.</p>
   <BusinessDisclosure/>
- </LegalLayout>;
+ </LegalDocumentLayout>;
 }

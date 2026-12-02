@@ -30,7 +30,7 @@ const trust=[
 const legal=[
  ["Privacy policy","/privacy"],
  ["Terms & software licence","/terms"],
- ["Refunds & cancellation","/refunds"],
+ ["Refunds & cancellation","/terms#refunds"],
 ];
 const groups=[
  {title:"Product",label:"Product and pricing",links:product},

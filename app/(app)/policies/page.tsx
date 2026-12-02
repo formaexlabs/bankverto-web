@@ -10,7 +10,7 @@ const policies=[
  ['/terms','Terms & software licence (EULA)','Your account, permission to use the software and service terms.'],
  ['/privacy','Privacy policy','How your information is processed and how to exercise your rights.'],
  ['/subprocessors','Service providers','Who handles information and what to check for client records.'],
- ['/refunds','Refunds & cancellation','Payment, cancellation and applicable consumer withdrawal rights.'],
+ ['/terms#refunds','Refunds & cancellation','Payment, cancellation and applicable consumer withdrawal rights.'],
  ['/cookies','Cookie Policy','Necessary cookies and browser storage.'],
  ['/contact','Contact & customer care','Support contacts, privacy requests and response times.'],
 ] as const;
