@@ -5,6 +5,7 @@ import {readStatementImage, readStatementPdf, renderPageDetailViews} from './sou
 import {isNativeStatementMime,isVisualStatementMime,isGenericTableMime,isStructuredFinancialMime} from '../statement-processing-formats';
 import {hasStatementVisionConsent,hasStatementGridConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
+import {accountEnv, DailyAiQuotaPaused, installNeuronMeter, semanticEnv} from './ai-accounts';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
 import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './page-checkpoint-coverage.mjs';
 import {statementTopic} from '../processing-priority';
@@ -112,7 +113,7 @@ async function enrichUnknownMerchantCategories(
 ) {
   if(await enqueueUnifiedSemantics(documentId))return true;
   const budget=AbortSignal.any([signal,AbortSignal.timeout(18_000)]);
-  const provider=createStatementWorkersAi();
+  const provider=createStatementWorkersAi(await semanticEnv());
   let lastSequence=0;
   let acquired=false;
   for(let batchNumber=0;batchNumber<6 && !budget.aborted;batchNumber++){
@@ -157,7 +158,7 @@ async function enrichUnknownMerchantCategories(
 export async function enrichReviewedStatement(documentId: string) {
   const deadline = AbortSignal.timeout(25_000);
   const db = createServiceAdmin(deadline);
-  const provider = createStatementWorkersAi();
+  const provider = createStatementWorkersAi(await semanticEnv());
   // The uploader must have accepted the current processing notice before any
   // separately requested AI merchant classification, even for native files.
   try {
@@ -285,7 +286,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
 
     if(!/^[0-9a-f]{64}$/i.test(process.env.BANKVERTO_PROCESSING_INPUT_KEY?.trim()??''))throw Error('checkpoint_setup_pending');
-    const provider = createStatementVision();
+    installNeuronMeter();
+    const provider = createStatementVision((await accountEnv('vision')).env);
     const transactionLimit=10000;
     // Probe the new RPC contract before any paid reading. Missing migrations
     // must not consume AI capacity or silently select a weaker finalizer.
@@ -532,7 +534,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     try {
       if(jobDeadlineAt-Date.now()>30_000){
         const unified=await hasUnifiedSemanticConsent(db,job.document_id,source.uploaded_by).catch(()=>false);
-        const cues = unified?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(), deadline);
+        const cues = unified?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(await semanticEnv()), deadline);
         labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
       }
     } catch {
@@ -562,6 +564,17 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     // Another delivery now owns the job: do not touch it, the queue will sort it out.
     if (error?.message === 'processing_lease_lost') return 'deferred';
+    // Both Workers AI accounts are at their daily allowance: wait for the 00:00 UTC reset without failing the job.
+    if (error instanceof DailyAiQuotaPaused) {
+      try {
+        const admin = createServiceAdmin(AbortSignal.timeout(8000));
+        const args = {p_job_id: lease.p_job_id, p_worker_id: lease.p_worker_id, p_after_seconds: error.retryAfterSeconds};
+        let deferred = await admin.rpc('defer_processing_job', {...args, p_error_code: 'daily_ai_quota_paused'});
+        // Before the quota migration is applied the longer code is rejected; fall back to the 15-minute backoff.
+        if (deferred.error) deferred = await admin.rpc('defer_processing_job', {...args, p_after_seconds: 900, p_error_code: 'ai_rate_limit_unavailable'});
+        return deferred.error || deferred.data !== true ? 'deferred' : 'continued';
+      } catch { return 'deferred'; }
+    }
     // The page was read but could not be saved after retries: requeue, never fail a paid job.
     if (error?.message === 'checkpoint_write_deferred') {
       try {

@@ -249,6 +249,12 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
     if (name === '../processing-priority') return {statementTopic:(native,priority)=>(native?'bankverto-native-statements':'bankverto-ocr-standalone')+(priority?'-priority':'')};
     if (name === '@vercel/queue') return {send:async(topic,message,options)=>relays.push({topic,message,options})};
     if (name === '../transaction-intelligence.mjs') return {merchantEvidenceForAi:()=>null};
+    if (name === './ai-accounts') return {
+      accountEnv:async()=>({env:process.env,slot:'vision',failedOver:false}),
+      semanticEnv:async()=>process.env,
+      installNeuronMeter(){},
+      DailyAiQuotaPaused:class extends Error{},
+    };
     if (name === './workers-ai.mjs') return {
       ...provider,createStatementVision:()=>({
         model:'qwen/qwen3.8-27b',timeoutMs:120000,
