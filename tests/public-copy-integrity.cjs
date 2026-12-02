@@ -87,7 +87,7 @@ assert(!pricing.includes('Subscriptions opening after payment setup'),
   'one availability notice is enough');
 assert(pricing.includes('!paymentReady')&&pricing.includes('purchasable'),
   'paid checkout availability remains an enforced condition');
-assert(pricing.includes('href="/refunds"'),'material refunds remain discoverable');
+assert(pricing.includes('href="/terms#refunds"'),'material refunds remain discoverable');
 const invoiceApi=read('app/api/ca/invoices/route.ts');
 assert(!invoiceApi.includes('preview limit'),'live invoice workflows must not use prototype wording');
 assert(read('app/(app)/ca/invoices/InvoicesView.tsx').includes('Invoice PDFs are not imported or verified'),

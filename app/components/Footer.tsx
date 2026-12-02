@@ -7,21 +7,13 @@ import {isProtectedPage} from "@/lib/navigation";
 import {Plus} from "lucide-react";
 
 const product=[
- ["Features","/features"],
+ ["Personal","/personal"],
+ ["CA Workspace","/ca"],
  ["Pricing","/pricing"],
 ];
-const converters=[
- ["All bank converters","/converters"],
- ["Bank Statement to Excel","/features/pdf-bank-statement-converter"],
- ["Image to Excel","/features/image-bank-statement-converter"],
- ["Bank Statement to Tally XML","/features/bank-statement-to-tally-xml"],
- ["Bank Export Converter","/features/bank-export-converter"],
-];
 const practice=[
- ["Personal Finance","/personal-finance"],
- ["CA Workspace","/accountant-workspace"],
- ["Subscription Tracker","/personal-finance/subscription-tracker"],
- ["Money Assistant","/personal-finance/ai-money-assistant"],
+ ["Security","/security"],
+ ["Contact","/contact"],
 ];
 const trust=[
  ["Help","/support"],
@@ -34,8 +26,7 @@ const legal=[
 ];
 const groups=[
  {title:"Product",label:"Product and pricing",links:product},
- {title:"Converters",label:"Statement converters",links:converters},
- {title:"Workspaces",label:"Finance and accounting workspaces",links:practice},
+ {title:"Company",label:"Security and contact",links:practice},
  {title:"Support",label:"Help and contact",links:trust},
 ];
 

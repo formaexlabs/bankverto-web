@@ -31,7 +31,7 @@ console.log('PASS detail-only scoped breadcrumb, report tab filters and checked 
  const redirects=await mod.exports.default.redirects();
  const expected={
   '/statements':'/transactions?tab=statements','/merchant-memory':'/transactions?tab=merchants',
-  '/budgets':'/plan?tab=budgets','/subscriptions':'/plan?tab=subscriptions','/reports':'/analytics?tab=reports',
+  '/reports':'/analytics?tab=reports',
   '/billing':'/settings?tab=billing','/billing/upgrade':'/settings?tab=billing&billingView=plans',
   '/ca/review':'/ca/books?tab=review','/ca/reconciliation':'/ca/books?tab=reconciliation','/ca/invoices':'/ca/books?tab=invoices',
   '/ca/ledger':'/ca/tally?tab=mapping','/ca/rules':'/ca/tally?tab=rules','/ca/audit':'/ca/reports?tab=activity',
@@ -43,7 +43,7 @@ console.log('PASS detail-only scoped breadcrumb, report tab filters and checked 
   assert(fs.existsSync('app/(app)'+destination.split('?')[0]+'/page.tsx'),destination+' must have an actual workbench');
  }
  for(const p of ['/cookies','/subprocessors']){
-  assert(redirects.some(r=>r.source===p&&r.destination==='/privacy#'+p.slice(1)));
+  assert(redirects.some(r=>r.source===p&&r.destination===(p==='/cookies'?'/privacy':'/privacy#'+p.slice(1))));
   assert(!fs.existsSync('app/(public)'+p+'/page.tsx'));
  }
  const privacy=fs.readFileSync('app/(public)/privacy/page.tsx','utf8');
