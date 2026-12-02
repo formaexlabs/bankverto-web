@@ -34,8 +34,7 @@ for(const [label,key] of Object.entries(expectedFormats)){
  assert(registry.includes((label.match(/^[A-Za-z_$][A-Za-z0-9_$]*$/)?label:"'"+label+"'")+':productIcons.'+key),
   'incorrect icon for '+label);
 }
-assert(homepage.includes('statementFormatIcons[format]'),
- 'formats must no longer display the same generic file icon');
+assert(!homepage.includes('FileText'),'home page must not fall back to one generic file icon for every format');
 assert(css.includes('svg.lucide')&&!css.includes('svg:not(.lucide)'),
  'icon normalization must target the Lucide family only');
 assert(read("app/(app)/layout.tsx").includes("app-shell.css")&&read("app/(public)/layout.tsx").includes("public.css"),

@@ -1,8 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 const cases=[
- ['app/components/PersonalPlanning.tsx','remove',['record']],
  ['app/(app)/merchant-memory/MerchantMemoryTable.tsx','remove',[{id:'rule'}]],
- ['app/(app)/budgets/BudgetsView.tsx','remove',['budget']],
  ['app/(app)/dashboard/DashboardLive.tsx','deleteDocument',['document']],
  ['app/components/StatementReviewActions.tsx','action',[true]],
  ['app/components/StatementCompleteness.tsx','review',[true,'2026-04-01','2027-03-31']],

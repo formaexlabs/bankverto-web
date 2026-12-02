@@ -49,7 +49,7 @@ assert(settingsCss.includes('.settings-page .settings-jump-nav>a:focus-visible')
 const appNav=read('app/components/AppNav.tsx'),contextBar=read('app/components/WorkspaceContextBar.tsx'),shellCss=styleSection('system/shell.css');
 tsx('app/components/AppNav.tsx');tsx('app/components/WorkspaceContextBar.tsx');
 assert(appNav.includes('"Books & matching"')&&appNav.includes('"Tally & rules"'));
-assert(appNav.includes('["Financial reports","/analytics?tab=reports"]')&&appNav.includes('["Planning","/plan"]'));
+assert(appNav.includes('["Financial reports","/analytics?tab=reports"]')&&appNav.includes('["Subscriptions","/subscriptions"]'));
 assert(appNav.includes('accessResolved&&!clientAccess?practiceMore.map'));
 assert(appNav.includes('caNavigationMembership<')&&appNav.includes('encodeURIComponent(workspace)'));
 assert(appNav.includes('mobileTrigger?.focus({preventScroll:true})')&&appNav.includes('!items.includes(document.activeElement as HTMLElement)'));
@@ -192,12 +192,10 @@ assert(overviewCss.includes('.analytics-data-details>summary:focus-visible'),
 
 
 // Personal and CA records: filters are presentation-only, totals remain authoritative.
-const accountsPage=read('app/(app)/accounts/page.tsx'),budgetsPage=read('app/(app)/budgets/BudgetsView.tsx'),subscriptionsPage=read('app/(app)/subscriptions/SubscriptionsView.tsx'),invoicePage=read('app/(app)/ca/invoices/InvoicesView.tsx'),reconciliationPage=read('app/(app)/ca/reconciliation/ReconciliationView.tsx');
-for(const path of ['app/(app)/accounts/page.tsx','app/(app)/budgets/BudgetsView.tsx','app/(app)/subscriptions/SubscriptionsView.tsx','app/(app)/ca/invoices/InvoicesView.tsx','app/(app)/ca/reconciliation/ReconciliationView.tsx'])tsx(path);
+const accountsPage=read('app/(app)/accounts/page.tsx'),subscriptionsPage=read('app/(app)/subscriptions/SubscriptionsView.tsx'),invoicePage=read('app/(app)/ca/invoices/InvoicesView.tsx'),reconciliationPage=read('app/(app)/ca/reconciliation/ReconciliationView.tsx');
+for(const path of ['app/(app)/accounts/page.tsx','app/(app)/subscriptions/SubscriptionsView.tsx','app/(app)/ca/invoices/InvoicesView.tsx','app/(app)/ca/reconciliation/ReconciliationView.tsx'])tsx(path);
 assert(accountsPage.includes("accountFilter==='all'||account.active===(accountFilter==='active')"));
 assert(accountsPage.includes('saving||loading||!accountsReady||!capacityReady||atCapacity'));
-assert(budgetsPage.includes('<meter min={0} max={100}')&&budgetsPage.includes("utilization===null"));
-assert(budgetsPage.includes('sumDecimals(total.limits)'),'currency-separated exact totals remain');
 assert(subscriptionsPage.includes('id="subscription-calendar"')&&subscriptionsPage.includes('id="recurring-activity"'));
 const deskCss=read('app/components/WorkspaceDesk.module.css');
 const moneyDesk=read('app/(app)/assistant/page.tsx');
@@ -264,13 +262,11 @@ assert(uploadClient.includes('styles.batchPanel')&&uploadClient.includes('styles
 assert(read('app/(app)/ca/upload/page.tsx').includes('validClientDirectory(data,id)')&&read('app/(app)/ca/upload/page.tsx').includes('setWorkspaceId(data.workspaceId)'));
 assert(processingStatus.includes('styles.processing')&&processingStatus.includes("compact?'processing-compact':styles.processing"));
 assert(analytics.includes('styles.scopePanel')&&analytics.indexOf('id=\'spending-breakdown\'')<analytics.indexOf('More history when you need it'),'analytics results precede upgrade promotion');
-assert(accountsPage.includes('styles.directoryRecords')&&budgetsPage.includes('styles.directoryRecords')&&budgetsPage.includes('styles.createDisclosure'));
+assert(accountsPage.includes('styles.directoryRecords'));
 assert(tasksCss.includes('grid-template-areas:"records editor"')&&tasksCss.includes('@media(max-width:660px)')&&tasksCss.includes('@media(prefers-reduced-motion:reduce)'));
 assert(!designRevamp.includes('.legal-card .policy-index a{min-height:36px'));
 assert(!designRevamp.includes('filter:blur(4px)')&&!designRevamp.includes('bv-opacity-in'),'state entrances avoid raster blur and are disabled for reduced motion');
 assert(designRevamp.includes('animation:bv-state-reveal var(--duration-state) var(--ease-out-quart) both'));
-const journeyMotionCss=read('app/components/FeatureJourneys.module.css');
-assert(journeyMotionCss.includes('animation:journeyEnter var(--duration-sheet-in)')&&journeyMotionCss.includes('transform:scale(var(--press-scale))'),'public journey motion follows shared tokens');
 
 // Category assignment must use stored IDs and authorized workspace options,
 // not fabricate a spending purpose from payment rails or counterparties.

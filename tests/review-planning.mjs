@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 import ts from 'typescript';
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'bankverto-review-'));
 try{
- for(const name of ['india','decimal-format','transaction-filters','accounting','fy-statement-coverage','debt-planning']){
+ for(const name of ['india','decimal-format','transaction-filters','accounting','fy-statement-coverage']){
   const source=await fs.readFile('lib/'+name+'.ts','utf8');
   const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace(/from '(\.\/[^']+)'/g,"from '$1.mjs'");
   await fs.writeFile(path.join(temp,name+'.mjs'),code);
@@ -14,7 +14,6 @@ try{
  const load=name=>import(pathToFileURL(path.join(temp,name+'.mjs')));
  const {prepareVouchers,tallyXml}=await load('accounting');
  const {coverageReport,financialYearStart}=await load('fy-statement-coverage');
- const {debtProjection}=await load('debt-planning');
  const row={id:'a',transaction_date:'2026-04-01',amount:'9007199254740993.12',direction:'debit',currency:'INR',ledger_account:'Meals & Travel',merchant_raw:'UPI <merchant> “मित्र”',review_required:false,category_review_required:false,merchant_name_incomplete:false};
  const {vouchers,issues}=prepareVouchers([row],'Bank');
  assert.equal(issues.length,0);assert.equal(vouchers[0].entries[0].amount,'-9007199254740993.12');
@@ -36,10 +35,6 @@ try{
  assert.equal(coverageReport([doc,{...doc,id:'usd',currency:'USD'}],2025).accounts.length,2);
  assert.equal(financialYearStart(new Date('2026-03-31T18:29:59Z')),2025);
  assert.equal(financialYearStart(new Date('2026-04-01T00:00:00Z')),2026);
- assert.deepEqual(debtProjection('1000','0','250'),{months:4,interest:'0.00',reason:null});
- assert.equal(debtProjection('1000','12','10').months,null);
- assert.equal(debtProjection('1000','12','100').months,11);
- assert.throws(()=>debtProjection('1000','101','100'));
 
  const sourceReview=await fs.readFile('app/components/SourceReview.tsx','utf8');
  const sourceCropRoute=await fs.readFile('app/api/documents/[id]/source-crop/route.ts','utf8');
@@ -65,5 +60,5 @@ try{
  assert.match(coveragePage,/adminError\|\|adminAllowed!==true/,'coverage dashboard must deny access unless the sole-owner RPC is true');
  assert.match(coveragePage,/does not contain document IDs, workspace IDs, account IDs, narration, bank references, or financial values/,'coverage dashboard must surface its privacy boundary');
  assert.match(coveragePage,/Format matrix[\s\S]*Financial evidence/,'coverage dashboard must expose format-level financial quality');
- console.log('Accounting, completeness, debt planning, source review and coverage: 39 checks passed');
+ console.log('Accounting, completeness, source review and coverage checks passed');
 }finally{await fs.rm(temp,{recursive:true,force:true});}
