@@ -117,6 +117,11 @@ async function handleRequest(request:NextRequest,headers:Headers){
  // independently returns notFound() to non-owner authenticated accounts.
  if(!user&&(path==='/admin'||path.startsWith('/admin/')))
   return copyPendingCookies(new NextResponse(null,{status:404}));
+ // Signed-out visitors see the public CA showcase at /ca; members get the workspace.
+ if(!user&&path==='/ca'&&['GET','HEAD'].includes(request.method)){
+  const showcase=request.nextUrl.clone();showcase.pathname='/showcase/ca';
+  return copyPendingCookies(NextResponse.rewrite(showcase,{request:{headers}}));
+ }
  if(protectedPage&&!user){const url=request.nextUrl.clone();url.pathname="/login";url.search="";url.searchParams.set('next',path+request.nextUrl.search);return copyPendingCookies(NextResponse.redirect(url))}
  if(user&&(path==="/login"||path==="/signup")){const destination=safeReturnTo(request.nextUrl.searchParams.get('next'));return copyPendingCookies(NextResponse.redirect(new URL(destination,request.url)))}
  if(user&&path.startsWith('/api/')){
