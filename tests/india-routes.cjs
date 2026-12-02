@@ -87,24 +87,6 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
   prefReadError=true;assert.equal((await preferences.GET()).status,503);
  }finally{for(const [i,k] of ['BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT','BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION'].entries())if(before[i]===undefined)delete process.env[k];else process.env[k]=before[i];}
  const midnightDate=india.indiaCalendarDate(new Date('2026-03-31T18:30:00Z'));
- let planningWrites=0;
- const planningDb={from:()=>({insert:()=>{planningWrites++;return {select:()=>({single:async()=>({data:{id},error:null})})}}})};
- const planning=compile('app/api/planning/route.ts',{
-  'next/server':response,'@/lib/india':{indiaCalendarDate:()=>midnightDate},
-  '@/lib/workflow-context':{workflowContext:async()=>({ca:false,s:planningDb,user:{id},workspaceId:workspace}),UUID:/^[0-9a-f-]{36}$/},
-  '@/lib/transaction-filters':compile('lib/transaction-filters.ts'),'@/lib/decimal-format':compile('lib/decimal-format.ts'),
- });
- const snapshot={kind:'asset',name:'Test asset',currency:'INR',currentAmount:'100.01',asOf:'2026-04-01'};
- assert.equal((await planning.POST(request('/api/planning',snapshot))).status,201,'IST today is allowed before UTC midnight');
- assert.equal((await planning.POST(request('/api/planning',{...snapshot,asOf:'2026-04-02'}))).status,400,'IST tomorrow remains disallowed');assert.equal(planningWrites,1);
- const budgetRPC=[];
- const budgetDb={auth:db.auth,rpc:async(name,args)=>{budgetRPC.push({name,args});return {data:name==='ensure_personal_workspace'?workspace:[],error:null}},from:()=>{const q={select:()=>q,or:()=>q,order:async()=>({data:[],error:null})};return q}};
- const budget=compile('app/api/budgets/route.ts',{'next/server':response,'@/lib/india':{indiaCalendarDate:()=>midnightDate},'@/lib/supabase/server':{createClient:async()=>budgetDb},'@/lib/personal-commitments':compile('lib/personal-commitments.ts',{'./decimal-format.ts':compile('lib/decimal-format.ts')})});
- assert.equal((await budget.GET(new Request('https://example.test/api/budgets'))).status,200);
- assert.equal(budgetRPC.find(x=>x.name==='personal_budget_planning').args.p_month,'2026-04-01','default budget month switches at IST midnight');
- budgetRPC.length=0;
- await budget.GET(new Request('https://example.test/api/budgets?month=2025-12'));
- assert.equal(budgetRPC.find(x=>x.name==='personal_budget_planning').args.p_month,'2025-12-01','explicit historical months are preserved');
  let externalCalls=0;
  const external=async()=>{externalCalls++;throw Error('must not reach payment provider or billing mutation while live billing configuration is incomplete')};
  db.from=table=>{

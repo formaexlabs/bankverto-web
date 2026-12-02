@@ -28,7 +28,7 @@ export default async function Pricing(){
   <section className="bv2-panel bv2-pricing-hero" aria-labelledby="pricing-heading">
    <p className="bv2-eyebrow">Plans &amp; pricing</p>
    <h1 id="pricing-heading">Pick the workspace. Pay for the pages you process.</h1>
-   <p className="bv2-lead">Personal and CA plans, priced from the live catalog. Limits shown below are the limits enforced in the app.</p>
+   <p className="bv2-lead">Compare Personal Finance and CA Workspace plans, priced from the live catalog. Limits shown below are the limits enforced in the app.</p>
   </section>
   <div className="bv2-pricing-body">
    <ProcessingAvailability/>
