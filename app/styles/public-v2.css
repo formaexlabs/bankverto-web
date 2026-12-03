@@ -247,3 +247,26 @@
 .bv2 .plan-name{font-family:var(--display);font-weight:800;font-size:32px;line-height:1}
 .bv2 .plan-price{font-family:var(--display);font-weight:800;font-size:48px;line-height:1}
 @media (max-width:1000px){.bv2-pricing-hero h1{font-size:48px}.bv2-pricing-notes>div{grid-template-columns:1fr}.bv2-panel{padding:32px}.bv2 .pricing-system{padding:20px}}
+
+/* ---- Alive layer: CSS-only, no hydration flash, progressive. Content is fully visible without it. ---- */
+@keyframes bv2-rise{from{opacity:0;transform:translateY(28px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes bv2-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes bv2-sweep{from{background-position:-120% 0}to{background-position:220% 0}}
+@media (prefers-reduced-motion:no-preference){
+  .bv2 .bv2-benefit,.bv2 .bv2-step,.bv2 .bv2-plan,.bv2 .bv2-pair,.bv2 .bv2-closer,.bv2 .bv2-matrix,.bv2 .bv2-pricing-notes article,.bv2 .bv2-h-section,.bv2 .bv2-manifesto{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+  .bv2 .bv2-benefit:hover,.bv2 .bv2-step:hover,.bv2 .bv2-pricing-notes article:hover{transform:translateY(-6px)}
+  .bv2 .bv2-step .n{display:inline-block;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  .bv2 .bv2-step:hover .n{transform:translateY(-4px) rotate(-3deg)}
+  .bv2 .bv2-art svg{animation:bv2-float 7s ease-in-out infinite}
+  .bv2 .bv2-pair>*:nth-child(2) .bv2-art svg,.bv2 .bv2-pair>.bv2-art:nth-child(2) svg{animation-delay:-3.5s}
+  .bv2 .bv2-btn:not(.bv2-menu-btn){background-image:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);background-size:60% 100%;background-repeat:no-repeat;background-position:-120% 0}
+  .bv2 .bv2-btn:not(.bv2-menu-btn):hover{animation:bv2-sweep .9s ease}
+}
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .bv2 .bv2-benefit,.bv2 .bv2-step,.bv2 .bv2-plan,.bv2 .bv2-pair>*,.bv2 .bv2-closer,.bv2 .bv2-matrix .line,.bv2 .bv2-pricing-notes article,.bv2 .bv2-h-section,.bv2 .bv2-manifesto,.bv2 .bv2-reading h2,.bv2 .bv2-callout{
+      animation:bv2-rise both cubic-bezier(.2,.8,.2,1);animation-timeline:view();animation-range:entry 0% entry 55%}
+    .bv2 .bv2-benefit:nth-child(2),.bv2 .bv2-step:nth-child(2n),.bv2 .bv2-pair>*:nth-child(2){animation-range:entry 8% entry 63%}
+    .bv2 .bv2-benefit:nth-child(3),.bv2 .bv2-step:nth-child(3n){animation-range:entry 14% entry 69%}
+  }
+}
