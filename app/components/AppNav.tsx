@@ -11,8 +11,8 @@ import WorkspaceCommand from "./WorkspaceCommand";
 import dynamic from "next/dynamic";
 const CreatePracticeDialog=dynamic(()=>import("./CreatePracticeDialog"));
 const UploadDrawer=dynamic(()=>import("./UploadDrawer"));
-const personalPrimary=[["Overview","/dashboard"],["Transactions","/transactions"],["Accounts","/accounts"],["Analytics","/analytics"],["Planning","/plan"],["Money Assistant","/assistant"]];
-const personalMore=[["Statements","/transactions?tab=statements"],["Merchant rules","/transactions?tab=merchants"],["Budgets","/plan?tab=budgets"],["Subscriptions","/plan?tab=subscriptions"],["Financial reports","/analytics?tab=reports"]];
+const personalPrimary=[["Overview","/dashboard"],["Transactions","/transactions"],["Accounts","/accounts"],["Analytics","/analytics"],["Subscriptions","/subscriptions"],["Money Assistant","/assistant"]];
+const personalMore=[["Statements","/transactions?tab=statements"],["Merchant rules","/transactions?tab=merchants"],["Financial reports","/analytics?tab=reports"]];
 const practicePrimary=[["Overview","/ca"],["Clients","/ca/clients"],["Statements","/ca/documents"],["Books & matching","/ca/books"],["Tally & rules","/ca/tally"],["Reports","/ca/reports"]];
 const practiceMore=[["Review","/ca/books?tab=review"],["Reconciliation","/ca/books?tab=reconciliation"],["Invoice matching","/ca/books?tab=invoices"],["Account mapping","/ca/tally?tab=mapping"],["Saved rules","/ca/tally?tab=rules"],["Activity history","/ca/reports?tab=activity"]];
 const subscribeWorkspace=(notify:()=>void)=>{window.addEventListener('popstate',notify);window.addEventListener('focus',notify);return()=>{window.removeEventListener('popstate',notify);window.removeEventListener('focus',notify)}};
@@ -91,7 +91,6 @@ useEffect(()=>{
 const active=(href:string)=>pathname===href||href!=="/ca"&&pathname.startsWith(href+"/")
   ||href==="/transactions"&&(!ca&&["/statements","/merchant-memory","/upload"].some(p=>pathname===p||pathname.startsWith(p+"/")))
   ||href==="/analytics"&&pathname==="/reports"
-  ||href==="/plan"&&["/budgets","/subscriptions"].includes(pathname)
   ||href==="/ca/books"&&["/ca/review","/ca/reconciliation","/ca/invoices"].includes(pathname)
   ||href==="/ca/tally"&&["/ca/ledger","/ca/rules"].includes(pathname)
   ||href==="/ca/reports"&&pathname==="/ca/audit"

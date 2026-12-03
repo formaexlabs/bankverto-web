@@ -4,6 +4,7 @@ import {createServiceAdmin} from '../supabase/service-admin';
 import {hasStatementVisionConsent} from './vision-consent';
 import {UNIFIED_SEMANTIC_NOTICE_VERSION,unifiedSemanticScopeConfigured} from '../legal-policy';
 import {createStatementWorkersAi} from './workers-ai.mjs';
+import {semanticEnv} from './ai-accounts';
 import {CANONICAL_CATEGORIES} from '../transaction-intelligence.mjs';
 import {runSemanticBatches} from './semantic-batches.mjs';
 
@@ -68,7 +69,7 @@ export async function reconcileSemanticDispatches(){
 }
 export async function processUnifiedSemanticDelivery(documentId:string,dispatchId:string){
   if(!unifiedSemanticEnabled())return 'disabled' as const;
-  const provider=createStatementWorkersAi();
+  const provider=createStatementWorkersAi(await semanticEnv());
   const control=createServiceAdmin(AbortSignal.timeout(10_000));
   const started=await control.rpc('start_statement_semantic_dispatch',{p_document_id:documentId,p_dispatch_id:dispatchId});
   if(started.error)throw Error('semantic_dispatch_start_failed');

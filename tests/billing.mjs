@@ -150,24 +150,16 @@ assert.match(exportsLib,/consume_api_quota[^\n]*export/,'direct exports must con
 const collaborationMigration=fs.readFileSync('supabase/migrations/20261003103500_close_collaboration_downgrade_gaps.sql','utf8');
 assert.match(collaborationMigration,/ca_document_requests_select_scoped[\s\S]*has_plan_feature\(\(select auth\.uid\(\)\),workspace_id,'document_requests'\)/i,'document-request reads must be plan-gated after downgrade');
 assert.match(collaborationMigration,/workspace_invites_manager_insert[\s\S]*has_plan_feature\(\(select auth\.uid\(\)\),workspace_id,'team_roles'\)/i,'team invites must be plan-gated in RLS');
-const requestRoute=fs.readFileSync('app/api/ca/requests/route.ts','utf8');
-const inviteRoute=fs.readFileSync('app/api/ca/invites/route.ts','utf8');
-assert.match(requestRoute,/GET=retiredFeatureResponse/,'document request API must use the retired handler');
-assert.match(inviteRoute,/GET=retiredFeatureResponse/,'invitation API must use the retired handler');
-const inviteAcceptanceRoute=fs.readFileSync('app/api/ca/invites/accept/route.ts','utf8');
-assert.match(inviteAcceptanceRoute,/POST=retiredFeatureResponse/,'invitation acceptance must use the retired handler');
-assert.match(fs.readFileSync('lib/retired-feature-response.ts','utf8'),/status:410/,'the shared retired handler returns HTTP 410');
+for(const retired of ['app/api/ca/requests/route.ts','app/api/ca/invites/route.ts','app/api/ca/invites/accept/route.ts'])assert.equal(fs.existsSync(retired),false,'retired collaboration API removed: '+retired);
 
 const featureTierMigration=fs.readFileSync('supabase/migrations/20261003133000_feature_tier_enforcement.sql','utf8');
 const pricingSource=fs.readFileSync('app/(public)/pricing/PricingCheckout.tsx','utf8');
-const budgetApi=fs.readFileSync('app/api/budgets/route.ts','utf8');
 const moneyAssistant=fs.readFileSync('app/api/assistant/route.ts','utf8');
 assert.match(featureTierMigration,/features=coalesce\(features,'\[\]'::jsonb\)-'api_access'/,'API access must be removed from the canonical plan catalog');
 assert.match(featureTierMigration,/delete from public\.plan_feature_entitlements where feature_key='api_access'/,'API access must be removed from entitlement mirrors');
 assert.doesNotMatch(pricingSource,/API access/i,'pricing must not advertise API access');
 assert.match(featureTierMigration,/basic_budget_limit_reached/,'Free budgeting must have a hard database limit');
 assert.match(featureTierMigration,/limit case when v_advanced then 8 else 3 end/,'analytics depth must be plan-aware in the database');
-assert.match(budgetApi,/Free includes up to 3 active budgets/,'budget API must explain the Free limit');
 assert.match(moneyAssistant,/assistant_pro[\s\S]*assistant_advanced[\s\S]*assistant_basic/,'Money Assistant rate capacity must be tier-aware');
 assert.match(moneyAssistant,/historyDays=longRange===true\?3650:advanced===true\?730:90/,'Money Assistant history must expand by tier');
 

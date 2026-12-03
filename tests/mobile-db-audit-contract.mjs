@@ -22,7 +22,6 @@ const reviewAnalyticsMigration=read('supabase/migrations/20261003121500_fix_anal
 const reviewValidationMigration=read('supabase/migrations/20261003122000_fix_transaction_review_patch_validation.sql');
 const featureTierMigration=read('supabase/migrations/20261003133000_feature_tier_enforcement.sql');
 const assistantRoute=read('app/api/assistant/route.ts');
-const budgetRoute=read('app/api/budgets/route.ts');
 const portalPage=read('app/(app)/ca/portal/page.tsx');
 const pricingCheckout=read('app/(public)/pricing/PricingCheckout.tsx');
 
@@ -73,7 +72,6 @@ assert.match(featureTierMigration,/basic_budget_limit_reached/,'Free budget coun
 assert.match(analytics,/annualizedSpending/,'Plus analytics must surface annualized spending');
 assert.match(analytics,/Up to three most recent months with recorded transactions on Free/,'Free analytics must clearly expose reduced history depth');
 assert.match(assistantRoute,/historyDays=longRange===true\?3650:advanced===true\?730:90/,'assistant history must be tier scoped');
-assert.match(budgetRoute,/advancedBudgeting/,'budget API must expose plan capability state');
 assert.match(portalPage,/p_feature_key:"client_portal"/,'client portal must be plan-gated server-side');
 assert.doesNotMatch(pricingCheckout,/API access/i,'product UI must not advertise API access');
 assert.match(statementPage,/readOnly=\{!canEditTransactions\|\|locked\}/,'CA client statement rows must render view-only');
@@ -94,7 +92,6 @@ assert.match(refinements,/env\(safe-area-inset-bottom\)/);
 const mobileTables=[
  'app/(app)/accounts/page.tsx',
  'app/(app)/billing/BillingView.tsx',
- 'app/(app)/budgets/BudgetsView.tsx',
  'app/(app)/ca/audit/AuditView.tsx',
  'app/(app)/ca/billing/BillingView.tsx',
  'app/(app)/ca/clients/page.tsx',
@@ -121,7 +118,6 @@ assert.match(read('app/(app)/ca/rules/RulesView.tsx'),/saved-rule-list/,'rules u
 assert.match(styleSection('workspace-design.css'),/rule-library-layout\{grid-template-columns:1fr\}/,'rule panels must stack below desktop widths');
 
 const confirmFiles=[
- 'app/(app)/budgets/BudgetsView.tsx',
  'app/(app)/merchant-memory/MerchantMemoryTable.tsx',
 ];
 for(const path of confirmFiles)assert.doesNotMatch(read(path),/\bconfirm\(/,path+' must not use browser-native confirm()');

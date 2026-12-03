@@ -20,3 +20,4 @@ export function createStatementWorkersAi(env?: Record<string, string | undefined
 };
 
 export function answerMoneyAssistant(question:string,context:unknown,signal?:AbortSignal,env?:Record<string,string|undefined>):Promise<{provider:'cloudflare_workers_ai';answer:string}>;
+export function setProviderUsageSink(sink: ((event: {account: string; model: string; usage: {inputTokens: number; outputTokens: number} | null}) => unknown) | null): void;

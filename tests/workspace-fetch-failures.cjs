@@ -3,13 +3,13 @@ const assert=require('node:assert/strict');
 const ts=require('typescript');
 const read=path=>fs.readFileSync(path,'utf8');
 
-const files=['app/(app)/accounts/page.tsx','app/(app)/ca/clients/page.tsx','app/(app)/ca/reconciliation/ReconciliationView.tsx','app/(app)/budgets/BudgetsView.tsx'];
+const files=['app/(app)/accounts/page.tsx','app/(app)/ca/clients/page.tsx','app/(app)/ca/reconciliation/ReconciliationView.tsx'];
 for(const path of files){
  const source=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.equal(source.parseDiagnostics.length,0,
   path+' invalid TSX: '+source.parseDiagnostics.map(x=>x.messageText).join('; '));
 }
-const account=read(files[0]),clients=read(files[1]),recon=read(files[2]),budgets=read(files[3]);
+const account=read(files[0]),clients=read(files[1]),recon=read(files[2]);
 assert(account.includes('const [accountsReady,setAccountsReady]=useState(false)'),
  'Account list readiness must be independent of the action error banner');
 assert(account.includes('setAccounts([]);setCapacity(undefined);setAccountsReady(false);'),
@@ -46,10 +46,6 @@ assert(recon.includes('if(updating||loading||!queueReady)return'),
  'A failed queue refresh must block decisions against stale records');
 assert(recon.includes('A manual decision, not a verified invoice match'),
  'Reconciliation action copy must not falsely assert external evidence');
-assert(budgets.includes("dataReady?budgets.length:'—'"),
- 'Budget count must not show zero when the data service failed');
-assert(budgets.includes('!dataReady?<div className="empty-state"'),
- 'Unavailable budgets must never be represented as zero spending');
 // Exercise the actual pure response guards with synthetic records.
 const Module=require('node:module');
 const helper='lib/workspace-directory-contract.ts';
@@ -70,4 +66,4 @@ for(const value of [null,{}, {...directory,workspaceId:'fixture-practice-b'}, {.
 assert(account.includes('validAccountRows(d.accounts)')&&account.includes('validAccountCapacity(d.capacity)'));
 assert(clients.includes('validClientDirectory(data,selected)')&&!clients.includes('setWorkspaceId(data.workspaceId||selected)'));
 assert(read('app/api/ca/clients/route.ts').includes('{clients:[],workspaceId:workspace.id,canManageClients:false}'));
-console.log('PASS CA practice/client/reconciliation and Personal budget/account fail-closed status contracts');
+console.log('PASS CA practice/client/reconciliation and Personal account fail-closed status contracts');

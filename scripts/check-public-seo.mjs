@@ -12,7 +12,7 @@ const origin='https://bankverto.com';
 const reservation=createServer();reservation.listen(0,'127.0.0.1');await once(reservation,'listening');
 const port=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
 const base='http://127.0.0.1:'+port;
-const env={PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',NEXT_PUBLIC_SUPABASE_URL:'https://127.0.0.1:1',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-test-only',BANKVERTO_ANONYMOUS_PREVIEW_ENABLED:'0'};
+const env={PATH:process.env.PATH,HOME:process.env.HOME,NODE_ENV:'production',NEXT_PUBLIC_SUPABASE_URL:'https://127.0.0.1:1',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'synthetic-test-only'};
 const child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{env,stdio:['ignore','pipe','pipe']});
 let serverErrors='';
 child.stderr.on('data',d=>{serverErrors+=String(d).slice(0,5000)});

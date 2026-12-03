@@ -26,6 +26,8 @@ function checkoutForSearch(query=''){
   '@/lib/upgrade-routing':{billingDestination},
   '@/lib/razorpay-checkout':compile('lib/razorpay-checkout.ts'),
   'next/link':nextLink,
+  '@/lib/motion':{TACTILE_SPRING:{}},
+  'motion/react':{motion:new Proxy({},{get:(_,tag)=>({layoutId,transition,...props})=>React.createElement(tag,props)})},
   'next/navigation':{useRouter:()=>({push(){},replace(){},refresh(){}}),useSearchParams:()=>new URLSearchParams(query)}
  });
  return checkoutModule.default;
@@ -98,7 +100,7 @@ const src=read('app/(public)/pricing/PricingCheckout.tsx'),page=read('app/(publi
 assert.match(page,/id="pricing-heading"/);
 assert.match(page,/id="compare-plans"/);
 assert.doesNotMatch(page,/href="\/pricing\?family=(?:personal|ca)#compare-plans"/,'Public pricing has one workspace selector, not two');
-assert.doesNotMatch(page,/Breadcrumb|className=\{styles\.paths\}|Explore plans|introFoot/,'Public pricing must not repeat hero pathways or sales preambles');
+assert.doesNotMatch(page,/className=\{styles\.paths\}|Explore plans|introFoot/,'Public pricing must not repeat hero pathways or sales preambles');
 assert.match(page,/Compare Personal Finance and CA Workspace plans/,'Public introduction must explain both audiences succinctly');
 assert.match(page,/createPublicCatalogClient/,'Use live public catalog data');
 assert.match(workspace,/currentPlanCode=\{currentCode\}/);

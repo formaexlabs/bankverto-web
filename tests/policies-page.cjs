@@ -32,7 +32,7 @@ function elements(value,found=[]){
  let tree=elements(await m.exports.default());
  assert.equal(queries.length,0,'public visitors must not query acceptance records');
  assert(!tree.some(x=>x.type===Acceptance),'visitors cannot record acceptance');
- for(const href of ['/terms','/privacy','/refunds','/cookies','/contact'])
+ for(const href of ['/terms','/privacy','/terms#refunds','/cookies','/contact'])
   assert(tree.some(x=>x.props.href===href),'policy directory link: '+href);
  assert(tree.some(x=>x.props.href==='/login?next=/policies'),'sign-in returns to Policies');
  user={id:'current-user'};
