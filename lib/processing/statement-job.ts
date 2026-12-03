@@ -6,6 +6,7 @@ import {isNativeStatementMime,isVisualStatementMime,isGenericTableMime,isStructu
 import {hasStatementVisionConsent,hasStatementGridConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 import {accountEnv, DailyAiQuotaPaused, installNeuronMeter, semanticEnv} from './ai-accounts';
+import {PROCESSING_CONFIG} from './config';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
 import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './page-checkpoint-coverage.mjs';
 import {statementTopic} from '../processing-priority';
@@ -209,7 +210,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   // Global gate: only a couple of statements are read at once. Paid (priority)
   // jobs may use every slot; standard jobs leave one free. A waiting job is
   // redelivered by the queue and starts as soon as a slot frees up.
-  const maxActive = Math.min(6, Math.max(1, Math.floor(Number(process.env.BANKVERTO_PROCESSING_MAX_ACTIVE)) || 2));
+  const maxActive = PROCESSING_CONFIG.maxActiveJobs;
   const claim = await db.rpc('claim_processing_job_gated', {...lease, p_priority: priority, p_max_active: maxActive});
   if (claim.error) throw new Error('processing_claim_unavailable');
   if (claim.data && typeof claim.data === 'object' && 'busy' in claim.data) return 'deferred';
@@ -369,7 +370,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     // strictly in page order from those results, so concurrency never changes
     // ledger order. Running out of execution budget hands the job back to the
     // queue (completed pages are never re-read) instead of failing it.
-    const poolSize = Math.min(8, Math.max(1, Math.floor(Number(process.env.BANKVERTO_VISION_CONCURRENCY)) || 4));
+    const poolSize = PROCESSING_CONFIG.visionPoolSize;
     const transientProviderErrors = new Set(['provider_timeout','provider_unreachable','provider_failed','provider_rate_limited','provider_cancelled','invalid_output']);
     const recoverableReadErrors = ['output_truncated','unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'];
     const hasBudget = () => !deadline.aborted && jobDeadlineAt-Date.now()>=provider.timeoutMs+20_000;
@@ -407,7 +408,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           } else {
             const detailImages = (recoverTruncation||recoverBoundary) ? await renderPageDetailViews(page.jpeg) : [];
             const boundaryContext = page.pageCount>1 && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
-              ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1').catch(()=>undefined) : undefined;
+              ? await page.readBoundaryContext(false).catch(()=>undefined) : undefined;
             extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount});
           }
           const checkpoint = sealPageCheckpoint(binding as any,extracted);

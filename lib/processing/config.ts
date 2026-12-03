@@ -7,6 +7,8 @@
  */
 export const PROCESSING_CONFIG = {
   gemmaModel: '@cf/google/gemma-4-26b-a4b-it',
+  maxActiveJobs: 2, // concurrent statement jobs (was BANKVERTO_PROCESSING_MAX_ACTIVE)
+  visionPoolSize: 4, // concurrent page extractions per job (was BANKVERTO_VISION_CONCURRENCY)
   pagesPerMicroBatch: 3, // keeps each serverless invocation short on 300+ page PDFs
   structuredRowsPerBatch: 100, // CSV/XLSX/OFX/XML/MT940 chunk size
   semanticPatternsPerBatch: 35, // deduplicated counterparties per enrichment call
