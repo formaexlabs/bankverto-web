@@ -1,4 +1,5 @@
 import type {Metadata,Viewport} from "next";
+import MotionProvider from "../components/MotionProvider";
 import localFont from "next/font/local";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -45,5 +46,5 @@ export const dynamic="force-dynamic";
 
 export default function RootLayout({children}:{children:React.ReactNode}){
  const designPreview=process.env.VERCEL_ENV==='preview'&&process.env.BANKVERTO_DESIGN_PREVIEW==='1';
- return <html lang="en-IN" className={`${neueCorp.variable} ${barlow.variable} ${dmSans.variable}`}><body>{designPreview&&<aside role="note" className="status warn">Design-only preview · No customer data, account access or payments.</aside>}{children}{!designPreview&&<OptionalAnalytics/>}</body></html>;
+ return <html lang="en-IN" className={`${neueCorp.variable} ${barlow.variable} ${dmSans.variable}`}><body>{designPreview&&<aside role="note" className="status warn">Design-only preview · No customer data, account access or payments.</aside>}<MotionProvider>{children}</MotionProvider>{!designPreview&&<OptionalAnalytics/>}</body></html>;
 }
