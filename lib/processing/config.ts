@@ -1,8 +1,8 @@
 /**
  * Central operational parameters for statement processing.
  *
- * Values here replace scattered env flags. Nothing imports this yet: call
- * sites (workers-ai.mjs, statement-job.ts, semantic-batches.mjs) are migrated
+ * Values here replace scattered env flags. ai-accounts.ts already reads the neuron limits; the call
+ * sites (statement-job.ts, semantic-batches.mjs) are migrated
  * to it one at a time, each with its tests, so behavior never changes silently.
  */
 export const PROCESSING_CONFIG = {
