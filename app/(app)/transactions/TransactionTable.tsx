@@ -19,7 +19,6 @@ import {formatDate} from '@/lib/display-date';
 import {transactionMeaning,upiReviewHints} from '@/lib/transaction-meaning';
 import ConfirmAction from '../../components/ConfirmAction';
 import TransactionAccounting from '../../components/TransactionAccounting';
-import SourceReview,{type SourceSelection} from '../../components/SourceReview';
 import {formatCurrencyDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
 
 type Row={
@@ -65,13 +64,11 @@ type Category={id:string;name:string;kind:string};
 
 type FlowFilter='all'|'credit'|'debit';
 
-export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId,sourceSha256}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null}){
+export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null}){
   const ledgerId=useId();
   const [selected,setSelected]=useState<string[]>([]);
   const [bulkBusy,setBulkBusy]=useState(false);
   const [bulkMessage,setBulkMessage]=useState('');
-  const [sourceRowId,setSourceRowId]=useState<string|null>(null);
-  const [sourceHidden,setSourceHidden]=useState(false);
   const [bulkCategory,setBulkCategory]=useState('');
   const [undo,setUndo]=useState<{id:string;patch:Record<string,unknown>}|null>(null);
   const [rows,setRows]=useState<Row[]>(initialRows);
@@ -95,7 +92,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [error,setError]=useState('');
 
   const [renderedRows,setRenderedRows]=useState(initialRows);
-  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setSourceRowId(null);setSourceHidden(false);setUndo(null);}
+  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setUndo(null);}
   const categoryKey=JSON.stringify([caWorkspaceId,categoryRetry]);
   const [renderedCategories,setRenderedCategories]=useState(categoryKey);
   if(renderedCategories!==categoryKey){setRenderedCategories(categoryKey);setCategories([]);setCategoriesLoaded(false);setCategoryError('');}
@@ -145,14 +142,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     });
   },[rows,meanings,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
 
-  const sourceRow=documentId?(visible.find(row=>row.id===sourceRowId)||visible[0]):undefined;
-  const sourceSelection:SourceSelection|null=sourceRow&&!sourceHidden?{
-    transactionId:sourceRow.id,page:sourceRow.source_page,row:sourceRow.source_row,
-    narration:sourceRow.merchant_raw||'',name:sourceRow.merchant_name||'Transaction',
-    sourceSerial:sourceRow.source_serial,hasCrop:!!sourceRow.source_bbox,
-    financialConfidence:sourceRow.financial_confidence,narrationConfidence:sourceRow.narration_confidence,
-    reviewFields:sourceRow.review_fields,extractionEvidence:sourceRow.extraction_evidence,
-  }:null;
   const visibleSelected=visible.filter(row=>selected.includes(row.id)).map(row=>row.id);
   const relatedUpi=useMemo(()=>upiReviewHints(documentId?visible:[]),[documentId,visible]);
 
@@ -237,8 +226,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     setMaxAmount('');
   }
 
-  function selectSource(id:string){setSourceRowId(id);setSourceHidden(false);}
-
   function merchantTransactionIds(row:Row){
     const key=(row.merchant_name||row.semantic_counterparty||row.merchant_raw||'').trim().toLocaleLowerCase();
     if(!key)return [];
@@ -304,9 +291,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       {filtered&&<button type='button' onClick={clearFilters}>Clear filters</button>}
     </div>}
 
-    {documentId&&visible.length>0&&<p className={reviewStyles.instructions}>Focus a transaction row and use ↑ / ↓ to move through source evidence. Enter opens the evidence; Tab reaches the row&apos;s editing controls. {sourceHidden&&<button type="button" className="btn small" onClick={()=>setSourceHidden(false)}>Show source pane</button>}</p>}
-    <div className={sourceSelection?'source-review-layout '+reviewStyles.layout:''}>
-    {sourceSelection&&documentId&&<SourceReview documentId={documentId} workspaceId={caWorkspaceId} selection={sourceSelection} sourceSha256={sourceSha256} focusOnOpen={false} onClose={()=>setSourceHidden(true)}/>}
+    <div>
     {!noFinalizedRows&&<TableFrame label="Transactions" className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger transaction-ledger mobile-card-table'>
         <thead><tr>{!readOnly&&<th id={ledgerId+'-select'} scope='col'>Select</th>}<th id={ledgerId+'-date'} scope="col">Date</th><th id={ledgerId+'-description'} scope="col">Transaction description</th><th id={ledgerId+'-narration'} scope="col">Original bank narration</th><th id={ledgerId+'-category'} scope="col">Category</th><th id={ledgerId+'-posting-type'} scope="col">Transaction type</th><th id={ledgerId+'-amount'} scope="col" className="numeric">Amount</th><th id={ledgerId+'-action'} scope="col">Action</th></tr></thead>
@@ -314,15 +299,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
           {visible.map(row=>{
             const meaning=meanings.get(row.id)!;
             const upiHint=relatedUpi.get(row.id);
-            return <tr key={row.id} tabIndex={documentId?(sourceRow?.id===row.id?0:-1):undefined} data-current-source={sourceSelection?.transactionId===row.id||undefined} onFocus={event=>{if(documentId)setSourceRowId(row.id);}} onKeyDown={event=>{
-              if(!documentId||event.target!==event.currentTarget)return;
-              if(event.key==='Enter'){event.preventDefault();selectSource(row.id);return;}
-              const index=visible.findIndex(item=>item.id===row.id);
-              const next=event.key==='ArrowDown'?index+1:event.key==='ArrowUp'?index-1:event.key==='Home'?0:event.key==='End'?visible.length-1:-1;
-              if(next<0||next>=visible.length)return;
-              event.preventDefault();selectSource(visible[next].id);
-              (event.currentTarget.parentElement?.children[next] as HTMLElement|undefined)?.focus();
-            }}>
+            return <tr key={row.id}>
             {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
             <td headers={ledgerId+'-date'} data-label='Date'>
               <div className='statement-date'>
@@ -354,7 +331,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   </div>
                 </div>:<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={()=>{setDescriptionEditor({id:row.id,value:meaning.title});setDescriptionError('')}}>Edit description</button>)}
                 {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
-                {documentId&&<button type='button' className='source-row-button' aria-pressed={sourceSelection?.transactionId===row.id} onClick={()=>selectSource(row.id)}>Inspect evidence{row.source_page?(row.extraction_evidence?.source_unit==='grid_chunk'?' · chunk ':' · p. ')+row.source_page:''}</button>}
                 <details className='bank-narration transaction-review-details'>
                   <summary>{caWorkspaceId?'Review evidence':'Payee and review details'}</summary>
                   <label className='transaction-payee-editor'>

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -27,8 +27,13 @@ export default function WorkspaceSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isCA = pathname === "/ca" || pathname.startsWith("/ca/");
-  const clientMatch = pathname.match(/^\/ca\/clients\/([0-9a-f-]{36})/i);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+  const displayPath = pendingHref ?? pathname;
+  const isCA = displayPath === "/ca" || displayPath.startsWith("/ca/");
+  const clientMatch = displayPath.match(/^\/ca\/clients\/([0-9a-f-]{36})/i);
   const activeClientId = clientMatch?.[1] ?? null;
 
   const navItems = isCA
@@ -80,6 +85,9 @@ export default function WorkspaceSidebar() {
       >
         <Link
           href="/overview"
+          onClick={() => {
+            if (pathname !== "/overview") setPendingHref("/overview");
+          }}
           style={{
             textAlign: "center",
             padding: "7px 8px",
@@ -94,6 +102,9 @@ export default function WorkspaceSidebar() {
         </Link>
         <Link
           href="/ca/clients"
+          onClick={() => {
+            if (pathname !== "/ca/clients") setPendingHref("/ca/clients");
+          }}
           style={{
             textAlign: "center",
             padding: "7px 8px",
@@ -114,13 +125,16 @@ export default function WorkspaceSidebar() {
         {navItems.map(({ href, label, Icon }) => {
           const active =
             href === "/ca"
-              ? pathname === "/ca"
-              : pathname === href || (href !== "/ca" && pathname.startsWith(href + "/"));
+              ? displayPath === "/ca"
+              : displayPath === href || (href !== "/ca" && displayPath.startsWith(href + "/"));
           return (
             <Link
               key={href}
               href={href}
-              onClick={() => setMobileOpen(false)}
+              onClick={() => {
+                setMobileOpen(false);
+                if (pathname !== href) setPendingHref(href);
+              }}
               aria-current={active ? "page" : undefined}
               style={{
                 position: "relative",
