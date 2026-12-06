@@ -171,8 +171,9 @@ export default async function PersonalOverviewPage() {
           {recentDocs && recentDocs.length > 0 ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {recentDocs.map((doc) => (
-                <div
+                <Link
                   key={doc.id}
+                  href={`/statements/${doc.id}`}
                   style={{
                     padding: "12px 16px",
                     borderRadius: 16,
@@ -185,12 +186,12 @@ export default async function PersonalOverviewPage() {
                 >
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{doc.original_filename}</div>
-                    <div style={{ fontSize: 12, color: "var(--color-muted)" }}>{doc.page_count ?? "—"} pages</div>
+                    <div style={{ fontSize: 12, color: "var(--color-muted)" }}>{doc.page_count ?? "—"} pages · Open review →</div>
                   </div>
                   <span className={`workspace-pill ${doc.status === "completed" ? "green" : doc.status === "failed" ? "red" : "lemon"}`}>
                     {doc.status}
                   </span>
-                </div>
+                </Link>
               ))}
             </div>
           ) : (
