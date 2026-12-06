@@ -55,6 +55,10 @@ export function sourceNeedsReplacement(code: string | null | undefined) {
 }
 
 const EXTRACTION_HINTS: Record<string, string> = {
+  monthly_page_limit_reached:
+    "Your monthly page allowance is reached. Upgrade your plan to finish saving this statement.",
+  ca_page_quota_reached:
+    "Your CA workspace page allowance is reached. Upgrade or add PAYG pages to finish saving this statement.",
   daily_ai_quota_paused:
     "Daily AI capacity reached — your statement is saved and resumes automatically at 05:30 AM IST.",
   checkpoint_schema_or_data_error:

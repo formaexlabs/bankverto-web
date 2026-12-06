@@ -1,6 +1,6 @@
 export const PROCESSING_CONFIG = {
   gemmaModel: "@cf/google/gemma-4-26b-a4b-it",
-  pagesPerMicroBatch: 3,              // Prevents serverless timeouts on 300-500 page yearly PDFs
+  pagesPerMicroBatch: 4,              // Concurrent page extraction pool size
   structuredRowsPerBatch: 100,        // CSV/XLSX/OFX/XML/MT940 batch size
   semanticPatternsPerBatch: 35,       // Deduplicated counterparties per enrichment call
   dailyNeuronLimitPerAccount: 10000,  // Cloudflare Workers AI free tier cap per account (resets 00:00 UTC)
@@ -9,7 +9,7 @@ export const PROCESSING_CONFIG = {
   visionCallTimeoutMs: 60000,         // Vision extraction per-page timeout budget
   maxTransientRetries: 3,             // Retries ONLY for HTTP 429/5xx or fence lease expiration
   maxActiveJobs: 2,                   // Global active processing job gate
-  visionConcurrency: 3,               // Pages extracted concurrently per micro-batch
+  visionConcurrency: 4,               // Pages extracted concurrently per batch
   visionRetryBaseMs: 1500,            // Base backoff for transient provider retries
   maxPdfPages: 500,                   // Upper page cap aligned with Pro / CA Practice / CA Firm
 } as const;

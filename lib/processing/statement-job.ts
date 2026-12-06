@@ -232,6 +232,35 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
   let latestDbErrorDetail: Record<string, unknown> | null = null;
 
+  function throwLedgerWriteFailure(stage: string, finalized: { data: unknown; error: { code?: string; message?: string; details?: string } | null }, expectedRows: number): never {
+    const errMsg = finalized.error?.message ?? '';
+    console.error('statement_ledger_write_diagnostic', {
+      jobId: job.id,
+      stage,
+      expectedRows,
+      data: finalized.data ?? null,
+      code: finalized.error?.code ?? null,
+      message: errMsg || null,
+      details: finalized.error?.details ?? null,
+    });
+    latestDbErrorDetail = {
+      stage,
+      expectedRows,
+      data: finalized.data ?? null,
+      code: finalized.error?.code ?? null,
+      message: errMsg || null,
+      details: finalized.error?.details ?? null,
+    };
+    const knownCode = [
+      'processing_lease_lost',
+      'monthly_page_limit_reached',
+      'ca_page_quota_reached',
+      'page_checkpoint_incomplete',
+      'source_checksum_mismatch',
+    ].find((code) => errMsg.includes(code));
+    throw new Error(knownCode ?? 'ledger_write_failed');
+  }
+
   let paidReadingStarted = job.progress >= 30;
   let visionPage: number | null = null;
   let latestProgress = Math.max(job.progress, 5);
@@ -279,7 +308,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const finalized = await db.rpc('finalize_native_statement_with_balances',{
         ...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,p_balances:native.balances,
       });
-      if (finalized.error || finalized.data !== native.rows.length) throw Error('ledger_write_failed');
+      if (finalized.error || finalized.data !== native.rows.length) {
+        throwLedgerWriteFailure('finalize_native', finalized, native.rows.length);
+      }
       try {
         if(await hasStatementVisionConsent(db,job.document_id,source.uploaded_by)){
           await enrichUnknownMerchantCategories(db,job.document_id,deadline);
@@ -326,31 +357,39 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const pause = (ms:number) => new Promise<void>(resolve=>setTimeout(resolve,ms));
     // Postgres/PostgREST codes that retrying cannot fix: bad data, missing function, no permission.
     const terminalDbCodes = new Set(['22P02','23502','23505','42883','42501','PGRST202']);
-    async function persistChunk(chunk:Chunk, patch:Record<string,unknown>, progress:number) {
-      // Network blips and 5xx responses from Supabase must never end a paid job:
-      // retry briefly, then hand the page back to the queue (it is simply re-read).
-      const backoffMs = [500,1500,4000];
-      for (let attempt=0;;attempt++) {
-        let failure: {code?:string;message?:string;details?:string}|null = null;
-        try {
-          const result = await createServiceAdmin(AbortSignal.timeout(8000)).rpc('update_processing_job',{
-            ...lease,p_patch:{status:'processing',stage:'cloudflare_vision',progress,error_code:null,error_message:null},
-            p_chunk_id:chunk.id,p_chunk_patch:patch,
-          });
-          if (!result.error && result.data === true) return;
-          // false = this worker no longer holds the lease; another delivery owns the job.
-          if (!result.error) throw Error('processing_lease_lost');
-          failure = result.error;
-        } catch (caught) {
-          if (caught instanceof Error && caught.message==='processing_lease_lost') throw caught;
-          failure = {code:'network',message:caught instanceof Error ? caught.message : String(caught)};
+    let persistChain: Promise<void> = Promise.resolve();
+    function persistChunk(chunk:Chunk, patch:Record<string,unknown>, progress:number) {
+      const run = async () => {
+        // Network blips and 5xx responses from Supabase must never end a paid job:
+        // retry briefly, then hand the page back to the queue (it is simply re-read).
+        const backoffMs = [500,1500,4000];
+        for (let attempt=0;;attempt++) {
+          let failure: {code?:string;message?:string;details?:string}|null = null;
+          try {
+            const result = await createServiceAdmin(AbortSignal.timeout(20000)).rpc('update_processing_job',{
+              ...lease,p_patch:{status:'processing',stage:'cloudflare_vision',progress,error_code:null,error_message:null},
+              p_chunk_id:chunk.id,p_chunk_patch:patch,
+            });
+            if (!result.error && result.data === true) return;
+            // false = this worker no longer holds the lease; another delivery owns the job.
+            if (!result.error) throw Error('processing_lease_lost');
+            failure = result.error;
+          } catch (caught) {
+            if (caught instanceof Error && caught.message==='processing_lease_lost') throw caught;
+            failure = {code:'network',message:caught instanceof Error ? caught.message : String(caught)};
+          }
+          console.warn('statement_checkpoint_write_diagnostic',{jobId:job.id,chunk:chunk.id,attempt,code:failure.code,message:failure.message,details:failure.details});
+          latestDbErrorDetail = {stage:'checkpoint_write',chunkId:chunk.id,code:failure.code??null,message:failure.message??null,details:failure.details??null};
+          if (failure.code && terminalDbCodes.has(failure.code)) throw Error('checkpoint_schema_or_data_error');
+          if (attempt>=backoffMs.length || deadline.aborted) throw Error('checkpoint_write_deferred');
+          await pause(backoffMs[attempt]);
         }
-        console.warn('statement_checkpoint_write_diagnostic',{jobId:job.id,chunk:chunk.id,attempt,code:failure.code,message:failure.message,details:failure.details});
-        latestDbErrorDetail = {stage:'checkpoint_write',chunkId:chunk.id,code:failure.code??null,message:failure.message??null,details:failure.details??null};
-        if (failure.code && terminalDbCodes.has(failure.code)) throw Error('checkpoint_schema_or_data_error');
-        if (attempt>=backoffMs.length || deadline.aborted) throw Error('checkpoint_write_deferred');
-        await pause(backoffMs[attempt]);
-      }
+      };
+      // Serialize checkpoint writes within this worker so concurrent pages do not
+      // contend on the processing_jobs row lock.
+      const next = persistChain.then(run, run);
+      persistChain = next.catch(() => undefined);
+      return next;
     }
     let completedCount = completed.size;
     async function yieldJob() {
@@ -504,7 +543,6 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return undefined;
     }
 
-    let uncachedPagesInRun = 0;
     for await (const page of await readPages()) {
       if (pageCount === 0 && pageEvidence.length === 0 && batch.length === 0) {
         if (chunks.length === 0) {
@@ -524,12 +562,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (!chunk) throw Error('checkpoint_integrity_failed');
       const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
         sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount:page.pageCount};
-      if (chunk.status !== 'completed') uncachedPagesInRun++;
       batch.push({page,chunk,binding});
       if (batch.length >= poolSize) {
         const outcome = await flush();
         if (outcome) return outcome;
-        if (uncachedPagesInRun >= PROCESSING_CONFIG.pagesPerMicroBatch && page.pageNumber < page.pageCount) {
+        if (!hasBudget() && page.pageNumber < page.pageCount) {
           return await yieldJob();
         }
       }
@@ -591,7 +628,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         ...(summaryOrder?{statement_order:summaryOrder}:{}),
       },
     });
-    if (finalized.error || finalized.data !== rows.length) throw new Error('ledger_write_failed');
+    if (finalized.error || finalized.data !== rows.length) {
+      throwLedgerWriteFailure('finalize_cloudflare', finalized, rows.length);
+    }
     try { await enrichUnknownMerchantCategories(db,job.document_id,deadline); }
     catch { console.warn('statement_enrichment_diagnostic',{stage:'category',code:'category_enrichment_failed'}); /* Never fail a financial import due to category suggestions. */ }
     return 'completed';
@@ -656,6 +695,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['region_ownership_unverified', 'Overlapping page regions disagree about transaction ownership. Review is required.'],
       ['page_coverage_unverified', 'The reader could not independently establish that an empty page contains no transactions. Review is required.'],
       ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
+      ['monthly_page_limit_reached', 'Your monthly page allowance is reached. Upgrade your plan to finish saving this statement.'],
+      ['ca_page_quota_reached', 'Your CA workspace page allowance is reached. Upgrade or add PAYG pages to finish saving this statement.'],
       ['statement_pdf_image_unreadable', 'A PDF page contains an embedded image that could not be safely decoded. Review the original statement before retrying.'],
     ]);
     const diagnostic = diagnostics.get(error?.message ?? '');
