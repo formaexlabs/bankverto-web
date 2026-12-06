@@ -21,13 +21,13 @@ export default async function WorkspacesPage({searchParams}:{searchParams:Promis
  const jar=await cookies(),query=await searchParams;
  const destination=workspaceResumeDestination(jar.get("bankverto_last_workspace")?.value,personalError?null:personalId,jar.get("bankverto_ca_workspace")?.value,caError?[]:ca||[],query.choose==="1");
  if(destination)redirect(destination);
- return <main className="workspace-picker">
+ return <div className="workspace-picker">
   <header className="workspace-card" style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:16}}>
    <div style={{display:"flex",alignItems:"center",gap:14}}>
     <Brand/>
     <span className="caldera-chip-lemon">Workspaces</span>
    </div>
-   <Link className="workspace-header-action capsule-btn capsule-outline" style={{height:40,padding:"8px 16px",fontSize:13}} href="/settings">Account settings <span aria-hidden="true"><ActionIcon name="external"/></span></Link>
+   <Link className="workspace-header-action capsule-btn capsule-outline" style={{height:40,padding:"8px 16px",fontSize:13}} href="/upgrade">Plans &amp; billing <span aria-hidden="true"><ActionIcon name="external"/></span></Link>
   </header>
   <div className="workspace-card" style={{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",gap:16}}>
    <div className="workspace-picker-heading">
@@ -42,6 +42,6 @@ export default async function WorkspacesPage({searchParams}:{searchParams:Promis
    {!caError&&!(ca||[]).length?<Link className="workspace-choice workspace-card practice-setup" href="/workspaces/new"><span className="workspace-pill violet" style={{alignSelf:"flex-start"}}>CA practice</span><h2 className="display-font" style={{fontSize:28}}>Create a practice</h2><p>Manage client statements, review and TallyPrime accounting.</p><span className="choice-action">Set up a CA workspace <span aria-hidden="true"><ActionIcon name="external"/></span></span></Link>:null}
   </div>
   {caError?<p className="status warn" role="alert">CA workspaces could not load. Refresh to try again.</p>:null}
- </main>;
+ </div>;
 }
 

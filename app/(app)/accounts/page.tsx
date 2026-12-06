@@ -56,7 +56,7 @@ setAccountsReady(true);
 
  async function saveName(account:Account){const newName=rename.trim();if(!newName||newName.length>120)return;setBusy(account.id);setError("");try{const r=await fetch("/api/accounts",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:account.id,name:newName,institution:account.institution,accountType:account.account_type,currency:account.currency,last4:account.last4,active:account.active})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Rename failed");setEditing("");setAccounts(items=>items.map(x=>x.id===account.id?{...x,name:newName}:x));setMessage("Account renamed.")}catch(e){setError(e instanceof Error?e.message:"Could not rename account.")}finally{setBusy("")}}
  async function removeAccount(account:Account){setBusy(account.id);setError("");try{const r=await fetch("/api/accounts/"+encodeURIComponent(account.id),{method:"DELETE"});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Delete failed");setAccounts(items=>items.filter(x=>x.id!==account.id));setMessage("Account removed. Statements and transactions were preserved and are now unassigned.");return true}catch(e){setError(e instanceof Error?e.message:"Could not delete account.");return false}finally{setBusy("")}}
- return <main className={"shell dashboard accounts-page "+styles.planning} style={{display:"flex",flexDirection:"column",gap:16}}>
+ return <div className={"shell dashboard accounts-page "+styles.planning} style={{display:"flex",flexDirection:"column",gap:16}}>
   <div className="workspace-card" style={{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",gap:16}}>
    <div>
     <span className="caldera-chip-lemon" style={{marginBottom:8}}>Personal Finance</span>
@@ -93,5 +93,5 @@ setAccountsReady(true);
 </RowActions>
  </div></td></tr>)}</tbody></table></TableFrame>}
   </section></div>
- </main>;
+ </div>;
 }

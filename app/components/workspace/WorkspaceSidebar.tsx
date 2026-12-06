@@ -57,7 +57,7 @@ export default function WorkspaceSidebar() {
   return (
     <aside className="workspace-sidebar" aria-label={isCA ? "CA Workspace navigation" : "Personal Finance navigation"}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px" }}>
-        <Link href={isCA ? "/ca" : "/overview"} className="brand-lockup" aria-label="Bankverto">
+        <Link href={isCA ? "/ca/clients" : "/overview"} className="brand-lockup" aria-label="Bankverto">
           <BrandMark />
           <span className="brand-word">Bankverto</span>
         </Link>
