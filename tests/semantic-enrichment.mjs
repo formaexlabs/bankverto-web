@@ -116,7 +116,33 @@ test('validateSemanticObject preserves dual-lens personal and CA fields and reje
   },{direction:'debit'},0,'@cf/google/gemma-4-26b-a4b-it');
   assert.ok(sanitized);
   assert.equal(sanitized.isP2p,true);
+  assert.equal(sanitized.category,'Transfers');
   assert.equal(sanitized.purposeContext,null);
   assert.deepEqual(sanitized.personal,{cashflowType:null,subcategory:null,isSubscription:null});
   assert.deepEqual(sanitized.ca,{voucherType:null,tallyPrimaryGroup:'Suspense',suggestedLedger:'Suspense A/c',complianceTags:['ok_tag']});
+});
+
+test('fuzzy category resolution and slash normalization prevent silent row drops',async()=>{
+  const {categoryNameFromSlug,safeSemanticTitle,validateSemanticObject}=await import('../lib/semantic-enrichment.mjs');
+  assert.equal(categoryNameFromSlug('Food & Dining'),'Food & Dining');
+  assert.equal(categoryNameFromSlug('food_dining'),'Food & Dining');
+  assert.equal(categoryNameFromSlug('software-saas'),'Software & SaaS');
+  assert.equal(categoryNameFromSlug('taxes-govt'),'Taxes & Government');
+  assert.equal(safeSemanticTitle('Statutory Tax Payment (ITNS 280 / Advance Tax)',200),'Statutory Tax Payment (ITNS 280 · Advance Tax)');
+
+  const mismatch=validateSemanticObject({
+    clean_description:'Refund / Reversal from Merchant',
+    merchant_name:'Acme Store',
+    category_slug:'food_dining',
+    payment_rail:'UPI',
+    purpose_context:null,
+    transaction_intent:'Refund / Reversal',
+    confidence:0.9,
+    needs_review:false,
+    review_reason:null,
+  },{direction:'credit'},0,'@cf/google/gemma-4-26b-a4b-it');
+  assert.ok(mismatch);
+  assert.equal(mismatch.title,'Refund · Reversal from Merchant');
+  assert.equal(mismatch.category,null);
+  assert.equal(mismatch.needsReview,true);
 });
