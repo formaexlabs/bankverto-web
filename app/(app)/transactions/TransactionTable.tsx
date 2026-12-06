@@ -390,12 +390,10 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 {(row.transaction_type||row.payment_rail)&&<span>{[row.transaction_type?typeLabel(row.transaction_type):null,row.payment_rail?railLabel(row.payment_rail):null].filter(Boolean).join(' · ')}</span>}
               </div>
             </td>
-            <td headers={ledgerId+'-amount'} data-label='Amount' role='cell'>
+            <td headers={ledgerId+'-amount'} data-label='Amount' role='cell' className='numeric'>
               <div className={'ledger-amount '+row.direction}>
-                <strong className='desktop-ledger-amount'>{row.direction==='debit'?'−':'+'}{row.currency&&row.currency!=='XXX'?row.currency+' ':''}{formatTransactionDecimal(row.amount,row.currency)}</strong>
-                <span className='desktop-ledger-amount'>{directionLabel(row.direction)}{row.currency==='XXX'&&' · Currency unconfirmed'}</span>
-                <div className='ledger-amount-values'><strong>{row.direction==='debit'?'−':'+'}{row.currency&&row.currency!=='XXX'?row.currency+' ':''}{formatTransactionDecimal(row.amount,row.currency)}</strong>
-                <span>{directionLabel(row.direction)}{row.currency==='XXX'&&' · Currency unconfirmed'}</span></div>
+                <strong className='ledger-amount-figure'>{row.direction==='debit'?'−':'+'}{row.currency&&row.currency!=='XXX'?row.currency+' ':''}{formatTransactionDecimal(row.amount,row.currency)}</strong>
+                <span className='ledger-amount-badge'>{row.direction==='credit'?'Credit · Money in':'Debit · Money out'}{row.currency==='XXX'?' · Currency unconfirmed':''}</span>
                 {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
               </div>
             </td>

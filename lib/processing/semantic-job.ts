@@ -1,7 +1,7 @@
 import 'server-only';
 import {send} from '@vercel/queue';
 import {createServiceAdmin} from '../supabase/service-admin';
-import {hasStatementVisionConsent} from './vision-consent';
+import {hasStatementVisionConsent,hasStatementGridConsent} from './vision-consent';
 import {unifiedSemanticScopeConfigured} from '../legal-policy';
 import {createStatementWorkersAi} from './workers-ai.mjs';
 import {CANONICAL_CATEGORIES} from '../transaction-intelligence.mjs';
@@ -22,7 +22,9 @@ async function hasSemanticConsent(db:ReturnType<typeof createServiceAdmin>,docum
   const doc=await db.from('documents').select('uploaded_by,status').eq('id',documentId).maybeSingle();
   if(doc.error)throw Error('semantic_document_lookup_failed');
   if(!doc.data?.uploaded_by||doc.data.status!=='completed')return false;
-  if(!await hasStatementVisionConsent(db,documentId,doc.data.uploaded_by))return false;
+  const hasBaseConsent=await hasStatementVisionConsent(db,documentId,doc.data.uploaded_by)
+    ||await hasStatementGridConsent(db,documentId,doc.data.uploaded_by);
+  if(!hasBaseConsent)return false;
   return hasUnifiedSemanticConsent(db,documentId,doc.data.uploaded_by);
 }
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
