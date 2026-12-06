@@ -101,7 +101,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
     {(doc.status!=='completed'||pendingRows.length>0)&&!doc.source_deleted_at&&<a className="capsule-btn capsule-primary" style={{height:40,padding:"8px 16px",fontSize:13}} href={'/api/documents/'+id}>Download source <span aria-hidden="true"><ActionIcon name="down"/></span></a>}
     {markdown&&<a className="capsule-btn capsule-outline" style={{height:40,padding:"8px 16px",fontSize:13}} href={'/api/documents/'+id+'/markdown'}>Download Markdown</a>}
     {doc.status==='completed'&&<ExportControls documentId={doc.id} workspaceId={ca?doc.workspace_id:undefined} managerTools={false}/>}
-    {(ca?canEditTransactions:(doc.uploaded_by===user.id&&!locked))&&<DeleteStatementButton documentId={doc.id} filename={doc.original_filename} workspaceId={ca?doc.workspace_id:undefined} redirectTo={ca?'/ca/documents?'+new URLSearchParams({workspaceId:doc.workspace_id,...(doc.client_documents?.[0]?.client_id?{clientId:doc.client_documents[0].client_id}:{})}):'/overview'}/>}
+    {(ca?canEditTransactions:(doc.uploaded_by===user.id&&!locked))&&<DeleteStatementButton buttonClassName="capsule-btn capsule-outline delete-statement-btn" documentId={doc.id} filename={doc.original_filename} workspaceId={ca?doc.workspace_id:undefined} redirectTo={ca?'/ca/documents?'+new URLSearchParams({workspaceId:doc.workspace_id,...(doc.client_documents?.[0]?.client_id?{clientId:doc.client_documents[0].client_id}:{})}):'/overview'}/>}
    </div>
   </header>
  {doc.status==='completed'&&pendingRows.length===0&&<p className='field-hint'>Original files are removed after successful processing. Keep your own copy for review; extracted transactions and their source references remain available.</p>}

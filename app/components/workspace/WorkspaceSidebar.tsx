@@ -131,6 +131,7 @@ export default function WorkspaceSidebar() {
             <Link
               key={href}
               href={href}
+              prefetch={true}
               onClick={() => {
                 setMobileOpen(false);
                 if (pathname !== href) setPendingHref(href);

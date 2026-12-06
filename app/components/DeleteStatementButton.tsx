@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import ConfirmAction from './ConfirmAction';
 
-export default function DeleteStatementButton({documentId,filename,workspaceId,redirectTo,onDeleted}:{documentId:string;filename:string;workspaceId?:string;redirectTo?:string;onDeleted?:()=>void|Promise<void>}){
+export default function DeleteStatementButton({documentId,filename,workspaceId,redirectTo,onDeleted,buttonClassName}:{documentId:string;filename:string;workspaceId?:string;redirectTo?:string;onDeleted?:()=>void|Promise<void>;buttonClassName?:string}){
  const router=useRouter();
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  async function remove(){
@@ -18,5 +18,5 @@ export default function DeleteStatementButton({documentId,filename,workspaceId,r
   }catch(e){setError(e instanceof Error?e.message:'Could not connect. Please try again.');return false}
   finally{setBusy(false)}
  }
- return <div className="row-actions"><ConfirmAction label="Delete" title={'Delete '+filename+'?'} description={"The source file and its processed transactions will be permanently removed."+(workspaceId?" All clients sharing this statement will lose access.":"")+" Monthly quota already consumed is not restored."} confirmLabel="Delete statement" busy={busy} error={error} onConfirm={remove}/></div>;
+ return <div className="row-actions"><ConfirmAction label="Delete" title={'Delete '+filename+'?'} description={"The source file and its processed transactions will be permanently removed."+(workspaceId?" All clients sharing this statement will lose access.":"")+" Monthly quota already consumed is not restored."} confirmLabel="Delete statement" className={buttonClassName} busy={busy} error={error} onConfirm={remove}/></div>;
 }
