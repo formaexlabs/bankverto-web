@@ -145,4 +145,19 @@ test('fuzzy category resolution and slash normalization prevent silent row drops
   assert.equal(mismatch.title,'Refund · Reversal from Merchant');
   assert.equal(mismatch.category,null);
   assert.equal(mismatch.needsReview,true);
+
+  const normalized=validateSemanticObject({
+    clean_description:'UPI PAYMENT TO ZOMATO MEDIA',
+    merchant_name:'ZOMATO MEDIA PVT. LTD.',
+    category_slug:'food-and-dining',
+    payment_rail:'UPI',
+    purpose_context:'Food Delivery',
+    transaction_intent:'Merchant Purchase',
+    confidence:0.95,
+    needs_review:false,
+    review_reason:null,
+  },{direction:'debit'},0,'@cf/openai/gpt-oss-120b');
+  assert.ok(normalized);
+  assert.equal(normalized.title,'UPI Payment To Zomato Media');
+  assert.equal(normalized.counterparty,'Zomato Media');
 });
