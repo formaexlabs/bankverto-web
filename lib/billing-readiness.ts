@@ -4,7 +4,8 @@ type Configuration = Record<string, string | undefined>;
 export function liveBillingReadiness(env: Configuration = process.env) {
   const value = (key: string) => (env[key] || "").trim();
   const missing: string[] = [];
-  if (!/^rzp_(live|test)_[A-Za-z0-9]+$/.test(value("NEXT_PUBLIC_RAZORPAY_KEY_ID"))) {
+  const keyId = value("RAZORPAY_KEY_ID") || value("NEXT_PUBLIC_RAZORPAY_KEY_ID");
+  if (!/^rzp_(live|test)_[A-Za-z0-9]+$/.test(keyId)) {
     missing.push("Razorpay public key");
   }
   if (!value("RAZORPAY_KEY_SECRET")) missing.push("Razorpay server secret");
