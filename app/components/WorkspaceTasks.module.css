@@ -1,7 +1,9 @@
 /* Scoped working layouts for upload, processing and financial planning. */
 .header{padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid var(--line)}
-:is(.upload,.planning) .header{align-items:center;padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid var(--line)}
-:is(.upload,.planning) .header>div:first-child{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:16px;align-items:start;min-width:0}
+:is(.upload,.planning) .header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+:is(.upload,.planning) .header>div:first-child{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:16px;row-gap:4px;align-items:start;min-width:0;flex:1 1 320px}
+:is(.upload,.planning) .header>div:first-child>:not(:global(.page-symbol)){grid-column:2}
+:is(.upload,.planning) .header :global(.page-symbol){grid-row:1 / span 2}
 :is(.upload,.planning) .header h1{font-size:clamp(32px,3.5vw,48px);line-height:1.1;font-weight:750;letter-spacing:-.045em;margin:0}
 .upload{min-width:0}
 .intakeHeading,.panelHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0}

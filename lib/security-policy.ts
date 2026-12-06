@@ -5,7 +5,7 @@ export function securityPolicy(nonce:string,supabaseUrl:string,development=false
  if(designPreview)return [
   "default-src 'self'",
   `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
-  `style-src 'self' 'nonce-${nonce}'`,
+  `style-src 'self' 'unsafe-inline'`,
   "style-src-attr 'unsafe-inline'",
   "connect-src 'self'", "img-src 'self' data: blob:", "font-src 'self'",
   "frame-src 'none'", "worker-src 'self' blob:", "object-src 'none'",
@@ -15,7 +15,7 @@ export function securityPolicy(nonce:string,supabaseUrl:string,development=false
  // document deliberately excludes third-party scripts, frames and connections.
  if(trial)return [
   "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${trial==='challenge'?' https://challenges.cloudflare.com':''}`,
-  `style-src 'self' 'nonce-${nonce}'`, "style-src-attr 'unsafe-inline'",
+  `style-src 'self' 'unsafe-inline'`, "style-src-attr 'unsafe-inline'",
   "connect-src 'self'", "img-src 'self' data: blob:", "font-src 'self'",
   trial==='challenge'?'frame-src https://challenges.cloudflare.com':"frame-src 'none'",
   "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'", "upgrade-insecure-requests",
@@ -29,7 +29,7 @@ export function securityPolicy(nonce:string,supabaseUrl:string,development=false
  return [
   "default-src 'self'",
   `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://checkout.razorpay.com${development?" 'unsafe-eval'":''}`,
-  `style-src 'self' 'nonce-${nonce}'`,
+  `style-src 'self' 'unsafe-inline'`,
   // React layout styles and the checkout overlay use style attributes, not executable scripts.
   "style-src-attr 'unsafe-inline'",
   `connect-src 'self' ${origin} ${storageOrigin} ${websocket} https://*.razorpay.com https://us.i.posthog.com${development?' ws:':''}`,
