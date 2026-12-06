@@ -1,5 +1,7 @@
 export const PROCESSING_CONFIG = {
   gemmaModel: "@cf/google/gemma-4-26b-a4b-it",
+  descriptionPrimaryModel: "@cf/openai/gpt-oss-120b",
+  descriptionFallbackModel: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   pagesPerMicroBatch: 4,              // Concurrent page extraction pool size
   structuredRowsPerBatch: 100,        // CSV/XLSX/OFX/XML/MT940 batch size
   semanticPatternsPerBatch: 35,       // Deduplicated counterparties per enrichment call

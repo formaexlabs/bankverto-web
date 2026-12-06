@@ -40,7 +40,7 @@ test('routes page images and minimized narration to their own accounts', async c
       return result({currency:'INR',opening_balance:'12.20',closing_balance:'12.10',rows:[{date:'2026-11-01',narration:'Credit',amount:'2.20',balance:'10.00 DR'},{date:'2026-11-02',narration:'Grocery',amount:'0.10 DR',balance:null}]});
     }
     assert.equal(body.store,false);
-    assert.ok(url.endsWith('/@cf/google/gemma-4-26b-a4b-it'));
+    assert.ok(url.endsWith('/@cf/openai/gpt-oss-120b'));
     assert.ok(url.includes(`/accounts/${environment.BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID}/`));
     assert.equal(init.headers.Authorization, 'Bearer synthetic-description-token');
     assert.deepEqual(JSON.parse(body.messages[1].content), [{ index: 0, direction: 'credit', narration: 'UPI CREDIT' }]);
@@ -79,7 +79,7 @@ test('AI suggestions see only minimized merchant, without account or reference d
     original:raw,rail:'card'};
   const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
     const body=JSON.parse(init.body);
-    assert.match(url,/@cf\/google\/gemma-4-26b-a4b-it$/);
+    assert.match(url,/@cf\/openai\/gpt-oss-120b$/);
     const modelInput=JSON.parse(body.messages[1].content);
     assert.deepEqual(modelInput,[{index:0,direction:'debit',merchant:'ZEPTO MARKETPLACE',rail:'card'}]);
     assert(!JSON.stringify(modelInput).includes('560068'));
@@ -300,7 +300,7 @@ test('model titles and confidence remain optional enrichment metadata',async con
 test('compact classification deduplicates and validates direction, with redacted IDs and opaque handles',async context=>{
   const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
     const body=JSON.parse(init.body);
-    assert.match(url,/gemma-4-26b-a4b-it$/);
+    assert.match(url,/(?:gpt-oss-120b|llama-3\.3-70b-instruct-fp8-fast)$/);
     assert.deepEqual(body.response_format,{type:'json_object'});
     assert.equal(body.store,false);assert.equal(body.chat_template_kwargs.enable_thinking,false);
     const inputs=JSON.parse(body.messages[1].content);
@@ -320,12 +320,12 @@ test('compact classification deduplicates and validates direction, with redacted
 });
 test('fallback on malformed JSON and 429; authorization rechecked before fallback',async context=>{
   let n=0; const fetch=context.mock.method(globalThis,'fetch',async(url)=>{
-    assert.match(url,/gemma-4-26b-a4b-it$/);
+    assert.match(url,/(?:gpt-oss-120b|llama-3\.3-70b-instruct-fp8-fast)$/);
     if(++n%2===1){return n===1?new Response('',{status:429}):result({wrong:[]});}
     return result({r:[[0,1,'Food order','Swiggy',0,96]]});
   });
   const client=createStatementWorkersAi(environment),rows=[{direction:'debit',rawNarration:'SWIGGY'}];
-  const a=await client.classifyTransactions(rows);assert.equal(a[0].model,'@cf/google/gemma-4-26b-a4b-it');
+  const a=await client.classifyTransactions(rows);assert.equal(a[0].model,'@cf/meta/llama-3.3-70b-instruct-fp8-fast');
   const b=await client.classifyTransactions(rows);assert.equal(b[0].category,'Food & Dining');
   let authorizations=0;await assert.rejects(client.classifyTransactions(rows,undefined,{authorize:async()=>++authorizations===1}),/consent_required/);
   assert.equal(fetch.mock.callCount(),5);
@@ -386,7 +386,7 @@ test('statement balance labels accept exact aliases and zero while malformed opt
 
 test('Gemma resolves merchant-only UPI and memo-based purposes while preserving row identity',async context=>{
   const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
-    assert.match(url,/gemma-4-26b-a4b-it$/);
+    assert.match(url,/(?:gpt-oss-120b|llama-3\.3-70b-instruct-fp8-fast)$/);
     const inputs=JSON.parse(JSON.parse(init.body).messages[1].content);
     assert.deepEqual(inputs,[[0,'d','UPI merchant: Zepto'],[1,'d','UPI explicit memo: Rent'],[2,'d','UPI explicit memo: Education fees']]);
     assert.doesNotMatch(JSON.stringify(inputs),/@|123456789|SYNTHETIC PERSON|person|fees@sbi/i);
