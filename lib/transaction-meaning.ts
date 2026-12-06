@@ -342,7 +342,7 @@ export function transactionMeaning(row:TransactionMeaningInput){
   // Keep explicit UPI counterparty/reversal descriptions and source event labels.
   // A persisted unified model title wins over presentation-only regexes.
   // Manual descriptions and confirmed merchant edits remain authoritative.
-  const unifiedTitle=!preferSaved&&label&&!genericAccountingLabel.test(label)&&!unsafeSavedLabel.test(label)&&['@cf/google/gemma-4-26b-a4b-it','@cf/zai-org/glm-4.7-flash'].includes(row.semantic_model||'')
+  const unifiedTitle=!preferSaved&&label&&!genericAccountingLabel.test(label)&&!unsafeSavedLabel.test(label)&&Boolean(row.semantic_model)
     ?formatModelTitle(label):null;
   const aiDisplay=!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict
     && row.category_source==='ai' && (!meaning||genericEvent)

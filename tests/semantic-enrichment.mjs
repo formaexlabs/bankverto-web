@@ -95,7 +95,7 @@ test('validateSemanticObject preserves dual-lens personal and CA fields and reje
     ca:{voucher_type:'Payment',tally_primary_group:'Capital Account',suggested_ledger:'Proprietor Drawings',compliance_tags:['personal_drawings_risk']},
   },{direction:'debit'},0,'@cf/google/gemma-4-26b-a4b-it');
   assert.ok(valid);
-  assert.equal(valid.paymentRail,'UPI');
+  assert.equal(valid.paymentRail,'upi');
   assert.equal(valid.purposeContext,'Food Delivery Order');
   assert.equal(valid.transactionIntent,'Merchant Purchase');
   assert.deepEqual(valid.personal,{cashflowType:'expense',subcategory:'Food Delivery',isSubscription:false});

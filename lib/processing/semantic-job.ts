@@ -92,8 +92,8 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   }
   const outcome=await runSemanticBatches({
     signal:budget,
-    maxBatches:2,
-    mayClaim:()=>deadline-Date.now()>125_000,
+    maxBatches:10,
+    mayClaim:()=>deadline-Date.now()>75_000,
     consent:()=>hasSemanticConsent(db,documentId),
     claim:async()=>{
       await systemCatalogue();
