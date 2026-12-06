@@ -488,9 +488,9 @@
   gap: 10px;
   min-height: 240px;
   padding: 28px 20px;
-  border: 2px dotted rgba(7, 6, 7, 0.32);
+  border: 2px dotted rgba(7, 6, 7, 0.28);
   border-radius: var(--radius-app-panel);
-  background: var(--color-panel);
+  background: #ffffff;
   cursor: pointer;
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
@@ -536,7 +536,7 @@
 }
 
 .upload-format-guide {
-  background: var(--color-panel);
+  background: var(--color-canvas);
   border: var(--border-hairline);
   border-radius: var(--radius-app-panel);
   padding: 20px;

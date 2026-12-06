@@ -1,7 +1,6 @@
 'use client';
 import {PROCESSING_NOTICE_VERSION,GRID_PROCESSING_NOTICE_VERSION} from '@/lib/legal-policy';
 import {isGenericTableMime} from '@/lib/statement-processing-formats';
-import PageHeader from '@/app/components/PageHeader';
 import styles from '@/app/components/WorkspaceTasks.module.css';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import Link from 'next/link';
@@ -163,9 +162,20 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   }catch(reason){setError(reason instanceof Error?reason.message:'Could not start the batch.');}
   finally{running.current=false;setBusy(false);if(batchController.current===controller)batchController.current=null;setAllowanceVersion(version=>version+1);}
  }
- const form=<section className={'upload-surface bv-operate-journey '+styles.upload}>
-  {!caContext?<PageHeader iconKey="upload" className={styles.header}><div><h1>{isCA?'Upload client statements':'Upload statements'}</h1><p className='muted'>Import statements, identify names and review transactions before exporting.</p></div></PageHeader>:<p className='muted'>Add statements for this client, then review the extracted records.</p>}
-  <div className={styles.intakeHeading}><h2>Add statement files</h2><span>Step 1 · Select files</span></div>
+ const form=<section className={'upload-surface bv-operate-journey '+styles.upload} style={{display:'flex',flexDirection:'column',gap:16}}>
+  {!caContext?<div className='workspace-card' style={{display:'flex',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:16}}>
+   <div>
+    <span className={isCA?'caldera-chip-violet':'caldera-chip-lemon'} style={{marginBottom:8}}>{isCA?'CA Practice':'Personal Finance'}</span>
+    <h1 className='caldera-compact-heading'>{isCA?'Upload client statements':'Upload statements'}</h1>
+    <p className='muted' style={{margin:'6px 0 0',fontSize:14}}>Import statements, identify names and review transactions before exporting.</p>
+   </div>
+   <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
+    <Link className='capsule-btn capsule-outline' style={{height:42,padding:'8px 18px',fontSize:14}} href={isCA?'/ca/clients':'/accounts'}>{isCA?'Client Roster':'Manage Accounts'}</Link>
+    <Link className='capsule-btn capsule-outline' style={{height:42,padding:'8px 18px',fontSize:14}} href={isCA?'/ca/documents':'/transactions'}>View Ledger</Link>
+   </div>
+  </div>:<p className='muted' style={{margin:0}}>Add statements for this client, then review the extracted records.</p>}
+  <div className='workspace-card' style={{display:'flex',flexDirection:'column',gap:14}}>
+  <div className={styles.intakeHeading} style={{margin:0}}><h2>Add statement files</h2><span className='workspace-pill grey'>Step 1 · Select files</span></div>
   <div className='upload-intake'>
   <label className='drop upload-drop' data-dragging={draggingFiles&&!busy&&!!allowance}
    onDragEnter={e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();if(busy||!allowance)return;dragDepth.current++;setDraggingFiles(true)}}
@@ -181,7 +191,8 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   </div>
   {allowance&&<p className='field-hint upload-allowance-note'>{allowance.uploadsRemaining===0?'Your monthly upload allowance is used. You can still choose an original file to resume a saved upload.':`Up to ${newUploadBatchLimit(allowance)} new files per batch. Monthly allowances reset at the start of each UTC month.`} <Link href={isCA?'/ca/billing?'+new URLSearchParams({workspaceId:selectedCAWorkspace}):'/billing'}>View plan &amp; usage</Link></p>}
   {allowanceError&&<p className='status warn' role='alert'>{allowanceError} <button type='button' className='btn small' onClick={()=>setAllowanceVersion(version=>version+1)}>Retry allowance check</button></p>}
-  <div className='upload-route' aria-label='Statement workflow'><span><b>Upload</b> your files</span><ArrowRight size={16} aria-hidden='true'/><span><b>Review</b> names and amounts</span><ArrowRight size={16} aria-hidden='true'/><span><b>Export</b> checked records</span></div>
+  <div className='upload-route' aria-label='Statement workflow' style={{margin:'4px 0 0',borderBottom:0,paddingBottom:0}}><span><b>Upload</b> your files</span><ArrowRight size={16} aria-hidden='true'/><span><b>Review</b> names and amounts</span><ArrowRight size={16} aria-hidden='true'/><span><b>Export</b> checked records</span></div>
+  </div>
   {error&&<p role='alert' className='status warn'>{error}</p>}
   <section className={styles.batchPanel} aria-labelledby='batch-heading' aria-busy={busy}><div className={styles.panelHead}><h2 id='batch-heading'>Files in this batch</h2><span>{busy?'Transfer in progress':entries.length?'Step 2 · Check files':'Step 2 · Add files first'}</span></div>
   {!entries.length&&<div className={styles.emptyBatch}><FileText size={24} aria-hidden='true'/><div><h3>No files selected</h3><p>Choose your statement files above. You can check the file names and optional account or password details before uploading.</p></div></div>}

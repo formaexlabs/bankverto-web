@@ -1,7 +1,5 @@
 "use client";
 import ActionIcon from '@/app/components/ActionIcon';
-
-import PageHeader from '@/app/components/PageHeader';
 import styles from '@/app/components/WorkspaceTasks.module.css';
 import {validClientDirectory} from '@/lib/workspace-directory-contract';
 import {workspaceCookieValue} from "@/lib/ca-workspace-request";
@@ -31,6 +29,15 @@ if(initial&&(data.clients||[]).some((c:Client)=>c.id===initial&&c.status==="acti
   }).finally(()=>{if(!signal?.aborted)setLoading(false)});},[]);
  const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
  useEffect(()=>{const controller=new AbortController();void loadData(controller.signal);return()=>controller.abort()},[loadData]);
- return <main className="page ca-page"><section className={"workspace-upload "+styles.upload}><PageHeader iconKey="upload" className={styles.header}><div><h1>Upload client statements</h1><p className="muted">Choose a client, then add their statement files.</p></div></PageHeader>{loading?<p className="muted" role="status">Loading clients…</p>:error?<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>:clients.filter(c=>c.status==="active"&&!c.deletion_started_at).length?<><div className={styles.clientContext}><div><h2>Client and practice</h2><p>Choose the owner of the statement files before uploading.</p></div><label className="client-pick">Client<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select a client</option>{clients.filter(c=>c.status==="active"&&!c.deletion_started_at).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>{selected&&workspaceId?<Upload key={selected} caContext={{workspaceId,clientId:selected}}/>:<p className="muted">Select a client to choose their statement.</p>}</>:<div className="card"><h2>No active clients yet</h2><p>Add a client to make sure each statement has the right owner.</p><Link className="btn primary" href="/ca/clients">Add a client <ActionIcon name="external"/></Link></div>}</section></main>;
+ return <main className="page ca-page"><section className={"workspace-upload "+styles.upload} style={{display:"flex",flexDirection:"column",gap:16}}>
+  <div className="workspace-card" style={{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",gap:16}}>
+   <div>
+    <span className="caldera-chip-violet" style={{marginBottom:8}}>CA Practice</span>
+    <h1 className="caldera-compact-heading">Upload client statements</h1>
+    <p className="muted" style={{margin:"6px 0 0",fontSize:14}}>Choose a client, then add their statement files for extraction and TallyPrime review.</p>
+   </div>
+   <Link className="capsule-btn capsule-outline" style={{height:42,padding:"8px 18px",fontSize:14}} href="/ca/clients">Client Roster</Link>
+  </div>
+  {loading?<div className="workspace-card"><p className="muted" role="status" style={{margin:0}}>Loading clients…</p></div>:error?<div className="status warn" role="alert">{error} <button className="btn small" type="button" onClick={()=>void load()}>Retry</button></div>:clients.filter(c=>c.status==="active"&&!c.deletion_started_at).length?<><div className="workspace-card" style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:16}}><div><h2 style={{fontSize:17,fontWeight:700,margin:"0 0 4px"}}>Client and practice</h2><p className="muted" style={{margin:0,fontSize:13}}>Choose the owner of the statement files before uploading.</p></div><label className="client-pick" style={{minWidth:260}}>Client<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select a client</option>{clients.filter(c=>c.status==="active"&&!c.deletion_started_at).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div>{selected&&workspaceId?<Upload key={selected} caContext={{workspaceId,clientId:selected}}/>:<div className="workspace-card"><p className="muted" style={{margin:0}}>Select a client above to choose their statement files.</p></div>}</>:<div className="workspace-card" style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:12}}><h2 style={{fontSize:20,fontWeight:700,margin:0}}>No active clients yet</h2><p className="muted" style={{margin:0,fontSize:14}}>Add a client to make sure each statement has the right owner.</p><Link className="capsule-btn capsule-primary" href="/ca/clients">Add a client <ActionIcon name="external"/></Link></div>}</section></main>;
 }
 
