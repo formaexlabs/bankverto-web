@@ -78,3 +78,45 @@ test('mixed and opposite direction markers are ineligible for semantic enrichmen
   ]);
   assert.deepEqual(groups.map(g=>g.narration),['UPI explicit memo: Rent','UPI explicit memo: Groceries']);
 });
+
+test('validateSemanticObject preserves dual-lens personal and CA fields and rejects unsafe tokens',async()=>{
+  const {validateSemanticObject}=await import('../lib/semantic-enrichment.mjs');
+  const valid=validateSemanticObject({
+    clean_description:'Zomato Media · Food Delivery (UPI)',
+    merchant_name:'Zomato Media Pvt Ltd',
+    category_slug:'food-and-dining',
+    payment_rail:'UPI',
+    purpose_context:'Food Delivery Order',
+    transaction_intent:'Merchant Purchase',
+    confidence:0.96,
+    needs_review:false,
+    review_reason:null,
+    personal:{cashflow_type:'expense',subcategory:'Food Delivery',is_subscription:false},
+    ca:{voucher_type:'Payment',tally_primary_group:'Capital Account',suggested_ledger:'Proprietor Drawings',compliance_tags:['personal_drawings_risk']},
+  },{direction:'debit'},0,'@cf/google/gemma-4-26b-a4b-it');
+  assert.ok(valid);
+  assert.equal(valid.paymentRail,'UPI');
+  assert.equal(valid.purposeContext,'Food Delivery Order');
+  assert.equal(valid.transactionIntent,'Merchant Purchase');
+  assert.deepEqual(valid.personal,{cashflowType:'expense',subcategory:'Food Delivery',isSubscription:false});
+  assert.deepEqual(valid.ca,{voucherType:'Payment',tallyPrimaryGroup:'Capital Account',suggestedLedger:'Proprietor Drawings',complianceTags:['personal_drawings_risk']});
+
+  const sanitized=validateSemanticObject({
+    clean_description:'UPI Transfer to Amit Patel',
+    merchant_name:'Amit Patel',
+    category_slug:null,
+    payment_rail:'UPI',
+    purpose_context:'amit@okicici 429810492811',
+    transaction_intent:'P2P Transfer',
+    confidence:0.75,
+    needs_review:true,
+    review_reason:'Unannotated P2P transfer',
+    personal:{cashflow_type:'invalid_type',subcategory:'123456789012',is_subscription:'yes'},
+    ca:{voucher_type:'Journal',tally_primary_group:'Suspense',suggested_ledger:'Suspense A/c',compliance_tags:['ok_tag','bad@tag']},
+  },{direction:'debit'},0,'@cf/google/gemma-4-26b-a4b-it');
+  assert.ok(sanitized);
+  assert.equal(sanitized.isP2p,true);
+  assert.equal(sanitized.purposeContext,null);
+  assert.deepEqual(sanitized.personal,{cashflowType:null,subcategory:null,isSubscription:null});
+  assert.deepEqual(sanitized.ca,{voucherType:null,tallyPrimaryGroup:'Suspense',suggestedLedger:'Suspense A/c',complianceTags:['ok_tag']});
+});

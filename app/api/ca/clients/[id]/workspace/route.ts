@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requestedCAWorkspace } from "@/lib/ca-workspace-request";
 import { coverageReport, financialYearStart } from "@/lib/fy-statement-coverage";
+import { CA_CLIENT_TX_SELECT, mapCAClientTransaction } from "@/lib/ca-client-transactions";
 import { isUUID } from "@/lib/request-validation";
 
 export async function GET(
@@ -73,7 +74,7 @@ export async function GET(
     const [{ data: txRows }, { data: overrideRows }] = await Promise.all([
       s
         .from("transactions")
-        .select("id, document_id, transaction_date, merchant_raw, raw_narration, merchant_name, counterparty_name, description, transaction_label, manual_description, humanized_description, humanized_source, transaction_intent, amount, currency, direction, running_balance, source_page, source_row, source_bbox, review_required, category_review_required, ca_flagged_for_query, statement_sequence")
+        .select(CA_CLIENT_TX_SELECT)
         .eq("workspace_id", workspaceId)
         .in("document_id", docIds)
         .gte("transaction_date", fyStartDate)
@@ -95,19 +96,9 @@ export async function GET(
   const overrideMap = new Map(overrides.map((o) => [o.transaction_id, o]));
   const docMap = new Map(docs.map((d: any) => [d.id, d]));
 
-  const enrichedTransactions = transactions.map((t) => {
-    const ov = overrideMap.get(t.id);
-    const doc = docMap.get(t.document_id);
-    return {
-      ...t,
-      raw_narration: t.raw_narration || t.merchant_raw || t.description || "",
-      humanized_description: t.manual_description || t.humanized_description || t.transaction_label || t.description || "",
-      ledger_account: ov?.ledger_account ?? null,
-      voucher_type: ov?.voucher_type_override ?? (t.direction === "credit" ? "Receipt" : "Payment"),
-      source_deleted_at: doc?.source_deleted_at ?? null,
-      document_filename: doc?.original_filename ?? "Statement",
-    };
-  });
+  const enrichedTransactions = transactions.map((t) =>
+    mapCAClientTransaction(t, overrideMap.get(t.id), docMap.get(t.document_id)),
+  );
 
   const coverageInput = docs.map((d: any) => ({
     id: d.id,

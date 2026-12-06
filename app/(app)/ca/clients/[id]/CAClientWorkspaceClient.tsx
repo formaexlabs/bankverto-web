@@ -421,6 +421,15 @@ export default function CAClientWorkspaceClient({
                               Locked
                             </span>
                           )}
+                          {Array.isArray(tx.compliance_tags) && tx.compliance_tags.length > 0 && (
+                            <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap", marginLeft: 8 }}>
+                              {tx.compliance_tags.map((tag: string) => (
+                                <span key={tag} className="workspace-pill red" style={{ fontSize: 11, padding: "2px 8px" }}>
+                                  {tag.replace(/_/g, " ")}
+                                </span>
+                              ))}
+                            </span>
+                          )}
                         </div>
                       )}
                     </td>
@@ -430,7 +439,8 @@ export default function CAClientWorkspaceClient({
                         className="workspace-input"
                         style={{ padding: "5px 10px", fontSize: 13, minWidth: 160 }}
                         defaultValue={tx.ledger_account || ""}
-                        placeholder="Select Tally Ledger"
+                        placeholder={tx.suggested_ledger ? `AI: ${tx.suggested_ledger}` : "Select Tally Ledger"}
+                        title={tx.tally_primary_group ? `Tally Group: ${tx.tally_primary_group}` : undefined}
                         onBlur={(e) => {
                           const val = e.target.value.trim();
                           if (val && val !== tx.ledger_account) {
@@ -440,6 +450,17 @@ export default function CAClientWorkspaceClient({
                           }
                         }}
                       />
+                      {!tx.ledger_account && tx.suggested_ledger && (
+                        <button
+                          type="button"
+                          onClick={() => void saveTallyOverride(tx, tx.suggested_ledger, tx.voucher_type)}
+                          className="workspace-pill"
+                          style={{ marginTop: 4, fontSize: 11, padding: "2px 8px", border: "1px solid rgba(7,6,7,0.18)", cursor: "pointer", background: "var(--color-canvas)" }}
+                          title={tx.tally_primary_group ? `Accept AI suggestion (${tx.tally_primary_group})` : "Accept AI ledger suggestion"}
+                        >
+                          Use {tx.suggested_ledger}
+                        </button>
+                      )}
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <select

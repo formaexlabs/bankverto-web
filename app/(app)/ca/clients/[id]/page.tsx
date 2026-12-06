@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { coverageReport, financialYearStart } from "@/lib/fy-statement-coverage";
+import { CA_CLIENT_TX_SELECT, mapCAClientTransaction } from "@/lib/ca-client-transactions";
 import CAClientWorkspaceClient from "./CAClientWorkspaceClient";
 
 export default async function CAClientWorkspacePage({
@@ -65,7 +66,7 @@ export default async function CAClientWorkspacePage({
     const [{ data: txRows }, { data: overrideRows }] = await Promise.all([
       supabase
         .from("transactions")
-        .select("id, document_id, transaction_date, merchant_raw, raw_narration, merchant_name, description, transaction_label, manual_description, humanized_description, humanized_source, amount, currency, direction, running_balance, source_page, source_row, source_bbox, review_required, ca_flagged_for_query, statement_sequence")
+        .select(CA_CLIENT_TX_SELECT)
         .eq("workspace_id", workspaceId)
         .in("document_id", docIds)
         .gte("transaction_date", fyStartDate)
@@ -109,19 +110,9 @@ export default async function CAClientWorkspacePage({
       })),
       fyStart,
     ),
-    transactions: transactions.map((t) => {
-      const ov = overrideMap.get(t.id);
-      const doc = docMap.get(t.document_id);
-      return {
-        ...t,
-        raw_narration: t.raw_narration || t.merchant_raw || t.description || "",
-        humanized_description: t.manual_description || t.humanized_description || t.transaction_label || t.description || "",
-        ledger_account: ov?.ledger_account ?? null,
-        voucher_type: ov?.voucher_type_override ?? (t.direction === "credit" ? "Receipt" : "Payment"),
-        source_deleted_at: doc?.source_deleted_at ?? null,
-        document_filename: doc?.original_filename ?? "Statement",
-      };
-    }),
+    transactions: transactions.map((t) =>
+      mapCAClientTransaction(t, overrideMap.get(t.id), docMap.get(t.document_id)),
+    ),
     tallyProfile: tallyProfile || null,
     rules: rules || [],
     invoices: invoices || [],
