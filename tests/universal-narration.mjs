@@ -1,0 +1,163 @@
+import assert from 'node:assert/strict';
+import { parseUniversalNarration } from '../lib/universal-narration-parser.ts';
+import { transactionMeaning } from '../lib/transaction-meaning.ts';
+
+// 1. Kotak Mahindra Bank formats (Personal & CA lenses)
+const kotakCases = [
+  {
+    raw: 'ATL/1601/800032/+Lamington roadMUMBAIM221225/12:24 535612006071',
+    direction: 'debit',
+    personal: 'ATM Cash Withdrawal — Lamington Road Mumbai',
+    ca: 'Cash Withdrawal (ATM) — Lamington Road Mumbai',
+    category: 'Cash & ATM',
+    rail: 'atm',
+  },
+  {
+    raw: 'ATW/1601/800032/+Opp HarikishandasMUMBAIM221225/12:24',
+    direction: 'debit',
+    personal: 'ATM Cash Withdrawal — Opp Harikishandas Mumbai',
+    ca: 'Cash Withdrawal (ATM) — Opp Harikishandas Mumbai',
+    category: 'Cash & ATM',
+    rail: 'atm',
+  },
+  {
+    raw: 'PCD/1601/RAZ*Fitshit Health Sol/utiMum240525/10:46 514405008402',
+    direction: 'debit',
+    personal: 'Boldfit (Fitshit Health) via Razorpay (Card)',
+    ca: 'Card Payment — Boldfit (Fitshit Health) via Razorpay',
+    category: 'Health & Fitness',
+    rail: 'card',
+  },
+  {
+    raw: 'I.B TRF TO CARD NO 414767XXXXXX3608 VPI-131925679',
+    direction: 'debit',
+    personal: 'Credit Card Bill Payment (•••• 3608)',
+    ca: 'Credit Card Settlement (•••• 3608)',
+    category: 'Credit Card Payments',
+    rail: 'internet_banking',
+  },
+  {
+    raw: 'UPI_CRADJ_U2_TDT_190126_395761564060_21JAN2026_DC1 FOS2602113923662',
+    direction: 'credit',
+    personal: 'UPI Failed Transaction Reversal',
+    ca: 'UPI Reversal / Adjustment (RRN 395761564060)',
+    category: 'Refunds & Reversals',
+    rail: 'bank_adjustment',
+  },
+  {
+    raw: 'SentIMPS534712338791A C Choudh/HDFCX6000/Fees Paid',
+    direction: 'debit',
+    personal: 'A C Choudh — Fees Paid (IMPS)',
+    ca: 'IMPS Payment — A C Choudh — Fees Paid',
+    category: 'Education',
+    rail: 'imps',
+  },
+  {
+    raw: 'Recd:IMPS/603111325952/PROF SACHI/KKBK/X7219/Daksh',
+    direction: 'credit',
+    personal: 'IMPS Received from Prof Sachi — Daksh',
+    ca: 'IMPS Receipt — Prof Sachi — Daksh',
+    category: 'Transfers',
+    rail: 'imps',
+  },
+  {
+    raw: 'IB:OWN A/C TRF MWFA123456',
+    direction: 'debit',
+    personal: 'Self Transfer (Own Account)',
+    ca: 'Contra — Own Account Transfer',
+    category: 'Transfers',
+    rail: 'internet_banking',
+  },
+  {
+    raw: 'NACH-10-CR-CHENNAI GPO-123456',
+    direction: 'credit',
+    personal: 'NACH Credit — Chennai Gpo',
+    ca: 'NACH Credit — Chennai Gpo',
+    category: 'Dividends & Returns',
+    rail: 'nach',
+  },
+  {
+    raw: 'BY CLG INST 479729/12-05-25/HDFC/MUMBAI',
+    direction: 'credit',
+    personal: 'Cheque Clearing Deposit (HDFC Mumbai)',
+    ca: 'Cheque Clearing Deposit (HDFC Mumbai)',
+    category: 'Transfers',
+    rail: 'cheque',
+  },
+  {
+    raw: 'O/W RTN:479729:FUNDS INSUFFICIENT',
+    direction: 'debit',
+    personal: 'Outward Cheque Returned Unpaid (Funds Insufficient)',
+    ca: 'Outward Cheque Returned Unpaid (Funds Insufficient)',
+    category: 'Refunds & Reversals',
+    rail: 'cheque',
+  },
+];
+
+for (const c of kotakCases) {
+  const p = transactionMeaning({ merchant_raw: c.raw, direction: c.direction }, 'personal');
+  const ca = transactionMeaning({ merchant_raw: c.raw, direction: c.direction }, 'ca');
+  assert.equal(p.title, c.personal, `Personal mismatch for ${c.raw}`);
+  assert.equal(ca.title, c.ca, `CA mismatch for ${c.raw}`);
+  assert.equal(p.inferredCategory, c.category, `Category mismatch for ${c.raw}`);
+  assert.equal(p.rail, c.rail, `Rail mismatch for ${c.raw}`);
+}
+
+// 2. Truncated 17-char Kotak UPI merchant names
+const truncatedUpi = [
+  ['UPI/Brihan Mumbai E/123456789012/Bill', 'BEST Electricity (Brihanmumbai)', 'Utilities'],
+  ['UPI/Zepto Marketpla/123456789012/Groceries', 'Zepto', 'Groceries'],
+  ['UPI/Jankharias Imag/123456789012/Scan', "Jankharia's Imaging", 'Healthcare & Pharmacy'],
+  ['UPI/Patidar Homeopa/123456789012/Clinic', 'Patidar Homeopathic Clinic', 'Healthcare & Pharmacy'],
+  ['UPI/Samast Technolo/123456789012/Refund', 'Magicpin (Samast Technologies)', 'Refunds & Reversals'],
+];
+for (const [raw, party, category] of truncatedUpi) {
+  const res = transactionMeaning({ merchant_raw: raw, direction: raw.includes('Refund') ? 'credit' : 'debit' }, 'personal');
+  assert.ok(res.title.includes(party), `${raw} -> ${res.title}`);
+  assert.equal(res.inferredCategory, category, `${raw} -> ${res.inferredCategory}`);
+}
+
+// 3. SBI / HDFC / ICICI / Axis formats
+const indianBankCases = [
+  ['BY TRANSFER-NEFT*HDFC0000240*N245263189012345*ACME LOGISTICS PVT LTD', 'credit', 'NEFT Received from Acme Logistics', 'NEFT Receipt — Acme Logistics', 'neft'],
+  ['RTGS-ICIC0000104-INV998877-GLOBAL CORP', 'debit', 'Global', 'RTGS Payment —', 'rtgs'],
+  ['MMT/IMPS/609344556677/Consulting Fee/PRIYA NAIR/HDFC0000123', 'credit', 'IMPS Received from Priya Nair — Consulting Fee', 'IMPS Receipt — Priya Nair — Consulting Fee', 'imps'],
+  ['CWDR/1601/800032/Nariman Point/12:24 535612006071', 'debit', 'ATM Cash Withdrawal — Nariman Point', 'Cash Withdrawal (ATM) — Nariman Point', 'atm'],
+  ['UPI-ZOMATO-123456789012-Order', 'debit', 'Zomato', 'UPI Payment — Zomato', 'upi'],
+];
+for (const [raw, dir, pMatch, caMatch, rail] of indianBankCases) {
+  const p = parseUniversalNarration(raw, dir, 'personal');
+  const ca = parseUniversalNarration(raw, dir, 'ca');
+  assert.ok(p && p.title.includes(pMatch), `${raw} personal -> ${p?.title}`);
+  assert.ok(ca && ca.title.includes(caMatch), `${raw} ca -> ${ca?.title}`);
+  assert.equal(p?.rail, rail, `${raw} rail`);
+}
+
+// 4. International protocols (US, UK, EU, CA, AU, SG, BR, UAE, SWIFT)
+const intlCases = [
+  ['ORIG CO NAME:GUSTO PAYROLL CO ENTRY DESCR:PAYROLL SEC:PPD', 'credit', 'ACH Received from Gusto Payroll — Payroll', 'Salary & Payroll', 'ach'],
+  ['ZELLE PAYMENT FROM JOHN DOE CONF#ABC123', 'credit', 'Zelle Received from John Doe', 'Transfers', 'zelle'],
+  ['FEDNOW INSTANT CREDIT FROM ACME INC REF:FN998877', 'credit', 'FedNow Received from Acme', 'Transfers', 'fednow'],
+  ['FEDWIRE TRANSFER TO CLOUD VENDOR REF:FW112233', 'debit', 'Fedwire', 'Transfers', 'wire'],
+  ['FP 12JAN26 09:15 FROM JANE SMITH REF 887766', 'credit', 'Faster Payments Received from Jane Smith', null, 'faster_payments'],
+  ['DIRECT DEBIT VODAFONE LTD REF 9988776655 DDR', 'debit', 'Utility Provider (Direct Debit)', 'Utilities', 'direct_debit'],
+  ['STANDING ORDER LANDLORD RENT STO 112233', 'debit', 'Landlord Rent (Standing Order)', 'Housing', 'standing_order'],
+  ['CHAPS TRANSFER TO SOLICITOR LLP REF CH9988', 'debit', 'Solicitor (CHAPS)', null, 'wire'],
+  ['SEPA LASTSCHRIFT DEUTSCHE TELEKOM AG SVWZ+INTERNET BILL EREF+DT998877', 'debit', 'Utility Provider — Internet Bill (SEPA)', 'Utilities', 'sepa'],
+  ['VIREMENT SEPA FROM CLIENT SARL EREF+FR112233', 'credit', 'SEPA Received from Client Sarl', null, 'sepa'],
+  ['INTERAC E-TRANSFER RECEIVED FROM DAVID CHEN REF C1AB2CD3', 'credit', 'Interac e-Transfer Received from David Chen', 'Transfers', 'other'],
+  ['OSKO PAYMENT TO SYDNEY WATER PAYID 61299998888', 'debit', 'Utility Provider (Osko / PayID)', 'Utilities', 'other'],
+  ['BPAY PAYMENT TO ORIGIN ENERGY BILLER CODE 12345', 'debit', 'Utility Provider (BPAY)', 'Utilities', 'other'],
+  ['PAYNOW FAST TRANSFER FROM TAN WEI MING OTHR 20260915SG112233', 'credit', 'PayNow Received from Tan Wei Ming', 'Transfers', 'other'],
+  ['PIX RECEBIDO - CARLOS EDUARDO SILVA - CPF ***.456.789-**', 'credit', 'PIX Received from Carlos Eduardo Silva', 'Transfers', 'other'],
+  ['UAEFTS CREDIT FROM EMIRATES CLIENT REF 99887766', 'credit', 'Uaefts Received from Emirates Client', 'Business & Client Receipts', 'other'],
+  [':86:/EREF/INV-2026-88/ORDP/MAERSK LINE A/S/REMI/FREIGHT SETTLEMENT', 'credit', 'SWIFT Received from Maersk Line', 'Business & Client Receipts', 'wire'],
+];
+for (const [raw, dir, expectedTitle, expectedCat, expectedRail] of intlCases) {
+  const res = transactionMeaning({ merchant_raw: raw, direction: dir }, 'personal');
+  assert.ok(res.title.includes(expectedTitle), `${raw} -> ${res.title}`);
+  if (expectedCat !== null) assert.equal(res.inferredCategory, expectedCat, `${raw} -> ${res.inferredCategory}`);
+  assert.equal(res.rail, expectedRail, `${raw} rail -> ${res.rail}`);
+}
+
+console.log('PASS universal narration parser & transactionMeaning across Kotak, Indian banks, and international protocols');

@@ -40,7 +40,7 @@ test('routes page images and minimized narration to their own accounts', async c
       return result({currency:'INR',opening_balance:'12.20',closing_balance:'12.10',rows:[{date:'2026-11-01',narration:'Credit',amount:'2.20',balance:'10.00 DR'},{date:'2026-11-02',narration:'Grocery',amount:'0.10 DR',balance:null}]});
     }
     assert.equal(body.store,false);
-    assert.ok(url.endsWith('/@cf/openai/gpt-oss-120b'));
+    assert.ok(url.endsWith('/@cf/meta/llama-3.3-70b-instruct-fp8-fast'));
     assert.ok(url.includes(`/accounts/${environment.BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID}/`));
     assert.equal(init.headers.Authorization, 'Bearer synthetic-description-token');
     assert.deepEqual(JSON.parse(body.messages[1].content), [{ index: 0, direction: 'credit', narration: 'UPI CREDIT' }]);
@@ -79,7 +79,7 @@ test('AI suggestions see only minimized merchant, without account or reference d
     original:raw,rail:'card'};
   const fetch=context.mock.method(globalThis,'fetch',async(url,init)=>{
     const body=JSON.parse(init.body);
-    assert.match(url,/@cf\/openai\/gpt-oss-120b$/);
+    assert.match(url,/@cf\/meta\/llama-3\.3-70b-instruct-fp8-fast$/);
     const modelInput=JSON.parse(body.messages[1].content);
     assert.deepEqual(modelInput,[{index:0,direction:'debit',merchant:'ZEPTO MARKETPLACE',rail:'card'}]);
     assert(!JSON.stringify(modelInput).includes('560068'));

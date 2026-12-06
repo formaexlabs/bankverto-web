@@ -1,6 +1,6 @@
 import writeExcelFile from 'write-excel-file/node';
 
-const NUMERIC_HEADERS = new Set(['Statement row','Amount','Debit','Credit','Balance','Ledger Amount','Bill Amount','Money in','Money out','Net movement','Rows','Voucher count','Unknown direction','Unusable amount','Spending','Available','Spent','Remaining','Closing balance','Estimated commitments','Discretionary remaining','Unknown periods','Credits','Debits']);
+const NUMERIC_HEADERS = new Set(['Statement row','Amount','Debit','Credit','Debit (Dr)','Credit (Cr)','Balance','Running balance','Ledger Amount','Bill Amount','Money in','Money out','Net movement','Rows','Voucher count','Unknown direction','Unusable amount','Spending','Available','Spent','Remaining','Closing balance','Estimated commitments','Discretionary remaining','Unknown periods','Credits','Debits']);
 /** Excel supports only 15 significant decimal digits. Preserve larger exact
  * source values as strings rather than silently rounding financial evidence. */
 export function workbookCell(header:string,value:unknown) {

@@ -53,7 +53,7 @@ export async function exportData(request: Request, feature: string, ca = false) 
   if(rate.data!==true)return {error:'Too many export requests. Wait a minute and try again.',status:429} as const;
   const result=documentId?await client.rpc('export_statement_transaction_snapshot',{p_document_id:documentId,p_feature:feature}):await client.rpc('export_transaction_snapshot',{p_workspace_id:workspaceId,p_feature:feature,p_from:from||null,p_to:to||null,p_client_id:clientId});
   if(result.error)return {error:result.error.message.includes('export_row_limit')?(documentId?'This statement exceeds the 25,000-transaction export limit.':'This export exceeds 25,000 rows. Choose a smaller date range.'):'Export failed. No partial file was downloaded.',status:result.error.message.includes('export_row_limit')?413:503} as const;
-  const rows:unknown[][]=(result.data||[]).map(transactionExportRow);
+  const rows:unknown[][]=(result.data||[]).map((row:Record<string,unknown>)=>transactionExportRow(row,ca?'ca':'personal'));
   return {rows,workspaceId,snapshot:(result.data||[]) as Record<string,unknown>[],headers:exportHeaders} as const;
 }
 

@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { TACTILE_SPRING } from "@/lib/motion";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
+import type { CurrencyCatalog } from "@/lib/currencies";
 
 type PlanItem = {
   code: string;
@@ -25,11 +26,11 @@ const PERSONAL_PLANS: PlanItem[] = [
     usdMonthly: 0,
     summary: "Trying Bankverto on 1–2 recent statements.",
     features: [
-      "15 pages / month",
-      "10 pages max per file",
+      "50 pages / month",
+      "2 uploads / month",
       "1 bank account tracked",
       "View top 3 detected subscriptions",
-      "Clean CSV export",
+      "Clean CSV & Excel export",
     ],
   },
   {
@@ -37,14 +38,14 @@ const PERSONAL_PLANS: PlanItem[] = [
     name: "Personal Plus",
     badge: "Most Popular",
     inrMonthly: 199,
-    inrYearly: 1999,
+    inrYearly: 1990,
     usdMonthly: 5,
     summary: "Salaried professionals tracking monthly spend & subscriptions.",
     featured: "orange",
     features: [
-      "150 pages / month",
-      "60 pages max per file",
-      "Up to 4 bank accounts",
+      "350 pages / month",
+      "20 uploads / month",
+      "Up to 3 bank accounts",
       "Unlimited subscriptions + 1-click Revoke & Cancel Guide",
       "CSV + Formatted Excel (.xlsx)",
     ],
@@ -52,14 +53,14 @@ const PERSONAL_PLANS: PlanItem[] = [
   {
     code: "personal_pro",
     name: "Personal Pro",
-    inrMonthly: 399,
-    inrYearly: 3999,
+    inrMonthly: 349,
+    inrYearly: 3490,
     usdMonthly: 12,
     summary: "Freelancers, founders & multi-account households needing yearly packs.",
     features: [
-      "500 pages / month",
-      "300 pages max per file",
-      "Unlimited bank accounts",
+      "800 pages / month",
+      "40 uploads / month",
+      "Up to 6 bank accounts",
       "Unlimited subscriptions + renewal & spend leakage summary",
       "CSV + Multi-Tab Excel + ITR Summary Pack",
     ],
@@ -70,14 +71,14 @@ const CA_PLANS: PlanItem[] = [
   {
     code: "ca_solo",
     name: "CA Starter",
-    inrMonthly: 999,
-    inrYearly: 9990,
+    inrMonthly: 699,
+    inrYearly: 6990,
     usdMonthly: 19,
-    summary: "Solo CA or tax consultant managing 10–25 active clients.",
+    summary: "Solo CA or tax consultant managing up to 20 active clients.",
     features: [
-      "Up to 25 active clients",
-      "600 pages / month (~₹1.66/pg)",
-      "200 pages max per PDF",
+      "Up to 20 active clients",
+      "800 pages / month",
+      "50 uploads / month",
       "12-mo Apr–Mar strip + WhatsApp reminder + PDF proof",
       "Tally Masters + Rules + TallyPrime XLSX & Query Sheet",
     ],
@@ -86,15 +87,15 @@ const CA_PLANS: PlanItem[] = [
     code: "ca_practice",
     name: "CA Practice",
     badge: "Most Popular",
-    inrMonthly: 2499,
-    inrYearly: 24990,
+    inrMonthly: 1799,
+    inrYearly: 17990,
     usdMonthly: 49,
     summary: "Growing CA practice handling full-year books & GST/ITR audits.",
     featured: "violet",
     features: [
-      "Up to 100 active clients",
-      "2,000 pages / month (~₹1.25/pg)",
-      "500 pages max per PDF",
+      "Up to 75 active clients",
+      "3,000 pages / month",
+      "200 uploads / month",
       "Balance-break auto-highlighting + PDF snippet proof",
       "Full Tally Suite + Invoice/GSTR-2B Matching",
     ],
@@ -102,16 +103,16 @@ const CA_PLANS: PlanItem[] = [
   {
     code: "ca_firm",
     name: "CA Firm",
-    inrMonthly: 4999,
-    inrYearly: 49990,
+    inrMonthly: 3999,
+    inrYearly: 39990,
     usdMonthly: 99,
     summary: "High-volume CA firm converting multi-bank yearly statements.",
     features: [
-      "Unlimited active clients",
-      "5,000 pages / month (~₹1.00/pg)",
-      "500 pages max per PDF",
+      "Up to 250 active clients",
+      "8,000 pages / month",
+      "600 uploads / month",
       "Priority AI extraction queue + balance-break highlighting",
-      "Full Tally Suite + PAYG overage at ₹0.90–₹1.50/pg",
+      "Full Tally Suite + PAYG overage top-ups",
     ],
   },
 ];
@@ -126,6 +127,28 @@ export default function PricingGrid() {
   const [family, setFamily] = useState<"personal" | "ca">("personal");
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const [currency, setCurrency] = useState<"INR" | "USD">("INR");
+  const [usdAvailable, setUsdAvailable] = useState(false);
+  const [readinessReady, setReadinessReady] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/billing/currencies", { signal: controller.signal, cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || controller.signal.aborted) return;
+        const catalog = d.catalog as CurrencyCatalog | undefined;
+        const hasUsd = Boolean(
+          catalog?.plans && Object.values(catalog.plans).some((entry) => Boolean(entry?.USD)),
+        );
+        setUsdAvailable(hasUsd);
+        if (!hasUsd) setCurrency("INR");
+        if (d.readiness && typeof d.readiness.ready === "boolean") {
+          setReadinessReady(d.readiness.ready);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   const plans = family === "personal" ? PERSONAL_PLANS : CA_PLANS;
 
@@ -265,13 +288,21 @@ export default function PricingGrid() {
         {/* Currency Switch */}
         <button
           type="button"
-          onClick={() => setCurrency((c) => (c === "INR" ? "USD" : "INR"))}
+          disabled={!usdAvailable}
+          title={usdAvailable ? "Switch billing currency" : "USD pricing is currently unavailable"}
+          onClick={() => usdAvailable && setCurrency((c) => (c === "INR" ? "USD" : "INR"))}
           className="capsule-btn capsule-outline"
-          style={{ height: 44, padding: "8px 18px", fontSize: 14 }}
+          style={{ height: 44, padding: "8px 18px", fontSize: 14, opacity: usdAvailable ? 1 : 0.6 }}
         >
           Currency: {currency}
         </button>
       </div>
+
+      {!readinessReady && (
+        <div className="status warn" role="status" style={{ marginBottom: 24, textAlign: "center" }}>
+          Live checkout is temporarily unavailable while billing configuration completes.
+        </div>
+      )}
 
       {/* 3 Plan Cards */}
       <div

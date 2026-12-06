@@ -1,15 +1,17 @@
 import {sumDecimals} from './decimal-format';
+import {transactionMeaning} from './transaction-meaning';
 import {validCalendarDate} from './transaction-filters';
 
 export type AccountingRow = {
   id:string; transaction_date:string; amount:string; direction:string; currency:string;
   bank_reference?:string|null; invoice_number?:string|null; invoice_counterparty?:string|null; payment_rail?:string|null; voucher_type_override?:'Payment'|'Receipt'|'Contra'|null; ledger_kind?:'cash'|'bank'|null;
   merchant_raw?:string|null; merchant_name?:string|null; ledger_account?:string|null;
+  description?:string|null; manual_description?:string|null; transaction_label?:string|null; semantic_model?:string|null; semantic_counterparty?:string|null; transaction_type?:string|null;
   review_required?:boolean; category_review_required?:boolean; merchant_name_incomplete?:boolean;
   splits?:{label:string;amount:string;ledger_account?:string|null}[];
   bill_allocations?:{invoiceNumber:string;ledger:string;amount:string}[];
 };
-export type Voucher = {id:string;date:string;type:'Payment'|'Receipt'|'Contra';narration:string;bankReference?:string;paymentRail?:string;invoiceNumber?:string;entries:{ledger:string;amount:string;debit:boolean;billAllocations?:{invoiceNumber:string;amount:string}[]}[]};
+export type Voucher = {id:string;date:string;type:'Payment'|'Receipt'|'Contra';narration:string;bankReference?:string;paymentRail?:string;invoiceNumber?:string;suggestedParty?:string;entries:{ledger:string;amount:string;debit:boolean;billAllocations?:{invoiceNumber:string;amount:string}[]}[]};
 
 export function xmlText(value:string):string {
   value=value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,' ');
@@ -88,8 +90,17 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
     if(!issue&&parts.some(p=>!validAmount(p.amount)))issue='Every allocation needs a positive exact amount.';
     if(!issue&&sumDecimals(parts.map(p=>p.amount))!==sumDecimals([row.amount]))issue='Allocations do not add up to the transaction amount.';
     if(!issue&&billRows.length&&row.voucher_type_override==='Contra')issue='Invoice payments cannot be exported as Contra vouchers.';
+    const caMeaning=transactionMeaning(row,'ca');
+    const baseNarration=(caMeaning.title||row.merchant_raw||row.merchant_name||'').trim();
+    const narration=row.bank_reference&&baseNarration&&!baseNarration.includes(row.bank_reference)
+      ?`${baseNarration} (Ref: ${row.bank_reference})`
+      :baseNarration;
+    const suggestedParty=options.allowUnreviewed&&!row.ledger_account&&!row.invoice_counterparty&&caMeaning.counterparty
+      ?caMeaning.counterparty
+      :undefined;
     if(!issue)try{
       xmlText(row.merchant_raw||row.merchant_name||'');
+      if(narration)xmlText(narration);
       if(row.bank_reference)xmlText(row.bank_reference);
       if(row.invoice_number)xmlText(row.invoice_number);
       for(const part of parts){xmlName(part.ledger_account);for(const bill of part.billAllocations??[])xmlText(bill.invoiceNumber);}
@@ -100,7 +111,7 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
     entries.push({ledger:bank,amount:(payment?'':'-')+row.amount,debit:!payment});
     if(sumDecimals(entries.map(e=>e.amount))!=='0')throw Error('Voucher totals do not balance.');
     const contra=!billRows.length&&(row.voucher_type_override==='Contra'||row.ledger_kind==='cash'||row.ledger_kind==='bank'||(parts.length===1&&parts[0].ledger_account.toLowerCase()==='cash'));
-    vouchers.push({id:row.id,date:row.transaction_date.replaceAll('-',''),type:row.voucher_type_override||(contra?'Contra':payment?'Payment':'Receipt'),narration:row.merchant_raw||row.merchant_name||'',bankReference:row.bank_reference||undefined,paymentRail:row.payment_rail||undefined,invoiceNumber:!billRows.length&&parts.length===1&&parts[0].ledger_account===row.invoice_counterparty?row.invoice_number||undefined:undefined,entries});
+    vouchers.push({id:row.id,date:row.transaction_date.replaceAll('-',''),type:row.voucher_type_override||(contra?'Contra':payment?'Payment':'Receipt'),narration,bankReference:row.bank_reference||undefined,paymentRail:row.payment_rail||undefined,invoiceNumber:!billRows.length&&parts.length===1&&parts[0].ledger_account===row.invoice_counterparty?row.invoice_number||undefined:undefined,...(suggestedParty?{suggestedParty}:{}),entries});
   }
   return {vouchers,issues};
 }

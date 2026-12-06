@@ -37,7 +37,7 @@ export default async function CAWorkspaceClientsPage({
   }
 
   const workspaceId = membership.workspace_id;
-  const [{ data: clients }, workflow, { data: paygRows }, { data: exportsData }] = await Promise.all([
+  const [{ data: clients }, workflow, { data: paygRows }, { data: exportsData }, { data: usageRows }] = await Promise.all([
     supabase
       .from("ca_clients")
       .select("id, name, pan_gstin, default_fy_start")
@@ -47,12 +47,16 @@ export default async function CAWorkspaceClientsPage({
     getPracticeStatus(supabase, workspaceId),
     supabase.from("payg_credit_ledger").select("pages_delta").eq("workspace_id", workspaceId),
     supabase.from("exports").select("client_id, created_at").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
+    supabase.rpc("get_ca_workspace_usage", { p_workspace_id: workspaceId }),
   ]);
 
-  const paygBalance = Math.max(
-    0,
-    (paygRows || []).reduce((sum: number, row: { pages_delta: number }) => sum + Number(row.pages_delta || 0), 0),
-  );
+  const usage = Array.isArray(usageRows) ? usageRows[0] : usageRows;
+  const paygBalance = usage?.payg_balance != null
+    ? Math.max(0, Number(usage.payg_balance))
+    : Math.max(
+        0,
+        (paygRows || []).reduce((sum: number, row: { pages_delta: number }) => sum + Number(row.pages_delta || 0), 0),
+      );
 
   const exportMap = new Map<string, string>();
   for (const exp of exportsData || []) {
@@ -80,9 +84,9 @@ export default async function CAWorkspaceClientsPage({
     <CAClientsOverviewClient
       workspaceId={workspaceId}
       workspaceName={membership.workspace_name || "CA Practice"}
-      planName="CA Practice"
-      pagesUsed={0}
-      pageLimit={2000}
+      planName={usage?.plan_name || "CA Free"}
+      pagesUsed={Number(usage?.pages_used ?? 0)}
+      pageLimit={Number(usage?.page_limit ?? 40)}
       paygBalance={paygBalance}
       initialClients={rows}
     />

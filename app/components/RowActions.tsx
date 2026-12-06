@@ -11,5 +11,5 @@ export default function RowActions({children,label='More actions'}:{children:Rea
   if(event.key!=='Escape'||!disclosure.current?.contains(event.target as Node))return;
   event.stopPropagation();event.preventDefault();
   if(disclosure.current){disclosure.current.open=false;disclosure.current.querySelector('summary')?.focus()}
- }}><summary>{label}<ActionIcon name="disclosure"/></summary><div className="row-more-content">{children}</div></details>;
+ }}><summary style={{listStyle:'none'}}>{label}<ActionIcon name="disclosure"/></summary><div className="row-more-content">{children}</div></details>;
 }

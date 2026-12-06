@@ -11,7 +11,7 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const body=await req.json().catch(()=>null);
  if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'Invalid payload'},{status:400});
 
- const allowed=new Set(['merchant_name','description','manual_description','category_id','review_required']);
+ const allowed=new Set(['merchant_name','description','manual_description','category_id','review_required','ca_flagged_for_query']);
  const patch:Record<string,unknown>={};
  for(const [key,value] of Object.entries(body))if(allowed.has(key))patch[key]=value;
  if(!Object.keys(patch).length)return NextResponse.json({error:'Nothing to update'},{status:400});
@@ -19,6 +19,9 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  if('manual_description' in patch&&patch.manual_description!==null){
   if(typeof patch.manual_description!=='string'||!patch.manual_description.trim()||patch.manual_description.trim().length>2000)return NextResponse.json({error:'Description must be 1–2,000 characters.'},{status:400});
   patch.manual_description=patch.manual_description.trim();
+ }
+ if('ca_flagged_for_query' in patch&&typeof patch.ca_flagged_for_query!=='boolean'){
+  return NextResponse.json({error:'Invalid review flag.'},{status:400});
  }
 
  const {data:before}=await supabase.from('transactions')

@@ -117,7 +117,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   },[caWorkspaceId,categoryRetry]);
 
 
-  const meanings=useMemo(()=>new Map(rows.map(row=>[row.id,transactionMeaning(row)])),[rows]);
+  const lens=caWorkspaceId?'ca':'personal';
+  const meanings=useMemo(()=>new Map(rows.map(row=>[row.id,transactionMeaning(row,lens)])),[rows,lens]);
 
   const visible=useMemo(()=>{
     if(hideFilters)return rows;
@@ -314,6 +315,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   <strong>{meaning.title}</strong>
                   <span>
                     {meaning.payee&&<i>{meaning.payee}</i>}
+                    {meaning.railLabel&&<i>{meaning.railLabel}{meaning.gateway?` · via ${meaning.gateway}`:''}</i>}
                     {meaning.suggestedCounterparty&&<i>AI suggested: {meaning.suggestedCounterparty}</i>}
                     {caWorkspaceId&&meaning.reference&&<i>Ref {meaning.reference}</i>}
                     {caWorkspaceId&&meaning.maskedIdentifier&&<i>{meaning.maskedIdentifier}</i>}
@@ -376,6 +378,12 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                   {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
                   {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
+                {!row.category_id&&meaning.inferredCategory&&(()=>{
+                  const match=categories.find(c=>c.name.toLowerCase()===meaning.inferredCategory!.toLowerCase());
+                  return !readOnly&&match
+                    ?<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy} onClick={()=>void update(row.id,{category_id:match.id})}>Suggested: {meaning.inferredCategory} · Apply</button>
+                    :<span className='muted' style={{fontSize:12}}>Suggested: {meaning.inferredCategory}</span>;
+                })()}
                 {upiHint?.recurring&&row.category_review_required&&<small className='muted' role='note'>Possible recurring monthly UPI payment — confirm the purpose.</small>}
                 {!readOnly&&row.category_id&&row.category_review_required&&<button type='button' className='btn small category-confirm' aria-label='Confirm assigned category' title='Confirm this assigned category' disabled={saving!==null||bulkBusy} onClick={()=>void update(row.id,{category_id:row.category_id,review_required:false})}>✓ Confirm</button>}
                 {!readOnly&&row.category_id&&!row.category_review_required&&['user','manual'].includes(row.category_source||'')&&upiHint&&upiHint.otherIds.length>0&&<ConfirmAction label={`Apply category to ${upiHint.otherIds.length} matching visible rows`} title='Apply this category to matching UPI payments?' description='These visible transactions have the same complete payee address, direction, currency and memo purpose (when present). A payee can have several purposes; confirm the category fits every matching row. No future rule will be created.' confirmLabel='Apply category' disabled={saving!==null} busy={bulkBusy} onConfirm={()=>applyRelatedCategory(row.category_id!,upiHint.otherIds)}/>}

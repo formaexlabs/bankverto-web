@@ -1,10 +1,12 @@
 // Presentation and user-confirmed meaning helpers; not a source-field extractor. Never use labels to infer amounts, dates or directions.
 import {hasGenuineDirectionConflict,parseUpiNarration,upiReviewIdentity} from './transaction-intelligence.mjs';
+import {matchKnownMerchant,parseUniversalNarration,type WorkspaceLens} from './universal-narration-parser.ts';
 type TransactionMeaningInput = {
   transaction_label?: string | null;
   merchant_name?: string | null;
   merchant_name_source?: string | null;
   category_source?: string | null;
+  transaction_type?: string | null;
   semantic_model?: string | null;
   semantic_counterparty?: string | null;
   merchant_raw?: string | null;
@@ -283,10 +285,11 @@ function railFallback(rail:string|undefined|null,direction:string|undefined|null
 }
 
 /** Presentation only. A narration match never assigns a ledger category. */
-export function transactionMeaning(row:TransactionMeaningInput){
+export function transactionMeaning(row:TransactionMeaningInput, lens: WorkspaceLens = 'personal'){
   const narration=normalized(row.merchant_raw);
   const description=normalized(row.description);
   const source=narration||description;
+  const universal=parseUniversalNarration(source, row.direction, lens);
   const sourceKeys=[evidenceKey(narration),evidenceKey(description)];
   const label=normalized(row.transaction_label).replace(/;\s*handle(?=\s*\))/gi,'');
   const saved=sourceKeys.includes(evidenceKey(label))||genericAccountingLabel.test(label)||unsafeSavedLabel.test(label)?'':label.replace(gatewayPrefix,'').trim();
@@ -347,12 +350,28 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const aiDisplay=!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict
     && row.category_source==='ai' && (!meaning||genericEvent)
     ?specificSaved:null;
-  let title=customDescription||unifiedTitle||aiDisplay||upi?.title||(specific&&(meaning||fallback))||
+  const isKotakSpecific = /^(?:ATL|ATW|PCD)\//i.test(source)
+    || /^(?:I\.?B\.?\s*TRF\s*TO\s*CARD|SentIMPS|Recd:IMPS|IB:|O\/W\s*RTN:|(?:BY|TO)\s+CLG\s+INST|CHQ\s+PAID|NACH-\d+-(?:CR|DR)-|UPI[_/-]?(?:CRADJ|DRADJ))/i.test(source)
+    || /^(?:NEFT\s+[A-Z0-9]{10,22}\s+[A-Z .]{3,50}\s+[A-Z]{4}0)/i.test(source)
+    || /\b(?:ORIG\s+CO\s+NAME:|CO\s+ENTRY\s+DESCR:|SVWZ\+|\/ORDP\/|\/BENM\/|\/REMI\/)/i.test(source)
+    || /^(?:ZELLE\s+(?:PAYMENT\s+|TRANSFER\s+)?(?:FROM|TO)|FEDNOW|RTP|FEDWIRE|FASTER\s+PAYMENTS?|DIRECT\s+DEBIT|STANDING\s+ORDER|CHAPS|BACS|SEPA\s+|LASTSCHRIFT|ÜBERWEISUNG|UEBERWEISUNG|VIREMENT(?:\s+SEPA)?|PR[ÉE]L[ÈE]VEMENT|ADEUDO\s+DIRECTO|BONIFICO|INTERAC\s+E-TRANSFER|OSKO\s+PAYMENT|BPAY\s+PAYMENT|PAYNOW|DUITNOW|PIX|SPEI|UAEFTS|WPS|SADAD|CHECKCARD\s+\d{4})/i.test(source);
+  const knownAlias = matchKnownMerchant(source);
+  const preferUniversal = Boolean(
+    universal && (
+      isKotakSpecific ||
+      (upi && (upi.title === 'UPI payment needs review' || Boolean(knownAlias.category))) ||
+      (!upi && !specific && !meaning && !sourceMerchant && !transferParty && !savedMerchant && !specificSaved)
+    )
+  );
+  let title=customDescription||unifiedTitle||aiDisplay||
+    (preferUniversal && universal ? universal.title : null)||
+    upi?.title||(specific&&(meaning||fallback))||
     (!genericEvent&&meaning)||specificSaved||
     (transferMeaning&&merchant?`${transferMeaning} ${row.direction==='debit'?'to':'from'} ${merchant}`:transferMeaning)||
     (!cancelled&&!conflict&&genericEvent&&merchantMeaning)||
     meaning||(!cancelled&&!conflict&&merchantMeaning)||
-    (!cancelled&&!conflict&&saved&&cleanSavedLabel(saved))||fallback;
+    (!cancelled&&!conflict&&saved&&cleanSavedLabel(saved))||
+    universal?.title||fallback;
   // Preserve who the UPI payment was to/from alongside a specific AI purpose.
   // A handle-derived hint is deliberately parenthesized, not asserted as a legal name.
   const party=parseUpiNarration(source);
@@ -363,11 +382,16 @@ export function transactionMeaning(row:TransactionMeaningInput){
   const suggested=unifiedTitle&&!preferSaved&&row.semantic_counterparty&&!unsafeSavedLabel.test(row.semantic_counterparty)?normalized(row.semantic_counterparty):'';
   const payee=normalized(row.merchant_name)||upi?.payee||'';
   const suggestedCounterparty=suggested&&!evidenceKey(title).includes(evidenceKey(suggested))&&!evidenceKey(payee).includes(evidenceKey(suggested))?formatModelTitle(suggested):null;
-  const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1];
+  const reference=normalized(row.bank_reference)||source.match(referenceField)?.[1]||universal?.reference;
   const maskedIdentifier=meaning==='Bill payment'?source.match(maskedSuffix)?.[1]:undefined;
   return {
     title,
-    purposeUnconfirmed:!unifiedTitle&&!upi&&!meaning&&!transferMeaning&&(!saved||Boolean(specific)),
+    counterparty: row.semantic_counterparty || row.merchant_name || universal?.counterparty || null,
+    rail: row.payment_rail || universal?.rail || null,
+    railLabel: universal?.railLabel || null,
+    gateway: universal?.gateway || null,
+    inferredCategory: row.transaction_type || universal?.category || knownAlias.category || null,
+    purposeUnconfirmed:!unifiedTitle&&!upi&&!meaning&&!transferMeaning&&(!saved||Boolean(specific))&&(universal?.needsReview??true),
     payee:payee&&![title,narration,description,upi?.payee||''].some(value=>evidenceKey(value)===evidenceKey(payee)||value.toLowerCase().includes(payee.toLowerCase()))?transactionDisplayName(payee):null,
     suggestedCounterparty,
     reference:reference&&reference!==title?reference:null,

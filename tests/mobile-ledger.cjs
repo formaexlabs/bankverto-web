@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript'),React=require('react');
 const {renderToStaticMarkup}=require('react-dom/server');
 function compile(file,mocks={}){const mod=new Module(file,module);mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=name=>mocks[name]||original(name);mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return mod.exports}
-const meaning=compile('lib/transaction-meaning.ts',{'./transaction-intelligence.mjs':require('../lib/transaction-intelligence.mjs')});
+const meaning=compile('lib/transaction-meaning.ts',{'./transaction-intelligence.mjs':require('../lib/transaction-intelligence.mjs'),'./universal-narration-parser.ts':compile('lib/universal-narration-parser.ts')});
 assert.equal(meaning.transactionMeaning({merchant_raw:'13100300038634 Int:877.00 and TAX:0.00',direction:'credit'}).conflict,false);
 assert.equal(meaning.transactionMeaning({merchant_raw:'INT.PD',direction:'debit'}).conflict,true);
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/aNuJ sHaH',direction:'debit'}).title,'UPI payment sent to Anuj Shah');

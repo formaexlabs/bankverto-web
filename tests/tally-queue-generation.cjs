@@ -10,7 +10,7 @@ function local(file,mocks={}){
  if(loaded.has(filename)&&!Object.keys(mocks).length)return loaded.get(filename);
  const mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;
  const resolver=mod.require.bind(mod);
- mod.require=name=>name in mocks?mocks[name]:name.startsWith('./')||name.startsWith('../')?local(path.resolve(path.dirname(filename),name+'.ts')):resolver(name);
+ mod.require=name=>name in mocks?mocks[name]:name.startsWith('./')||name.startsWith('../')?(name.endsWith('.mjs')?resolver(path.resolve(path.dirname(filename),name)):local(path.resolve(path.dirname(filename),name.endsWith('.ts')?name:name+'.ts'))):resolver(name);
  mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,filename);
  if(!Object.keys(mocks).length)loaded.set(filename,mod.exports);
  return mod.exports;

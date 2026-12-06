@@ -50,22 +50,37 @@ export default function PublicFooter() {
         {/* Right: 4 Signal Orange Discs + Cream 3-Column Utility Card */}
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div className="caldera-footer-discs">
-            {DISCS.map(({ href, label, Icon }) => (
-              <motion.div
-                key={label}
-                whileHover={{ scale: 1.08, rotate: -4 }}
-                whileTap={{ scale: 0.94 }}
-                transition={TACTILE_SPRING}
-              >
-                <Link
-                  href={href}
-                  aria-label={label}
-                  className="caldera-footer-disc"
+            {DISCS.map(({ href, label, Icon }) => {
+              const isExternal = href.startsWith("https://") || href.startsWith("http://");
+              const isMailto = href.startsWith("mailto:");
+              return (
+                <motion.div
+                  key={label}
+                  whileHover={{ scale: 1.08, rotate: -4 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={TACTILE_SPRING}
                 >
-                  <Icon size={26} strokeWidth={1.75} aria-hidden="true" />
-                </Link>
-              </motion.div>
-            ))}
+                  {isExternal || isMailto ? (
+                    <a
+                      href={href}
+                      aria-label={label}
+                      className="caldera-footer-disc"
+                      {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    >
+                      <Icon size={26} strokeWidth={1.75} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Link
+                      href={href}
+                      aria-label={label}
+                      className="caldera-footer-disc"
+                    >
+                      <Icon size={26} strokeWidth={1.75} aria-hidden="true" />
+                    </Link>
+                  )}
+                </motion.div>
+              );
+            })}
           </div>
 
           <div

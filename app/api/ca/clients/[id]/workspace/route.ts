@@ -55,7 +55,7 @@ export async function GET(
     s.from("ca_client_accounts").select("*").eq("workspace_id", workspaceId).eq("client_id", clientId).eq("active", true).order("created_at"),
     s
       .from("client_documents")
-      .select("document_id, documents(id, original_filename, status, page_count, source_sha256, source_deleted_at, ca_client_account_id, statement_metadata, created_at)")
+      .select("document_id, documents(id, original_filename, status, page_count, source_sha256, source_deleted_at, ca_client_account_id, review_period_start, review_period_end, statement_metadata, created_at)")
       .eq("client_id", clientId),
     s.from("ca_tally_profiles").select("*").eq("workspace_id", workspaceId).eq("client_id", clientId).maybeSingle(),
     s.from("ca_rules").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
@@ -70,8 +70,9 @@ export async function GET(
 
   let transactions: any[] = [];
   let overrides: any[] = [];
+  const docBounds = new Map<string, { min: string; max: string }>();
   if (docIds.length > 0) {
-    const [{ data: txRows }, { data: overrideRows }] = await Promise.all([
+    const [{ data: txRows }, { data: overrideRows }, { data: boundRows }] = await Promise.all([
       s
         .from("transactions")
         .select(CA_CLIENT_TX_SELECT)
@@ -88,9 +89,25 @@ export async function GET(
         .select("transaction_id, ledger_account, voucher_type_override")
         .eq("workspace_id", workspaceId)
         .eq("client_id", clientId),
+      s
+        .from("transactions")
+        .select("document_id, transaction_date")
+        .eq("workspace_id", workspaceId)
+        .in("document_id", docIds)
+        .limit(5000),
     ]);
     transactions = txRows || [];
     overrides = overrideRows || [];
+    for (const row of boundRows || []) {
+      if (!row.document_id || !row.transaction_date) continue;
+      const prev = docBounds.get(row.document_id);
+      if (!prev) {
+        docBounds.set(row.document_id, { min: row.transaction_date, max: row.transaction_date });
+      } else {
+        if (row.transaction_date < prev.min) prev.min = row.transaction_date;
+        if (row.transaction_date > prev.max) prev.max = row.transaction_date;
+      }
+    }
   }
 
   const overrideMap = new Map(overrides.map((o) => [o.transaction_id, o]));
@@ -100,19 +117,22 @@ export async function GET(
     mapCAClientTransaction(t, overrideMap.get(t.id), docMap.get(t.document_id)),
   );
 
-  const coverageInput = docs.map((d: any) => ({
-    id: d.id,
-    filename: d.original_filename,
-    accountKey: d.ca_client_account_id || "default",
-    currency: d.statement_metadata?.currency || "INR",
-    sha256: d.source_sha256 || null,
-    start: d.statement_metadata?.period_start || null,
-    end: d.statement_metadata?.period_end || null,
-    labelled: d.status === "completed",
-    opening: d.statement_metadata?.opening_balance || null,
-    closing: d.statement_metadata?.closing_balance || null,
-    balanceVerified: d.statement_metadata?.net_change_check === "matched",
-  }));
+  const coverageInput = docs.map((d: any) => {
+    const bounds = docBounds.get(d.id);
+    return {
+      id: d.id,
+      filename: d.original_filename,
+      accountKey: d.ca_client_account_id || "default",
+      currency: d.statement_metadata?.currency || "INR",
+      sha256: d.source_sha256 || null,
+      start: d.review_period_start || d.statement_metadata?.period_start || bounds?.min || null,
+      end: d.review_period_end || d.statement_metadata?.period_end || bounds?.max || null,
+      labelled: d.status === "completed",
+      opening: d.statement_metadata?.opening_balance || null,
+      closing: d.statement_metadata?.closing_balance || null,
+      balanceVerified: d.statement_metadata?.net_change_check === "matched",
+    };
+  });
 
   const coverage = coverageReport(coverageInput, fyStart);
 

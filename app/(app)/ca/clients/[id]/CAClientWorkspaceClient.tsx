@@ -32,6 +32,8 @@ export default function CAClientWorkspaceClient({
   const [tallyBank, setTallyBank] = useState(data.tallyProfile?.bank_ledger || "Bank Account");
   const [tallySuspense, setTallySuspense] = useState(data.tallyProfile?.suspense_ledger || "Suspense A/c");
   const [tallyStatus, setTallyStatus] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [tallyExporting, setTallyExporting] = useState(false);
 
   const transactions = useMemo<any[]>(() => data.transactions || [], [data.transactions]);
   const tallyLedgers: Array<{ name: string; group?: string }> = data.tallyProfile?.ledgers || [];
@@ -124,6 +126,7 @@ export default function CAClientWorkspaceClient({
 
   async function toggleFlagQuery(tx: any) {
     const nextFlag = !tx.ca_flagged_for_query;
+    setActionError("");
     const res = await fetch(`/api/transactions/${tx.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -136,6 +139,12 @@ export default function CAClientWorkspaceClient({
           row.id === tx.id ? { ...row, ca_flagged_for_query: nextFlag } : row,
         ),
       }));
+      if (selectedTx?.id === tx.id) {
+        setSelectedTx((prev: any) => (prev ? { ...prev, ca_flagged_for_query: nextFlag } : prev));
+      }
+    } else {
+      const err = await res.json().catch(() => ({}));
+      setActionError(err.error || "Could not update query flag.");
     }
   }
 
@@ -156,22 +165,96 @@ export default function CAClientWorkspaceClient({
       setEditingId(null);
       return;
     }
+    setActionError("");
     const res = await fetch(`/api/transactions/${tx.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ humanized_description: trimmed }),
+      body: JSON.stringify({ manual_description: trimmed }),
     });
     if (res.ok) {
+      const payload = await res.json().catch(() => ({}));
+      const updated = payload?.transaction ?? {};
       setData((prev: any) => ({
         ...prev,
         transactions: prev.transactions.map((row: any) =>
-          row.id === tx.id ? { ...row, humanized_description: trimmed, humanized_source: "manual_override" } : row,
+          row.id === tx.id
+            ? {
+                ...row,
+                ...updated,
+                manual_description: updated.manual_description ?? trimmed,
+                humanized_description: updated.manual_description ?? updated.humanized_description ?? trimmed,
+                humanized_source: updated.humanized_source ?? "manual_override",
+              }
+            : row,
         ),
       }));
       setFlashId(tx.id);
       setTimeout(() => setFlashId(null), 350);
+    } else {
+      const err = await res.json().catch(() => ({}));
+      setActionError(err.error || "Could not save description.");
     }
     setEditingId(null);
+  }
+
+  async function runTallyExport() {
+    if (tallyExporting) return;
+    const completedDoc = (data.documents || []).find((d: any) => d.status === "completed");
+    if (!completedDoc) {
+      setActionError("Upload and complete a statement for this client before exporting to TallyPrime.");
+      return;
+    }
+    const company = (tallyCompany || data.tallyProfile?.company || "").trim();
+    const bankLedger = (tallyBank || data.tallyProfile?.bank_ledger || "").trim();
+    const suspenseLedger = (tallySuspense || data.tallyProfile?.suspense_ledger || "Suspense A/c").trim();
+    if (!company || !bankLedger) {
+      setActionError("Complete Tally Setup (company name and bank ledger) before exporting.");
+      setTallyDrawerOpen(true);
+      setExportModalOpen(false);
+      return;
+    }
+    setTallyExporting(true);
+    setActionError("");
+    try {
+      const res = await fetch(
+        `/api/export/tally?workspaceId=${encodeURIComponent(data.workspaceId)}&clientId=${encodeURIComponent(clientId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            documentId: completedDoc.id,
+            company,
+            bankLedger,
+            suspenseLedger,
+            format: "tally_xlsx",
+            download: true,
+            allowUnreviewed: true,
+          }),
+        },
+      );
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.exportId) {
+        throw new Error(body.error || "Could not start TallyPrime export.");
+      }
+      const downloadUrl = `/api/export/jobs/${encodeURIComponent(body.exportId)}/download`;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        const check = await fetch(downloadUrl, { method: "GET", redirect: "manual", cache: "no-store" });
+        if (check.status === 409) continue;
+        if (check.type === "opaqueredirect" || check.status === 302 || check.ok) {
+          window.location.assign(downloadUrl);
+          setExportModalOpen(false);
+          return;
+        }
+        const errBody = await check.json().catch(() => ({}));
+        throw new Error(errBody.error || "TallyPrime export failed.");
+      }
+      throw new Error("TallyPrime export is taking longer than expected. Check Exports shortly.");
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "TallyPrime export failed.");
+    } finally {
+      setTallyExporting(false);
+    }
   }
 
   function copyWhatsAppReminder(missingMonths: string[]) {
@@ -642,13 +725,20 @@ export default function CAClientWorkspaceClient({
             <p style={{ fontSize: 14, color: "var(--color-muted)", marginBottom: 18 }}>
               Choose your client-scoped export format for FY {fy}-{String(fy + 1).slice(-2)}.
             </p>
+            {actionError && (
+              <div className="status warn" role="alert" style={{ marginBottom: 12 }}>
+                {actionError}
+              </div>
+            )}
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 18 }}>
-              <a
-                href={`/api/export/tally?workspaceId=${encodeURIComponent(data.workspaceId)}&clientId=${encodeURIComponent(clientId)}`}
+              <button
+                type="button"
+                disabled={tallyExporting}
+                onClick={() => void runTallyExport()}
                 className="capsule-btn capsule-primary"
               >
-                Export TallyPrime XLSX / XML
-              </a>
+                {tallyExporting ? "Preparing TallyPrime XLSX…" : "Export TallyPrime XLSX"}
+              </button>
               <a
                 href={`/api/export/xlsx?workspaceId=${encodeURIComponent(data.workspaceId)}&clientId=${encodeURIComponent(clientId)}`}
                 className="capsule-btn capsule-outline"

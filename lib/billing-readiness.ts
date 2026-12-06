@@ -10,7 +10,8 @@ export function liveBillingReadiness(env: Configuration = process.env) {
   if (!value("RAZORPAY_KEY_SECRET")) missing.push("Razorpay server secret");
   if (!value("RAZORPAY_WEBHOOK_SECRET")) missing.push("Webhook signing secret");
   try {
-    const endpoint = new URL(value("NEXT_PUBLIC_SUPABASE_URL"));
+    const rawUrl = value("NEXT_PUBLIC_SUPABASE_URL").replace(/\/+$/, "");
+    const endpoint = new URL(rawUrl);
     if (
       endpoint.protocol !== "https:" ||
       endpoint.username ||

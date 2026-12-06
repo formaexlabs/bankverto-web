@@ -1,32 +1,39 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Script from "next/script";
+import { priceFor, type CurrencyCatalog } from "@/lib/currencies";
 
 const PERSONAL_TIERS = [
   {
     code: "personal_free",
     annualCode: "personal_free",
     name: "Free",
+    monthlyPaise: 0,
+    yearlyPaise: 0,
     monthly: "₹0",
     yearly: "₹0",
-    features: ["15 pages / month", "10 pages max / file", "1 bank account", "Top 3 subscriptions", "Clean CSV export"],
+    features: ["50 pages / month", "2 uploads / month", "1 bank account", "Top 3 subscriptions", "Clean CSV & Excel export"],
   },
   {
     code: "personal_plus",
     annualCode: "personal_plus_annual",
     name: "Personal Plus",
+    monthlyPaise: 19900,
+    yearlyPaise: 199000,
     monthly: "₹199/mo",
-    yearly: "₹1,999/yr",
+    yearly: "₹1,990/yr",
     featured: true,
-    features: ["150 pages / month", "60 pages max / file", "Up to 4 bank accounts", "Unlimited subscriptions + 1-click Revoke", "CSV + Excel (.xlsx)"],
+    features: ["350 pages / month", "20 uploads / month", "Up to 3 bank accounts", "Unlimited subscriptions + 1-click Revoke", "CSV + Excel (.xlsx)"],
   },
   {
     code: "personal_pro",
     annualCode: "personal_pro_annual",
     name: "Personal Pro",
-    monthly: "₹399/mo",
-    yearly: "₹3,999/yr",
-    features: ["500 pages / month", "300 pages max / file", "Unlimited bank accounts", "Unlimited subscriptions + leakage summary", "CSV + Multi-Tab Excel + ITR Pack"],
+    monthlyPaise: 34900,
+    yearlyPaise: 349000,
+    monthly: "₹349/mo",
+    yearly: "₹3,490/yr",
+    features: ["800 pages / month", "40 uploads / month", "Up to 6 bank accounts", "Unlimited subscriptions + leakage summary", "CSV + Multi-Tab Excel + ITR Pack"],
   },
 ];
 
@@ -35,9 +42,28 @@ export default function PersonalUpgradePage() {
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [catalog, setCatalog] = useState<CurrencyCatalog | null>(null);
+  const [readinessReady, setReadinessReady] = useState<boolean>(true);
+  const [readinessMissing, setReadinessMissing] = useState<string[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/billing/currencies", { signal: controller.signal, cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || controller.signal.aborted) return;
+        if (d.catalog) setCatalog(d.catalog as CurrencyCatalog);
+        if (d.readiness && typeof d.readiness.ready === "boolean") {
+          setReadinessReady(d.readiness.ready);
+          setReadinessMissing(Array.isArray(d.readiness.missing) ? d.readiness.missing : []);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   async function startCheckout(tier: (typeof PERSONAL_TIERS)[number]) {
-    if (tier.code === "personal_free" || busyCode) return;
+    if (tier.code === "personal_free" || busyCode || !readinessReady) return;
     const planCode = interval === "yearly" ? tier.annualCode : tier.code;
     setBusyCode(planCode);
     setError("");
@@ -66,10 +92,9 @@ export default function PersonalUpgradePage() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               kind: "subscription",
-              localSubscriptionId: data.localSubscriptionId,
-              razorpay_payment_id: resp.razorpay_payment_id,
-              razorpay_subscription_id: resp.razorpay_subscription_id,
-              razorpay_signature: resp.razorpay_signature,
+              subscriptionId: resp.razorpay_subscription_id || data.subscriptionId,
+              paymentId: resp.razorpay_payment_id,
+              signature: resp.razorpay_signature,
             }),
           });
           if (verify.ok) setMessage(`${tier.name} activated!`);
@@ -126,11 +151,28 @@ export default function PersonalUpgradePage() {
         </div>
       </div>
 
+      {!readinessReady && (
+        <div className="status warn" role="status">
+          Live checkout is temporarily unavailable{readinessMissing.length ? ` (${readinessMissing.join(", ")})` : ""}.
+        </div>
+      )}
       {message && <div className="status-banner ok">{message}</div>}
       {error && <div className="status-banner error">{error}</div>}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
-        {PERSONAL_TIERS.map((tier) => (
+        {PERSONAL_TIERS.map((tier) => {
+          const planCode = interval === "yearly" ? tier.annualCode : tier.code;
+          const basePaise = interval === "yearly" ? tier.yearlyPaise : tier.monthlyPaise;
+          const livePrice = tier.code !== "personal_free" ? priceFor(catalog, "plans", planCode, "INR", basePaise) : null;
+          const displayPrice =
+            tier.code === "personal_free"
+              ? "₹0"
+              : livePrice
+                ? `₹${Math.round(livePrice.amount_minor / 100).toLocaleString("en-IN")}${interval === "yearly" ? "/yr" : "/mo"}`
+                : interval === "yearly"
+                  ? tier.yearly
+                  : tier.monthly;
+          return (
           <div
             key={tier.code}
             className={tier.featured ? "caldera-panel-orange" : "workspace-card"}
@@ -148,7 +190,7 @@ export default function PersonalUpgradePage() {
                 {tier.name}
               </h2>
               <div className="display-font tabular-nums" style={{ fontSize: 44, lineHeight: 1, marginBottom: 16 }}>
-                {interval === "yearly" ? tier.yearly : tier.monthly}
+                {displayPrice}
               </div>
               <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
                 {tier.features.map((f) => (
@@ -166,7 +208,7 @@ export default function PersonalUpgradePage() {
             ) : (
               <button
                 type="button"
-                disabled={busyCode !== null}
+                disabled={busyCode !== null || !readinessReady}
                 onClick={() => void startCheckout(tier)}
                 className={`capsule-btn ${tier.featured ? "capsule-paper" : "capsule-primary"}`}
               >
@@ -174,7 +216,8 @@ export default function PersonalUpgradePage() {
               </button>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
