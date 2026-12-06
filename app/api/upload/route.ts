@@ -48,7 +48,7 @@ export async function POST(req: Request) {
     p_document_id: body.documentId, p_workspace_id: body.workspaceId,
     p_filename: body.filename, p_mime_type: body.mimeType, p_byte_size: body.byteSize,
     p_sha256: body.sha256, p_notice_version:body.processingNoticeVersion, p_client_id: body.clientId || null, p_request_id: null,
-    p_semantic_available:unifiedSemanticScopeConfigured(process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION),
+    p_semantic_available:unifiedSemanticScopeConfigured(),
   });
   if (error || !data) {
     const code = error?.message || '';

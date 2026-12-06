@@ -18,7 +18,6 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas", "pyodide"],
   outputFileTracingIncludes: {
-    "/try-converter/upload/convert": pdfAssets,
     "/api/queues/process": pdfAssets,
     "/api/queues/process-priority": pdfAssets,
     "/api/queues/process-native": statementWorkerAssets,
@@ -27,65 +26,94 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // Old standalone views are permanent workbench aliases. Keep query scope and bookmarks.
-      {source: "/statements", destination: "/transactions?tab=statements", permanent: false},
-      {source: "/merchant-memory", destination: "/transactions?tab=merchants", permanent: false},
-      {source: "/budgets", destination: "/plan?tab=budgets", permanent: false},
-      {source: "/subscriptions", destination: "/plan?tab=subscriptions", permanent: false},
-      {source: "/reports", destination: "/analytics?tab=reports", permanent: false},
-      {source: "/billing", destination: "/settings?tab=billing", permanent: false},
-      {source: "/billing/upgrade", destination: "/settings?tab=billing&billingView=plans", permanent: false},
-      {source: "/ca/review", destination: "/ca/books?tab=review", permanent: false},
-      {source: "/ca/reconciliation", destination: "/ca/books?tab=reconciliation", permanent: false},
-      {source: "/ca/invoices", destination: "/ca/books?tab=invoices", permanent: false},
-      {source: "/ca/ledger", destination: "/ca/tally?tab=mapping", permanent: false},
-      {source: "/ca/rules", destination: "/ca/tally?tab=rules", permanent: false},
-      {source: "/ca/audit", destination: "/ca/reports?tab=activity", permanent: false},
-      {source: "/ca/billing", destination: "/ca/settings?tab=billing", permanent: false},
-      {source: "/ca/billing/upgrade", destination: "/ca/settings?tab=billing&billingView=plans", permanent: false},
-      {source: "/ca/support", destination: "/ca/settings?tab=support", permanent: false},
+      // Retired public SEO, converter & legal routes -> 7 canonical public pages
+      { source: "/guides/:path*", destination: "/", permanent: true },
+      { source: "/converters", destination: "/", permanent: true },
+      { source: "/converters/:path*", destination: "/", permanent: true },
+      { source: "/bank-converters/:path*", destination: "/", permanent: true },
+      { source: "/statement-converter/:path*", destination: "/", permanent: true },
+      { source: "/features", destination: "/", permanent: true },
+      { source: "/features/:path*", destination: "/", permanent: true },
+      { source: "/try-converter", destination: "/", permanent: true },
+      { source: "/try-converter/:path*", destination: "/", permanent: true },
+      { source: "/bank-statement-converter", destination: "/", permanent: true },
+      { source: "/pdf-to-excel", destination: "/", permanent: true },
+      { source: "/pdf-to-csv", destination: "/", permanent: true },
+      { source: "/pdf-to-json", destination: "/", permanent: true },
+      { source: "/image-to-excel", destination: "/", permanent: true },
+      { source: "/image-to-csv", destination: "/", permanent: true },
+      { source: "/image-to-json", destination: "/", permanent: true },
+      { source: "/bank-statement-to-excel", destination: "/", permanent: true },
+      { source: "/contact", destination: "/", permanent: true },
+      { source: "/personal-finance", destination: "/personal", permanent: true },
+      { source: "/personal-finance/:path*", destination: "/personal", permanent: true },
+      { source: "/budget-tracker", destination: "/personal", permanent: true },
+      { source: "/net-worth-tracker", destination: "/personal", permanent: true },
+      { source: "/accountant-workspace", destination: "/ca", permanent: true },
+      { source: "/accountant-workspace/:path*", destination: "/ca", permanent: true },
+      { source: "/for-cas", destination: "/ca", permanent: true },
+      { source: "/chartered-accountants/:path*", destination: "/ca", permanent: true },
+      { source: "/cookies", destination: "/privacy", permanent: true },
+      { source: "/legal/privacy", destination: "/privacy", permanent: true },
+      { source: "/subprocessors", destination: "/privacy", permanent: true },
+      { source: "/refunds", destination: "/terms", permanent: true },
+      { source: "/legal/terms", destination: "/terms", permanent: true },
+      { source: "/eula", destination: "/terms", permanent: true },
+      { source: "/dpa", destination: "/security", permanent: true },
+      { source: "/policies", destination: "/security", permanent: true },
 
-      {source: "/cookies", destination: "/privacy#cookies", permanent: true},
-      {source: "/subprocessors", destination: "/privacy#subprocessors", permanent: true},
-      {source: "/eula", destination: "/terms#software-licence", permanent: true},
-      {source: "/bank-statement-converter", destination: "/", permanent: true},
-      {source: "/pdf-to-excel", destination: "/features/pdf-bank-statement-converter", permanent: true},
-      {source: "/pdf-to-csv", destination: "/features/pdf-bank-statement-converter", permanent: true},
-      {source: "/pdf-to-json", destination: "/features/pdf-bank-statement-converter", permanent: true},
-      {source: "/image-to-excel", destination: "/features/image-bank-statement-converter", permanent: true},
-      {source: "/image-to-csv", destination: "/features/image-bank-statement-converter", permanent: true},
-      {source: "/image-to-json", destination: "/features/image-bank-statement-converter", permanent: true},
-      {source: "/budget-tracker", destination: "/features#budgets", permanent: true},
-      {source: "/net-worth-tracker", destination: "/personal-finance", permanent: true},
-      {source: "/bank-statement-to-excel", destination: "/features/pdf-bank-statement-converter", permanent: true},
+      // Legacy authenticated workspace aliases -> isolated 6-page Personal & 4-page CA routes
+      { source: "/dashboard", destination: "/overview", permanent: false },
+      { source: "/statements", destination: "/transactions", permanent: false },
+      { source: "/merchant-memory", destination: "/transactions", permanent: false },
+      { source: "/analytics", destination: "/overview", permanent: false },
+      { source: "/reports", destination: "/overview", permanent: false },
+      { source: "/plan", destination: "/subscriptions", permanent: false },
+      { source: "/budgets", destination: "/subscriptions", permanent: false },
+      { source: "/assistant", destination: "/overview", permanent: false },
+      { source: "/billing", destination: "/upgrade", permanent: false },
+      { source: "/billing/upgrade", destination: "/upgrade", permanent: false },
+      { source: "/settings", destination: "/upgrade", permanent: false },
+      { source: "/ca/documents", destination: "/ca/clients", permanent: false },
+      { source: "/ca/books", destination: "/ca/clients", permanent: false },
+      { source: "/ca/review", destination: "/ca/clients", permanent: false },
+      { source: "/ca/reconciliation", destination: "/ca/clients", permanent: false },
+      { source: "/ca/invoices", destination: "/ca/clients", permanent: false },
+      { source: "/ca/tally", destination: "/ca/clients", permanent: false },
+      { source: "/ca/ledger", destination: "/ca/clients", permanent: false },
+      { source: "/ca/rules", destination: "/ca/clients", permanent: false },
+      { source: "/ca/reports", destination: "/ca/clients", permanent: false },
+      { source: "/ca/audit", destination: "/ca/clients", permanent: false },
+      { source: "/ca/billing", destination: "/ca/upgrade", permanent: false },
+      { source: "/ca/billing/upgrade", destination: "/ca/upgrade", permanent: false },
+      { source: "/ca/settings", destination: "/ca/upgrade", permanent: false },
+      { source: "/ca/support", destination: "/ca/upgrade", permanent: false },
     ];
   },
   async headers() {
-    return [{
-      source: "/(.*)",
-      headers: [
-        { key: "X-Content-Type-Options", value: "nosniff" },
-        { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
-        { key: "X-DNS-Prefetch-Control", value: "off" },
-        { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
-        { key: "X-Frame-Options", value: "DENY" },
-        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-        { key: "Cross-Origin-Opener-Policy", value: "same-origin" }
-      ]
-    }, {
-      // Font binaries can be crawled for rendering but should not occupy search results.
-      source: "/_next/static/media/:font(.*\\.woff2?)",
-      headers: [{ key: "X-Robots-Tag", value: "noindex" }],
-    }, {
-      // Native form POST documents need a real Origin header. The confirmation
-      // handler sets its own policy; the challenge document is same-origin only.
-      source: "/:path((?!(?:auth/confirm|try-converter)/?$).*)",
-      headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
-    }, {
-      source: "/try-converter",
-      headers: [{ key: "Referrer-Policy", value: "same-origin" }],
-    }];
-  }
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+          { key: "X-DNS-Prefetch-Control", value: "off" },
+          { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        ],
+      },
+      {
+        source: "/_next/static/media/:font(.*\\.woff2?)",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+      {
+        source: "/:path((?!auth/confirm/?$).*)",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

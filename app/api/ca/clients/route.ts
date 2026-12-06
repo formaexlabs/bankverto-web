@@ -9,7 +9,7 @@ export async function GET(request:Request){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
  if(!user)return NextResponse.json({error:"Authentication required"},{status:401});
  const workspace=await currentWorkspace(s,requestedCAWorkspace(request));if(!workspace)return NextResponse.json({error:"CA Workspace not found"},{status:404});
- let query=s.from("ca_clients").select("id,name,email,status,created_at,deletion_started_at").eq("workspace_id",workspace.id).order("created_at",{ascending:false});
+ let query=s.from("ca_clients").select("id,name,email,pan_gstin,default_fy_start,status,created_at,deletion_started_at").eq("workspace_id",workspace.id).order("created_at",{ascending:false});
  if(!["admin","owner"].includes(workspace.role)){
   if(!workspace.clientId)return NextResponse.json({clients:[],workspaceId:workspace.id,canManageClients:false});
   query=query.eq("id",workspace.clientId);
@@ -25,14 +25,16 @@ export async function POST(request:Request){
  const workspace=await currentWorkspace(s,requestedCAWorkspace(request));if(!workspace)return NextResponse.json({error:"CA Workspace not found"},{status:404});
  const manager=await s.rpc("is_ca_workspace_manager",{p_workspace_id:workspace.id});
  if(manager.error||!manager.data)return NextResponse.json({error:"Workspace manager access required."},{status:403});
- const body=await request.json().catch(()=>null) as {name?:unknown,email?:unknown}|null;
+ const body=await request.json().catch(()=>null) as {name?:unknown,email?:unknown,panGstin?:unknown,defaultFyStart?:unknown}|null;
  const name=typeof body?.name==="string"?body.name.trim():"";
  const email=typeof body?.email==="string"?body.email.trim().toLowerCase():null;
+ const panGstin=typeof body?.panGstin==="string"&&body.panGstin.trim()?body.panGstin.trim().toUpperCase():null;
+ const defaultFyStart=typeof body?.defaultFyStart==="number"&&Number.isInteger(body.defaultFyStart)?body.defaultFyStart:2025;
  if(name.length<1||name.length>200)return NextResponse.json({error:"Client name must be between 1 and 200 characters."},{status:400});
  if(email&&email.length>320)return NextResponse.json({error:"Invalid client email."},{status:400});
  const limitCheck=await s.rpc("enforce_ca_workspace_limits",{p_workspace_id:workspace.id,p_add_client:true,p_add_seat:false});
  if(limitCheck.error)return NextResponse.json({error:"Client limit reached or CA subscription is inactive."},{status:403});
- const {data:client,error}=await s.from("ca_clients").insert({workspace_id:workspace.id,name,email,status:"active"}).select("id,name,email,status,created_at,deletion_started_at").single();
+ const {data:client,error}=await s.from("ca_clients").insert({workspace_id:workspace.id,name,email,pan_gstin:panGstin,default_fy_start:defaultFyStart,status:"active"}).select("id,name,email,pan_gstin,default_fy_start,status,created_at,deletion_started_at").single();
  if(error)return NextResponse.json({error:"Could not create client."},{status:500});
  void recordAudit(s,{workspaceId:workspace.id,action:"client_created",entityType:"ca_client",entityId:client.id,metadata:{email}});
  return NextResponse.json({client},{status:201});

@@ -2,7 +2,6 @@ import {ASSISTANT_NOTICE_VERSION} from '@/lib/legal-policy';
 import {indiaCalendarDate} from '@/lib/india';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
-import {suggestBudgetLimits} from '@/lib/budget-template';
 import {assistantReply} from '@/lib/assistant-reply';
 export const maxDuration=60;
 function validDate(value:unknown){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value}
@@ -52,16 +51,7 @@ export async function POST(request:Request){
  const currencies=first.data.currencies as string[];if(currencies.length>20)return NextResponse.json({error:'Choose a smaller date range with fewer currencies.'},{status:400});
  const summaries=[first.data];for(const currency of currencies.filter(c=>c!==first.data.currency)){const r=await s.rpc('personal_analytics',{p_from:effectiveFrom,p_to:effectiveTo,p_currency:currency});if(r.error)return NextResponse.json({error:'Financial data could not load.'},{status:503});summaries.push(r.data)}
  if(budgetTemplate){
-  const [categories, existing, advancedBudgets]=await Promise.all([
-   s.from('categories').select('id,name,kind').or(`workspace_id.is.null,workspace_id.eq.${w.id}`),
-   s.from('personal_budgets').select('currency,category_id').eq('workspace_id',w.id).eq('active',true),
-   s.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:w.id,p_feature_key:'advanced_budgeting'}),
-  ]);
-  if(categories.error||existing.error||advancedBudgets.error)return NextResponse.json({error:'Budget categories could not load.'},{status:503});
-  const limits=suggestBudgetLimits(summaries,categories.data||[],[effectiveFrom.slice(0,7),effectiveTo.slice(0,7)])
-   .filter(limit=>!existing.data?.some(budget=>budget.currency===limit.currency&&budget.category_id===limit.categoryId));
-  const availableSlots=advancedBudgets.data===true?limits.length:Math.max(0,3-(existing.data?.length||0));
-  return NextResponse.json({limits,availableSlots,from:effectiveFrom,to:effectiveTo});
+  return NextResponse.json({error:'Budget templates have been retired.'},{status:410});
  }
  const context={summaries,date_range:{from:effectiveFrom,to:effectiveTo},assistant_tier:tier,history_days:historyDays,scope:'This answer uses processed personal transactions within your plan\'s history limit. Currencies are shown separately. Spending excludes transfers, cash withdrawals, investments and reversals. Money in and money out include account movements.'};
  const deterministic=fallback(question,context);

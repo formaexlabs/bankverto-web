@@ -3,6 +3,8 @@ import ActionIcon from '@/app/components/ActionIcon';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
+import {motion} from 'framer-motion';
+import {MECHANICAL_EASE} from '@/lib/motion';
 import {TERMS_VERSION,PRIVACY_VERSION} from '@/lib/legal-policy';
 import {createClient} from '@/lib/supabase/browser';
 import Brand from './Brand';
@@ -61,9 +63,9 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
    }
   }catch(e){setError(e instanceof Error?e.message:'Could not connect. Please try again.')}finally{setBusy(false)}
  }
- return <main className="auth-shell auth-rebuilt">
-  <section className="auth-aside"><Brand className="auth-brand"/><div className="auth-story"><p className="auth-story-kicker">FROM STATEMENT TO RECORD</p><h2>Your statements.<br/>A clearer view.</h2><p>Import your bank records, check the details and export what you need.</p><div className="auth-ledger-art" aria-hidden="true"><div><FileText size={24}/><span>Import</span><b>Start with your statement</b></div><div><ScanLine size={24}/><span>Review</span><b>Check names, dates and amounts</b></div><div><FileDown size={24}/><span>Export</span><b>Take your records with you</b></div></div></div><p className="auth-aside-foot">Personal finance & accounting workspaces</p></section>
-  <section className="auth-form"><div className="auth-card">{confirmationEmail?<section className="auth-confirmation" aria-labelledby="confirmation-heading">
+ return <div className="auth-shell auth-rebuilt">
+  <motion.section initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{duration:0.45,ease:MECHANICAL_EASE}} className="auth-aside"><Brand className="auth-brand"/><div className="auth-story"><p className="auth-story-kicker">FROM STATEMENT TO RECORD</p><h2>Your statements.<br/>A clearer view.</h2><p>Import your bank records, check the details and export what you need.</p><div className="auth-ledger-art" aria-hidden="true"><div><FileText size={24}/><span>Import</span><b>Start with your statement</b></div><div><ScanLine size={24}/><span>Review</span><b>Check names, dates and amounts</b></div><div><FileDown size={24}/><span>Export</span><b>Take your records with you</b></div></div></div><p className="auth-aside-foot">Personal finance &amp; accounting workspaces</p></motion.section>
+  <motion.section initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{duration:0.45,delay:0.08,ease:MECHANICAL_EASE}} className="auth-form"><div className="auth-card">{confirmationEmail?<section className="auth-confirmation" aria-labelledby="confirmation-heading">
    <span className="auth-confirmation-mark" aria-hidden="true"><Mail size={28} strokeWidth={1.5}/></span>
    <p className="auth-confirmation-kicker">One more step</p>
    <h1 id="confirmation-heading" ref={confirmationHeading} tabIndex={-1}>Check your inbox</h1>
@@ -80,6 +82,6 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
   <form method="post" onSubmit={submit} className="auth-fields" aria-busy={busy}><label htmlFor="email">Email address<input ref={emailInput} id="email" name="email" required type="email" autoComplete="email" maxLength={254} value={email} onChange={e=>{setEmail(e.target.value);setVerificationEmail(null)}} disabled={busy}/></label><label htmlFor="password">Password<div className="password-field"><input id="password" name="password" required type={visible?'text':'password'} autoComplete={signup?'new-password':'current-password'} minLength={signup?8:undefined} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} aria-describedby={signup?'password-hint':undefined}/><button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible?'Hide password':'Show password'} aria-pressed={visible} aria-controls="password"><ActionIcon name={visible?'hidden':'visible'}/>{visible?'Hide':'Show'}</button></div></label>{signup?<><p id="password-hint" className="field-hint">Use at least 8 characters. A unique passphrase works well.</p><label className="consent-field"><input type="checkbox" required checked={accepted} onChange={e=>setAccepted(e.target.checked)} disabled={busy}/><span>I accept the <Link href="/terms" target="_blank">Terms &amp; software licence</Link> and have read the <Link href="/privacy" target="_blank">Privacy Policy</Link>.</span></label><label className="consent-field"><input type="checkbox" required checked={adult} onChange={e=>setAdult(e.target.checked)} disabled={busy}/><span>I am at least 18 years old and can enter into this agreement.</span></label></>:<Link className="auth-forgot" href="/forgot-password">Forgot password?</Link>}
   {error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}<button className="btn primary" type="submit" disabled={busy||signup&&(!accepted||!adult)}>{busy?(signup?'Creating account…':'Signing in…'):(signup?'Create free account':'Sign in')}<span aria-hidden="true"><ActionIcon name="external"/></span></button></form>
   {!signup&&verificationEmail&&verificationEmail.toLowerCase()===email.trim().toLowerCase()&&<button type="button" className="btn auth-resend" disabled={busy||remaining>0} onClick={()=>void resend()}>{remaining>0?`Resend email in ${remaining}s`:'Resend verification email'}</button>}</>}
-  <footer className="auth-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/privacy#cookies">Cookies</Link></footer></div></section>
- </main>;
+  <footer className="auth-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/privacy#cookies">Cookies</Link></footer></div></motion.section>
+ </div>;
 }

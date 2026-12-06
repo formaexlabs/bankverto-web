@@ -4,5 +4,8 @@ node_modules/
 !.env.example
 .vercel/
 supabase/.temp/
-*.tsbuildinfo
 database/supabase/.temp/
+*.tsbuildinfo
+*.log
+.DS_Store
+_specs/

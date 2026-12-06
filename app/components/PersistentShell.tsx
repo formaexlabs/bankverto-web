@@ -1,11 +1,41 @@
 "use client";
-import {Suspense} from "react";import {usePathname} from "next/navigation";
-import dynamic from "next/dynamic";
-import Footer from "./Footer";import RouteProgress from "./RouteProgress";
-import {NavigationContext} from './NavigationContext';
-import {isProtectedPage} from '@/lib/navigation';
-// Authenticated navigation is large (Supabase, workspace menus, commands).
-// Don't include those modules in the initial public-marketing JS bundle.
-const AppNav=dynamic(()=>import("./AppNav"));
-const WorkspaceContextBar=dynamic(()=>import("./WorkspaceContextBar"));
-export default function PersistentShell({children}:{children:React.ReactNode}){const pathname=usePathname();const show=isProtectedPage(pathname)&&pathname!=="/ca/invite/accept"&&!pathname.startsWith('/workspaces');return <div className={`app-root workspace-root ${show?"has-persistent-nav":""}`}><a className="skip-link" href="#main-content">Skip to content</a><Suspense fallback={null}><RouteProgress/></Suspense>{show&&<div className="persistent-nav"><AppNav/></div>}<div className="root-content" id="main-content" tabIndex={-1}>{show&&<Suspense fallback={null}><WorkspaceContextBar/></Suspense>}<NavigationContext.Provider value={show}>{children}</NavigationContext.Provider></div><Footer/></div>}
+import { Suspense } from "react";
+import { usePathname } from "next/navigation";
+import RouteProgress from "./RouteProgress";
+import WorkspaceSidebar from "./workspace/WorkspaceSidebar";
+import { isProtectedPage } from "@/lib/navigation";
+
+export default function PersistentShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const showSidebar = isProtectedPage(pathname) && !pathname.startsWith("/workspaces");
+
+  if (!showSidebar) {
+    return (
+      <div className="auth-stage">
+        <Suspense fallback={null}>
+          <RouteProgress />
+        </Suspense>
+        <main id="main-content" tabIndex={-1} style={{ width: "100%", display: "flex", justifyContent: "center" }}>
+          {children}
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <Suspense fallback={null}>
+        <RouteProgress />
+      </Suspense>
+      <div className="workspace-shell">
+        <WorkspaceSidebar />
+        <main id="main-content" tabIndex={-1} className="workspace-main">
+          {children}
+        </main>
+      </div>
+    </>
+  );
+}

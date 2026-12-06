@@ -2,6 +2,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 import {createHash} from 'node:crypto';
 import {createCanvas} from '@napi-rs/canvas';
 import {join, sep} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import sharp from 'sharp';
 import {getDocument, type PDFPageProxy} from 'pdfjs-dist/legacy/build/pdf.mjs';
 
@@ -34,9 +35,9 @@ function openStatementPdf(data: Uint8Array, password?: string) {
   return getDocument({
     data,
     password,
-    cMapUrl: join(base, 'cmaps') + sep,
-    standardFontDataUrl: join(base, 'standard_fonts') + sep,
-    wasmUrl: join(base, 'wasm') + sep,
+    cMapUrl: pathToFileURL(join(base, 'cmaps') + sep).href,
+    standardFontDataUrl: pathToFileURL(join(base, 'standard_fonts') + sep).href,
+    wasmUrl: pathToFileURL(join(base, 'wasm') + sep).href,
     enableXfa: false,
     useSystemFonts: false,
     stopAtErrors: false,

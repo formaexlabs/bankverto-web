@@ -33,13 +33,13 @@ Copy [`.env.example`](.env.example) to `.env.local` and use a separate developme
 
 | Integration | Variables |
 | --- | --- |
-| App and Supabase Auth | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
-| Workers and scheduled jobs | `SUPABASE_SERVICE_ROLE_KEY`, `BANKVERTO_PROCESSING_INPUT_KEY` (64 hex characters), `CRON_SECRET` (at least 16 characters) |
-| Statement vision and descriptions | `BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID`, `BANKVERTO_VISION_CLOUDFLARE_API_TOKEN`, optional `BANKVERTO_VISION_TIMEOUT_MS`, `BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID`, `BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN` |
-| Transactional email | `RESEND_API_KEY` |
-| Live billing | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `BANKVERTO_LIVE_CHECKOUT_ENABLED` |
+| App & Supabase Auth | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| Workers & Scheduled Jobs | `SUPABASE_SERVICE_ROLE_KEY`, `BANKVERTO_PROCESSING_INPUT_KEY` (64 hex characters), `CRON_SECRET` (at least 16 characters) |
+| Statement Vision & Enrichment | `BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID`, `BANKVERTO_VISION_CLOUDFLARE_API_TOKEN`, `BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID`, `BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN` |
+| Transactional Email & Analytics | `RESEND_API_KEY`, `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` |
+| Live Billing (Razorpay) | `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` |
 
-The template lists optional catalog, Razorpay subscription-cycle, and supplier disclosure settings. Keep provider secrets and the Supabase service-role key server-side.
+Processing limits and model selection are configured centrally in `lib/processing/config.ts`. Keep all provider secrets and the Supabase service-role key strictly server-side.
 
 ## Shared database ownership
 

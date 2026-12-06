@@ -7,6 +7,6 @@ export async function GET(){
  const supabase=await createClient();
  const {data:{user},error}=await supabase.auth.getUser();
  if(error||!user)return NextResponse.json({error:'Authentication required'},{status:401,headers});
- return NextResponse.json({...await processingReadiness(),semanticEnrichmentAvailable:unifiedSemanticScopeConfigured(process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION)},{headers});
+ return NextResponse.json({...await processingReadiness(),semanticEnrichmentAvailable:unifiedSemanticScopeConfigured()},{headers});
 }
 

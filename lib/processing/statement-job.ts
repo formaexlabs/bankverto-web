@@ -10,9 +10,10 @@ import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './p
 import {statementTopic} from '../processing-priority';
 import type * as NativeReader from './native-import';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
+import {PROCESSING_CONFIG} from './config';
 
 const maxUploadBytes = 25 * 1024 * 1024;
-const maxPages = 200;
+const maxPages = PROCESSING_CONFIG.maxPdfPages;
 
 // 'continued' = the worker saved verified pages and deliberately handed the rest of the job to a
 // fresh invocation (execution budget). 'deferred' = nothing was advanced (lease held elsewhere, not due yet).
@@ -208,7 +209,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   // Global gate: only a couple of statements are read at once. Paid (priority)
   // jobs may use every slot; standard jobs leave one free. A waiting job is
   // redelivered by the queue and starts as soon as a slot frees up.
-  const maxActive = Math.min(6, Math.max(1, Math.floor(Number(process.env.BANKVERTO_PROCESSING_MAX_ACTIVE)) || 2));
+  const maxActive = PROCESSING_CONFIG.maxActiveJobs;
   const claim = await db.rpc('claim_processing_job_gated', {...lease, p_priority: priority, p_max_active: maxActive});
   if (claim.error) throw new Error('processing_claim_unavailable');
   if (claim.data && typeof claim.data === 'object' && 'busy' in claim.data) return 'deferred';
@@ -218,15 +219,18 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   if (['failed', 'awaiting_input', 'cancelled'].includes(job.status)) return 'terminal';
   if (job.status !== 'processing' || job.worker_id !== worker) return 'deferred';
 
-  async function update(status: string, stage: string, progress: number, errorCode: string | null, message: string | null) {
+  async function update(status: string, stage: string, progress: number, errorCode: string | null, message: string | null, lastErrorDetail: Record<string, unknown> | null = null) {
     // A provider deadline must leave time to record the reason or stop for manual recovery.
     const finish = createServiceAdmin(AbortSignal.timeout(8000));
     const result = await finish.rpc('update_processing_job', {...lease, p_patch: {
       status, stage, progress, error_code: errorCode, error_message: message,
+      ...(lastErrorDetail ? {last_error_detail: lastErrorDetail} : {}),
     }});
     if (result.error) throw new Error('processing_status_unavailable');
     return result.data === true;
   }
+
+  let latestDbErrorDetail: Record<string, unknown> | null = null;
 
   let paidReadingStarted = job.progress >= 30;
   let visionPage: number | null = null;
@@ -342,6 +346,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           failure = {code:'network',message:caught instanceof Error ? caught.message : String(caught)};
         }
         console.warn('statement_checkpoint_write_diagnostic',{jobId:job.id,chunk:chunk.id,attempt,code:failure.code,message:failure.message,details:failure.details});
+        latestDbErrorDetail = {stage:'checkpoint_write',chunkId:chunk.id,code:failure.code??null,message:failure.message??null,details:failure.details??null};
         if (failure.code && terminalDbCodes.has(failure.code)) throw Error('checkpoint_schema_or_data_error');
         if (attempt>=backoffMs.length || deadline.aborted) throw Error('checkpoint_write_deferred');
         await pause(backoffMs[attempt]);
@@ -367,11 +372,35 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     // strictly in page order from those results, so concurrency never changes
     // ledger order. Running out of execution budget hands the job back to the
     // queue (completed pages are never re-read) instead of failing it.
-    const poolSize = Math.min(8, Math.max(1, Math.floor(Number(process.env.BANKVERTO_VISION_CONCURRENCY)) || 4));
+    const poolSize = PROCESSING_CONFIG.pagesPerMicroBatch;
     const transientProviderErrors = new Set(['provider_timeout','provider_unreachable','provider_failed','provider_rate_limited','provider_cancelled','invalid_output']);
     const recoverableReadErrors = ['output_truncated','unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'];
     const hasBudget = () => !deadline.aborted && jobDeadlineAt-Date.now()>=provider.timeoutMs+20_000;
     const uploadedBy = source.uploaded_by;
+    const findPageBalanceBreak = (extracted: Awaited<ReturnType<typeof provider.extractPage>>): string | null => {
+      const toCents = (val: string | null) => {
+        if (!val || !/^-?\d+(?:\.\d{1,4})?$/.test(val)) return null;
+        return Math.round(Number(val) * 100);
+      };
+      let prevBal: number | null = toCents(extracted.openingBalance ?? extracted.broughtForwardBalance ?? null);
+      for (let i = 0; i < extracted.rows.length; i++) {
+        const [, , signed, balance] = extracted.rows[i];
+        const amt = toCents(signed);
+        const bal = toCents(balance);
+        if (prevBal !== null && amt !== null && bal !== null) {
+          if (Math.abs((prevBal + amt) - bal) > 2) {
+            return `Row ${i + 1}: expected ${(prevBal + amt) / 100}, read ${bal / 100}`;
+          }
+        }
+        if (bal !== null) prevBal = bal;
+      }
+      return null;
+    };
+    const recordVisionNeurons = async (neurons: number) => {
+      await createServiceAdmin(AbortSignal.timeout(4000))
+        .rpc('record_cloudflare_ai_neurons', {p_slot: 'vision', p_neurons: neurons})
+        .then(() => undefined, () => undefined);
+    };
     class PageDeferred extends Error { constructor(){super('page_deferred');} }
     type PageWork = {page:any;chunk:Chunk;binding:Record<string,unknown>};
     let batch: PageWork[] = [];
@@ -392,7 +421,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       let lastTransient: unknown = null;
       for (let attempt=0; attempt<3; attempt++) {
         if (attempt>0) {
-          const scale = Number(process.env.BANKVERTO_VISION_RETRY_BASE_MS) >= 0 && process.env.BANKVERTO_VISION_RETRY_BASE_MS ? Number(process.env.BANKVERTO_VISION_RETRY_BASE_MS) : 1500;
+          const scale = PROCESSING_CONFIG.visionRetryBaseMs;
           const base = lastTransient instanceof Error && lastTransient.message==='provider_rate_limited' ? scale*3 : scale;
           await pause(base*attempt+Math.floor(Math.random()*500));
           if (!hasBudget()) break;
@@ -405,8 +434,17 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           } else {
             const detailImages = (recoverTruncation||recoverBoundary) ? await renderPageDetailViews(page.jpeg) : [];
             const boundaryContext = page.pageCount>1 && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
-              ? await page.readBoundaryContext(process.env.BANKVERTO_BOUNDARY_IMAGES==='1').catch(()=>undefined) : undefined;
-            extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount});
+              ? await page.readBoundaryContext(false).catch(()=>undefined) : undefined;
+            extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
+            const discrepancy = findPageBalanceBreak(extracted);
+            if (discrepancy && hasBudget()) {
+              try {
+                const refined = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
+                if (!findPageBalanceBreak(refined) || refined.rows.length >= extracted.rows.length) {
+                  extracted = refined;
+                }
+              } catch { /* Keep first-pass extracted rows; CA review flags any remaining break. */ }
+            }
           }
           const checkpoint = sealPageCheckpoint(binding as any,extracted);
           completedCount++;
@@ -466,6 +504,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return undefined;
     }
 
+    let uncachedPagesInRun = 0;
     for await (const page of await readPages()) {
       if (pageCount === 0 && pageEvidence.length === 0 && batch.length === 0) {
         if (chunks.length === 0) {
@@ -474,8 +513,6 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           chunks = await loadChunks();
         }
         assertPagePlan(page.pageCount,chunks);
-        // An interrupted page (timeout, crash, redelivery) simply goes back to
-        // the queue; its paid siblings keep their sealed checkpoints.
         for (const pending of chunks.filter(c=>c.status==='processing'||c.status==='failed'||c.status==='retrying')) {
           await persistChunk(pending,{status:'queued',progress:0,checkpoint:null,completed_at:null},job.progress);
           pending.status='queued';
@@ -487,8 +524,15 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (!chunk) throw Error('checkpoint_integrity_failed');
       const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
         sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount:page.pageCount};
+      if (chunk.status !== 'completed') uncachedPagesInRun++;
       batch.push({page,chunk,binding});
-      if (batch.length >= poolSize) { const outcome = await flush(); if (outcome) return outcome; }
+      if (batch.length >= poolSize) {
+        const outcome = await flush();
+        if (outcome) return outcome;
+        if (uncachedPagesInRun >= PROCESSING_CONFIG.pagesPerMicroBatch && page.pageNumber < page.pageCount) {
+          return await yieldJob();
+        }
+      }
     }
     { const outcome = await flush(); if (outcome) return outcome; }
     if (completedCount !== pageCount) throw Error('page_checkpoint_incomplete');
@@ -637,7 +681,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         empty ? `Gemma 4 returned no transaction rows after reading ${typeof error?.cause === 'number' ? error.cause : 'all'} page(s).` :
         rateLimited ? 'Gemma 4 is temporarily rate limited. Your statement is saved for manual retry.' :
         nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
-          diagnostic ?? 'Processing stopped. Start processing to retry manually.');
+          diagnostic ?? 'Processing stopped. Start processing to retry manually.',
+      latestDbErrorDetail ?? (diagnostic ? {code: error?.message ?? 'processing_failed', page: visionPage} : null));
     return changed ? 'terminal' : 'deferred';
   }
 }

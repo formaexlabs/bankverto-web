@@ -11,8 +11,8 @@ export default function robots():MetadataRoute.Robots{
    allow:"/",
    disallow:[
     "/api/","/auth/","/login","/signup","/reset-password","/forgot-password",
-    "/dashboard","/accounts","/workspaces","/statements","/transactions",
-    "/analytics","/upload","/billing","/ca","/budgets","/plan","/reports",
+    "/dashboard","/accounts","/workspaces","/statements","/transactions","/overview","/upgrade",
+    "/analytics","/upload","/billing","/ca/","/budgets","/plan","/reports",
     "/settings","/assistant","/subscriptions","/merchant-memory",
    ],
   },

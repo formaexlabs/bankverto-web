@@ -215,16 +215,14 @@ test('an exhausted job deadline or caller cancellation never sends a paid reques
   assert.equal(fetch.mock.callCount(),0);
 });
 
-test('vision timeout is configurable and bounded without changing enrichment timeout', async context => {
+test('vision timeout uses fixed 60s budget without changing 50s enrichment timeout', async context => {
   const observed = [];
   const original = AbortSignal.timeout;
   context.mock.method(AbortSignal, 'timeout', ms => { observed.push(ms); return original(ms); });
   context.mock.method(globalThis, 'fetch', async url => url.includes('/accounts/'+environment.BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID+'/') ? result({rows:[]}) : result([[0,'upi_in']]));
-  for (const override of [undefined,'90000','0','999999','bad']) {
-    await createStatementVision({...environment,BANKVERTO_VISION_TIMEOUT_MS:override}).extractPage(image);
-  }
+  await createStatementVision(environment).extractPage(image);
   await createStatementWorkersAi(environment).suggestDescriptionCues([row]);
-  assert.deepEqual(observed,[120000,90000,120000,120000,120000,50000]);
+  assert.deepEqual(observed,[60000,50000]);
 });
 
 test('classifies interrupted response bodies instead of reporting malformed provider output', async context => {
@@ -322,11 +320,12 @@ test('compact classification deduplicates and validates direction, with redacted
 });
 test('fallback on malformed JSON and 429; authorization rechecked before fallback',async context=>{
   let n=0; const fetch=context.mock.method(globalThis,'fetch',async(url)=>{
-    if(++n%2===1){assert.match(url,/gemma-4-26b-a4b-it$/);return n===1?new Response('',{status:429}):result({wrong:[]});}
-    assert.match(url,/glm-4.7-flash$/);return result({r:[[0,1,'Food order','Swiggy',0,96]]});
+    assert.match(url,/gemma-4-26b-a4b-it$/);
+    if(++n%2===1){return n===1?new Response('',{status:429}):result({wrong:[]});}
+    return result({r:[[0,1,'Food order','Swiggy',0,96]]});
   });
   const client=createStatementWorkersAi(environment),rows=[{direction:'debit',rawNarration:'SWIGGY'}];
-  const a=await client.classifyTransactions(rows);assert.equal(a[0].model,'@cf/zai-org/glm-4.7-flash');
+  const a=await client.classifyTransactions(rows);assert.equal(a[0].model,'@cf/google/gemma-4-26b-a4b-it');
   const b=await client.classifyTransactions(rows);assert.equal(b[0].category,'Food & Dining');
   let authorizations=0;await assert.rejects(client.classifyTransactions(rows,undefined,{authorize:async()=>++authorizations===1}),/consent_required/);
   assert.equal(fetch.mock.callCount(),5);
@@ -476,7 +475,7 @@ test('optional summary falls back on rate limit and ignores unsupported fields',
   let n=0;
   context.mock.method(globalThis,'fetch',async(url)=>{
     if(++n===1)return new Response(null,{status:429});
-    assert.match(url,/glm-4.7-flash$/);
+    assert.match(url,/gemma-4-26b-a4b-it$/);
     return result({currency:'invalid',order:'maybe',opening_balance:'n/a',closing_balance:'0.0000'});
   });
   const summary=await createStatementVision(environment).resolveStatementSummary({pageCount:1,firstPage:{},lastPage:{},firstRows:[],lastRows:[]});

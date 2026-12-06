@@ -2,16 +2,14 @@ import 'server-only';
 import {send} from '@vercel/queue';
 import {createServiceAdmin} from '../supabase/service-admin';
 import {hasStatementVisionConsent} from './vision-consent';
-import {UNIFIED_SEMANTIC_NOTICE_VERSION,unifiedSemanticScopeConfigured} from '../legal-policy';
+import {unifiedSemanticScopeConfigured} from '../legal-policy';
 import {createStatementWorkersAi} from './workers-ai.mjs';
 import {CANONICAL_CATEGORIES} from '../transaction-intelligence.mjs';
 import {runSemanticBatches} from './semantic-batches.mjs';
 
 export const semanticTopic='bankverto-semantic-enrichment';
 export function unifiedSemanticEnabled(){
-  // The separate scope gate requires a new, approved notice version. The existing
-  // extraction notice alone cannot authorize expanded narration disclosure.
-  return unifiedSemanticScopeConfigured(process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION);
+  return unifiedSemanticScopeConfigured();
 }
 export async function hasUnifiedSemanticConsent(db:ReturnType<typeof createServiceAdmin>,documentId:string,uploaderId:string){
   if(!unifiedSemanticEnabled())return false;
@@ -21,8 +19,6 @@ export async function hasUnifiedSemanticConsent(db:ReturnType<typeof createServi
   return consent.data===true;
 }
 async function hasSemanticConsent(db:ReturnType<typeof createServiceAdmin>,documentId:string){
-  const version=process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION;
-  if(version!==UNIFIED_SEMANTIC_NOTICE_VERSION)return false;
   const doc=await db.from('documents').select('uploaded_by,status').eq('id',documentId).maybeSingle();
   if(doc.error)throw Error('semantic_document_lookup_failed');
   if(!doc.data?.uploaded_by||doc.data.status!=='completed')return false;

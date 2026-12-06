@@ -40,8 +40,8 @@ export async function GET(request?:Request){
  const plan=Array.isArray(entitlements)?entitlements[0]:null;
  const known=!planError&&!adminError&&Boolean(plan);
  const limit=known&&!isAdmin
-  ?plan.plan_code==='personal_pro'||plan.plan_code==='personal_pro_annual'?6
-   :plan.plan_code==='personal_plus'||plan.plan_code==='personal_plus_annual'?3:1
+  ?plan.plan_code==='personal_pro'||plan.plan_code==='personal_pro_annual'?null
+   :plan.plan_code==='personal_plus'||plan.plan_code==='personal_plus_annual'?4:1
   :null;
  return NextResponse.json({accounts:(accounts||[]).map(a=>({...a,statementCount:counts.get(a.id)||0,...(includeHealth?{statementHealth:health.get(a.id)??null}:{})})),
   capacity:{limit,known,planCode:plan?.plan_code||null}},{headers:{"Cache-Control":"private, no-store"}});

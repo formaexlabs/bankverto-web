@@ -4,7 +4,7 @@ import {ACCOUNT_SEMANTIC_NOTICE_VERSION,unifiedSemanticScopeConfigured} from '@/
 import {readBoundedRequestBody} from '@/lib/request-body';
 
 const headers={'Cache-Control':'private, no-store'};
-const available=()=>unifiedSemanticScopeConfigured(process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION);
+const available=()=>unifiedSemanticScopeConfigured();
 const reply=(body:object,status=200)=>NextResponse.json(body,{status,headers});
 export async function GET(){
  const s=await createClient();const {data:{user},error:authError}=await s.auth.getUser();

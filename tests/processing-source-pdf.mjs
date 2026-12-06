@@ -233,6 +233,7 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
     if (name === 'server-only') return {};
     if (name === 'node:crypto') return {createHash,randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === '../supabase/service-admin') return {createServiceAdmin:()=>service};
+    if (name === './config') return {PROCESSING_CONFIG:{gemmaModel:'@cf/google/gemma-4-26b-a4b-it',pagesPerMicroBatch:3,structuredRowsPerBatch:100,semanticPatternsPerBatch:35,dailyNeuronLimitPerAccount:10000,failoverNeuronThreshold:9500,workerCallTimeoutMs:25000,visionCallTimeoutMs:60000,maxTransientRetries:3,maxActiveJobs:2,visionConcurrency:3,visionRetryBaseMs:1500,maxPdfPages:500}};
     if (name === '../statement-processing-formats') return {isNativeStatementMime:mime=>mime==='text/csv',isVisualStatementMime:mime=>mime==='application/pdf',isGenericTableMime:mime=>mime==='text/csv',isStructuredFinancialMime:()=>false};
     if (name === './page-checkpoint.mjs') return checkpointModule;
     if (name === './page-checkpoint-coverage.mjs') return completenessModule;

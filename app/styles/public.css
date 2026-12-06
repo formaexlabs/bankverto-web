@@ -1,227 +1,264 @@
-/* Migrated marketing-auth.css *//* Marketing */
-:where(html:has(.public-root)) .marketing-shell{overflow:hidden;background:var(--canvas)}
+.public-root {
+  min-height: 100vh;
+  background: var(--color-canvas);
+  position: relative;
+}
 
-/* Auth */:where(html:has(.public-root)) .field-hint{margin:-7px 0 0;color:var(--muted);font-size:11px}/* Migrated product-core-1.css *//* Workspace picker & setup *//* Dashboard *//* Processing */@keyframes processing-pulse{to{opacity:.35;transform:scaleY(.72)}}/* Migrated product-core-2.css *//* Upload *//* Transactions *//* Migrated product-core-3.css *//* Analytics *//* Reports/settings/legal *//* Migrated ca-workflows.css *//* Pricing *//* CA home *//* CA secondary routes *//* Reconciliation paging remains accessible inside the scrollable evidence list. *//* Migrated statement-footer.css *//* Statement detail *//* Route skeletons */:where(html:has(.public-root)) .route-skeleton{padding-top:34px!important}:where(html:has(.public-root)) .route-skeleton-heading{height:180px;display:grid;align-content:end;gap:11px;padding-bottom:21px}:where(html:has(.public-root)) .route-skeleton-heading span{width:120px;height:10px}:where(html:has(.public-root)) .route-skeleton-heading strong{width:min(600px,78%);height:54px}:where(html:has(.public-root)) .route-skeleton-heading i{width:min(480px,65%);height:14px}:where(html:has(.public-root)) .route-skeleton-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}:where(html:has(.public-root)) .route-skeleton-grid>div{height:160px;border-radius:18px 4px 18px 18px}:where(html:has(.public-root)) .route-skeleton-grid>div:first-child{grid-column:span 2}:where(html:has(.public-root)) .route-skeleton-panel{margin-top:12px;height:320px;border-radius:18px 4px 18px 18px;padding:22px;display:grid;align-content:start;gap:15px}:where(html:has(.public-root)) .route-skeleton-panel b{width:175px;height:19px}:where(html:has(.public-root)) .route-skeleton-panel i{height:44px;border-radius:8px}:where(html:has(.public-root)) .route-skeleton-heading>*,:where(html:has(.public-root)) .route-skeleton-grid>*,:where(html:has(.public-root)) .route-skeleton-panel,:where(html:has(.public-root)) .route-skeleton-panel>*{background:var(--paper);animation:skeleton-pulse 1s ease-in-out infinite alternate}:where(html:has(.public-root)) .route-skeleton-panel>*{background:var(--surface)}@keyframes skeleton-pulse{to{opacity:.52}}/* Global footer */:where(html:has(.public-root)) .global-footer{width:100%;margin-top:84px;background:var(--ink);color:#fff;padding:54px max(24px,calc((100vw - var(--max))/2)) 28px}:where(html:has(.public-root)) .global-footer-grid{display:grid;grid-template-columns:1.45fr 1fr 1fr 1fr;gap:40px;padding:0 0 50px}:where(html:has(.public-root)) .footer-brand-column{display:flex;flex-direction:column;align-items:flex-start;gap:17px}:where(html:has(.public-root)) .footer-brand{color:#fff}:where(html:has(.public-root)) .footer-brand .brand-symbol-frame{fill:#fff}:where(html:has(.public-root)) .footer-brand .brand-symbol-flow{fill:#d06a49}:where(html:has(.public-root)) .footer-brand .brand-word{font-size:28px;letter-spacing:-.045em}:where(html:has(.public-root)) .footer-brand-column p{max-width:440px;color:#b7b2a9;font-size:13px;line-height:1.55}:where(html:has(.public-root)) .global-footer-grid nav{display:flex;flex-direction:column;gap:10px}:where(html:has(.public-root)) .global-footer-grid nav a{color:#d0ccc4;font-size:12px}:where(html:has(.public-root)) .global-footer-grid nav a:hover{color:#fff;text-decoration:underline}:where(html:has(.public-root)) .footer-kicker{color:#7f7a72;margin-bottom:7px;font:600 12px var(--mono);letter-spacing:.07em}:where(html:has(.public-root)) .global-footer-bottom{border-top:1px solid #3c3935;padding:20px 0 0;display:grid;grid-template-columns:1fr 1fr auto;gap:20px;color:#8f8a81;font:600 12px/1.4 var(--mono);letter-spacing:.05em}:where(html:has(.public-root)) .global-footer-bottom>div{display:flex;gap:16px}:where(html:has(.public-root)) .global-footer-bottom a{color:#aaa59d}:where(html:has(.public-root)) .global-footer-bottom a:hover{color:#fff}/* Migrated responsive-1180.css *//* Responsive */@media(max-width:1180px){
-  :where(html:has(.public-root)) .global-footer-grid{grid-template-columns:1.35fr 1fr 1fr}:where(html:has(.public-root)) .global-footer-grid nav:last-child{grid-column:2/4}
-}/* Migrated responsive-920.css */@media(max-width:920px){
-  :where(html:has(.public-root)) .shell{width:calc(100% - 28px)}:where(html:has(.public-root)) .mobile-menu-button{display:flex}
-  :where(html:has(.public-root)) .global-footer-grid{grid-template-columns:1fr 1fr}:where(html:has(.public-root)) .footer-brand-column{grid-column:1/-1}:where(html:has(.public-root)) .global-footer-grid nav:last-child{grid-column:auto}:where(html:has(.public-root)) .global-footer-bottom{grid-template-columns:1fr 1fr}:where(html:has(.public-root)) .global-footer-bottom>div{grid-column:1/-1}
-}/* Migrated responsive-660.css */@media(max-width:660px){
-  html:where(:has(.public-root)){scroll-padding-top:78px}:where(html:has(.public-root)) .shell{width:calc(100% - 20px)}
-  :where(html:has(.public-root)) .shell{padding-bottom:62px}:where(html:has(.public-root)) .card{padding:20px;border-radius:15px 4px 15px 15px}:where(html:has(.public-root)) .route-skeleton-grid{grid-template-columns:1fr 1fr}:where(html:has(.public-root)) .route-skeleton-grid>div:first-child{grid-column:1/-1}:where(html:has(.public-root)) .route-skeleton-panel{height:270px}
-  :where(html:has(.public-root)) .global-footer{margin-top:60px;padding:40px 18px 24px}:where(html:has(.public-root)) .global-footer-grid{grid-template-columns:1fr;gap:26px;padding-bottom:36px}:where(html:has(.public-root)) .footer-brand-column,:where(html:has(.public-root)) .global-footer-grid nav:last-child{grid-column:auto}:where(html:has(.public-root)) .global-footer-bottom{grid-template-columns:1fr;padding-top:17px}:where(html:has(.public-root)) .global-footer-bottom>div{grid-column:auto}
-}/* Migrated responsive-global.css */@media(pointer:coarse){:where(html:has(.public-root)) .btn{min-height:44px}}@media(prefers-reduced-motion:reduce){html:where(:has(.public-root)){scroll-behavior:auto}:where(html:has(.public-root)) *,:where(html:has(.public-root)) *::before,:where(html:has(.public-root)) *::after{animation:none!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}@keyframes menu-in{from{opacity:0;transform:translateY(-7px) scale(.99)}to{opacity:1;transform:none}}/* Migrated route-refinements.css *//* Route-specific refinements *//* Settings *//* Cookie consent *//* Processing status — calm, legible and telemetry-driven */@keyframes processing-track-indeterminate{0%{transform:translateX(-110%)}100%{transform:translateX(305%)}}/* Confirmation surface — replaces browser-native confirm() with an accessible product dialog. *//* Dense tables become readable record cards on phones instead of 1180px swipe surfaces. */@media(max-width:660px){
-  body:where(:has(.public-root)){overflow-x:clip}
-  :where(html:has(.public-root)) .shell,:where(html:has(.public-root)) .root-content,:where(html:has(.public-root)) .card{min-width:0}
-}/* Final phone-density pass: reduce desktop-scale typography and dead vertical space. */@media(max-width:660px){
-  :where(html:has(.public-root)) .card{padding:17px}
-  :where(html:has(.public-root)) .status{max-width:100%;overflow-wrap:anywhere}
-}@media(max-width:660px){
-  :where(html:has(.public-root)) .global-footer{padding-bottom:max(24px,env(safe-area-inset-bottom))}
-}/* Compact completed processing rows should read like status, not a second card. *//* Compact statuses occupy a narrow record card on phones. Never truncate the
-   failure reason or force title, percent and ETA into one unbreakable row. *//* Migrated mobile-hardening.css *//* Cross-route mobile hardening.
-   Keep dense desktop ledgers intact while turning data tables into readable
-   record cards on phone-sized screens. */html:where(:has(.public-root)),body:where(:has(.public-root)){max-width:100%}/* Do not clip layout defects or turn the body into a sticky-scroll ancestor. */:where(html:has(.public-root)) .app-root,:where(html:has(.public-root)) .root-content{min-width:0}:where(html:has(.public-root)) main :is(form,fieldset,label,input,select,textarea){min-width:0;max-width:100%}:where(html:has(.public-root)) main :is(h1,h2,h3,p,dd,code){overflow-wrap:anywhere}:where(html:has(.public-root)) fieldset{margin-inline:0}:where(html:has(.public-root)) .card h2,:where(html:has(.public-root)) .card h3{overflow-wrap:break-word}@media(max-width:660px){
-  body:where(:has(.public-root)){font-size:15px}
-  :where(html:has(.public-root)) .shell{min-width:0}
-  :where(html:has(.public-root)) .card{min-width:0}
+.caldera-container {
+  max-width: 1328px;
+  margin: 0 auto;
+  padding-left: 32px;
+  padding-right: 32px;
+}
 
-  /* Tables become scan-friendly cards instead of 1100px horizontal canvases. */
-  :where(html:has(.public-root)) .global-footer{padding-bottom:max(24px,env(safe-area-inset-bottom))}
-}@media(max-width:430px){
-  :where(html:has(.public-root)) .route-skeleton-grid{grid-template-columns:1fr}
-}/* Migrated typography-motion.css *//* Editorial expression outside the ledger, clear typography within it. */:where(html:has(.public-root)) .brand-lockup{font-family:var(--sans)}:where(html:has(.public-root)) .brand-word{font-weight:500;letter-spacing:0}:where(html:has(.public-root)) .global-footer nav a{width:fit-content;max-width:100%}:where(html:has(.public-root)) .global-footer nav a:hover,:where(html:has(.public-root)) .global-footer nav a:focus-visible{color:#fff}:where(html:has(.public-root)) .global-footer-bottom{row-gap:14px}:where(html:has(.public-root)) .global-footer-bottom>div{flex-wrap:wrap}:where(html:has(.public-root)) .root-content>main{animation:none}:where(html:has(.public-root)) .route-skeleton :is(.route-skeleton-grid,.route-skeleton-panel){animation:skeleton-breathe 1.5s ease-in-out infinite alternate}:where(html:has(.public-root)) .root-route-fallback>i{display:none}:where(html:has(.public-root)) .route-progress.is-complete>span{transform:none}@keyframes surface-arrive{from{opacity:.7;translate:0 7px}to{opacity:1;translate:0 0}}@keyframes backdrop-arrive{from{opacity:0}to{opacity:1}}@keyframes page-arrive{from{opacity:.94;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes skeleton-breathe{from{opacity:.6}to{opacity:1}}/* Keep every navigation item available at intermediate widths. */@media(max-width:1280px){
- :where(html:has(.public-root)) .mobile-menu-button{display:flex}
-}@media(max-width:660px){
- :where(html:has(.public-root)) .global-footer nav a{min-height:44px;display:flex;align-items:center}
-}@media(prefers-reduced-motion:reduce){
- html:where(:has(.public-root)){scroll-behavior:auto}
- :where(html:has(.public-root)) *,:where(html:has(.public-root)) *::before,:where(html:has(.public-root)) *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
- :where(html:has(.public-root)) .root-content>main{animation:none;transform:none}
- :where(html:has(.public-root)) .route-progress>span,:where(html:has(.public-root)) .root-route-fallback>span:first-child{animation:none;width:100%;transform:none}
- :where(html:has(.public-root)) .btn:active:not(:disabled){transform:none}
- :where(html:has(.public-root)) .route-skeleton :is(.route-skeleton-grid,.route-skeleton-panel){animation:none}
-}/* Source filenames need reading space without displacing the review ledger. *//* Operational pages share a compact heading scale; marketing retains its editorial scale. *//* Intrinsic grid tracks must not force review controls beyond a phone record. */:where(html:has(.public-root)) .field-hint{font-size:13px;line-height:1.6}/* Migrated ca-workspace-layout.css *//* Shared rhythm for practice tasks and workspace plan comparison. *//* Migrated review-planning.css *//* Extend the established paper/canvas workspace system. *//* Paragraph feedback needs reading space; status badges keep their compact style. *//* The support-copy consent remains a distinct, explicit upload action. *//* Migrated workspace-clarity.css *//* Settings: one readable workspace-specific document with a local navigation rail.
-   Keep these section IDs and the existing account/billing/deletion authorization. *//* Financial reports: align source-quality review with the same calm document grid. *//* Section-aware settings navigation: visual location feedback without a new runtime dependency. *//* Migrated workspace-design.css *//* Workspace composition: a stable task rail, readable content and explicit access states. *//* Locked tools explain the output instead of presenting an oversized error card. *//* Plans share a baseline so prices, allowances and actions are easy to compare. *//* The billing interval uses a light selected state, including on hover. *//* Match each footer to its content gutter and keep controls on one baseline. *//* Practice Overview reports work, while the rail remains the tool directory. */:where(html:has(.public-root)) .global-footer-bottom{align-items:center}:where(html:has(.public-root)) .global-footer-bottom>div{align-items:center}:where(html:has(.public-root)) .global-footer-bottom :is(a,button){display:inline-flex;align-items:center;min-height:44px;line-height:1.4}/* Shared task states and the complete rule editor use the existing token layer. */:root:where(:has(.public-root)){--shadow-float:0 16px 44px rgba(46,35,23,.12)}/* Collapsible information architecture: primary actions stay visible; secondary
-   tools expand only on their current route or at the user's request. *//* CA sidebar: a clear first-level workflow and three smaller secondary groups. *//* Migrated system/shell.css *//* Canonical shell rules. See DESIGN.md for the shared contract. */:where(html:has(.public-root)) .route-skeleton{min-height:calc(100dvh - 80px)}/* Workspace errors already have the persistent Bankverto navigation. *//* Authenticated workbench navigation: direct destinations, a visible workspace switch,
-   and a quieter rail. Keep the existing role-gated navigation and mobile menu. *//* Consolidated workspace navigation tabs, shared across workbenches. *//* Migrated system/components.css *//* Canonical components rules. See DESIGN.md for the shared contract. *//* Plain summaries and disclosures for Personal, CA and administration. *//* Filters remain mounted when folded, preserving typed criteria. */:where(html:has(.public-root)) .page-symbol{grid-column:1;grid-row:1/span 5;width:64px;height:64px;display:grid;place-items:center;align-self:start;background:var(--orange-soft);color:var(--orange-deep);border:1px solid #efc9b5;border-radius:18px}/* Counterparty editors wrap long names instead of hiding their ending. *//* Keep export descriptions and source narration readable side by side. *//* Migrated system/workflows.css *//* Canonical workflows rules. See DESIGN.md for the shared contract. *//* Rule editors stack fields and actions instead of inheriting row-form layout. *//* Keep owner operations readable without nesting panel padding. *//* Keep the first settings section aligned with the page heading. *//* Dropzone and upload progress are a spatially continuous flow rather than disconnected cards. *//* Shared record-list controls: flat numeric summaries and honest budget usage. *//* Report scope and accounting libraries: visible boundaries, compact navigation. *//* Support and operations use the same record-list control system. *//* Migrated system/public.css *//* Canonical public rules. See DESIGN.md for the shared contract. */:where(html:has(.public-root)) .global-footer nav a,:where(html:has(.public-root)) .global-footer .footer-brand-column p {color:var(--steel)
-}:where(html:has(.public-root)) .global-footer nav a:hover,:where(html:has(.public-root)) .global-footer nav a:focus-visible {color:var(--orange-deep)
-}:where(html:has(.public-root)) .global-footer .footer-brand {color:var(--ink)
-}:where(html:has(.public-root)) .global-footer .footer-kicker,:where(html:has(.public-root)) .global-footer-bottom {color:var(--muted)
-}:where(html:has(.public-root)) .global-footer {color:var(--ink);border-top:1px solid var(--line);border-color:var(--line-soft);background:var(--surface-2);padding:48px var(--page-gutter) 24px
-}:where(html:has(.public-root)) .global-footer-grid,:where(html:has(.public-root)) .global-footer-bottom {width:100%;max-width:var(--max);margin-inline:auto
-}:where(html:has(.public-root)) .global-footer-grid {grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:32px
-}:where(html:has(.public-root)) .footer-brand-column,:where(html:has(.public-root)) .global-footer-grid nav:last-child {grid-column:auto
-}:where(html:has(.public-root)) .global-footer .footer-kicker {font:600 12px/1.6 var(--sans);letter-spacing:0;color:var(--ink)
-}:where(html:has(.public-root)) .global-footer .global-footer-bottom {border-color:var(--line);font:400 11px/1.7 var(--sans);letter-spacing:0;color:var(--muted);align-items:center
-}:where(html:has(.public-root)) .global-footer .global-footer-bottom :is(a,button) {color:var(--steel);font:500 12px/1.6 var(--sans);letter-spacing:0;min-height:36px;display:inline-flex;align-items:center
-}:where(html:has(.public-root)) .global-footer .brand-symbol-frame{fill:var(--ink)}:where(html:has(.public-root)) .global-footer .brand-symbol-flow{fill:var(--orange)}/* Keep the copyright centered independently of the navigation columns. */:where(html:has(.public-root)) .global-footer .global-footer-bottom{
- display:flex;
- grid-template-columns:none;
- justify-content:center;
- align-items:center;
- flex-wrap:wrap;
- column-gap:24px;
- row-gap:8px;
- min-height:52px;
- padding-top:18px;
- text-align:center;
-}:where(html:has(.public-root)) .global-footer-grid>nav{min-width:0}:where(html:has(.public-root)) .global-footer-grid>nav a{max-width:100%;overflow-wrap:anywhere}/* Price architecture: consistent cards, visible professional value, symmetric CA grid. *//* Four available CA tiers form a symmetric two-by-two layout. *//* Reading and account entry retain the same control rhythm as the workspaces. *//* Public and account-entry surfaces share the same flat, structured language. */:where(html:has(.public-root)) .app-root:not(.has-persistent-nav){background:var(--cream)}/* Warm callouts, grouped navigation and an oversized brand sign-off. */:where(html:has(.public-root)) .global-footer.reference-footer{margin-top:64px;padding:0 var(--page-gutter) 12px;border:0;border-top:1px solid var(--line);background:var(--cream-panel);color:var(--ink)}:where(html:has(.public-root)) .reference-footer .global-footer-grid,:where(html:has(.public-root)) .reference-footer .global-footer-bottom{width:100%;max-width:1280px;margin-inline:auto}:where(html:has(.public-root)) .reference-footer .global-footer-grid{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,3fr);gap:clamp(24px,4vw,56px);padding:36px 0 28px}:where(html:has(.public-root)) .reference-footer .footer-brand-column{grid-column:auto;align-items:flex-start;justify-content:flex-start;gap:10px;background:transparent;border-radius:0;padding:0}:where(html:has(.public-root)) .reference-footer .footer-brand .brand-word{font-size:26px}:where(html:has(.public-root)) .reference-footer .footer-brand .brand-symbol{width:34px;height:34px}:where(html:has(.public-root)) .reference-footer .footer-links-panel{min-width:0;padding:0;border-radius:0;background:transparent}:where(html:has(.public-root)) .reference-footer .footer-links-desktop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}:where(html:has(.public-root)) .reference-footer .footer-links-desktop nav{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;grid-column:auto}:where(html:has(.public-root)) .reference-footer .footer-kicker{font-size:13px;font-weight:700;line-height:1.5;margin-bottom:6px;color:var(--ink)}:where(html:has(.public-root)) .reference-footer .footer-links-desktop nav a{font-size:13px;line-height:1.5;min-height:30px;display:flex;align-items:center;max-width:100%;overflow-wrap:anywhere;color:var(--steel)}:where(html:has(.public-root)) .reference-footer .footer-links-desktop nav a:hover{color:var(--orange-deep)}:where(html:has(.public-root)) .reference-footer .footer-links-mobile{display:none}:where(html:has(.public-root)) .reference-footer .global-footer-bottom{display:flex;grid-template-columns:none;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px 28px;min-height:54px;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;font-size:12px;line-height:1.6;text-align:left;color:var(--steel)}:where(html:has(.public-root)) .reference-footer .global-footer-bottom nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px 22px}:where(html:has(.public-root)) .reference-footer .global-footer-bottom nav a{font-size:12px;min-height:40px;color:var(--steel)}:where(html:has(.public-root)) .reference-footer :is(a,summary):focus-visible{outline:2px solid var(--orange-deep);outline-offset:4px}@media(max-width:1023px){
- :where(html:has(.public-root)) .reference-footer .global-footer-grid{grid-template-columns:minmax(0,1fr);gap:24px}
- :where(html:has(.public-root)) .reference-footer .footer-links-desktop{gap:18px}
-}@media(max-width:760px){
- :where(html:has(.public-root)) .global-footer.reference-footer{margin-top:60px;padding:0 20px 18px}
- :where(html:has(.public-root)) .reference-footer .global-footer-grid{grid-template-columns:minmax(0,1fr);gap:24px;padding:32px 0}
- :where(html:has(.public-root)) .reference-footer .footer-brand-column{flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:0}
- :where(html:has(.public-root)) .reference-footer .footer-brand .brand-word{font-size:24px}
- :where(html:has(.public-root)) .reference-footer .footer-brand .brand-symbol{width:32px;height:32px}
- :where(html:has(.public-root)) .reference-footer .footer-links-panel{padding:0}
- :where(html:has(.public-root)) .reference-footer .footer-links-desktop{display:none}
- :where(html:has(.public-root)) .reference-footer .footer-links-mobile{display:block}
- :where(html:has(.public-root)) .reference-footer .footer-links-mobile details+details{border-top:1px solid var(--line)}
- :where(html:has(.public-root)) .reference-footer .footer-links-mobile summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:15px 0;list-style:none;cursor:pointer;font-size:15px;font-weight:600}
- :where(html:has(.public-root)) .reference-footer .footer-links-mobile summary::-webkit-details-marker{display:none}
- :where(html:has(.public-root)) .reference-footer .footer-links-mobile details[open] summary svg{transform:rotate(45deg)}
- :where(html:has(.public-root)) .reference-footer .footer-links-panel .footer-links-mobile nav{display:flex;flex-direction:column;gap:0;padding-bottom:14px;grid-template-columns:none}
- :where(html:has(.public-root)) .reference-footer .footer-links-panel .footer-links-mobile nav a{display:flex;align-items:center;font-size:14px;line-height:1.6;min-height:44px;color:var(--steel)}
- :where(html:has(.public-root)) .reference-footer .global-footer-bottom{align-items:flex-start;flex-direction:column;gap:11px;padding:20px 0;font-size:12px}
- :where(html:has(.public-root)) .reference-footer .global-footer-bottom nav{align-items:flex-start;flex-direction:column;gap:0}
- :where(html:has(.public-root)) .reference-footer .global-footer-bottom nav a{min-height:44px;font-size:13px}
-}/* Policy reading layout: one spacing contract for the directory and documents. *//* Neue Corp: readable pricing controls and consistent outlined/live wordmarks. */:where(html:has(.public-root)) .brand-lockup .brand-word,:where(html:has(.public-root)) .footer-brand .brand-word{font-weight:500;letter-spacing:0}/* Migrated system/responsive.css *//* Canonical responsive rules. See DESIGN.md for the shared contract. */@media(max-width:1180px){
- :root:where(:has(.public-root)){--page-gutter:24px}
-}@media(max-width:1023px){
- :where(html:has(.public-root)) .global-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}@media(max-width:660px){
- :root:where(:has(.public-root)){--page-gutter:16px;--layout-gap:20px;--panel-padding:20px}
- :where(html:has(.public-root)) .global-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}
-}@media(max-width:660px){
- :where(html:has(.public-root)) .global-footer .footer-brand-column{grid-column:1/-1}
-}/* Keep tablet touch targets intact after the canonical desktop rules. *//* At narrow phone widths a label column leaves too little room for controls. *//* Keep footer navigation balanced on narrow screens; legal links occupy
-   two readable columns while copyright retains the brand's left edge. */@media(max-width:660px){
- :where(html:has(.public-root)) .global-footer-grid{
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:28px 18px;
- }
- :where(html:has(.public-root)) .global-footer{padding:36px 20px 24px}
- :where(html:has(.public-root)) .global-footer .footer-brand-column{grid-column:1/-1;gap:12px}
- :where(html:has(.public-root)) .global-footer .footer-brand .brand-word{font-size:22px}
- :where(html:has(.public-root)) .global-footer .footer-brand-column p{font-size:14px;line-height:1.6;margin:0;max-width:40ch}
- :where(html:has(.public-root)) .global-footer-grid>nav{gap:4px}
- :where(html:has(.public-root)) .global-footer .footer-kicker{font-size:14px;margin-bottom:8px}
- :where(html:has(.public-root)) .global-footer-grid>nav>a{font-size:14px;line-height:1.5;min-height:44px}
- :where(html:has(.public-root)) .global-footer .global-footer-bottom{font-size:13px;line-height:1.6}
- :where(html:has(.public-root)) .global-footer-grid nav:last-child{
-  display:grid;
-  grid-column:1/-1;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  align-content:start;
-  gap:4px 24px;
- }
- :where(html:has(.public-root)) .global-footer-grid nav:last-child .footer-kicker{grid-column:1/-1;margin-bottom:0}
- :where(html:has(.public-root)) .global-footer-grid nav:last-child a{min-width:0}
- :where(html:has(.public-root)) .global-footer .global-footer-bottom{justify-content:center;padding-top:18px}
-}@media(max-width:360px){
- :where(html:has(.public-root)) .global-footer-grid{column-gap:12px}
- :where(html:has(.public-root)) .global-footer-grid nav:last-child{column-gap:12px}
-}/* Narrow-screen composition belongs after the desktop system rules. */@media(max-width:500px){
- :where(html:has(.public-root)) .global-footer-grid nav:last-child{grid-template-columns:minmax(0,1fr)}
-}/* Phone composition: one task per surface, reachable primary navigation. */@media(max-width:660px){
- :where(html:has(.public-root)) .page-symbol{width:50px;height:50px;border-radius:14px;grid-row:1}
- :where(html:has(.public-root)) .page-symbol>svg{width:24px;height:24px}
-}/* Migrated india.css *//* Migrated mobile-ledger.css *//* Responsive financial-record composition. This module is imported after the generic responsive rules.
-   It owns the personal transaction cards and the CA review queue, not their data or controls. *//* New neutral wrappers: preserve the existing desktop grid and narration pixels. */@media (max-width: 660px) {
+@media (max-width: 1024px) {
+  .caldera-container {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
 
-  /* Focus makes the complete source text readable without a pointer or script.
-     :active also supports press-and-hold; blur restores the compact presentation. */
-  /* CA review: align date and amount first; keep evidence/review actions intact. */
-}/* Description editing stays in its own ledger cell; never changes the original narration. *//* Migrated device-viewport.css *//* Narrow foldable cover displays, compact phones and short landscape windows.
-   Loaded last so these rules refine rather than replace the established desktop
-   and tablet design systems. Never hide overflow to mask layout defects. *//* Small landscape phones and foldable browsers with a short visible viewport:
-   keep actions reachable without trapping scroll under a fixed overlay. *//* Respect split-screen and floating window resizing, not just device names. *//* Prevent iOS Safari's automatic focus zoom on small-text inputs while
-   leaving checkbox/radio affordances and larger desktop control sizes intact. */@media(max-width:760px){
- :where(html:has(.public-root)) .app-root :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){font-size:16px}
-}/* Migrated experience-polish.css *//* Shared interaction polish, loaded last. Keeps Bankverto's existing font,
-   layout and route-specific colours. No additional animation libraries. */:where(html:has(.public-root)) :where(.app-root) :is(.btn,.app-nav-link,.app-nav-main>a,.mobile-menu-button,.workspace-row,.text-link,.filter-toggle){
- transition-timing-function:var(--ease-out-quart);
- transition-duration:var(--motion-feedback);
-}:where(html:has(.public-root)) :where(.app-root) :is(button,a,summary,input,textarea,select,[role="button"]):focus-visible{
- outline:2px solid var(--orange-deep);
- outline-offset:3px;
-}:where(html:has(.public-root)) :where(.app-root) :is(button,a,summary,input,select,textarea){touch-action:manipulation}:where(html:has(.public-root)) :where(.app-root) :is(.empty-state p,.status p,.field-hint,.section-copy p,.page-header p,.section-head p){text-wrap:pretty}@media(prefers-reduced-motion:reduce){
- :where(html:has(.public-root)) :where(.app-root) :is(.btn,.app-nav-link,.app-nav-main>a,.mobile-menu-button,.workspace-row,.text-link,.filter-toggle){transition:none!important}
- :where(html:has(.public-root)) :where(.app-root) :is(.btn,.app-nav-link,.workspace-row):active{transform:none!important}
-}/* Migrated experience-layout.css *//* Shared product composition across Personal, CA, owner and support pages.
-   Preserve route-specific controls, financial tables and permissions. */:root:where(:has(.public-root)){
- --ui-soft-radius:12px;
- --ui-reading-width:68ch;
-}/* Public account entry and policy pages share a calm layout without a
-   promotional reveal in forms, agreements or error states. *//* Migrated revamp-v2.css *//* BankVerto Revamp V2 — shared financial workspace foundation
-   Visual language: Swiss archival ledger x warm editorial instrument.
-   Preserve brand assets, backend authority and route-specific layouts.
-   Persuade: Poised/Editorial/Choreographed. Operate: Calm/Uniform/Tactile. *//* Shared material and motion tokens are defined in app/globals.css. */html:where(:has(.public-root)){scroll-padding-top:88px}:where(html:has(.public-root)) :focus-visible{outline:3px solid var(--orange-deep,#a73500);outline-offset:3px}:where(html:has(.public-root)) :is(button,input,select,textarea){-webkit-tap-highlight-color:transparent}:where(html:has(.public-root)) :where(.page,.shell) :is(h1,h2,h3){text-wrap:balance}@keyframes bv-state-reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes bv-overlay-reveal{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}@keyframes bv-sheet-reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}/* Applied consistently to the shared product shell without forcing full-page transitions. *//* Consistent action hierarchy; no shadows unless the surface actually floats. */:where(html:has(.public-root)) :where(.app-root) :is(.btn,.button):focus-visible{outline:3px solid var(--orange-deep);outline-offset:3px}:where(html:has(.public-root)) :where(.app-root) .btn.primary{background:var(--bv-ember);border-color:var(--bv-ember);color:#241d15;font-weight:750}@media(hover:hover) and (pointer:fine){:where(html:has(.public-root)) :where(.app-root) .btn.primary:hover:not(:disabled){background:#df4700;border-color:#df4700;color:#fff}}/* Data must scan like a ledger: aligned columns, hairlines, source always accessible. *//* Auth, settings, marketing, policies all share one physical material language. */:where(html:has(.public-root)) .marketing-shell{background:var(--bv-paper)}/* Public marketing: editorial rhythm, less card repetition, more proof. */:where(html:has(.public-root)) [data-home-page]{--home-width:1320px;background:var(--bv-paper)}:where(html:has(.public-root)) [data-home-page] :is(h2,h3){letter-spacing:-.05em}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_nav__']{background:#f8f7f3}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_navInner__']{min-height:78px;border-color:#dce0d7}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_section__']{padding-block:clamp(72px,7.7vw,108px)}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_tinted__']{background:#f5eee4}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_split__']{gap:clamp(28px,5.5vw,82px)}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_sectionCopy__'] h2{font-size:clamp(34px,3.65vw,56px);line-height:1.08;font-weight:790}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_workflowPreview__'],:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_outputPreview__'],:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_practicePreview__']{border:1px solid var(--bv-hairline-light);border-radius:17px;box-shadow:none}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_previewRows__'] button{min-height:58px;transition:background-color 120ms var(--ease-out-quart)}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_evidence__']{background:#fff1e5}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_audiences__'] article{border:1px solid var(--bv-hairline-light);box-shadow:none;border-radius:16px}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_questions__'] details{border-color:var(--bv-hairline-light)}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_closing__']{background:var(--bv-deep);color:#f2f6ef}:where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_closing__'] :is(h2,p){color:inherit}/* Optical geometry and accessibility across narrow screens. */@media(max-width:660px){
- :root:where(:has(.public-root)){--page-gutter:16px}
- :where(html:has(.public-root)) :where(.app-root) :is(a.btn,button.btn,summary){min-height:44px}
- :where(html:has(.public-root)) :where(.app-root) :is(input,select,textarea){font-size:16px}
- :where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_section__']{padding-block:62px}
- :where(html:has(.public-root)) [data-home-page] [class*='HomeExperience_sectionCopy__'] h2{font-size:clamp(30px,8vw,39px)}
-}@media(hover:none){:where(html:has(.public-root)) :where(.app-root) :is(a,button,summary){-webkit-tap-highlight-color:transparent}}@media(prefers-reduced-motion:reduce){
- :where(html:has(.public-root)) :where(.app-root) :is(.btn,.button){transition:background-color 120ms linear,color 120ms linear,border-color 120ms linear}
- :where(html:has(.public-root)) :where(.app-root) :is(.btn,.button):active{transform:none}
-}/* Actual backend stages, never illustrative loading percentages. *//* Editorial workspace header and factual metric workbench. Keep totals server-owned. *//* Verified overview metrics: task-led financial summaries rather than floating KPI cards.
-   Scope to overview routes; all counts and permissions remain server-owned. *//* The CA practice summary uses the same flat instrument panel, with scoped links. *//* Finance analytics and CA reporting: evidence-first summaries, not another card wall. *//* Migrated device-refinement.css *//* BankVerto · device and microcopy refinement (Nov 2026).
-   Adapt the shared surfaces; do not replace financial calculations or authority.
-   Use intrinsic reflow, never global overflow:hidden to hide broken children. */:root:where(:has(.public-root)){
- --bv-reading-width:68ch;
- --bv-touch-min:44px;
- --bv-inline-safe:max(12px,env(safe-area-inset-left));
- --bv-inline-safe-end:max(12px,env(safe-area-inset-right));
-}/* Financial work is dense; keep its numbers aligned and its prose readable. */:where(html:has(.public-root)) :where(.app-root) :is(.page-header,.section-head) h1{line-height:1.16}:where(html:has(.public-root)) :where(.app-root) :is(.statement-amount,.ledger-amount,.metric,.practice-totals dd,.account-balance,.plan-price){font-variant-numeric:tabular-nums}:where(html:has(.public-root)) :where(.app-root) :is(input,select,textarea){max-inline-size:100%}:where(html:has(.public-root)) :where(.app-root) :is(.btn,.button,.upload-choose):focus-visible{outline:3px solid var(--orange-deep,#a73500);outline-offset:3px}:where(html:has(.public-root)) :where(.app-root) :is(.btn,.button):disabled{cursor:not-allowed}/* Tables with real column structure may scroll inside their own reading surface.
-   Mobile-card ledgers stay as rows; no document-wide horizontal scrolling. *//* Avoid hard heights in sensitive forms and dialogs on mobile landscape. */@media (pointer:coarse){
- :where(html:has(.public-root)) :where(.app-root) :is(button.btn,a.btn,button.button,a.button,.upload-choose){min-block-size:var(--bv-touch-min)}
- :where(html:has(.public-root)) :where(.app-root) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
-}@media (max-width:1024px){
- :where(html:has(.public-root)) :where(.app-root) :is(.page-header,.section-head) :is(h1,h2){max-inline-size:100%;text-wrap:balance}
-}@media (max-width:760px){
- :where(html:has(.public-root)) :where(.app-root) :is(.page-header,.section-head){row-gap:16px}
- :where(html:has(.public-root)) :where(.app-root) :is(.page-header,.section-head) p{max-inline-size:65ch;line-height:1.55}
-}@media (max-width:660px){
- :root:where(:has(.public-root)){--bv-touch-min:44px}
- :where(html:has(.public-root)) :where(.app-root) :is(.btn,.button){white-space:normal;overflow-wrap:break-word}
- :where(html:has(.public-root)) :where(.app-root) :is(.page-header,.section-head) :is(a.btn,button.btn){min-block-size:44px}
-}@media (max-width:360px){
- :root:where(:has(.public-root)){--page-gutter:12px}
- :where(html:has(.public-root)) :where(.app-root) :is(.page-header,.section-head) h1{font-size:clamp(23px,7.4vw,27px)}
- :where(html:has(.public-root)) :where(.app-root) :is(.btn,.button){padding-inline:10px}
-}@media(max-height:500px) and (orientation:landscape){
- :where(html:has(.public-root)) :where(.app-root) :is(.confirm-dialog,.cookie-consent,.app-nav-panel,[role=dialog]){max-block-size:calc(100dvh - 12px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
-}@media(prefers-contrast:more){
- :where(html:has(.public-root)) :where(.app-root) :is(.btn,.button,input,select,textarea):focus-visible{outline:3px solid currentColor;outline-offset:3px}
-}/* Migrated ca-billing-refinement.css *//* BankVerto · CA billing summary and processing-pack layout.
-   Presentation only: all plan/price/credit values remain server-derived. *//* Each pack is one readable purchase choice, not three repeated text lines. *//* Migrated icon-system.css *//* Better Icons · BankVerto's semantic, optical icon system.
-   This only targets Lucide's class; the brand SVG, charts and financial
-   evidence graphics are intentionally not modified. */:where(html:has(.public-root)) .app-root{
- --bv-icon-stroke:1.85;
- --bv-icon-nav:18px;
- --bv-icon-heading:22px;
- --bv-icon-action:16px;
-}:where(html:has(.public-root)) .app-root svg.lucide{
- stroke-width:var(--bv-icon-stroke);
- stroke-linecap:round;
- stroke-linejoin:round;
- flex-shrink:0;
- vertical-align:middle;
-}/* Same route semantics and visual weight in desktop sidebar and phone dock. *//* The page identity marker must support the heading rather than dominate it. */:where(html:has(.public-root)) .app-root .page-symbol{
- width:52px;height:52px;
- border-radius:13px;
- border:1px solid #ebd3bf;
- background:#fbefe4;
- color:#b44912;
-}:where(html:has(.public-root)) .app-root .page-symbol svg.lucide{
- width:var(--bv-icon-heading);height:var(--bv-icon-heading);
- stroke-width:1.8;
-}/* Dense, accessible icons: preserve the parent control's touch target. */:where(html:has(.public-root)) .app-root .ui-icon{stroke-width:1.85}:where(html:has(.public-root)) .app-root :is(a,button,summary):focus-visible svg.lucide{opacity:1}@media(max-width:660px){
- :where(html:has(.public-root)) .app-root .page-symbol{width:46px;height:46px;border-radius:12px}
- :where(html:has(.public-root)) .app-root .page-symbol svg.lucide{width:21px;height:21px}
-}@media(prefers-reduced-motion:reduce){
- :where(html:has(.public-root)) .app-root svg.lucide{transition:none}
+@media (max-width: 640px) {
+  .caldera-container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+.caldera-panel-cream {
+  background: var(--color-panel);
+  border-radius: var(--radius-major);
+  border: var(--border-hairline);
+  box-shadow: none;
+}
+
+.caldera-panel-orange {
+  background: var(--color-orange);
+  color: var(--color-paper);
+  border-radius: var(--radius-major);
+  box-shadow: none;
+}
+
+.caldera-panel-violet {
+  background: var(--color-violet);
+  color: var(--color-paper);
+  border-radius: var(--radius-major);
+  box-shadow: none;
+}
+
+.caldera-panel-ink {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-radius: var(--radius-major);
+  box-shadow: none;
+}
+
+.caldera-chip-lemon {
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-label-lemon);
+  color: var(--color-ink);
+  padding: 7px 14px;
+  border-radius: var(--radius-chip);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.caldera-chip-violet {
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-violet);
+  color: var(--color-paper);
+  padding: 7px 14px;
+  border-radius: var(--radius-chip);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.caldera-section-heading {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(44px, 5.5vw, 80px);
+  line-height: 1.05;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.caldera-card-heading {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(32px, 3.3vw, 48px);
+  line-height: 1;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.caldera-compact-heading {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(28px, 2.8vw, 40px);
+  line-height: 1;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.caldera-proof-number {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(44px, 4.4vw, 64px);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.caldera-legal-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.caldera-matrix-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+}
+
+.caldera-hero-stage {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-major);
+  overflow: hidden;
+  background: var(--color-panel);
+  border: var(--border-hairline);
+  box-shadow: var(--shadow-low);
+  padding: 40px;
+}
+
+.caldera-hero-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+  align-items: center;
+  gap: 32px;
+}
+
+.caldera-proof-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.caldera-section-pad {
+  padding-top: 72px;
+  padding-bottom: 72px;
+}
+
+.caldera-icon-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.caldera-icon-badge.orange {
+  background: rgba(252, 80, 0, 0.12);
+  color: var(--color-orange);
+}
+
+.caldera-icon-badge.violet {
+  background: rgba(82, 74, 233, 0.12);
+  color: var(--color-violet);
+}
+
+.caldera-icon-badge.ink {
+  background: rgba(7, 6, 7, 0.08);
+  color: var(--color-ink);
+}
+
+.caldera-footer-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.caldera-footer-discs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.caldera-footer-disc {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-orange);
+  color: var(--color-paper);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-low);
+}
+
+@media (max-width: 960px) {
+  .caldera-hero-stage {
+    padding: 28px;
+  }
+  .caldera-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .caldera-proof-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .caldera-legal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .caldera-legal-grid aside {
+    position: static !important;
+  }
+  .caldera-panel-cream,
+  .caldera-panel-orange,
+  .caldera-panel-violet,
+  .caldera-panel-ink {
+    border-radius: 20px;
+  }
+  .caldera-section-pad {
+    padding-top: 44px;
+    padding-bottom: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .caldera-hero-stage {
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+  .caldera-proof-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .caldera-matrix-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .caldera-matrix-head {
+    display: none !important;
+  }
+  .caldera-footer-grid {
+    grid-template-columns: 1fr;
+  }
+  .caldera-footer-disc {
+    width: 52px;
+    height: 52px;
+  }
 }
