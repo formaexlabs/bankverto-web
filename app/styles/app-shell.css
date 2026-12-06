@@ -900,6 +900,11 @@
 }
 
 /* Statement Detail, Balance Checks, Account Assignment & Review Actions */
+.statement-detail-shell .card {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .statement-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1384,14 +1389,66 @@
   gap: 8px;
 }
 
+/* Filter Panel & Toggle */
+.filter-panel {
+  margin-bottom: 14px;
+}
+
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-capsule);
+  border: 1px solid rgba(7, 6, 7, 0.2);
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.filter-toggle span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-toggle small {
+  padding: 2px 8px;
+  border-radius: var(--radius-chip);
+  background: var(--color-label-lemon);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.filter-panel-body {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--color-canvas);
+}
+
 /* Statement Transaction Table & Review Controls */
-.ledger-table {
+.source-review-layout > * {
+  min-width: 0;
+}
+
+.ledger-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ledger-table,
+.transaction-ledger {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
 }
 
-.ledger-table th {
+.ledger-table th,
+.transaction-ledger th {
   text-align: left;
   font-size: 11px;
   font-weight: 700;
@@ -1403,7 +1460,8 @@
   white-space: nowrap;
 }
 
-.ledger-table td {
+.ledger-table td,
+.transaction-ledger td {
   padding: 12px 10px;
   border-bottom: 1px dotted rgba(7, 6, 7, 0.16);
   vertical-align: top;
