@@ -20,7 +20,7 @@ try{
   child.stdout.on('data',data=>{if(String(data).includes('Ready in')){clearTimeout(timer);resolve()}});
  });
  const nonces=new Set();let responses=0;
- for(const path of ['/login','/','/pricing','/bank-statement-to-excel','/']){
+ for(const path of ['/login','/','/pricing','/personal','/ca','/security']){
   const response=await fetch('http://127.0.0.1:'+port+path,{headers:{'x-nonce':'attacker-supplied-nonce','Content-Security-Policy':"script-src 'unsafe-inline'"},signal:AbortSignal.timeout(30000)});
   assert.equal(response.status,200,path);
   const policy=response.headers.get('Content-Security-Policy')||'';

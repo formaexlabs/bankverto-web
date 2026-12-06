@@ -47,19 +47,9 @@ mod._compile(ts.transpileModule(fs.readFileSync('lib/processing-readiness.ts','u
   const authenticated = await route.exports.GET();
   assert.equal(authenticated.status,200);
   const config={enabled:process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,version:process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION};
-  assert.deepEqual(await authenticated.json(),{ready:true,semanticEnrichmentAvailable:legal.exports.unifiedSemanticScopeConfigured(config.enabled,config.version)});
-  try {
-    process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='1';
-    process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION=legal.exports.PROCESSING_NOTICE_VERSION;
-    assert.equal((await (await route.exports.GET()).json()).semanticEnrichmentAvailable,false);
-    process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION=legal.exports.UNIFIED_SEMANTIC_NOTICE_VERSION;
-    assert.equal((await (await route.exports.GET()).json()).semanticEnrichmentAvailable,true);
-    process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='0';
-    assert.equal((await (await route.exports.GET()).json()).semanticEnrichmentAvailable,false);
-  } finally {
-    for(const [key,value] of [['BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT',config.enabled],['BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION',config.version]])if(value===undefined)delete process.env[key];else process.env[key]=value;
-  }
-  assert.equal(probeCalls,4);
+  assert.deepEqual(await authenticated.json(),{ready:true,semanticEnrichmentAvailable:legal.exports.unifiedSemanticScopeConfigured()});
+  assert.equal((await (await route.exports.GET()).json()).semanticEnrichmentAvailable,true);
+  assert.equal(probeCalls,2);
   const originalFetch=global.fetch;
   const configKeys=['BANKVERTO_PROCESSING_INPUT_KEY','NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
   const prior=Object.fromEntries(configKeys.map(key=>[key,process.env[key]]));

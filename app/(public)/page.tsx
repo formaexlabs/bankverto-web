@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { homeMetadata, publicFinancialSoftwareSchema, safeJsonLd } from "@/lib/seo";
 import HalftonePoster from "@/app/components/caldera/HalftonePoster";
 import ProofStrip from "@/app/components/caldera/ProofStrip";
@@ -10,11 +11,13 @@ import { ShieldCheck, FileSpreadsheet } from "lucide-react";
 
 export const metadata = homeMetadata;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <>
       <script
         type="application/ld+json"
+        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(publicFinancialSoftwareSchema) }}
       />
 

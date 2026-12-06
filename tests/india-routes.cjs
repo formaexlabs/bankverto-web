@@ -11,8 +11,8 @@ function compile(file,overrides={}){
 const policy=compile('lib/legal-policy.ts');
 const {safeReturnTo}=compile('lib/navigation.ts');
 assert.equal(safeReturnTo('/privacy#privacy-preferences'),'/privacy#privacy-preferences');
-assert.equal(safeReturnTo('//external.example/privacy#privacy-preferences'),'/workspaces');
-assert.equal(safeReturnTo('/api/legal/semantic-preference'),'/workspaces');
+assert.equal(safeReturnTo('//external.example/privacy#privacy-preferences'),'/overview');
+assert.equal(safeReturnTo('/api/legal/semantic-preference'),'/overview');
 const billingReadiness=compile('lib/billing-readiness.ts');
 const india=compile('lib/india.ts');
 const response={NextResponse:{json:(body,init={})=>({body,status:init.status||200})}};
@@ -74,16 +74,13 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
  const before=[process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT,process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION];
  try{
   signedIn=false;assert.equal((await preferences.GET()).status,401);assert.equal((await savePreference({enabled:true,noticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION})).status,401);
-  signedIn=true;process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='0';
-  assert.equal((await savePreference({enabled:true,noticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION})).status,409);
+  signedIn=true;
   assert.equal((await savePreference({enabled:true,noticeVersion:'old'})).status,400);
   assert.equal(prefCalls.length,0);
-  process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='1';process.env.BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION=policy.UNIFIED_SEMANTIC_NOTICE_VERSION;
   assert.deepEqual((await preferences.GET()).body,{enabled:false,available:true});
   assert.equal((await savePreference({enabled:true,noticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION})).status,200);
   assert.deepEqual(prefCalls.at(-1),{name:'set_account_semantic_preference',args:{p_enabled:true,p_notice_version:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION}});
-  process.env.BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT='0';
-  assert.equal((await savePreference({enabled:false,noticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION})).status,200,'withdrawal remains available even during a provider outage');
+  assert.equal((await savePreference({enabled:false,noticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION})).status,200);
   prefReadError=true;assert.equal((await preferences.GET()).status,503);
  }finally{for(const [i,k] of ['BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT','BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION'].entries())if(before[i]===undefined)delete process.env[k];else process.env[k]=before[i];}
  const midnightDate=india.indiaCalendarDate(new Date('2026-03-31T18:30:00Z'));

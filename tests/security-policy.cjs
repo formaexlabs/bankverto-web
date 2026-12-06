@@ -15,8 +15,8 @@ assert(previewPolicy.includes("connect-src 'self'")&&previewPolicy.includes("for
 assert(!/supabase|razorpay|posthog|unsafe-eval/.test(previewPolicy));
 assert(!JSON.parse(fs.readFileSync('vercel.json')).headers,'static headers have a single owner');
 const proxy=fs.readFileSync('proxy.ts','utf8');
-assert(proxy.includes("crypto.randomUUID()"));assert(proxy.includes("headers.set('x-nonce',nonce)"));assert(proxy.includes("response.headers.set('Content-Security-Policy',policy)"));
-assert(fs.readFileSync('app/layout.tsx','utf8').includes('dynamic="force-dynamic"'));
+assert(proxy.includes("crypto.randomUUID()"));assert(proxy.includes('headers.set("x-nonce", nonce)'));assert(proxy.includes('response.headers.set("Content-Security-Policy", policy)'));
+assert(/dynamic\s*=\s*["']force-dynamic["']/.test(fs.readFileSync('app/layout.tsx','utf8')));
 console.log('PASS nonce policy, production script restrictions, provider origins and single header ownership');
 const errors=new Module('errors',module);errors._compile(ts.transpileModule(fs.readFileSync('lib/processing-errors.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'errors');
 for(const code of ['ambiguous_date_order','incomplete_ocr_table','ambiguous_ocr_table','incomplete_structured_extraction','no_transactions_detected','conflicting_source_balances','incomplete_statement_pages','password_required','statement_columns_not_detected'])assert(errors.exports.extractionErrorHint(code)?.length>30,code);
