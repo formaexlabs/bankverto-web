@@ -8,7 +8,7 @@ import {recordAudit} from '@/lib/audit';
 export async function POST(request:Request){
   const ctx=await workflowContext(request,true);if('error' in ctx)return ctx.error;
   if(!ctx.ca||!ctx.clientId)return NextResponse.json({error:'Select a practice and one client for this accounting export.'},{status:400});
-  const body=await request.json().catch(()=>null) as {documentId?:string;bankLedger?:string;company?:string;enforceCompanyName?:boolean;includeInlineMasters?:boolean;includeExported?:boolean;download?:boolean;format?:string;suspenseLedger?:string;allowUnreviewed?:boolean;masterSelections?:unknown;confirmMasters?:boolean}|null;
+  const body=await request.json().catch(()=>null) as {documentId?:string;bankLedger?:string;company?:string;enforceCompanyName?:boolean;includeInlineMasters?:boolean;includeExported?:boolean;download?:boolean;sync?:boolean;format?:string;suspenseLedger?:string;allowUnreviewed?:boolean;masterSelections?:unknown;confirmMasters?:boolean}|null;
   if(!body?.documentId||!UUID.test(body.documentId)||typeof body.bankLedger!=='string')return NextResponse.json({error:'Choose a statement and bank ledger.'},{status:400});
   const company=typeof body.company==='string'?body.company.trim():'';
   const {data:allowed,error:permissionError}=await ctx.s.rpc('has_plan_feature',{p_user_id:ctx.user.id,p_workspace_id:ctx.workspaceId,p_feature_key:'tally_compatible_exports'});
@@ -21,7 +21,7 @@ export async function POST(request:Request){
   const mastersRequested=body.masterSelections!==undefined;
   if(mastersRequested&&(body.download===true||body.confirmMasters!==true||!Array.isArray(body.masterSelections)||!body.masterSelections.length||body.masterSelections.length>100))
     return NextResponse.json({error:'Confirm separate ledger-master generation; choose 1–100 exact names and groups.'},{status:400});
-  if(body.download===true){
+  if(body.download===true&&body.sync!==true){
     const format=body.format==='tally_xlsx'?'tally_xlsx':'tally_xml';
     const queued=await ctx.s.rpc('prepare_tally_statement_export',{p_workspace:ctx.workspaceId,p_client:ctx.clientId,p_document:doc.id,p_format:format,
       p_company:company,p_bank:body.bankLedger,p_suspense:typeof body.suspenseLedger==='string'?body.suspenseLedger:'Suspense A/c',p_allow_unreviewed:body.allowUnreviewed===true});
@@ -65,7 +65,21 @@ export async function POST(request:Request){
       for(const row of preview.vouchers.filter(v=>v.entries.some(e=>!ledgerNames.has(e.ledger))))preview.issues.push({id:row.id,message:'A ledger is not in the client’s imported Chart of Accounts.'});
       preview.vouchers=preview.vouchers.filter(v=>v.entries.every(e=>ledgerNames.has(e.ledger)));
     }
-    tallyXml(preview.vouchers.slice(0,10),company,{enforceCompanyName:body.enforceCompanyName===true});
+    const previewXml=tallyXml(preview.vouchers,company,{enforceCompanyName:body.enforceCompanyName===true});
+    if(body.download===true&&body.sync===true){
+      if(preview.issues.length){
+        return NextResponse.json({error:'Resolve voucher issues before downloading Tally XML.',issues:preview.issues.slice(0,30)},{status:409});
+      }
+      const exportedIds=preview.vouchers.map(v=>v.id);
+      if(exportedIds.length){
+        const now=new Date().toISOString();
+        for(let i=0;i<exportedIds.length;i+=500){
+          await ctx.s.from('transactions').update({review_status:'exported',exported_at:now}).eq('workspace_id',ctx.workspaceId).in('id',exportedIds.slice(i,i+500));
+        }
+      }
+      await recordAudit(ctx.s,{workspaceId:ctx.workspaceId,action:'tally_xml_sync_exported',entityType:'document',entityId:doc.id,metadata:{client_id:ctx.clientId,count:exportedIds.length}});
+      return new NextResponse(previewXml,{headers:{'Content-Type':'application/xml; charset=utf-8','Content-Disposition':'attachment; filename="bankverto-tally-vouchers.xml"','Cache-Control':'private, no-store'}});
+    }
     return NextResponse.json({count:rows.length,ready:preview.vouchers.length,issues:preview.issues.slice(0,30),issueCount:preview.issues.length,vouchers:preview.vouchers.slice(0,10),masterOptions},{headers:{'Cache-Control':'private, no-store'}});
   }catch(reason){return NextResponse.json({error:reason instanceof Error?reason.message:'Could not prepare accounting vouchers.'},{status:400});}
 }
