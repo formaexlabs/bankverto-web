@@ -1,4 +1,5 @@
-import { publicPageMetadata } from "@/lib/seo";
+import { headers } from "next/headers";
+import { publicPageMetadata, personalFinanceSchema, safeJsonLd } from "@/lib/seo";
 import { SubscriptionRevokeVisual } from "@/app/components/caldera/FeatureVisuals";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import { RevealBlock, StaggerGrid, StaggerItem } from "@/app/components/caldera/MotionPrimitives";
@@ -41,9 +42,15 @@ const STEPS = [
   { num: "06", title: "Upgrade", desc: "Start Free (50 pages/mo) or scale to Personal Plus (₹199/mo) and Personal Pro (₹349/mo)." },
 ];
 
-export default function PersonalShowcasePage() {
+export default async function PersonalShowcasePage() {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <div className="caldera-container" style={{ paddingTop: 92, paddingBottom: 48 }}>
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(personalFinanceSchema) }}
+      />
       {/* Split Opening: Copy Left, Interactive Visual Right */}
       <section className="caldera-split-hero" style={{ marginBottom: 48 }}>
         <div

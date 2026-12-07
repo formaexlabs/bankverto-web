@@ -20,12 +20,16 @@ const dmSans = DM_Sans({
   variable: "--font-dm-sans",
 });
 
+const googleVerification =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || process.env.GOOGLE_SITE_VERIFICATION;
+
 export const metadata: Metadata = {
   metadataBase: new URL(PUBLIC_SITE_ORIGIN),
   applicationName: "Bankverto",
   title: HOME_TITLE,
   description:
     "Convert PDF, CSV, Excel, OFX, XML, and MT940 bank statements into clean Personal Finance ledgers or TallyPrime-ready Chartered Accountant workbooks.",
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   openGraph: {
     type: "website",
     locale: "en_IN",

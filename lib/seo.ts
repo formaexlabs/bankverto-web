@@ -159,6 +159,92 @@ export const publicFinancialSoftwareSchema = {
   ],
 } as const;
 
+export function breadcrumbSchema(items: Array<{ name: string; path: `/${string}` | "/" }>) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: PUBLIC_SITE_ORIGIN + item.path,
+    })),
+  };
+}
+
+export const caWorkspaceSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    breadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "CA Workspace", path: "/ca" },
+    ]),
+    {
+      "@type": "SoftwareApplication",
+      name: "Bankverto CA Workspace",
+      url: `${PUBLIC_SITE_ORIGIN}/ca`,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web browser",
+      inLanguage: "en-IN",
+      description:
+        "Chartered Accountant bank statement to TallyPrime XML and XLSX converter with 12-month Apr-Mar FY coverage, Tally Masters import, client rules, and PDF snippet proof.",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
+      featureList: [
+        "12-month Apr-Mar Financial Year coverage strip and balance break detection",
+        "TallyPrime XML & XLSX export with Tally Masters Chart of Accounts import",
+        "Inline Ledger and Voucher Type overrides with reusable client rules",
+        "Q-key client query flagging and 1-click Client Query Sheet XLSX",
+      ],
+    },
+  ],
+};
+
+export const personalFinanceSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    breadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "Personal Finance", path: "/personal" },
+    ]),
+    {
+      "@type": "SoftwareApplication",
+      name: "Bankverto Personal Finance",
+      url: `${PUBLIC_SITE_ORIGIN}/personal`,
+      applicationCategory: "FinanceApplication",
+      operatingSystem: "Web browser",
+      inLanguage: "en-IN",
+      description:
+        "Convert bank and credit card statements into clean Excel or CSV ledgers with plain-English narrations, multi-account tracking, and 1-click subscription revocation.",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
+    },
+  ],
+};
+
+export const pricingPageSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    breadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "Pricing", path: "/pricing" },
+    ]),
+    {
+      "@type": "SoftwareApplication",
+      name: "Bankverto",
+      url: `${PUBLIC_SITE_ORIGIN}/pricing`,
+      applicationCategory: "FinanceApplication",
+      operatingSystem: "Web browser",
+      offers: {
+        "@type": "AggregateOffer",
+        priceCurrency: "INR",
+        lowPrice: "0",
+        highPrice: "4999",
+        offerCount: "6",
+        url: `${PUBLIC_SITE_ORIGIN}/pricing`,
+      },
+    },
+  ],
+};
+
 export function safeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }

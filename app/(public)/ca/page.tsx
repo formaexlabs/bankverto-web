@@ -1,4 +1,5 @@
-import { publicPageMetadata } from "@/lib/seo";
+import { headers } from "next/headers";
+import { publicPageMetadata, caWorkspaceSchema, safeJsonLd } from "@/lib/seo";
 import { FyContinuityVisual } from "@/app/components/caldera/FeatureVisuals";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import { RevealBlock, StaggerGrid, StaggerItem } from "@/app/components/caldera/MotionPrimitives";
@@ -31,9 +32,15 @@ const MATRIX = [
   { metric: "Audit and client queries", manual: "Screenshots in scattered chats", bankverto: "Q-key Flagged tag and 1-click Client Query Sheet XLSX" },
 ];
 
-export default function CAShowcasePage() {
+export default async function CAShowcasePage() {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <div className="caldera-container" style={{ paddingTop: 92, paddingBottom: 48 }}>
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(caWorkspaceSchema) }}
+      />
       {/* Split Opening: Copy Left, Interactive FY Continuity Visual Right */}
       <section className="caldera-split-hero" style={{ marginBottom: 56 }}>
         <div

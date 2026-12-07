@@ -3,7 +3,7 @@ import { PUBLIC_SITE_ORIGIN } from "@/lib/seo";
 
 /** Only the 7 canonical public routes belong in the search sitemap. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date("2026-12-05T00:00:00.000Z");
+  const lastModified = new Date("2026-12-07T00:00:00.000Z");
   return [
     { path: "/", changeFrequency: "weekly" as const, priority: 1 },
     { path: "/personal", changeFrequency: "weekly" as const, priority: 0.9 },
