@@ -21,11 +21,62 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
       router.refresh();
     }catch(cause){setError(cause instanceof Error?cause.message:'Could not resume enrichment.');}finally{setBusy(false);}
   }
-  return <section className="panel" aria-label="Transaction description enrichment">
-    <h2>Transaction descriptions and categories</h2>
-    <p role="status" className="muted">{!status.consented?'Enrichment is paused because current processing consent is unavailable.':status.state==='interrupted'?'Optional enrichment was interrupted. Your extracted financial transactions are intact.':status.state==='done'?'Enrichment finished. Check suggested descriptions and categories before relying on them.':'Enrichment is queued or in progress. Transactions remain available while it runs.'}</p>
-    {status.skipped>0&&<p className="field-hint">{status.skipped} previously attempted rows were skipped to avoid repeating an uncertain AI request. They remain available for manual review.</p>}
-    {status.state==='interrupted'&&status.consented&&!locked&&<><p className="field-hint">Continue only the untouched rows. {status.uncertain>0?status.uncertain+' uncertain rows will be skipped and kept for manual review.':'No uncertain rows need skipping.'} This will not reprocess your statement or change amounts.</p><button type="button" className="btn small" onClick={resume} disabled={busy}>{busy?'Resuming…':'Continue remaining enrichment'}</button></>}
-    {error&&<p role="alert" className="field-hint">{error}</p>}
-  </section>;
+  const badge = !status.consented
+    ? { cls: 'workspace-pill grey', label: 'Paused' }
+    : status.state === 'done'
+      ? { cls: 'workspace-pill green', label: 'Ready' }
+      : status.state === 'interrupted'
+        ? { cls: 'workspace-pill lemon', label: 'Paused' }
+        : { cls: 'workspace-pill lemon', label: 'Categorising…' };
+
+  return (
+    <section
+      className="workspace-card"
+      aria-label="Transaction description enrichment"
+      style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Transaction descriptions &amp; categories</h2>
+        <span className={badge.cls}>{badge.label}</span>
+      </div>
+      <p role="status" className="muted" style={{ margin: 0, fontSize: 14 }}>
+        {!status.consented
+          ? 'Automatic categorisation is paused because AI processing consent is off.'
+          : status.state === 'interrupted'
+            ? 'Background categorisation paused partway through. Your extracted transactions are intact.'
+            : status.state === 'done'
+              ? 'Descriptions and categories are ready. Review suggested labels before exporting.'
+              : 'Categorising transactions and cleaning up descriptions — your extracted rows are ready to view below.'}
+      </p>
+      {status.skipped > 0 && (
+        <p
+          style={{
+            margin: 0,
+            fontSize: 13,
+            color: 'var(--color-muted)',
+            background: 'var(--color-canvas)',
+            borderRadius: 10,
+            padding: '8px 12px',
+          }}
+        >
+          {status.skipped} {status.skipped === 1 ? 'row needs' : 'rows need'} manual review — left untouched to keep your figures accurate.
+        </p>
+      )}
+      {status.state === 'interrupted' && status.consented && !locked && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 2 }}>
+          <button type="button" className="capsule-btn capsule-outline" onClick={resume} disabled={busy}>
+            {busy ? 'Resuming…' : 'Continue categorising'}
+          </button>
+          <span className="muted" style={{ fontSize: 13 }}>
+            Resumes only remaining rows without changing amounts.
+          </span>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="status warn" style={{ margin: 0 }}>
+          {error}
+        </p>
+      )}
+    </section>
+  );
 }
