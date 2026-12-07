@@ -639,10 +639,11 @@
 }
 
 .batch-files > li {
-  padding: 14px 0;
+  padding: 16px 0;
   border-bottom: 1px dotted rgba(7, 6, 7, 0.16);
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .batch-files > li:last-child {
@@ -657,16 +658,11 @@
   font-size: 14px;
 }
 
-.batch-file-heading span {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-muted);
-}
-
 .batch-file-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
+  justify-content: space-between;
   gap: 12px;
 }
 
@@ -675,7 +671,14 @@
   gap: 4px;
   font-size: 12px;
   font-weight: 600;
-  min-width: 180px;
+  min-width: 190px;
+}
+
+.batch-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  accent-color: var(--color-orange);
 }
 
 .batch-progress {
