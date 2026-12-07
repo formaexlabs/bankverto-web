@@ -104,3 +104,20 @@ export async function exportWorkerOperation(
  await deleteSnapshot(db,id);
  return {status:'completed'};
 }
+
+export async function markTransactionsExported(
+ db: ServiceDatabase,
+ workspaceId: string,
+ transactionIds: string[],
+): Promise<void> {
+ if (!transactionIds.length) return;
+ const now = new Date().toISOString();
+ for (let i = 0; i < transactionIds.length; i += 500) {
+  const batch = transactionIds.slice(i, i + 500);
+  await db
+   .from('transactions')
+   .update({ review_status: 'exported', exported_at: now })
+   .eq('workspace_id', workspaceId)
+   .in('id', batch);
+ }
+}

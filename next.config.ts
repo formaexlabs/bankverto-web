@@ -53,9 +53,9 @@ const nextConfig: NextConfig = {
       { source: "/accountant-workspace/:path*", destination: "/ca", permanent: true },
       { source: "/for-cas", destination: "/ca", permanent: true },
       { source: "/chartered-accountants/:path*", destination: "/ca", permanent: true },
-      { source: "/cookies", destination: "/privacy", permanent: true },
+      { source: "/cookies", destination: "/privacy#cookies", permanent: true },
       { source: "/legal/privacy", destination: "/privacy", permanent: true },
-      { source: "/subprocessors", destination: "/privacy", permanent: true },
+      { source: "/subprocessors", destination: "/privacy#subprocessors", permanent: true },
       { source: "/refunds", destination: "/terms", permanent: true },
       { source: "/legal/terms", destination: "/terms", permanent: true },
       { source: "/eula", destination: "/terms", permanent: true },
@@ -64,7 +64,7 @@ const nextConfig: NextConfig = {
 
       // Legacy authenticated workspace aliases -> isolated 6-page Personal & 4-page CA routes
       { source: "/dashboard", destination: "/overview", permanent: false },
-      { source: "/statements", destination: "/transactions", permanent: false },
+      { source: "/statements", destination: "/transactions?tab=statements", permanent: false },
       { source: "/merchant-memory", destination: "/transactions", permanent: false },
       { source: "/analytics", destination: "/overview", permanent: false },
       { source: "/reports", destination: "/overview", permanent: false },
@@ -72,11 +72,11 @@ const nextConfig: NextConfig = {
       { source: "/budgets", destination: "/subscriptions", permanent: false },
       { source: "/assistant", destination: "/overview", permanent: false },
       { source: "/billing", destination: "/upgrade", permanent: false },
-      { source: "/billing/upgrade", destination: "/upgrade", permanent: false },
+      { source: "/billing/upgrade", destination: "/upgrade?tab=billing&billingView=plans", permanent: false },
       { source: "/settings", destination: "/upgrade", permanent: false },
       { source: "/ca/documents", destination: "/ca/clients", permanent: false },
       { source: "/ca/books", destination: "/ca/clients", permanent: false },
-      { source: "/ca/review", destination: "/ca/clients", permanent: false },
+      { source: "/ca/review", destination: "/ca/clients?tab=review", permanent: false },
       { source: "/ca/reconciliation", destination: "/ca/clients", permanent: false },
       { source: "/ca/invoices", destination: "/ca/clients", permanent: false },
       { source: "/ca/tally", destination: "/ca/clients", permanent: false },
@@ -111,6 +111,10 @@ const nextConfig: NextConfig = {
       {
         source: "/:path((?!auth/confirm/?$).*)",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+      {
+        source: "/(dashboard|overview|transactions|try-converter|ca/clients.*)",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
     ];
   },

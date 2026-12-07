@@ -10,6 +10,8 @@ export type CAClientRow = {
   default_fy_start: number;
   coverageCount: number;
   reviewCount: number;
+  suspenseCount?: number;
+  balanceHealth?: "ok" | "gaps" | "none";
   lastExportedAt: string | null;
 };
 
@@ -165,7 +167,9 @@ export default function CAClientsOverviewClient({
               <th>Client Name</th>
               <th>PAN / GSTIN</th>
               <th>Statement Coverage</th>
+              <th>Suspense</th>
               <th>Needs Review</th>
+              <th>Balance Health</th>
               <th>Last Exported</th>
               <th>Workspace</th>
             </tr>
@@ -173,7 +177,7 @@ export default function CAClientsOverviewClient({
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: "center", padding: 32, color: "var(--color-muted)" }}>
+                <td colSpan={8} style={{ textAlign: "center", padding: 32, color: "var(--color-muted)" }}>
                   No clients found. Click &ldquo;+ Add Client&rdquo; to create your first client workspace.
                 </td>
               </tr>
@@ -194,8 +198,18 @@ export default function CAClientsOverviewClient({
                     </span>
                   </td>
                   <td>
+                    <span className={`workspace-pill ${(c.suspenseCount ?? 0) > 0 ? "lemon" : "green"}`}>
+                      {c.suspenseCount ?? 0} open
+                    </span>
+                  </td>
+                  <td>
                     <span className={`workspace-pill ${c.reviewCount > 0 ? "red" : "green"}`}>
                       {c.reviewCount} rows
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`workspace-pill ${c.balanceHealth === "ok" ? "green" : c.balanceHealth === "gaps" ? "red" : "grey"}`}>
+                      {c.balanceHealth === "ok" ? "Verified" : c.balanceHealth === "gaps" ? "Check Gaps" : "No Statements"}
                     </span>
                   </td>
                   <td style={{ fontSize: 13, color: "var(--color-muted)" }}>

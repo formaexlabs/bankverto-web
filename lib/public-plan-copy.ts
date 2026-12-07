@@ -31,3 +31,22 @@ export function freePlanAllowance(plan: PublicFreePlan | null): string | null {
   if (!plan) return null;
   return `${plan.upload_limit.toLocaleString('en-IN')} uploads · ${plan.page_limit.toLocaleString('en-IN')} pages/month`;
 }
+
+export const CA_PLAN_FEATURE_COPY: Record<'ca_solo' | 'ca_practice' | 'ca_firm', string[]> = {
+  ca_solo: [
+    'Multi-bank / OD account registry per client',
+    'Tally Chart of Accounts import (.xml / .xlsx) & group validation',
+    'Standard TallyPrime XML & Excel export (Payment / Receipt / Contra)',
+    'Client narration rules & live rule preview',
+  ],
+  ca_practice: [
+    'Multi-line split vouchers (Bank Charges + GST, TDS, Loan EMIs)',
+    'Cross-bank Contra self-transfer auto-pairing',
+    'Client Suspense Excel query export & reply re-import',
+  ],
+  ca_firm: [
+    'Invoice matching & Tally <BILLALLOCATIONS.LIST> export',
+    'Maker / Reviewer role gating (Staff vs. Partner approval)',
+    'Scheduled exports & full export audit history',
+  ],
+};

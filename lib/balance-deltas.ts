@@ -1,6 +1,6 @@
 import {sumDecimals} from './decimal-format';
 
-type EvidenceRow={id:string;document_id?:string;statement_sequence:number|null;transaction_date:string;running_balance:string|number|null;amount:string|number;direction:string;currency:string};
+type EvidenceRow={id:string;document_id?:string;bank_account_id?:string|null;statement_sequence:number|null;transaction_date:string;running_balance:string|number|null;amount:string|number;direction:string;currency:string};
 const negative=(value:string|number)=>String(value).startsWith('-')?String(value).slice(1):'-'+String(value);
 /** A display-only exact residual, only between consecutive known source rows. */
 export function balanceDeltas(rows:EvidenceRow[],documentId?:string):Map<string,string>{

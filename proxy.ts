@@ -61,6 +61,36 @@ async function handleRequest(request: NextRequest, headers: Headers) {
     return NextResponse.redirect(destination, 308);
   }
 
+  // Legacy query-sanitizing & anchor-preserving redirects
+  if (["GET", "HEAD"].includes(request.method)) {
+    if (path === "/cookies" || path === "/subprocessors") {
+      const target = new URL(`/privacy#${path.slice(1)}`, request.nextUrl.origin);
+      return NextResponse.redirect(target, 308);
+    }
+    if (path === "/statements") {
+      const target = new URL("/transactions", request.nextUrl.origin);
+      request.nextUrl.searchParams.forEach((v, k) => {
+        if (k !== "tab") target.searchParams.set(k, v);
+      });
+      target.searchParams.set("tab", "statements");
+      return NextResponse.redirect(target, 307);
+    }
+    if (path === "/ca/review") {
+      const target = new URL("/ca/clients", request.nextUrl.origin);
+      request.nextUrl.searchParams.forEach((v, k) => {
+        if (k !== "tab") target.searchParams.set(k, v);
+      });
+      target.searchParams.set("tab", "review");
+      return NextResponse.redirect(target, 307);
+    }
+    if (path === "/billing/upgrade") {
+      const target = new URL("/upgrade", request.nextUrl.origin);
+      target.searchParams.set("tab", "billing");
+      target.searchParams.set("billingView", "plans");
+      return NextResponse.redirect(target, 307);
+    }
+  }
+
   // Case-insensitive redirects for legacy uppercase URLs (e.g. /Converters -> /)
   if (["GET", "HEAD"].includes(request.method) && path !== path.toLowerCase()) {
     const lower = path.toLowerCase();

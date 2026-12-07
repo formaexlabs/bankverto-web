@@ -2,7 +2,7 @@
 
 ## Scope and safety
 
-This is an external acceptance test, not a synthetic unit test. It must be performed by an authorized adult operator using a licensed TallyPrime installation and a newly created disposable company. Use only the synthetic data generated below. Never import this pack into a production company or a real client's books.
+This is an external acceptance test, not a synthetic unit test. It must be performed by an authorized adult operator using a licensed TallyPrime installation and a newly created disposable company. Use only the synthetic data generated below. Never import this pack into a production company or a real client's books. If any synthetic QA narration rules (such as `BANKVERTO_QA_RECEIPT_*`) are created during live testing, create them only inside isolated QA test workspaces/accounts and delete them immediately after the run.
 
 The required gate is XML voucher import followed by a repeat import of the identical XML. The UI also offers a separate TallyPrime Excel voucher workbook, so that format needs its own mapping/import check before it can be described as TallyPrime-importable or re-import-safe. Do not confuse either voucher export with TallyPrime's separate bank-statement reconciliation import, which is performed from Bank Reconciliation → Alt+O → Bank Statements.
 

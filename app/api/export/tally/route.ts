@@ -1,14 +1,16 @@
 import {NextResponse} from 'next/server';
 import {workflowContext,UUID} from '@/lib/workflow-context';
 import {prepareVouchers,tallyXml,type AccountingRow} from '@/lib/accounting';
+import {attachInvoiceBillAllocations} from '../../../../lib/ca-invoice-bills';
 import {missingTallyMasters,tallyMasterXml} from '@/lib/tally-masters';
 import {recordAudit} from '@/lib/audit';
 
 export async function POST(request:Request){
   const ctx=await workflowContext(request,true);if('error' in ctx)return ctx.error;
   if(!ctx.ca||!ctx.clientId)return NextResponse.json({error:'Select a practice and one client for this accounting export.'},{status:400});
-  const body=await request.json().catch(()=>null) as {documentId?:string;bankLedger?:string;company?:string;download?:boolean;format?:string;suspenseLedger?:string;allowUnreviewed?:boolean;masterSelections?:unknown;confirmMasters?:boolean}|null;
-  if(!body?.documentId||!UUID.test(body.documentId)||typeof body.bankLedger!=='string'||typeof body.company!=='string')return NextResponse.json({error:'Choose a statement, company and bank ledger.'},{status:400});
+  const body=await request.json().catch(()=>null) as {documentId?:string;bankLedger?:string;company?:string;enforceCompanyName?:boolean;includeInlineMasters?:boolean;includeExported?:boolean;download?:boolean;format?:string;suspenseLedger?:string;allowUnreviewed?:boolean;masterSelections?:unknown;confirmMasters?:boolean}|null;
+  if(!body?.documentId||!UUID.test(body.documentId)||typeof body.bankLedger!=='string')return NextResponse.json({error:'Choose a statement and bank ledger.'},{status:400});
+  const company=typeof body.company==='string'?body.company.trim():'';
   const {data:allowed,error:permissionError}=await ctx.s.rpc('has_plan_feature',{p_user_id:ctx.user.id,p_workspace_id:ctx.workspaceId,p_feature_key:'tally_compatible_exports'});
   if(permissionError)return NextResponse.json({error:'Could not check accounting export access.'},{status:503});
   if(allowed!==true)return NextResponse.json({error:'Accounting exports require CA Solo or higher.',code:'plan_required'},{status:403});
@@ -22,7 +24,7 @@ export async function POST(request:Request){
   if(body.download===true){
     const format=body.format==='tally_xlsx'?'tally_xlsx':'tally_xml';
     const queued=await ctx.s.rpc('prepare_tally_statement_export',{p_workspace:ctx.workspaceId,p_client:ctx.clientId,p_document:doc.id,p_format:format,
-      p_company:body.company,p_bank:body.bankLedger,p_suspense:typeof body.suspenseLedger==='string'?body.suspenseLedger:'Suspense A/c',p_allow_unreviewed:body.allowUnreviewed===true});
+      p_company:company,p_bank:body.bankLedger,p_suspense:typeof body.suspenseLedger==='string'?body.suspenseLedger:'Suspense A/c',p_allow_unreviewed:body.allowUnreviewed===true});
     if(queued.error||typeof queued.data!=='string'){
       const code=queued.error?.message||'';
       return NextResponse.json({error:'The export could not be queued. Refresh the preview and retry.'},{status:code.includes('api_rate_limited')?429:code.includes('export_access_denied')?403:code.includes('export_row_limit')?413:503});
@@ -44,13 +46,14 @@ export async function POST(request:Request){
   const profile=await ctx.s.from('ca_tally_profiles').select('company,bank_ledger,suspense_ledger,ledgers').eq('workspace_id',ctx.workspaceId).eq('client_id',ctx.clientId).maybeSingle();
   if(profile.error)return NextResponse.json({error:'Could not verify client ledger settings.'},{status:503});
   const ledgerNames=new Set<string>((Array.isArray(profile.data?.ledgers)?profile.data.ledgers:[]).map((ledger:{name:string})=>ledger.name));
-  if(profile.data?.company&&body.company.trim()!==profile.data.company)return NextResponse.json({error:'Use the exact company saved for this client.'},{status:400});
-  const rows=(result.data||[]) as AccountingRow[];
-  if(!rows.length)return NextResponse.json({error:'No transactions match this statement and date range.'},{status:400});
+  if(body.enforceCompanyName===true&&profile.data?.company&&company!==profile.data.company)return NextResponse.json({error:'Use the exact company saved for this client.'},{status:400});
+  const rawRows=(result.data||[]) as AccountingRow[];
+  if(!rawRows.length)return NextResponse.json({error:'No transactions match this statement and date range.'},{status:400});
+  const rows=await attachInvoiceBillAllocations(ctx.s,ctx.workspaceId,rawRows).catch(()=>rawRows);
   try{
-    const preview=prepareVouchers(rows,body.bankLedger,{suspenseLedger:typeof body.suspenseLedger==='string'?body.suspenseLedger:undefined,allowUnreviewed:body.allowUnreviewed===true});
+    const preview=prepareVouchers(rows,body.bankLedger,{suspenseLedger:typeof body.suspenseLedger==='string'?body.suspenseLedger:undefined,allowUnreviewed:body.allowUnreviewed===true,includeExported:body.includeExported===true});
     const saved=profile.data;
-    const exactProfile=Boolean(saved?.company&&saved.company===body.company.trim()&&saved.bank_ledger===body.bankLedger.trim()&&saved.suspense_ledger===(body.suspenseLedger??'Suspense A/c').trim());
+    const exactProfile=Boolean(saved?.bank_ledger===body.bankLedger.trim()&&saved.suspense_ledger===(body.suspenseLedger??'Suspense A/c').trim()&&(!body.enforceCompanyName||(saved?.company&&saved.company===company)));
     const masterOptions=exactProfile?missingTallyMasters(preview.vouchers,saved!.ledgers,body.bankLedger.trim(),(body.suspenseLedger??'Suspense A/c').trim()):{names:[],groups:[]};
     if(mastersRequested){
       if(!exactProfile||!masterOptions.groups.length)return NextResponse.json({error:'Import and save the client’s exact Chart of Accounts and parent groups before preparing masters.'},{status:409});
@@ -62,7 +65,7 @@ export async function POST(request:Request){
       for(const row of preview.vouchers.filter(v=>v.entries.some(e=>!ledgerNames.has(e.ledger))))preview.issues.push({id:row.id,message:'A ledger is not in the client’s imported Chart of Accounts.'});
       preview.vouchers=preview.vouchers.filter(v=>v.entries.every(e=>ledgerNames.has(e.ledger)));
     }
-    tallyXml(preview.vouchers.slice(0,10),body.company);
+    tallyXml(preview.vouchers.slice(0,10),company,{enforceCompanyName:body.enforceCompanyName===true});
     return NextResponse.json({count:rows.length,ready:preview.vouchers.length,issues:preview.issues.slice(0,30),issueCount:preview.issues.length,vouchers:preview.vouchers.slice(0,10),masterOptions},{headers:{'Cache-Control':'private, no-store'}});
   }catch(reason){return NextResponse.json({error:reason instanceof Error?reason.message:'Could not prepare accounting vouchers.'},{status:400});}
 }

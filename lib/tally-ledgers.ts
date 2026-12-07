@@ -1,4 +1,49 @@
 export type TallyLedger={name:string;group:string|null};
+
+export const BANK_LEDGER_GROUPS = [
+ 'Bank Accounts',
+ 'Bank OD A/c',
+ 'Cash-in-Hand',
+] as const;
+
+export const STANDARD_TALLY_GROUPS = [
+ 'Bank Accounts',
+ 'Bank OD A/c',
+ 'Cash-in-Hand',
+ 'Sundry Debtors',
+ 'Sundry Creditors',
+ 'Indirect Expenses',
+ 'Direct Expenses',
+ 'Indirect Incomes',
+ 'Direct Incomes',
+ 'Sales Accounts',
+ 'Purchase Accounts',
+ 'Duties & Taxes',
+ 'Current Liabilities',
+ 'Current Assets',
+ 'Loans (Liability)',
+ 'Fixed Assets',
+ 'Suspense A/c',
+] as const;
+
+export function isBankOrCashGroup(group: string | null | undefined): boolean {
+ const normalized = (group ?? '').trim().toLowerCase();
+ return normalized === 'bank accounts' || normalized === 'bank od a/c' || normalized === 'bank occ a/c' || normalized === 'cash-in-hand';
+}
+
+export function filterBankLedgers(ledgers: TallyLedger[]): TallyLedger[] {
+ const hasAnyGroup = ledgers.some((l) => Boolean(l.group && l.group.trim()));
+ if (!hasAnyGroup) return ledgers;
+ return ledgers.filter((l) => isBankOrCashGroup(l.group));
+}
+
+export function filterCategorizationLedgers(ledgers: TallyLedger[]): TallyLedger[] {
+ return ledgers.filter((l) => {
+  const normalized = (l.group ?? '').trim().toLowerCase();
+  return normalized !== 'bank accounts' && normalized !== 'bank od a/c' && normalized !== 'bank occ a/c';
+ });
+}
+
 export function validateTallyLedgers(input:unknown):TallyLedger[]{
  if(!Array.isArray(input)||input.length>5000)throw Error('Import no more than 5,000 ledger names.');
  const seen=new Set<string>(),result:TallyLedger[]=[];

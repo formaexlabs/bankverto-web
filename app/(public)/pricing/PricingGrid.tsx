@@ -79,8 +79,8 @@ const CA_PLANS: PlanItem[] = [
       "Up to 20 active clients",
       "800 pages / month",
       "50 uploads / month",
-      "12-mo Apr–Mar strip + WhatsApp reminder + PDF proof",
-      "Tally Masters + Rules + TallyPrime XLSX & Query Sheet",
+      "Multi-bank / OD account registry & Tally Chart of Accounts validation",
+      "TallyPrime XML & Excel exports + Client narration rules",
     ],
   },
   {
@@ -96,8 +96,8 @@ const CA_PLANS: PlanItem[] = [
       "Up to 75 active clients",
       "3,000 pages / month",
       "200 uploads / month",
-      "Balance-break auto-highlighting + PDF snippet proof",
-      "Full Tally Suite + Invoice/GSTR-2B Matching",
+      "Multi-line Split Vouchers (GST, TDS, Loan EMIs) + Cross-bank Contra auto-pairing",
+      "Client Suspense Excel Query & Reply Round-Trip",
     ],
   },
   {
@@ -111,8 +111,8 @@ const CA_PLANS: PlanItem[] = [
       "Up to 250 active clients",
       "8,000 pages / month",
       "600 uploads / month",
-      "Priority AI extraction queue + balance-break highlighting",
-      "Full Tally Suite + PAYG overage top-ups",
+      "Invoice matching & Tally <BILLALLOCATIONS.LIST> export",
+      "Maker / Reviewer (Staff vs. Partner) gating + Scheduled exports & PAYG top-ups",
     ],
   },
 ];

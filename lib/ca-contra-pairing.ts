@@ -1,0 +1,187 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { CABankAccount } from './ca-bank-accounts';
+import { sumDecimals } from './decimal-format';
+
+export type ContraCandidateTransaction = {
+  id: string;
+  document_id: string;
+  bank_account_id: string | null;
+  transaction_date: string;
+  amount: string;
+  direction: 'debit' | 'credit';
+  merchant_raw: string | null;
+  description: string | null;
+  voucher_type?: string | null;
+  paired_transaction_id?: string | null;
+  exported_at?: string | null;
+};
+
+export type ContraPair = {
+  debitTxId: string;
+  creditTxId: string;
+  fromAccountId: string;
+  toAccountId: string;
+  fromLedger: string;
+  toLedger: string;
+  amount: string;
+  dateDiffDays: number;
+};
+
+const TRANSFER_INDICATOR_RE = /\b(NEFT|RTGS|IMPS|TRF|TRANSFER|SELF|OWN|CONTRA|INTERNAL|SWEEP|FT)\b/i;
+
+function daysBetween(a: string, b: string): number {
+  const ta = Date.parse(a + 'T00:00:00Z');
+  const tb = Date.parse(b + 'T00:00:00Z');
+  if (Number.isNaN(ta) || Number.isNaN(tb)) return 999;
+  return Math.abs(Math.round((ta - tb) / 86400000));
+}
+
+function normalizeAmount(val: string | number): string {
+  return sumDecimals([String(val).replace(/^-/, '')]);
+}
+
+export function findContraPairs(
+  transactions: ContraCandidateTransaction[],
+  accounts: CABankAccount[],
+  clientName?: string | null,
+): ContraPair[] {
+  if (accounts.length < 2) return [];
+  const accountById = new Map(accounts.map((a) => [a.id, a]));
+  const unexported = transactions.filter(
+    (t) => t.bank_account_id && accountById.has(t.bank_account_id) && !t.exported_at && !t.paired_transaction_id,
+  );
+  const debits = unexported.filter((t) => t.direction === 'debit');
+  const credits = unexported.filter((t) => t.direction === 'credit');
+  const usedCredits = new Set<string>();
+  const pairs: ContraPair[] = [];
+  const normalizedClient = (clientName ?? '').trim().toUpperCase();
+
+  for (const debit of debits) {
+    const debitAcc = accountById.get(debit.bank_account_id!)!;
+    const debitAmt = normalizeAmount(debit.amount);
+    const debitText = `${debit.merchant_raw ?? ''} ${debit.description ?? ''}`.toUpperCase();
+
+    const match = credits.find((credit) => {
+      if (usedCredits.has(credit.id)) return false;
+      if (credit.bank_account_id === debit.bank_account_id) return false;
+      if (normalizeAmount(credit.amount) !== debitAmt) return false;
+      const diff = daysBetween(debit.transaction_date, credit.transaction_date);
+      if (diff > 2) return false;
+
+      const creditAcc = accountById.get(credit.bank_account_id!)!;
+      const creditText = `${credit.merchant_raw ?? ''} ${credit.description ?? ''}`.toUpperCase();
+      const hasTransferKeyword =
+        TRANSFER_INDICATOR_RE.test(debitText) || TRANSFER_INDICATOR_RE.test(creditText);
+      const hasCrossAccountDigits =
+        (creditAcc.account_number_last4 && debitText.includes(creditAcc.account_number_last4)) ||
+        (debitAcc.account_number_last4 && creditText.includes(debitAcc.account_number_last4));
+      const hasClientSelfName =
+        normalizedClient.length >= 4 &&
+        (debitText.includes(normalizedClient) || creditText.includes(normalizedClient));
+
+      return hasTransferKeyword || Boolean(hasCrossAccountDigits) || Boolean(hasClientSelfName);
+    });
+
+    if (match) {
+      usedCredits.add(match.id);
+      const creditAcc = accountById.get(match.bank_account_id!)!;
+      pairs.push({
+        debitTxId: debit.id,
+        creditTxId: match.id,
+        fromAccountId: debitAcc.id,
+        toAccountId: creditAcc.id,
+        fromLedger: debitAcc.tally_ledger_name,
+        toLedger: creditAcc.tally_ledger_name,
+        amount: debitAmt,
+        dateDiffDays: daysBetween(debit.transaction_date, match.transaction_date),
+      });
+    }
+  }
+
+  return pairs;
+}
+
+export async function runContraAutoPairing(
+  db: SupabaseClient,
+  workspaceId: string,
+  clientId: string,
+): Promise<{ pairedCount: number; pairs: ContraPair[] }> {
+  const { data: accounts } = await db
+    .from('ca_client_bank_accounts')
+    .select('*')
+    .eq('workspace_id', workspaceId)
+    .eq('client_id', clientId);
+
+  if (!accounts || accounts.length < 2) {
+    return { pairedCount: 0, pairs: [] };
+  }
+
+  const { data: client } = await db
+    .from('ca_clients')
+    .select('name')
+    .eq('id', clientId)
+    .eq('workspace_id', workspaceId)
+    .maybeSingle();
+
+  const { data: docs } = await db
+    .from('documents')
+    .select('id, bank_account_id, client_documents!inner(client_id)')
+    .eq('workspace_id', workspaceId)
+    .eq('client_documents.client_id', clientId)
+    .not('bank_account_id', 'is', null);
+
+  if (!docs?.length) return { pairedCount: 0, pairs: [] };
+  const docBankMap = new Map(docs.map((d) => [d.id, d.bank_account_id as string]));
+
+  const { data: txs } = await db
+    .from('transactions')
+    .select('id, document_id, transaction_date, amount, direction, merchant_raw, description, voucher_type, paired_transaction_id, exported_at')
+    .eq('workspace_id', workspaceId)
+    .in('document_id', docs.map((d) => d.id))
+    .is('exported_at', null)
+    .is('paired_transaction_id', null)
+    .limit(5000);
+
+  if (!txs?.length) return { pairedCount: 0, pairs: [] };
+
+  const candidates: ContraCandidateTransaction[] = txs.map((t) => ({
+    id: t.id,
+    document_id: t.document_id,
+    bank_account_id: docBankMap.get(t.document_id) ?? null,
+    transaction_date: t.transaction_date,
+    amount: String(t.amount),
+    direction: t.direction as 'debit' | 'credit',
+    merchant_raw: t.merchant_raw,
+    description: t.description,
+    voucher_type: t.voucher_type,
+    paired_transaction_id: t.paired_transaction_id,
+    exported_at: t.exported_at,
+  }));
+
+  const pairs = findContraPairs(candidates, accounts as CABankAccount[], client?.name ?? null);
+  for (const pair of pairs) {
+    await db
+      .from('transactions')
+      .update({
+        voucher_type: 'Contra',
+        paired_transaction_id: pair.creditTxId,
+        is_contra_secondary: false,
+        ledger_account: pair.toLedger,
+      })
+      .eq('id', pair.debitTxId)
+      .eq('workspace_id', workspaceId);
+
+    await db
+      .from('transactions')
+      .update({
+        voucher_type: 'Contra',
+        paired_transaction_id: pair.debitTxId,
+        is_contra_secondary: true,
+        ledger_account: pair.fromLedger,
+      })
+      .eq('id', pair.creditTxId)
+      .eq('workspace_id', workspaceId);
+  }
+
+  return { pairedCount: pairs.length, pairs };
+}

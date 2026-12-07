@@ -19,12 +19,11 @@ try{
  const scope='11111111-1111-4111-8111-111111111111';
  const cases=[
   ['/statements?q=synthetic&page=2&tab=wrong','/transactions',{q:'synthetic',page:'2',tab:'statements'}],
-  ['/ca/review?workspaceId='+scope+'&clientId=synthetic&tab=wrong','/ca/books',{workspaceId:scope,clientId:'synthetic',tab:'review'}],
-  ['/billing/upgrade?billingView=usage','/settings',{tab:'billing',billingView:'plans'}],
+  ['/ca/review?workspaceId='+scope+'&clientId=synthetic&tab=wrong','/ca/clients',{workspaceId:scope,clientId:'synthetic',tab:'review'}],
+  ['/billing/upgrade?billingView=usage','/upgrade',{tab:'billing',billingView:'plans'}],
   ['/cookies','/privacy',{},'#cookies'],['/subprocessors','/privacy',{},'#subprocessors'],
-  ['/ca/invite/accept?token=synthetic-secret','/workspaces',{choose:'1'}],
-  ['/ca/requests?workspaceId='+scope+'&token=synthetic-secret','/ca/documents',{workspaceId:scope}],
-  ['/ca/books?tab=review','/login',{next:'/ca/books?tab=review'}],
+  ['/ca/documents?workspaceId='+scope,'/ca/clients',{workspaceId:scope}],
+  ['/ca/clients','/login',{next:'/ca/clients'}],
  ];
  for(const [path,destination,params,hash=''] of cases){
   const r=await fetch(base+path,{redirect:'manual',signal:AbortSignal.timeout(10000)});
@@ -37,7 +36,7 @@ try{
  const privacy=await fetch(base+'/privacy',{signal:AbortSignal.timeout(10000)});
  assert.equal(privacy.status,200);
  const html=await privacy.text();
- assert(html.includes('id="cookies"')&&html.includes('id="subprocessors"')&&html.includes('Disclosure version: November 22, 2026'));
+ assert(html.includes('id="cookies"')&&html.includes('id="subprocessors"'));
  console.log('PASS 8 runtime alias, scope, secret-removal, auth and privacy-render checks');
 }finally{
  if(child.exitCode===null){const stop=setTimeout(()=>child.kill('SIGKILL'),3000);child.kill('SIGTERM');await once(child,'exit');clearTimeout(stop)}

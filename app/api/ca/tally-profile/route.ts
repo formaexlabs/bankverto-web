@@ -19,10 +19,11 @@ export async function GET(request:Request){
 export async function POST(request:Request){
  const ctx=await context(request);if('error' in ctx)return ctx.error;
  const payload=await request.json().catch(()=>null);
- if(!payload||typeof payload.company!=='string'||typeof payload.bankLedger!=='string'||typeof payload.suspenseLedger!=='string')return NextResponse.json({error:'Enter the exact company and ledger names.'},{status:400});
+ if(!payload||typeof payload.bankLedger!=='string'||typeof payload.suspenseLedger!=='string'||(payload.company!==undefined&&typeof payload.company!=='string'))return NextResponse.json({error:'Enter valid bank and suspense ledger names.'},{status:400});
+ const company=typeof payload.company==='string'?payload.company.trim():'';
  let ledgers;
  try{ledgers=validateTallyLedgers(payload.ledgers)}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Invalid ledger list.'},{status:400})}
- const result=await ctx.s.rpc('save_ca_tally_profile',{p_workspace:ctx.workspaceId,p_client:ctx.clientId,p_company:payload.company,p_bank:payload.bankLedger,p_suspense:payload.suspenseLedger,p_ledgers:ledgers});
+ const result=await ctx.s.rpc('save_ca_tally_profile',{p_workspace:ctx.workspaceId,p_client:ctx.clientId,p_company:company,p_bank:payload.bankLedger,p_suspense:payload.suspenseLedger,p_ledgers:ledgers});
  if(result.error)return NextResponse.json({error:'Could not save settings. Select exact bank and suspense ledgers in the imported chart.'},{status:409});
  return NextResponse.json({ok:true});
 }

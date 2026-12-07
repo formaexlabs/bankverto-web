@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { formatCurrencyDecimal, sumDecimals } from "@/lib/decimal-format";
-import { readTallyLedgerFile, type TallyLedger } from "@/lib/tally-ledgers";
+import { filterBankLedgers, readTallyLedgerFile, STANDARD_TALLY_GROUPS, type TallyLedger } from "@/lib/tally-ledgers";
 import { MECHANICAL_EASE, STAMP_SPRING } from "@/lib/motion";
 
 const FY_MONTHS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
@@ -30,7 +30,8 @@ export default function CAClientWorkspaceClient({
   const [breakDateFilter, setBreakDateFilter] = useState<string | null>(null);
   const [rulePrompt, setRulePrompt] = useState<{ pattern: string; ledger: string } | null>(null);
   const [tallyCompany, setTallyCompany] = useState(data.tallyProfile?.company || "");
-  const [tallyBank, setTallyBank] = useState(data.tallyProfile?.bank_ledger || "Bank Account");
+  const [enforceCompanyName, setEnforceCompanyName] = useState(Boolean(data.tallyProfile?.company));
+  const [tallyBank, setTallyBank] = useState(data.tallyProfile?.bank_ledger || "");
   const [tallySuspense, setTallySuspense] = useState(data.tallyProfile?.suspense_ledger || "Suspense A/c");
   const [tallyLedgers, setTallyLedgers] = useState<TallyLedger[]>(() => data.tallyProfile?.ledgers || []);
   const [newLedgerName, setNewLedgerName] = useState("");
@@ -184,8 +185,8 @@ export default function CAClientWorkspaceClient({
   async function saveTallyProfile() {
     setTallyError("");
     setTallyStatus("");
-    if (!tallyCompany.trim() || !tallyBank.trim() || !tallySuspense.trim()) {
-      setTallyError("Enter Company Name, Primary Bank Ledger, and Suspense Ledger.");
+    if (!tallyBank.trim() || !tallySuspense.trim()) {
+      setTallyError("Enter Primary Bank Ledger and Suspense Ledger.");
       return;
     }
     const ledgers = ensureRequiredLedgers(tallyLedgers);
@@ -401,7 +402,7 @@ export default function CAClientWorkspaceClient({
     const company = (tallyCompany || data.tallyProfile?.company || "").trim();
     const bankLedger = (tallyBank || data.tallyProfile?.bank_ledger || "").trim();
     const suspenseLedger = (tallySuspense || data.tallyProfile?.suspense_ledger || "Suspense A/c").trim();
-    if (!docId || !company || !bankLedger) {
+    if (!docId || !bankLedger) {
       setExportPreview(null);
       return;
     }
@@ -416,6 +417,7 @@ export default function CAClientWorkspaceClient({
           body: JSON.stringify({
             documentId: docId,
             company,
+            enforceCompanyName,
             bankLedger,
             suspenseLedger,
             download: false,
@@ -445,8 +447,8 @@ export default function CAClientWorkspaceClient({
     const company = (tallyCompany || data.tallyProfile?.company || "").trim();
     const bankLedger = (tallyBank || data.tallyProfile?.bank_ledger || "").trim();
     const suspenseLedger = (tallySuspense || data.tallyProfile?.suspense_ledger || "Suspense A/c").trim();
-    if (!company || !bankLedger) {
-      setActionError("Complete Tally Setup (company name and bank ledger) before exporting.");
+    if (!bankLedger) {
+      setActionError("Complete Tally Setup (bank ledger) before exporting.");
       setTallyDrawerOpen(true);
       setExportModalOpen(false);
       return;
@@ -462,6 +464,7 @@ export default function CAClientWorkspaceClient({
           body: JSON.stringify({
             documentId: targetDoc.id,
             company,
+            enforceCompanyName,
             bankLedger,
             suspenseLedger,
             format,
@@ -506,6 +509,28 @@ export default function CAClientWorkspaceClient({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {/* Multi-Page CA Workspace Navigation */}
+      <nav aria-label="CA client workspace sections" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <Link href={`/ca/clients/${clientId}`} className="capsule-btn capsule-primary" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+          Overview &amp; Bank Accounts
+        </Link>
+        <Link href={`/ca/clients/${clientId}/tally-setup`} className="capsule-btn capsule-outline" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+          Tally Masters &amp; Rules
+        </Link>
+        <Link href={`/ca/clients/${clientId}/transactions`} className="capsule-btn capsule-outline" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+          Ledger Workbench
+        </Link>
+        <Link href={`/ca/clients/${clientId}/clarifications`} className="capsule-btn capsule-outline" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+          Suspense &amp; Queries
+        </Link>
+        <Link href={`/ca/clients/${clientId}/reconciliation`} className="capsule-btn capsule-outline" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+          Bills &amp; Reconciliation
+        </Link>
+        <Link href={`/ca/clients/${clientId}/exports`} className="capsule-btn capsule-outline" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+          Tally Export &amp; Audit
+        </Link>
+      </nav>
+
       {/* Header Controls */}
       <div
         className="workspace-card"
@@ -1074,12 +1099,21 @@ export default function CAClientWorkspaceClient({
             {tallyStatus && <div className="status-banner ok">{tallyStatus}</div>}
             {tallyError && <div className="status warn" role="alert">{tallyError}</div>}
             <label style={{ fontSize: 13, fontWeight: 600 }}>
-              Tally Company Name
+              Tally Company Name (optional metadata)
               <input className="workspace-input" style={{ marginTop: 6 }} value={tallyCompany} onChange={(e) => setTallyCompany(e.target.value)} placeholder="e.g. Sharma Logistics Pvt Ltd" />
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--color-muted)" }}>
+              <input type="checkbox" checked={enforceCompanyName} onChange={(e) => setEnforceCompanyName(e.target.checked)} />
+              Enforce exact Tally Company Name match during XML import
             </label>
             <label style={{ fontSize: 13, fontWeight: 600 }}>
               Primary Bank Ledger
-              <input className="workspace-input" style={{ marginTop: 6 }} value={tallyBank} onChange={(e) => setTallyBank(e.target.value)} />
+              <input className="workspace-input" style={{ marginTop: 6 }} list="ca-bank-ledgers" value={tallyBank} onChange={(e) => setTallyBank(e.target.value)} placeholder="e.g. HDFC Bank - 0423" />
+              <datalist id="ca-bank-ledgers">
+                {filterBankLedgers(tallyLedgers).map((l) => (
+                  <option key={l.name} value={l.name}>{l.group || "Bank Accounts"}</option>
+                ))}
+              </datalist>
             </label>
             <label style={{ fontSize: 13, fontWeight: 600 }}>
               Default Suspense Ledger
@@ -1102,13 +1136,16 @@ export default function CAClientWorkspaceClient({
                   value={newLedgerName}
                   onChange={(e) => setNewLedgerName(e.target.value)}
                 />
-                <input
+                <select
                   className="workspace-input"
-                  style={{ width: 140, padding: "6px 10px", fontSize: 13 }}
-                  placeholder="Group"
+                  style={{ width: 150, padding: "6px 10px", fontSize: 13 }}
                   value={newLedgerGroup}
                   onChange={(e) => setNewLedgerGroup(e.target.value)}
-                />
+                >
+                  {STANDARD_TALLY_GROUPS.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </select>
                 <button type="button" onClick={addCustomLedger} className="capsule-btn capsule-outline" style={{ height: 34, padding: "4px 12px", fontSize: 12 }}>
                   Add
                 </button>

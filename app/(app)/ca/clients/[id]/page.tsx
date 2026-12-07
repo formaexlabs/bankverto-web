@@ -50,7 +50,7 @@ export default async function CAClientWorkspacePage({
       supabase.from("ca_client_accounts").select("*").eq("workspace_id", workspaceId).eq("client_id", clientId).eq("active", true),
       supabase
         .from("client_documents")
-        .select("document_id, documents(id, original_filename, status, page_count, source_sha256, source_deleted_at, ca_client_account_id, statement_metadata)")
+        .select("document_id, documents(id, original_filename, status, page_count, source_sha256, source_deleted_at, ca_client_account_id, bank_account_id, statement_metadata)")
         .eq("client_id", clientId),
       supabase.from("ca_tally_profiles").select("*").eq("workspace_id", workspaceId).eq("client_id", clientId).maybeSingle(),
       supabase.from("ca_rules").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
@@ -98,7 +98,8 @@ export default async function CAClientWorkspacePage({
       docs.map((d: any) => ({
         id: d.id,
         filename: d.original_filename,
-        accountKey: d.ca_client_account_id || "default",
+        accountKey: d.bank_account_id || d.ca_client_account_id || "default",
+        bank_account_id: d.bank_account_id || null,
         currency: d.statement_metadata?.currency || "INR",
         sha256: d.source_sha256 || null,
         start: d.statement_metadata?.period_start || null,

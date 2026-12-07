@@ -35,6 +35,13 @@ export const CA_CLIENT_TX_SELECT = [
   "category_review_required",
   "ca_flagged_for_query",
   "statement_sequence",
+  "voucher_type",
+  "paired_transaction_id",
+  "is_contra_secondary",
+  "review_status",
+  "reviewed_by",
+  "reviewed_at",
+  "exported_at",
 ].join(", ");
 
 /** Maps a CA transaction row with Tally overrides, document metadata, and clean fallback meaning. */
@@ -65,7 +72,13 @@ export function mapCAClientTransaction(t: any, ov: any, doc: any) {
     raw_narration: raw,
     humanized_description: displayDesc,
     ledger_account: ov?.ledger_account ?? null,
-    voucher_type: ov?.voucher_type_override ?? t.ca_voucher_type ?? (t.direction === "credit" ? "Receipt" : "Payment"),
+    voucher_type: ov?.voucher_type_override ?? t.voucher_type ?? t.ca_voucher_type ?? (t.direction === "credit" ? "Receipt" : "Payment"),
+    paired_transaction_id: t.paired_transaction_id ?? null,
+    is_contra_secondary: Boolean(t.is_contra_secondary),
+    review_status: t.review_status ?? "unreviewed",
+    reviewed_by: t.reviewed_by ?? null,
+    reviewed_at: t.reviewed_at ?? null,
+    exported_at: t.exported_at ?? null,
     suggested_ledger: t.ca_suggested_ledger ?? null,
     tally_primary_group: t.ca_tally_primary_group ?? null,
     compliance_tags: Array.isArray(t.ca_compliance_tags) ? t.ca_compliance_tags : [],

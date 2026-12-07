@@ -1,3 +1,6 @@
+// Synthetic TallyPrime acceptance pack generator.
+// Any QA rules created during live acceptance runs (e.g. BANKVERTO_QA_RECEIPT_*)
+// must be scoped strictly to isolated QA test workspaces and cleaned up after runs.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const Module=require('node:module');
@@ -9,7 +12,7 @@ function local(file){
  if(loaded.has(filename))return loaded.get(filename);
  const mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;
  const resolve=mod.require.bind(mod);
- mod.require=name=>name.startsWith('./')||name.startsWith('../')?local(path.resolve(path.dirname(filename),name+'.ts')):resolve(name);
+ mod.require=name=>name.startsWith('./')||name.startsWith('../')?(name.endsWith('.mjs')?resolve(path.resolve(path.dirname(filename),name)):local(path.resolve(path.dirname(filename),name.endsWith('.ts')?name:name+'.ts'))):resolve(name);
  mod._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,filename);
  loaded.set(filename,mod.exports);return mod.exports;
 }

@@ -1,7 +1,8 @@
 import {handleCallback} from "@vercel/queue";
 import crypto from "node:crypto";
 import {createClient as storageClient} from "@supabase/supabase-js";
-import {exportWorkerOperation} from "@/lib/exports/worker";
+import {exportWorkerOperation,markTransactionsExported} from "@/lib/exports/worker";
+import {createServiceAdmin} from "@/lib/supabase/service-admin";
 import {csvCell,exportHeaders,transactionExportRow} from "@/lib/exports/rows";
 import {transactionWorkbook,exportSummary} from "@/lib/exports/workbook";
 import {prepareVouchers,tallyXml,type AccountingRow} from "@/lib/accounting";
@@ -23,7 +24,7 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
   const summarySource:Record<string,unknown>[]=[];
   const tally=job.format==='tally_xml'||job.format==='tally_xlsx';
   const tallyRows:AccountingRow[]=[];
-  let tallyOptions:{company:string;bankLedger:string;suspenseLedger:string;allowUnreviewed:boolean;ledgers:{name:string}[]}|undefined;
+  let tallyOptions:{company:string;enforceCompanyName?:boolean;includeExported?:boolean;bankLedger:string;suspenseLedger:string;allowUnreviewed:boolean;ledgers:{name:string}[]}|undefined;
   for(let offset=0;offset<Number(job.row_count||0);offset+=pageSize){
    const {rows:items}=await exportWorkerOperation(job.id,workerId,'read',offset);
    if(!Array.isArray(items)||items.length!==Math.min(pageSize,job.row_count-offset))throw new Error("export_snapshot_incomplete");
@@ -41,12 +42,12 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
   let bytes:Buffer;let contentType:string;
   if(tally){
    if(!tallyOptions||!tallyRows.length||tallyRows.length>25000||!Array.isArray(tallyOptions.ledgers))throw Error('export_snapshot_incomplete');
-   const preview=prepareVouchers(tallyRows,tallyOptions.bankLedger,{suspenseLedger:tallyOptions.suspenseLedger,allowUnreviewed:tallyOptions.allowUnreviewed});
+   const preview=prepareVouchers(tallyRows,tallyOptions.bankLedger,{suspenseLedger:tallyOptions.suspenseLedger,allowUnreviewed:tallyOptions.allowUnreviewed,includeExported:tallyOptions.includeExported});
    const ledgers=new Set(tallyOptions.ledgers.map(x=>x.name));
    if(preview.issues.length||(ledgers.size&&preview.vouchers.some(v=>v.entries.some(e=>!ledgers.has(e.ledger))))){
     await exportWorkerOperation(job.id,workerId,'reject');return;
    }
-   const xml=tallyXml(preview.vouchers,tallyOptions.company);
+   const xml=tallyXml(preview.vouchers,tallyOptions.company,{enforceCompanyName:tallyOptions.enforceCompanyName});
    bytes=job.format==='tally_xml'?Buffer.from(xml,'utf8'):Buffer.from(await tallyWorkbook(preview.vouchers));
    contentType=job.format==='tally_xml'?'application/xml':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   }else if(job.format==="csv"){
@@ -66,6 +67,10 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
   const {error:uploadError}=await storage.storage.from("bankverto-exports").uploadToSignedUrl(claim.storagePath,claim.uploadToken,bytes,{contentType,cacheControl:"60"});
   if(uploadError)throw new Error("export_storage_failed");
   await exportWorkerOperation(job.id,workerId,'complete');
+  if(tally){
+   const exportedIds=tallyRows.filter(r=>!r.is_contra_secondary&&(tallyOptions?.includeExported||!r.exported_at)).map(r=>r.id);
+   await markTransactionsExported(createServiceAdmin(AbortSignal.timeout(10_000)),job.workspace_id,exportedIds).catch(()=>{});
+  }
  }catch(error){
   // A lost completion response must not undo a completed job. The worker only
   // changes jobs that still have this worker's active lease.

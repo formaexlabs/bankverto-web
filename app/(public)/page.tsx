@@ -133,10 +133,10 @@ export default async function HomePage() {
               </span>
               <div>
                 <h3 className="caldera-compact-heading" style={{ marginBottom: 12 }}>
-                  Plain descriptions and TallyPrime exports
+                  Multi-bank TallyPrime XML &amp; Excel exports
                 </h3>
                 <p style={{ margin: "0 0 20px", fontSize: 16, color: "var(--color-muted)" }}>
-                  UPI, NEFT, RTGS, NACH, and SWIFT narrations map to clear counterparty descriptions, and manual edits stay locked against future overwrites.
+                  Map each client&apos;s multi-bank and OD accounts against imported Tally Chart of Accounts, split GST/TDS vouchers, auto-pair Contra transfers, and resolve Suspense A/c via Excel round-trip.
                 </p>
                 <CapsuleButton href="/pricing" variant="primary">
                   View pricing

@@ -19,17 +19,17 @@ export const metadata = publicPageMetadata({
 });
 
 const CA_STEPS = [
-  { num: "01", title: "Bulk upload", desc: "Drop multi-bank client PDFs and spreadsheets with a single password prompt for locked files." },
-  { num: "02", title: "Clients overview", desc: "Track client roster coverage, pending review counts, and last exported dates in one view." },
-  { num: "03", title: "Client workspace", desc: "12-month Apr to Mar FY strip, inline Tally Ledger and Voucher Type edits, Q-key flagging, and PDF proof." },
-  { num: "04", title: "Upgrade and PAYG", desc: "Scale with CA Starter, Practice, or Firm plans plus 12-month PAYG page packs for audit season." },
+  { num: "01", title: "Multi-bank registry", desc: "Register each client's current, savings, and OD accounts mapped to exact Tally Bank Ledgers (e.g. HDFC Bank - 0423)." },
+  { num: "02", title: "Tally Masters & rules", desc: "Import TallyPrime Chart of Accounts (.xml/.xlsx) with group validation and create live-previewed narration rules." },
+  { num: "03", title: "Splits, Contra & Suspense", desc: "Split Bank Charges + GST, TDS, or Loan EMIs, auto-pair cross-bank Contra transfers, and run Client Suspense Excel round-trips." },
+  { num: "04", title: "Verified Tally export", desc: "Run pre-flight continuity checks and export balanced TallyPrime XML and Excel batches with Maker/Reviewer sign-off." },
 ];
 
 const MATRIX = [
-  { metric: "Missing month detection", manual: "Manual folder and email hunting", bankverto: "12-month Apr to Mar visual strip and 1-click WhatsApp reminder" },
-  { metric: "Balance continuity check", manual: "Manual Excel formula checks", bankverto: "Automated row-by-row math and break-date filtering" },
-  { metric: "Tally ledger mapping", manual: "Copy-paste narration cleanup", bankverto: "Tally Masters autocomplete and client-specific rules" },
-  { metric: "Audit and client queries", manual: "Screenshots in scattered chats", bankverto: "Q-key Flagged tag and 1-click Client Query Sheet XLSX" },
+  { metric: "Multi-bank account mapping", manual: "Generic 'Bank Account' import errors", bankverto: "Per-account Tally Bank Ledger registry & auto-binding" },
+  { metric: "GST, TDS & Loan EMI splits", manual: "Manual journal re-entry in Tally", bankverto: "1-click split presets with balanced Dr/Cr XML tags" },
+  { metric: "Cross-bank Contra transfers", manual: "Duplicate entries across two bank books", bankverto: "Automated Contra pairing excluding secondary legs" },
+  { metric: "Suspense & client queries", manual: "Screenshots in scattered chats", bankverto: "Suspense Query Excel export & fuzzy-matched reply re-import" },
 ];
 
 export default async function CAShowcasePage() {
@@ -65,7 +65,7 @@ export default async function CAShowcasePage() {
               Twelve-month client books for TallyPrime
             </h1>
             <p style={{ margin: 0, fontSize: 17, color: "var(--color-muted)", maxWidth: "46ch" }}>
-              Built for Indian CA practices managing multi-bank Apr to Mar Financial Year statements, Tally Masters, invoice and GSTR-2B matching, and strict client-level isolation.
+              Built for Indian CA practices managing multi-bank Apr to Mar Financial Year statements, TallyPrime Chart of Accounts validation, split GST/TDS/EMI vouchers, auto-paired Contra transfers, and Client Suspense Excel round-trips.
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>

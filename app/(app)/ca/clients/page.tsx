@@ -76,6 +76,8 @@ export default async function CAWorkspaceClientsPage({
       default_fy_start: c.default_fy_start ?? 2025,
       coverageCount: st?.statements ? Math.min(12, st.statements) : 0,
       reviewCount: st?.review_rows ?? 0,
+      suspenseCount: st?.unmapped_rows ?? 0,
+      balanceHealth: !st?.statements ? "none" : (st?.open_reconciliation ?? 0) > 0 ? "gaps" : "ok",
       lastExportedAt: exportMap.get(c.id) ?? null,
     };
   });

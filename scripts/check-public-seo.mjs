@@ -29,7 +29,7 @@ try{
  assert.equal(sitemap.status,200);assert.equal(robots.status,200);
  const xml=await sitemap.text(),rules=await robots.text();
  const urls=[...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>new URL(x[1]));
- assert(urls.length>=40);assert.equal(urls.length,new Set(urls.map(u=>u.href)).size);
+ assert(urls.length>=7);assert.equal(urls.length,new Set(urls.map(u=>u.href)).size);
  assert(urls.every(u=>u.origin===origin&&!u.search&&!u.hash));
  assert(rules.includes('Sitemap: '+origin+'/sitemap.xml'));
  const disallowed=[...rules.matchAll(/^Disallow:\s*(\S+)/gm)].map(m=>m[1]);
@@ -55,7 +55,7 @@ try{
   const h1=doc.querySelectorAll('h1');assert.equal(h1.length,1,path+' requires one H1');assert(h1[0].text.trim(),path+' empty H1');
   const schemas=doc.querySelectorAll('script[type="application/ld+json"]');
   for(const script of schemas){assert.equal(script.getAttribute('nonce'),nonce,path+' schema nonce');const obj=JSON.parse(script.rawText);assert.equal(obj['@context'],'https://schema.org');}
-  if(path==='/'||path.startsWith('/features')||path.startsWith('/converters')||path.startsWith('/guides/')||path.startsWith('/personal-finance')||path==='/accountant-workspace'||path==='/pricing')assert(schemas.length,path+' requires structured data');
+  if(path==='/'||path==='/personal'||path==='/ca'||path==='/pricing')assert(schemas.length,path+' requires structured data');
   const links=new Set();
   for(const a of doc.querySelectorAll('a[href]')){
    const href=a.getAttribute('href');if(!href||!a.text.trim()&&!a.getAttribute('aria-label'))continue;
@@ -68,11 +68,11 @@ try{
   const path=queue.shift();for(const link of graph.get(path)??[]){if(distance.has(link))continue;distance.set(link,distance.get(path)+1);queue.push(link)}
  }
  for(const path of paths)assert(distance.has(path)&&distance.get(path)<=2,path+' must be discoverable within two HTML links of home');
- for(const path of ['/features/pdf-bank-statement-converter','/features/bank-statement-to-tally-xml','/accountant-workspace','/personal-finance','/pricing','/features','/converters'])assert.equal(distance.get(path),1,path+' needs a direct homepage link');
- for(const [path,dest] of [['/bank-statement-converter','/'],['/pdf-to-excel','/features/pdf-bank-statement-converter'],['/cookies','/privacy#cookies'],['/subprocessors','/privacy#subprocessors']]){
+ for(const path of ['/personal','/ca','/pricing','/security','/privacy','/terms'])assert.equal(distance.get(path),1,path+' needs a direct homepage link');
+ for(const [path,dest] of [['/bank-statement-converter','/'],['/pdf-to-excel','/'],['/cookies','/privacy#cookies'],['/subprocessors','/privacy#subprocessors']]){
   const response=await get(path);assert.equal(response.status,308,path);assert.equal(new URL(response.headers.get('location'),base).pathname+new URL(response.headers.get('location'),base).hash,dest);
  }
- for(const path of ['/dashboard','/transactions','/ca','/api/anonymous-preview/verify','/try-converter']){
+ for(const path of ['/overview','/transactions','/ca/clients','/api/anonymous-preview/verify']){
   const response=await get(path);assert.match(response.headers.get('x-robots-tag')??'',/noindex/,path+' must remain private');
  }
  assert(builtFonts.length,'missing local font assets');

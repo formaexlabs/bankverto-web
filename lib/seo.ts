@@ -189,13 +189,13 @@ export const caWorkspaceSchema = {
       operatingSystem: "Web browser",
       inLanguage: "en-IN",
       description:
-        "Chartered Accountant bank statement to TallyPrime XML and XLSX converter with 12-month Apr-Mar FY coverage, Tally Masters import, client rules, and PDF snippet proof.",
+        "Chartered Accountant multi-bank statement to TallyPrime XML and XLSX accounting workspace with Chart of Accounts group validation, split GST/TDS/EMI vouchers, cross-bank Contra auto-pairing, and Client Suspense Excel round-trips.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
       featureList: [
-        "12-month Apr-Mar Financial Year coverage strip and balance break detection",
-        "TallyPrime XML & XLSX export with Tally Masters Chart of Accounts import",
-        "Inline Ledger and Voucher Type overrides with reusable client rules",
-        "Q-key client query flagging and 1-click Client Query Sheet XLSX",
+        "Multi-bank & OD account registry per client with FY statement continuity checks",
+        "TallyPrime XML & XLSX export with Chart of Accounts (.xml/.xlsx) group validation",
+        "Multi-line split vouchers (Bank Charges + GST, TDS, Loan EMIs) & cross-bank Contra auto-pairing",
+        "Client Suspense Excel Query export and fuzzy-matched reply re-import",
       ],
     },
     {

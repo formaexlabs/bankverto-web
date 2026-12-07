@@ -61,7 +61,13 @@ export async function POST(request:Request){
  const {data,error}=await c.s.from("ca_rules").insert({workspace_id:c.workspaceId,name:b.name,pattern:b.pattern,merchant_name:b.merchantName,category_id:b.categoryId,ledger_account:b.ledgerAccount??null,voucher_type_override:b.voucherTypeOverride??null,created_by:c.user.id}).select(columns).single();
  if(error)return NextResponse.json({error:"Could not create rule."},{status:400});
  await recordAudit(c.s,{workspaceId:c.workspaceId,action:"ca_rule_created",entityType:"ca_rule",entityId:data.id,metadata:{category_id:data.category_id,enabled:data.enabled}});
- return NextResponse.json({rule:data});
+ const clientId=new URL(request.url).searchParams.get('clientId');
+ let swept=0;
+ if(clientId&&isUUID(clientId)){
+  const sweep=await c.s.rpc('apply_ca_rule_to_unreviewed',{p_workspace_id:c.workspaceId,p_rule_id:data.id,p_client_id:clientId});
+  if(!sweep.error&&typeof sweep.data==='number')swept=sweep.data;
+ }
+ return NextResponse.json({rule:data,swept});
 }
 
 export async function PATCH(request:Request){

@@ -1,7 +1,41 @@
 import {xmlText,type Voucher} from './accounting';
-import {validateTallyLedgers} from './tally-ledgers';
+import {filterBankLedgers,isBankOrCashGroup,validateTallyLedgers,type TallyLedger} from './tally-ledgers';
 const key=(name:string)=>name.trim().toLocaleLowerCase('en');
 const exact=(name:unknown):name is string=>typeof name==='string'&&name.length>0&&name.length<=160&&name===name.trim()&&!/[\x00-\x1f]/.test(name);
+
+export function normalizeTallyParentGroup(group:string|null|undefined):string|null{
+ const trimmed=(group??'').trim();
+ if(!trimmed)return null;
+ const lower=trimmed.toLowerCase();
+ if(lower==='bank account'||lower==='bank accounts')return 'Bank Accounts';
+ if(lower==='bank od a/c'||lower==='bank occ a/c'||lower==='bank od')return 'Bank OD A/c';
+ if(lower==='cash-in-hand'||lower==='cash in hand')return 'Cash-in-Hand';
+ return trimmed;
+}
+
+export function persistTallyMasterLedgers(input:unknown):TallyLedger[]{
+ return validateTallyLedgers(input).map(entry=>({
+  name:entry.name,
+  group:normalizeTallyParentGroup(entry.group),
+ }));
+}
+
+export function parseTallyXmlMasterLedgers(xmlSource:string):TallyLedger[]{
+ if(/<!\s*(?:DOCTYPE|ENTITY)/i.test(xmlSource))throw Error('XML declarations with external entities are not supported.');
+ const matches=[...xmlSource.matchAll(/<LEDGER\b([^>]*)>([\s\S]*?)<\/LEDGER>/gi)];
+ const parsed=matches.map(([,attrs,inner])=>{
+  const attrName=attrs.match(/\bNAME="([^"]+)"/i)?.[1]??'';
+  const tagName=inner.match(/<NAME[^>]*>([\s\S]*?)<\/NAME>/i)?.[1]??'';
+  const parent=inner.match(/<PARENT[^>]*>([\s\S]*?)<\/PARENT>/i)?.[1]??null;
+  return {
+   name:(attrName||tagName).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").trim(),
+   group:parent?parent.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").trim():null,
+  };
+ });
+ return persistTallyMasterLedgers(parsed);
+}
+
+export {filterBankLedgers,isBankOrCashGroup};
 
 export function missingTallyMasters(vouchers:Voucher[],chartInput:unknown,bank:string,suspense:string){
  const chart=validateTallyLedgers(chartInput);

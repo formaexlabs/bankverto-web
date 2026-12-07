@@ -102,6 +102,7 @@ async function descriptionCues(
 }
 
 import {hasUnifiedSemanticConsent, enqueueUnifiedSemantics} from './semantic-job';
+import {autoBindDocumentBankAccount} from '../ca-bank-accounts';
 
 /**
  * Best-effort second pass, deliberately after the verified ledger is committed.
@@ -630,6 +631,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     });
     if (finalized.error || finalized.data !== rows.length) {
       throwLedgerWriteFailure('finalize_cloudflare', finalized, rows.length);
+    }
+    try {
+      await autoBindDocumentBankAccount(db, job.workspace_id, job.document_id, {
+        narrationSample: rows.slice(0, 10).map((r) => r.description ?? '').filter(Boolean),
+      });
+    } catch {
+      // Bank account auto-binding is best-effort and must not fail statement extraction.
     }
     try { await enrichUnknownMerchantCategories(db,job.document_id,deadline); }
     catch { console.warn('statement_enrichment_diagnostic',{stage:'category',code:'category_enrichment_failed'}); /* Never fail a financial import due to category suggestions. */ }
