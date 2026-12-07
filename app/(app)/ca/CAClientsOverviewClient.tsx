@@ -20,6 +20,7 @@ export default function CAClientsOverviewClient({
   pagesUsed,
   pageLimit,
   paygBalance,
+  isPaidPlan = false,
   initialClients,
 }: {
   workspaceId: string;
@@ -28,6 +29,7 @@ export default function CAClientsOverviewClient({
   pagesUsed: number;
   pageLimit: number | null;
   paygBalance: number;
+  isPaidPlan?: boolean;
   initialClients: CAClientRow[];
 }) {
   const [clients, setClients] = useState<CAClientRow[]>(initialClients);
@@ -98,9 +100,15 @@ export default function CAClientsOverviewClient({
           <h1 className="caldera-compact-heading">Clients Overview</h1>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <CapsuleButton href={`/ca/upload?workspaceId=${encodeURIComponent(workspaceId)}`} variant="outline">
-            Bulk Upload
-          </CapsuleButton>
+          {isPaidPlan ? (
+            <CapsuleButton href={`/ca/upload?workspaceId=${encodeURIComponent(workspaceId)}`} variant="outline">
+              Bulk Upload
+            </CapsuleButton>
+          ) : (
+            <CapsuleButton href={`/ca/upgrade`} variant="outline">
+              Bulk Upload (Paid Plan)
+            </CapsuleButton>
+          )}
           <button type="button" onClick={() => setModalOpen(true)} className="capsule-btn capsule-primary">
             + Add Client
           </button>
