@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Upload, LayoutDashboard, Landmark, ListOrdered, Repeat, Sparkles, Users, FolderKanban, FileText, CheckSquare, BookOpen, BarChart3, Menu, X } from "lucide-react";
+import { Upload, LayoutDashboard, Landmark, ListOrdered, Repeat, Sparkles, Users, FolderKanban, Menu, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
 import { BrandMark } from "@/app/components/Brand";
 import { TACTILE_SPRING } from "@/lib/motion";
@@ -20,10 +20,6 @@ const PERSONAL_NAV = [
 const CA_NAV = [
   { href: "/ca/upload", label: "Upload", Icon: Upload },
   { href: "/ca/clients", label: "Clients Overview", Icon: Users },
-  { href: "/ca/documents", label: "Statements", Icon: FileText },
-  { href: "/ca/review", label: "Review Queue", Icon: CheckSquare },
-  { href: "/ca/ledger", label: "Tally & Ledgers", Icon: BookOpen },
-  { href: "/ca/reports", label: "Reports", Icon: BarChart3 },
   { href: "/ca/upgrade", label: "Upgrade", Icon: Sparkles },
 ];
 
@@ -47,7 +43,7 @@ export default function WorkspaceSidebar() {
         ...(activeClientId
           ? [{ href: `/ca/clients/${activeClientId}`, label: "Client Workspace", Icon: FolderKanban }]
           : []),
-        ...CA_NAV.slice(2),
+        CA_NAV[2],
       ]
     : PERSONAL_NAV;
 
