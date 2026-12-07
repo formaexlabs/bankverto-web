@@ -6,6 +6,7 @@ import {readBoundedRequestBody} from '@/lib/request-body';
 import {AUTH_COOKIE_OPTIONS} from '@/lib/supabase/cookie-options';
 import {serviceFetch} from '@/lib/supabase/service-fetch';
 import {scheduleTransactionalMail} from '@/lib/transactional-mail';
+import {activateSingleDeviceSession} from '@/lib/device-lock';
 
 type LinkType = 'email' | 'signup' | 'recovery' | 'email_change';
 const privateHeaders = {
@@ -112,6 +113,7 @@ export async function POST(request: NextRequest) {
 
     const response = redirect(origin, link.type === 'recovery' ? '/reset-password' : link.next);
     pendingCookies.forEach(({value, options}, name) => response.cookies.set(name, value, options));
+    await activateSingleDeviceSession(supabase, response);
     if (data.user.email_confirmed_at) scheduleTransactionalMail(data.user.id);
     return response;
   } catch {

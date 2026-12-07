@@ -1,4 +1,5 @@
 import {TERMS_VERSION,PRIVACY_VERSION,validPolicyAcceptance} from '@/lib/legal-policy';
+import {DISPOSABLE_EMAIL_ERROR,isDisposableEmail} from '@/lib/disposable-email';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {readAuthRequestBody,RequestBodyTooLarge} from '@/lib/request-body';
@@ -13,6 +14,7 @@ export async function POST(request:Request){
  }
  if(!isRecord(body) || typeof body.email!=='string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email) || body.email.length>254 || typeof body.password!=='string' || body.password.length<8 || body.password.length>128)
    return NextResponse.json({error:'Enter a valid email and a password between 8 and 128 characters.'},{status:400});
+ if(isDisposableEmail(body.email))return NextResponse.json({error:DISPOSABLE_EMAIL_ERROR},{status:400});
  if(!validPolicyAcceptance(body))return NextResponse.json({error:'Accept the current policies and confirm you are at least 18 to create an account.'},{status:400});
  try{
   const client=await createClient();

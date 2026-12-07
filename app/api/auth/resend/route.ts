@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {DISPOSABLE_EMAIL_ERROR,isDisposableEmail} from '@/lib/disposable-email';
 import {createClient} from '@/lib/supabase/server';
 import {readAuthRequestBody,RequestBodyTooLarge} from '@/lib/request-body';
 import {isRecord} from '@/lib/request-validation';
@@ -13,6 +14,7 @@ export async function POST(request:Request){
  }
  const email=isRecord(body)&&typeof body.email==='string'?body.email.trim():'';
  if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json({error:'Enter a valid email address.'},{status:400});
+ if(isDisposableEmail(email))return NextResponse.json({error:DISPOSABLE_EMAIL_ERROR},{status:400});
  try{
   const s=await createClient();
   const {error}=await s.auth.resend({type:'signup',email,options:{emailRedirectTo:new URL('/auth/callback?next=/workspaces',process.env.NEXT_PUBLIC_APP_URL||'https://bankverto.com').toString()}});

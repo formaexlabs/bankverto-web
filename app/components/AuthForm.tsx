@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {motion} from 'framer-motion';
 import {MECHANICAL_EASE} from '@/lib/motion';
 import {TERMS_VERSION,PRIVACY_VERSION} from '@/lib/legal-policy';
+import {DISPOSABLE_EMAIL_ERROR,isDisposableEmail} from '@/lib/disposable-email';
 import {createClient} from '@/lib/supabase/browser';
 import Brand from './Brand';
 import {FileText,ScanLine,FileDown,Mail} from 'lucide-react';
@@ -15,7 +16,7 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
  const signup=mode==='signup';
  const destination=safeReturnTo(next);
  const authHref=(path:string)=>destination==='/workspaces'?path:`${path}?next=${encodeURIComponent(destination)}`;
- const linkErrors:Record<string,string>={'invalid-link':'This email link is incomplete. Open the full link from your latest Bankverto email.','expired-link':'This email link has expired or was already used. Sign in if you have verified your email, or request a new link.','verification-unavailable':'Email verification is temporarily unavailable. Try the link again shortly.'};
+ const linkErrors:Record<string,string>={'invalid-link':'This email link is incomplete. Open the full link from your latest Bankverto email.','expired-link':'This email link has expired or was already used. Sign in if you have verified your email, or request a new link.','verification-unavailable':'Email verification is temporarily unavailable. Try the link again shortly.','session-replaced':'You were signed out because this account was signed in on another device. Only 1 active device is allowed per account.'};
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[adult,setAdult]=useState(false),[accepted,setAccepted]=useState(false),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(linkErrors[linkError||'']||''),[message,setMessage]=useState('');
  const [verificationEmail,setVerificationEmail]=useState<string|null>(null);
  const [confirmationEmail,setConfirmationEmail]=useState<string|null>(null);
@@ -48,9 +49,13 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
   event.preventDefault();if(busy)return;setBusy(true);setError('');setMessage('');
   try{
    if(signup){
+    if(isDisposableEmail(email.trim())){throw new Error(DISPOSABLE_EMAIL_ERROR);}
     const response=await fetch('/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(30000),body:JSON.stringify({email,password,acceptTerms:accepted,confirmAdult:adult,termsVersion:TERMS_VERSION,privacyVersion:PRIVACY_VERSION})});
     const result=await response.json();if(!response.ok)throw new Error(result.error||'Account creation failed.');
-    if(result.signedIn){window.location.assign(destination);return}setPassword('');setConfirmationEmail(email.trim());cooldown(result.retryAfter);
+    if(result.signedIn){
+     await fetch('/api/auth/device-lock',{method:'POST',credentials:'same-origin'}).catch(()=>undefined);
+     window.location.assign(destination);return;
+    }setPassword('');setConfirmationEmail(email.trim());cooldown(result.retryAfter);
    }else{
     const {error}=await createClient().auth.signInWithPassword({email:email.trim(),password});
     if(error?.code==='email_not_confirmed'){
@@ -59,6 +64,7 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
      return;
     }
     if(error)throw new Error('We could not sign you in. Check your email and password.');
+    await fetch('/api/auth/device-lock',{method:'POST',credentials:'same-origin'}).catch(()=>undefined);
     window.location.assign(destination);return;
    }
   }catch(e){setError(e instanceof Error?e.message:'Could not connect. Please try again.')}finally{setBusy(false)}

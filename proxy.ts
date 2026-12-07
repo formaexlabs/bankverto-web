@@ -5,6 +5,7 @@ import { AUTH_COOKIE_OPTIONS } from "@/lib/supabase/cookie-options";
 import { serviceFetch } from "@/lib/supabase/service-fetch";
 import { isMachineRoute } from "@/lib/machine-routes";
 import { isProtectedPage, safeReturnTo } from "@/lib/navigation";
+import { DEVICE_LOCK_COOKIE, clearSingleDeviceCookie } from "@/lib/device-lock";
 
 const publicFastPaths = new Set([
   "/",
@@ -124,6 +125,31 @@ async function handleRequest(request: NextRequest, headers: Headers) {
     data: { user },
   } = await supabase.auth.getUser();
   const protectedPage = isProtectedPage(path);
+
+  if (user && path !== "/api/auth/device-lock" && !path.startsWith("/auth/")) {
+    const activeDeviceToken =
+      typeof user.user_metadata?.active_device_token === "string"
+        ? user.user_metadata.active_device_token
+        : null;
+    const cookieDeviceToken = request.cookies.get(DEVICE_LOCK_COOKIE)?.value || null;
+    if (activeDeviceToken && cookieDeviceToken !== activeDeviceToken) {
+      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      if (path.startsWith("/api/")) {
+        const denied = NextResponse.json(
+          { error: "Signed out because this account was signed in on another device.", code: "session_replaced" },
+          { status: 401 },
+        );
+        clearSingleDeviceCookie(denied);
+        return copyPendingCookies(denied);
+      }
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.search = "?error=session-replaced";
+      const redirected = NextResponse.redirect(loginUrl);
+      clearSingleDeviceCookie(redirected);
+      return copyPendingCookies(redirected);
+    }
+  }
 
   if (!user && (path === "/admin" || path.startsWith("/admin/"))) {
     return copyPendingCookies(new NextResponse(null, { status: 404 }));
