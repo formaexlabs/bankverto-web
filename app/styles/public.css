@@ -190,8 +190,10 @@
 
 .caldera-footer-discs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
 }
 
 .caldera-footer-disc {

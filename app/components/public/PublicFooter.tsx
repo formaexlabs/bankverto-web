@@ -1,8 +1,18 @@
 "use client";
 import Link from "next/link";
+import { motion } from "framer-motion";
+import { Upload, Wallet, FileSpreadsheet, Mail } from "lucide-react";
 import GrayHalftoneField from "@/app/components/caldera/GrayHalftoneField";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import { BrandMark } from "@/app/components/Brand";
+import { TACTILE_SPRING } from "@/lib/motion";
+
+const DISCS = [
+  { href: "/upload", label: "Upload statement", Icon: Upload },
+  { href: "/personal", label: "Personal finance workspace", Icon: Wallet },
+  { href: "/ca", label: "CA TallyPrime workspace", Icon: FileSpreadsheet },
+  { href: "mailto:support@bankverto.com", label: "Email support", Icon: Mail },
+];
 
 export default function PublicFooter() {
   return (
@@ -37,18 +47,53 @@ export default function PublicFooter() {
           </div>
         </section>
 
-        {/* Right: Cream 3-Column Utility Card */}
-        <div
-          className="caldera-panel-cream"
-          style={{
-            padding: "36px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            gap: 24,
-            minHeight: 285,
-          }}
-        >
+        {/* Right: 4 Evenly Spaced Quick-Action Discs + Cream 3-Column Utility Card */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="caldera-footer-discs">
+            {DISCS.map(({ href, label, Icon }) => {
+              const isMailto = href.startsWith("mailto:");
+              return (
+                <motion.div
+                  key={label}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={TACTILE_SPRING}
+                >
+                  {isMailto ? (
+                    <a
+                      href={href}
+                      aria-label={label}
+                      title={label}
+                      className="caldera-footer-disc"
+                    >
+                      <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Link
+                      href={href}
+                      aria-label={label}
+                      title={label}
+                      className="caldera-footer-disc"
+                    >
+                      <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
+                    </Link>
+                  )}
+                </motion.div>
+              );
+            })}
+          </div>
+
+          <div
+            className="caldera-panel-cream"
+            style={{
+              padding: "32px 36px",
+              flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: 24,
+            }}
+          >
             <div
               style={{
                 display: "grid",
@@ -91,6 +136,7 @@ export default function PublicFooter() {
               </div>
             </div>
           </div>
+        </div>
       </div>
     </footer>
   );
