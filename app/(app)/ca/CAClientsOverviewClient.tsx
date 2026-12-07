@@ -225,7 +225,8 @@ export default function CAClientsOverviewClient({
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(7,6,7,0.45)",
+            background: "rgba(7,6,7,0.52)",
+            backdropFilter: "blur(4px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -234,7 +235,13 @@ export default function CAClientsOverviewClient({
           }}
         >
           <form onSubmit={createClient} className="caldera-panel-cream" style={{ maxWidth: 460, width: "100%", padding: 32, display: "flex", flexDirection: "column", gap: 14 }}>
-            <h2 className="caldera-compact-heading">Add Client</h2>
+            <div>
+              <span className="caldera-chip-violet" style={{ marginBottom: 8 }}>CA Client Workspace</span>
+              <h2 className="caldera-compact-heading" style={{ margin: 0 }}>Add Client</h2>
+              <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--color-muted)" }}>
+                Isolated ledger, 12-month FY strip, and TallyPrime profile.
+              </p>
+            </div>
             {error && <div className="status-banner error">{error}</div>}
             <label style={{ fontSize: 13, fontWeight: 600 }}>
               Client Name

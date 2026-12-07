@@ -722,3 +722,11 @@ textarea {
 .btn:active:not(:disabled) {
   transform: scale(0.97);
 }
+
+.caldera-panel-cream {
+  background: var(--color-panel);
+  color: var(--color-ink);
+  border-radius: var(--radius-major);
+  border: 1px solid rgba(7, 6, 7, 0.14);
+  box-shadow: 0 24px 60px -12px rgba(7, 6, 7, 0.28), 0 4px 16px rgba(7, 6, 7, 0.08);
+}
