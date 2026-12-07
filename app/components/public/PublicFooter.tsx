@@ -1,18 +1,8 @@
 "use client";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { Mail, ShieldCheck, Globe, FileText } from "lucide-react";
 import GrayHalftoneField from "@/app/components/caldera/GrayHalftoneField";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import { BrandMark } from "@/app/components/Brand";
-import { TACTILE_SPRING } from "@/lib/motion";
-
-const DISCS = [
-  { href: "mailto:support@bankverto.com", label: "Support Email", Icon: Mail },
-  { href: "https://x.com/bankverto", label: "Bankverto on X", Icon: Globe },
-  { href: "/security", label: "Security & CA DPA", Icon: ShieldCheck },
-  { href: "/privacy", label: "DPDP Privacy Policy", Icon: FileText },
-];
 
 export default function PublicFooter() {
   return (
@@ -47,53 +37,18 @@ export default function PublicFooter() {
           </div>
         </section>
 
-        {/* Right: 4 Signal Orange Discs + Cream 3-Column Utility Card */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div className="caldera-footer-discs">
-            {DISCS.map(({ href, label, Icon }) => {
-              const isExternal = href.startsWith("https://") || href.startsWith("http://");
-              const isMailto = href.startsWith("mailto:");
-              return (
-                <motion.div
-                  key={label}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={TACTILE_SPRING}
-                >
-                  {isExternal || isMailto ? (
-                    <a
-                      href={href}
-                      aria-label={label}
-                      className="caldera-footer-disc"
-                      {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    >
-                      <Icon size={26} strokeWidth={1.75} aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <Link
-                      href={href}
-                      aria-label={label}
-                      className="caldera-footer-disc"
-                    >
-                      <Icon size={26} strokeWidth={1.75} aria-hidden="true" />
-                    </Link>
-                  )}
-                </motion.div>
-              );
-            })}
-          </div>
-
-          <div
-            className="caldera-panel-cream"
-            style={{
-              padding: "32px 36px",
-              flex: 1,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: 24,
-            }}
-          >
+        {/* Right: Cream 3-Column Utility Card */}
+        <div
+          className="caldera-panel-cream"
+          style={{
+            padding: "36px",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            gap: 24,
+            minHeight: 285,
+          }}
+        >
             <div
               style={{
                 display: "grid",
@@ -136,7 +91,6 @@ export default function PublicFooter() {
               </div>
             </div>
           </div>
-        </div>
       </div>
     </footer>
   );
