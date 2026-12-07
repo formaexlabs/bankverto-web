@@ -1,7 +1,9 @@
 "use client";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
+import ConfirmAction from "@/app/components/ConfirmAction";
 
 export type CAClientRow = {
   id: string;
@@ -34,6 +36,7 @@ export default function CAClientsOverviewClient({
   isPaidPlan?: boolean;
   initialClients: CAClientRow[];
 }) {
+  const router = useRouter();
   const [clients, setClients] = useState<CAClientRow[]>(initialClients);
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -42,6 +45,37 @@ export default function CAClientsOverviewClient({
   const [fyStart, setFyStart] = useState(2025);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+
+  async function deleteClient(clientId: string) {
+    if (deletingId) return false;
+    setDeletingId(clientId);
+    setDeleteError("");
+    try {
+      const res = await fetch(`/api/ca/clients?workspaceId=${encodeURIComponent(workspaceId)}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(body.error || "Could not delete client.");
+      }
+      if (body.pending) {
+        setDeleteError("Client deletion is still finishing. Retry to remove any remaining files.");
+        return false;
+      }
+      setClients((prev) => prev.filter((item) => item.id !== clientId));
+      router.refresh();
+      return true;
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Could not delete client.");
+      return false;
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   const visible = clients.filter((c) => {
     const q = search.trim().toLowerCase();
@@ -216,13 +250,25 @@ export default function CAClientsOverviewClient({
                     {c.lastExportedAt ? c.lastExportedAt.slice(0, 10) : "Never"}
                   </td>
                   <td>
-                    <Link
-                      href={`/ca/clients/${c.id}`}
-                      className="capsule-btn capsule-outline"
-                      style={{ height: 34, padding: "4px 14px", fontSize: 13 }}
-                    >
-                      Open Workspace
-                    </Link>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      <Link
+                        href={`/ca/clients/${c.id}`}
+                        className="capsule-btn capsule-outline"
+                        style={{ height: 34, padding: "4px 14px", fontSize: 13 }}
+                      >
+                        Open Workspace
+                      </Link>
+                      <ConfirmAction
+                        label="Delete"
+                        title={`Delete ${c.name}?`}
+                        description="This permanently deletes the client, their bank statements, transactions, Tally profile, and exports. Monthly quota already used is not restored."
+                        confirmLabel="Delete client"
+                        className="capsule-btn capsule-outline"
+                        busy={deletingId === c.id}
+                        error={deletingId === c.id || deleteError ? deleteError : undefined}
+                        onConfirm={() => deleteClient(c.id)}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))

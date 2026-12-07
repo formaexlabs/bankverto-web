@@ -6,6 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { formatCurrencyDecimal, sumDecimals } from "@/lib/decimal-format";
 import { filterBankLedgers, readTallyLedgerFile, STANDARD_TALLY_GROUPS, type TallyLedger } from "@/lib/tally-ledgers";
 import { MECHANICAL_EASE, STAMP_SPRING } from "@/lib/motion";
+import ConfirmAction from "@/app/components/ConfirmAction";
+import DeleteStatementButton from "@/app/components/DeleteStatementButton";
 
 const FY_MONTHS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 
@@ -25,6 +27,8 @@ export default function CAClientWorkspaceClient({
   const [draftDesc, setDraftDesc] = useState("");
   const [flashId, setFlashId] = useState<string | null>(null);
   const [copiedReminder, setCopiedReminder] = useState(false);
+  const [deletingClient, setDeletingClient] = useState(false);
+  const [deleteClientError, setDeleteClientError] = useState("");
   const [tallyDrawerOpen, setTallyDrawerOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [breakDateFilter, setBreakDateFilter] = useState<string | null>(null);
@@ -315,6 +319,35 @@ export default function CAClientWorkspaceClient({
     };
   }, [transactions]);
 
+  async function deleteCurrentClient() {
+    if (deletingClient) return false;
+    setDeletingClient(true);
+    setDeleteClientError("");
+    try {
+      const res = await fetch(`/api/ca/clients?workspaceId=${encodeURIComponent(data.workspaceId)}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(body.error || "Could not delete client.");
+      }
+      if (body.pending) {
+        setDeleteClientError("Client deletion is still finishing. Retry to remove any remaining files.");
+        return false;
+      }
+      router.push(`/ca/clients?workspaceId=${encodeURIComponent(data.workspaceId)}`);
+      router.refresh();
+      return true;
+    } catch (err) {
+      setDeleteClientError(err instanceof Error ? err.message : "Could not delete client.");
+      return false;
+    } finally {
+      setDeletingClient(false);
+    }
+  }
+
   async function reloadFy(nextFy: number) {
     setFy(nextFy);
     setSelectedIds([]);
@@ -578,6 +611,16 @@ export default function CAClientWorkspaceClient({
           >
             1-Click Export
           </button>
+          <ConfirmAction
+            label="Delete Client"
+            title={`Delete ${data.client?.name || "this client"}?`}
+            description="This permanently deletes this client, all of their bank statements, transactions, Tally profile, and exports. Monthly quota already used is not restored."
+            confirmLabel="Delete client"
+            className="capsule-btn capsule-outline"
+            busy={deletingClient}
+            error={deleteClientError}
+            onConfirm={deleteCurrentClient}
+          />
         </div>
       </div>
 
@@ -686,14 +729,25 @@ export default function CAClientWorkspaceClient({
         {(data.documents || []).length > 0 && (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12, paddingTop: 12, borderTop: "1px dotted rgba(7,6,7,0.16)" }}>
             {(data.documents || []).map((doc: any) => (
-              <Link
-                key={doc.id}
-                href={`/ca/documents/${doc.id}`}
-                className={`workspace-pill ${doc.status === "completed" ? "green" : "lemon"}`}
-                style={{ fontSize: 12, textDecoration: "none" }}
-              >
-                {doc.original_filename} ({doc.page_count ?? "?"}p · {doc.status})
-              </Link>
+              <div key={doc.id} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Link
+                  href={`/ca/documents/${doc.id}`}
+                  className={`workspace-pill ${doc.status === "completed" ? "green" : "lemon"}`}
+                  style={{ fontSize: 12, textDecoration: "none" }}
+                >
+                  {doc.original_filename} ({doc.page_count ?? "?"}p · {doc.status})
+                </Link>
+                <DeleteStatementButton
+                  documentId={doc.id}
+                  filename={doc.original_filename}
+                  workspaceId={data.workspaceId}
+                  buttonClassName="workspace-pill grey"
+                  onDeleted={async () => {
+                    await reloadFy(fy);
+                    router.refresh();
+                  }}
+                />
+              </div>
             ))}
           </div>
         )}
