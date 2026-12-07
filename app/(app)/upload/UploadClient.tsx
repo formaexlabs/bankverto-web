@@ -12,7 +12,7 @@ import {uploadRequest,withUploadSignal} from '@/lib/upload-request';
 import {UPLOAD_SESSION_ENDED,uploadResumeReference,rememberUploadResume,forgetUploadResume} from '@/lib/upload-resume';
 import {createClient} from '@/lib/supabase/browser';
 import {Upload as UploadIcon,FileText,FileSpreadsheet,Code2,Image as ImageIcon,ArrowRight} from 'lucide-react';
-import {MAX_UPLOAD_BATCH_FILES,MAX_UPLOAD_FILE_BYTES,newUploadBatchLimit,parseUploadAllowance,uploadAllowanceLabel,type UploadAllowance} from '@/lib/upload-allowance';
+import {MAX_UPLOAD_BATCH_FILES,MAX_UPLOAD_FILE_BYTES,isSingleFilePlan,newUploadBatchLimit,parseUploadAllowance,uploadAllowanceLabel,type UploadAllowance} from '@/lib/upload-allowance';
 
 type Entry={key:string;file:File;password:string;accountId:string;stage:string;percent:number;id?:string;error?:string};
 type Account={id:string;name:string;active:boolean};
@@ -51,6 +51,7 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
  const selectedCAWorkspace=caContext?.workspaceId||(isCA&&typeof window!=='undefined'?new URLSearchParams(window.location.search).get('workspaceId')||workspaceCookieValue(document.cookie):'');
  const allowanceUrl='/api/upload/allowance'+(isCA?'?'+new URLSearchParams({scope:'ca',workspaceId:selectedCAWorkspace}):'');
  const allowance=allowanceResult?.url===allowanceUrl?allowanceResult.value:null;
+ const singleFileOnly=!!allowance&&isSingleFilePlan(allowance);
  const resuming=!embedded&&typeof window!=='undefined'&&!!new URLSearchParams(window.location.search).get('resumeId');
  useEffect(()=>{
   const controller=new AbortController();
@@ -78,6 +79,7 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
    if([...entries,...next].some(e=>e.file.name===file.name&&e.file.size===file.size&&e.file.lastModified===file.lastModified))continue;
    next.push({key:crypto.randomUUID(),file,password:'',accountId:activeRequestedAccount?.id||'',stage:'ready',percent:0});
   }
+  if(singleFileOnly&&(selected.length>1||entries.filter(entry=>entry.stage!=='queued').length+next.length>1)){setError('Multi-file Bulk Upload requires CA Starter or higher. On CA Free Trial, upload one statement at a time.');return;}
   if(entries.length+next.length>MAX_UPLOAD_BATCH_FILES){setError(`Choose up to ${MAX_UPLOAD_BATCH_FILES} files per batch.`);return;}
   // One file may still be selected at zero balance to recover an existing upload.
   // The idempotent preparation RPC decides whether it already reserved allowance.
@@ -183,13 +185,13 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
    onDragLeave={()=>{dragDepth.current=Math.max(0,dragDepth.current-1);if(!dragDepth.current)setDraggingFiles(false)}}
    onDrop={e=>{e.preventDefault();dragDepth.current=0;setDraggingFiles(false);choose(e.dataTransfer.files)}}>
    {requestedAccount&&<p role='status'>{!accountsChecked?'Checking selected personal account…':activeRequestedAccount?'New files will be assigned to '+activeRequestedAccount.name+' by default. You can change the account before submitting.':'The selected account is unavailable. Choose an active account or assign later.'}</p>}
-   <input type='file' aria-label='Choose statement files' aria-describedby='upload-allowance' multiple disabled={busy||!allowance||!!requestedAccount&&!accountsChecked} accept='.pdf,.csv,.jpg,.jpeg,.png,.ofx,.qfx,.xml,.mt940,.sta,.xlsx,.xls' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
+   <input type='file' aria-label={singleFileOnly?'Choose statement file':'Choose statement files'} aria-describedby='upload-allowance' multiple={!singleFileOnly} disabled={busy||!allowance||!!requestedAccount&&!accountsChecked} accept='.pdf,.csv,.jpg,.jpeg,.png,.ofx,.qfx,.xml,.mt940,.sta,.xlsx,.xls' onChange={e=>{choose(e.target.files);e.target.value=''}}/>
    <span className='upload-file-art' aria-hidden='true'><FileText size={38}/><FileSpreadsheet size={38}/></span>
-   <strong>{draggingFiles&&!busy&&allowance?'Release to add statements':'Drop your statements here'}</strong><span className='upload-choose'><UploadIcon size={18} aria-hidden='true'/>Choose files</span><span className='muted' id='upload-allowance' role='status'>{allowance?uploadAllowanceLabel(allowance):allowanceError?'Upload allowance unavailable · 25 MB per file':'Checking your upload allowance…'}</span>
+   <strong>{draggingFiles&&!busy&&allowance?(singleFileOnly?'Release to add statement':'Release to add statements'):(singleFileOnly?'Drop your statement here':'Drop your statements here')}</strong><span className='upload-choose'><UploadIcon size={18} aria-hidden='true'/>{singleFileOnly?'Choose file':'Choose files'}</span><span className='muted' id='upload-allowance' role='status'>{allowance?uploadAllowanceLabel(allowance):allowanceError?'Upload allowance unavailable · 25 MB per file':'Checking your upload allowance…'}</span>
   </label>
   <aside className='upload-format-guide' aria-label='Supported statement formats'><h3>Accepted file formats</h3><p>Indian and international records, in the currency printed on the statement.</p><div className='upload-format-grid'>{[[FileText,'PDF','Statements'],[FileSpreadsheet,'CSV & Excel','Spreadsheets'],[Code2,'OFX / QFX','Bank exports'],[Code2,'camt.053 XML','ISO statements'],[FileText,'MT940','Bank exports'],[ImageIcon,'JPG & PNG','Statement images']].map(([Icon,label,detail])=>{const FormatIcon=Icon as typeof FileText;return <div key={String(label)}><FormatIcon size={22} aria-hidden='true'/><span><strong>{String(label)}</strong><small>{String(detail)}</small></span></div>})}</div></aside>
   </div>
-  {allowance&&<p className='field-hint upload-allowance-note'>{allowance.uploadsRemaining===0?'Your monthly upload allowance is used. You can still choose an original file to resume a saved upload.':`Up to ${newUploadBatchLimit(allowance)} new files per batch. Monthly allowances reset at the start of each UTC month.`} <Link href={isCA?'/ca/billing?'+new URLSearchParams({workspaceId:selectedCAWorkspace}):'/billing'}>View plan &amp; usage</Link></p>}
+  {allowance&&<p className='field-hint upload-allowance-note'>{allowance.uploadsRemaining===0?'Your monthly upload allowance is used. You can still choose an original file to resume a saved upload.':singleFileOnly?'1 statement at a time on CA Free Trial (upgrade to CA Starter or higher for Bulk Upload). Monthly allowances reset at the start of each UTC month.':`Up to ${newUploadBatchLimit(allowance)} new files per batch. Monthly allowances reset at the start of each UTC month.`} <Link href={isCA?'/ca/billing?'+new URLSearchParams({workspaceId:selectedCAWorkspace}):'/billing'}>View plan &amp; usage</Link></p>}
   {allowanceError&&<p className='status warn' role='alert'>{allowanceError} <button type='button' className='btn small' onClick={()=>setAllowanceVersion(version=>version+1)}>Retry allowance check</button></p>}
   <div className='upload-route' aria-label='Statement workflow' style={{margin:'4px 0 0',borderBottom:0,paddingBottom:0}}><span><b>Upload</b> your files</span><ArrowRight size={16} aria-hidden='true'/><span><b>Review</b> names and amounts</span><ArrowRight size={16} aria-hidden='true'/><span><b>Export</b> checked records</span></div>
   </div>

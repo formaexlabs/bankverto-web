@@ -23,12 +23,24 @@ export function parseUploadAllowance(value: unknown): UploadAllowance | null {
   return v as UploadAllowance;
 }
 
+export function isSingleFilePlan(allowance: Pick<UploadAllowance, 'planCode'>): boolean {
+  return allowance.planCode === 'ca_free';
+}
+
 export function uploadAllowanceLabel(allowance: UploadAllowance): string {
+  if (isSingleFilePlan(allowance)) {
+    if (allowance.uploadsRemaining === null) {
+      return `${allowance.planName} · 1 statement at a time (Bulk Upload on paid plans) · 25 MB per file`;
+    }
+    const left = allowance.uploadsRemaining;
+    return `${allowance.planName} · ${left} upload${left === 1 ? '' : 's'} remaining this month · 1 statement at a time · 25 MB per file`;
+  }
   if (allowance.uploadsRemaining === null) return `${allowance.planName} · Up to ${MAX_UPLOAD_BATCH_FILES} files per batch · 25 MB per file`;
   const left = allowance.uploadsRemaining;
   return `${allowance.planName} · ${left} upload${left === 1 ? '' : 's'} remaining this month · 25 MB per file`;
 }
 
 export function newUploadBatchLimit(allowance: UploadAllowance): number {
-  return Math.min(MAX_UPLOAD_BATCH_FILES, allowance.uploadsRemaining ?? MAX_UPLOAD_BATCH_FILES);
+  const maxFiles = isSingleFilePlan(allowance) ? 1 : MAX_UPLOAD_BATCH_FILES;
+  return Math.min(maxFiles, allowance.uploadsRemaining ?? maxFiles);
 }

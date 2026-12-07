@@ -88,7 +88,7 @@ export default async function CAWorkspaceClientsPage({
       workspaceName={membership.workspace_name || "CA Practice"}
       planName={usage?.plan_name || "CA Free"}
       pagesUsed={Number(usage?.pages_used ?? 0)}
-      pageLimit={Number(usage?.page_limit ?? 40)}
+      pageLimit={Number(usage?.page_limit ?? 25)}
       paygBalance={paygBalance}
       isPaidPlan={Boolean(usage?.plan_code && usage.plan_code !== "ca_free")}
       initialClients={rows}

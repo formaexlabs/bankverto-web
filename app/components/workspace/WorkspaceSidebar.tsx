@@ -124,9 +124,9 @@ export default function WorkspaceSidebar() {
       <nav className={`workspace-sidebar-desktop-nav ${mobileOpen ? "is-open" : ""}`} style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
         {navItems.map(({ href, label, Icon }) => {
           const active =
-            href === "/ca"
-              ? displayPath === "/ca"
-              : displayPath === href || (href !== "/ca" && displayPath.startsWith(href + "/"));
+            href === "/ca" || href === "/ca/clients"
+              ? displayPath === href
+              : displayPath === href || displayPath.startsWith(href + "/");
           return (
             <Link
               key={href}
