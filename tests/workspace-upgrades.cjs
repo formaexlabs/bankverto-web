@@ -58,7 +58,7 @@ assert.equal(caNavigationMembership(memberships,'revoked-practice'),undefined);
 assert.equal(caNavigationMembership([],''),undefined);
 console.log('PASS generic CA navigation resolves the right membership and unavailable explicit selections fail closed');
 
-const Settings=compile('app/(app)/settings/SettingsClient.tsx',{'@/lib/upload-resume':compile('lib/upload-resume.ts'),'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}},'@/app/components/PolicyAcceptance':compile('app/components/PolicyAcceptance.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/display-date':compile('lib/display-date.ts')})}).default;
+const Settings=compile('app/(app)/settings/SettingsClient.tsx',{'@/lib/upload-resume':compile('lib/upload-resume.ts'),'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}},'@/app/components/PolicyAcceptance':compile('app/components/PolicyAcceptance.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/display-date':compile('lib/display-date.ts')}),'@/app/components/SemanticPrivacyPreference':compile('app/components/SemanticPrivacyPreference.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts'),'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)}})}).default;
 const account={email:'test@example.com',emailConfirmed:true,createdAt:'2026-10-05T00:00:00Z'};
 const PracticeSettings=compile('app/(app)/ca/settings/CASettingsClient.tsx',{
  '@/app/components/ConfirmAction':compile('app/components/ConfirmAction.tsx'),
@@ -81,6 +81,7 @@ assert.doesNotMatch(personalSettings,/Save privacy preference|Allow enhanced AI|
 assert.match(personalSettings,/href="\/settings\?tab=billing"/,'personal billing is available through account settings');assert.match(personalSettings,/href="\/settings\?tab=billing&amp;billingView=plans"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
 const AuthForm=compile('app/components/AuthForm.tsx',{
  '@/lib/legal-policy':compile('lib/legal-policy.ts'),
+ '@/lib/disposable-email':compile('lib/disposable-email.ts'),
  '@/lib/navigation':compile('lib/navigation.ts'),
  '@/lib/motion':compile('lib/motion.ts'),
  '@/lib/supabase/browser':{createClient:()=>{throw Error('render must not create an auth client')}},
