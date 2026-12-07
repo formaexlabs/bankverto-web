@@ -1,12 +1,21 @@
 "use client";
-import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowUp, Link2, Check, Mail } from "lucide-react";
+import { ArrowUp, Mail } from "lucide-react";
 import GrayHalftoneField from "@/app/components/caldera/GrayHalftoneField";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import { BrandMark } from "@/app/components/Brand";
 import { TACTILE_SPRING } from "@/lib/motion";
+
+function InstagramBrandIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
 
 function XBrandIcon() {
   return (
@@ -17,16 +26,6 @@ function XBrandIcon() {
 }
 
 export default function PublicFooter() {
-  const [copiedUrl, setCopiedUrl] = useState(false);
-
-  function copyLink() {
-    const url = typeof window !== "undefined" ? window.location.href : "https://bankverto.com";
-    navigator.clipboard?.writeText(url).then(() => {
-      setCopiedUrl(true);
-      setTimeout(() => setCopiedUrl(false), 2000);
-    }).catch(() => undefined);
-  }
-
   return (
     <footer style={{ position: "relative", overflow: "hidden", paddingTop: 72, paddingBottom: 48 }}>
       <GrayHalftoneField />
@@ -76,16 +75,16 @@ export default function PublicFooter() {
             </motion.div>
 
             <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
-              <button
-                type="button"
-                aria-label={copiedUrl ? "Page link copied" : "Copy page link"}
-                title={copiedUrl ? "Copied!" : "Copy page link"}
+              <a
+                href="https://instagram.com/bankverto"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Bankverto on Instagram"
+                title="Bankverto on Instagram"
                 className="caldera-footer-disc"
-                style={{ border: "none", cursor: "pointer" }}
-                onClick={copyLink}
               >
-                {copiedUrl ? <Check size={22} strokeWidth={2} aria-hidden="true" /> : <Link2 size={22} strokeWidth={1.85} aria-hidden="true" />}
-              </button>
+                <InstagramBrandIcon />
+              </a>
             </motion.div>
 
             <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
