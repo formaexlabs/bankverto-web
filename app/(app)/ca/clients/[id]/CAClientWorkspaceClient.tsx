@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { formatCurrencyDecimal } from "@/lib/decimal-format";
+import { formatCurrencyDecimal, sumDecimals } from "@/lib/decimal-format";
+import { readTallyLedgerFile, type TallyLedger } from "@/lib/tally-ledgers";
 import { MECHANICAL_EASE, STAMP_SPRING } from "@/lib/motion";
 
 const FY_MONTHS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
@@ -31,12 +32,28 @@ export default function CAClientWorkspaceClient({
   const [tallyCompany, setTallyCompany] = useState(data.tallyProfile?.company || "");
   const [tallyBank, setTallyBank] = useState(data.tallyProfile?.bank_ledger || "Bank Account");
   const [tallySuspense, setTallySuspense] = useState(data.tallyProfile?.suspense_ledger || "Suspense A/c");
+  const [tallyLedgers, setTallyLedgers] = useState<TallyLedger[]>(() => data.tallyProfile?.ledgers || []);
+  const [newLedgerName, setNewLedgerName] = useState("");
+  const [newLedgerGroup, setNewLedgerGroup] = useState("Indirect Expenses");
   const [tallyStatus, setTallyStatus] = useState("");
+  const [tallyError, setTallyError] = useState("");
   const [actionError, setActionError] = useState("");
-  const [tallyExporting, setTallyExporting] = useState(false);
+  const [tallyExporting, setTallyExporting] = useState<"tally_xml" | "tally_xlsx" | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [voucherFilter, setVoucherFilter] = useState<"all" | "Payment" | "Receipt" | "Contra">("all");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkLedger, setBulkLedger] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [applyingAi, setApplyingAi] = useState(false);
+  const completedDocs = useMemo<any[]>(
+    () => (data.documents || []).filter((d: any) => d.status === "completed"),
+    [data.documents],
+  );
+  const [selectedDocId, setSelectedDocId] = useState<string>(() => (data.documents || []).find((d: any) => d.status === "completed")?.id || "");
+  const [exportPreview, setExportPreview] = useState<{ count: number; ready: number; issueCount: number; issues: Array<{ id: string; message: string }> } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const transactions = useMemo<any[]>(() => data.transactions || [], [data.transactions]);
-  const tallyLedgers: Array<{ name: string; group?: string }> = data.tallyProfile?.ledgers || [];
 
   async function saveTallyOverride(tx: any, ledger: string | null, voucherType: string | null) {
     const res = await fetch(`/api/ca/clients/${clientId}/override`, {
@@ -68,6 +85,7 @@ export default function CAClientWorkspaceClient({
   }
 
   async function saveClientRule(pattern: string, ledger: string) {
+    setActionError("");
     const res = await fetch(`/api/ca/rules?workspaceId=${encodeURIComponent(data.workspaceId)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -84,16 +102,93 @@ export default function CAClientWorkspaceClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "apply", id: created.rule.id }),
       });
-      setTallyStatus(`Saved rule "${pattern}" -> "${ledger}".`);
+      setData((prev: any) => ({
+        ...prev,
+        rules: [created.rule, ...(prev.rules || [])],
+      }));
+      await reloadFy(fy);
+      setTallyStatus(`Saved rule "${pattern}" → "${ledger}" and applied to matching rows.`);
+    } else {
+      setActionError(created.error || "Could not save rule.");
     }
     setRulePrompt(null);
   }
 
+  async function toggleRule(rule: any) {
+    const res = await fetch(`/api/ca/rules?workspaceId=${encodeURIComponent(data.workspaceId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: rule.id, enabled: !rule.enabled }),
+    });
+    if (res.ok) {
+      setData((prev: any) => ({
+        ...prev,
+        rules: (prev.rules || []).map((r: any) => (r.id === rule.id ? { ...r, enabled: !rule.enabled } : r)),
+      }));
+    }
+  }
+
+  async function deleteRule(ruleId: string) {
+    const res = await fetch(`/api/ca/rules?workspaceId=${encodeURIComponent(data.workspaceId)}&id=${encodeURIComponent(ruleId)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setData((prev: any) => ({
+        ...prev,
+        rules: (prev.rules || []).filter((r: any) => r.id !== ruleId),
+      }));
+    }
+  }
+
+  function ensureRequiredLedgers(list: TallyLedger[]): TallyLedger[] {
+    const seen = new Set(list.map((l) => l.name.toLowerCase()));
+    const next = [...list];
+    const bank = tallyBank.trim();
+    const suspense = tallySuspense.trim();
+    if (bank && !seen.has(bank.toLowerCase())) {
+      next.push({ name: bank, group: "Bank Accounts" });
+      seen.add(bank.toLowerCase());
+    }
+    if (suspense && !seen.has(suspense.toLowerCase())) {
+      next.push({ name: suspense, group: "Suspense A/c" });
+    }
+    return next;
+  }
+
+  async function importTallyMastersFile(file: File | null) {
+    if (!file) return;
+    setTallyError("");
+    setTallyStatus("");
+    try {
+      const parsed = await readTallyLedgerFile(file);
+      const merged = ensureRequiredLedgers(parsed);
+      setTallyLedgers(merged);
+      setTallyStatus(`Imported ${parsed.length} ledgers from ${file.name}. Click "Save Tally Masters Profile" to apply.`);
+    } catch (e) {
+      setTallyError(e instanceof Error ? e.message : "Could not read Tally ledger file.");
+    }
+  }
+
+  function addCustomLedger() {
+    const name = newLedgerName.trim();
+    if (!name) return;
+    if (tallyLedgers.some((l) => l.name.toLowerCase() === name.toLowerCase())) {
+      setTallyError(`Ledger "${name}" is already in the list.`);
+      return;
+    }
+    setTallyError("");
+    setTallyLedgers((prev) => [...prev, { name, group: newLedgerGroup.trim() || null }]);
+    setNewLedgerName("");
+  }
+
   async function saveTallyProfile() {
-    if (!tallyCompany.trim() || !tallyBank.trim() || !tallySuspense.trim()) return;
-    const ledgers = tallyLedgers.length
-      ? tallyLedgers
-      : [{ name: tallyBank.trim(), group: "Bank Accounts" }, { name: tallySuspense.trim(), group: "Suspense A/c" }];
+    setTallyError("");
+    setTallyStatus("");
+    if (!tallyCompany.trim() || !tallyBank.trim() || !tallySuspense.trim()) {
+      setTallyError("Enter Company Name, Primary Bank Ledger, and Suspense Ledger.");
+      return;
+    }
+    const ledgers = ensureRequiredLedgers(tallyLedgers);
     const res = await fetch(`/api/ca/tally-profile?workspaceId=${encodeURIComponent(data.workspaceId)}&clientId=${encodeURIComponent(clientId)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -104,20 +199,124 @@ export default function CAClientWorkspaceClient({
         ledgers,
       }),
     });
-    setTallyStatus(res.ok ? "Tally Masters profile saved." : "Could not save Tally profile.");
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setTallyLedgers(ledgers);
+      setData((prev: any) => ({
+        ...prev,
+        tallyProfile: { company: tallyCompany.trim(), bank_ledger: tallyBank.trim(), suspense_ledger: tallySuspense.trim(), ledgers },
+      }));
+      setTallyStatus(`Saved Tally Masters profile (${ledgers.length} ledgers).`);
+    } else {
+      setTallyError(body.error || "Could not save Tally profile.");
+    }
+  }
+
+  const aiMappableRows = useMemo(
+    () => transactions.filter((t) => !t.ledger_account && t.suggested_ledger),
+    [transactions],
+  );
+
+  async function applyAllAiSuggestions() {
+    if (applyingAi || aiMappableRows.length === 0) return;
+    setApplyingAi(true);
+    setActionError("");
+    try {
+      const updates = await Promise.all(
+        aiMappableRows.map(async (tx) => {
+          const res = await fetch(`/api/ca/clients/${clientId}/override`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              workspaceId: data.workspaceId,
+              transactionId: tx.id,
+              ledger: tx.suggested_ledger,
+              voucherType: tx.voucher_type,
+            }),
+          });
+          return res.ok ? tx.id : null;
+        }),
+      );
+      const okIds = new Set(updates.filter(Boolean));
+      if (okIds.size > 0) {
+        setData((prev: any) => ({
+          ...prev,
+          transactions: prev.transactions.map((row: any) =>
+            okIds.has(row.id) ? { ...row, ledger_account: row.suggested_ledger } : row,
+          ),
+        }));
+      }
+    } finally {
+      setApplyingAi(false);
+    }
+  }
+
+  async function bulkAssignLedger() {
+    const ledger = bulkLedger.trim();
+    if (!ledger || selectedIds.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setActionError("");
+    try {
+      const targets = transactions.filter((t) => selectedIds.includes(t.id));
+      const results = await Promise.all(
+        targets.map(async (tx) => {
+          const res = await fetch(`/api/ca/clients/${clientId}/override`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              workspaceId: data.workspaceId,
+              transactionId: tx.id,
+              ledger,
+              voucherType: tx.voucher_type,
+            }),
+          });
+          return res.ok ? tx.id : null;
+        }),
+      );
+      const okIds = new Set(results.filter(Boolean));
+      setData((prev: any) => ({
+        ...prev,
+        transactions: prev.transactions.map((row: any) => (okIds.has(row.id) ? { ...row, ledger_account: ledger } : row)),
+      }));
+      setSelectedIds([]);
+      setBulkLedger("");
+    } finally {
+      setBulkBusy(false);
+    }
   }
 
   const filteredTx = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return transactions.filter((t) => {
       if (breakDateFilter && !String(t.transaction_date).startsWith(breakDateFilter)) return false;
-      if (tab === "flagged") return Boolean(t.ca_flagged_for_query);
-      if (tab === "needs_review") return Boolean(t.review_required) || !t.ledger_account;
+      if (voucherFilter !== "all" && t.voucher_type !== voucherFilter) return false;
+      if (tab === "flagged" && !t.ca_flagged_for_query) return false;
+      if (tab === "needs_review" && !t.review_required && t.ledger_account) return false;
+      if (q) {
+        const hay = `${t.humanized_description || ""} ${t.raw_narration || ""} ${t.ledger_account || ""} ${t.suggested_ledger || ""} ${t.amount ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
-  }, [transactions, tab, breakDateFilter]);
+  }, [transactions, tab, breakDateFilter, voucherFilter, searchQuery]);
+
+  const ledgerStats = useMemo(() => {
+    const credits = transactions.filter((t) => t.direction === "credit").map((t) => String(t.amount ?? "0"));
+    const debits = transactions.filter((t) => t.direction !== "credit").map((t) => String(t.amount ?? "0"));
+    const mapped = transactions.filter((t) => Boolean(t.ledger_account)).length;
+    const pct = transactions.length ? Math.round((mapped / transactions.length) * 100) : 0;
+    const currency = transactions[0]?.currency || "INR";
+    return {
+      totalCredits: formatCurrencyDecimal(sumDecimals(credits), currency),
+      totalDebits: formatCurrencyDecimal(sumDecimals(debits), currency),
+      mapped,
+      pct,
+    };
+  }, [transactions]);
 
   async function reloadFy(nextFy: number) {
     setFy(nextFy);
+    setSelectedIds([]);
     const res = await fetch(`/api/ca/clients/${clientId}/workspace?fy=${nextFy}&workspaceId=${encodeURIComponent(data.workspaceId)}`, {
       cache: "no-store",
     });
@@ -197,10 +396,49 @@ export default function CAClientWorkspaceClient({
     setEditingId(null);
   }
 
-  async function runTallyExport() {
+  async function loadExportPreview(docIdOverride?: string) {
+    const docId = docIdOverride || selectedDocId || completedDocs[0]?.id;
+    const company = (tallyCompany || data.tallyProfile?.company || "").trim();
+    const bankLedger = (tallyBank || data.tallyProfile?.bank_ledger || "").trim();
+    const suspenseLedger = (tallySuspense || data.tallyProfile?.suspense_ledger || "Suspense A/c").trim();
+    if (!docId || !company || !bankLedger) {
+      setExportPreview(null);
+      return;
+    }
+    setPreviewLoading(true);
+    setActionError("");
+    try {
+      const res = await fetch(
+        `/api/export/tally?workspaceId=${encodeURIComponent(data.workspaceId)}&clientId=${encodeURIComponent(clientId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            documentId: docId,
+            company,
+            bankLedger,
+            suspenseLedger,
+            download: false,
+            allowUnreviewed: true,
+          }),
+        },
+      );
+      const body = await res.json().catch(() => null);
+      if (res.ok && body) {
+        setExportPreview(body);
+      } else {
+        setExportPreview(null);
+        if (body?.error) setActionError(body.error);
+      }
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
+  async function runTallyExport(format: "tally_xml" | "tally_xlsx") {
     if (tallyExporting) return;
-    const completedDoc = (data.documents || []).find((d: any) => d.status === "completed");
-    if (!completedDoc) {
+    const targetDoc = completedDocs.find((d: any) => d.id === selectedDocId) || completedDocs[0];
+    if (!targetDoc) {
       setActionError("Upload and complete a statement for this client before exporting to TallyPrime.");
       return;
     }
@@ -213,7 +451,7 @@ export default function CAClientWorkspaceClient({
       setExportModalOpen(false);
       return;
     }
-    setTallyExporting(true);
+    setTallyExporting(format);
     setActionError("");
     try {
       const res = await fetch(
@@ -222,11 +460,11 @@ export default function CAClientWorkspaceClient({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            documentId: completedDoc.id,
+            documentId: targetDoc.id,
             company,
             bankLedger,
             suspenseLedger,
-            format: "tally_xlsx",
+            format,
             download: true,
             allowUnreviewed: true,
           }),
@@ -253,7 +491,7 @@ export default function CAClientWorkspaceClient({
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "TallyPrime export failed.");
     } finally {
-      setTallyExporting(false);
+      setTallyExporting(null);
     }
   }
 
@@ -299,12 +537,50 @@ export default function CAClientWorkspaceClient({
         </div>
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link href={`/ca/upload?clientId=${encodeURIComponent(clientId)}`} className="capsule-btn capsule-outline">
+            + Upload Statement
+          </Link>
           <button type="button" onClick={() => setTallyDrawerOpen(true)} className="capsule-btn capsule-outline">
-            Tally Setup
+            Tally Setup ({tallyLedgers.length})
           </button>
-          <button type="button" onClick={() => setExportModalOpen(true)} className="capsule-btn capsule-primary">
+          <button
+            type="button"
+            onClick={() => {
+              setExportModalOpen(true);
+              void loadExportPreview();
+            }}
+            className="capsule-btn capsule-primary"
+          >
             1-Click Export
           </button>
+        </div>
+      </div>
+
+      {/* Live Tally & Reconciliation KPI Strip */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
+        <div className="workspace-card" style={{ padding: "14px 18px" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>Tally Mapped</div>
+          <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>
+            {ledgerStats.pct}% <span style={{ fontSize: 13, fontWeight: 600, color: "var(--color-muted)" }}>({ledgerStats.mapped}/{transactions.length})</span>
+          </div>
+        </div>
+        <div className="workspace-card" style={{ padding: "14px 18px" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>Total Credits</div>
+          <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 800, marginTop: 4, color: "var(--color-verified)" }}>
+            {ledgerStats.totalCredits}
+          </div>
+        </div>
+        <div className="workspace-card" style={{ padding: "14px 18px" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>Total Debits</div>
+          <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>
+            {ledgerStats.totalDebits}
+          </div>
+        </div>
+        <div className="workspace-card" style={{ padding: "14px 18px" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>Statements &amp; Rules</div>
+          <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>
+            {completedDocs.length} <span style={{ fontSize: 13, fontWeight: 600, color: "var(--color-muted)" }}>docs · {(data.rules || []).length} rules</span>
+          </div>
         </div>
       </div>
 
@@ -342,9 +618,10 @@ export default function CAClientWorkspaceClient({
             const monthNum = ((3 + idx) % 12) + 1;
             const yearNum = idx < 9 ? fy : fy + 1;
             const ym = `${yearNum}-${String(monthNum).padStart(2, "0")}`;
-            const isMissing = missingList.includes(ym) || (data.documents || []).length === 0;
+            const hasVerifiedAccounts = (data.coverage?.accounts || []).length > 0;
+            const isMissing = !hasVerifiedAccounts || missingList.includes(ym) || (data.documents || []).length === 0;
             const hasBreak = (data.coverage?.bridges || []).some((b: any) => b.matches === false);
-            const state = hasBreak && idx === 0 ? "red" : isMissing ? "grey" : "green";
+            const state = !isMissing && hasBreak ? "red" : isMissing ? "grey" : "green";
 
             if (state === "grey") {
               return (
@@ -367,7 +644,7 @@ export default function CAClientWorkspaceClient({
                   onClick={() => setBreakDateFilter((cur) => (cur === ym ? null : ym))}
                   className="workspace-pill red"
                   style={{ justifyContent: "center", padding: "8px 4px", border: "none", cursor: "pointer" }}
-                  title="Balance break detected — click to filter"
+                  title="Balance break detected between adjacent statements — click to filter"
                 >
                   {label}
                 </button>
@@ -380,41 +657,129 @@ export default function CAClientWorkspaceClient({
             );
           })}
         </div>
+
+        {(data.documents || []).length > 0 && (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12, paddingTop: 12, borderTop: "1px dotted rgba(7,6,7,0.16)" }}>
+            {(data.documents || []).map((doc: any) => (
+              <Link
+                key={doc.id}
+                href={`/ca/documents/${doc.id}`}
+                className={`workspace-pill ${doc.status === "completed" ? "green" : "lemon"}`}
+                style={{ fontSize: 12, textDecoration: "none" }}
+              >
+                {doc.original_filename} ({doc.page_count ?? "?"}p · {doc.status})
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Exception-First Ledger Tabs */}
       <div className="workspace-card" style={{ padding: 0, overflowX: "auto" }}>
-        <div style={{ padding: "14px 20px", display: "flex", gap: 8, flexWrap: "wrap", borderBottom: "1.5px dotted rgba(7,6,7,0.2)" }}>
-          {(
-            [
-              ["needs_review", `Needs Review`],
-              ["all", `All (${transactions.length})`],
-              ["flagged", `Flagged (${transactions.filter((t) => t.ca_flagged_for_query).length})`],
-              ["invoices", `Invoices (${(data.invoices || []).length})`],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className="capsule-btn"
-              style={{
-                height: 36,
-                padding: "4px 16px",
-                fontSize: 13,
-                background: tab === id ? "var(--color-violet)" : "var(--color-canvas)",
-                color: tab === id ? "var(--color-paper)" : "var(--color-ink)",
-              }}
-            >
-              {label}
-            </button>
-          ))}
-          {breakDateFilter && (
-            <button type="button" onClick={() => setBreakDateFilter(null)} className="workspace-pill red" style={{ border: "none", cursor: "pointer" }}>
-              Break Filter: {breakDateFilter} ×
-            </button>
+        <div style={{ padding: "14px 20px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", borderBottom: "1.5px dotted rgba(7,6,7,0.2)" }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            {(
+              [
+                ["needs_review", `Needs Review`],
+                ["all", `All (${transactions.length})`],
+                ["flagged", `Flagged (${transactions.filter((t) => t.ca_flagged_for_query).length})`],
+                ["invoices", `Invoices (${(data.invoices || []).length})`],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className="capsule-btn"
+                style={{
+                  height: 36,
+                  padding: "4px 16px",
+                  fontSize: 13,
+                  background: tab === id ? "var(--color-violet)" : "var(--color-canvas)",
+                  color: tab === id ? "var(--color-paper)" : "var(--color-ink)",
+                }}
+              >
+                {label}
+              </button>
+            ))}
+            {breakDateFilter && (
+              <button type="button" onClick={() => setBreakDateFilter(null)} className="workspace-pill red" style={{ border: "none", cursor: "pointer" }}>
+                Break Filter: {breakDateFilter} ×
+              </button>
+            )}
+          </div>
+
+          {tab !== "invoices" && (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <input
+                type="search"
+                className="workspace-input"
+                style={{ width: 200, padding: "6px 12px", fontSize: 13 }}
+                placeholder="Search narration or ledger…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <select
+                className="workspace-input"
+                style={{ width: 130, padding: "6px 10px", fontSize: 13 }}
+                value={voucherFilter}
+                onChange={(e) => setVoucherFilter(e.target.value as any)}
+              >
+                <option value="all">All Vouchers</option>
+                <option value="Payment">Payment</option>
+                <option value="Receipt">Receipt</option>
+                <option value="Contra">Contra</option>
+              </select>
+              {aiMappableRows.length > 0 && (
+                <button
+                  type="button"
+                  disabled={applyingAi}
+                  onClick={() => void applyAllAiSuggestions()}
+                  className="capsule-btn capsule-primary"
+                  style={{ height: 34, padding: "4px 14px", fontSize: 12 }}
+                >
+                  {applyingAi ? "Applying AI…" : `Apply AI Ledgers (${aiMappableRows.length})`}
+                </button>
+              )}
+            </div>
           )}
         </div>
+
+        {rulePrompt && (
+          <div style={{ padding: "10px 20px", background: "rgba(255, 196, 61, 0.16)", borderBottom: "1px solid rgba(7,6,7,0.12)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <span style={{ fontSize: 13 }}>
+              Save as Client Rule: If narration contains <strong>{rulePrompt.pattern}</strong> → <strong>{rulePrompt.ledger}</strong>
+            </span>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button type="button" onClick={() => void saveClientRule(rulePrompt.pattern, rulePrompt.ledger)} className="capsule-btn capsule-primary" style={{ height: 32, padding: "4px 12px", fontSize: 12 }}>
+                Save &amp; Apply Rule
+              </button>
+              <button type="button" onClick={() => setRulePrompt(null)} className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
+        {selectedIds.length > 0 && tab !== "invoices" && (
+          <div style={{ padding: "10px 20px", background: "rgba(96, 64, 240, 0.08)", borderBottom: "1px solid rgba(7,6,7,0.12)", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <strong style={{ fontSize: 13 }}>{selectedIds.length} selected</strong>
+            <input
+              list={`ledgers-${clientId}`}
+              className="workspace-input"
+              style={{ width: 220, padding: "5px 10px", fontSize: 13 }}
+              placeholder="Assign Tally Ledger…"
+              value={bulkLedger}
+              onChange={(e) => setBulkLedger(e.target.value)}
+            />
+            <button type="button" disabled={bulkBusy || !bulkLedger.trim()} onClick={() => void bulkAssignLedger()} className="capsule-btn capsule-primary" style={{ height: 32, padding: "4px 14px", fontSize: 12 }}>
+              {bulkBusy ? "Updating…" : "Assign to Selected"}
+            </button>
+            <button type="button" onClick={() => setSelectedIds([])} className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }}>
+              Clear
+            </button>
+          </div>
+        )}
 
         {tab === "invoices" ? (
           <div style={{ padding: 20 }}>
@@ -451,6 +816,17 @@ export default function CAClientWorkspaceClient({
           <table className="workspace-ledger-table">
             <thead>
               <tr>
+                <th style={{ width: 32 }}>
+                  <input
+                    type="checkbox"
+                    aria-label="Select all visible rows"
+                    checked={filteredTx.length > 0 && filteredTx.every((t) => selectedIds.includes(t.id))}
+                    onChange={(e) => {
+                      if (e.target.checked) setSelectedIds(filteredTx.map((t) => t.id));
+                      else setSelectedIds([]);
+                    }}
+                  />
+                </th>
                 <th>Date</th>
                 <th>Description (Click to Edit · Q to Flag)</th>
                 <th>Tally Ledger</th>
@@ -462,7 +838,7 @@ export default function CAClientWorkspaceClient({
             <tbody>
               {filteredTx.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: "center", padding: 32, color: "var(--color-muted)" }}>
+                  <td colSpan={7} style={{ textAlign: "center", padding: 32, color: "var(--color-muted)" }}>
                     No rows in this view.
                   </td>
                 </tr>
@@ -474,6 +850,18 @@ export default function CAClientWorkspaceClient({
                     className={flashId === tx.id ? "workspace-ledger-row-flash" : undefined}
                     style={{ cursor: "pointer" }}
                   >
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${tx.humanized_description}`}
+                        checked={selectedIds.includes(tx.id)}
+                        onChange={(e) => {
+                          setSelectedIds((prev) =>
+                            e.target.checked ? [...prev, tx.id] : prev.filter((id) => id !== tx.id),
+                          );
+                        }}
+                      />
+                    </td>
                     <td className="tabular-nums" style={{ whiteSpace: "nowrap" }}>
                       {tx.transaction_date}
                     </td>
@@ -518,6 +906,7 @@ export default function CAClientWorkspaceClient({
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <input
+                        key={`${tx.id}-${tx.ledger_account ?? ""}`}
                         list={`ledgers-${clientId}`}
                         className="workspace-input"
                         style={{ padding: "5px 10px", fontSize: 13, minWidth: 160 }}
@@ -672,17 +1061,18 @@ export default function CAClientWorkspaceClient({
         )}
       </AnimatePresence>
 
-      {/* Tally Setup Drawer */}
+      {/* Tally Setup & Rules Drawer */}
       {tallyDrawerOpen && (
         <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, background: "rgba(7,6,7,0.45)", display: "flex", justifyContent: "flex-end", padding: 16, zIndex: 60 }}>
-          <div className="caldera-panel-cream" style={{ maxWidth: 460, width: "100%", padding: 28, overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="caldera-panel-cream" style={{ maxWidth: 500, width: "100%", padding: 28, overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h2 className="caldera-compact-heading">Tally Setup</h2>
+              <h2 className="caldera-compact-heading">Tally Setup &amp; Rules</h2>
               <button type="button" className="capsule-btn capsule-outline" onClick={() => setTallyDrawerOpen(false)}>
                 Close
               </button>
             </div>
             {tallyStatus && <div className="status-banner ok">{tallyStatus}</div>}
+            {tallyError && <div className="status warn" role="alert">{tallyError}</div>}
             <label style={{ fontSize: 13, fontWeight: 600 }}>
               Tally Company Name
               <input className="workspace-input" style={{ marginTop: 6 }} value={tallyCompany} onChange={(e) => setTallyCompany(e.target.value)} placeholder="e.g. Sharma Logistics Pvt Ltd" />
@@ -695,22 +1085,68 @@ export default function CAClientWorkspaceClient({
               Default Suspense Ledger
               <input className="workspace-input" style={{ marginTop: 6 }} value={tallySuspense} onChange={(e) => setTallySuspense(e.target.value)} />
             </label>
+
+            <div style={{ padding: 14, borderRadius: 14, background: "rgba(7,6,7,0.04)", display: "flex", flexDirection: "column", gap: 10 }}>
+              <strong style={{ fontSize: 13 }}>Import Tally Chart of Accounts (.xml or .xlsx)</strong>
+              <input
+                type="file"
+                accept=".xml,.xlsx"
+                onChange={(e) => void importTallyMastersFile(e.target.files?.[0] || null)}
+                style={{ fontSize: 12 }}
+              />
+              <div style={{ display: "flex", gap: 6 }}>
+                <input
+                  className="workspace-input"
+                  style={{ flex: 1, padding: "6px 10px", fontSize: 13 }}
+                  placeholder="Add ledger manually…"
+                  value={newLedgerName}
+                  onChange={(e) => setNewLedgerName(e.target.value)}
+                />
+                <input
+                  className="workspace-input"
+                  style={{ width: 140, padding: "6px 10px", fontSize: 13 }}
+                  placeholder="Group"
+                  value={newLedgerGroup}
+                  onChange={(e) => setNewLedgerGroup(e.target.value)}
+                />
+                <button type="button" onClick={addCustomLedger} className="capsule-btn capsule-outline" style={{ height: 34, padding: "4px 12px", fontSize: 12 }}>
+                  Add
+                </button>
+              </div>
+              <p style={{ fontSize: 12, color: "var(--color-muted)", margin: 0 }}>
+                Loaded Ledgers: <strong>{tallyLedgers.length}</strong> (powers autocomplete &amp; strict Tally validation)
+              </p>
+            </div>
+
             <button type="button" onClick={() => void saveTallyProfile()} className="capsule-btn capsule-primary">
               Save Tally Masters Profile
             </button>
-            <p style={{ fontSize: 13, color: "var(--color-muted)", margin: 0 }}>
-              Imported Ledgers: <strong>{tallyLedgers.length}</strong> · Active Rules: <strong>{(data.rules || []).length}</strong>
-            </p>
-            {rulePrompt && (
-              <div className="status-banner warn" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <span>
-                  Save as Client Rule: If narration contains <strong>{rulePrompt.pattern}</strong> → <strong>{rulePrompt.ledger}</strong>
-                </span>
-                <button type="button" onClick={() => void saveClientRule(rulePrompt.pattern, rulePrompt.ledger)} className="capsule-btn capsule-primary" style={{ height: 34, fontSize: 12 }}>
-                  Save &amp; Apply Rule
-                </button>
-              </div>
-            )}
+
+            <div style={{ borderTop: "1.5px dotted rgba(7,6,7,0.2)", paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+              <strong style={{ fontSize: 13 }}>Active Client Rules ({(data.rules || []).length})</strong>
+              {(data.rules || []).length === 0 ? (
+                <p style={{ fontSize: 12, color: "var(--color-muted)", margin: 0 }}>
+                  Edit any Tally Ledger in the table to create a reusable auto-mapping rule.
+                </p>
+              ) : (
+                (data.rules || []).map((rule: any) => (
+                  <div key={rule.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 10, background: "#fff", border: "1px solid rgba(7,6,7,0.12)", fontSize: 12 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis" }}>{rule.pattern}</div>
+                      <div style={{ color: "var(--color-muted)" }}>→ {rule.ledger_account || rule.merchant_name || "Rule"}</div>
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                      <button type="button" onClick={() => void toggleRule(rule)} className="capsule-btn capsule-outline" style={{ height: 28, padding: "2px 10px", fontSize: 11 }}>
+                        {rule.enabled ? "Enabled" : "Paused"}
+                      </button>
+                      <button type="button" onClick={() => void deleteRule(rule.id)} className="capsule-btn capsule-outline" style={{ height: 28, padding: "2px 10px", fontSize: 11, color: "#b42318" }}>
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -718,13 +1154,41 @@ export default function CAClientWorkspaceClient({
       {/* 1-Click Export Modal */}
       {exportModalOpen && (
         <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, background: "rgba(7,6,7,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 60 }}>
-          <div className="caldera-panel-cream" style={{ maxWidth: 480, width: "100%", padding: 32 }}>
+          <div className="caldera-panel-cream" style={{ maxWidth: 500, width: "100%", padding: 32 }}>
             <h2 className="caldera-compact-heading" style={{ marginBottom: 10 }}>
               1-Click Export
             </h2>
-            <p style={{ fontSize: 14, color: "var(--color-muted)", marginBottom: 18 }}>
-              Choose your client-scoped export format for FY {fy}-{String(fy + 1).slice(-2)}.
+            <p style={{ fontSize: 14, color: "var(--color-muted)", marginBottom: 14 }}>
+              Choose statement &amp; format for FY {fy}-{String(fy + 1).slice(-2)}.
             </p>
+            {completedDocs.length > 0 && (
+              <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
+                Statement to Export
+                <select
+                  className="workspace-input"
+                  style={{ marginTop: 6 }}
+                  value={selectedDocId || completedDocs[0]?.id || ""}
+                  onChange={(e) => {
+                    setSelectedDocId(e.target.value);
+                    void loadExportPreview(e.target.value);
+                  }}
+                >
+                  {completedDocs.map((d: any) => (
+                    <option key={d.id} value={d.id}>
+                      {d.original_filename} ({d.page_count ?? "?"} pages)
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {previewLoading ? (
+              <div className="status-banner" style={{ marginBottom: 12 }}>Checking Tally voucher readiness…</div>
+            ) : exportPreview && (
+              <div className={`status-banner ${exportPreview.issueCount > 0 ? "warn" : "ok"}`} style={{ marginBottom: 12, fontSize: 13 }}>
+                <strong>{exportPreview.ready}</strong> of <strong>{exportPreview.count}</strong> vouchers ready for TallyPrime
+                {exportPreview.issueCount > 0 ? ` · ${exportPreview.issueCount} ledger mismatch(es) with Chart of Accounts` : " · All ledgers verified"}
+              </div>
+            )}
             {actionError && (
               <div className="status warn" role="alert" style={{ marginBottom: 12 }}>
                 {actionError}
@@ -733,11 +1197,19 @@ export default function CAClientWorkspaceClient({
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 18 }}>
               <button
                 type="button"
-                disabled={tallyExporting}
-                onClick={() => void runTallyExport()}
+                disabled={tallyExporting !== null}
+                onClick={() => void runTallyExport("tally_xml")}
                 className="capsule-btn capsule-primary"
               >
-                {tallyExporting ? "Preparing TallyPrime XLSX…" : "Export TallyPrime XLSX"}
+                {tallyExporting === "tally_xml" ? "Preparing TallyPrime XML…" : "Export TallyPrime XML (.xml)"}
+              </button>
+              <button
+                type="button"
+                disabled={tallyExporting !== null}
+                onClick={() => void runTallyExport("tally_xlsx")}
+                className="capsule-btn capsule-outline"
+              >
+                {tallyExporting === "tally_xlsx" ? "Preparing TallyPrime XLSX…" : "Export TallyPrime Excel (.xlsx)"}
               </button>
               <a
                 href={`/api/export/xlsx?workspaceId=${encodeURIComponent(data.workspaceId)}&clientId=${encodeURIComponent(clientId)}`}
