@@ -29,9 +29,9 @@ export default async function HomePage() {
       {/* Quantified Proof Strip */}
       <section className="caldera-container caldera-section-pad">
         <RevealBlock style={{ textAlign: "center", maxWidth: 780, margin: "0 auto 40px" }}>
-          <h2 className="caldera-section-heading">Built For Multiple Statement Formats</h2>
+          <h2 className="caldera-section-heading">Reads PDFs, scans, and bank exports</h2>
           <p style={{ margin: "16px auto 0", fontSize: 17, color: "var(--color-muted)", maxWidth: 580 }}>
-            No bank specific templates required. Bankverto AI reads visual PDFs, scans, and native spreadsheets with row by row balance math verification.
+            Bankverto reads visual PDFs, scanned images, and native spreadsheets without bank templates, and checks row-by-row balance math on every page.
           </p>
         </RevealBlock>
         <ProofStrip />
@@ -40,7 +40,7 @@ export default async function HomePage() {
       {/* Interactive Dual-Workspace Switcher */}
       <section className="caldera-container" style={{ paddingBottom: 72 }}>
         <RevealBlock style={{ textAlign: "center", maxWidth: 820, margin: "0 auto 40px" }}>
-          <h2 className="caldera-section-heading">Two Isolated Workspaces. Zero Overlap.</h2>
+          <h2 className="caldera-section-heading">Two isolated workspaces</h2>
           <p style={{ margin: "16px auto 0", fontSize: 17, color: "var(--color-muted)", maxWidth: 620 }}>
             Personal finances and Chartered Accountant client books never share tables, storage buckets, or quotas.
           </p>
@@ -63,9 +63,9 @@ export default async function HomePage() {
                 marginBottom: 48,
               }}
             >
-              Zero Raw Files.
+              Verified math.
               <br />
-              100% Verified Math.
+              No raw files kept.
             </div>
           </RevealBlock>
 
@@ -93,13 +93,13 @@ export default async function HomePage() {
               </span>
               <div>
                 <h3 className="caldera-compact-heading" style={{ marginBottom: 12 }}>
-                  Ephemeral Source Purge &amp; Self-Healing Balances
+                  Automatic source purge and balance checks
                 </h3>
                 <p style={{ margin: "0 0 20px", fontSize: 16, color: "var(--color-muted)" }}>
-                  Every extracted page checks Previous Balance + Credit - Debit = Current Balance. Once committed, the raw PDF is purged automatically.
+                  Each extracted page checks previous balance plus credits minus debits against the current balance. Once committed, Bankverto deletes the raw PDF.
                 </p>
                 <CapsuleButton href="/security" variant="outline">
-                  Read Security &amp; DPA
+                  Read security and DPA
                 </CapsuleButton>
               </div>
             </div>
@@ -132,13 +132,13 @@ export default async function HomePage() {
               </span>
               <div>
                 <h3 className="caldera-compact-heading" style={{ marginBottom: 12 }}>
-                  Plain English Context &amp; TallyPrime Ready Exports
+                  Plain descriptions and TallyPrime exports
                 </h3>
                 <p style={{ margin: "0 0 20px", fontSize: 16, color: "var(--color-muted)" }}>
-                  Every UPI, NEFT, RTGS, NACH, and SWIFT narration is humanized in full context, and manual edits stay locked against AI overwrites.
+                  UPI, NEFT, RTGS, NACH, and SWIFT narrations map to clear counterparty descriptions, and manual edits stay locked against future overwrites.
                 </p>
                 <CapsuleButton href="/pricing" variant="primary">
-                  View Transparent Pricing
+                  View pricing
                 </CapsuleButton>
               </div>
             </div>

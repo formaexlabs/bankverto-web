@@ -326,7 +326,7 @@ export default function PricingGrid() {
           return (
             <motion.div
               key={plan.code}
-              whileHover={{ y: -5 }}
+              whileHover={{ y: -2 }}
               transition={TACTILE_SPRING}
               className={panelClass}
               style={{
@@ -417,8 +417,8 @@ export default function PricingGrid() {
           <hr className="dotted-rule" />
 
           <div>
-            <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12, color: "var(--color-muted)" }}>
-              Seasonal Audit &amp; ITR PAYG Page Packs (12 Month Validity for Paid CA Tiers)
+            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: "var(--color-muted)" }}>
+              Seasonal audit and ITR PAYG page packs (12-month validity for paid CA tiers)
             </div>
             <div
               style={{

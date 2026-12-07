@@ -18,17 +18,17 @@ export const metadata = publicPageMetadata({
 });
 
 const CA_STEPS = [
-  { num: "01", title: "Bulk Upload", desc: "Drop multi-bank client PDFs & spreadsheets with a single 'Apply password to all locked files' prompt." },
-  { num: "02", title: "Clients Overview", desc: "Track client roster coverage (10/12), Needs Review counts, and Last Exported dates in one view." },
-  { num: "03", title: "Client Workspace", desc: "12-month Apr–Mar FY strip, inline Tally Ledger + Voucher Type edits, Q-key flagging, and PDF snippet proof." },
-  { num: "04", title: "Upgrade & PAYG", desc: "Scale cleanly with CA Starter, Practice, or Firm plans plus 12-month PAYG page packs for audit season." },
+  { num: "01", title: "Bulk upload", desc: "Drop multi-bank client PDFs and spreadsheets with a single password prompt for locked files." },
+  { num: "02", title: "Clients overview", desc: "Track client roster coverage, pending review counts, and last exported dates in one view." },
+  { num: "03", title: "Client workspace", desc: "12-month Apr to Mar FY strip, inline Tally Ledger and Voucher Type edits, Q-key flagging, and PDF proof." },
+  { num: "04", title: "Upgrade and PAYG", desc: "Scale with CA Starter, Practice, or Firm plans plus 12-month PAYG page packs for audit season." },
 ];
 
 const MATRIX = [
-  { metric: "Missing Month Detection", manual: "Manual folder & email hunting", bankverto: "12-month Apr–Mar visual strip + 1-click WhatsApp reminder" },
-  { metric: "Balance Continuity Check", manual: "Manual Excel formula checks", bankverto: "Automated row-by-row math + Red break-date filtering" },
-  { metric: "Tally Ledger Mapping", manual: "Copy-paste narration cleanup", bankverto: "Tally Masters autocomplete + If-contains-X client rules" },
-  { metric: "Audit & Client Queries", manual: "Screenshots in scattered chats", bankverto: "Q-key Flagged tag + 1-click Client Query Sheet XLSX" },
+  { metric: "Missing month detection", manual: "Manual folder and email hunting", bankverto: "12-month Apr to Mar visual strip and 1-click WhatsApp reminder" },
+  { metric: "Balance continuity check", manual: "Manual Excel formula checks", bankverto: "Automated row-by-row math and break-date filtering" },
+  { metric: "Tally ledger mapping", manual: "Copy-paste narration cleanup", bankverto: "Tally Masters autocomplete and client-specific rules" },
+  { metric: "Audit and client queries", manual: "Screenshots in scattered chats", bankverto: "Q-key Flagged tag and 1-click Client Query Sheet XLSX" },
 ];
 
 export default function CAShowcasePage() {
@@ -63,10 +63,10 @@ export default function CAShowcasePage() {
               className="display-font"
               style={{ fontSize: "clamp(44px, 5vw, 70px)", lineHeight: 0.94, margin: "0 0 20px" }}
             >
-              12-Month Client Books, Ready For TallyPrime.
+              Twelve-month client books for TallyPrime
             </h1>
             <p style={{ margin: 0, fontSize: 18 }}>
-              Built for Indian CA practices managing multi-bank Apr–Mar Financial Year statements, Tally Masters, invoice/GSTR-2B matching, and strict client-level isolation.
+              Built for Indian CA practices managing multi-bank Apr to Mar Financial Year statements, Tally Masters, invoice and GSTR-2B matching, and strict client-level isolation.
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
@@ -84,7 +84,7 @@ export default function CAShowcasePage() {
       <section style={{ marginBottom: 100 }}>
         <RevealBlock>
           <h2 className="caldera-section-heading" style={{ marginBottom: 40 }}>
-            Four Pages Built For Practice Speed.
+            Four steps for practice bookkeeping
           </h2>
         </RevealBlock>
         <StaggerGrid
@@ -111,10 +111,10 @@ export default function CAShowcasePage() {
       {/* 938px Outcome Matrix */}
       <RevealBlock style={{ maxWidth: 938, margin: "0 auto 40px" }}>
         <h2 className="caldera-section-heading" style={{ textAlign: "center", marginBottom: 40 }}>
-          Manual Spreadsheets vs. Bankverto CA.
+          Manual spreadsheets vs. Bankverto CA
         </h2>
         <div className="caldera-panel-cream" style={{ padding: 36 }}>
-          <div className="caldera-matrix-row caldera-matrix-head" style={{ paddingBottom: 14, borderBottom: "1.5px dotted var(--color-ink)", fontWeight: 700, fontSize: 13, textTransform: "uppercase" }}>
+          <div className="caldera-matrix-row caldera-matrix-head" style={{ paddingBottom: 14, borderBottom: "1.5px dotted var(--color-ink)", fontWeight: 600, fontSize: 13 }}>
             <span>Workflow</span>
             <span>Manual Process</span>
             <span style={{ color: "var(--color-orange)" }}>Bankverto CA</span>

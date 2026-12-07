@@ -19,26 +19,26 @@ export const metadata = publicPageMetadata({
 
 const BENEFITS = [
   {
-    title: "Full-Context Humanization",
+    title: "Readable descriptions",
     body: "Turn cryptic UPI, NEFT, and NACH codes into clear sentences, and edit any description inline with permanent manual override protection.",
   },
   {
-    title: "Multi-Account Clarity",
+    title: "Separate account tracking",
     body: "Group Savings, Current, and Credit Card statements under dedicated accounts with isolated per-account balance charts.",
   },
   {
-    title: "1-Click Subscription Revoke",
-    body: "Spot monthly, quarterly, and yearly mandates, suppress false positives forever, and follow exact UPI AutoPay / NACH cancel steps.",
+    title: "1-click subscription revoke",
+    body: "Spot monthly, quarterly, and yearly mandates, suppress false positives, and follow exact UPI AutoPay or NACH cancel steps.",
   },
 ];
 
 const STEPS = [
   { num: "01", title: "Upload", desc: "Drop PDF, CSV, Excel, OFX, XML, MT940, or scanned images. Unlock password-protected PDFs inline." },
-  { num: "02", title: "Overview", desc: "Inspect monthly page quota, cross-account inflows/outflows, net savings, and category breakdowns." },
+  { num: "02", title: "Overview", desc: "Inspect monthly page quota, cross-account inflows and outflows, net savings, and category breakdowns." },
   { num: "03", title: "Accounts", desc: "Track every bank and credit card account separately with closing balances and statement counts." },
-  { num: "04", title: "Transactions", desc: "Latest-on-top ledger with raw narration hover tooltips, inline edits, and CSV/Excel exports." },
-  { num: "05", title: "Subscriptions", desc: "Detect recurring charges by rail (UPI AutoPay, Card SI, NACH) and revoke unwanted tracking in 1 click." },
-  { num: "06", title: "Upgrade", desc: "Start Free (15 pages/mo) or scale to Personal Plus (₹199/mo) and Personal Pro (₹399/mo)." },
+  { num: "04", title: "Transactions", desc: "Latest-on-top ledger with raw narration tooltips, inline edits, and CSV or Excel exports." },
+  { num: "05", title: "Subscriptions", desc: "Detect recurring charges by rail (UPI AutoPay, Card SI, NACH) and stop unwanted tracking in 1 click." },
+  { num: "06", title: "Upgrade", desc: "Start Free (50 pages/mo) or scale to Personal Plus (₹199/mo) and Personal Pro (₹349/mo)." },
 ];
 
 export default function PersonalShowcasePage() {
@@ -73,7 +73,7 @@ export default function PersonalShowcasePage() {
               className="display-font"
               style={{ fontSize: "clamp(44px, 5vw, 70px)", lineHeight: 0.94, margin: "0 0 20px" }}
             >
-              Every Statement, Readable In Plain English.
+              Every statement in plain English
             </h1>
             <p style={{ margin: 0, fontSize: 18 }}>
               Designed for individuals, freelancers, and households who want complete visibility across bank accounts and recurring mandates without manual spreadsheets.
@@ -81,10 +81,10 @@ export default function PersonalShowcasePage() {
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
             <CapsuleButton href="/signup" variant="charcoal" size="lg">
-              Start Free Personal Account
+              Start free personal account
             </CapsuleButton>
             <CapsuleButton href="/pricing" variant="outline" size="lg">
-              Compare Plans
+              Compare plans
             </CapsuleButton>
           </div>
         </div>
@@ -113,7 +113,7 @@ export default function PersonalShowcasePage() {
       <section style={{ marginBottom: 40 }}>
         <RevealBlock>
           <h2 className="caldera-section-heading" style={{ marginBottom: 40 }}>
-            Six Focused Pages. Zero Clutter.
+            Six pages from upload to export
           </h2>
         </RevealBlock>
         <StaggerGrid

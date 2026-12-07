@@ -37,7 +37,7 @@ export default function PublicFooter() {
           </div>
 
           <h2 className="caldera-compact-heading" style={{ color: "var(--color-paper)", maxWidth: 460 }}>
-            Clean books from raw statements. Zero spreadsheets.
+            Clean books from raw statements without manual spreadsheets
           </h2>
 
           <div>
@@ -56,8 +56,8 @@ export default function PublicFooter() {
               return (
                 <motion.div
                   key={label}
-                  whileHover={{ scale: 1.08, rotate: -4 }}
-                  whileTap={{ scale: 0.94 }}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.96 }}
                   transition={TACTILE_SPRING}
                 >
                   {isExternal || isMailto ? (
@@ -102,7 +102,7 @@ export default function PublicFooter() {
               }}
             >
               <nav aria-label="Product links" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-muted)" }}>
                   Product
                 </span>
                 <Link href="/personal">Personal Finance</Link>
@@ -111,7 +111,7 @@ export default function PublicFooter() {
               </nav>
 
               <nav aria-label="Trust and legal links" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-muted)" }}>
                   Trust &amp; Legal
                 </span>
                 <Link href="/privacy">Privacy Policy</Link>
@@ -120,7 +120,7 @@ export default function PublicFooter() {
               </nav>
 
               <nav aria-label="Account links" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-muted)" }}>
                   Account
                 </span>
                 <Link href="/login">Log In</Link>
