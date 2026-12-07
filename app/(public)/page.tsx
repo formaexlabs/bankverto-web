@@ -61,6 +61,7 @@ export default async function HomePage() {
                 fontSize: "clamp(44px, 8vw, 124px)",
                 lineHeight: 0.94,
                 marginBottom: 48,
+                textAlign: "center",
               }}
             >
               Verified math.
