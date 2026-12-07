@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/ca", changeFrequency: "weekly" as const, priority: 0.9 },
     { path: "/pricing", changeFrequency: "weekly" as const, priority: 0.9 },
     { path: "/security", changeFrequency: "monthly" as const, priority: 0.8 },
-    { path: "/privacy", changeFrequency: "monthly" as const, priority: 0.6 },
-    { path: "/terms", changeFrequency: "monthly" as const, priority: 0.6 },
+    { path: "/privacy", changeFrequency: "monthly" as const, priority: 0.3 },
+    { path: "/terms", changeFrequency: "monthly" as const, priority: 0.3 },
   ].map(({ path, ...meta }) => ({ url: PUBLIC_SITE_ORIGIN + path, lastModified, ...meta }));
 }

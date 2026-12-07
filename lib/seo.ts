@@ -69,6 +69,8 @@ export const publicFinancialSoftwareSchema = {
       name: "Bankverto",
       alternateName: ["Bankverto.com"],
       url: `${PUBLIC_SITE_ORIGIN}/`,
+      disambiguatingDescription:
+        "Bankverto (bankverto.com) by Formaexlabs is an independent AI bank statement converter and TallyPrime accounting platform, unrelated to any bank savings account.",
       logo: { "@type": "ImageObject", url: `${PUBLIC_SITE_ORIGIN}/icon-512.png`, width: 512, height: 512 },
       parentOrganization: { "@type": "Organization", name: "Formaexlabs" },
     },
@@ -194,6 +196,27 @@ export const caWorkspaceSchema = {
         "TallyPrime XML & XLSX export with Tally Masters Chart of Accounts import",
         "Inline Ledger and Voucher Type overrides with reusable client rules",
         "Q-key client query flagging and 1-click Client Query Sheet XLSX",
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "How does Bankverto beat DocuClipper and BankStatementConverter for Indian CAs?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Unlike generic PDF-to-CSV converters, Bankverto provides a 12-month Apr-Mar FY coverage strip, row-by-row balance math verification, Tally Masters XML/XLSX import, reusable client rules, and direct TallyPrime XML and XLSX exports with client-level RLS isolation.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Can I import my client's Tally Chart of Accounts into Bankverto?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. Inside any client workspace, open Tally Setup & Rules to import a Tally Masters .xml or .xlsx ledger list, map rows with AI suggestions or inline rules, and export directly to TallyPrime XML or Excel.",
+          },
+        },
       ],
     },
   ],
