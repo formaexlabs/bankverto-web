@@ -733,7 +733,7 @@ export default function CAClientWorkspaceClient({
                 <Link
                   href={`/ca/documents/${doc.id}`}
                   className={`workspace-pill ${doc.status === "completed" ? "green" : "lemon"}`}
-                  style={{ fontSize: 12, textDecoration: "none" }}
+                  style={{ fontSize: 13, fontWeight: 700, padding: "6px 14px", textDecoration: "none" }}
                 >
                   {doc.original_filename} ({doc.page_count ?? "?"}p · {doc.status})
                 </Link>
@@ -741,7 +741,7 @@ export default function CAClientWorkspaceClient({
                   documentId={doc.id}
                   filename={doc.original_filename}
                   workspaceId={data.workspaceId}
-                  buttonClassName="workspace-pill grey"
+                  buttonClassName="workspace-pill red workspace-pill-btn"
                   onDeleted={async () => {
                     await reloadFy(fy);
                     router.refresh();
