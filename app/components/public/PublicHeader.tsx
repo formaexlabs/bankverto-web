@@ -2,9 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Menu, X } from "lucide-react";
-import { MECHANICAL_EASE, TACTILE_SPRING } from "@/lib/motion";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import { BrandMark } from "@/app/components/Brand";
 
@@ -165,87 +163,84 @@ export default function PublicHeader() {
       </header>
 
       {/* Features 2-column Dropdown */}
-      <AnimatePresence>
-        {featuresOpen && (
-          <motion.div
-            initial={{ opacity: 0, clipPath: "inset(0 0 100% 0 round 40px)" }}
-            animate={{ opacity: 1, clipPath: "inset(0 0 0% 0 round 40px)" }}
-            exit={{ opacity: 0, clipPath: "inset(0 0 100% 0 round 40px)" }}
-            transition={{ duration: 0.24, ease: MECHANICAL_EASE }}
+      {featuresOpen && (
+        <div
+          style={{
+            pointerEvents: "auto",
+            width: "100%",
+            maxWidth: 760,
+            marginTop: 10,
+            background: "var(--color-panel)",
+            borderRadius: 28,
+            border: "1.5px dotted var(--color-ink)",
+            boxShadow: "var(--shadow-med)",
+            padding: 24,
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+            gap: 16,
+          }}
+        >
+          <Link
+            href="/personal"
+            onClick={() => setFeaturesOpen(false)}
             style={{
-              pointerEvents: "auto",
-              width: "100%",
-              maxWidth: 760,
-              marginTop: 10,
-              background: "var(--color-panel)",
-              borderRadius: 40,
-              border: "1.5px dotted var(--color-ink)",
-              padding: 28,
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-              gap: 20,
+              padding: 20,
+              borderRadius: 20,
+              background: "var(--color-canvas)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
             }}
           >
-            <Link
-              href="/personal"
-              style={{
-                padding: 20,
-                borderRadius: 28,
-                background: "var(--color-canvas)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-              }}
-            >
-              <span className="caldera-chip-lemon" style={{ alignSelf: "flex-start" }}>
-                For Individuals
-              </span>
-              <strong className="display-font" style={{ fontSize: 28, lineHeight: 1 }}>
-                Personal Finance Workspace
-              </strong>
-              <p style={{ margin: 0, fontSize: 14, color: "var(--color-muted)" }}>
-                Full-context plain-English narrations, multi-account cash flow, and 1-click subscription revocation.
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-                {PERSONAL_FLOW.map((step) => (
-                  <span key={step} className="workspace-pill grey" style={{ background: "var(--color-panel)", color: "var(--color-ink)" }}>
-                    {step}
-                  </span>
-                ))}
-              </div>
-            </Link>
+            <span className="caldera-chip-lemon" style={{ alignSelf: "flex-start" }}>
+              For Individuals
+            </span>
+            <strong className="display-font" style={{ fontSize: 28, lineHeight: 1 }}>
+              Personal Finance Workspace
+            </strong>
+            <p style={{ margin: 0, fontSize: 14, color: "var(--color-muted)" }}>
+              Full-context plain-English narrations, multi-account cash flow, and 1-click subscription revocation.
+            </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+              {PERSONAL_FLOW.map((step) => (
+                <span key={step} className="workspace-pill grey" style={{ background: "var(--color-panel)", color: "var(--color-ink)" }}>
+                  {step}
+                </span>
+              ))}
+            </div>
+          </Link>
 
-            <Link
-              href="/ca"
-              style={{
-                padding: 20,
-                borderRadius: 28,
-                background: "var(--color-canvas)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-              }}
-            >
-              <span className="caldera-chip-violet" style={{ alignSelf: "flex-start" }}>
-                For CAs &amp; Firms
-              </span>
-              <strong className="display-font" style={{ fontSize: 28, lineHeight: 1 }}>
-                CA Workspace
-              </strong>
-              <p style={{ margin: 0, fontSize: 14, color: "var(--color-muted)" }}>
-                12-month Apr–Mar FY coverage strip, split-screen PDF proof, Tally Masters, and 1-click TallyPrime exports.
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-                {CA_FLOW.map((step) => (
-                  <span key={step} className="workspace-pill grey" style={{ background: "var(--color-panel)", color: "var(--color-ink)" }}>
-                    {step}
-                  </span>
-                ))}
-              </div>
-            </Link>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          <Link
+            href="/ca"
+            onClick={() => setFeaturesOpen(false)}
+            style={{
+              padding: 20,
+              borderRadius: 20,
+              background: "var(--color-canvas)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+            }}
+          >
+            <span className="caldera-chip-violet" style={{ alignSelf: "flex-start" }}>
+              For CAs &amp; Firms
+            </span>
+            <strong className="display-font" style={{ fontSize: 28, lineHeight: 1 }}>
+              CA Workspace
+            </strong>
+            <p style={{ margin: 0, fontSize: 14, color: "var(--color-muted)" }}>
+              12-month Apr–Mar FY coverage strip, split-screen PDF proof, Tally Masters, and 1-click TallyPrime exports.
+            </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+              {CA_FLOW.map((step) => (
+                <span key={step} className="workspace-pill grey" style={{ background: "var(--color-panel)", color: "var(--color-ink)" }}>
+                  {step}
+                </span>
+              ))}
+            </div>
+          </Link>
+        </div>
+      )}
 
       {/* Mobile Drawer */}
       {mobileOpen && (
