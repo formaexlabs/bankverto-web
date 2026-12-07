@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, FileSpreadsheet, Sparkles } from "lucide-react";
 import { MECHANICAL_EASE, TACTILE_SPRING } from "@/lib/motion";
@@ -40,7 +40,6 @@ const LIVE_SAMPLES = [
 ];
 
 export default function HalftonePoster() {
-  const glowRef = useRef<HTMLDivElement | null>(null);
   const [sampleIdx, setSampleIdx] = useState(0);
 
   useEffect(() => {
@@ -50,35 +49,22 @@ export default function HalftonePoster() {
     return () => window.clearInterval(timer);
   }, []);
 
-  function onPointerMove(e: React.PointerEvent<HTMLElement>) {
-    const el = glowRef.current;
-    if (!el) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
-    const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
-    el.style.setProperty("--mx", `${x}%`);
-    el.style.setProperty("--my", `${y}%`);
-  }
-
   const sample = LIVE_SAMPLES[sampleIdx];
 
   return (
     <section
-      onPointerMove={onPointerMove}
       aria-label="Bankverto platform overview"
       className="caldera-hero-stage"
     >
-      {/* Zero-overhead GPU ambient dot matrix + pointer-reactive aura */}
+      {/* Lightweight static dot matrix */}
       <div
-        ref={glowRef}
         aria-hidden="true"
         style={{
           position: "absolute",
           inset: 0,
           pointerEvents: "none",
-          backgroundImage:
-            "radial-gradient(rgba(7, 6, 7, 0.08) 1.25px, transparent 1.25px), radial-gradient(480px circle at var(--mx, 72%) var(--my, 35%), rgba(252, 80, 0, 0.13), transparent 70%), radial-gradient(520px circle at 20% 80%, rgba(82, 74, 233, 0.1), transparent 70%)",
-          backgroundSize: "22px 22px, 100% 100%, 100% 100%",
+          backgroundImage: "radial-gradient(rgba(7, 6, 7, 0.065) 1px, transparent 1px)",
+          backgroundSize: "22px 22px",
         }}
       />
 

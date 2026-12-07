@@ -66,9 +66,7 @@ export default function PublicHeader() {
         pointerEvents: "none",
       }}
     >
-      <motion.header
-        layout
-        transition={TACTILE_SPRING}
+      <header
         style={{
           pointerEvents: "auto",
           width: "100%",
@@ -76,14 +74,14 @@ export default function PublicHeader() {
           height: 58,
           borderRadius: 9999,
           padding: "6px 8px 6px 20px",
-          background: scrolled ? "rgba(247, 246, 243, 0.92)" : "rgba(247, 246, 243, 0.84)",
+          background: scrolled ? "rgba(247, 246, 243, 0.97)" : "rgba(247, 246, 243, 0.94)",
           border: "var(--border-hairline)",
           boxShadow: "var(--shadow-med)",
-          backdropFilter: "blur(12px)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 12,
+          transition: "max-width 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease",
         }}
       >
         <Link href="/" className="brand-lockup" aria-label="Bankverto home">
@@ -164,7 +162,7 @@ export default function PublicHeader() {
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
-      </motion.header>
+      </header>
 
       {/* Features 2-column Dropdown */}
       <AnimatePresence>
