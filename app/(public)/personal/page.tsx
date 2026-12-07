@@ -43,40 +43,32 @@ const STEPS = [
 
 export default function PersonalShowcasePage() {
   return (
-    <div className="caldera-container" style={{ paddingTop: 92 }}>
-      {/* Split Opening */}
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-          gap: 16,
-          marginBottom: 48,
-        }}
-      >
-        <SubscriptionRevokeVisual />
-
+    <div className="caldera-container" style={{ paddingTop: 92, paddingBottom: 48 }}>
+      {/* Split Opening: Copy Left, Interactive Visual Right */}
+      <section className="caldera-split-hero" style={{ marginBottom: 48 }}>
         <div
           className="caldera-panel-cream"
           style={{
-            padding: 32,
+            padding: 36,
+            borderRadius: 24,
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
-            gap: 24,
+            gap: 28,
           }}
         >
           <div>
-            <span className="caldera-chip-lemon" style={{ marginBottom: 20 }}>
+            <span className="caldera-chip-lemon" style={{ marginBottom: 18 }}>
               Personal Finance Workspace
             </span>
             <h1
               className="display-font"
-              style={{ fontSize: "clamp(44px, 5vw, 70px)", lineHeight: 0.94, margin: "0 0 20px" }}
+              style={{ fontSize: "clamp(40px, 4.6vw, 64px)", lineHeight: 0.96, margin: "0 0 18px" }}
             >
               Every statement in plain English
             </h1>
-            <p style={{ margin: 0, fontSize: 18 }}>
-              Designed for individuals, freelancers, and households who want complete visibility across bank accounts and recurring mandates without manual spreadsheets.
+            <p style={{ margin: 0, fontSize: 17, color: "var(--color-muted)", maxWidth: "46ch" }}>
+              Designed for individuals, freelancers, and households who want clear visibility across bank accounts and recurring mandates without manual spreadsheets.
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
@@ -88,50 +80,41 @@ export default function PersonalShowcasePage() {
             </CapsuleButton>
           </div>
         </div>
+
+        <SubscriptionRevokeVisual />
       </section>
 
       {/* 3 Compact Benefit Cards */}
-      <StaggerGrid
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-          gap: 16,
-          marginBottom: 100,
-        }}
-      >
+      <StaggerGrid className="caldera-grid-3" style={{ marginBottom: 64 }}>
         {BENEFITS.map((b) => (
-          <StaggerItem key={b.title} className="caldera-panel-cream" style={{ borderRadius: 32, padding: 32 }}>
-            <h2 className="display-font" style={{ fontSize: 27, lineHeight: 1, letterSpacing: "0.02em", margin: "0 0 12px" }}>
+          <StaggerItem key={b.title} className="caldera-panel-cream" style={{ borderRadius: 20, padding: 24 }}>
+            <h2 className="display-font" style={{ fontSize: 24, lineHeight: 1.1, margin: "0 0 10px" }}>
               {b.title}
             </h2>
-            <p style={{ margin: 0, fontSize: 15 }}>{b.body}</p>
+            <p style={{ margin: 0, fontSize: 15, color: "var(--color-muted)" }}>{b.body}</p>
           </StaggerItem>
         ))}
       </StaggerGrid>
 
-      {/* 6-Page Workflow */}
-      <section style={{ marginBottom: 40 }}>
+      {/* 6-Page Workflow (Balanced 3x2 Grid) */}
+      <section>
         <RevealBlock>
-          <h2 className="caldera-section-heading" style={{ marginBottom: 40 }}>
+          <h2 className="caldera-section-heading" style={{ marginBottom: 28 }}>
             Six pages from upload to export
           </h2>
         </RevealBlock>
-        <StaggerGrid
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-            gap: 16,
-          }}
-        >
+        <StaggerGrid className="caldera-grid-3">
           {STEPS.map((s) => (
-            <StaggerItem key={s.num} className="caldera-panel-cream" style={{ borderRadius: 32, padding: 32 }}>
-              <div className="display-font" style={{ fontSize: 48, color: "var(--color-orange)", lineHeight: 1, marginBottom: 12 }}>
-                {s.num}
+            <StaggerItem key={s.num} className="caldera-panel-cream" style={{ borderRadius: 20, padding: 24, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span className="tabular-nums" style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 9999, background: "rgba(252, 80, 0, 0.12)", color: "var(--color-orange)" }}>
+                  {s.num}
+                </span>
+                <h3 className="display-font" style={{ fontSize: 24, lineHeight: 1, margin: 0 }}>
+                  {s.title}
+                </h3>
               </div>
-              <h3 className="display-font" style={{ fontSize: 32, lineHeight: 1, margin: "0 0 10px" }}>
-                {s.title}
-              </h3>
-              <p style={{ margin: 0, fontSize: 15 }}>{s.desc}</p>
+              <p style={{ margin: 0, fontSize: 14, color: "var(--color-muted)" }}>{s.desc}</p>
             </StaggerItem>
           ))}
         </StaggerGrid>

@@ -33,39 +33,31 @@ const MATRIX = [
 
 export default function CAShowcasePage() {
   return (
-    <div className="caldera-container" style={{ paddingTop: 92 }}>
-      {/* Split Opening */}
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-          gap: 16,
-          marginBottom: 48,
-        }}
-      >
-        <FyContinuityVisual />
-
+    <div className="caldera-container" style={{ paddingTop: 92, paddingBottom: 48 }}>
+      {/* Split Opening: Copy Left, Interactive FY Continuity Visual Right */}
+      <section className="caldera-split-hero" style={{ marginBottom: 56 }}>
         <div
           className="caldera-panel-cream"
           style={{
-            padding: 32,
+            padding: 36,
+            borderRadius: 24,
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
-            gap: 24,
+            gap: 28,
           }}
         >
           <div>
-            <span className="caldera-chip-lemon" style={{ marginBottom: 20 }}>
+            <span className="caldera-chip-lemon" style={{ marginBottom: 18 }}>
               For Chartered Accountants &amp; Tax Practitioners
             </span>
             <h1
               className="display-font"
-              style={{ fontSize: "clamp(44px, 5vw, 70px)", lineHeight: 0.94, margin: "0 0 20px" }}
+              style={{ fontSize: "clamp(40px, 4.6vw, 64px)", lineHeight: 0.96, margin: "0 0 18px" }}
             >
               Twelve-month client books for TallyPrime
             </h1>
-            <p style={{ margin: 0, fontSize: 18 }}>
+            <p style={{ margin: 0, fontSize: 17, color: "var(--color-muted)", maxWidth: "46ch" }}>
               Built for Indian CA practices managing multi-bank Apr to Mar Financial Year statements, Tally Masters, invoice and GSTR-2B matching, and strict client-level isolation.
             </p>
           </div>
@@ -78,42 +70,40 @@ export default function CAShowcasePage() {
             </CapsuleButton>
           </div>
         </div>
+
+        <FyContinuityVisual />
       </section>
 
-      {/* 4-Step CA Workflow */}
-      <section style={{ marginBottom: 100 }}>
+      {/* 4-Step CA Workflow (Balanced 2x2 Grid) */}
+      <section style={{ marginBottom: 64 }}>
         <RevealBlock>
-          <h2 className="caldera-section-heading" style={{ marginBottom: 40 }}>
+          <h2 className="caldera-section-heading" style={{ marginBottom: 28 }}>
             Four steps for practice bookkeeping
           </h2>
         </RevealBlock>
-        <StaggerGrid
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: 16,
-          }}
-        >
+        <StaggerGrid className="caldera-grid-2">
           {CA_STEPS.map((s) => (
-            <StaggerItem key={s.num} className="caldera-panel-cream" style={{ borderRadius: 32, padding: 32 }}>
-              <div className="display-font" style={{ fontSize: 48, color: "var(--color-violet)", lineHeight: 1, marginBottom: 12 }}>
-                {s.num}
+            <StaggerItem key={s.num} className="caldera-panel-cream" style={{ borderRadius: 20, padding: 24, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span className="tabular-nums" style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 9999, background: "rgba(109, 40, 217, 0.1)", color: "var(--color-violet)" }}>
+                  {s.num}
+                </span>
+                <h3 className="display-font" style={{ fontSize: 24, lineHeight: 1, margin: 0 }}>
+                  {s.title}
+                </h3>
               </div>
-              <h3 className="display-font" style={{ fontSize: 32, lineHeight: 1, margin: "0 0 10px" }}>
-                {s.title}
-              </h3>
-              <p style={{ margin: 0, fontSize: 15 }}>{s.desc}</p>
+              <p style={{ margin: 0, fontSize: 14, color: "var(--color-muted)" }}>{s.desc}</p>
             </StaggerItem>
           ))}
         </StaggerGrid>
       </section>
 
-      {/* 938px Outcome Matrix */}
-      <RevealBlock style={{ maxWidth: 938, margin: "0 auto 40px" }}>
-        <h2 className="caldera-section-heading" style={{ textAlign: "center", marginBottom: 40 }}>
+      {/* Full-Width Outcome Matrix */}
+      <RevealBlock>
+        <h2 className="caldera-section-heading" style={{ marginBottom: 28 }}>
           Manual spreadsheets vs. Bankverto CA
         </h2>
-        <div className="caldera-panel-cream" style={{ padding: 36 }}>
+        <div className="caldera-panel-cream" style={{ padding: 28, borderRadius: 20 }}>
           <div className="caldera-matrix-row caldera-matrix-head" style={{ paddingBottom: 14, borderBottom: "1.5px dotted var(--color-ink)", fontWeight: 600, fontSize: 13 }}>
             <span>Workflow</span>
             <span>Manual Process</span>
@@ -124,8 +114,8 @@ export default function CAShowcasePage() {
               key={row.metric}
               className="caldera-matrix-row"
               style={{
-                padding: "18px 0",
-                borderBottom: idx === MATRIX.length - 1 ? "none" : "1.5px dotted rgba(7,6,7,0.25)",
+                padding: "16px 0",
+                borderBottom: idx === MATRIX.length - 1 ? "none" : "1.5px dotted rgba(7,6,7,0.22)",
                 fontSize: 15,
               }}
             >
