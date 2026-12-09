@@ -24,12 +24,22 @@ export function publicPageMetadata({
     description,
     keywords: keywords ?? [
       "bank statement converter",
-      "bank statement to excel",
+      "pdf bank statement to excel",
+      "convert bank statement to csv",
+      "bank statement pdf to excel converter",
+      "free bank statement converter",
+      "bank statement ocr software",
+      "extract transactions from pdf bank statement",
+      "convert scanned bank statement to excel",
+      "bulk bank statement converter",
       "bank statement to tally",
       "TallyPrime bank statement import",
-      "personal finance ledger India",
-      "CA practice bank statement tool",
-      "subscription tracker bank statement",
+      "best bank statement converter software",
+      "docuclipper alternative",
+      "nanonets bank statement alternative",
+      "adobe acrobat vs bank statement converter",
+      "how to copy bank statement from pdf to excel without losing formatting",
+      "how to extract data from password protected bank statement pdf",
     ],
     robots: { index: true, follow: true },
     alternates: { canonical },
@@ -94,6 +104,8 @@ export const publicFinancialSoftwareSchema = {
       operatingSystem: "Web browser",
       inLanguage: "en-IN",
       isAccessibleForFree: true,
+      image: PUBLIC_OG_IMAGE,
+      screenshot: PUBLIC_OG_IMAGE,
       publisher: { "@id": `${PUBLIC_SITE_ORIGIN}/#organization` },
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
       featureList: [
@@ -138,6 +150,22 @@ export const publicFinancialSoftwareSchema = {
           acceptedAnswer: {
             "@type": "Answer",
             text: "Yes. The CA Workspace supports 12-month Apr-Mar financial year continuity tracking, inline Tally Ledger and Voucher Type overrides, PDF snippet proof, and 1-click TallyPrime XML/XLSX and Client Query Sheet exports.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "How do I convert a bank statement from PDF to Excel without losing formatting or scrambled columns?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Copy-pasting or using generic tools like Adobe Acrobat often scrambles multi-line narrations and debit/credit columns. Bankverto uses bank statement OCR and row-by-row balance math verification to extract clean transactions into Excel and CSV.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Can Bankverto extract transactions from password-protected or scanned bank statement PDFs?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. You can unlock password-protected bank statement PDFs inline and convert scanned image statements to Excel or CSV with automated balance verification.",
           },
         },
       ],
@@ -188,6 +216,8 @@ export const caWorkspaceSchema = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web browser",
       inLanguage: "en-IN",
+      image: PUBLIC_OG_IMAGE,
+      screenshot: PUBLIC_OG_IMAGE,
       description:
         "Chartered Accountant multi-bank statement to TallyPrime XML and XLSX accounting workspace with Chart of Accounts group validation, split GST/TDS/EMI vouchers, cross-bank Contra auto-pairing, and Client Suspense Excel round-trips.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
@@ -203,10 +233,10 @@ export const caWorkspaceSchema = {
       mainEntity: [
         {
           "@type": "Question",
-          name: "How does Bankverto beat DocuClipper and BankStatementConverter for Indian CAs?",
+          name: "How does Bankverto compare as a DocuClipper or Nanonets alternative for CAs?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Unlike generic PDF-to-CSV converters, Bankverto provides a 12-month Apr-Mar FY coverage strip, row-by-row balance math verification, Tally Masters XML/XLSX import, reusable client rules, and direct TallyPrime XML and XLSX exports with client-level RLS isolation.",
+            text: "Unlike generic PDF-to-CSV converters such as DocuClipper or Nanonets, Bankverto provides a 12-month Apr-Mar FY coverage strip, row-by-row balance math verification, Tally Masters XML/XLSX import, reusable client rules, and direct TallyPrime XML and clean Excel/CSV exports ready for Tally, Xero, or QuickBooks Online.",
           },
         },
         {
@@ -236,8 +266,10 @@ export const personalFinanceSchema = {
       applicationCategory: "FinanceApplication",
       operatingSystem: "Web browser",
       inLanguage: "en-IN",
+      image: PUBLIC_OG_IMAGE,
+      screenshot: PUBLIC_OG_IMAGE,
       description:
-        "Convert bank and credit card statements into clean Excel or CSV ledgers with plain-English narrations, multi-account tracking, and 1-click subscription revocation.",
+        "Convert bank and credit card statements from HDFC, ICICI, SBI, Axis, Kotak, Chase, Bank of America, Wells Fargo, Barclays, HSBC, and more into clean Excel or CSV ledgers with plain-English narrations and 1-click subscription revocation.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
     },
   ],

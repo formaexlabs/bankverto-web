@@ -9,6 +9,9 @@ export const metadata = publicPageMetadata({
     "Transparent monthly and annual bank statement converter plans in INR and USD for individuals (Free, ₹199, ₹399) and Chartered Accountants (₹999, ₹2,499, ₹4,999 + PAYG packs).",
   keywords: [
     "bank statement converter pricing",
+    "free bank statement converter",
+    "best bank statement converter software",
+    "bulk bank statement converter",
     "TallyPrime converter pricing",
     "Bankverto plans",
   ],
