@@ -39,6 +39,7 @@ export function publicPageMetadata({
       "nanonets bank statement alternative",
       "adobe acrobat vs bank statement converter",
       "how to copy bank statement from pdf to excel without losing formatting",
+      "why is my pdf bank statement scrambled in excel",
       "how to extract data from password protected bank statement pdf",
     ],
     robots: { index: true, follow: true },
