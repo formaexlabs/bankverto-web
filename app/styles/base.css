@@ -367,8 +367,9 @@ textarea {
 }
 
 .auth-tabs {
-  display: inline-grid;
+  display: grid;
   grid-template-columns: 1fr 1fr;
+  width: 100%;
   background: var(--color-canvas);
   border-radius: var(--radius-capsule);
   padding: 4px;
@@ -376,11 +377,17 @@ textarea {
 }
 
 .auth-tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  padding: 10px 16px;
+  white-space: nowrap;
+  min-width: 0;
+  padding: 10px 12px;
   border-radius: var(--radius-capsule);
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--color-muted);
   transition: background-color 0.15s ease, color 0.15s ease;
 }
