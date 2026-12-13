@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { filterCategorizationLedgers, type TallyLedger } from "@/lib/tally-ledgers";
@@ -32,11 +32,41 @@ export default function TransactionsWorkbenchClient({
   const [rows, setRows] = useState<any[]>(initialTransactions);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "unreviewed" | "categorized" | "approved" | "exported" | "contra">("all");
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 100;
   const [splitTx, setSplitTx] = useState<any | null>(null);
   const [splitLines, setSplitLines] = useState<Array<{ label: string; amount: string; ledger_account: string; dr_cr: "Dr" | "Cr" }>>([]);
+  const splitCloseRef = useRef<HTMLButtonElement>(null);
+  const splitRestoreRef = useRef<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!splitTx) return;
+    if (!splitRestoreRef.current) {
+      splitRestoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    requestAnimationFrame(() => splitCloseRef.current?.focus());
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setSplitTx(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [splitTx]);
+
+  useEffect(() => {
+    if (!splitTx && splitRestoreRef.current) {
+      const target = splitRestoreRef.current;
+      splitRestoreRef.current = null;
+      if (target.isConnected) requestAnimationFrame(() => target.focus());
+    }
+  }, [splitTx]);
 
   const categorizationLedgers = useMemo(() => filterCategorizationLedgers(ledgers), [ledgers]);
   const bankAccMap = useMemo(() => new Map(bankAccounts.map((a) => [a.id, a])), [bankAccounts]);
@@ -53,6 +83,13 @@ export default function TransactionsWorkbenchClient({
       return true;
     });
   }, [rows, search, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pagedRows = useMemo(
+    () => filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE),
+    [filtered, safePage],
+  );
 
   async function saveLedger(tx: any, ledgerAccount: string) {
     setError("");
@@ -193,15 +230,15 @@ export default function TransactionsWorkbenchClient({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "center" }}>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", flex: "1 1 320px" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", flex: "1 1 min(320px, 100%)", minWidth: 0 }}>
           <input
             className="workspace-input"
-            style={{ flex: "1 1 220px" }}
+            style={{ flex: "1 1 200px", minWidth: 0 }}
             placeholder="Search narration, party, or ledger…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(0); }}
           />
-          <select className="workspace-input" style={{ width: 170 }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)}>
+          <select className="workspace-input" style={{ width: "min(170px, 100%)" }} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as any); setPage(0); }}>
             <option value="all">All ({rows.length})</option>
             <option value="unreviewed">Unreviewed</option>
             <option value="categorized">Categorized</option>
@@ -240,7 +277,7 @@ export default function TransactionsWorkbenchClient({
               <th scope="col">Date</th>
               <th scope="col">Bank Account</th>
               <th scope="col">Narration</th>
-              <th scope="col">Amount</th>
+              <th scope="col" className="numeric" style={{ textAlign: "right" }}>Amount</th>
               <th scope="col">Voucher</th>
               <th scope="col">Tally Ledger</th>
               <th scope="col">Status</th>
@@ -248,17 +285,17 @@ export default function TransactionsWorkbenchClient({
             </tr>
           </thead>
           <tbody>
-            {filtered.slice(0, 250).map((tx) => {
+            {pagedRows.map((tx) => {
               const bankAcc = tx.bank_account_id ? bankAccMap.get(tx.bank_account_id) : null;
               return (
                 <tr key={tx.id}>
-                  <td data-label="Date" style={{ whiteSpace: "nowrap" }}>{tx.transaction_date}</td>
+                  <td data-label="Date" className="tabular-nums" style={{ whiteSpace: "nowrap" }}>{tx.transaction_date}</td>
                   <td data-label="Bank Account" style={{ fontSize: 12 }}>{bankAcc ? bankAcc.bank_name : "Unmapped"}</td>
                   <td data-label="Narration" style={{ maxWidth: 320 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>
-                      {tx.transaction_label || tx.humanized_description}
+                    <div style={{ fontWeight: 600, fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                      <span>{tx.transaction_label || tx.humanized_description}</span>
                       {tx.category_review_required && (
-                        <span className="pill-tag" style={{ marginLeft: 8, fontSize: 11, fontWeight: 500 }}>
+                        <span className="pill-tag" style={{ fontSize: 11, fontWeight: 500 }}>
                           Needs review
                         </span>
                       )}
@@ -267,19 +304,19 @@ export default function TransactionsWorkbenchClient({
                       {tx.raw_narration}
                     </div>
                   </td>
-                  <td data-label="Amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                  <td data-label="Amount" className="numeric tabular-nums" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                     {tx.direction === "debit" ? "-" : "+"}{formatCurrencyDecimal(tx.amount, tx.currency || "INR")}
                   </td>
                   <td data-label="Voucher">
-                    <span className="pill-tag">
-                      {tx.voucher_type}
-                      {tx.is_contra_secondary ? " (Paired Leg)" : ""}
-                    </span>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
+                      <span className="pill-tag">{tx.voucher_type}</span>
+                      {tx.is_contra_secondary && <span className="pill-tag">Paired Leg</span>}
+                    </div>
                   </td>
                   <td data-label="Tally Ledger">
                     <input
                       className="workspace-input"
-                      style={{ minWidth: 170, padding: "4px 8px", fontSize: 13 }}
+                      style={{ minWidth: 160, padding: "4px 8px", fontSize: 13 }}
                       list="workbench-ledgers"
                       defaultValue={tx.ledger_account || ""}
                       placeholder={tx.suggested_ledger || "Select ledger…"}
@@ -294,37 +331,62 @@ export default function TransactionsWorkbenchClient({
                   <td data-label="Status">
                     <span className="pill-tag">{tx.exported_at ? "exported" : tx.review_status || "unreviewed"}</span>
                   </td>
-                  <td data-label="Actions" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {canSplitVouchers ? (
-                      <button type="button" onClick={() => openSplitDrawer(tx)} className="capsule-btn capsule-outline" style={{ height: 28, fontSize: 12 }}>
-                        Split / GST
-                      </button>
-                    ) : (
-                      <Link href={billingDestination("ca", workspaceId, "plans")} style={{ fontSize: 12, textDecoration: "underline" }}>
-                        Pro Split
-                      </Link>
-                    )}
-                    {tx.ledger_account && (
-                      <button type="button" onClick={() => void saveRuleFromRow(tx)} disabled={busy || isPending} className="capsule-btn capsule-outline" style={{ height: 28, fontSize: 12 }}>
-                        {busy || isPending ? "Saving…" : "Save Rule"}
-                      </button>
-                    )}
+                  <td data-label="Actions">
+                    <div className="row-actions">
+                      {canSplitVouchers ? (
+                        <button type="button" onClick={() => openSplitDrawer(tx)} className="capsule-btn capsule-outline" style={{ height: 28, fontSize: 12 }}>
+                          Split / GST
+                        </button>
+                      ) : (
+                        <Link href={billingDestination("ca", workspaceId, "plans")} style={{ fontSize: 12, textDecoration: "underline" }}>
+                          Pro Split
+                        </Link>
+                      )}
+                      {tx.ledger_account && (
+                        <button type="button" onClick={() => void saveRuleFromRow(tx)} disabled={busy || isPending} className="capsule-btn capsule-outline" style={{ height: 28, fontSize: 12 }}>
+                          {busy || isPending ? "Saving…" : "Save Rule"}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        {filtered.length > PAGE_SIZE && (
+          <div className="pagination" style={{ padding: "12px 16px", borderTop: "1px dotted rgba(7,6,7,0.16)" }}>
+            <span className="tabular-nums">
+              Showing {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filtered.length)} of {filtered.length} rows
+            </span>
+            <div>
+              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                Previous
+              </button>
+              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}>
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {splitTx && (
-        <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, background: "rgba(40,35,31,0.4)", display: "flex", justifyContent: "flex-end", zIndex: 60, padding: 16 }}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Split Voucher"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSplitTx(null);
+          }}
+          style={{ position: "fixed", inset: 0, background: "rgba(40,35,31,0.4)", display: "flex", justifyContent: "flex-end", zIndex: 60, padding: 16 }}
+        >
           <div className="caldera-panel-cream" style={{ maxWidth: 520, width: "100%", padding: 24, overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <h2 className="caldera-compact-heading" style={{ margin: 0 }}>Split Voucher / GST / TDS</h2>
-              <button type="button" className="capsule-btn capsule-outline" onClick={() => setSplitTx(null)}>Close</button>
+              <button ref={splitCloseRef} type="button" className="capsule-btn capsule-outline" onClick={() => setSplitTx(null)}>Close</button>
             </div>
-            <p style={{ margin: 0, fontSize: 13, color: "var(--color-muted)" }}>
+            <p className="tabular-nums" style={{ margin: 0, fontSize: 13, color: "var(--color-muted)" }}>
               {splitTx.transaction_date} · {splitTx.direction.toUpperCase()} INR {splitTx.amount}
             </p>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -340,7 +402,7 @@ export default function TransactionsWorkbenchClient({
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {splitLines.map((line, idx) => (
-                <div key={idx} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 90px 64px", gap: 6 }}>
+                <div key={idx} className="ca-split-line-row">
                   <input
                     className="workspace-input"
                     placeholder="Label"

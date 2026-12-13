@@ -60,8 +60,17 @@ export function missingTallyMasters(vouchers:Voucher[],chartInput:unknown,bank:s
  return {names:names.length<=100?names:[],groups:groups.length<=100?groups:[]};
 }
 
-export function tallyMasterXml(company:string,choices:unknown,allowed:{names:string[];groups:string[]}){
- if(!exact(company)||!Array.isArray(choices)||choices.length<1||choices.length>100)throw Error('Choose 1–100 missing ledgers and their exact parent groups.');
+export function tallyMasterXml(
+  company:string,
+  choices:unknown,
+  allowed:{names:string[];groups:string[]},
+  options?:{enforceCompanyName?:boolean},
+){
+ const trimmedCompany=(company??'').trim();
+ if(trimmedCompany.length>160||/[\x00-\x1f]/.test(company??''))throw Error('Choose 1–100 missing ledgers and their exact parent groups.');
+ const includeCompany=Boolean(trimmedCompany)&&options?.enforceCompanyName!==false;
+ if(options?.enforceCompanyName!==false&&!exact(company))throw Error('Choose 1–100 missing ledgers and their exact parent groups.');
+ if(!Array.isArray(choices)||choices.length<1||choices.length>100)throw Error('Choose 1–100 missing ledgers and their exact parent groups.');
  const names=new Set(allowed.names),groups=new Set(allowed.groups),seen=new Set<string>();
  const entries=choices.map(row=>{
   if(!row||typeof row!=='object'||Object.keys(row).some(k=>!['name','group'].includes(k))||!exact(row.name)||!exact(row.group)||!names.has(row.name)||!groups.has(row.group)||seen.has(key(row.name)))throw Error('Choose each missing ledger once and select an existing chart group.');
@@ -70,5 +79,6 @@ export function tallyMasterXml(company:string,choices:unknown,allowed:{names:str
  });
  // Master and voucher imports are distinct Tally operations. No Alter,
  // opening balances, inferred groups or transaction entries are emitted.
- return '<?xml version="1.0" encoding="UTF-8"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>All Masters</REPORTNAME><STATICVARIABLES><SVCURRENTCOMPANY>'+xmlText(company)+'</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC><REQUESTDATA>'+entries.join('')+'</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>';
+ const staticVars=includeCompany?'<STATICVARIABLES><SVCURRENTCOMPANY>'+xmlText(trimmedCompany)+'</SVCURRENTCOMPANY></STATICVARIABLES>':'';
+ return '<?xml version="1.0" encoding="UTF-8"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>All Masters</REPORTNAME>'+staticVars+'</REQUESTDESC><REQUESTDATA>'+entries.join('')+'</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>';
 }

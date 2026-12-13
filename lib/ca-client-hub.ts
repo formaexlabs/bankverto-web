@@ -77,8 +77,9 @@ export async function loadCAClientHubData(clientId: string) {
 
   let transactions: any[] = [];
   if (docIds.length > 0) {
-    const [{ data: txRows }, { data: overrideRows }] = await Promise.all([
-      supabase
+    const pagedTxRows: any[] = [];
+    for (let offset = 0; offset < 25000; offset += 1000) {
+      const { data: batch } = await supabase
         .from("transactions")
         .select(CA_CLIENT_TX_SELECT)
         .eq("workspace_id", workspaceId)
@@ -87,16 +88,20 @@ export async function loadCAClientHubData(clientId: string) {
         .lte("transaction_date", fyEndDate)
         .order("transaction_date", { ascending: false })
         .order("statement_sequence", { ascending: false, nullsFirst: false })
-        .limit(1000),
-      supabase
-        .from("ca_transaction_tally_overrides")
-        .select("transaction_id, ledger_account, voucher_type_override")
-        .eq("workspace_id", workspaceId)
-        .eq("client_id", clientId),
-    ]);
+        .order("id", { ascending: false })
+        .range(offset, offset + 999);
+      if (!batch?.length) break;
+      pagedTxRows.push(...batch);
+      if (batch.length < 1000) break;
+    }
+    const { data: overrideRows } = await supabase
+      .from("ca_transaction_tally_overrides")
+      .select("transaction_id, ledger_account, voucher_type_override")
+      .eq("workspace_id", workspaceId)
+      .eq("client_id", clientId);
     const ovMap = new Map((overrideRows || []).map((o: any) => [o.transaction_id, o]));
     const docMap = new Map(docs.map((d: any) => [d.id, d]));
-    transactions = (txRows || []).map((t: any) => {
+    transactions = pagedTxRows.map((t: any) => {
       const doc = docMap.get(t.document_id);
       return {
         ...mapCAClientTransaction(t, ovMap.get(t.id), doc),

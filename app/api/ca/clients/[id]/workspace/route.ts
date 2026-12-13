@@ -45,6 +45,7 @@ export async function GET(
   const [
     { data: allClients },
     { data: accounts },
+    { data: bankAccounts },
     { data: clientDocs },
     { data: tallyProfile },
     { data: rules },
@@ -53,9 +54,10 @@ export async function GET(
   ] = await Promise.all([
     s.from("ca_clients").select("id, name").eq("workspace_id", workspaceId).eq("status", "active").order("name"),
     s.from("ca_client_accounts").select("*").eq("workspace_id", workspaceId).eq("client_id", clientId).eq("active", true).order("created_at"),
+    s.from("ca_client_bank_accounts").select("id, bank_name, tally_ledger_name").eq("workspace_id", workspaceId).eq("client_id", clientId),
     s
       .from("client_documents")
-      .select("document_id, documents(id, original_filename, status, page_count, source_sha256, source_deleted_at, ca_client_account_id, review_period_start, review_period_end, statement_metadata, created_at)")
+      .select("document_id, documents(id, original_filename, status, page_count, source_sha256, source_deleted_at, ca_client_account_id, bank_account_id, review_period_start, review_period_end, statement_metadata, created_at)")
       .eq("client_id", clientId),
     s.from("ca_tally_profiles").select("*").eq("workspace_id", workspaceId).eq("client_id", clientId).maybeSingle(),
     s.from("ca_rules").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
@@ -72,8 +74,9 @@ export async function GET(
   let overrides: any[] = [];
   const docBounds = new Map<string, { min: string; max: string }>();
   if (docIds.length > 0) {
-    const [{ data: txRows }, { data: overrideRows }, { data: boundRows }] = await Promise.all([
-      s
+    const pagedTxRows: any[] = [];
+    for (let offset = 0; offset < 25000; offset += 1000) {
+      const { data: batch } = await s
         .from("transactions")
         .select(CA_CLIENT_TX_SELECT)
         .eq("workspace_id", workspaceId)
@@ -83,7 +86,12 @@ export async function GET(
         .order("transaction_date", { ascending: false })
         .order("statement_sequence", { ascending: false, nullsFirst: false })
         .order("id", { ascending: false })
-        .limit(1000),
+        .range(offset, offset + 999);
+      if (!batch?.length) break;
+      pagedTxRows.push(...batch);
+      if (batch.length < 1000) break;
+    }
+    const [{ data: overrideRows }, { data: boundRows }] = await Promise.all([
       s
         .from("ca_transaction_tally_overrides")
         .select("transaction_id, ledger_account, voucher_type_override")
@@ -96,7 +104,7 @@ export async function GET(
         .in("document_id", docIds)
         .limit(5000),
     ]);
-    transactions = txRows || [];
+    transactions = pagedTxRows;
     overrides = overrideRows || [];
     for (const row of boundRows || []) {
       if (!row.document_id || !row.transaction_date) continue;
@@ -142,6 +150,7 @@ export async function GET(
     client,
     clients: allClients || [],
     accounts: accounts || [],
+    bankAccounts: bankAccounts || [],
     documents: docs,
     coverage,
     transactions: enrichedTransactions,

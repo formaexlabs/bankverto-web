@@ -24,7 +24,7 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
   const summarySource:Record<string,unknown>[]=[];
   const tally=job.format==='tally_xml'||job.format==='tally_xlsx';
   const tallyRows:AccountingRow[]=[];
-  let tallyOptions:{company:string;enforceCompanyName?:boolean;includeExported?:boolean;bankLedger:string;suspenseLedger:string;allowUnreviewed:boolean;ledgers:{name:string}[]}|undefined;
+  let tallyOptions:{company:string;enforceCompanyName?:boolean;includeExported?:boolean;bankLedger:string;suspenseLedger:string;allowUnreviewed:boolean;ledgers:{name:string;group?:string|null}[]}|undefined;
   for(let offset=0;offset<Number(job.row_count||0);offset+=pageSize){
    const {rows:items}=await exportWorkerOperation(job.id,workerId,'read',offset);
    if(!Array.isArray(items)||items.length!==Math.min(pageSize,job.row_count-offset))throw new Error("export_snapshot_incomplete");
@@ -42,7 +42,7 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
   let bytes:Buffer;let contentType:string;
   if(tally){
    if(!tallyOptions||!tallyRows.length||tallyRows.length>25000||!Array.isArray(tallyOptions.ledgers))throw Error('export_snapshot_incomplete');
-   const preview=prepareVouchers(tallyRows,tallyOptions.bankLedger,{suspenseLedger:tallyOptions.suspenseLedger,allowUnreviewed:tallyOptions.allowUnreviewed,includeExported:tallyOptions.includeExported});
+   const preview=prepareVouchers(tallyRows,tallyOptions.bankLedger,{suspenseLedger:tallyOptions.suspenseLedger,allowUnreviewed:tallyOptions.allowUnreviewed,includeExported:tallyOptions.includeExported,ledgers:tallyOptions.ledgers.length?tallyOptions.ledgers:undefined});
    const ledgers=new Set(tallyOptions.ledgers.map(x=>x.name));
    if(preview.issues.length||(ledgers.size&&preview.vouchers.some(v=>v.entries.some(e=>!ledgers.has(e.ledger))))){
     await exportWorkerOperation(job.id,workerId,'reject');return;

@@ -60,5 +60,5 @@ test('vision worker persistence calls the metadata collector without financial r
   const job=readFileSync(new URL('../lib/processing/statement-job.ts',import.meta.url),'utf8');
   assert.match(job,/collectModelStatementLabels\(openingBalanceLabels,closingBalanceLabels,broughtForwardLabels\)/);
   assert.doesNotMatch(job,/checkRunningBalances|reconcileStatementEndpoints|resolveBroughtForwardOpening|extraction_balance_mismatch/);
-  assert.match(job,/p_financial: \{[\s\S]*?\.\.\.statementLabels/);
+  assert.match(job,/p_financial: \{[\s\S]*?\.\.\.safeFinancialLabels/);
 });

@@ -59,7 +59,7 @@ assert.match(transactionPage,/search_personal_transactions/,'transaction filters
 assert.match(transactionPage,/Search covers all your transactions/);
 assert.match(transactionTable,/row\.review_required\|\|row\.category_review_required\|\|row\.merchant_name_incomplete/);
 assert.match(transactionTable,/readOnly\?:boolean/);
-assert.match(transactionTable,/Save &amp; mark reviewed/,'review action must save edits and review state together');
+assert.match(transactionTable,/Save & mark reviewed/,'review action must save edits and review state together');
 assert.match(transactionTable,/merchant_name:name,review_required:false/,'review confirmation must include the current merchant draft atomically');
 assert.match(reviewAnalyticsMigration,/merchant_name_source=case when p_patch \? 'merchant_name' then 'manual'/i,'confirming an unchanged source name must clear incomplete-name review state');
 assert.doesNotMatch(reviewValidationMigration,/jsonb_object_length/i,'review patch validation must use functions available on production Postgres');
@@ -67,8 +67,8 @@ assert.match(reviewValidationMigration,/not exists\(select 1 from jsonb_object_k
 assert.match(reviewAnalyticsMigration,/s\.category_name not in \('Transfers','Investments','Cash & ATM','Refunds & Reversals'\)/i,'analytics spending must exclude non-spending movements');
 assert.match(analytics,/Top spending counterparties/,'analytics must distinguish spending counterparties from all debit destinations');
 assert.match(analytics,/Money out/i,'analytics must distinguish total outflow from spending');
-assert.match(analyticsCss,/height:var\(--inflow,0%\)/,'monthly chart must apply computed inflow heights');
-assert.match(analyticsCss,/width:calc\(var\(--bar-scale,0\)\*100%\)/,'ranking bars must use the computed proportional scale');
+assert.match(analyticsCss,/height:\s*var\(--inflow,\s*0%\)/,'monthly chart must apply computed inflow heights');
+assert.match(analyticsCss,/width:\s*calc\(var\(--bar-scale,\s*0\)\s*\*\s*100%\)/,'ranking bars must use the computed proportional scale');
 assert.match(featureTierMigration,/basic_budget_limit_reached/,'Free budget count must be enforced in the database');
 assert.match(analytics,/annualizedSpending/,'Plus analytics must surface annualized spending');
 assert.match(analytics,/Up to three most recent months with recorded transactions on Free/,'Free analytics must clearly expose reduced history depth');
@@ -81,23 +81,21 @@ assert.match(upload,/identify names/i,'upload flow must describe transaction nam
 assert.doesNotMatch(upload,/upload-meta|upload-processing-info/,'the two annotated uploader texts are removed');
 assert.match(read('app/components/Footer.tsx'),/href="\/privacy"/,'the dedicated policy stays accessible through the footer');
 const privacyPolicy=read('app/(public)/privacy/page.tsx');
-assert.match(privacyPolicy,/Uploading requests statement extraction and external AI enrichment[\s\S]*outside India/,'the dedicated privacy policy describes the requested processing');
+assert.match(privacyPolicy,/Zero-Data-Retention AI Inference[\s\S]*Cloudflare Workers AI/,'the dedicated privacy policy describes the requested processing');
 assert.doesNotMatch(upload,/Keep your original files\. We delete them/,'retention detail belongs on the privacy page');
 assert.match(upload,/processingAcknowledged:true/,'explicit processing action retains its versioned server acknowledgement');
 assert.doesNotMatch(upload,/NVIDIA|NIM|gpt-oss/i,'routine upload controls must not expose provider/model branding');
 assert.match(nav,/document\.body\.style\.overflow="hidden"/,'open mobile navigation must not scroll the page behind it');
 assert.match(confirmAction,/role="alertdialog"/);
 assert.match(confirmAction,/querySelectorAll<HTMLElement>/,'confirmation dialog must trap keyboard focus');
-assert.match(refinements,/\.mobile-card-table td::before\{content:attr\(data-label\)/);
-assert.match(refinements,/env\(safe-area-inset-bottom\)/);
+assert.match(refinements,/\.mobile-card-table\s+td(?:\[data-label\])?::before\s*\{\s*content:\s*attr\(data-label\)/);
+assert.match(read('app/components/WorkspaceCommand.module.css'),/env\(safe-area-inset-bottom\)/);
 
 const mobileTables=[
  'app/(app)/accounts/page.tsx',
  'app/(app)/billing/BillingView.tsx',
- 'app/(app)/budgets/BudgetsView.tsx',
  'app/(app)/ca/audit/AuditView.tsx',
  'app/(app)/ca/billing/BillingView.tsx',
- 'app/(app)/ca/clients/page.tsx',
  'app/(app)/ca/documents/page.tsx',
  'app/(app)/ca/ledger/LedgerView.tsx',
  'app/(app)/ca/portal/page.tsx',
@@ -118,10 +116,9 @@ for(const path of mobileTables){
 }
 
 assert.match(read('app/(app)/ca/rules/RulesView.tsx'),/saved-rule-list/,'rules use responsive record lists instead of a wide table');
-assert.match(styleSection('workspace-design.css'),/rule-library-layout\{grid-template-columns:1fr\}/,'rule panels must stack below desktop widths');
+assert.match(read('app/components/WorkspaceDesk.module.css'),/\.libraryDesk\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/,'rule panels must stack below desktop widths');
 
 const confirmFiles=[
- 'app/(app)/budgets/BudgetsView.tsx',
  'app/(app)/merchant-memory/MerchantMemoryTable.tsx',
 ];
 for(const path of confirmFiles)assert.doesNotMatch(read(path),/\bconfirm\(/,path+' must not use browser-native confirm()');

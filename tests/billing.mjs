@@ -113,9 +113,9 @@ const changeRoute=fs.readFileSync('app/api/billing/change-plan/route.ts','utf8')
 assert.match(changeRoute,/provider\?\.id[\s\S]*provider\.plan_id/,'subscription change must validate the provider response');
 assert.match(changeRoute,/provider_confirmed[\s\S]*action:["']change_subscription["'][\s\S]*plan_id:target\.id[\s\S]*immediate/,'immediate provider-confirmed changes must be delegated to the trusted billing bridge');
 const envExample=fs.readFileSync('.env.example','utf8');
-assert.match(envExample,/RAZORPAY_MONTHLY_TOTAL_COUNT=/);
-assert.match(envExample,/RAZORPAY_YEARLY_TOTAL_COUNT=/);
-assert.doesNotMatch(envExample,/NEXT_PUBLIC_RAZORPAY_KEY_ID/,'checkout key ID is returned by the server and should not be duplicated as a public env variable');
+assert.match(envExample,/^RAZORPAY_KEY_SECRET=/m);
+assert.match(envExample,/^RAZORPAY_WEBHOOK_SECRET=/m);
+assert.doesNotMatch(envExample,/^NEXT_PUBLIC_.*RAZORPAY.*SECRET/m,'Razorpay secret must never be exposed as a public env variable');
 
 const statusRoute=fs.readFileSync('app/api/billing/admin-status/route.ts','utf8');
 const activationPanel=fs.readFileSync('app/(app)/admin/RazorpayActivation.tsx','utf8');
@@ -150,13 +150,9 @@ assert.match(exportsLib,/consume_api_quota[^\n]*export/,'direct exports must con
 const collaborationMigration=fs.readFileSync('supabase/migrations/20261003103500_close_collaboration_downgrade_gaps.sql','utf8');
 assert.match(collaborationMigration,/ca_document_requests_select_scoped[\s\S]*has_plan_feature\(\(select auth\.uid\(\)\),workspace_id,'document_requests'\)/i,'document-request reads must be plan-gated after downgrade');
 assert.match(collaborationMigration,/workspace_invites_manager_insert[\s\S]*has_plan_feature\(\(select auth\.uid\(\)\),workspace_id,'team_roles'\)/i,'team invites must be plan-gated in RLS');
-const requestRoute=fs.readFileSync('app/api/ca/requests/route.ts','utf8');
-const inviteRoute=fs.readFileSync('app/api/ca/invites/route.ts','utf8');
-assert.match(requestRoute,/GET=retiredFeatureResponse/,'document request API must use the retired handler');
-assert.match(inviteRoute,/GET=retiredFeatureResponse/,'invitation API must use the retired handler');
-const inviteAcceptanceRoute=fs.readFileSync('app/api/ca/invites/accept/route.ts','utf8');
-assert.match(inviteAcceptanceRoute,/POST=retiredFeatureResponse/,'invitation acceptance must use the retired handler');
-assert.match(fs.readFileSync('lib/retired-feature-response.ts','utf8'),/status:410/,'the shared retired handler returns HTTP 410');
+assert.equal(fs.existsSync('app/api/ca/requests/route.ts'),false,'retired document request API stays removed');
+assert.equal(fs.existsSync('app/api/ca/invites/route.ts'),false,'retired invitation API stays removed');
+assert.equal(fs.existsSync('lib/retired-feature-response.ts'),false,'obsolete retired helper stays removed');
 
 const featureTierMigration=fs.readFileSync('supabase/migrations/20261003133000_feature_tier_enforcement.sql','utf8');
 const pricingSource=fs.readFileSync('app/(public)/pricing/PricingCheckout.tsx','utf8');
@@ -191,7 +187,7 @@ assert.match(webhookRoute,/verifyRazorpayWebhook\(raw, signature\)[\s\S]*await r
 assert.doesNotMatch(webhookRoute,/\bbillingBridge\b/,'webhook reconciliation has no Modal dependency');
 assert.match(serviceAdmin,/^import ['"]server-only['"][\s\S]*process\.env\.SUPABASE_SERVICE_ROLE_KEY/,'the service-role client must remain server-only');
 assert.match(webhookReconciliation,/^import ['"]server-only['"][\s\S]*db\.rpc\('apply_billing_webhook'/,'direct reconciliation must use the existing privileged database procedure');
-assert.match(envExample,/^SUPABASE_SERVICE_ROLE_KEY=$/m,'the sample must use an empty server-only placeholder');
+assert.match(envExample,/^SUPABASE_SERVICE_ROLE_KEY=(?:<[^>]*>)?$/m,'the sample must use a placeholder rather than a real credential');
 assert.doesNotMatch(envExample,/^NEXT_PUBLIC_.*SUPABASE.*SERVICE_ROLE.*=/m);
 
 assert.equal(fs.existsSync('lib/supabase/admin.ts'),false,'obsolete frontend service-role helper must stay removed');

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { workflowContext, UUID } from "@/lib/workflow-context";
 import { buildSuspenseQueryWorkbook, matchSuspenseReplies, type SuspenseQueryRow } from "@/lib/exports/suspense-sheet";
 import type { TallyLedger } from "@/lib/tally-ledgers";
+import { sumDecimals } from "@/lib/decimal-format";
 import { recordAudit } from "@/lib/audit";
 
 async function gate(request: Request, clientId: string) {
@@ -26,6 +27,58 @@ async function gate(request: Request, clientId: string) {
   return ctx;
 }
 
+type ScopedTx = {
+  id: string;
+  direction: string;
+  amount: string | number;
+  currency: string;
+};
+
+async function loadScopedTransactions(
+  s: any,
+  workspaceId: string,
+  clientId: string,
+  txIds: string[],
+): Promise<Map<string, ScopedTx>> {
+  const uniqueIds = [...new Set(txIds.filter((id) => UUID.test(id)))];
+  const map = new Map<string, ScopedTx>();
+  for (let i = 0; i < uniqueIds.length; i += 500) {
+    const chunk = uniqueIds.slice(i, i + 500);
+    const { data } = await s
+      .from("transactions")
+      .select("id, direction, amount, currency, documents!inner(id, client_documents!inner(client_id))")
+      .eq("workspace_id", workspaceId)
+      .eq("documents.client_documents.client_id", clientId)
+      .in("id", chunk);
+    for (const row of data || []) {
+      map.set(row.id, {
+        id: row.id,
+        direction: row.direction,
+        amount: row.amount,
+        currency: row.currency,
+      });
+    }
+  }
+  return map;
+}
+
+function validateRoundtripPair(txA: ScopedTx, txB: ScopedTx): string | null {
+  if (txA.id === txB.id) return "Cannot pair a transaction with itself.";
+  if (
+    !((txA.direction === "debit" && txB.direction === "credit") ||
+      (txA.direction === "credit" && txB.direction === "debit"))
+  ) {
+    return "Suspense round-trip pairs must have opposite directions (one debit and one credit).";
+  }
+  if (txA.currency !== txB.currency) {
+    return "Suspense round-trip pairs must have the same currency.";
+  }
+  if (sumDecimals([String(txA.amount), "-" + String(txB.amount)]) !== "0") {
+    return "Suspense round-trip pairs must have exact matching amounts.";
+  }
+  return null;
+}
+
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id: clientId } = await params;
   const ctx = await gate(request, clientId);
@@ -48,22 +101,29 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   let suspenseRows: SuspenseQueryRow[] = [];
   if (docIds.length > 0) {
-    const [{ data: txs }, { data: ovs }] = await Promise.all([
-      ctx.s
-        .from("transactions")
-        .select("id, document_id, transaction_date, merchant_raw, description, direction, amount")
-        .eq("workspace_id", ctx.workspaceId)
-        .in("document_id", docIds)
-        .order("transaction_date", { ascending: false })
-        .limit(1000),
+    const [{ data: ovs }] = await Promise.all([
       ctx.s
         .from("ca_transaction_tally_overrides")
         .select("transaction_id, ledger_account")
         .eq("workspace_id", ctx.workspaceId)
         .eq("client_id", clientId),
     ]);
+    const allTxs: any[] = [];
+    for (let offset = 0; offset < 10000; offset += 1000) {
+      const { data: batch } = await ctx.s
+        .from("transactions")
+        .select("id, document_id, transaction_date, merchant_raw, description, direction, amount")
+        .eq("workspace_id", ctx.workspaceId)
+        .in("document_id", docIds)
+        .order("transaction_date", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + 999);
+      if (!batch?.length) break;
+      allTxs.push(...batch);
+      if (batch.length < 1000) break;
+    }
     const ovMap = new Map((ovs || []).map((o: any) => [o.transaction_id, o.ledger_account]));
-    suspenseRows = (txs || [])
+    suspenseRows = allTxs
       .filter((t: any) => {
         const assigned = (ovMap.get(t.id) || "").toLowerCase();
         return !assigned || assigned === suspenseLedger;
@@ -100,6 +160,49 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   if (body.action === "preview" && Array.isArray(body.entries)) {
+    const entries = body.entries as Array<{
+      transactionId?: unknown;
+      clientExplanation?: unknown;
+      debitAmount?: unknown;
+      creditAmount?: unknown;
+      direction?: unknown;
+      amount?: unknown;
+      pairTransactionId?: unknown;
+    }>;
+    const txIds = entries.flatMap((e) => [
+      typeof e?.transactionId === "string" ? e.transactionId : "",
+      typeof e?.pairTransactionId === "string" ? e.pairTransactionId : "",
+    ]);
+    const txMap = await loadScopedTransactions(ctx.s, ctx.workspaceId, clientId, txIds);
+
+    for (const entry of entries) {
+      const txId = typeof entry?.transactionId === "string" ? entry.transactionId.trim() : "";
+      if (!UUID.test(txId) || !txMap.has(txId)) {
+        return NextResponse.json({ error: "All suspense reply rows must reference valid transactions of this client." }, { status: 400 });
+      }
+      const tx = txMap.get(txId)!;
+      const debitStr = typeof entry.debitAmount === "string" || typeof entry.debitAmount === "number" ? String(entry.debitAmount).trim() : "";
+      const creditStr = typeof entry.creditAmount === "string" || typeof entry.creditAmount === "number" ? String(entry.creditAmount).trim() : "";
+      if (debitStr && creditStr) {
+        return NextResponse.json({ error: "A suspense row cannot contain both debit and credit amounts." }, { status: 400 });
+      }
+      if (debitStr || creditStr) {
+        const expectedDir = debitStr ? "debit" : "credit";
+        const submittedAmt = debitStr || creditStr;
+        if (tx.direction !== expectedDir || sumDecimals([String(tx.amount), "-" + submittedAmt]) !== "0") {
+          return NextResponse.json({ error: "Uploaded Debit/Credit amount does not match the recorded statement transaction." }, { status: 400 });
+        }
+      }
+      if (typeof entry.pairTransactionId === "string" && entry.pairTransactionId.trim()) {
+        const pairTx = txMap.get(entry.pairTransactionId.trim());
+        if (!pairTx) {
+          return NextResponse.json({ error: "Paired suspense transaction was not found for this client." }, { status: 400 });
+        }
+        const pairErr = validateRoundtripPair(tx, pairTx);
+        if (pairErr) return NextResponse.json({ error: pairErr }, { status: 400 });
+      }
+    }
+
     const { data: profile } = await ctx.s
       .from("ca_tally_profiles")
       .select("ledgers")
@@ -108,30 +211,82 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .maybeSingle();
 
     const ledgers = (Array.isArray(profile?.ledgers) ? profile.ledgers : []) as TallyLedger[];
-    const proposals = matchSuspenseReplies(body.entries, ledgers);
+    const proposals = matchSuspenseReplies(
+      entries.map((e) => ({
+        transactionId: String(e.transactionId || ""),
+        clientExplanation: String(e.clientExplanation || ""),
+      })),
+      ledgers,
+    );
     return NextResponse.json({ proposals });
   }
 
   if (body.action === "apply" && Array.isArray(body.updates)) {
+    const updates = body.updates as Array<{
+      transactionId?: unknown;
+      pairTransactionId?: unknown;
+      ledgerAccount?: unknown;
+      direction?: unknown;
+      amount?: unknown;
+      saveRule?: unknown;
+      pattern?: unknown;
+    }>;
+
+    const txIds = updates.flatMap((u) => [
+      typeof u?.transactionId === "string" ? u.transactionId : "",
+      typeof u?.pairTransactionId === "string" ? u.pairTransactionId : "",
+    ]);
+    const txMap = await loadScopedTransactions(ctx.s, ctx.workspaceId, clientId, txIds);
+
+    for (const item of updates) {
+      const txId = typeof item?.transactionId === "string" ? item.transactionId.trim() : "";
+      if (!UUID.test(txId) || typeof item?.ledgerAccount !== "string" || !item.ledgerAccount.trim()) {
+        return NextResponse.json({ error: "Each update requires a valid transactionId and target Tally ledger." }, { status: 400 });
+      }
+      const tx = txMap.get(txId);
+      if (!tx) {
+        return NextResponse.json({ error: "Transaction does not belong to this CA client." }, { status: 404 });
+      }
+      if (typeof item.direction === "string" && item.direction !== tx.direction) {
+        return NextResponse.json({ error: "Submitted transaction direction does not match the statement record." }, { status: 400 });
+      }
+      if (item.amount !== undefined && sumDecimals([String(tx.amount), "-" + String(item.amount)]) !== "0") {
+        return NextResponse.json({ error: "Submitted transaction amount does not match the statement record." }, { status: 400 });
+      }
+      if (typeof item.pairTransactionId === "string" && item.pairTransactionId.trim()) {
+        const pairTx = txMap.get(item.pairTransactionId.trim());
+        if (!pairTx) {
+          return NextResponse.json({ error: "Paired suspense transaction does not belong to this CA client." }, { status: 404 });
+        }
+        const pairErr = validateRoundtripPair(tx, pairTx);
+        if (pairErr) return NextResponse.json({ error: pairErr }, { status: 400 });
+      }
+    }
+
     let applied = 0;
     let rulesCreated = 0;
-    for (const item of body.updates) {
-      if (!UUID.test(String(item.transactionId || "")) || typeof item.ledgerAccount !== "string" || !item.ledgerAccount.trim()) {
-        continue;
-      }
-      const { error } = await ctx.s
-        .from("ca_transaction_tally_overrides")
-        .upsert(
-          {
-            workspace_id: ctx.workspaceId,
-            client_id: clientId,
-            transaction_id: item.transactionId,
-            ledger_account: item.ledgerAccount.trim(),
-            updated_by: ctx.user.id,
-          },
-          { onConflict: "client_id,transaction_id" },
-        );
+    for (const item of updates) {
+      const txId = String(item.transactionId).trim();
+      const ledgerAccount = String(item.ledgerAccount).trim();
+      const { error } = await ctx.s.rpc("set_ca_transaction_tally_override", {
+        p_workspace: ctx.workspaceId,
+        p_client: clientId,
+        p_transaction: txId,
+        p_ledger: ledgerAccount,
+        p_voucher: null,
+      });
       if (!error) applied++;
+
+      if (typeof item.pairTransactionId === "string" && item.pairTransactionId.trim()) {
+        const pairErr = await ctx.s.rpc("set_ca_transaction_tally_override", {
+          p_workspace: ctx.workspaceId,
+          p_client: clientId,
+          p_transaction: item.pairTransactionId.trim(),
+          p_ledger: ledgerAccount,
+          p_voucher: null,
+        });
+        if (!pairErr.error) applied++;
+      }
 
       if (item.saveRule && typeof item.pattern === "string" && item.pattern.trim().length >= 3) {
         const pattern = item.pattern.trim().slice(0, 120);
@@ -139,7 +294,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           workspace_id: ctx.workspaceId,
           name: `Suspense reply: ${pattern.slice(0, 40)}`,
           pattern,
-          ledger_account: item.ledgerAccount.trim(),
+          ledger_account: ledgerAccount,
           created_by: ctx.user.id,
         });
         if (!ruleErr) rulesCreated++;

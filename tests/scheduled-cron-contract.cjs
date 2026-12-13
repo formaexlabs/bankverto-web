@@ -18,7 +18,7 @@ const queue={
 };
 function load(path){
  const mod=new Module(path,module);mod.filename=path;mod.paths=module.paths;
- const native=mod.require.bind(mod);mod.require=name=>name==='@/lib/supabase/service-admin'?database:name==='@vercel/queue'?queue:native(name);
+ const native=mod.require.bind(mod);mod.require=name=>name==='@/lib/supabase/service-admin'?database:name==='@/lib/india'?{indiaCalendarDate:()=>'2026-12-13'}:name==='@vercel/queue'?queue:native(name);
  mod._compile(ts.transpileModule(fs.readFileSync(path,'utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}
  }).outputText,path);return mod.exports;

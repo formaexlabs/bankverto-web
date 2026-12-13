@@ -32,6 +32,8 @@ export default function ExportsCenterClient({
   const [includeInlineMasters, setIncludeInlineMasters] = useState(false);
   const [allowUnreviewed, setAllowUnreviewed] = useState(false);
   const [preview, setPreview] = useState<any | null>(null);
+  const [masterGroups, setMasterGroups] = useState<Record<string, string>>({});
+  const [mastersBusy, setMastersBusy] = useState(false);
   const [jobs] = useState<any[]>(initialExports);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -75,11 +77,61 @@ export default function ExportsCenterClient({
         setStatus(`Queued ${format === "tally_xml" ? "Tally XML" : "Tally Excel"} export (${body.exportId}).`);
       } else {
         setPreview(body);
+        const defaultGroup = body.masterOptions?.groups?.includes("Indirect Expenses")
+          ? "Indirect Expenses"
+          : body.masterOptions?.groups?.[0] || "Indirect Expenses";
+        const nextGroups: Record<string, string> = {};
+        for (const name of body.masterOptions?.names || []) nextGroups[name] = defaultGroup;
+        setMasterGroups(nextGroups);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not run export.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function downloadMasterXml() {
+    if (!documentId || !effectiveBankLedger || !preview?.masterOptions?.names?.length || mastersBusy) return;
+    setMastersBusy(true);
+    setError("");
+    try {
+      const masterSelections = (preview.masterOptions.names as string[]).slice(0, 100).map((name) => ({
+        name,
+        group: masterGroups[name] || preview.masterOptions.groups?.[0] || "Indirect Expenses",
+      }));
+      const res = await fetch(`/api/export/tally?workspaceId=${encodeURIComponent(workspaceId)}&clientId=${encodeURIComponent(clientId)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          documentId,
+          company: effectiveCompany,
+          enforceCompanyName,
+          bankLedger: effectiveBankLedger,
+          suspenseLedger: effectiveSuspense,
+          confirmMasters: true,
+          masterSelections,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Could not export Tally Ledger Masters XML.");
+      }
+      const xml = await res.text();
+      const blob = new Blob([xml], { type: "application/xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bankverto-tally-ledger-masters.xml";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setStatus(`Downloaded Tally Ledger Masters XML (${masterSelections.length} ledger(s)).`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not export Tally Ledger Masters XML.");
+    } finally {
+      setMastersBusy(false);
     }
   }
 
@@ -175,9 +227,53 @@ export default function ExportsCenterClient({
         </div>
 
         {preview && (
-          <div style={{ padding: 12, borderRadius: 8, background: "rgba(40,35,31,0.04)", fontSize: 13 }}>
-            <strong>{preview.ready}</strong> of <strong>{preview.count}</strong> transactions ready ·{" "}
-            <strong>{preview.issueCount}</strong> issue(s)
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ padding: 12, borderRadius: 8, background: "rgba(40,35,31,0.04)", fontSize: 13 }}>
+              <strong>{preview.ready}</strong> of <strong>{preview.count}</strong> transactions ready ·{" "}
+              <strong>{preview.issueCount}</strong> issue(s)
+            </div>
+            {(preview.unmappedCount ?? 0) > 0 && (
+              <div className="status-banner warn" style={{ fontSize: 12 }}>
+                <strong>{preview.unmappedCount}</strong> transaction(s) have unmapped category/counterparty ledgers (routing to {effectiveSuspense}).
+                {Array.isArray(preview.unmappedLedgers) && preview.unmappedLedgers.length > 0 && (
+                  <div style={{ marginTop: 4 }}>
+                    Unmapped ledgers: {preview.unmappedLedgers.slice(0, 8).map((u: any) => u.name).join(", ")}
+                    {preview.unmappedLedgers.length > 8 ? ` (+${preview.unmappedLedgers.length - 8} more)` : ""}
+                  </div>
+                )}
+              </div>
+            )}
+            {preview.masterOptions?.names?.length > 0 && preview.masterOptions?.groups?.length > 0 && (
+              <div style={{ padding: 12, borderRadius: 8, border: "1px solid rgba(40,35,31,0.14)", fontSize: 13, display: "flex", flexDirection: "column", gap: 8 }}>
+                <strong>Companion Tally Ledger Masters ({preview.masterOptions.names.length} missing from Chart of Accounts)</strong>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 180, overflowY: "auto" }}>
+                  {(preview.masterOptions.names as string[]).slice(0, 30).map((name) => (
+                    <div key={name} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                      <span>{name}</span>
+                      <select
+                        className="workspace-input"
+                        style={{ width: "min(220px, 100%)", padding: "4px 8px", fontSize: 12 }}
+                        value={masterGroups[name] || preview.masterOptions.groups[0]}
+                        onChange={(e) => setMasterGroups((prev) => ({ ...prev, [name]: e.target.value }))}
+                      >
+                        {(preview.masterOptions.groups as string[]).map((g) => (
+                          <option key={g} value={g}>{g}</option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={mastersBusy}
+                  onClick={() => void downloadMasterXml()}
+                  className="capsule-btn capsule-outline"
+                  style={{ alignSelf: "flex-start" }}
+                >
+                  {mastersBusy ? "Generating Masters XML…" : "Export Tally Ledger Masters (.xml)"}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </section>

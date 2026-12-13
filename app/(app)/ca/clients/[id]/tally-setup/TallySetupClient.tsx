@@ -20,6 +20,8 @@ export default function TallySetupClient({
   const [ledgers, setLedgers] = useState<TallyLedger[]>(() => initialProfile?.ledgers || []);
   const [groupFilter, setGroupFilter] = useState<string>("all");
   const [ledgerSearch, setLedgerSearch] = useState("");
+  const [ledgerPage, setLedgerPage] = useState(0);
+  const LEDGER_PAGE_SIZE = 100;
   const [newLedgerName, setNewLedgerName] = useState("");
   const [newLedgerGroup, setNewLedgerGroup] = useState<string>("Indirect Expenses");
 
@@ -51,6 +53,13 @@ export default function TallySetupClient({
       return true;
     });
   }, [ledgers, groupFilter, ledgerSearch]);
+
+  const totalLedgerPages = Math.max(1, Math.ceil(filteredLedgers.length / LEDGER_PAGE_SIZE));
+  const safeLedgerPage = Math.min(ledgerPage, totalLedgerPages - 1);
+  const pagedLedgers = useMemo(
+    () => filteredLedgers.slice(safeLedgerPage * LEDGER_PAGE_SIZE, (safeLedgerPage + 1) * LEDGER_PAGE_SIZE),
+    [filteredLedgers, safeLedgerPage],
+  );
 
   const liveMatchCount = useMemo(() => {
     if (rulePattern.trim().length < 3) return 0;
@@ -190,7 +199,7 @@ export default function TallySetupClient({
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: 14, borderRadius: 10, background: "rgba(40,35,31,0.04)" }}>
-            <input type="file" accept=".xml,.xlsx" onChange={(e) => void handleFileImport(e.target.files?.[0] || null)} />
+            <input type="file" accept=".xml,.xlsx" style={{ maxWidth: "100%" }} onChange={(e) => void handleFileImport(e.target.files?.[0] || null)} />
             <input
               className="workspace-input"
               style={{ flex: "1 1 180px" }}
@@ -198,7 +207,7 @@ export default function TallySetupClient({
               value={newLedgerName}
               onChange={(e) => setNewLedgerName(e.target.value)}
             />
-            <select className="workspace-input" style={{ width: 180 }} value={newLedgerGroup} onChange={(e) => setNewLedgerGroup(e.target.value)}>
+            <select className="workspace-input" style={{ width: "min(180px, 100%)" }} value={newLedgerGroup} onChange={(e) => setNewLedgerGroup(e.target.value)}>
               {STANDARD_TALLY_GROUPS.map((g) => (
                 <option key={g} value={g}>{g}</option>
               ))}
@@ -214,9 +223,9 @@ export default function TallySetupClient({
               style={{ flex: "1 1 220px" }}
               placeholder="Search ledgers…"
               value={ledgerSearch}
-              onChange={(e) => setLedgerSearch(e.target.value)}
+              onChange={(e) => { setLedgerSearch(e.target.value); setLedgerPage(0); }}
             />
-            <select className="workspace-input" style={{ width: 220 }} value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
+            <select className="workspace-input" style={{ width: "min(220px, 100%)" }} value={groupFilter} onChange={(e) => { setGroupFilter(e.target.value); setLedgerPage(0); }}>
               <option value="all">All Tally Groups ({ledgers.length})</option>
               {availableGroups.map((g) => (
                 <option key={g} value={g}>{g}</option>
@@ -224,7 +233,7 @@ export default function TallySetupClient({
             </select>
           </div>
 
-          <div style={{ maxHeight: 380, overflowY: "auto", border: "1px solid rgba(40,35,31,0.1)", borderRadius: 8 }}>
+          <div style={{ maxHeight: 420, overflowY: "auto", border: "1px solid rgba(40,35,31,0.1)", borderRadius: 8 }}>
             <table className="mobile-card-table" style={{ width: "100%" }}>
               <thead>
                 <tr>
@@ -233,7 +242,7 @@ export default function TallySetupClient({
                 </tr>
               </thead>
               <tbody>
-                {filteredLedgers.slice(0, 200).map((l) => (
+                {pagedLedgers.map((l) => (
                   <tr key={l.name}>
                     <td data-label="Ledger Name">{l.name}</td>
                     <td data-label="Parent Group">{l.group || "Unassigned"}</td>
@@ -249,6 +258,21 @@ export default function TallySetupClient({
               </tbody>
             </table>
           </div>
+          {filteredLedgers.length > LEDGER_PAGE_SIZE && (
+            <div className="pagination">
+              <span className="tabular-nums">
+                Showing {safeLedgerPage * LEDGER_PAGE_SIZE + 1}–{Math.min((safeLedgerPage + 1) * LEDGER_PAGE_SIZE, filteredLedgers.length)} of {filteredLedgers.length} ledgers
+              </span>
+              <div>
+                <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safeLedgerPage <= 0} onClick={() => setLedgerPage((p) => Math.max(0, p - 1))}>
+                  Previous
+                </button>
+                <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safeLedgerPage >= totalLedgerPages - 1} onClick={() => setLedgerPage((p) => Math.min(totalLedgerPages - 1, p + 1))}>
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       )}
 

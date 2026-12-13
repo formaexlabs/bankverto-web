@@ -1,5 +1,5 @@
 "use client";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { formatCurrencyDecimal } from "@/lib/decimal-format";
@@ -112,9 +112,9 @@ export const CAClientFyStrip = memo(function CAClientFyStrip({
   return (
     <div className="workspace-card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 14 }}>
-        <div>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px" }}>
           <strong style={{ fontSize: 15 }}>12-Month FY Coverage Strip (Apr–Mar)</strong>
-          <span style={{ fontSize: 13, color: "var(--color-muted)", marginLeft: 10 }}>
+          <span style={{ fontSize: 13, color: "var(--color-muted)" }}>
             Green = Verified · Red = Balance Break · Grey = Missing Month
           </span>
         </div>
@@ -138,7 +138,7 @@ export const CAClientFyStrip = memo(function CAClientFyStrip({
         </button>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(12, minmax(0, 1fr))", gap: 8 }}>
+      <div className="ca-fy-month-grid">
         {monthCells.map(({ label, yearNum, ym, state }) => {
           if (state === "grey") {
             return (
@@ -267,15 +267,16 @@ const CAClientTxRow = memo(function CAClientTxRow({
               setDraftDesc(tx.humanized_description);
             }}
             title={`Raw narration: ${tx.raw_narration}`}
+            style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}
           >
             <span>{tx.humanized_description}</span>
             {tx.humanized_source === "manual_override" && (
-              <span className="workspace-pill lemon" style={{ marginLeft: 8 }}>
+              <span className="workspace-pill lemon">
                 Locked
               </span>
             )}
             {Array.isArray(tx.compliance_tags) && tx.compliance_tags.length > 0 && (
-              <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap", marginLeft: 8 }}>
+              <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
                 {tx.compliance_tags.map((tag: string) => (
                   <span key={tag} className="workspace-pill red" style={{ fontSize: 11, padding: "2px 8px" }}>
                     {tag.replace(/_/g, " ")}
@@ -394,6 +395,8 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
   const [tab, setTab] = useState<"needs_review" | "all" | "flagged" | "invoices">("needs_review");
   const [searchQuery, setSearchQuery] = useState("");
   const [voucherFilter, setVoucherFilter] = useState<"all" | "Payment" | "Receipt" | "Contra">("all");
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 100;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkLedger, setBulkLedger] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -418,6 +421,13 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
       return true;
     });
   }, [transactions, tab, breakDateFilter, voucherFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTx.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pagedTx = useMemo(
+    () => filteredTx.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE),
+    [filteredTx, safePage],
+  );
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -459,7 +469,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => { setTab(id); setPage(0); }}
               className="capsule-btn"
               style={{
                 height: 36,
@@ -473,7 +483,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
             </button>
           ))}
           {breakDateFilter && (
-            <button type="button" onClick={clearBreakDateFilter} className="workspace-pill red" style={{ border: "none", cursor: "pointer" }}>
+            <button type="button" onClick={() => { clearBreakDateFilter(); setPage(0); }} className="workspace-pill red" style={{ border: "none", cursor: "pointer" }}>
               Break Filter: {breakDateFilter} ×
             </button>
           )}
@@ -484,16 +494,16 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
             <input
               type="search"
               className="workspace-input"
-              style={{ width: 200, padding: "6px 12px", fontSize: 13 }}
+              style={{ width: "min(200px, 100%)", padding: "6px 12px", fontSize: 13 }}
               placeholder="Search narration or ledger…"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setPage(0); }}
             />
             <select
               className="workspace-input"
-              style={{ width: 130, padding: "6px 10px", fontSize: 13 }}
+              style={{ width: "min(130px, 100%)", padding: "6px 10px", fontSize: 13 }}
               value={voucherFilter}
-              onChange={(e) => setVoucherFilter(e.target.value as any)}
+              onChange={(e) => { setVoucherFilter(e.target.value as any); setPage(0); }}
             >
               <option value="all">All Vouchers</option>
               <option value="Payment">Payment</option>
@@ -599,10 +609,13 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
                 <input
                   type="checkbox"
                   aria-label="Select all visible rows"
-                  checked={filteredTx.length > 0 && filteredTx.every((t) => selectedSet.has(t.id))}
+                  checked={pagedTx.length > 0 && pagedTx.every((t) => selectedSet.has(t.id))}
                   onChange={(e) => {
-                    if (e.target.checked) setSelectedIds(filteredTx.map((t) => t.id));
-                    else setSelectedIds([]);
+                    if (e.target.checked) setSelectedIds((prev) => [...new Set([...prev, ...pagedTx.map((t) => t.id)])]);
+                    else {
+                      const pageIds = new Set(pagedTx.map((t) => t.id));
+                      setSelectedIds((prev) => prev.filter((id) => !pageIds.has(id)));
+                    }
                   }}
                 />
               </th>
@@ -615,14 +628,14 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
             </tr>
           </thead>
           <tbody>
-            {filteredTx.length === 0 ? (
+            {pagedTx.length === 0 ? (
               <tr>
                 <td colSpan={7} style={{ textAlign: "center", padding: 32, color: "var(--color-muted)" }}>
                   No rows in this view.
                 </td>
               </tr>
             ) : (
-              filteredTx.map((tx) => (
+              pagedTx.map((tx) => (
                 <CAClientTxRow
                   key={tx.id}
                   tx={tx}
@@ -639,6 +652,34 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
             )}
           </tbody>
         </table>
+      )}
+
+      {tab !== "invoices" && filteredTx.length > PAGE_SIZE && (
+        <div className="pagination" style={{ padding: "12px 20px", borderTop: "1px dotted rgba(7,6,7,0.16)" }}>
+          <span className="tabular-nums">
+            Showing {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filteredTx.length)} of {filteredTx.length} rows
+          </span>
+          <div>
+            <button
+              type="button"
+              className="capsule-btn capsule-outline"
+              style={{ height: 32, padding: "4px 12px", fontSize: 12 }}
+              disabled={safePage <= 0}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="capsule-btn capsule-outline"
+              style={{ height: 32, padding: "4px 12px", fontSize: 12 }}
+              disabled={safePage >= totalPages - 1}
+              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+            >
+              Next
+            </button>
+          </div>
+        </div>
       )}
 
       <datalist id={`ledgers-${clientId}`}>
@@ -661,9 +702,21 @@ export const CAClientEvidenceDrawer = memo(function CAClientEvidenceDrawer({
   onClose: () => void;
   onToggleFlag: (tx: any) => Promise<void>;
 }) {
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     if (!selectedTx) return;
+    if (!restoreFocusRef.current) {
+      restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    requestAnimationFrame(() => closeBtnRef.current?.focus());
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+        return;
+      }
       if (
         e.key.toLowerCase() === "q" &&
         !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement)
@@ -673,13 +726,25 @@ export const CAClientEvidenceDrawer = memo(function CAClientEvidenceDrawer({
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedTx, onToggleFlag]);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [selectedTx, onClose, onToggleFlag]);
+
+  useEffect(() => {
+    if (!selectedTx && restoreFocusRef.current) {
+      const target = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      if (target.isConnected) requestAnimationFrame(() => target.focus());
+    }
+  }, [selectedTx]);
 
   return (
     <AnimatePresence>
       {selectedTx && (
         <motion.aside
+          role="dialog"
+          aria-modal="true"
           initial={{ x: "100%" }}
           animate={{ x: 0 }}
           exit={{ x: "100%" }}
@@ -708,7 +773,7 @@ export const CAClientEvidenceDrawer = memo(function CAClientEvidenceDrawer({
               <strong className="display-font" style={{ fontSize: 26 }}>
                 Source Statement Proof
               </strong>
-              <button type="button" onClick={onClose} className="capsule-btn capsule-outline" style={{ height: 34, padding: "4px 12px" }}>
+              <button ref={closeBtnRef} type="button" onClick={onClose} className="capsule-btn capsule-outline" style={{ height: 34, padding: "4px 12px" }}>
                 Close
               </button>
             </div>
@@ -799,6 +864,27 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
   const [newLedgerName, setNewLedgerName] = useState("");
   const [newLedgerGroup, setNewLedgerGroup] = useState("Indirect Expenses");
   const [tallyError, setTallyError] = useState("");
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    requestAnimationFrame(() => closeBtnRef.current?.focus());
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      const target = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      if (target?.isConnected) requestAnimationFrame(() => target.focus());
+    };
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -872,11 +958,19 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
   }
 
   return (
-    <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, background: "rgba(7,6,7,0.45)", display: "flex", justifyContent: "flex-end", padding: 16, zIndex: 60 }}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tally Setup and Rules"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      style={{ position: "fixed", inset: 0, background: "rgba(7,6,7,0.45)", display: "flex", justifyContent: "flex-end", padding: 16, zIndex: 60 }}
+    >
       <div className="caldera-panel-cream" style={{ maxWidth: 500, width: "100%", padding: 28, overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <h2 className="caldera-compact-heading">Tally Setup &amp; Rules</h2>
-          <button type="button" className="capsule-btn capsule-outline" onClick={onClose}>
+          <button ref={closeBtnRef} type="button" className="capsule-btn capsule-outline" onClick={onClose}>
             Close
           </button>
         </div>
@@ -912,17 +1006,17 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
             onChange={(e) => void importTallyMastersFile(e.target.files?.[0] || null)}
             style={{ fontSize: 12 }}
           />
-          <div style={{ display: "flex", gap: 6 }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             <input
               className="workspace-input"
-              style={{ flex: 1, padding: "6px 10px", fontSize: 13 }}
+              style={{ flex: "1 1 160px", padding: "6px 10px", fontSize: 13 }}
               placeholder="Add ledger manually…"
               value={newLedgerName}
               onChange={(e) => setNewLedgerName(e.target.value)}
             />
             <select
               className="workspace-input"
-              style={{ width: 150, padding: "6px 10px", fontSize: 13 }}
+              style={{ width: "min(160px, 100%)", padding: "6px 10px", fontSize: 13 }}
               value={newLedgerGroup}
               onChange={(e) => setNewLedgerGroup(e.target.value)}
             >
@@ -999,10 +1093,41 @@ export const CAClientExportModal = memo(function CAClientExportModal({
   onClose: () => void;
 }) {
   const [selectedDocId, setSelectedDocId] = useState<string>(() => completedDocs[0]?.id || "");
-  const [exportPreview, setExportPreview] = useState<{ count: number; ready: number; issueCount: number; issues: Array<{ id: string; message: string }> } | null>(null);
+  const [exportPreview, setExportPreview] = useState<{
+    count: number;
+    ready: number;
+    issueCount: number;
+    issues: Array<{ id: string; message: string }>;
+    unmappedCount?: number;
+    unmappedLedgers?: Array<{ name: string; source: string; suggestedGroup: string; count: number }>;
+    masterOptions?: { names: string[]; groups: string[] };
+  } | null>(null);
+  const [masterGroups, setMasterGroups] = useState<Record<string, string>>({});
+  const [mastersExporting, setMastersExporting] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [tallyExporting, setTallyExporting] = useState<"tally_xml" | "tally_xlsx" | null>(null);
   const [actionError, setActionError] = useState("");
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    requestAnimationFrame(() => closeBtnRef.current?.focus());
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      const target = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      if (target?.isConnected) requestAnimationFrame(() => target.focus());
+    };
+  }, [open, onClose]);
 
   const loadExportPreview = useCallback(
     async (docIdOverride?: string) => {
@@ -1036,6 +1161,14 @@ export const CAClientExportModal = memo(function CAClientExportModal({
         const body = await res.json().catch(() => null);
         if (res.ok && body) {
           setExportPreview(body);
+          const defaultGroup = body.masterOptions?.groups?.includes("Indirect Expenses")
+            ? "Indirect Expenses"
+            : body.masterOptions?.groups?.[0] || "Indirect Expenses";
+          const nextGroups: Record<string, string> = {};
+          for (const name of body.masterOptions?.names || []) {
+            nextGroups[name] = defaultGroup;
+          }
+          setMasterGroups(nextGroups);
         } else {
           setExportPreview(null);
           if (body?.error) setActionError(body.error);
@@ -1054,6 +1187,54 @@ export const CAClientExportModal = memo(function CAClientExportModal({
   }, [open, loadExportPreview]);
 
   if (!open) return null;
+
+  async function downloadMasterXml() {
+    if (mastersExporting || !exportPreview?.masterOptions?.names?.length) return;
+    const targetDoc = completedDocs.find((d: any) => d.id === selectedDocId) || completedDocs[0];
+    if (!targetDoc) return;
+    setMastersExporting(true);
+    setActionError("");
+    try {
+      const masterSelections = exportPreview.masterOptions.names.slice(0, 100).map((name) => ({
+        name,
+        group: masterGroups[name] || exportPreview.masterOptions?.groups?.[0] || "Indirect Expenses",
+      }));
+      const res = await fetch(
+        `/api/export/tally?workspaceId=${encodeURIComponent(workspaceId)}&clientId=${encodeURIComponent(clientId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            documentId: targetDoc.id,
+            company: tallyCompany.trim(),
+            enforceCompanyName,
+            bankLedger: tallyBank.trim(),
+            suspenseLedger: tallySuspense.trim() || "Suspense A/c",
+            confirmMasters: true,
+            masterSelections,
+          }),
+        },
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Could not export Tally Ledger Masters XML.");
+      }
+      const xml = await res.text();
+      const blob = new Blob([xml], { type: "application/xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bankverto-tally-ledger-masters.xml";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Master XML download failed.");
+    } finally {
+      setMastersExporting(false);
+    }
+  }
 
   async function runTallyExport(format: "tally_xml" | "tally_xlsx") {
     if (tallyExporting) return;
@@ -1117,8 +1298,16 @@ export const CAClientExportModal = memo(function CAClientExportModal({
   }
 
   return (
-    <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, background: "rgba(7,6,7,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 60 }}>
-      <div className="caldera-panel-cream" style={{ maxWidth: 500, width: "100%", padding: 32 }}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="1-Click Export"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      style={{ position: "fixed", inset: 0, background: "rgba(7,6,7,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 60 }}
+    >
+      <div className="caldera-panel-cream" style={{ maxWidth: 520, width: "100%", maxHeight: "90dvh", overflowY: "auto", padding: 28 }}>
         <h2 className="caldera-compact-heading" style={{ marginBottom: 10 }}>
           1-Click Export
         </h2>
@@ -1148,9 +1337,53 @@ export const CAClientExportModal = memo(function CAClientExportModal({
         {previewLoading ? (
           <div className="status-banner" style={{ marginBottom: 12 }}>Checking Tally voucher readiness…</div>
         ) : exportPreview && (
-          <div className={`status-banner ${exportPreview.issueCount > 0 ? "warn" : "ok"}`} style={{ marginBottom: 12, fontSize: 13 }}>
-            <strong>{exportPreview.ready}</strong> of <strong>{exportPreview.count}</strong> vouchers ready for TallyPrime
-            {exportPreview.issueCount > 0 ? ` · ${exportPreview.issueCount} ledger mismatch(es) with Chart of Accounts` : " · All ledgers verified"}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+            <div className={`status-banner ${exportPreview.issueCount > 0 ? "warn" : "ok"}`} style={{ fontSize: 13 }}>
+              <strong>{exportPreview.ready}</strong> of <strong>{exportPreview.count}</strong> vouchers ready for TallyPrime
+              {exportPreview.issueCount > 0 ? ` · ${exportPreview.issueCount} ledger issue(s)` : " · All ledgers verified"}
+            </div>
+            {(exportPreview.unmappedCount ?? 0) > 0 && (
+              <div className="status-banner warn" style={{ fontSize: 12 }}>
+                <strong>{exportPreview.unmappedCount}</strong> transaction(s) have no category/counterparty ledger mapped (routing to {tallySuspense || "Suspense A/c"}).
+                {exportPreview.unmappedLedgers && exportPreview.unmappedLedgers.length > 0 && (
+                  <div style={{ marginTop: 4 }}>
+                    Unmapped: {exportPreview.unmappedLedgers.slice(0, 6).map((u) => u.name).join(", ")}
+                    {exportPreview.unmappedLedgers.length > 6 ? ` (+${exportPreview.unmappedLedgers.length - 6} more)` : ""}
+                  </div>
+                )}
+              </div>
+            )}
+            {exportPreview.masterOptions && exportPreview.masterOptions.names.length > 0 && exportPreview.masterOptions.groups.length > 0 && (
+              <div style={{ padding: 12, borderRadius: 10, background: "rgba(40,35,31,0.05)", fontSize: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+                <strong>{exportPreview.masterOptions.names.length} ledger(s) missing from Chart of Accounts</strong>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 140, overflowY: "auto" }}>
+                  {exportPreview.masterOptions.names.slice(0, 20).map((name) => (
+                    <div key={name} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>
+                      <select
+                        className="workspace-input"
+                        style={{ width: "min(170px, 55%)", padding: "3px 8px", fontSize: 12 }}
+                        value={masterGroups[name] || exportPreview.masterOptions!.groups[0]}
+                        onChange={(e) => setMasterGroups((prev) => ({ ...prev, [name]: e.target.value }))}
+                      >
+                        {exportPreview.masterOptions!.groups.map((g) => (
+                          <option key={g} value={g}>{g}</option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={mastersExporting}
+                  onClick={() => void downloadMasterXml()}
+                  className="capsule-btn capsule-outline"
+                  style={{ height: 34, fontSize: 12 }}
+                >
+                  {mastersExporting ? "Generating Masters XML…" : "Export Companion Tally Ledger Masters (.xml)"}
+                </button>
+              </div>
+            )}
           </div>
         )}
         {actionError && (
@@ -1188,7 +1421,7 @@ export const CAClientExportModal = memo(function CAClientExportModal({
             Download Client Query Sheet (.xlsx)
           </a>
         </div>
-        <button type="button" onClick={onClose} className="capsule-btn capsule-outline" style={{ width: "100%" }}>
+        <button ref={closeBtnRef} type="button" onClick={onClose} className="capsule-btn capsule-outline" style={{ width: "100%" }}>
           Close
         </button>
       </div>

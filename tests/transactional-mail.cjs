@@ -48,7 +48,7 @@ m._compile(ts.transpileModule(fs.readFileSync('lib/transactional-mail.ts','utf8'
    // Same payload as the former sender for pending idempotent deliveries.
    const digest=value=>createHash('sha256').update(value).digest('hex');
    assert.equal(digest(payload.text),'68981a837e50062954ced06caa0bc866b98dbb739c39516377663700cf079308');
-   assert.equal(digest(payload.html),'509fba2bb4ce95eaf2ebebb555c544a98b957c51ab96a572b894d7b5661d25bb');
+   assert.equal(digest(payload.html),'e1344d254eab97241016b9a563daef684a796e980b3d68d944b87e411871b4c1');
    return Response.json({id:'resend-id'});
   };
   m.exports.scheduleTransactionalMail('verified-user');

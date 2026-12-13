@@ -44,10 +44,11 @@ export default async function CAClientWorkspacePage({
   const fyStartDate = `${fyStart}-04-01`;
   const fyEndDate = `${fyStart + 1}-03-31`;
 
-  const [{ data: allClients }, { data: accounts }, { data: clientDocs }, { data: tallyProfile }, { data: rules }, { data: invoices }] =
+  const [{ data: allClients }, { data: accounts }, { data: bankAccounts }, { data: clientDocs }, { data: tallyProfile }, { data: rules }, { data: invoices }] =
     await Promise.all([
       supabase.from("ca_clients").select("id, name").eq("workspace_id", workspaceId).eq("status", "active").order("name"),
       supabase.from("ca_client_accounts").select("*").eq("workspace_id", workspaceId).eq("client_id", clientId).eq("active", true),
+      supabase.from("ca_client_bank_accounts").select("id, bank_name, tally_ledger_name").eq("workspace_id", workspaceId).eq("client_id", clientId),
       supabase
         .from("client_documents")
         .select("document_id, documents(id, original_filename, status, page_count, source_sha256, source_deleted_at, ca_client_account_id, bank_account_id, statement_metadata)")
@@ -63,8 +64,9 @@ export default async function CAClientWorkspacePage({
   let transactions: any[] = [];
   let overrides: any[] = [];
   if (docIds.length > 0) {
-    const [{ data: txRows }, { data: overrideRows }] = await Promise.all([
-      supabase
+    const pagedTxRows: any[] = [];
+    for (let offset = 0; offset < 25000; offset += 1000) {
+      const { data: batch } = await supabase
         .from("transactions")
         .select(CA_CLIENT_TX_SELECT)
         .eq("workspace_id", workspaceId)
@@ -73,14 +75,18 @@ export default async function CAClientWorkspacePage({
         .lte("transaction_date", fyEndDate)
         .order("transaction_date", { ascending: false })
         .order("statement_sequence", { ascending: false, nullsFirst: false })
-        .limit(1000),
-      supabase
-        .from("ca_transaction_tally_overrides")
-        .select("transaction_id, ledger_account, voucher_type_override")
-        .eq("workspace_id", workspaceId)
-        .eq("client_id", clientId),
-    ]);
-    transactions = txRows || [];
+        .order("id", { ascending: false })
+        .range(offset, offset + 999);
+      if (!batch?.length) break;
+      pagedTxRows.push(...batch);
+      if (batch.length < 1000) break;
+    }
+    const { data: overrideRows } = await supabase
+      .from("ca_transaction_tally_overrides")
+      .select("transaction_id, ledger_account, voucher_type_override")
+      .eq("workspace_id", workspaceId)
+      .eq("client_id", clientId);
+    transactions = pagedTxRows;
     overrides = overrideRows || [];
   }
 
@@ -93,6 +99,7 @@ export default async function CAClientWorkspacePage({
     client,
     clients: allClients || [],
     accounts: accounts || [],
+    bankAccounts: bankAccounts || [],
     documents: docs,
     coverage: coverageReport(
       docs.map((d: any) => ({

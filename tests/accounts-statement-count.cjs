@@ -49,6 +49,7 @@ async function scenario({accounts=[],counts={},countErrors={},accountError=null,
   '@/lib/personal-workspace-context':{personalWorkspaceContext:async()=>({
     s:supabase,user:{id:'synthetic-owner'},workspaceId,
   })},
+  '@/lib/personal-accounts':{sweepUnassignedStatementsForAccount:async()=>0},
  };
  const mod=new Module(filename,module);mod.filename=filename;mod.paths=module.paths;
  const requireOriginal=mod.require.bind(mod);

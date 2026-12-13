@@ -22,7 +22,8 @@ let job={id:'export-fixture',workspace_id:'workspace-fixture',format:'tally_xml'
 const callback=local('app/api/queues/export/route.ts',{
  '@vercel/queue':{handleCallback:handler=>handler},
  '@supabase/supabase-js':{createClient:()=>({storage:{from:bucket=>({uploadToSignedUrl:async(p,t,bytes,meta)=>{assert.equal(bucket,'bankverto-exports');output={bytes,meta};return {}}})}})},
- '@/lib/exports/worker':{exportWorkerOperation:async(_id,_worker,op)=>{operations.push(op);if(op==='claim')return terminal?{status:'completed'}:{status:'claimed',job,storagePath:'test/path',uploadToken:'synthetic-token'};if(op==='read')return {rows:[{ordinal:1,payload:{row:current,options}}]};return {terminal:true};}},
+ '@/lib/exports/worker':{exportWorkerOperation:async(_id,_worker,op)=>{operations.push(op);if(op==='claim')return terminal?{status:'completed'}:{status:'claimed',job,storagePath:'test/path',uploadToken:'synthetic-token'};if(op==='read')return {rows:[{ordinal:1,payload:{row:current,options}}]};return {terminal:true};},markTransactionsExported:async()=>{}},
+ '@/lib/supabase/service-admin':{createServiceAdmin:()=>({})},
  '@/lib/exports/rows':local('lib/exports/rows.ts'),
  '@/lib/exports/workbook':local('lib/exports/workbook.ts'),
  '@/lib/accounting':local('lib/accounting.ts'),

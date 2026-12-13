@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
 import {createStatementVision} from '../lib/processing/workers-ai.mjs';
+import * as transactionIntelligence from '../lib/transaction-intelligence.mjs';
+import * as semanticEnrichment from '../lib/semantic-enrichment.mjs';
+import {createRequire} from 'node:module';
+import {readFileSync,existsSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import ts from 'typescript';
 import sharp from 'sharp';
 import {createCanvas} from '@napi-rs/canvas';
 import {readStatementImage,readStatementPdf,renderStructuredStatementCrop} from '../lib/processing/source-rendering.ts';
@@ -186,6 +192,9 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
         calls.push(args.p_patch.status);
         return {data:true};
       }
+      if (name === 'append_statement_transactions_chunk') {
+        return {data:args.p_rows.length};
+      }
       assert.equal(name,'finalize_cloudflare_statement_checkpoints');
       assert.ok(args.p_worker_id.startsWith('cloudflare-vision:'));
       assert.equal(args.p_source_sha256,hash);
@@ -211,8 +220,9 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
       }
       assert.equal(args.p_rows[0].balance,null);
       assert.ok(chunks.every(c=>c.status==='completed'&&c.checkpoint));
-      assert.equal(args.p_rows.length,longPages||1);
-      assert.deepEqual(args.p_rows.map(r=>r.page),Array.from({length:longPages||1},(_,i)=>i+1));
+      const expectedFirst=longPages&&longPages>150?150:(longPages||1);
+      assert.equal(args.p_rows.length,expectedFirst);
+      assert.deepEqual(args.p_rows.map(r=>r.page),Array.from({length:expectedFirst},(_,i)=>i+1));
       chunks=[]; // the production completion trigger removes checkpoints
       continuationUnits=0;continuations=0;
       return {data:args.p_rows.length};
@@ -228,6 +238,27 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
     },
     storage:{from:()=>({download:async()=>{downloads++;return {data:new Blob([bytes])};}})},
   };
+  const loadLocalTs = (tsPath, localMocks = {}) => {
+    const abs = resolve(tsPath);
+    const localMod = new Module(abs);
+    localMod.filename = abs;
+    localMod.require = (dep) => {
+      if (Object.hasOwn(localMocks, dep)) return localMocks[dep];
+      if (dep === 'server-only') return {};
+      if (dep.endsWith('transaction-intelligence.mjs')) return transactionIntelligence;
+      if (dep.endsWith('semantic-enrichment.mjs')) return semanticEnrichment;
+      if (dep.startsWith('.')) {
+        const target = resolve(dirname(abs), dep);
+        const withTs = existsSync(target) ? target : `${target}.ts`;
+        if (existsSync(withTs) && !withTs.endsWith('.mjs')) return loadLocalTs(withTs, localMocks);
+      }
+      return mod.require(dep);
+    };
+    localMod._compile(ts.transpileModule(readFileSync(abs, 'utf8'), {
+      compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true},
+    }).outputText, abs);
+    return localMod.exports;
+  };
   const mod = new Module('cloudflare-processing-job');
   mod.require = name => {
     if (name === 'server-only') return {};
@@ -241,7 +272,15 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
       if(!longPages){yield* readStatementPdf(...args);return;}
       for(let p=1;p<=longPages;p++)yield {pageNumber:p,pageCount:longPages,jpeg:Buffer.alloc(0),text:args[4]?.(p)?'':String(p)};
     }};
-    if (name === './semantic-job') return {unifiedSemanticEnabled:()=>false,hasUnifiedSemanticConsent:async()=>false,enqueueUnifiedSemantics:async()=>false};
+    if (name === './semantic-job') return {unifiedSemanticEnabled:()=>false,hasUnifiedSemanticConsent:async()=>false,enqueueUnifiedSemantics:async()=>false,runInlineTier2BatchedEnrichment:async()=>undefined};
+    if (name === '../ca-bank-accounts') return {autoBindDocumentBankAccount:async()=>null};
+    if (name === '../personal-accounts') return {autoLinkPersonalFinancialAccount:async()=>null};
+    if (name === './category-resolver') return loadLocalTs('lib/processing/category-resolver.ts');
+    if (name === './tier1-classifier') return loadLocalTs('lib/processing/tier1-classifier.ts');
+    if (name === './ledger-reconciliation') return loadLocalTs('lib/processing/ledger-reconciliation.ts');
+    if (name === './statement-reconciler') return loadLocalTs('lib/processing/statement-reconciler.ts');
+    if (name === '../universal-narration-parser') return loadLocalTs('lib/universal-narration-parser.ts');
+    if (name === './transaction-schema-guard') return loadLocalTs('lib/processing/transaction-schema-guard.ts');
     if (name === './vision-consent') return {hasStatementVisionConsent:async (_db,document,uploader)=>{
       assert.equal(document,'document');
       assert.equal(uploader,'fixture-uploader');
@@ -259,7 +298,7 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
             const page=Number(text);assert.ok(page>=1&&page<=longPages);
             paidPages.push(page);clock+=115000;
             if(page===failPage&&failuresLeft-->0)throw Error('provider_rate_limited');
-            return {currency:'INR',openingBalance:null,closingBalance:null,coverage:'transactions',rows:[['2026-01-01','Card purchase Private Counterparty 1234500012','-10.25',null]]};
+            return {currency:'INR',openingBalance:null,closingBalance:null,coverage:'transactions',rows:[['2026-01-01','Card purchase Private Counterparty UTR:'+(1000000000+page),'-10.25',null]]};
           }
           assert.equal(text,'Debit 25.00');
           assert.equal(stage,30);

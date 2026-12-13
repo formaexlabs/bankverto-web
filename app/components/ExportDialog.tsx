@@ -8,13 +8,28 @@ import styles from './ExportDialog.module.css';
 /** Export forms belong in the top layer, not in a page's heading/action grid. */
 export default function ExportDialog({title,triggerLabel=title,onOpen,children}:{title:string;triggerLabel?:string;onOpen?:()=>void;children:ReactNode}){
  const [mounted,setMounted]=useState(false),[open,setOpen]=useState(false);
- const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null),heading=useRef<HTMLHeadingElement>(null);
+ const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null),heading=useRef<HTMLHeadingElement>(null),restoreFocus=useRef<HTMLElement|null>(null);
  const titleId=useId(),dialogId=useId();
  useEffect(()=>{
   if(!open||!dialog.current)return;
-  const element=dialog.current,target=trigger.current;
-  element.showModal();heading.current?.focus();
-  return()=>{element.close();if(target?.isConnected)target.focus()};
+  const element=dialog.current;
+  restoreFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:trigger.current;
+  if(!element.open)element.showModal();
+  requestAnimationFrame(()=>heading.current?.focus());
+  const onKeyDown=(event:KeyboardEvent)=>{
+   if(event.key==='Escape'){
+    event.preventDefault();
+    setOpen(false);
+   }
+  };
+  window.addEventListener('keydown',onKeyDown);
+  return()=>{
+   window.removeEventListener('keydown',onKeyDown);
+   if(element.open)element.close();
+   const target=restoreFocus.current?.isConnected?restoreFocus.current:trigger.current;
+   restoreFocus.current=null;
+   if(target?.isConnected)requestAnimationFrame(()=>target.focus());
+  };
  },[open]);
  return <>
   <button ref={trigger} type="button" className="btn" aria-haspopup="dialog" aria-expanded={open} aria-controls={mounted?dialogId:undefined} onClick={()=>{onOpen?.();setMounted(true);setOpen(true)}}>{triggerLabel}</button>

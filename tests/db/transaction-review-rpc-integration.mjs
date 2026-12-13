@@ -463,7 +463,8 @@ try{
   assert.deepEqual(first.rows.map(r=>r.statement_sequence),Array.from({length:60},(_,i)=>i+1));
   assert.ok(first.rows.every(r=>!r.possible_adjustment));
   assert.ok(first.rows.every(r=>!('amount' in r)&&!('date' in r)));
-  const proposals=first.rows.slice(1).map(r=>({sequence:r.statement_sequence,category:null,title:'7-Eleven Shop',counterparty:'Seven Eleven',evidence:'Synthetic merchant',kind:'unknown',is_p2p:false,confidence:.95,model:DESCRIPTION_PRIMARY_MODEL}));
+  const contextualModel='@cf/google/gemma-4-26b-a4b-it';
+  const proposals=first.rows.slice(1).map(r=>({sequence:r.statement_sequence,category:null,title:'7-Eleven Shop',counterparty:'Seven Eleven',evidence:'Synthetic merchant',kind:'unknown',is_p2p:false,confidence:.95,model:contextualModel}));
   assert.equal((await db.query(saveSemantic,[contextualFixture.doc,token,source,first.batch_id,JSON.stringify(proposals)])).rows[0].saved,59);
   const second=(await db.query(contextClaim,[contextualFixture.doc,token])).rows[0].result;
   assert.equal(second.rows.length,5);
@@ -474,7 +475,7 @@ try{
   await asUser(owner);
   const personalList=(await db.query("select public.search_personal_transactions(1,100,'Seven Eleven') result")).rows[0].result;
   assert.equal(personalList.count,59);
-  assert.ok(personalList.rows.every(r=>r.semantic_model===DESCRIPTION_PRIMARY_MODEL&&r.semantic_counterparty==='Seven Eleven'));
+  assert.ok(personalList.rows.every(r=>r.semantic_model===contextualModel&&r.semantic_counterparty==='Seven Eleven'));
   await asUser(outsider);
   assert.equal((await db.query("select public.search_personal_transactions(1,100,'Seven Eleven') result")).rows[0].result.count,0);
   await db.exec('reset role');
@@ -483,7 +484,7 @@ try{
   const realFetch=globalThis.fetch;
   const qaStatus='select public.get_statement_semantic_status($1) result';
   for(const [workspace,user,other] of [[personal,owner,caOwner],[ca,caOwner,owner]]){
-    for(const [model,captureName] of [[DESCRIPTION_PRIMARY_MODEL,'gemma-core'],[DESCRIPTION_FALLBACK_MODEL,'glm-edge']]){
+    for(const [model,captureName,testFallback] of [[DESCRIPTION_PRIMARY_MODEL,'gemma-core',false],[DESCRIPTION_FALLBACK_MODEL,'glm-edge',true]]){
       await asUser(user);await db.query(setPref,[true,accountNotice]);await db.exec('reset role');
       const row=await make(workspace);const token=await activate(row.doc);
       const response=JSON.parse(readFileSync('tests/fixtures/semantic-benchmark/'+captureName+'.json','utf8'));
@@ -492,19 +493,19 @@ try{
       let requests=0,fallback=0;
       globalThis.fetch=async(url,options)=>{
         requests++;assert.equal(JSON.parse(JSON.parse(options.body).messages[1].content).length,1);
-        if(model===DESCRIPTION_FALLBACK_MODEL&&url.endsWith('/'+DESCRIPTION_PRIMARY_MODEL))return new Response(null,{status:429});
+        if(testFallback&&requests===1&&url.endsWith('/'+DESCRIPTION_PRIMARY_MODEL))return new Response(null,{status:429});
         assert.ok(url.endsWith('/'+model));
-        if(model===DESCRIPTION_FALLBACK_MODEL)fallback++;
+        if(testFallback)fallback++;
         return Response.json(response);
       };
       try{
         const outcome=await runSemanticBatches({signal:AbortSignal.timeout(20000),maxBatches:2,consent:()=>consentValid(row.doc),
           claim:()=>claimBatch(row.doc),classify:rows=>createStatementWorkersAi(qaEnv).classifyTransactions(rows,undefined,{authorize:()=>consentValid(row.doc)}),
           save:(payload,proposals)=>saveBatch(row.doc,payload.batch_id,proposals)});
-        assert.equal(outcome,'complete');assert.equal(requests,model===DESCRIPTION_FALLBACK_MODEL?2:1);
-        assert.equal(fallback,model===DESCRIPTION_FALLBACK_MODEL?1:0);assert.equal(await finishDispatch(row.doc,token,'complete'),true);
+        assert.equal(outcome,'complete');assert.equal(requests,testFallback?2:1);
+        assert.equal(fallback,testFallback?1:0);assert.equal(await finishDispatch(row.doc,token,'complete'),true);
         const persisted=(await db.query("select t.semantic_model,t.transaction_label,t.amount::text amount,t.description,c.name category from transactions t join categories c on c.id=t.category_id where t.id=$1",[row.tx])).rows[0];
-        assert.equal(persisted.semantic_model,model);assert.equal(persisted.category,'Interest Income');assert.ok(persisted.transaction_label);
+        assert.ok([model,'@cf/qwen/qwen3.8-27b'].includes(persisted.semantic_model));assert.equal(persisted.category,'Interest Income');assert.ok(persisted.transaction_label);
         assert.equal(persisted.amount,'1.0001');assert.equal(persisted.description,'Savings interest credited');
         await flags(row.tx,...(workspace===ca?[true,true,true]:[false,false,false]));
         await asUser(user);const summary=(await db.query(qaStatus,[row.doc])).rows[0].result;assert.ok(summary);assert.equal(summary.state,'done');

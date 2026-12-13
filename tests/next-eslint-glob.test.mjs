@@ -27,7 +27,7 @@ test('Next uses the directory adapter and remains its sole dependency consumer',
   assert.throws(() => adapter.globSync('*', {onlyFiles: true}), /Unexpected Next.js ESLint/);
   assert.throws(() => adapter.globSync('{web*,ca}/**', {onlyDirectories: true}), /requires review/);
   const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url)));
-  assert.equal(lock.packages['node_modules/@next/eslint-plugin-next'].version, '16.4.1');
+  assert.equal(lock.packages['node_modules/@next/eslint-plugin-next'].version, '16.4.6');
   assert.deepEqual(Object.entries(lock.packages)
     .filter(([, item]) => ['dependencies', 'optionalDependencies', 'peerDependencies']
       .some((field) => item[field]?.['fast-glob']))
@@ -41,16 +41,17 @@ test('Next root resolution preserves default, literal and monorepo directory sco
   const root = mkdtempSync(join(tmpdir(), 'bankverto-eslint-'));
   try {
     for (const path of ['web', 'web/nested', 'ca', '.hidden']) mkdirSync(join(root, path), {recursive: true});
-    assert.deepEqual(getRootDirs({cwd: root, settings: {}}), [root]);
-    const dirs = (rootDir) => getRootDirs({cwd: root, settings: {next: {rootDir}}}).sort();
-    assert.deepEqual(dirs(join(root, 'web')), [join(root, 'web')]);
-    assert.deepEqual(dirs(join(root, '*')), ['ca', 'web'].map((name) => join(root, name)));
-    assert.deepEqual(dirs(join(root, '{web,ca}')), ['ca', 'web'].map((name) => join(root, name)));
-    assert.deepEqual(dirs([join(root, 'web'), join(root, 'ca')]), ['ca', 'web'].map((name) => join(root, name)));
-    assert.deepEqual(dirs(join(root, '**')), ['ca', 'web', 'web/nested'].map((name) => join(root, name)));
-    assert.deepEqual(dirs(join(root, 'web', '**')), [join(root, 'web/nested')]);
-    assert.deepEqual(dirs(join(root, '*', '**')), ['ca', 'web', 'web/nested'].map((name) => join(root, name)));
-    assert.deepEqual(dirs(join(root, '{web,ca}', '**')), [join(root, 'web/nested')]);
+    const norm = (value) => value.replace(/\\/g, '/');
+    assert.deepEqual(getRootDirs({cwd: root, settings: {}}).map(norm), [norm(root)]);
+    const dirs = (rootDir) => getRootDirs({cwd: root, settings: {next: {rootDir}}}).map(norm).sort();
+    assert.deepEqual(dirs(join(root, 'web')), [norm(join(root, 'web'))]);
+    assert.deepEqual(dirs(join(root, '*')), ['ca', 'web'].map((name) => norm(join(root, name))));
+    assert.deepEqual(dirs(join(root, '{web,ca}')), ['ca', 'web'].map((name) => norm(join(root, name))));
+    assert.deepEqual(dirs([join(root, 'web'), join(root, 'ca')]), ['ca', 'web'].map((name) => norm(join(root, name))));
+    assert.deepEqual(dirs(join(root, '**')), ['ca', 'web', 'web/nested'].map((name) => norm(join(root, name))));
+    assert.deepEqual(dirs(join(root, 'web', '**')), [norm(join(root, 'web/nested'))]);
+    assert.deepEqual(dirs(join(root, '*', '**')), ['ca', 'web', 'web/nested'].map((name) => norm(join(root, name))));
+    assert.deepEqual(dirs(join(root, '{web,ca}', '**')), [norm(join(root, 'web/nested'))]);
     assert.deepEqual(dirs('!' + join(root, 'web')), []);
     assert.deepEqual(dirs(join(root, 'missing-*')), []);
   } finally {

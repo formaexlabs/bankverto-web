@@ -8,7 +8,7 @@ const parse=path=>{
  const src=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.equal(src.parseDiagnostics.length,0,path+' TSX parse errors: '+src.parseDiagnostics.map(x=>x.messageText).join('; '));
 };
-for(const path of ['app/(app)/subscriptions/SubscriptionsView.tsx','app/(app)/budgets/BudgetsView.tsx','app/api/budgets/route.ts','lib/subscription-estimates.ts'])parse(path);
+for(const path of ['app/(app)/subscriptions/SubscriptionsView.tsx','lib/subscription-estimates.ts'])parse(path);
 
 const helper='lib/subscription-estimates.ts';
 const moduleObject=new Module(helper,module);
@@ -45,25 +45,6 @@ assert(subscriptions.includes('priceError&&<p role="status"'),
 assert(subscriptions.includes('not scheduled or confirmed future charges'),
  'Estimated calendar must not promise a future debit');
 
-const budgets=read('app/(app)/budgets/BudgetsView.tsx');
-const api=read('app/api/budgets/route.ts');
-assert(budgets.includes('setDataReady(true)')&&budgets.includes('setDataReady(false)'),
- 'Budget creation must wait for verified budget, category and entitlement data');
-assert(budgets.includes('saving||loading||!dataReady'),
- 'Prevent creation when initial budgeting data has not loaded');
-assert(!budgets.includes('current.spend.push'),
- 'Overlapping budget envelopes cannot be summed into actual spending');
-assert(!budgets.includes('formatCurrencyDecimal(total.spent'),
- 'Do not show misleading sum of overlapping budget spending');
-assert(budgets.includes('Combined limits, not unique spending'),
- 'Budget planning totals must clearly distinguish allocations from cash-flow spending');
-assert(budgets.includes('categories.filter(c=>c.kind==="expense")'),
- 'Only expense categories can be selected for spending budgets');
-assert(api.includes('if(featureError||categoryError)'),
- 'An unknown budget plan/category state must not be reported as a Free plan');
-assert(api.includes('if(!category||category.kind!=="expense")'),
- 'A tampered category ID must not create a non-spending budget');
-assert(api.includes('s.rpc("ensure_personal_workspace")'),
- 'Budget requests must resolve the signed-in user’s Personal workspace');
+assert.equal(fs.existsSync('app/(app)/budgets/BudgetsView.tsx'),false,'retired budgets view stays removed');
 
-console.log('PASS subscriptions calendar correctness, unavailable insights, non-overlapping budget summaries and spending category gates');
+console.log('PASS subscriptions calendar correctness and unavailable insights');

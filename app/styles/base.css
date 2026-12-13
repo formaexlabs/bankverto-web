@@ -8,6 +8,7 @@ html,
 body {
   margin: 0;
   padding: 0;
+  max-width: 100%;
   background-color: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -648,10 +649,35 @@ input[type="radio"] {
   .auth-aside {
     display: none;
   }
+  .auth-shell.auth-rebuilt {
+    padding: 14px;
+    gap: 14px;
+  }
+  .auth-card {
+    padding: 22px 18px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .auth-card h1 {
+    font-size: clamp(28px, 8vw, 38px);
+  }
+  .auth-fields input[type="email"],
+  .auth-fields input[type="password"],
+  .auth-fields input[type="text"] {
+    font-size: 16px;
+  }
   .auth-mobile-header {
     display: flex;
     align-items: center;
     margin-bottom: 18px;
+  }
+}
+
+@media (max-width: 420px) {
+  .auth-tabs a {
+    white-space: normal;
+    padding: 10px 8px;
+    font-size: 13px;
   }
 }
 

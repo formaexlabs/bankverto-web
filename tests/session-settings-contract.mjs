@@ -15,9 +15,9 @@ const settingsStyles=styleSection('workspace-clarity.css');
 assert.match(cookieOptions,/30\*24\*60\*60/,'auth cookies expire after 30 days instead of persisting for 400 days');
 assert.match(browser,/persistSession:true/,'browser auth session persistence must be explicit');
 assert.match(browser,/autoRefreshToken:true/,'browser auth token refresh must stay enabled');
-assert.match(proxy,/pendingCookies=new Map/,'proxy must retain cookie metadata during refresh');
-assert.match(proxy,/pendingCookies\.forEach\(\(\{name,value,options\}\)=>target\.cookies\.set\(name,value,options\)\)/,'redirects must preserve refreshed cookie options');
-assert.doesNotMatch(proxy,/previousCookies\.forEach\(cookie=>response\.cookies\.set\(cookie\)\)/,'proxy must not downgrade durable cookies to session cookies');
+assert.match(proxy,/pendingCookies\s*=\s*new Map/,'proxy must retain cookie metadata during refresh');
+assert.match(proxy,/pendingCookies\.forEach\(\(\{\s*name,\s*value,\s*options\s*\}\)\s*=>\s*target\.cookies\.set\(name,\s*value,\s*options\)\)/,'redirects must preserve refreshed cookie options');
+assert.doesNotMatch(proxy,/previousCookies\.forEach\(/,'proxy must not downgrade durable cookies to session cookies');
 assert.match(server,/cookieOptions:AUTH_COOKIE_OPTIONS/,'server auth client must share durable cookie options');
 assert.doesNotMatch(shell,/CookieConsent/,'essential-only cookies do not require a misleading consent prompt');
 assert.match(cookiePolicy,/Only necessary cookies/,'the public cookie policy explains essential storage');
@@ -30,6 +30,6 @@ assert.match(settings,/signOut\(\{scope\}\)/,'global sign-out scope is explicitl
 assert.match(settings,/Sign out on all devices/,'settings exposes a global session revocation action');
 assert.match(settings,/globalSignOutPending/,'global logout requires separate confirmation');
 assert.match(settings,/id="security"/,'settings must provide a dedicated security section');
-assert.match(settingsStyles,/\.settings-link-grid a\{[^}]*min-height:44px[^}]*display:inline-flex[^}]*align-items:center/i,'settings legal links must keep mobile touch targets');
+assert.match(settingsStyles,/\.settings-link-grid\s*a\s*\{[\s\S]*?min-height:\s*44px[\s\S]*?display:\s*inline-flex[\s\S]*?align-items:\s*center/i,'settings legal links must keep mobile touch targets');
 
 console.log('session, settings and essential-cookie notice contract OK');

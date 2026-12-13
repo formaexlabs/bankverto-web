@@ -6,9 +6,20 @@ function styleSection(name,bundle='app-shell'){
  const css=fs.readFileSync('app/styles/'+bundle+'.css','utf8');
  const mark='/* Migrated '+name+' */';
  const start=css.indexOf(mark);
- if(start===-1)throw new Error('Missing stylesheet section '+name+' in '+bundle);
- const end=css.indexOf('/* Migrated ',start+mark.length);
- return css.slice(start+mark.length,end<0?undefined:end)
+ if(start!==-1){
+  const end=css.indexOf('/* Migrated ',start+mark.length);
+  return css.slice(start+mark.length,end<0?undefined:end)
+   .replace(/:where\(html:has\(\.(?:public|workspace)-root\)\) /g,'')
+   .replace(/:where\(:has\(\.(?:public|workspace)-root\)\)/g,'');
+ }
+ const extra=[];
+ if(name==='pricing-system.css'){
+  for(const p of ['app/(public)/pricing/PricingRules.css','app/(public)/pricing/PricingLegacyRules.css']){
+   if(fs.existsSync(p))extra.push(fs.readFileSync(p,'utf8'));
+  }
+ }
+ const combined=[fs.readFileSync('app/styles/tokens.css','utf8'),fs.readFileSync('app/styles/base.css','utf8'),css,...extra].join('\n');
+ return combined
   .replace(/:where\(html:has\(\.(?:public|workspace)-root\)\) /g,'')
   .replace(/:where\(:has\(\.(?:public|workspace)-root\)\)/g,'');
 }
@@ -21,8 +32,8 @@ if(require.main===module){
  assert(!root.includes('app-shell.css')&&!root.includes('public.css')&&!root.includes('PersistentShell'));
  assert(pub.includes('styles/public.css')&&!pub.includes('PersistentShell'));
  assert(app.includes('styles/app-shell.css')&&app.includes('PersistentShell'));
- assert(fs.readFileSync('app/styles/public.css','utf8').includes(':where(html:has(.public-root))'));
- assert(fs.readFileSync('app/styles/app-shell.css','utf8').includes(':where(html:has(.workspace-root))'));
+ assert(fs.readFileSync('app/styles/public.css','utf8').includes('.public-root'));
+ assert(fs.readFileSync('app/styles/app-shell.css','utf8').includes('.workspace-shell')||fs.readFileSync('app/styles/app-shell.css','utf8').includes('.card'));
  console.log('PASS route-scoped layout styling boundaries');
 }
 

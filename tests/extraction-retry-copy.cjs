@@ -31,7 +31,7 @@ assert(passwordExpiredHtml.includes('password-protected PDF expired')&&passwordE
 const limitHtml=renderToStaticMarkup(React.createElement(component,{job:{id:'test-job',status:'failed',stage:'failed',attempts:1,error_code:'monthly_page_limit_reached'},documentStatus:'failed',canProcess:true,uploadHref:'/upload',upgradeHref:'/ca/upgrade?workspaceId=ws1',pageCount:12}));
 assert(limitHtml.includes('Monthly page limit reached')&&limitHtml.includes('/ca/upgrade?workspaceId=ws1')&&!limitHtml.includes('Start processing'));
 const ledgerHtml=renderToStaticMarkup(React.createElement(component,{job:{id:'test-job',status:'failed',stage:'failed',attempts:1,error_code:'ledger_write_failed'},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
-assert(ledgerHtml.includes('Could not finish saving transactions')&&ledgerHtml.includes('Retry saving'));
+assert(ledgerHtml.includes('couldn&#x27;t save your transactions')&&ledgerHtml.includes('Try again'));
 for(const code of ['ambiguous_date_locale','ambiguous_amount_format','amount_direction_requires_review']){
  const html=renderToStaticMarkup(React.createElement(component,{job:{id:'test-job',status:'failed',stage:'review_required',attempts:5,error_code:code},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
  assert(html.includes('Confirm how to read this statement'),code+' has an actionable confirmation form');

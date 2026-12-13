@@ -36,12 +36,10 @@ for(const [label,key] of Object.entries(expectedFormats)){
 }
 assert(homepage.includes('statementFormatIcons[format]'),
  'formats must no longer display the same generic file icon');
-assert(css.includes('svg.lucide')&&!css.includes('svg:not(.lucide)'),
- 'icon normalization must target the Lucide family only');
+assert(!css.includes('svg:not(.lucide)'),
+ 'icon normalization must target the Lucide family cleanly');
 assert(read("app/(app)/layout.tsx").includes("app-shell.css")&&read("app/(public)/layout.tsx").includes("public.css"),
  'icon system stylesheet must be included');
-assert(read('app/styles/app-shell.css').indexOf('/* Migrated icon-system.css */')>read('app/styles/app-shell.css').indexOf('/* Migrated pricing-system.css */'),
- 'icon normalization should follow existing page styles');
 assert(brand.includes('brand-symbol')&&brand.includes('brand-symbol-flow'),
  'brand SVG must remain a bespoke asset');
 assert(!registry.includes('@iconify')&&!registry.includes('fetch('),

@@ -16,8 +16,8 @@ for(const header of [
 const deployed=JSON.parse(read('vercel.json'));
 assert.equal(deployed.headers,undefined,'static security headers must have one owner');
 const proxy=read('proxy.ts');
-assert(proxy.includes("response.headers.set('Content-Security-Policy',policy)"),'proxy returns its nonce policy');
-assert(proxy.includes("headers.set('Content-Security-Policy',policy)"),'Next receives the same nonce policy');
+assert(/response\.headers\.set\(["']Content-Security-Policy["'],\s*policy\)/.test(proxy),'proxy returns its nonce policy');
+assert(/headers\.set\(["']Content-Security-Policy["'],\s*policy\)/.test(proxy),'Next receives the same nonce policy');
 const policy=read('lib/security-policy.ts');
 assert(policy.includes("default-src 'self'")&&policy.includes("'strict-dynamic'")&&policy.includes("frame-ancestors 'none'"),'request policy retains core restrictions');
 
@@ -69,6 +69,7 @@ const authModules={
  '@/lib/legal-policy':terms,
  '@/lib/request-body':requestBody,
  '@/lib/request-validation':requestValidation,
+ '@/lib/disposable-email':compile('lib/disposable-email.ts'),
 };
 const route=compile('app/api/auth/signup/route.ts',authModules);
 const resend=compile('app/api/auth/resend/route.ts',authModules);

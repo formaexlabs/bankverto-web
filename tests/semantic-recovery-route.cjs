@@ -18,6 +18,7 @@ const m=new Module(file,module);m.filename=file;m.paths=module.paths;
 const base=m.require.bind(m);
 m.require=key=>key==='next/server'?{after:fn=>deferred.push(fn),NextResponse:{json:(payload,options)=>Response.json(payload,options)}}:
   key==='@/lib/supabase/server'?{createClient:async()=>db}:
+  key==='@/lib/processing/transaction-schema-guard'?{UUID_RE:/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i}:
   key==='@/lib/processing/semantic-job'?{unifiedSemanticEnabled:()=>enabled,enqueueUnifiedSemantics:async id=>queued.push(id)}:base(key);
 m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
 const post=body=>m.exports.POST(new Request('https://example.invalid/api/statement-semantic-recovery',{method:'POST',body:JSON.stringify(body)}));

@@ -205,29 +205,49 @@ export async function runContraAutoPairing(
   }));
 
   const pairs = findContraPairs(candidates, accounts as CABankAccount[], client?.name ?? null);
+  const appliedPairs: ContraPair[] = [];
   for (const pair of pairs) {
-    await db
+    const contraPairId = crypto.randomUUID();
+    const { error: debitErr } = await db
       .from('transactions')
       .update({
         voucher_type: 'Contra',
         paired_transaction_id: pair.creditTxId,
         is_contra_secondary: false,
-        ledger_account: pair.toLedger,
+        contra_pair_id: contraPairId,
       })
       .eq('id', pair.debitTxId)
       .eq('workspace_id', workspaceId);
 
-    await db
+    const { error: creditErr } = await db
       .from('transactions')
       .update({
         voucher_type: 'Contra',
         paired_transaction_id: pair.debitTxId,
         is_contra_secondary: true,
-        ledger_account: pair.fromLedger,
+        contra_pair_id: contraPairId,
       })
       .eq('id', pair.creditTxId)
       .eq('workspace_id', workspaceId);
+
+    if (!debitErr && !creditErr) {
+      appliedPairs.push(pair);
+      await db.rpc('set_ca_transaction_tally_override', {
+        p_workspace: workspaceId,
+        p_client: clientId,
+        p_transaction: pair.debitTxId,
+        p_ledger: pair.toLedger,
+        p_voucher: 'Contra',
+      }).then(() => undefined, () => undefined);
+      await db.rpc('set_ca_transaction_tally_override', {
+        p_workspace: workspaceId,
+        p_client: clientId,
+        p_transaction: pair.creditTxId,
+        p_ledger: pair.fromLedger,
+        p_voucher: 'Contra',
+      }).then(() => undefined, () => undefined);
+    }
   }
 
-  return { pairedCount: pairs.length, pairs };
+  return { pairedCount: appliedPairs.length, pairs: appliedPairs };
 }

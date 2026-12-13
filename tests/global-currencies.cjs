@@ -92,6 +92,7 @@ function compile(file,mocks={}){
  const geo=compile('app/api/billing/currencies/route.ts',{
   'next/server':{NextResponse:{json:(body,options={})=>({body,...options})}},
   '@/lib/currencies':currencies,
+  '@/lib/billing-readiness':{liveBillingReadiness:()=>({ready:true})},
   '@/lib/billing-bridge':{billingBridge:async()=>{if(catalogueFails)throw Error('offline');return {plans:{},packs:{}}}},
  });
  const request=new Request('https://example.test/api/billing/currencies',{headers:{'x-vercel-ip-country':'GB','x-forwarded-for':'1.2.3.4'}});

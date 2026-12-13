@@ -51,6 +51,14 @@ export default function CAClientWorkspaceClient({
     [transactions],
   );
 
+  const hasMappedBankLedger = useMemo(() => {
+    if ((tallyBank || data.tallyProfile?.bank_ledger || "").trim()) return true;
+    if (Array.isArray(data.bankAccounts) && data.bankAccounts.some((acc: any) => typeof acc?.tally_ledger_name === "string" && acc.tally_ledger_name.trim().length > 0)) {
+      return true;
+    }
+    return false;
+  }, [data.bankAccounts, data.tallyProfile?.bank_ledger, tallyBank]);
+
   const ledgerStats = useMemo(() => {
     const credits = transactions.filter((t) => t.direction === "credit").map((t) => String(t.amount ?? "0"));
     const debits = transactions.filter((t) => t.direction !== "credit").map((t) => String(t.amount ?? "0"));
@@ -367,7 +375,7 @@ export default function CAClientWorkspaceClient({
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
           <select
             className="workspace-input"
-            style={{ width: 220, fontWeight: 700 }}
+            style={{ width: "min(220px, 100%)", fontWeight: 700 }}
             value={clientId}
             onChange={(e) => router.push(`/ca/clients/${e.target.value}`)}
           >
@@ -380,7 +388,7 @@ export default function CAClientWorkspaceClient({
 
           <select
             className="workspace-input"
-            style={{ width: 160, fontWeight: 600 }}
+            style={{ width: "min(160px, 100%)", fontWeight: 600 }}
             value={fy}
             onChange={(e) => void reloadFy(Number(e.target.value))}
           >
@@ -415,6 +423,19 @@ export default function CAClientWorkspaceClient({
           />
         </div>
       </div>
+
+      {!hasMappedBankLedger && (
+        <div
+          className="status-banner warn"
+          role="status"
+          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}
+        >
+          <span>No Tally bank ledger is mapped for this client yet. Configure a bank ledger before exporting TallyPrime XML.</span>
+          <Link href={`/ca/clients/${clientId}/tally-setup`} className="capsule-btn capsule-outline" style={{ height: 34, padding: "4px 14px", fontSize: 13 }}>
+            Open Tally Setup
+          </Link>
+        </div>
+      )}
 
       {actionError && <div className="status warn" role="alert">{actionError}</div>}
 

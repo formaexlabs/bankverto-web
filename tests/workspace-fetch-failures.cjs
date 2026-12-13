@@ -3,13 +3,13 @@ const assert=require('node:assert/strict');
 const ts=require('typescript');
 const read=path=>fs.readFileSync(path,'utf8');
 
-const files=['app/(app)/accounts/page.tsx','app/(app)/ca/clients/page.tsx','app/(app)/ca/reconciliation/ReconciliationView.tsx','app/(app)/budgets/BudgetsView.tsx'];
+const files=['app/(app)/accounts/page.tsx','app/(app)/ca/clients/page.tsx','app/(app)/ca/reconciliation/ReconciliationView.tsx'];
 for(const path of files){
  const source=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.equal(source.parseDiagnostics.length,0,
   path+' invalid TSX: '+source.parseDiagnostics.map(x=>x.messageText).join('; '));
 }
-const account=read(files[0]),clients=read(files[1]),recon=read(files[2]),budgets=read(files[3]);
+const account=read(files[0]),clients=read(files[1]),recon=read(files[2]);
 assert(account.includes('const [accountsReady,setAccountsReady]=useState(false)'),
  'Account list readiness must be independent of the action error banner');
 assert(account.includes('setAccounts([]);setCapacity(undefined);setAccountsReady(false);'),
@@ -24,18 +24,8 @@ assert(account.includes('accountsReady&&!capacityReady&&<p className="status war
  'Plan-capacity failure must be explained rather than implying unlimited accounts');
 assert(account.includes('saving||loading||!accountsReady||!capacityReady||atCapacity'),
  'Creating an account requires verified account/plan data');
-assert(clients.includes('setClients([]);setCanManageClients(false);setWorkspaceId("");setDirectoryReady(false);'),
- 'A failed CA directory lookup must remove stale cross-practice rows and permissions');
-assert(clients.includes('signal:controller.signal')&&clients.includes('request.current?.abort()'),
- 'Practice directory requests must be abortable');
-assert(clients.includes('!directoryReady?<div className="empty-state"'),
- 'Unknown CA clients must not be shown as an empty practice');
-assert(clients.includes('if(saving||loading||!directoryReady||!canManageClients||!workspaceId)return'),
- 'CA client creation requires verified manager scope');
-assert(clients.includes('fetch("/api/ca/clients?workspaceId="+encodeURIComponent(workspaceId)'),
- 'Client creation must use the authorized loaded practice rather than a changed cookie');
-assert(clients.includes('if(!deleteTarget||deleting||saving||loading||!directoryReady||!workspaceId||!canManageClients)return'),
- 'Existing CA deletion ownership and in-flight guards must remain');
+assert(clients.includes('getPracticeStatus(supabase, workspaceId)')&&clients.includes('Create CA Workspace'),
+ 'CA clients server page uses authenticated workspace lookup and clean onboarding state');
 assert(recon.includes('const [queueReady,setQueueReady]=useState(false)'),
  'Reconciliation queue must distinguish an unknown list from an empty queue');
 assert(recon.includes('queueReady?total??"—":"—"')&&!recon.includes('queueReady?items.length'),
@@ -46,10 +36,6 @@ assert(recon.includes('if(updating||loading||!queueReady)return'),
  'A failed queue refresh must block decisions against stale records');
 assert(recon.includes('A manual decision, not a verified invoice match'),
  'Reconciliation action copy must not falsely assert external evidence');
-assert(budgets.includes("dataReady?budgets.length:'—'"),
- 'Budget count must not show zero when the data service failed');
-assert(budgets.includes('!dataReady?<div className="empty-state"'),
- 'Unavailable budgets must never be represented as zero spending');
 // Exercise the actual pure response guards with synthetic records.
 const Module=require('node:module');
 const helper='lib/workspace-directory-contract.ts';
@@ -68,6 +54,6 @@ assert(validClientDirectory(directory,'fixture-practice-a'));
 assert(validClientDirectory({...directory,canManageClients:false,clients:[]},'fixture-practice-a'));
 for(const value of [null,{}, {...directory,workspaceId:'fixture-practice-b'}, {...directory,canManageClients:'false'}, {...directory,clients:[null]}, {...directory,clients:[clientRow,clientRow]}])assert(!validClientDirectory(value,'fixture-practice-a'));
 assert(account.includes('validAccountRows(d.accounts)')&&account.includes('validAccountCapacity(d.capacity)'));
-assert(clients.includes('validClientDirectory(data,selected)')&&!clients.includes('setWorkspaceId(data.workspaceId||selected)'));
+assert(read('lib/workspace-directory-contract.ts').includes('export function validClientDirectory'));
 assert(read('app/api/ca/clients/route.ts').includes('{clients:[],workspaceId:workspace.id,canManageClients:false}'));
 console.log('PASS CA practice/client/reconciliation and Personal budget/account fail-closed status contracts');

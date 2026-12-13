@@ -21,6 +21,11 @@ export default function ClarificationsClient({
   const [selectedLedgers, setSelectedLedgers] = useState<Record<string, string>>({});
   const [saveRules, setSaveRules] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 100;
+  const totalPages = Math.max(1, Math.ceil(suspenseRows.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pagedSuspense = suspenseRows.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
 
@@ -59,7 +64,12 @@ export default function ClarificationsClient({
       const entries = xmlRows
         .slice(1)
         .filter((r) => r.A && r.G)
-        .map((r) => ({ transactionId: String(r.A), clientExplanation: String(r.G) }));
+        .map((r) => ({
+          transactionId: String(r.A),
+          clientExplanation: String(r.G),
+          ...(r.E ? { debitAmount: String(r.E) } : {}),
+          ...(r.F ? { creditAmount: String(r.F) } : {}),
+        }));
 
       if (!entries.length) throw new Error("No client explanations found in column G.");
 
@@ -204,16 +214,16 @@ export default function ClarificationsClient({
               <th scope="col">Date</th>
               <th scope="col">Narration</th>
               <th scope="col">Direction</th>
-              <th scope="col">Amount (INR)</th>
+              <th scope="col" className="numeric" style={{ textAlign: "right" }}>Amount (INR)</th>
             </tr>
           </thead>
           <tbody>
-            {suspenseRows.slice(0, 200).map((r) => (
+            {pagedSuspense.map((r) => (
               <tr key={r.id}>
-                <td data-label="Date">{r.transaction_date}</td>
+                <td data-label="Date" className="tabular-nums">{r.transaction_date}</td>
                 <td data-label="Narration">{r.raw_narration || r.humanized_description}</td>
                 <td data-label="Direction">{r.direction}</td>
-                <td data-label="Amount">{r.amount}</td>
+                <td data-label="Amount" className="numeric tabular-nums" style={{ textAlign: "right" }}>{r.amount}</td>
               </tr>
             ))}
             {suspenseRows.length === 0 && (
@@ -225,6 +235,21 @@ export default function ClarificationsClient({
             )}
           </tbody>
         </table>
+        {suspenseRows.length > PAGE_SIZE && (
+          <div className="pagination" style={{ padding: "12px 16px", borderTop: "1px dotted rgba(40,35,31,0.16)" }}>
+            <span className="tabular-nums">
+              Showing {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, suspenseRows.length)} of {suspenseRows.length} rows
+            </span>
+            <div>
+              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                Previous
+              </button>
+              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}>
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

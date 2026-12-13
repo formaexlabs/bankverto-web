@@ -81,5 +81,5 @@ assert(documents.includes('{workspace&&!selectedClient?.deletion_started_at&&<Li
  'Do not show practice upload actions before authorized workspace context exists');
 
 assert(styleSection('workspace-clarity.css').includes('.reports-page .report-summary'));
-assert(styleSection('workspace-clarity.css').includes('@media(max-width:660px){.reports-page .report-summary'));
+assert(styleSection('workspace-clarity.css').includes('@media (max-width: 660px)')&&styleSection('workspace-clarity.css').includes('.reports-page .report-summary'));
 console.log('PASS specialist Personal/CA reports, corrections, audit, ledger, rules, invoices and statements: verified empty states, practice switching and responsive consistency');

@@ -17,7 +17,7 @@ export async function POST(request:Request){
   unmatch?args:{...args,p_amount:data.amount});
  if(error){
   const reason=error.message||'';
-  const already=reason.includes('already_matched');
+  const already=error.code==='23505'||reason.includes('already_matched');
   return NextResponse.json({error:reason.includes('invoice_match_mismatch')?
    'This transaction does not belong to the same client, currency and payment direction.':
    reason.includes('exceeds_available')?'Allocation exceeds the outstanding invoice or available payment amount. Refresh the register.':

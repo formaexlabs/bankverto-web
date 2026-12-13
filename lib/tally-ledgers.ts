@@ -1,4 +1,4 @@
-export type TallyLedger={name:string;group:string|null};
+export type TallyLedger={name:string;group?:string|null};
 
 export const BANK_LEDGER_GROUPS = [
  'Bank Accounts',

@@ -8,13 +8,14 @@ import ts from 'typescript';
 
 const directory=await fs.mkdtemp(path.join(os.tmpdir(),'bankverto-tally-import-'));
 try{
- for(const name of ['decimal-format','transaction-filters','accounting']){
+ for(const name of ['decimal-format','transaction-filters','tally-ledgers','universal-narration-parser','transaction-meaning','accounting']){
   const source=await fs.readFile('lib/'+name+'.ts','utf8');
   const js=ts.transpileModule(source,{compilerOptions:{
    target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext
-  }}).outputText.replace(/from '(\.\/[^']+)'/g,"from '$1.mjs'");
+  }}).outputText.replace(/from '(\.\/[^']+?)(?:\.ts)?'/g,(_,p)=>`from '${p.endsWith('.mjs')?p:p+'.mjs'}'`);
   await fs.writeFile(path.join(directory,name+'.mjs'),js);
  }
+ await fs.copyFile('lib/transaction-intelligence.mjs',path.join(directory,'transaction-intelligence.mjs'));
  const {xmlText,prepareVouchers,tallyXml}=await import(pathToFileURL(path.join(directory,'accounting.mjs')));
  const checked={
   transaction_date:'2026-10-12',currency:'INR',review_required:false,

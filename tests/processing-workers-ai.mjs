@@ -486,17 +486,22 @@ test('contextual AI classifies all sixty eligible ordered patterns using actual 
   const catalogue=[{id:7,name:'Shopping',kind:'expense'},{id:11,name:'New system category',kind:'transfer'}];
   const names=Array.from({length:58},(_,i)=>'shop'+String.fromCharCode(65+Math.floor(i/26),65+i%26));
   const rows=[{direction:'debit',rawNarration:'zomatoonlineord3847'},{direction:'debit',rawNarration:'UPI/CR/123456789012/UPI/zeptoonline@ybl/UPI'},...names.map(rawNarration=>({direction:'debit',rawNarration}))];
+  const sentInputs=[];
   const fetch=context.mock.method(globalThis,'fetch',async(_url,init)=>{
     const body=JSON.parse(init.body),inputs=JSON.parse(body.messages[1].content);
-    assert.equal(inputs.length,60);
+    assert.ok(inputs.length>0&&inputs.length<=50);
     assert.match(body.messages[0].content,/11:New system category/);
-    assert.equal(inputs[0][2],'zomatoonlineord');
-    assert.equal(inputs[1][2],'UPI merchant: Zepto');
+    sentInputs.push(...inputs);
+    if(sentInputs.length<=50){
+      assert.equal(inputs[0][2],'zomatoonlineord');
+      assert.equal(inputs[1][2],'UPI merchant: Zepto');
+    }
     assert.doesNotMatch(JSON.stringify(inputs),/3847|123456789012|@/);
-    return result({r:inputs.map(([id])=>[id,11,id===0?'Zomato Order':'Merchant Payment',null,0,96])});
+    return result({r:inputs.map(([id])=>[id,11,sentInputs.length<=50&&id===0?'Zomato Order':'Merchant Payment',null,0,96])});
   });
   const proposals=await createStatementWorkersAi(environment).classifyTransactions(rows,undefined,{contextual:true,catalogue});
-  assert.equal(fetch.mock.callCount(),1);
+  assert.equal(fetch.mock.callCount(),2);
+  assert.equal(sentInputs.length,60);
   assert.equal(proposals.length,60);
   assert.equal(proposals[0].title,'Zomato Order');
   assert.equal(proposals[0].category,'New system category');

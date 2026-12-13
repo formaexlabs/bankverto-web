@@ -7,14 +7,28 @@ const { renderToStaticMarkup } = require('react-dom/server');
 const { NextRequest, NextResponse } = require('next/server');
 const { randomUUID } = require('node:crypto');
 
-function compile(filePath, overrides = {}) {
-  const mod = new Module(filePath, module);
-  mod.filename = filePath;
+const path = require('node:path');
+
+function compile(filePath, overrides = {}, cache = new Map()) {
+  const filename = path.resolve(filePath);
+  if (cache.has(filename)) return cache.get(filename);
+  const mod = new Module(filename, module);
+  mod.filename = filename;
   mod.paths = module.paths;
   const originalRequire = mod.require.bind(mod);
-  mod.require = (name) => (Object.hasOwn(overrides, name) ? overrides[name] : originalRequire(name));
+  mod.require = (name) => {
+    if (Object.hasOwn(overrides, name)) return overrides[name];
+    if (name.startsWith('.')) {
+      const base = path.resolve(path.dirname(filename), name);
+      if (name.endsWith('.mjs') || name.endsWith('.cjs') || name.endsWith('.js')) return originalRequire(base);
+      const tsFile = fs.existsSync(base) ? base : `${base}.ts`;
+      if (fs.existsSync(tsFile)) return compile(tsFile, overrides, cache);
+    }
+    return originalRequire(name);
+  };
+  cache.set(filename, mod.exports);
   mod._compile(
-    ts.transpileModule(fs.readFileSync(filePath, 'utf8'), {
+    ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
       compilerOptions: {
         module: ts.ModuleKind.CommonJS,
         target: ts.ScriptTarget.ES2022,
@@ -22,8 +36,9 @@ function compile(filePath, overrides = {}) {
         esModuleInterop: true,
       },
     }).outputText,
-    filePath,
+    filename,
   );
+  cache.set(filename, mod.exports);
   return mod.exports;
 }
 
@@ -219,7 +234,91 @@ async function run() {
   assert(xml.includes('<ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><ISPARTYLEDGER>Yes</ISPARTYLEDGER><AMOUNT>2500.00</AMOUNT>'));
   assert(xml.includes('<ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE><ISPARTYLEDGER>No</ISPARTYLEDGER><AMOUNT>-2500.00</AMOUNT>'));
   assert(xml.includes('<ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE><ISPARTYLEDGER>No</ISPARTYLEDGER><AMOUNT>-10000.00</AMOUNT>'));
-  console.log('PASS Tally XML strict escaping and debit/credit sign invariants');
+  assert.equal(accounting.roundPaise(10.005), 10.01);
+  assert.equal(accounting.roundPaise(199.9949), 199.99);
+
+  // 4b. Contra pair deduplication: emits single Contra (Dr dest bank, Cr source bank) and enforces Bank/Cash group
+  const contraPair = accounting.prepareVouchers(
+    [
+      {
+        id: 'contra-cr',
+        transaction_date: '2026-12-04',
+        amount: '5000.00',
+        direction: 'credit',
+        currency: 'INR',
+        merchant_raw: 'Transfer from HDFC to ICICI',
+        contra_pair_id: 'pair-1',
+        bank_ledger: 'ICICI Current',
+        paired_bank_ledger: 'HDFC Current',
+        source_bank_ledger: 'HDFC Current',
+        destination_bank_ledger: 'ICICI Current',
+        review_required: false,
+        category_review_required: false,
+        merchant_name_incomplete: false,
+      },
+      {
+        id: 'contra-dr',
+        transaction_date: '2026-12-04',
+        amount: '5000.00',
+        direction: 'debit',
+        currency: 'INR',
+        merchant_raw: 'Transfer from HDFC to ICICI',
+        contra_pair_id: 'pair-1',
+        bank_ledger: 'HDFC Current',
+        paired_bank_ledger: 'ICICI Current',
+        source_bank_ledger: 'HDFC Current',
+        destination_bank_ledger: 'ICICI Current',
+        review_required: false,
+        category_review_required: false,
+        merchant_name_incomplete: false,
+      },
+    ],
+    'HDFC Current',
+    {
+      ledgers: [
+        { name: 'HDFC Current', group: 'Bank Accounts' },
+        { name: 'ICICI Current', group: 'Bank Accounts' },
+        { name: 'Office Expense', group: 'Indirect Expenses' },
+      ],
+    },
+  );
+  assert.equal(contraPair.issues.length, 0);
+  assert.equal(contraPair.vouchers.length, 1, 'contra pair must emit one Contra voucher, never two');
+  assert.equal(contraPair.vouchers[0].type, 'Contra');
+  assert.deepEqual(
+    contraPair.vouchers[0].entries.map((e) => [e.ledger, e.amount, e.debit]),
+    [
+      ['ICICI Current', '-5000.00', true],
+      ['HDFC Current', '5000.00', false],
+    ],
+  );
+  const badContraGroup = accounting.prepareVouchers(
+    [
+      {
+        id: 'contra-bad',
+        transaction_date: '2026-12-04',
+        amount: '500.00',
+        direction: 'debit',
+        currency: 'INR',
+        merchant_raw: 'Invalid contra to expense',
+        contra_pair_id: 'pair-bad',
+        source_bank_ledger: 'HDFC Current',
+        destination_bank_ledger: 'Office Expense',
+        review_required: false,
+        category_review_required: false,
+        merchant_name_incomplete: false,
+      },
+    ],
+    'HDFC Current',
+    {
+      ledgers: [
+        { name: 'HDFC Current', group: 'Bank Accounts' },
+        { name: 'Office Expense', group: 'Indirect Expenses' },
+      ],
+    },
+  );
+  assert.equal(badContraGroup.issues.length, 1);
+  console.log('PASS Tally XML strict escaping, paise rounding, contra deduplication and Bank/Cash validation');
 
   // 5. Tally export route requires bank ledger when profile & bound account are both empty
   const exportRoute = compile('app/api/export/tally/route.ts', {
@@ -248,6 +347,7 @@ async function run() {
     '@/lib/accounting': accounting,
     '../../../../lib/ca-invoice-bills': { attachInvoiceBillAllocations: async (_s, _ws, rows) => rows },
     '@/lib/tally-masters': { missingTallyMasters: () => ({ names: [], groups: [] }), tallyMasterXml: () => '' },
+    '@/lib/transaction-meaning': { transactionMeaning: () => ({ label: '', reason: '', source: 'none' }) },
     '@/lib/audit': { recordAudit: async () => undefined },
   });
   const missingBankRes = await exportRoute.POST(

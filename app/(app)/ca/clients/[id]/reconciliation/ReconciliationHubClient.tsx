@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import { formatCurrencyDecimal } from "@/lib/decimal-format";
 import { billingDestination } from "@/lib/upgrade-routing";
@@ -16,6 +17,11 @@ export default function ReconciliationHubClient({
   accountHealth: any[];
   canBillAllocations: boolean;
 }) {
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 100;
+  const totalPages = Math.max(1, Math.ceil(invoices.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const pagedInvoices = invoices.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -78,19 +84,19 @@ export default function ReconciliationHubClient({
               <th scope="col">Party</th>
               <th scope="col">Date</th>
               <th scope="col">Due Date</th>
-              <th scope="col">Amount</th>
-              <th scope="col">Status</th>
+              <th scope="col" className="numeric" style={{ textAlign: "right" }}>Amount</th>
+              <th scope="col">Direction</th>
             </tr>
           </thead>
           <tbody>
-            {invoices.slice(0, 100).map((inv) => (
+            {pagedInvoices.map((inv) => (
               <tr key={inv.id}>
                 <td data-label="Invoice #">{inv.invoice_number}</td>
-                <td data-label="Party">{inv.counterparty_name}</td>
-                <td data-label="Date">{inv.invoice_date}</td>
-                <td data-label="Due Date">{inv.due_date || "—"}</td>
-                <td data-label="Amount">{formatCurrencyDecimal(inv.amount, inv.currency || "INR")}</td>
-                <td data-label="Status"><span className="pill-tag">{inv.status}</span></td>
+                <td data-label="Party">{inv.counterparty || inv.counterparty_name || "—"}</td>
+                <td data-label="Date" className="tabular-nums">{inv.invoice_date}</td>
+                <td data-label="Due Date" className="tabular-nums">{inv.due_date || "—"}</td>
+                <td data-label="Amount" className="numeric tabular-nums" style={{ textAlign: "right" }}>{formatCurrencyDecimal(String(inv.amount), inv.currency || "INR")}</td>
+                <td data-label="Direction"><span className="pill-tag">{inv.direction || inv.status || "—"}</span></td>
               </tr>
             ))}
             {invoices.length === 0 && (
@@ -102,6 +108,21 @@ export default function ReconciliationHubClient({
             )}
           </tbody>
         </table>
+        {invoices.length > PAGE_SIZE && (
+          <div className="pagination">
+            <span className="tabular-nums">
+              Showing {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, invoices.length)} of {invoices.length} invoices
+            </span>
+            <div>
+              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                Previous
+              </button>
+              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}>
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
