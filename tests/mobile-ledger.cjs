@@ -29,6 +29,8 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP'
 const Table=compile('app/(app)/transactions/TransactionTable.tsx',{
  './StatementReview.module.css':{default:{layout:'source-layout',instructions:'instructions',bulkCategory:'bulk-category'}},
  '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
+ '@/lib/abort-signal':compile('lib/abort-signal.ts'),
+ 'next/navigation':{useRouter:()=>({refresh:()=>{},push:()=>{},replace:()=>{}})},
  '@/lib/transaction-meaning':meaning,
  '@/lib/extraction-evidence':{financialFaultLabel:()=>null,reviewFieldLabel:x=>x},'@/lib/balance-deltas':{balanceDeltas:()=>new Map()},
  '@/app/components/FilterPanel':{default:({children})=>children},'@/app/components/TableFrame':{default:({children})=>children},
