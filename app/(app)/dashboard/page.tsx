@@ -28,7 +28,7 @@ export default async function Dashboard(){
   supabase.rpc('is_admin'),
   supabase.rpc('get_effective_personal_entitlements',{p_user_id:user.id}),
   supabase.rpc('get_monthly_personal_usage',{p_user_id:user.id}),
-  supabase.from('transactions').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).eq('review_required',true),
+  supabase.from('transactions').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).eq('review_required',true).not('duplicate_candidate','is',true),
   supabase.from('documents').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).in('status',['uploaded','queued','processing']),
   supabase.from('documents').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).in('status',['failed','awaiting_input','partial'])
  ]);

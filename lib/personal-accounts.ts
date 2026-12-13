@@ -164,21 +164,18 @@ export async function autoLinkPersonalFinancialAccount(
       currency: hints.currency,
     });
 
-    if (!matched) {
-      return { linkedAccountId: null, duplicateCount: 0 };
-    }
+    if (matched) {
+      const { error: updateError } = await db
+        .from('documents')
+        .update({ financial_account_id: matched.id })
+        .eq('id', documentId)
+        .eq('workspace_id', workspaceId)
+        .is('financial_account_id', null);
 
-    const { error: updateError } = await db
-      .from('documents')
-      .update({ financial_account_id: matched.id })
-      .eq('id', documentId)
-      .eq('workspace_id', workspaceId)
-      .is('financial_account_id', null);
-
-    if (updateError) {
-      return { linkedAccountId: null, duplicateCount: 0 };
+      if (!updateError) {
+        targetAccountId = matched.id;
+      }
     }
-    targetAccountId = matched.id;
   }
 
   let duplicateCount = 0;
@@ -194,5 +191,95 @@ export async function autoLinkPersonalFinancialAccount(
     // Duplicate flagging is best-effort during finalization.
   }
 
+  if (targetAccountId) {
+    try {
+      await db.rpc('auto_pair_personal_transfers', {
+        p_workspace_id: workspaceId,
+        p_window_days: 2,
+      });
+    } catch {
+      // Auto-transfer pairing is best-effort during finalization.
+    }
+  }
+
   return { linkedAccountId: targetAccountId, duplicateCount };
+}
+
+function metadataHeaderText(meta: unknown): string {
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return '';
+  const m = meta as Record<string, unknown>;
+  return [
+    m.bank_name,
+    m.institution,
+    m.account_number,
+    m.account_holder,
+    m.account_label,
+    m.header_text,
+    m.currency,
+  ]
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .join(' ');
+}
+
+export async function sweepUnassignedStatementsForAccount(
+  db: SupabaseClient,
+  workspaceId: string,
+  accountId: string,
+): Promise<{ linkedCount: number; linkedDocumentIds: string[] }> {
+  const [{ data: allAccounts }, { data: unassignedDocs }] = await Promise.all([
+    db
+      .from('financial_accounts')
+      .select('id, name, institution, account_type, currency, last4, active')
+      .eq('workspace_id', workspaceId)
+      .eq('active', true),
+    db
+      .from('documents')
+      .select('id, original_filename, statement_metadata')
+      .eq('workspace_id', workspaceId)
+      .is('financial_account_id', null)
+      .order('created_at', { ascending: false })
+      .limit(100),
+  ]);
+
+  const accounts = (allAccounts ?? []) as PersonalFinancialAccount[];
+  const targetAccount = accounts.find((a) => a.id === accountId);
+  if (!targetAccount || !unassignedDocs?.length) {
+    return { linkedCount: 0, linkedDocumentIds: [] };
+  }
+
+  const linkedDocumentIds: string[] = [];
+  for (const doc of unassignedDocs) {
+    const { data: txSample } = await db
+      .from('transactions')
+      .select('merchant_raw, description, currency')
+      .eq('workspace_id', workspaceId)
+      .eq('document_id', doc.id)
+      .limit(15);
+
+    const narrationSample = (txSample ?? [])
+      .flatMap((t) => [t.merchant_raw, t.description])
+      .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+    const sampleCurrency =
+      (txSample ?? []).find((t) => typeof t.currency === 'string' && /^[A-Z]{3}$/.test(t.currency) && t.currency !== 'XXX')
+        ?.currency ?? null;
+
+    const matched = matchPersonalFinancialAccount(accounts, {
+      filename: doc.original_filename,
+      headerText: metadataHeaderText(doc.statement_metadata),
+      narrationSample,
+      currency: sampleCurrency,
+    });
+
+    if (matched?.id !== accountId) continue;
+
+    const { error: linkErr } = await db.rpc('set_document_financial_account', {
+      p_document_id: doc.id,
+      p_account_id: accountId,
+    });
+    if (!linkErr) {
+      linkedDocumentIds.push(doc.id);
+    }
+  }
+
+  return { linkedCount: linkedDocumentIds.length, linkedDocumentIds };
 }

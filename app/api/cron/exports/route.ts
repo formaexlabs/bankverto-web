@@ -1,4 +1,5 @@
 import {serviceAdminConfigured} from '@/lib/supabase/service-admin';
+import {indiaCalendarDate} from '@/lib/india';
 import crypto from 'node:crypto';
 import {send} from '@vercel/queue';
 
@@ -18,7 +19,7 @@ export async function GET(request:Request){
  }
  if(!serviceAdminConfigured())return Response.json({error:'Scheduled export storage is unavailable.'},{status:503,headers:NO_CACHE});
  try{
-  const day=new Date().toISOString().slice(0,10);
+  const day=indiaCalendarDate();
   await send('bankverto-export-schedules',{version:1},{idempotencyKey:'export-sweep:root:'+day});
   console.info('bankverto_export_cron_sweep',JSON.stringify({outcome:'queued'}));
   return Response.json({ok:true,queued:true},{headers:NO_CACHE});

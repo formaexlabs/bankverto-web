@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {personalWorkspaceContext} from "@/lib/personal-workspace-context";
+import {sweepUnassignedStatementsForAccount} from "@/lib/personal-accounts";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TYPES=new Set(["bank","credit_card","cash","wallet","investment","other"]);
@@ -66,7 +67,10 @@ export async function POST(request:Request){
   if(error.message.includes("multiple_accounts_plan_required"))return NextResponse.json({error:"You have reached the active financial-account limit for your plan. Archive an account or compare plans."},{status:403});
   return NextResponse.json({error:"Could not create account."},{status:500});
  }
- return NextResponse.json({id:data},{status:201});
+ const sweep=typeof data==="string"
+  ?await sweepUnassignedStatementsForAccount(ctx.s,ctx.workspaceId,data).catch(()=>({linkedCount:0,linkedDocumentIds:[]}))
+  :{linkedCount:0,linkedDocumentIds:[]};
+ return NextResponse.json({id:data,linkedStatements:sweep.linkedCount},{status:201});
 }
 
 export async function PATCH(request:Request){

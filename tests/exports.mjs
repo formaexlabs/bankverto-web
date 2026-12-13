@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {exportHeaders,transactionExportRow} from '../lib/exports/rows.ts';
+import {exportHeaders,transactionExportRow,csvCell} from '../lib/exports/rows.ts';
 import {transactionWorkbook,workbookCell,exportSummary} from '../lib/exports/workbook.ts';
 import {formatDecimal,formatTransactionDecimal,formatCurrencyDecimal,formatIndianDecimal} from '../lib/decimal-format.ts';
-const values=['9007199254740.11','=HYPERLINK("https://example.invalid","test")','+SUM(1,2)','<Merchant & Sons>','Crédit café','-123.4500'];
+const values=['9007199254740.11','=HYPERLINK("https://example.invalid","test")','+SUM(1,2)','-SUM(1,2)','@SUM(1,2)','\tTAB','\rCR','<Merchant & Sons>','Crédit café','-123.4500'];
+// XML parsers normalize \r to \n per XML 1.0 end-of-line handling.
+const expectedSanitized=['9007199254740.11','\'=HYPERLINK("https://example.invalid","test")','\'+SUM(1,2)','\'-SUM(1,2)','\'@SUM(1,2)','\'\tTAB','\'\nCR','<Merchant & Sons>','Crédit café','-123.4500'];
 const buffer=await transactionWorkbook(['Exact values'],values.map(value=>[value]));
 const verified=spawnSync('python3',['-c',`
 import io,json,sys,zipfile,xml.etree.ElementTree as ET
@@ -23,7 +25,14 @@ for c in root.findall('.//s:c',ns):
 print(json.dumps(values))
 `],{input:buffer,encoding:'utf8'});
 assert.equal(verified.status,0,verified.stderr);
-assert.deepEqual(JSON.parse(verified.stdout),['Exact values',...values]);
+assert.deepEqual(JSON.parse(verified.stdout),['Exact values',...expectedSanitized]);
+assert.equal(csvCell('=SUM(1,2)'),'"\'=SUM(1,2)"');
+assert.equal(csvCell('+1+2'),'"\'+1+2"');
+assert.equal(csvCell('-SUM(1,2)'),'"\'-SUM(1,2)"');
+assert.equal(csvCell('@cmd'),'"\'@cmd"');
+assert.equal(csvCell('\tindented'),'"\'\tindented"');
+assert.equal(csvCell('\rcarriage'),'"\'\rcarriage"');
+assert.equal(csvCell('-123.4500'),'"-123.4500"');
 assert.equal(formatDecimal('9007199254740.11'),'9,007,199,254,740.11');
 assert.equal(formatDecimal('-123.4500'),'-123.4500');
 assert.equal(formatTransactionDecimal('510.0000'),formatTransactionDecimal(510));
@@ -65,6 +74,8 @@ assert.equal(workbookCell('Credit (Cr)','250.00').value,250);
 assert.equal(workbookCell('Running balance','9850.25').value,9850.25);
 assert.equal(workbookCell('Amount','9007199254740993.1101').type,String);
 assert.equal(workbookCell('Original bank narration','=SUM(1,2)').type,String);
+assert.equal(workbookCell('Original bank narration','=SUM(1,2)').value,"'=SUM(1,2)");
+assert.equal(workbookCell('Original bank narration','\rCR').value,"'\rCR");
 assert.equal(workbookCell('Statement row','8').value,8);
 console.log('PASS numeric Excel amount/row cells and exact over-precision fallback');
 

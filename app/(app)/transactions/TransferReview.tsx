@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
+import {indiaCalendarDate} from '@/lib/india';
 import {validCalendarDate} from '@/lib/transaction-filters';
 import {formatCurrencyDisplay} from '@/lib/decimal-format';
 import PageHeader from '@/app/components/PageHeader';
@@ -9,8 +10,8 @@ type Pair={debitId:string;creditId:string;debitDate:string;creditDate:string;deb
 export default async function TransferReview({query}:{query:{from?:string;to?:string}}){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
  if(!user)return <main className="page"><Link href="/login">Sign in</Link></main>;
- const today=new Date().toISOString().slice(0,10);
- const from=query.from||new Date(Date.parse(today)-365*86400000).toISOString().slice(0,10),to=query.to||today;
+ const today=indiaCalendarDate();
+ const from=query.from||new Date(Date.parse(today+'T00:00:00Z')-365*86400000).toISOString().slice(0,10),to=query.to||today;
  const valid=validCalendarDate(from)&&validCalendarDate(to)&&from<=to&&Date.parse(to)-Date.parse(from)<=366*86400000;
  const result=valid?await s.rpc('get_personal_transfer_suggestions',{p_from:from,p_to:to}):null;
  const pairs=Array.isArray(result?.data?.pairs)?result.data.pairs as Pair[]:null;

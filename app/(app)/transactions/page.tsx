@@ -19,6 +19,7 @@ export default async function TransactionsPage() {
         "id, document_id, transaction_date, raw_narration, merchant_raw, merchant_name, merchant_name_source, description, transaction_label, manual_description, humanized_description, humanized_source, semantic_model, semantic_counterparty, payment_rail, category_id, category_source, direction, amount, currency, running_balance, recurring, subscription",
       )
       .eq("workspace_id", workspaceId)
+      .not("duplicate_candidate", "is", true)
       .order("transaction_date", { ascending: false })
       .order("statement_sequence", { ascending: false, nullsFirst: false })
       .order("id", { ascending: false })

@@ -34,8 +34,15 @@ export function transactionExportRow(row: Record<string, unknown>, lens: 'person
   ];
 }
 
+export function sanitizeSpreadsheetText(value: unknown): string {
+  const text = String(value ?? '');
+  if (/^(?:[\t\r]|[\s\u0000-\u001f]*[=+\-@])/u.test(text) && !/^-?\d+(?:\.\d+)?$/.test(text)) {
+    return "'" + text;
+  }
+  return text;
+}
+
 export function csvCell(value: unknown): string {
-  let text = String(value ?? '');
-  if (/^[\s\u0000-\u001f]*[=+\-@]/u.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = "'" + text;
+  const text = sanitizeSpreadsheetText(value);
   return '"' + text.replace(/"/g, '""') + '"';
 }

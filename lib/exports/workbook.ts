@@ -1,4 +1,5 @@
 import writeExcelFile from 'write-excel-file/node';
+import {sanitizeSpreadsheetText} from './rows.ts';
 
 const NUMERIC_HEADERS = new Set(['Statement row','Amount','Debit','Credit','Debit (Dr)','Credit (Cr)','Balance','Running balance','Ledger Amount','Bill Amount','Money in','Money out','Net movement','Rows','Voucher count','Unknown direction','Unusable amount','Spending','Available','Spent','Remaining','Closing balance','Estimated commitments','Discretionary remaining','Unknown periods','Credits','Debits']);
 /** Excel supports only 15 significant decimal digits. Preserve larger exact
@@ -12,14 +13,15 @@ export function workbookCell(header:string,value:unknown) {
       return {value:number,type:Number,format:['Statement row','Rows','Voucher count','Unknown direction','Unusable amount','Unknown periods','Credits','Debits'].includes(header)?'0':'#,##0.00##'};
     }
   }
-  // Explicit String cells cannot execute spreadsheet formulas.
-  return {value:text,type:String};
+  // Explicit String cells cannot execute spreadsheet formulas; prefix formula
+  // triggers so untrusted bank narrations stay literal in every spreadsheet app.
+  return {value:sanitizeSpreadsheetText(text),type:String};
 }
 type Sheet={name:string;headers:readonly string[];rows:unknown[][]};
 const sheet=(name:string,headers:readonly string[],rows:unknown[][])=>({
   sheet:name, stickyRowsCount:1,
   columns:headers.map(header=>({width:Math.min(40,Math.max(16,header.length+3))})),
-  data:[headers.map(value=>({value,type:String,fontWeight:'bold' as const})),
+  data:[headers.map(value=>({value:sanitizeSpreadsheetText(value),type:String,fontWeight:'bold' as const})),
     ...rows.map(row=>row.map((value,index)=>workbookCell(headers[index],value)))],
 });
 /** Currency-separated, exact post-extraction totals. An incomplete source amount
@@ -54,7 +56,7 @@ export async function personalReportWorkbook(sections:readonly {name:string;note
   return writeExcelFile(sections.map(s=>{
     const base=sheet(s.name,s.headers,s.rows);
     return {...base,stickyRowsCount:3,data:[
-      [{value:s.note,type:String}], [{value:'Status: '+s.status,type:String}],
+      [{value:sanitizeSpreadsheetText(s.note),type:String}], [{value:sanitizeSpreadsheetText('Status: '+s.status),type:String}],
       ...base.data
     ]};
   })).toBuffer();
