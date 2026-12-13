@@ -274,7 +274,6 @@ export function classifyStatementRowsTier1(params: {
     const combinedText = `${rawSource} ${isolated.counterparty ?? ''}`;
 
     if (
-      isolated.rail === 'tax' ||
       /\b(?:gst|gstin|igst|cgst|sgst|cbic|cbdt|income\s*tax|advance\s*tax|self\s*assessment|tds|tcs|traces|tin\s*nsdl|challan\s*(?:no|280|281)|epfo|pf\s*contribution|esic|prof(?:essional)?\s*tax|ptax|municipal\s*tax|property\s*tax|stamp\s*duty|challan)\b/i.test(
         combinedText,
       )
@@ -302,10 +301,9 @@ export function classifyStatementRowsTier1(params: {
 
     if (
       row.direction === 'debit' &&
-      (isolated.rail === 'bank_fee' ||
-        /\b(?:sms\s*(?:alert\s*)?ch(?:ar)?g|min(?:imum)?\s*bal(?:ance)?|amc\s*ch(?:ar)?g|annual\s*maintenance|debit\s*card\s*(?:fee|ch(?:ar)?g)|cheque\s*(?:return|bounce)|ecs\s*return|nach\s*return|bank\s*ch(?:ar)?g(?:es)?|service\s*ch(?:ar)?g|folio\s*ch(?:ar)?g|gst\s*on\s*ch(?:ar)?g|neft\s*ch(?:ar)?g|imps\s*ch(?:ar)?g|late\s*fee|penal\s*int)\b/i.test(
-          combinedText,
-        ))
+      /\b(?:sms\s*(?:alert\s*)?ch(?:ar)?g|min(?:imum)?\s*bal(?:ance)?|amc\s*ch(?:ar)?g|annual\s*maintenance|debit\s*card\s*(?:fee|ch(?:ar)?g)|cheque\s*(?:return|bounce)|ecs\s*return|nach\s*return|bank\s*ch(?:ar)?g(?:es)?|service\s*ch(?:ar)?g|folio\s*ch(?:ar)?g|gst\s*on\s*ch(?:ar)?g|neft\s*ch(?:ar)?g|imps\s*ch(?:ar)?g|late\s*fee|penal\s*int)\b/i.test(
+        combinedText,
+      )
     ) {
       const cat = resolveForRow('Fees & Charges', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.96, 'Matched bank fee / penalty charge');

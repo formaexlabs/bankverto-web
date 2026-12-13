@@ -617,7 +617,14 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     // Store the model's source balance labels, even for a non-reconciling
     // ledger. Reconciliation happens only on read after the statement is saved.
     let summaryOrder:'asc'|'desc'|null=null;
-    let statementLabels=collectModelStatementLabels(openingBalanceLabels,closingBalanceLabels,broughtForwardLabels);
+    let statementLabels: Omit<
+      ReturnType<typeof collectModelStatementLabels>,
+      'opening_balance_check' | 'closing_balance_check' | 'net_change_check'
+    > & {
+      opening_balance_check?: 'matched' | 'ambiguous' | 'unavailable' | 'unverifiable' | 'mismatch';
+      closing_balance_check?: 'matched' | 'ambiguous' | 'unavailable' | 'unverifiable' | 'mismatch';
+      net_change_check?: 'matched' | 'unavailable' | 'mismatch';
+    } = collectModelStatementLabels(openingBalanceLabels,closingBalanceLabels,broughtForwardLabels);
     // Existing atomic SQL finalizer has a verified upper bound; fail explicitly rather than truncate.
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     // Optional, bounded model summary. Never put a new provider failure on the
@@ -672,7 +679,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         page: pg,
         pageRow: nextPageRow,
         currency: r.currency ?? currency,
-        review_required: typeof r.review_required === 'boolean' ? r.review_required : undefined,
+        review_required: typeof (r as { review_required?: unknown }).review_required === 'boolean' ? Boolean((r as { review_required?: unknown }).review_required) : undefined,
       };
     });
     if (reconciledResult.audit.reconciled) {

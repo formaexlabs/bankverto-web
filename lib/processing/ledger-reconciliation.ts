@@ -25,7 +25,7 @@ export type PeriodHeaderRange = {
   endDay: number;
 };
 
-const SCALE = 10000n;
+const SCALE = BigInt(10000);
 
 export function parseScaledAmount(value: number | string | null | undefined): bigint | null {
   if (value === null || value === undefined || value === '') return null;
@@ -40,7 +40,7 @@ export function parseScaledAmount(value: number | string | null | undefined): bi
 }
 
 export function formatScaledAmount(scaled: bigint, decimals = 2): string {
-  const neg = scaled < 0n;
+  const neg = scaled < BigInt(0);
   const abs = neg ? -scaled : scaled;
   const whole = abs / SCALE;
   const frac = abs % SCALE;
@@ -213,7 +213,7 @@ export function isLikelyOrphanContinuation(row: ReconcilableRow): boolean {
   const text = String(row.merchant_raw ?? row.description ?? '').trim();
   if (!text) return false;
   const amountScaled = parseScaledAmount(row.amount);
-  const hasPositiveAmount = amountScaled !== null && amountScaled > 0n;
+  const hasPositiveAmount = amountScaled !== null && amountScaled > BigInt(0);
   if (hasPositiveAmount) return false;
 
   const hasValidDate = Boolean(row.transaction_date && /^\d{4}-\d{2}-\d{2}$/.test(String(row.transaction_date)));
@@ -290,7 +290,7 @@ export function inferContextDirection(params: {
   const amountScaled = parseScaledAmount(row.amount);
   const currentBalanceScaled = parseScaledAmount(row.running_balance);
 
-  if (prevBalanceScaled !== null && currentBalanceScaled !== null && amountScaled !== null && amountScaled > 0n) {
+  if (prevBalanceScaled !== null && currentBalanceScaled !== null && amountScaled !== null && amountScaled > BigInt(0)) {
     const delta = currentBalanceScaled - prevBalanceScaled;
     if (delta === amountScaled && cue !== 'debit') return 'credit';
     if (delta === -amountScaled && cue !== 'credit') return 'debit';
@@ -330,8 +330,8 @@ export function reconcileAndAuditStatementRows<T extends ReconcilableRow>(params
   const reportedDebitsScaled = parseScaledAmount(params.reportedDebits);
 
   let prevBalanceScaled = openingScaled;
-  let totalCreditsScaled = 0n;
-  let totalDebitsScaled = 0n;
+  let totalCreditsScaled = BigInt(0);
+  let totalDebitsScaled = BigInt(0);
   const rowBalanceMismatches: number[] = [];
   let hasInvalidMandatoryRow = false;
 
@@ -354,14 +354,14 @@ export function reconcileAndAuditStatementRows<T extends ReconcilableRow>(params
     const balScaled = parseScaledAmount(updated.running_balance);
     const hasValidDate = Boolean(updated.transaction_date && /^\d{4}-\d{2}-\d{2}$/.test(String(updated.transaction_date)));
     const hasValidDir = updated.direction === 'debit' || updated.direction === 'credit';
-    const hasValidAmt = amountScaled !== null && amountScaled > 0n;
+    const hasValidAmt = amountScaled !== null && amountScaled > BigInt(0);
     const hasDesc = Boolean(String(updated.description ?? updated.merchant_raw ?? '').trim());
 
     if (!hasValidDate || !hasValidDir || !hasValidAmt || !hasDesc) {
       hasInvalidMandatoryRow = true;
     }
 
-    if (hasValidDir && amountScaled !== null && amountScaled > 0n) {
+    if (hasValidDir && amountScaled !== null && amountScaled > BigInt(0)) {
       if (updated.direction === 'credit') totalCreditsScaled += amountScaled;
       else totalDebitsScaled += amountScaled;
 
@@ -378,7 +378,7 @@ export function reconcileAndAuditStatementRows<T extends ReconcilableRow>(params
 
     if (balScaled !== null) {
       prevBalanceScaled = balScaled;
-    } else if (prevBalanceScaled !== null && hasValidDir && amountScaled !== null && amountScaled > 0n) {
+    } else if (prevBalanceScaled !== null && hasValidDir && amountScaled !== null && amountScaled > BigInt(0)) {
       prevBalanceScaled =
         updated.direction === 'credit'
           ? prevBalanceScaled + amountScaled
@@ -414,7 +414,7 @@ export function reconcileAndAuditStatementRows<T extends ReconcilableRow>(params
       Boolean(row.transaction_date && /^\d{4}-\d{2}-\d{2}$/.test(String(row.transaction_date))) &&
       (row.direction === 'debit' || row.direction === 'credit') &&
       amountScaled !== null &&
-      amountScaled > 0n &&
+      amountScaled > BigInt(0) &&
       Boolean(String(row.description ?? row.merchant_raw ?? '').trim());
     if (reconciled && valid) {
       return {...row, review_required: false};
