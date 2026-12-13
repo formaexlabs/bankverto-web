@@ -1,4 +1,5 @@
 import {uploadMime} from '@/lib/upload-source';
+import {decodeBase64MagicBytes, hasValidFileMagicBytes, requiresMagicByteValidation} from '@/lib/upload-magic';
 import {PREVIOUS_PROCESSING_NOTICE_VERSION,PROCESSING_NOTICE_VERSION,GRID_PROCESSING_NOTICE_VERSION,unifiedSemanticScopeConfigured} from '@/lib/legal-policy';
 import {processingReadiness} from '@/lib/processing-readiness';
 import {NextResponse} from 'next/server';
@@ -12,15 +13,50 @@ export async function POST(req: Request) {
   const s = await createClient();
   const {data: {user}} = await s.auth.getUser();
   if (!user) return NextResponse.json({error: 'Sign in required'}, {status: 401});
-  let body;
-  try {
-    const raw = await readBoundedRequestBody(req, 4096);
-    body = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(raw));
-  } catch (error) {
-    if (error instanceof RequestBodyTooLarge) {
-      return NextResponse.json({error:'Upload request is too large.'}, {status:413});
+  let body: Record<string, any> | null = null;
+  let uploadedHeaderBytes: Uint8Array | null = null;
+  const contentType = (req.headers.get('content-type') || '').toLowerCase();
+  if (contentType.startsWith('multipart/form-data')) {
+    try {
+      const form = await req.formData();
+      const fileEntry = form.get('file');
+      const metadataEntry = form.get('metadata');
+      if (typeof metadataEntry === 'string') {
+        body = JSON.parse(metadataEntry);
+      } else {
+        const rawPageCount = form.get('pageCount');
+        const rawByteSize = form.get('byteSize');
+        body = {
+          documentId: form.get('documentId'),
+          workspaceId: form.get('workspaceId'),
+          clientId: form.get('clientId') || null,
+          requestId: form.get('requestId') || null,
+          filename: form.get('filename') || (fileEntry instanceof File ? fileEntry.name : ''),
+          mimeType: form.get('mimeType'),
+          byteSize: fileEntry instanceof File ? fileEntry.size : Number(rawByteSize),
+          sha256: form.get('sha256'),
+          processingAcknowledged: form.get('processingAcknowledged') === 'true',
+          processingNoticeVersion: form.get('processingNoticeVersion'),
+          ...(rawPageCount ? {pageCount: Number(rawPageCount)} : {}),
+        };
+      }
+      if (!(fileEntry instanceof Blob) || fileEntry.size < 1 || fileEntry.size > MAX_UPLOAD_FILE_BYTES) {
+        return NextResponse.json({error: 'Invalid uploaded file.'}, {status: 400});
+      }
+      uploadedHeaderBytes = new Uint8Array(await fileEntry.slice(0, 16).arrayBuffer());
+    } catch {
+      return NextResponse.json({error: 'Invalid multipart upload request.'}, {status: 400});
     }
-    body = null;
+  } else {
+    try {
+      const raw = await readBoundedRequestBody(req, 4096);
+      body = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(raw));
+    } catch (error) {
+      if (error instanceof RequestBodyTooLarge) {
+        return NextResponse.json({error:'Upload request is too large.'}, {status:413});
+      }
+      body = null;
+    }
   }
   if (!body || !UUID.test(body.documentId || '') || !UUID.test(body.workspaceId || '') ||
       (body.clientId != null && !UUID.test(body.clientId)) || (body.requestId != null && !UUID.test(body.requestId)) ||
@@ -28,6 +64,17 @@ export async function POST(req: Request) {
       !Number.isSafeInteger(body.byteSize) || body.byteSize < 1 || body.byteSize > MAX_UPLOAD_FILE_BYTES ||
       typeof body.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(body.sha256)) {
     return NextResponse.json({error: 'Invalid upload details'}, {status: 400});
+  }
+  if (requiresMagicByteValidation(body.mimeType)) {
+    const headerBytes = uploadedHeaderBytes ?? (typeof body.magicBytes === 'string' ? decodeBase64MagicBytes(body.magicBytes) : null);
+    if (uploadedHeaderBytes !== null || body.magicBytes !== undefined) {
+      if (!headerBytes || !hasValidFileMagicBytes(body.mimeType, headerBytes)) {
+        return NextResponse.json(
+          {error: 'Invalid file signature. Upload a valid PDF, PNG, JPEG, or WEBP file.', code: 'invalid_file_signature'},
+          {status: 400},
+        );
+      }
+    }
   }
   if(body.requestId!=null)return NextResponse.json({error: 'Document requests are no longer available.',code:'feature_removed'}, {status:410});
   const {isGenericTableMime}=await import('@/lib/statement-processing-formats');
@@ -70,12 +117,13 @@ export async function POST(req: Request) {
     }
   }
 
-  // Quota, ownership, the document and its job are committed atomically.
+  // Quota, ownership, the document and its job are committed atomically under workspace FOR UPDATE lock.
   const {data, error} = await s.rpc('prepare_account_consented_statement_upload', {
     p_document_id: body.documentId, p_workspace_id: body.workspaceId,
     p_filename: body.filename, p_mime_type: body.mimeType, p_byte_size: body.byteSize,
     p_sha256: body.sha256, p_notice_version:body.processingNoticeVersion, p_client_id: body.clientId || null, p_request_id: null,
     p_semantic_available:unifiedSemanticScopeConfigured(),
+    p_page_count: requestedPageCount,
   });
   if (error || !data) {
     const code = error?.message || '';
@@ -83,6 +131,12 @@ export async function POST(req: Request) {
       return NextResponse.json({error:'Too many new uploads. Try again in a minute.', code}, {
         status:429, headers:{'Retry-After':'60'},
       });
+    }
+    if (code.includes('monthly_page_limit_reached') || code.includes('ca_page_quota_reached')) {
+      return NextResponse.json({
+        error: 'This statement exceeds your remaining page allowance. Upgrade your plan or wait for your next billing cycle.',
+        code: code.includes('ca_page_quota_reached') ? 'ca_page_quota_reached' : 'monthly_page_limit_reached',
+      }, {status: 429});
     }
     if (code.includes('monthly_upload_limit_reached')) return NextResponse.json({error: 'Your monthly upload allowance has been reached.'}, {status: 429});
     if (code.includes('upload_session_expired')) return NextResponse.json({error: 'This upload session expired. Choose the file again to start a new upload.', code: 'upload_session_expired'}, {status: 409});

@@ -59,6 +59,20 @@ export async function POST(request: Request) {
     }catch{return NextResponse.json({error:"Payment provider configuration is incomplete."},{status:503});}
   }
   if(claim.idempotent){
+    let resolvedOrderId:string|null=null;
+    for(let poll=0;poll<4&&!resolvedOrderId;poll++){
+      await new Promise(resolve=>setTimeout(resolve,350));
+      const {data:refreshed}=await supabase.from("payment_transactions").select("razorpay_order_id").eq("id",claim.payment_id).maybeSingle();
+      if(refreshed?.razorpay_order_id)resolvedOrderId=String(refreshed.razorpay_order_id);
+    }
+    if(resolvedOrderId){
+      try{
+        return NextResponse.json({
+          keyId:razorpayKeyId(),orderId:resolvedOrderId,paymentTransactionId:claim.payment_id,
+          pack:{code:pack.code,name:pack.name,pages:pack.pages,amountPaise:price.amount_minor,currency:price.currency},idempotent:true,
+        });
+      }catch{return NextResponse.json({error:"Payment provider configuration is incomplete."},{status:503});}
+    }
     return NextResponse.json({error:"This PAYG payment request is already being created. Please retry shortly with the same Idempotency-Key."},{status:409});
   }
 

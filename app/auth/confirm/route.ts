@@ -211,7 +211,11 @@ export async function POST(request: NextRequest) {
       cookieOptions: AUTH_COOKIE_OPTIONS,
       global: {fetch: serviceFetch},
       cookies: {
-        getAll: () => request.cookies.getAll(),
+        getAll: () => {
+          const base = request.cookies.getAll().filter((c) => !pendingCookies.has(c.name));
+          pendingCookies.forEach(({value}, name) => base.push({name, value}));
+          return base;
+        },
         setAll: items => items.forEach(({name, value, options}) => pendingCookies.set(name, {value, options})),
       },
     },
@@ -236,6 +240,8 @@ export async function POST(request: NextRequest) {
     const response = redirect(origin, link.type === 'recovery' ? '/reset-password' : link.next);
     pendingCookies.forEach(({value, options}, name) => response.cookies.set(name, value, options));
     await activateSingleDeviceSession(supabase, response);
+    // Re-flush any refreshed session cookies written during updateUser/signOut in activateSingleDeviceSession
+    pendingCookies.forEach(({value, options}, name) => response.cookies.set(name, value, options));
     if (data.user.email_confirmed_at) scheduleTransactionalMail(data.user.id);
     return response;
   } catch {

@@ -254,11 +254,41 @@ async function runBillingOperation(db: Database, body: BillingBridgePayload) {
       if (metadata.billing_price !== undefined && !isDeepStrictEqual(metadata.billing_price, price)) {
         throw new BillingBridgeError('Checkout price changed; refresh prices', 409);
       }
+      const existingQuery = () => {
+        let q = db
+          .from('subscriptions')
+          .select('id,plan_id,status,razorpay_subscription_id,metadata')
+          .eq('user_id', actor)
+          .in('status', ['created', 'authenticated', 'active', 'pending', 'halted', 'paused'])
+          .order('created_at', { ascending: false })
+          .limit(1);
+        q = workspaceId ? q.eq('workspace_id', workspaceId) : q.is('workspace_id', null);
+        return q.maybeSingle();
+      };
       const result = await db.from('subscriptions').insert({
         user_id: actor, workspace_id: workspaceId, plan_id: plan.id, billing_interval: plan.billing_interval,
         status: 'created', metadata: {...metadata, billing_price: price},
       }).select('id').maybeSingle();
-      return {ok: true, subscription_id: changed(result, 'Subscription checkout conflict').id};
+      if (result.error?.code === '23505') {
+        const concurrent = checked(await existingQuery());
+        if (concurrent && concurrent.plan_id === plan.id && concurrent.status === 'created') {
+          if ((concurrent.metadata?.billing_price?.currency ?? 'INR') !== price.currency) {
+            throw new BillingBridgeError('This saved checkout uses another currency', 409);
+          }
+          return {
+            ok: true,
+            subscription_id: concurrent.id,
+            provider_id: concurrent.razorpay_subscription_id ?? null,
+            idempotent: true,
+          };
+        }
+      }
+      return {
+        ok: true,
+        subscription_id: changed(result, 'Subscription checkout conflict').id,
+        provider_id: null,
+        idempotent: false,
+      };
     }
     case 'set_subscription_provider': {
       const item = await ownedSubscription(db, actor, body.subscription_id);
@@ -295,13 +325,34 @@ async function runBillingOperation(db: Database, body: BillingBridgePayload) {
         checkedPlanFamily(db, item.plan_id),
       ]);
       if (target.family !== current) throw new BillingBridgeError('Subscription plan family mismatch', 409);
-      const patch = {metadata: {...item.metadata, ...metadata},
-        ...(body.immediate ? {plan_id: target.id, billing_interval: target.billing_interval} : {})};
+      let preservedPaygPages = 0;
+      if (item.workspace_id) {
+        const paygRows = checked(await db
+          .from('payg_credit_ledger')
+          .select('pages_delta,expires_at')
+          .eq('workspace_id', item.workspace_id)) ?? [];
+        const nowMs = Date.now();
+        preservedPaygPages = Math.max(
+          0,
+          paygRows.reduce((sum: number, row: { pages_delta?: number; expires_at?: string | null }) => {
+            if (row.expires_at && Date.parse(row.expires_at) <= nowMs) return sum;
+            return sum + Number(row.pages_delta ?? 0);
+          }, 0),
+        );
+      }
+      const patch = {
+        metadata: {
+          ...item.metadata,
+          ...metadata,
+          ...(item.workspace_id ? { preserved_payg_pages: preservedPaygPages } : {}),
+        },
+        ...(body.immediate ? {plan_id: target.id, billing_interval: target.billing_interval} : {}),
+      };
       let update = db.from('subscriptions').update(patch).eq('id', item.id).eq('user_id', actor)
         .eq('plan_id', item.plan_id).eq('status', item.status);
       update = item.metadata == null ? update.is('metadata', null) : update.eq('metadata', JSON.stringify(item.metadata));
       changed(await update.select('id').maybeSingle(), 'Subscription state changed');
-      return {ok: true};
+      return {ok: true, preserved_payg_pages: preservedPaygPages};
     }
     case 'cancel_subscription': {
       const item = await ownedSubscription(db, actor, body.subscription_id);

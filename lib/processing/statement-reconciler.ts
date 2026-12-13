@@ -66,11 +66,59 @@ function narrationQualityScore(row: ReconcilableRow, text: string): number {
 }
 
 function parseDirection(row: ReconcilableRow): 'debit' | 'credit' | null {
-  if (row.direction === 'debit' || row.direction === 'credit') return row.direction;
+  const dir = String(row.direction ?? '').trim().toLowerCase();
+  if (dir === 'debit' || dir === 'dr' || dir === 'd') return 'debit';
+  if (dir === 'credit' || dir === 'cr' || dir === 'c') return 'credit';
   return null;
 }
 
-function detectChronologicalOrder<T extends ReconcilableRow>(items: IndexedRow<T>[]): 'asc' | 'desc' | 'unknown' {
+function normalizeCrDrAmountString(
+  rawAmount: number | string | null | undefined,
+  existingDirection: 'debit' | 'credit' | null,
+): { amount: number | string | null | undefined; direction: 'debit' | 'credit' | null; hadExplicitMarker: boolean } {
+  if (rawAmount === null || rawAmount === undefined || rawAmount === '') {
+    return { amount: rawAmount, direction: existingDirection, hadExplicitMarker: false };
+  }
+  const s = String(rawAmount).trim();
+  const trailing = /^(?:([+-]?[\d,]+(?:\.\d+)?))\s*\(?\s*(CR|DR)\.?\s*\)?$/i.exec(s);
+  const leading = /^\(?\s*(CR|DR)\.?\s*\)?\s*([+-]?[\d,]+(?:\.\d+)?)$/i.exec(s);
+  const match = trailing ?? leading;
+  if (match) {
+    const marker = (trailing ? trailing[2] : leading![1]).toUpperCase();
+    const numeric = (trailing ? trailing[1] : leading![2]).replace(/,/g, '').replace(/^[+-]/, '');
+    return {
+      amount: numeric,
+      direction: marker === 'CR' ? 'credit' : 'debit',
+      hadExplicitMarker: true,
+    };
+  }
+  if (/^-[\d,]+(?:\.\d+)?$/.test(s)) {
+    return {
+      amount: s.slice(1).replace(/,/g, ''),
+      direction: existingDirection ?? 'debit',
+      hadExplicitMarker: false,
+    };
+  }
+  return { amount: rawAmount, direction: existingDirection, hadExplicitMarker: false };
+}
+
+function parseRunningBalanceScaled(value: number | string | null | undefined): bigint | null {
+  if (value === null || value === undefined || value === '') return null;
+  const s = String(value).trim();
+  const trailing = /^(?:([+-]?[\d,]+(?:\.\d+)?))\s*\(?\s*(CR|DR)\.?\s*\)?$/i.exec(s);
+  if (trailing) {
+    const base = parseScaledAmount(trailing[1]);
+    if (base === null) return null;
+    const abs = base < BigInt(0) ? -base : base;
+    return trailing[2].toUpperCase() === 'DR' ? -abs : abs;
+  }
+  return parseScaledAmount(value);
+}
+
+function detectChronologicalOrder<T extends ReconcilableRow>(
+  items: IndexedRow<T>[],
+  openingScaled: bigint | null = null,
+): 'asc' | 'desc' | 'unknown' {
   let ascHits = 0;
   let descHits = 0;
   let prevIdx = -1;
@@ -81,17 +129,31 @@ function detectChronologicalOrder<T extends ReconcilableRow>(items: IndexedRow<T
     if (prevIdx >= 0 && i === prevIdx + 1) {
       const prev = items[prevIdx];
       if (prev.bal !== null && prev.signed !== null) {
+        // Ascending: prev_balance + credit - debit == current_balance
         if (prev.bal + cur.signed === cur.bal) ascHits++;
+        // Descending: current row is older, so cur_balance + prev_signed == prev_balance
         if (cur.bal + prev.signed === prev.bal) descHits++;
       }
     }
     prevIdx = i;
   }
 
-  if (descHits > ascHits && descHits >= 2) return 'desc';
+  // Opening balance tie-breaker when rows share the same date or consecutive math is sparse
+  if (openingScaled !== null && items.length >= 2) {
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (first.bal !== null && first.signed !== null && openingScaled + first.signed === first.bal) {
+      ascHits++;
+    }
+    if (last.bal !== null && last.signed !== null && openingScaled + last.signed === last.bal) {
+      descHits++;
+    }
+  }
+
+  if (descHits > ascHits && descHits >= 1) return 'desc';
   if (ascHits >= descHits && ascHits >= 1) return 'asc';
 
-  // Fallback on date monotonicity across endpoints
+  // Fallback on date monotonicity across endpoints when strict inequality exists
   const dated = items.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date));
   if (dated.length >= 2) {
     if (dated[0].date > dated[dated.length - 1].date) return 'desc';
@@ -182,11 +244,29 @@ export function reconcileStatementDeduplication<T extends ReconcilableRow>(param
     };
   }
 
-  // Step 1: Resolve missing year from period header & stitch genuine wrapped lines cleanly
+  // Step 1: Prioritize Txn Date over Value Date, normalize CR/DR card notations, resolve missing year & stitch wrapped lines
   const periodRange = extractPeriodHeaderRange(params.headerText);
+  const pickNonEmptyDate = (val: unknown): string | null => {
+    if (typeof val !== 'string') return null;
+    const trimmed = val.trim();
+    return trimmed ? trimmed : null;
+  };
   const yearNormalized = params.rows.map((r) => {
-    const dateVal = resolveMissingYearFromPeriod(r.transaction_date, periodRange);
-    return dateVal ? { ...r, transaction_date: dateVal } : r;
+    const txnDate =
+      pickNonEmptyDate((r as any).txn_date) ??
+      pickNonEmptyDate(r.transaction_date) ??
+      pickNonEmptyDate((r as any).posting_date) ??
+      pickNonEmptyDate((r as any).date) ??
+      pickNonEmptyDate(r.value_date);
+    const resolvedDate = txnDate ? resolveMissingYearFromPeriod(txnDate, periodRange) ?? txnDate : r.transaction_date;
+    const normAmt = normalizeCrDrAmountString(r.amount, parseDirection(r));
+    return {
+      ...r,
+      ...(resolvedDate ? { transaction_date: resolvedDate } : {}),
+      ...(normAmt.hadExplicitMarker || (normAmt.direction !== null && r.direction !== normAmt.direction)
+        ? { amount: normAmt.amount, direction: normAmt.direction }
+        : {}),
+    };
   });
 
   const stitched = stitchContinuationRows(yearNormalized);
@@ -204,7 +284,7 @@ export function reconcileStatementDeduplication<T extends ReconcilableRow>(param
     const dir = parseDirection(row);
     const amt = parseScaledAmount(row.amount);
     const signed = amt !== null && amt > BigInt(0) && dir ? (dir === 'credit' ? amt : -amt) : null;
-    const bal = parseScaledAmount(row.running_balance);
+    const bal = parseRunningBalanceScaled(row.running_balance);
     const ref = extractDistinctBankReference(text, row.bank_reference as string | null);
     const stem = narrationStem(text);
     const page = Number(row.page ?? row.page_number ?? 1);
@@ -223,13 +303,13 @@ export function reconcileStatementDeduplication<T extends ReconcilableRow>(param
     };
   });
 
-  const order = detectChronologicalOrder(indexed);
-  const chrono = order === 'desc' ? [...indexed].reverse() : indexed;
-
-  const openingScaled = parseScaledAmount(params.openingBalance);
-  const closingScaled = parseScaledAmount(params.closingBalance);
+  const openingScaled = parseRunningBalanceScaled(params.openingBalance);
+  const closingScaled = parseRunningBalanceScaled(params.closingBalance);
   const reportedCreditsScaled = parseScaledAmount(params.reportedCredits);
   const reportedDebitsScaled = parseScaledAmount(params.reportedDebits);
+
+  const order = detectChronologicalOrder(indexed, openingScaled);
+  const chrono = order === 'desc' ? [...indexed].reverse() : indexed;
 
   // Quick check: if summary math exists AND raw stitched input already reconciles with 0 balance breaks,
   // check if any same-ref duplicates exist; otherwise run full O(N) deduplication pass.

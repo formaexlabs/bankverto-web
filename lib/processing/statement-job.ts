@@ -31,6 +31,39 @@ const maxPages = PROCESSING_CONFIG.maxPdfPages;
 // fresh invocation (execution budget). 'deferred' = nothing was advanced (lease held elsewhere, not due yet).
 export type CloudflareDispatchStatus = 'completed' | 'terminal' | 'deferred' | 'continued';
 
+function hasValidDownloadedMagicBytes(mimeType: string, bytes: Uint8Array): boolean {
+  const mime = String(mimeType || '').trim().toLowerCase();
+  if (mime === 'application/pdf') {
+    const limit = Math.min(bytes.length, 16);
+    for (let i = 0; i <= limit - 5; i += 1) {
+      if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46 && bytes[i + 4] === 0x2d) {
+        return true;
+      }
+    }
+    return false;
+  }
+  if (mime === 'image/png') {
+    return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  }
+  if (mime === 'image/jpeg') {
+    return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mime === 'image/webp') {
+    return bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+  }
+  return true;
+}
+
+function formatColumnLayoutHintText(columnLayout: unknown): string {
+  if (!Array.isArray(columnLayout) || columnLayout.length < 3) return '';
+  const cleaned = columnLayout
+    .slice(0, 16)
+    .map((h) => (typeof h === 'string' ? h.trim().replace(/\s+/g, ' ').slice(0, 60) : ''))
+    .filter(Boolean);
+  if (cleaned.length < 3) return '';
+  return `Page 1 Column Header Layout (left-to-right column order ONLY; no transaction rows): ${JSON.stringify(cleaned)}`;
+}
+
 class InputRequired extends Error {
   constructor(readonly code: 'password_required' | 'invalid_password') {super(code);}
 }
@@ -320,6 +353,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (downloaded.error || !downloaded.data) throw new Error('source_download_unavailable');
     if (downloaded.data.size !== source.byte_size) throw new Error('source_checksum_mismatch');
     const bytes = Buffer.from(await downloaded.data.arrayBuffer());
+    if (!hasValidDownloadedMagicBytes(source.mime_type, bytes)) {
+      return await update('failed', 'failed', job.progress, 'invalid_file_format',
+        'Uploaded file signature does not match its declared format.') ? 'terminal' : 'deferred';
+    }
 
     let password: string | undefined;
     if (job.input_secret_ciphertext) {
@@ -508,12 +545,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
             extracted = await provider.extractGrid(page.grid,deadline,{recoverTruncation,pageNumber:page.pageNumber,pageCount:page.pageCount});
           } else {
             const detailImages = (recoverTruncation||recoverBoundary) ? await renderPageDetailViews(page.jpeg) : [];
+            const activeColumnLayoutHint = page.pageNumber > 1 ? page1ColumnLayoutHint : '';
             // Strict single-page isolation: never pass adjacent-page transaction lines into page extraction.
-            extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
+            extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
             const discrepancy = findPageBalanceBreak(extracted);
             if (discrepancy && hasBudget()) {
               try {
-                const refined = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
+                const refined = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
                 if (!findPageBalanceBreak(refined) || refined.rows.length >= extracted.rows.length) {
                   extracted = refined;
                 }
@@ -548,6 +586,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     function aggregate(page:any, extracted:Awaited<ReturnType<typeof provider.extractPage>>) {
       firstPage??=extracted;lastPage=extracted;
+      if (page.pageNumber === 1) {
+        const visionLayoutHint = formatColumnLayoutHintText((extracted as { columnLayout?: unknown }).columnLayout);
+        if (visionLayoutHint) page1ColumnLayoutHint = visionLayoutHint;
+      }
       if (extracted.currency) currencies.add(extracted.currency);
       if (extracted.openingBalance !== null) openingBalanceLabels.push(extracted.openingBalance);
       if(extracted.broughtForwardBalance!=null)broughtForwardLabels.push(extracted.broughtForwardBalance);
@@ -579,14 +621,23 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
 
     let statementHeaderText = '';
+    let page1ColumnLayoutHint = '';
     for await (const page of await readPages()) {
       if (page.pageNumber === 1 && 'text' in page && typeof page.text === 'string' && page.text.trim()) {
-        // Keep only period/account metadata header lines; stop before transaction rows or table headers so Page 1 rows cannot bleed into Page 2+.
+        // Keep only period/account metadata header lines; capture column-header layout separately without any transaction rows.
         const headerLines: string[] = [];
         for (const rawLine of page.text.split(/\r?\n/)) {
           const line = rawLine.trim();
           if (!line) continue;
-          if (/\b(?:particulars|narration|withdrawal|deposit|debit|credit)\b.*\bbalance\b/i.test(line)) break;
+          if (/\b(?:particulars|narration|description|withdrawal|deposit|debit|credit)\b.*\bbalance\b/i.test(line)) {
+            if (!page1ColumnLayoutHint && !/\d+\.\d{2}/.test(line)) {
+              const cols = line.split(/\s{2,}|\t|\|/).map((s) => s.trim()).filter(Boolean);
+              if (cols.length >= 3) {
+                page1ColumnLayoutHint = formatColumnLayoutHintText(cols);
+              }
+            }
+            break;
+          }
           if (/^\d{1,2}[-/.](?:\d{1,2}|[A-Za-z]{3})[-/.]\d{2,4}\b/.test(line) && /\d+\.\d{2}/.test(line)) break;
           headerLines.push(line);
           if (headerLines.join('\n').length >= 800) break;
@@ -628,7 +679,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
         sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount:page.pageCount};
       batch.push({page,chunk,binding});
-      if (batch.length >= poolSize) {
+      // Extract Page 1 before batching Pages 2..N so its column-header layout (without rows) guides continuation pages.
+      if ((page.pageNumber === 1 && page.pageCount > 1) || batch.length >= poolSize) {
         const outcome = await flush();
         if (outcome) return outcome;
         if (!hasBudget() && page.pageNumber < page.pageCount) {
@@ -861,6 +913,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           if (retry < 2) await pause(600 * (retry + 1));
         }
         if (appended.error) {
+          await db.rpc('rollback_partial_statement_finalization', {
+            p_document_id: job.document_id,
+            p_workspace_id: job.workspace_id,
+            p_source_sha256: source.source_sha256,
+          }).then(() => undefined, () => undefined);
           throwLedgerWriteFailure(`append_chunk_${ci}`, appended, chunk.length);
         }
         sequenceOffset += chunk.length;

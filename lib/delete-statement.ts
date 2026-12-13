@@ -43,10 +43,21 @@ export async function deleteStatement(s:any,userId:string,id:string,expectedWork
    const reserved=await s.rpc('set_document_deletion_intent',{p_document:id,p_deleting:true});
    if(reserved.error)return failure(reserved.error.message?.includes('locked')?'Reopen the review before deleting this statement.':'Could not start deletion. Please retry.',409);
   }
-  try{await removeStoredObject(s,'bank-statements',doc.storage_path||'')}catch{
+  const hasServiceAdminEnv = Boolean(
+   process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+  );
+  const admin = hasServiceAdminEnv
+   ? await import('./supabase/service-admin').then((m) => (m.serviceAdminConfigured() ? m.createServiceAdmin() : null)).catch(() => null)
+   : null;
+  try{
+   await removeStoredObject(admin ?? s,'bank-statements',doc.storage_path||'');
+  }catch{
    // Keep the reservation while storage state is uncertain. A retry resumes;
    // new sign-offs must not attach to a source that may already be removed.
    return failure('Could not remove the source file. Retry deletion to finish.');
+  }
+  if (admin) {
+   await admin.from('statement_source_cleanup').delete().eq('document_id', id).then(() => undefined, () => undefined);
   }
   const removed=await s.from('documents').delete().eq('id',id).eq('workspace_id',doc.workspace_id).select('id').maybeSingle();
   if(removed.error)return failure('The source file was removed, but the statement record could not be deleted. Retry to finish.');

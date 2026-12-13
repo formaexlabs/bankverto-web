@@ -86,9 +86,16 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   const deadline=Date.now()+260_000;
   const budget=AbortSignal.timeout(260_000);
   const db=createServiceAdmin(budget);
+  const initialDoc = await db.from('documents').select('id,workspace_id,status').eq('id', documentId).maybeSingle();
+  if (!initialDoc.data || initialDoc.data.status !== 'completed') {
+    await createServiceAdmin(AbortSignal.timeout(10_000))
+      .rpc('finish_statement_semantic_dispatch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_outcome:'stale'})
+      .then(()=>undefined,()=>undefined);
+    return 'stale' as const;
+  }
   // The catalogue actually available in Postgres is authoritative; preserve
   // stable protocol IDs for known categories and append any newly added names.
-  let docWorkspaceId: string | null = null;
+  let docWorkspaceId: string | null = initialDoc.data.workspace_id ?? null;
   let catalogue:ReadonlyArray<{id:number;name:string;kind:'expense'|'income'|'transfer'}>|undefined;
   async function systemCatalogue(){
     if(catalogue)return catalogue;
@@ -159,6 +166,8 @@ export async function assignRemainingFallbackCategories(
       .eq('document_id', documentId)
       .eq('workspace_id', doc.workspace_id)
       .is('category_id', null)
+      .is('reviewed_at', null)
+      .or('category_source.is.null,category_source.not.in.(manual,user,workspace_rule,merchant_memory)')
       .limit(2000),
   ]);
 
@@ -228,7 +237,8 @@ export async function assignRemainingFallbackCategories(
       .from('transactions')
       .update(safePatch)
       .eq('id', row.id)
-      .is('category_id', null);
+      .is('category_id', null)
+      .is('reviewed_at', null);
     if (!error) updated++;
   }
   return updated;
@@ -257,6 +267,8 @@ export async function runInlineTier2BatchedEnrichment(
       .eq('document_id', documentId)
       .eq('workspace_id', doc.workspace_id)
       .is('category_id', null)
+      .is('reviewed_at', null)
+      .or('category_source.is.null,category_source.not.in.(manual,user,workspace_rule,merchant_memory)')
       .order('statement_sequence', {ascending: true})
       .limit(1000),
   ]);
@@ -389,7 +401,8 @@ export async function runInlineTier2BatchedEnrichment(
               .from('transactions')
               .update(safePatch)
               .eq('id', row.id)
-              .is('category_id', null);
+              .is('category_id', null)
+              .is('reviewed_at', null);
             if (!error) classified++;
           }
         }

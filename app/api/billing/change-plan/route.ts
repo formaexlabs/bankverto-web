@@ -31,13 +31,20 @@ export async function POST(request:Request){
  const metadata=immediate
   ?{plan_change:"provider_confirmed",scheduled_plan_code:null,scheduled_plan_id:null,schedule_change_at:"now"}
   :{plan_change:"awaiting_provider_confirmation",scheduled_plan_code:target.code,scheduled_plan_id:target.id,schedule_change_at:"cycle_end"};
+ let bridgeResult:{ok?:boolean;preserved_payg_pages?:number}|null=null;
  try{
-  await billingBridge({
+  bridgeResult=await billingBridge<{ok:boolean;preserved_payg_pages?:number}>({
    action:"change_subscription",actor_id:user.id,subscription_id:sub.id,plan_id:target.id,immediate,metadata,
   });
  }catch{
   return NextResponse.json({error:"The payment provider accepted the change. Synchronization is pending."},{status:202});
  }
- return NextResponse.json({ok:true,plan:{code:target.code,name:target.name},scheduleChangeAt:schedule,providerConfirmed:immediate});
+ return NextResponse.json({
+  ok:true,
+  plan:{code:target.code,name:target.name},
+  scheduleChangeAt:schedule,
+  providerConfirmed:immediate,
+  ...(typeof bridgeResult?.preserved_payg_pages==='number'?{preservedPaygPages:bridgeResult.preserved_payg_pages}:{}),
+ });
 }
 

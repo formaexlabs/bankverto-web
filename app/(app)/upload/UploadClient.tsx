@@ -63,7 +63,7 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   const search=new URLSearchParams(window.location.search);
   setClientQuery({
    caParam:search.get('ca')==='1',
-   workspaceId:caContext?.workspaceId||search.get('workspaceId')||workspaceCookieValue(document.cookie),
+   workspaceId:caContext?.workspaceId||search.get('workspaceId')||workspaceCookieValue(typeof document!=='undefined'?document.cookie:''),
    resuming:Boolean(search.get('resumeId')),
   });
  },[embedded,caContext?.workspaceId]);
@@ -144,6 +144,10 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
     try{
      patch(entry.key,{stage:'preparing',error:undefined});
      const sha256=await sourceChecksum(file,signal);
+     const headerSlice=new Uint8Array(await file.slice(0,16).arrayBuffer());
+     let headerBinary='';
+     for(let i=0;i<headerSlice.length;i++)headerBinary+=String.fromCharCode(headerSlice[i]);
+     const magicBytes=headerBinary?btoa(headerBinary):undefined;
      const pdfMeta=mime==='application/pdf'?await inspectPdfClientMetadata(file):{pageCount:null,passwordRequired:false};
      const reference=await withUploadSignal(uploadResumeReference({userId:user.id,workspaceId:workspace.id,clientId:isCA?clientId:null,checksum:sha256,filename:file.name}),signal);
      key=reference.key;
@@ -152,7 +156,7 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
      signal.throwIfAborted();rememberUploadResume(key,id);
      savedId=id;
-     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(pdfMeta.pageCount?{pageCount:pdfMeta.pageCount}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(magicBytes?{magicBytes}:{}),...(pdfMeta.pageCount?{pageCount:pdfMeta.pageCount}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='upload_session_expired'){expiredResumeIds.current.add(id);forgetUploadResume(key);savedId=undefined;patch(entry.key,{id:undefined});}
