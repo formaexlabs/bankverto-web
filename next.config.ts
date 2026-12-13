@@ -10,7 +10,6 @@ const statementWorkerAssets = [
   ...pdfAssets,
   "./processing/native/**/*",
   "./node_modules/pyodide/**/*",
-  "./node_modules/ws/**/*",
 ];
 
 const nextConfig: NextConfig = {

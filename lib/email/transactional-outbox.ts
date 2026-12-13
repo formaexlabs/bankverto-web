@@ -40,7 +40,7 @@ function message(row: Notification) {
 <body style="margin:0;background:#f7f6f2;color:#171717;font-family:Arial,Helvetica,sans-serif;line-height:1.6">
 <table role="presentation" width="100%"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#fff;border:1px solid #deded9">
-<tr><td style="padding:28px;border-bottom:1px solid #deded9;font-size:24px;font-weight:700">Bankverto</td></tr>
+<tr><td style="padding:28px;border-bottom:1px solid #deded9;font-size:24px;font-weight:700"><img src="https://bankverto.com/icon-192.png" width="32" height="32" alt="Bankverto" style="display:inline-block;vertical-align:middle;border:0;margin-right:10px">Bankverto</td></tr>
 <tr><td style="padding:28px"><h1 style="font-size:24px;line-height:1.3">${heading}</h1><p>${escapeHtml(body)}</p>
 <p style="margin:28px 0"><a href="${link}" style="display:inline-block;background:#171717;color:#fff;padding:13px 20px;text-decoration:none;font-weight:700">${button}</a></p></td></tr>
 <tr><td style="padding:20px 28px;border-top:1px solid #deded9;font-size:12px;color:#525252">Bankverto · Financial records, made reviewable.<br>We never ask for your bank password, card PIN or payment OTP by email.<br><a href="${origin}/contact">Contact support</a> · <a href="${origin}/privacy">Privacy</a></td></tr>

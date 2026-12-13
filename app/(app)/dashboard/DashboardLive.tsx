@@ -3,10 +3,11 @@ import {startVisiblePolling} from "@/lib/visible-polling";
 import TableFrame from "@/app/components/TableFrame";
 import {formatDateTime} from "@/lib/display-date";
 
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState, useTransition} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {createClient} from '@/lib/supabase/browser';
+import {createTimeoutSignal} from '@/lib/abort-signal';
 import ProcessingStatus from '../../components/ProcessingStatus';
 import ConfirmAction from '../../components/ConfirmAction';
 
@@ -16,6 +17,7 @@ const friendlyError=(j:Job)=>({incomplete_statement_pages:'The source is missing
 
 export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{initialDocs:Doc[];initialJobs:Job[];workspaceId:string}){
   const router=useRouter();
+  const [isPending,startTransition]=useTransition();
   const [docs,setDocs]=useState(initialDocs);
   const [jobs,setJobs]=useState<Record<string,Job>>(()=>Object.fromEntries(initialJobs.map(job=>[job.document_id,job])));
   const [deletingId,setDeletingId]=useState('');
@@ -40,8 +42,9 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
 
   async function deleteDocument(documentId:string){
     setDeletingId(documentId);setActionError('');
+    const timeout=createTimeoutSignal(30000);
     try{
-      const r=await fetch('/api/documents/'+documentId,{method:'DELETE',signal:AbortSignal.timeout(30000)});
+      const r=await fetch('/api/documents/'+documentId,{method:'DELETE',signal:timeout.signal});
       const data=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(data.error||'Statement could not be deleted. Please try again.');
       setDocs(current=>current.filter(doc=>doc.id!==documentId));
@@ -50,11 +53,12 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
         delete next[documentId];
         return next;
       });
-      router.refresh();
+      startTransition(()=>{router.refresh();});
     }catch(e){
       setActionError(e instanceof Error?e.message:'Statement could not be deleted. Please try again.');
       return false;
     }finally{
+      timeout.cleanup();
       setDeletingId('');
     }
   }

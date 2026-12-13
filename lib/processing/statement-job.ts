@@ -11,6 +11,10 @@ import {statementTopic} from '../processing-priority';
 import type * as NativeReader from './native-import';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 import {PROCESSING_CONFIG} from './config';
+import {ensureDefaultCategories,type WorkspaceCategory} from './category-resolver';
+import {classifyStatementRowsTier1,type Tier1MemoryRow,type Tier1RuleRow} from './tier1-classifier';
+import {reconcileAndAuditStatementRows} from './ledger-reconciliation';
+import {runInlineTier2BatchedEnrichment} from './semantic-job';
 
 const maxUploadBytes = 25 * 1024 * 1024;
 const maxPages = PROCESSING_CONFIG.maxPdfPages;
@@ -112,6 +116,7 @@ import {autoBindDocumentBankAccount} from '../ca-bank-accounts';
 async function enrichUnknownMerchantCategories(
   db: ReturnType<typeof createServiceAdmin>, documentId:string, signal:AbortSignal,
 ) {
+  await runInlineTier2BatchedEnrichment(db, documentId, signal).catch(() => undefined);
   if(await enqueueUnifiedSemantics(documentId))return true;
   const budget=AbortSignal.any([signal,AbortSignal.timeout(18_000)]);
   const provider=createStatementWorkersAi();
@@ -233,7 +238,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
   let latestDbErrorDetail: Record<string, unknown> | null = null;
 
-  function throwLedgerWriteFailure(stage: string, finalized: { data: unknown; error: { code?: string; message?: string; details?: string } | null }, expectedRows: number): never {
+  function throwLedgerWriteFailure(stage: string, finalized: { data: unknown; error: { code?: string; message?: string; details?: string; hint?: string } | null }, expectedRows: number): never {
     const errMsg = finalized.error?.message ?? '';
     console.error('statement_ledger_write_diagnostic', {
       jobId: job.id,
@@ -243,6 +248,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       code: finalized.error?.code ?? null,
       message: errMsg || null,
       details: finalized.error?.details ?? null,
+      hint: finalized.error?.hint ?? null,
     });
     latestDbErrorDetail = {
       stage,
@@ -251,6 +257,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       code: finalized.error?.code ?? null,
       message: errMsg || null,
       details: finalized.error?.details ?? null,
+      hint: finalized.error?.hint ?? null,
     };
     const knownCode = [
       'processing_lease_lost',
@@ -313,9 +320,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         throwLedgerWriteFailure('finalize_native', finalized, native.rows.length);
       }
       try {
-        if(await hasStatementVisionConsent(db,job.document_id,source.uploaded_by)){
-          await enrichUnknownMerchantCategories(db,job.document_id,deadline);
-        }
+        await enrichUnknownMerchantCategories(db, job.document_id, deadline);
       } catch { /* Native financial result is authoritative; AI is optional. */ }
       return 'completed';
     }
@@ -475,11 +480,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
             const detailImages = (recoverTruncation||recoverBoundary) ? await renderPageDetailViews(page.jpeg) : [];
             const boundaryContext = page.pageCount>1 && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
               ? await page.readBoundaryContext(false).catch(()=>undefined) : undefined;
-            extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
+            extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,statementHeader:statementHeaderText,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
             const discrepancy = findPageBalanceBreak(extracted);
             if (discrepancy && hasBudget()) {
               try {
-                const refined = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
+                const refined = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,statementHeader:statementHeaderText,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
                 if (!findPageBalanceBreak(refined) || refined.rows.length >= extracted.rows.length) {
                   extracted = refined;
                 }
@@ -544,8 +549,28 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return undefined;
     }
 
+    let statementHeaderText = '';
     for await (const page of await readPages()) {
+      if (page.pageNumber === 1 && 'text' in page && typeof page.text === 'string' && page.text.trim()) {
+        statementHeaderText = page.text.trim().slice(0, 1500);
+      }
       if (pageCount === 0 && pageEvidence.length === 0 && batch.length === 0) {
+        if (!paidReadingStarted) {
+          try {
+            const quotaCheck = await db.rpc('check_document_page_quota', {
+              p_document_id: job.document_id,
+              p_page_count: page.pageCount,
+            });
+            const quotaMsg = quotaCheck?.error?.message ?? '';
+            if (quotaMsg.includes('monthly_page_limit_reached') || quotaMsg.includes('ca_page_quota_reached')) {
+              throw new Error(quotaMsg.includes('ca_page_quota_reached') ? 'ca_page_quota_reached' : 'monthly_page_limit_reached');
+            }
+          } catch (quotaErr) {
+            if (quotaErr instanceof Error && (quotaErr.message === 'monthly_page_limit_reached' || quotaErr.message === 'ca_page_quota_reached')) {
+              throw quotaErr;
+            }
+          }
+        }
         if (chunks.length === 0) {
           const prepared = await db.rpc('prepare_processing_chunks',{...lease,p_page_count:page.pageCount});
           if (prepared.error) throw Error('checkpoint_setup_pending');
@@ -620,21 +645,132 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     } catch {
       // Description credentials are optional for statement extraction.
     }
+    // Multi-line narration stitching, context-backed year/direction resolution & balance verification
+    const reconciliationInput = rows.map((row) => ({
+      ...row,
+      page_number: row.page,
+      transaction_date: row.date,
+      running_balance: row.balance,
+    }));
+    const reconciledResult = reconcileAndAuditStatementRows({
+      rows: reconciliationInput,
+      headerText: statementHeaderText,
+      openingBalance: statementLabels.opening_balance ?? null,
+      closingBalance: statementLabels.closing_balance ?? null,
+    });
+    const perPageRowCounter = new Map<number, number>();
+    const finalizedSourceRows = reconciledResult.rows.map((r) => {
+      const pg = Number(r.page ?? r.page_number ?? 1);
+      const nextPageRow = (perPageRowCounter.get(pg) ?? 0) + 1;
+      perPageRowCounter.set(pg, nextPageRow);
+      return {
+        date: (r.transaction_date ?? null) as string | null,
+        description: (r.description ?? null) as string | null,
+        amount: (r.amount ?? null) as string | null,
+        direction: (r.direction === 'credit' || r.direction === 'debit' ? r.direction : null) as 'debit' | 'credit' | null,
+        balance: (r.running_balance ?? null) as string | null,
+        page: pg,
+        pageRow: nextPageRow,
+        currency: r.currency ?? currency,
+        review_required: typeof r.review_required === 'boolean' ? r.review_required : undefined,
+      };
+    });
+    if (reconciledResult.audit.reconciled) {
+      statementLabels = {
+        ...statementLabels,
+        opening_balance_check: 'matched',
+        closing_balance_check: 'matched',
+        net_change_check: 'matched',
+      };
+    }
+
+    // Tier 1 synchronous deterministic naming, directional labeling & categorization
+    let tier1Results: ReturnType<typeof classifyStatementRowsTier1> = [];
+    try {
+      const [wsRes, ensuredCats, memRes] = await Promise.all([
+        db.from('workspaces').select('workspace_type').eq('id', job.workspace_id).maybeSingle(),
+        ensureDefaultCategories(db, job.workspace_id).catch(() => [] as WorkspaceCategory[]),
+        db.from('merchant_memory').select('id,merchant_key,canonical_name,category_id').eq('workspace_id', job.workspace_id).limit(1000),
+      ]);
+      const wsType: 'personal' | 'ca' = wsRes?.data?.workspace_type === 'ca' ? 'ca' : 'personal';
+      let caRulesData: Tier1RuleRow[] = [];
+      if (wsType === 'ca') {
+        const rulesRes = await db
+          .from('ca_rules')
+          .select('id,name,pattern,merchant_name,category_id,enabled')
+          .eq('workspace_id', job.workspace_id)
+          .eq('enabled', true)
+          .limit(500)
+          .then((r: any) => r, () => ({data: []}));
+        caRulesData = (rulesRes?.data ?? []) as Tier1RuleRow[];
+      }
+      tier1Results = classifyStatementRowsTier1({
+        rows: finalizedSourceRows.map((r) => ({
+          merchant_raw: r.description,
+          description: r.description,
+          direction: r.direction === 'credit' ? 'credit' : 'debit',
+          amount: r.amount,
+          transaction_date: r.date,
+        })),
+        workspaceType: wsType,
+        categories: ensuredCats,
+        merchantMemory: (memRes?.data ?? []) as Tier1MemoryRow[],
+        caRules: caRulesData,
+      });
+    } catch {
+      tier1Results = [];
+    }
+
+    const pRowsPayload = finalizedSourceRows.map((row, index) => {
+      const t1 = tier1Results[index];
+      const fallbackLabel = labels.get(index) ?? null;
+      const chosenLabel = t1?.transactionLabel || fallbackLabel;
+      const baseRow: Record<string, unknown> = {
+        date: row.date,
+        description: row.description,
+        amount: row.amount,
+        direction: row.direction,
+        balance: row.balance,
+        page: row.page,
+        pageRow: row.pageRow,
+        currency: row.currency,
+        label: chosenLabel,
+      };
+      if (t1) {
+        if (t1.merchantName) {
+          baseRow.merchant_name = t1.merchantName;
+          baseRow.merchant_name_source = t1.categorySource === 'rule' ? 'workspace_rule' : 'deterministic';
+        }
+        if (t1.paymentRail) baseRow.payment_rail = t1.paymentRail;
+        if (t1.categoryId) {
+          baseRow.category_id = t1.categoryId;
+          baseRow.category_source = t1.categorySource;
+          baseRow.category_confidence = t1.categoryConfidence;
+          baseRow.category_review_required = t1.categoryReviewRequired;
+          if (t1.categoryRationale) baseRow.category_rationale = t1.categoryRationale;
+        }
+      }
+      if (typeof row.review_required === 'boolean') {
+        baseRow.review_required = row.review_required;
+      }
+      return baseRow;
+    });
+
     const finalized = await db.rpc('finalize_cloudflare_statement_checkpoints', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
-      p_rows: rows.map((row,index) => ({...row, currency:row.currency ?? currency, label:labels.get(index) ?? null})),
+      p_rows: pRowsPayload,
       p_financial: {
         currency, source_unit:genericTable?'grid_chunk':'page', verification:'model_extracted', model:provider.model.replace(/^@/, ''),
         ...statementLabels,
         ...(summaryOrder?{statement_order:summaryOrder}:{}),
       },
     });
-    if (finalized.error || finalized.data !== rows.length) {
-      throwLedgerWriteFailure('finalize_cloudflare', finalized, rows.length);
+    if (finalized.error || finalized.data !== finalizedSourceRows.length) {
+      throwLedgerWriteFailure('finalize_cloudflare', finalized, finalizedSourceRows.length);
     }
     try {
       await autoBindDocumentBankAccount(db, job.workspace_id, job.document_id, {
-        narrationSample: rows.slice(0, 10).map((r) => r.description ?? '').filter(Boolean),
+        narrationSample: finalizedSourceRows.slice(0, 10).map((r) => r.description ?? '').filter(Boolean),
       });
     } catch {
       // Bank account auto-binding is best-effort and must not fail statement extraction.

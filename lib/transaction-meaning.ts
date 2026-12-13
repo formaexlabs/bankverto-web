@@ -337,8 +337,9 @@ export function transactionMeaning(row:TransactionMeaningInput, lens: WorkspaceL
     'Bank transfer received','Bank transfer sent','Automated debit','Automated credit',
   ].includes(meaning);
   const genericSaved=/^(?:UPI payment(?: (?:sent|received))?|(?:Bank )?transfer (?:sent|received)|Card purchase|Direct debit payment|Automated (?:debit|credit)|Transaction|Payment (?:sent|received))$/i.test(saved);
+  const structuredDirectional=/^(?:(?:UPI|Card) Payment (?:To|From)|Card Refund From|(?:NEFT|IMPS|RTGS) Transfer (?:To|From)|Auto-Debit To|NACH Credit From|Cheque (?:Paid To|Received From)|ATM Cash Withdrawal|Cash Deposit|Self Transfer (?:To|From)|Term Deposit Sweep (?:To|From) FD|Bank Charges — |Interest Credited|Tax \/ Statutory Payment — )/i.test(saved);
   const specificSaved=!cancelled&&!conflict&&saved&&!genericSaved?
-    (row.category_source==='ai'?formatModelTitle(saved):cleanSavedLabel(saved)):null;
+    ((row.category_source==='ai'||structuredDirectional)?formatModelTitle(saved):cleanSavedLabel(saved)):null;
   const customDescription=row.manual_description?.trim()||null;
   // A saved AI enrichment label can lead the display when there is no source
   // conflict, adjustment, or user-curated merchant. Manual descriptions win.

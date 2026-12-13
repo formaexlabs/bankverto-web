@@ -1,6 +1,7 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { filterCategorizationLedgers, type TallyLedger } from "@/lib/tally-ledgers";
 import { literalRuleMatch } from "@/lib/rule-preview";
 import { buildSplitPreset, type SplitPresetKind } from "@/lib/accounting";
@@ -26,6 +27,8 @@ export default function TransactionsWorkbenchClient({
   canContraPair: boolean;
   caRole: "partner" | "staff";
 }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [rows, setRows] = useState<any[]>(initialTransactions);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "unreviewed" | "categorized" | "approved" | "exported" | "contra">("all");
@@ -53,30 +56,38 @@ export default function TransactionsWorkbenchClient({
 
   async function saveLedger(tx: any, ledgerAccount: string) {
     setError("");
+    const nextLedger = ledgerAccount.trim() || null;
+    const prevRows = rows;
+    // Optimistic update for instantaneous CA workbench feedback
+    setRows((prev) =>
+      prev.map((r) =>
+        r.id === tx.id
+          ? { ...r, ledger_account: nextLedger, review_status: nextLedger ? "categorized" : "unreviewed", category_review_required: false }
+          : r,
+      ),
+    );
     const res = await fetch(`/api/ca/clients/${clientId}/override`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         transactionId: tx.id,
-        ledgerAccount: ledgerAccount.trim() || null,
+        ledgerAccount: nextLedger,
         voucherTypeOverride: tx.voucher_type || null,
       }),
     });
     if (!res.ok) {
       const b = await res.json().catch(() => ({}));
+      setRows(prevRows);
       setError(b.error || "Could not update ledger.");
       return;
     }
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === tx.id
-          ? { ...r, ledger_account: ledgerAccount.trim() || null, review_status: ledgerAccount.trim() ? "categorized" : "unreviewed" }
-          : r,
-      ),
-    );
+    startTransition(() => {
+      router.refresh();
+    });
   }
 
   async function runContraPairing() {
+    if (busy || isPending) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -86,7 +97,10 @@ export default function TransactionsWorkbenchClient({
       });
       const b = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(b.error || "Could not run Contra pairing.");
-      setMessage(`Auto-paired ${b.pairedCount ?? 0} cross-bank Contra transfer(s). Refreshing…`);
+      setMessage(`Auto-paired ${b.pairedCount ?? 0} cross-bank Contra transfer(s). Updating…`);
+      startTransition(() => {
+        router.refresh();
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Contra pairing failed.");
     } finally {
@@ -95,8 +109,9 @@ export default function TransactionsWorkbenchClient({
   }
 
   async function saveRuleFromRow(tx: any) {
+    if (busy || isPending) return;
     const ledger = (tx.ledger_account || "").trim();
-    const pattern = (tx.raw_narration || tx.humanized_description || "").trim().slice(0, 80);
+    const pattern = (tx.raw_narration || tx.transaction_label || tx.humanized_description || "").trim().slice(0, 80);
     if (!ledger || pattern.length < 3) {
       setError("Assign a Tally ledger first (and ensure narration has at least 3 characters) before saving a rule.");
       return;
@@ -124,6 +139,9 @@ export default function TransactionsWorkbenchClient({
         }),
       );
       setMessage(`Rule saved and swept ${Math.max(b.swept ?? 0, localSwept)} unreviewed/Suspense row(s).`);
+      startTransition(() => {
+        router.refresh();
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save rule.");
     } finally {
@@ -162,6 +180,9 @@ export default function TransactionsWorkbenchClient({
       if (!res.ok) throw new Error(b.error || "Could not save split voucher lines.");
       setMessage("Saved split voucher allocations.");
       setSplitTx(null);
+      startTransition(() => {
+        router.refresh();
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to save splits.");
     } finally {
@@ -192,8 +213,8 @@ export default function TransactionsWorkbenchClient({
 
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {canContraPair ? (
-            <button type="button" onClick={() => void runContraPairing()} disabled={busy} className="capsule-btn capsule-outline">
-              Run Cross-Bank Contra Pairing
+            <button type="button" onClick={() => void runContraPairing()} disabled={busy || isPending} className="capsule-btn capsule-outline">
+              {busy || isPending ? "Updating…" : "Run Cross-Bank Contra Pairing"}
             </button>
           ) : (
             <Link href={billingDestination("ca", workspaceId, "plans")} className="capsule-btn capsule-outline">
@@ -234,7 +255,14 @@ export default function TransactionsWorkbenchClient({
                   <td data-label="Date" style={{ whiteSpace: "nowrap" }}>{tx.transaction_date}</td>
                   <td data-label="Bank Account" style={{ fontSize: 12 }}>{bankAcc ? bankAcc.bank_name : "Unmapped"}</td>
                   <td data-label="Narration" style={{ maxWidth: 320 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{tx.humanized_description}</div>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>
+                      {tx.transaction_label || tx.humanized_description}
+                      {tx.category_review_required && (
+                        <span className="pill-tag" style={{ marginLeft: 8, fontSize: 11, fontWeight: 500 }}>
+                          Needs review
+                        </span>
+                      )}
+                    </div>
                     <div style={{ fontSize: 11, color: "var(--color-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {tx.raw_narration}
                     </div>
@@ -277,8 +305,8 @@ export default function TransactionsWorkbenchClient({
                       </Link>
                     )}
                     {tx.ledger_account && (
-                      <button type="button" onClick={() => void saveRuleFromRow(tx)} disabled={busy} className="capsule-btn capsule-outline" style={{ height: 28, fontSize: 12 }}>
-                        Save Rule
+                      <button type="button" onClick={() => void saveRuleFromRow(tx)} disabled={busy || isPending} className="capsule-btn capsule-outline" style={{ height: 28, fontSize: 12 }}>
+                        {busy || isPending ? "Saving…" : "Save Rule"}
                       </button>
                     )}
                   </td>
@@ -351,8 +379,8 @@ export default function TransactionsWorkbenchClient({
                 + Add Line
               </button>
             </div>
-            <button type="button" onClick={() => void saveSplitLines()} disabled={busy} className="capsule-btn capsule-primary">
-              {busy ? "Saving…" : "Save Split Lines"}
+            <button type="button" onClick={() => void saveSplitLines()} disabled={busy || isPending} className="capsule-btn capsule-primary">
+              {busy || isPending ? "Saving…" : "Save Split Lines"}
             </button>
           </div>
         </div>

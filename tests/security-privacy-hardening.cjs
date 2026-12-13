@@ -96,7 +96,7 @@ process.env.NEXT_PUBLIC_APP_URL='https://bankverto.vercel.app';
  assert.equal((await route.POST(hostile)).status,200);
  assert.equal(signups.length,1);
  assert.equal(signups[0].options.emailRedirectTo,
-  'https://bankverto.vercel.app/auth/callback?next=/workspaces',
+  'https://bankverto.vercel.app/auth/confirm?next=/workspaces',
   'confirmation links must derive from the configured trusted app origin, never Host');
  assert.deepEqual(signups[0].options.data,{
   terms_accepted:true,terms_version:terms.TERMS_VERSION,

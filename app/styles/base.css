@@ -32,6 +32,17 @@ textarea {
   color: inherit;
 }
 
+button,
+a,
+[role="button"],
+.btn,
+.capsule-btn,
+select,
+input[type="checkbox"],
+input[type="radio"] {
+  touch-action: manipulation;
+}
+
 .skip-link {
   position: absolute;
   left: -9999px;
@@ -615,6 +626,10 @@ textarea {
   text-decoration: underline;
 }
 
+.auth-mobile-header {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .auth-shell.auth-rebuilt {
     grid-template-columns: 1fr;
@@ -626,6 +641,17 @@ textarea {
   .auth-card {
     padding: 28px 22px;
     max-width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .auth-aside {
+    display: none;
+  }
+  .auth-mobile-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 18px;
   }
 }
 

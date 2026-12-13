@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {recordAudit} from '@/lib/audit';
 import {createClient} from '@/lib/supabase/server';
+import {isolateCounterpartyAndLabel} from '@/lib/universal-narration-parser';
 
 export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const supabase=await createClient();
@@ -51,16 +52,47 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
   const caWs=(ca||[]).find((w:any)=>w.workspace_id===before.workspace_id);
   const canRemember=!caWs||['owner','admin'].includes(caWs.role);
   if(canRemember){
-   const merchantKey=String(tx.merchant_raw||before.merchant_raw||tx.merchant_name||before.merchant_name||'').trim().toLowerCase();
+   const rawSource=String(tx.merchant_raw||before.merchant_raw||tx.merchant_name||before.merchant_name||'').trim();
+   const dir=tx.direction==='credit'?'credit':'debit';
+   const iso=isolateCounterpartyAndLabel(rawSource,dir);
+   const merchantKey=(iso.normalizedKey||iso.counterparty||String(tx.merchant_name||before.merchant_name||rawSource)).trim().toLowerCase();
+   const canonicalName=String(tx.merchant_name||before.merchant_name||iso.counterparty||rawSource||'').trim();
+   const categoryId=(tx.category_id as string|null)||null;
    if(merchantKey){
     const memory=await supabase.from('merchant_memory').upsert({
      workspace_id:before.workspace_id,
      merchant_key:merchantKey,
-     canonical_name:String(tx.merchant_name||before.merchant_name||before.merchant_raw||''),
-     category_id:(tx.category_id as string|null)||null,
+     canonical_name:canonicalName,
+     category_id:categoryId,
      updated_by:user.id,
     },{onConflict:'workspace_id,merchant_key'});
     if(memory.error)console.error('merchant_memory_update_failed',{transactionId:id,code:memory.error.code});
+
+    if(caWs&&merchantKey.length>=3){
+     const existingRule=await supabase
+      .from('ca_rules')
+      .select('id')
+      .eq('workspace_id',before.workspace_id)
+      .ilike('pattern',merchantKey)
+      .limit(1)
+      .maybeSingle();
+     if(existingRule.data?.id){
+      await supabase
+       .from('ca_rules')
+       .update({merchant_name:canonicalName||null,category_id:categoryId,enabled:true})
+       .eq('id',existingRule.data.id)
+       .eq('workspace_id',before.workspace_id);
+     }else{
+      await supabase.from('ca_rules').insert({
+       workspace_id:before.workspace_id,
+       name:(canonicalName||merchantKey).slice(0,80),
+       pattern:merchantKey.slice(0,120),
+       merchant_name:canonicalName||null,
+       category_id:categoryId,
+       enabled:true,
+      });
+     }
+    }
    }
   }
  }

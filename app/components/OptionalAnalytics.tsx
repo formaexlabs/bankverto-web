@@ -30,7 +30,10 @@ function getOrCreateId(key: string, store: Storage): string {
 
 function safeSource(): string {
   try {
-    const host = new URL(document.referrer).hostname.toLowerCase();
+    let host = "";
+    if (document.referrer) {
+      host = new URL(document.referrer).hostname.toLowerCase();
+    }
     if (/^(www\.)?google\./.test(host)) return "google";
     if (/^(www\.)?bing\.com$/.test(host)) return "bing";
     if (/^(www\.)?duckduckgo\.com$/.test(host)) return "duckduckgo";

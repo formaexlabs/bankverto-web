@@ -8,6 +8,10 @@ export type UploadAllowance = {
   uploadLimit: number | null;
   uploadsUsed: number;
   uploadsRemaining: number | null;
+  pageLimit?: number | null;
+  pagesUsed?: number;
+  pagesRemaining?: number | null;
+  paygBalance?: number;
 };
 
 /** Missing or malformed entitlement data must never become an unlimited allowance. */
@@ -20,7 +24,19 @@ export function parseUploadAllowance(value: unknown): UploadAllowance | null {
       !(v.uploadLimit === null || count(v.uploadLimit)) ||
       !(v.uploadsRemaining === null || count(v.uploadsRemaining))) return null;
   if (v.uploadLimit === null ? v.uploadsRemaining !== null : v.uploadsRemaining !== Math.max(0, v.uploadLimit - v.uploadsUsed)) return null;
-  return v as UploadAllowance;
+  const result: UploadAllowance = {
+    workspaceId: v.workspaceId,
+    planName: v.planName,
+    planCode: v.planCode,
+    uploadLimit: v.uploadLimit as number | null,
+    uploadsUsed: v.uploadsUsed as number,
+    uploadsRemaining: v.uploadsRemaining as number | null,
+  };
+  if ('pageLimit' in v && (v.pageLimit === null || count(v.pageLimit))) result.pageLimit = v.pageLimit as number | null;
+  if ('pagesUsed' in v && count(v.pagesUsed)) result.pagesUsed = v.pagesUsed as number;
+  if ('pagesRemaining' in v && (v.pagesRemaining === null || count(v.pagesRemaining))) result.pagesRemaining = v.pagesRemaining as number | null;
+  if ('paygBalance' in v && count(v.paygBalance)) result.paygBalance = v.paygBalance as number;
+  return result;
 }
 
 export function isSingleFilePlan(allowance: Pick<UploadAllowance, 'planCode'>): boolean {
@@ -28,16 +44,19 @@ export function isSingleFilePlan(allowance: Pick<UploadAllowance, 'planCode'>): 
 }
 
 export function uploadAllowanceLabel(allowance: UploadAllowance): string {
+  const pageSuffix = typeof allowance.pagesRemaining === 'number'
+    ? ` · ${allowance.pagesRemaining} page${allowance.pagesRemaining === 1 ? '' : 's'} left`
+    : '';
   if (isSingleFilePlan(allowance)) {
     if (allowance.uploadsRemaining === null) {
-      return `${allowance.planName} · 1 statement at a time (Bulk Upload on paid plans) · 25 MB per file`;
+      return `${allowance.planName} · 1 statement at a time (Bulk Upload on paid plans) · 25 MB per file${pageSuffix}`;
     }
     const left = allowance.uploadsRemaining;
-    return `${allowance.planName} · ${left} upload${left === 1 ? '' : 's'} remaining this month · 1 statement at a time · 25 MB per file`;
+    return `${allowance.planName} · ${left} upload${left === 1 ? '' : 's'} remaining this month · 1 statement at a time · 25 MB per file${pageSuffix}`;
   }
-  if (allowance.uploadsRemaining === null) return `${allowance.planName} · Up to ${MAX_UPLOAD_BATCH_FILES} files per batch · 25 MB per file`;
+  if (allowance.uploadsRemaining === null) return `${allowance.planName} · Up to ${MAX_UPLOAD_BATCH_FILES} files per batch · 25 MB per file${pageSuffix}`;
   const left = allowance.uploadsRemaining;
-  return `${allowance.planName} · ${left} upload${left === 1 ? '' : 's'} remaining this month · 25 MB per file`;
+  return `${allowance.planName} · ${left} upload${left === 1 ? '' : 's'} remaining this month · 25 MB per file${pageSuffix}`;
 }
 
 export function newUploadBatchLimit(allowance: UploadAllowance): number {

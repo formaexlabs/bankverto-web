@@ -5,7 +5,9 @@ import {balanceDeltas} from '@/lib/balance-deltas';
 import FilterPanel from '@/app/components/FilterPanel';
 
 import TableFrame from "@/app/components/TableFrame";
-import {useEffect,useId,useMemo,useState} from 'react';
+import {useEffect,useId,useMemo,useState,useTransition} from 'react';
+import {useRouter} from 'next/navigation';
+import {createTimeoutSignal} from '@/lib/abort-signal';
 import reviewStyles from './StatementReview.module.css';
 import {
   directionLabel,
@@ -65,6 +67,8 @@ type Category={id:string;name:string;kind:string};
 type FlowFilter='all'|'credit'|'debit';
 
 export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null}){
+  const router=useRouter();
+  const [isPending,startTransition]=useTransition();
   const ledgerId=useId();
   const [selected,setSelected]=useState<string[]>([]);
   const [bulkBusy,setBulkBusy]=useState(false);
@@ -146,22 +150,36 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const visibleSelected=visible.filter(row=>selected.includes(row.id)).map(row=>row.id);
   const relatedUpi=useMemo(()=>upiReviewHints(documentId?visible:[]),[documentId,visible]);
 
-  async function update(id:string,patch:Record<string,unknown>){
-    if(saving)return false;
+  async function update(id:string,patch:Record<string,unknown>,options?:{refreshServer?:boolean}){
+    if(saving||isPending)return false;
+    const previous=rows.find(row=>row.id===id);
+    if(!previous)return false;
     setSaving(id);
     setError('');
+    // Optimistic update for instantaneous UI feedback while merchant_memory / ca_rules sync in background
+    const optimisticPatch:Partial<Row>={...patch};
+    if('category_id' in patch&&patch.category_id){
+      optimisticPatch.category_review_required=false;
+      optimisticPatch.category_source='user';
+    }
+    if('merchant_name' in patch&&typeof patch.merchant_name==='string'){
+      optimisticPatch.merchant_name=patch.merchant_name;
+      optimisticPatch.merchant_name_source='manual';
+      optimisticPatch.merchant_name_incomplete=false;
+    }
+    setRows(currentRows=>currentRows.map(row=>row.id===id?{...row,...optimisticPatch}:row));
+    const timeout=createTimeoutSignal(15000);
     try{
       const response=await fetch('/api/transactions/'+id,{
         method:'PATCH',
-        signal:AbortSignal.timeout(15000),
+        signal:timeout.signal,
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify(patch),
       });
       const body:unknown=await response.json().catch(()=>({}));
       const data=(body&&typeof body==='object'?body:{}) as {transaction?:Partial<Row>;error?:string};
       if(!response.ok)throw new Error(data.error||'Could not save transaction. Please try again.');
-      const previous=rows.find(row=>row.id===id);
-      if(previous)setUndo({id,patch:Object.fromEntries(Object.keys(patch).map(key=>[key,key==='manual_description'?(previous.manual_description??null):previous[key as keyof Row]]))});
+      setUndo({id,patch:Object.fromEntries(Object.keys(patch).map(key=>[key,key==='manual_description'?(previous.manual_description??null):previous[key as keyof Row]]))});
       setRows(currentRows=>currentRows.map(row=>row.id===id?{...row,...(data.transaction||{})}:row));
       setLastSaved(id);
       if('merchant_name' in patch){
@@ -171,11 +189,17 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
           return next;
         });
       }
+      if(options?.refreshServer){
+        startTransition(()=>{router.refresh();});
+      }
       return true;
     }catch(reason){
+      // Roll back optimistic state on failure
+      setRows(currentRows=>currentRows.map(row=>row.id===id?previous:row));
       setError(reason instanceof Error?reason.message:'Could not save transaction.');
       return false;
     }finally{
+      timeout.cleanup();
       setSaving(null);
     }
   }
@@ -204,6 +228,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       }
       setSelected(current=>current.filter(id=>!saved.includes(id)));
       setBulkMessage(`${saved.length} transactions marked reviewed.${failed.length?` ${failed.length} could not be confirmed; check their names and categories and retry.`:''}`);
+      if(saved.length>0)startTransition(()=>{router.refresh();});
     }finally{setBulkBusy(false);}
   }
 
@@ -312,11 +337,12 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             <td headers={ledgerId+'-description'} data-label='Transaction description' className='ledger-description-cell'>
               <div className='merchant-cell'>
                 <div className='transaction-meaning'>
-                  <strong>{meaning.title}</strong>
+                  <strong>{row.manual_description||row.transaction_label||meaning.title}</strong>
                   <span>
                     {meaning.payee&&<i>{meaning.payee}</i>}
                     {meaning.railLabel&&<i>{meaning.railLabel}{meaning.gateway?` · via ${meaning.gateway}`:''}</i>}
                     {meaning.suggestedCounterparty&&<i>AI suggested: {meaning.suggestedCounterparty}</i>}
+                    {caWorkspaceId&&row.category_review_required&&<i className='pill-tag' style={{fontStyle:'normal',fontSize:11,padding:'1px 7px'}}>Needs category check</i>}
                     {caWorkspaceId&&meaning.reference&&<i>Ref {meaning.reference}</i>}
                     {caWorkspaceId&&meaning.maskedIdentifier&&<i>{meaning.maskedIdentifier}</i>}
                     {meaning.conflict&&<i>Check transaction direction</i>}
@@ -405,7 +431,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
               </div>
             </td>
-            <td headers={ledgerId+'-action'} data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>Save &amp; mark reviewed</button>:<button className='btn small' disabled={saving!==null||bulkBusy} onClick={()=>void update(row.id,{review_required:true})}>Flag for review</button>}{lastSaved===row.id&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
+            <td headers={ledgerId+'-action'} data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy||isPending} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>{saving===row.id?'Saving…':isPending?'Updating…':'Save & mark reviewed'}</button>:<button className='btn small' disabled={saving!==null||bulkBusy||isPending} onClick={()=>void update(row.id,{review_required:true})}>{saving===row.id?'Updating…':'Flag for review'}</button>}{lastSaved===row.id&&!saving&&!isPending&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
           </tr>})}
         </tbody>
       </table>

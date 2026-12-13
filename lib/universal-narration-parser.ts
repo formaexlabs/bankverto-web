@@ -26,20 +26,29 @@ const cleanSpace = (s?: string | null) => (s ?? '').normalize('NFKC').replace(/\
 
 const ACRONYMS = new Map(
   [
-    'ACH', 'AePS', 'ATM', 'BACS', 'BBPS', 'BEST', 'BPAY', 'CA', 'CHAPS', 'CTS', 'DBT',
-    'ECS', 'EFT', 'EFTPOS', 'EMI', 'FAST', 'FPS', 'FTS', 'GIRO', 'GPay', 'GST', 'HDFC',
-    'HMRC', 'ICICI', 'IDFC', 'IFSC', 'IMPS', 'INR', 'IRS', 'JEE', 'KYC', 'LIC', 'LLC',
-    'LLP', 'MCGM', 'MTNL', 'NACH', 'NCMC', 'NEFT', 'NPP', 'NSC', 'OSKO', 'PAD', 'PAN', 'POS',
-    'RBI', 'RRN', 'RTGS', 'RTP', 'SADAD', 'SBI', 'SEPA', 'SIP', 'SPEI', 'SWIFT', 'TDS',
-    'UPI', 'USA', 'USD', 'EUR', 'GBP', 'AED', 'CAD', 'AUD', 'SGD', 'UTR', 'VAT', 'WPS',
-    'BookMyShow', 'JioPay', 'PayID', 'PayNow', 'PayPal', 'RuPay', 'YouTube', 'LinkedIn',
-    'iTunes', 'iCloud', 'eBay', 'SaaS', 'PharmEasy', 'AirFiber', 'Magicpin', 'Zepto',
-    'Zomato', 'Swiggy', 'Blinkit', 'Meesho', 'Innovist', 'DuitNow', 'FedNow', 'Interac',
+    'ACH', 'AePS', 'ATM', 'BACS', 'BBPS', 'BESCOM', 'BEST', 'BPAY', 'BPCL', 'BSNL', 'BWSSB',
+    'CA', 'CBDT', 'CBIC', 'CDSL', 'CESC', 'CHAPS', 'CTS', 'DBT', 'ECS', 'EFT', 'EFTPOS', 'EMI',
+    'EPFO', 'ESIC', 'FAST', 'FD', 'FPS', 'FTS', 'GIRO', 'GPay', 'GST', 'GSTIN', 'HDFC', 'HMRC',
+    'HPCL', 'ICICI', 'IDFC', 'IFSC', 'IMPS', 'INR', 'IOCL', 'IRCTC', 'IRS', 'JEE', 'Jio',
+    'KFintech', 'KYC', 'LIC', 'LLC', 'LLP', 'Ltd', 'MAHADISCOM', 'MCGM', 'MSEDCL', 'MTNL',
+    'NACH', 'NCMC', 'NEFT', 'NPP', 'NSC', 'NSDL', 'OD', 'OSKO', 'PAD', 'PAN', 'POS', 'Pvt',
+    'RBI', 'RD', 'RRN', 'RTGS', 'RTP', 'SADAD', 'SBI', 'SEPA', 'SIP', 'SPEI', 'SWIFT', 'TDS',
+    'TCS', 'TNEB', 'UPI', 'USA', 'USD', 'EUR', 'GBP', 'AED', 'CAD', 'AUD', 'SGD', 'UTR', 'VAT',
+    'WPS', 'CAMS', 'CRED', 'BookMyShow', 'JioPay', 'PayID', 'PayNow', 'PayPal', 'Paytm',
+    'PhonePe', 'Razorpay', 'RuPay', 'YouTube', 'LinkedIn', 'iTunes', 'iCloud', 'eBay', 'SaaS',
+    'PharmEasy', 'AirFiber', 'Magicpin', 'Zepto', 'Zomato', 'Swiggy', 'Blinkit', 'Meesho',
+    'Amazon', 'Flipkart', 'Uber', 'Ola', 'Zerodha', 'Groww', 'Airtel', 'BigBasket', 'Innovist',
+    'DuitNow', 'FedNow', 'Interac', 'IndusInd', 'Kotak', 'Axis', 'PNB', 'BOB',
   ].map((w) => [w.toLowerCase(), w])
 );
 
 export function toSmartTitleCase(value: string): string {
-  return value.replace(/[@\w.+-]+@[\w.-]+|[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}]+)*/gu, (word) => {
+  const normalized = value
+    .replace(/\bprivate\s+limited\b/gi, 'Pvt Ltd')
+    .replace(/\bpvt\.?\s*ltd\.?\b/gi, 'Pvt Ltd')
+    .replace(/\bl\.?l\.?p\.?\b/gi, 'LLP')
+    .replace(/\blimited\b/gi, 'Ltd');
+  return normalized.replace(/[@\w.+-]+@[\w.-]+|[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}]+)*/gu, (word) => {
     if (/[\d@]/.test(word)) return word;
     return ACRONYMS.get(word.toLowerCase()) ?? word[0].toUpperCase() + word.slice(1).toLowerCase();
   });
@@ -50,7 +59,56 @@ const IFSC_BANKS: Record<string, string> = {
   PUNB: 'PNB', BARB: 'Bank of Baroda', CNRB: 'Canara', UBIN: 'Union Bank',
   YESB: 'Yes Bank', INDB: 'IndusInd', IDFB: 'IDFC First', FDRL: 'Federal Bank',
   RATN: 'RBL', BDBL: 'Bandhan', AUBL: 'AU Bank', DCBL: 'DCB', MAHB: 'Bank of Maharashtra',
+  KVBL: 'Karur Vysya', SIBL: 'South Indian Bank', CSBK: 'CSB Bank', TMBL: 'Tamilnad Mercantile',
+  IOBA: 'IOB', BKID: 'Bank of India', CBIN: 'Central Bank', PSIB: 'Punjab & Sind Bank',
+  UCBA: 'UCO Bank', JAKA: 'J&K Bank', SRCB: 'Saraswat Bank', COSB: 'Cosmos Bank',
+  SVCB: 'SVC Bank', NKGS: 'NKGSB Bank', APMC: 'Cooperative Bank',
 };
+
+const BANK_SHORTCODES = new Set([
+  ...Object.keys(IFSC_BANKS),
+  'SBI', 'HDFC', 'ICICI', 'AXIS', 'KOTAK', 'PNB', 'BOB', 'UBI', 'UBOI', 'IDFC', 'YES', 'YESBANK',
+  'INDUS', 'INDUSIND', 'FEDERAL', 'CANARA', 'AIRP', 'JIOPAY', 'PAYTM', 'OKAXIS', 'OKICICI', 'OKSBI',
+  'OKHDFCBANK', 'YBL', 'IBL', 'AXL', 'UPI', 'BHIM',
+]);
+
+const KNOWN_BRAND_ALIASES: Array<[RegExp, string]> = [
+  [/\bswiggy\s*instamart\b/i, 'Swiggy Instamart'],
+  [/\bswiggy\b/i, 'Swiggy'],
+  [/\b(?:eternal\s*limited|zomato(?:onlineord\w*)?)\b/i, 'Zomato'],
+  [/\b(?:zepto\s*marketpla\w*|zeptoonline|zepto)\b/i, 'Zepto'],
+  [/\bblinkit\b/i, 'Blinkit'],
+  [/\bbigbasket\b/i, 'BigBasket'],
+  [/\bamazon(?:\s*pay|\s*india|\s*mktp)?\b/i, 'Amazon'],
+  [/\bflipkart\b/i, 'Flipkart'],
+  [/\buber(?:\s*(?:eats|trip|ride|india))?\b/i, 'Uber'],
+  [/\bola(?:\s*(?:cabs|money|electric))?\b/i, 'Ola'],
+  [/\birctc\b/i, 'IRCTC'],
+  [/\bzerodha(?:\s*broking\w*)?\b/i, 'Zerodha'],
+  [/\bgroww\b/i, 'Groww'],
+  [/\bcred(?:\s*club|\.club)?\b/i, 'CRED'],
+  [/\bairtel(?:\s*(?:prepaid|postpaid|payments|broadband|xstream))?\b/i, 'Airtel'],
+  [/\b(?:jio\s*prepaid|jiofiber|jiomart|air\s*fiber|jio)\b/i, 'Jio'],
+  [/\bbescom\b/i, 'BESCOM'],
+  [/\bmsedcl\b/i, 'MSEDCL'],
+  [/\bmahadiscom\b/i, 'MSEDCL'],
+  [/\btneb\b/i, 'TNEB'],
+  [/\bbwssb\b/i, 'BWSSB'],
+  [/\b(?:brihan\s*mumbai\s*e|best\s*undertaking)\b/i, 'BEST Electricity'],
+  [/\bmtnl\b/i, 'MTNL'],
+  [/\bbsnl\b/i, 'BSNL'],
+  [/\bpharmeasy\b/i, 'PharmEasy'],
+  [/\bbookmyshow\b/i, 'BookMyShow'],
+  [/\bmeesho\b/i, 'Meesho'],
+  [/\brazorpay\b/i, 'Razorpay'],
+  [/\bpaytm\b/i, 'Paytm'],
+  [/\bphonepe\b/i, 'PhonePe'],
+  [/\blic(?:pginew)?\b/i, 'LIC'],
+  [/\bnetflix\b/i, 'Netflix'],
+  [/\bspotify\b/i, 'Spotify'],
+];
+
+const ROUTING_NOISE_RE = /^(?:DR|CR|DEBIT|CREDIT|P2A|P2M|P2P|UPI|UPIAB|UPIAR|BHIM|INW|OUT|TRF|TFR|NA|N\/A|NONE|NULL|OK|REV|REF|TXN|IMPS|NEFT|RTGS|ACH|NACH|ECS|POS|ECOM|VPS|IPS|EBA|BIL|INF|CMS|CAM|MMT|MOB|INT|ONL|INET|IB)$/i;
 
 const GATEWAY_PREFIXES: Array<[RegExp, string]> = [
   [/^(?:RZP|RAZ|RAZORPAY)\s*[*:-]\s*/i, 'Razorpay'],
@@ -712,6 +770,542 @@ export function parseUniversalNarration(
       category: category ?? inferCategoryFromPurpose(display, direction),
       reference: source.match(/\b(\d{10,23})\b/)?.[1] ?? null,
       needsReview: !category,
+    };
+  }
+
+  return null;
+}
+
+export interface CounterpartyIsolation {
+  merchantName: string | null;
+  counterparty: string | null;
+  transactionLabel: string;
+  rail: CanonicalRail;
+  gateway: string | null;
+  reference: string | null;
+  isP2pCandidate: boolean;
+  looksLikePerson: boolean;
+  isInternalTransfer: boolean;
+  normalizedKey: string;
+}
+
+const VPA_SUFFIX_STRIP_RE = /\.(?:paytm|ok(?:axis|icici|hdfcbank|sbi)|ybl|ibl|axl|upi|icici|hdfc|sbi|jio|fbl|kotak|pingpay)\d*$/i;
+const DATE_STAMP_RE = /\b(?:\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[\s-]?\d{2,4})\b/gi;
+
+function stripIndianNoise(raw: string): string {
+  return cleanSpace(
+    raw
+      .replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]*/gu, ' ')
+      .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+      .replace(DATE_STAMP_RE, ' ')
+      .replace(/\b[A-Z]{4}0[A-Z0-9]{6}\b/gi, ' ')
+      .replace(/\b(?:UTR|RRN|REF(?:ERENCE)?|TXN(?:\s*ID)?|TID|MID|CHQ(?:\s*NO\.?)?|INST)\s*[:#=-]?\s*[A-Z0-9-]{4,28}\b/gi, ' ')
+      .replace(/\b(?=[A-Z0-9]*\d)[A-Z0-9]{10,24}\b/gi, ' ')
+      .replace(/\b\d{6,}\b/g, ' ')
+      .replace(/\b(?:DR|CR|P2A|P2M|P2P|UPI|UPIAB|UPIAR|BHIM|INW|OUT|TRF|TFR|NEFT|IMPS|RTGS|NACH|ECS|ACH|POS|ECOM|PRCR|PCD|VPS|IPS|EBA|BIL|INF|CMS|CAM|MMT)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
+  );
+}
+
+function cleanCounterpartyPreserveSuffix(rawParty: string): { name: string | null; gateway: string | null } {
+  const { merchant, gateway } = unwrapGateway(rawParty);
+  let cleaned = merchant
+    .replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]*/gu, ' ')
+    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+    .replace(DATE_STAMP_RE, ' ')
+    .replace(/\b[A-Z]{4}0[A-Z0-9]{6}\b/gi, ' ')
+    .replace(/\b(?=[A-Z0-9]*\d)[A-Z0-9]{10,24}\b/gi, ' ')
+    .replace(/\b\d{6,}\b/g, ' ')
+    .replace(/\b(?:uti|mum|del|blr|che|hyd|kol|pun)[A-Za-z]{0,4}\d{4,6}\b/gi, ' ')
+    .replace(/\bmarketpla$/i, 'Marketplace')
+    .replace(/\btechnolo$/i, 'Technologies')
+    .replace(/\bcorporati$/i, 'Corporation')
+    .replace(/\beducatio$/i, 'Education')
+    .replace(/\bhomeopa$/i, 'Homeopathy')
+    .replace(/\bhealth\s+sol$/i, 'Health Solutions')
+    .replace(/\bdairy\s+far$/i, 'Dairy Farm')
+    .replace(/\s+[A-Z]$/i, '')
+    .replace(/^[-*:/.,\s]+|[-*:/.,\s]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned || ROUTING_NOISE_RE.test(cleaned) || BANK_SHORTCODES.has(cleaned.toUpperCase())) {
+    return { name: null, gateway };
+  }
+
+  for (const [pattern, brandName] of KNOWN_BRAND_ALIASES) {
+    // Only collapse to bare brand if it's purely the brand/gateway alias (keep full entity like "Swiggy Instamart" or "Acme Logistics Pvt Ltd").
+    const strippedBrand = cleaned.replace(pattern, '').replace(/\s+/g, ' ').trim();
+    if (pattern.test(cleaned) && (!strippedBrand || /^(?:india|online|marketplace|order|ord|payments?|services?|solutions?)$/i.test(strippedBrand))) {
+      return { name: brandName, gateway };
+    }
+  }
+
+  // Strip trailing single-token bank/city noise only if multiple words remain.
+  const tokens = cleaned.split(' ').filter((t) => t && !ROUTING_NOISE_RE.test(t));
+  while (tokens.length > 1 && BANK_SHORTCODES.has(tokens[tokens.length - 1].toUpperCase())) {
+    tokens.pop();
+  }
+  while (tokens.length > 1 && BANK_SHORTCODES.has(tokens[0].toUpperCase())) {
+    tokens.shift();
+  }
+  cleaned = tokens.join(' ').trim();
+  if (!cleaned || !/[\p{L}]{2,}/u.test(cleaned)) return { name: null, gateway };
+  const hasExplicitB2bSuffix = /\b(?:pvt\.?\s*ltd|private\s+limited|limited|ltd|llp|enterprises?|traders|industries|associates|logistics|inc|corp|solutions|technologies|infotech|pharma|hospital|clinic|hardware|packaging|printers)\b/i.test(cleaned);
+  if (!hasExplicitB2bSuffix) {
+    const known = matchKnownMerchant(cleaned);
+    if (known.category && known.display) {
+      return { name: known.display, gateway };
+    }
+  }
+  return { name: toSmartTitleCase(cleaned).slice(0, 120), gateway };
+}
+
+function isLikelyGenericUpiRemark(token: string): boolean {
+  return /^(?:sent\s+using|paid\s+via|pay\s*for|payvia|upi\s*intent|upi|na|n\/a|none|ok|payment|transfer|collect|rewarded|order)$/i.test(
+    token.trim()
+  );
+}
+
+function normalizeCounterpartyKey(name: string | null | undefined): string {
+  return String(name ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * CA-Grade Indian + Global Bank Counterparty Isolation & Directional Label Formatter.
+ * Never alters merchant_raw or description; generates clean merchant_name and transaction_label.
+ */
+export function isolateCounterpartyAndLabel(
+  rawSource: string,
+  direction?: string | null
+): CounterpartyIsolation {
+  const core = isolateCounterpartyAndLabelCore(rawSource, direction);
+  if (!core) {
+    const isCredit = direction === 'credit';
+    return {
+      merchantName: null,
+      counterparty: null,
+      transactionLabel: isCredit ? 'Credit Transaction' : 'Debit Transaction',
+      rail: 'other',
+      gateway: null,
+      reference: null,
+      isP2pCandidate: false,
+      looksLikePerson: false,
+      isInternalTransfer: false,
+      normalizedKey: '',
+    };
+  }
+  return {
+    ...core,
+    counterparty: core.merchantName,
+    looksLikePerson: core.isP2pCandidate,
+    normalizedKey: normalizeCounterpartyKey(core.merchantName),
+  };
+}
+
+function isolateCounterpartyAndLabelCore(
+  rawSource: string,
+  direction?: string | null
+): Omit<CounterpartyIsolation, 'counterparty' | 'looksLikePerson' | 'normalizedKey'> | null {
+  const source = cleanSpace(rawSource);
+  if (!source) return null;
+
+  const isCredit = direction === 'credit';
+  const isDebit = direction === 'debit';
+  const strippedWrapper = source.replace(/^(?:BY|TO)\s+TRANSFER[- :]+/i, '');
+  const refMatch = source.match(/\b(?=[A-Z0-9]*\d)[A-Z0-9]{10,24}\b/i)?.[0] ?? null;
+
+  // 1. Term Deposit Auto-Sweep / Broken FD (including wrapped NEFT/sweep narrations)
+  if (
+    /\b(?:sweep\s+transfer\s+(?:from|to)|broken\s+(?:existing\s+)?term\s+deposit|auto[- ]?sweep|mod\s+(?:closure|creation)|(?:fd|fixed\s+deposit|term\s+deposit)\s+(?:through|via|auto|sweep|closure|maturity|opening))\b/i.test(
+      source
+    )
+  ) {
+    const toFd =
+      isDebit ||
+      /\b(?:sweep\s+transfer\s+to|auto[- ]?sweep\s+to|sweep\s+out|fd\s+opened|term\s+deposit\s+opened|mod\s+creation)\b/i.test(
+        source
+      );
+    const fromFd =
+      isCredit ||
+      /\b(?:sweep\s+transfer\s+from|broken\s+(?:existing\s+)?term\s+deposit|sweep\s+in|fd\s+(?:closure|maturity)|td\s+auto\s+redeem)\b/i.test(
+        source
+      );
+    const sweepLabel =
+      fromFd && !toFd ? 'Term Deposit Sweep From FD' : toFd && !fromFd ? 'Term Deposit Sweep To FD' : isCredit ? 'Term Deposit Sweep From FD' : 'Term Deposit Sweep To FD';
+    return {
+      merchantName: 'Term Deposit Sweep',
+      transactionLabel: sweepLabel,
+      rail: 'internet_banking',
+      gateway: null,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: true,
+    };
+  }
+
+  // 2. Self / Own Account Transfer
+  if (/\b(?:own\s*a\/?c|self[- ]?transfer|internal\s+transfer|between\s+own\s+accounts?)\b/i.test(source)) {
+    const acctMatch = source.match(/(?:a\/c|acct|account)\s*(?:no\.?\s*)?([X*x•]*\d{3,6})\b/i);
+    const acct = acctMatch ? `Account •••• ${acctMatch[1].slice(-4)}` : 'Own Account';
+    return {
+      merchantName: acct,
+      transactionLabel: isCredit ? `Self Transfer From ${acct}` : `Self Transfer To ${acct}`,
+      rail: 'internet_banking',
+      gateway: null,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: true,
+    };
+  }
+
+  // 3. Savings / Deposit Interest
+  if (
+    /^(?:\d{6,18}\s*:\s*)?INT\.?\s*PD\b/i.test(source) ||
+    /\b(?:CREDIT|SAVINGS|DEPOSIT|QTRLY|QUARTERLY|MONTHLY)\s+INTEREST(?:\s+CREDITED|\s+PAID)?\b/i.test(source) ||
+    /^(?:\d{6,18}\s*:?\s*)?INT\s*:\s*\d+(?:\.\d+)?\s+AND\s+TAX\s*:/i.test(source)
+  ) {
+    return {
+      merchantName: 'Bank Interest',
+      transactionLabel: 'Interest Credited',
+      rail: 'interest',
+      gateway: null,
+      reference: null,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+
+  // 4. Tax / Statutory Payments (GST, TDS, TCS, CBDT, CBIC, ITNS, EPFO, ESIC, PT)
+  if (
+    /\b(?:gst(?:in|n)?|cbic|cbdt|tds|tcs|advance\s*tax|income\s*tax|itns[ -]?28[01]n?|challan\s*(?:pmt|no)?|epfo|esic|prof(?:essional)?\s*tax|municipal\s*(?:corp|tax)|property\s*tax)\b/i.test(
+      source
+    ) &&
+    !/\brefund\b/i.test(source)
+  ) {
+    let taxType = 'Statutory Payment';
+    if (/\bgst(?:in|n)?|cbic|pmt[ -]?0?6\b/i.test(source)) taxType = 'GST';
+    else if (/\bitns[ -]?281|tds|tcs\b/i.test(source)) taxType = 'TDS / TCS';
+    else if (/\badvance\s*tax\b/i.test(source)) taxType = 'Advance Tax';
+    else if (/\bitns[ -]?280|income\s*tax|cbdt\b/i.test(source)) taxType = 'Income Tax';
+    else if (/\bepfo\b/i.test(source)) taxType = 'EPFO';
+    else if (/\besic\b/i.test(source)) taxType = 'ESIC';
+    else if (/\bprof(?:essional)?\s*tax\b/i.test(source)) taxType = 'Professional Tax';
+    else if (/\bmunicipal|property\s*tax\b/i.test(source)) taxType = 'Municipal Tax';
+    return {
+      merchantName: taxType,
+      transactionLabel: `Tax / Statutory Payment — ${taxType}`,
+      rail: /\bneft\b/i.test(source) ? 'neft' : /\brtgs\b/i.test(source) ? 'rtgs' : /\bimps\b/i.test(source) ? 'imps' : 'internet_banking',
+      gateway: null,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+
+  // 5. Bank Fees & Charges
+  if (
+    /^(?:SMS(?: ALERT)?\s*(?:CHRG|CHARGES?)|MIN[ -]?BAL|AMC[ -]?FEE|DCARD[ -]?FEE|FOREX[ -]?(?:MRKUP|MARKUP)|CHQ[ -]?(?:RTN|RET)[ -]?(?:CHRG|FEE)|IMPS\s*(?:CHRG|CHARGE)|NEFT\s*(?:CHRG|CHARGE)|MONTHLY\s+(?:MAINTENANCE|SERVICE)\s+FEE|CONSOLIDATED\s+CHARGES?|BANK\s+(?:FEES?|CHARGES?)|PENALTY)\b/i.test(
+      source
+    )
+  ) {
+    let reason = 'Service Charge';
+    if (/\bsms\b/i.test(source)) reason = 'SMS Alert';
+    else if (/\bmin[ -]?bal\b/i.test(source)) reason = 'Minimum Balance';
+    else if (/\bdcard|debit\s*card\b/i.test(source)) reason = 'Debit Card Fee';
+    else if (/\bamc\b/i.test(source)) reason = 'Annual Maintenance';
+    else if (/\bforex\b/i.test(source)) reason = 'Forex Markup';
+    else if (/\bchq[ -]?(?:rtn|ret)\b/i.test(source)) reason = 'Cheque Return';
+    else if (/\bpenalty\b/i.test(source)) reason = 'Penalty';
+    else {
+      const cleaned = stripIndianNoise(source);
+      if (cleaned.length >= 3) reason = toSmartTitleCase(cleaned).slice(0, 48);
+    }
+    return {
+      merchantName: 'Bank Charges',
+      transactionLabel: `Bank Charges — ${reason}`,
+      rail: 'bank_adjustment',
+      gateway: null,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+
+  // 6. ATM Cash Withdrawal & Cash Deposit
+  if (/^(?:ATL|ATW|CWDR|ATM[- /]+WDL|NFS\/CASH\s*WDL|ATM[- ]CASH)\b/i.test(source) || /\b(?:ATM\s+(?:CASH\s+)?(?:WITHDRAWAL|WDL)|CASH\s+WITHDRAWAL)\b/i.test(source)) {
+    return {
+      merchantName: 'ATM Cash Withdrawal',
+      transactionLabel: 'ATM Cash Withdrawal',
+      rail: 'atm',
+      gateway: null,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+  if (/^(?:CDM|CASH\s+DEP(?:OSIT)?|BY\s+CASH|MICRO[- ]?ATM\s+(?:CASH\s+)?DEP)\b/i.test(source)) {
+    return {
+      merchantName: 'Cash Deposit',
+      transactionLabel: 'Cash Deposit',
+      rail: 'atm',
+      gateway: null,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+
+  // 7. Cheque Clearing / Paid / Received
+  const clg = source.match(/^(BY|TO)\s+CLG\s+INST\s+(\d+)\/(\d{2}-\d{2}-\d{2,4})\/([A-Z]+)\/([A-Z]+)/i);
+  if (clg) {
+    const party = `${toSmartTitleCase(clg[4])} Clearing`;
+    return {
+      merchantName: party,
+      transactionLabel: clg[1].toUpperCase() === 'BY' ? `Cheque Received From ${party}` : `Cheque Paid To ${party}`,
+      rail: 'cheque',
+      gateway: null,
+      reference: clg[2],
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+  const chqPaid = source.match(/^(?:CHQ\s+PAID(?:\s+TO)?|CHEQUE\s+PAID(?:\s+TO)?|CHQ\s+(?:RECEIVED|DEP(?:OSIT)?)(?:\s+FROM)?|CHEQUE\s+(?:RECEIVED|DEP(?:OSIT)?)(?:\s+FROM)?|CHQ\s+NO\.?|TO\s+CHQ|BY\s+CHQ)[- /:]*(?:MICR\s+CTS[- /]+)?(?:(\d+)[- /:]+)?(.+)$/i);
+  if (chqPaid) {
+    const tail = chqPaid[2].replace(/\b(?:CHQ|CHEQUE)\s*(?:NO\.?)?\s*[:#-]?\s*\d+\b/gi, ' ').trim();
+    const { name } = cleanCounterpartyPreserveSuffix(tail);
+    const party = name || 'Cheque Party';
+    return {
+      merchantName: party,
+      transactionLabel: isCredit || /^(?:BY\s+CHQ|CHQ\s+(?:RECEIVED|DEP)|CHEQUE\s+(?:RECEIVED|DEP))/i.test(source)
+        ? `Cheque Received From ${party}`
+        : `Cheque Paid To ${party}`,
+      rail: 'cheque',
+      gateway: null,
+      reference: chqPaid[1] ?? tail.match(/\b(\d{5,8})\b/)?.[1] ?? refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+  if (/^(?:CTS\s+(?:CHEQUE|CHQ)|(?:BY|TO)\s+(?:CLG|CLEARING)|O\/W\s*RTN:)/i.test(source)) {
+    const { name } = cleanCounterpartyPreserveSuffix(source.replace(/^(?:CTS\s+(?:CHEQUE|CHQ)\s*(?:DEPOSIT|CLEARING)?|(?:BY|TO)\s+(?:CLG|CLEARING)|O\/W\s*RTN:\d+:)/i, ''));
+    const party = name || 'Cheque Clearing';
+    return {
+      merchantName: party,
+      transactionLabel: isCredit ? `Cheque Received From ${party}` : `Cheque Paid To ${party}`,
+      rail: 'cheque',
+      gateway: null,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+
+  // 8. Credit Card Bill Payment
+  const ccCard = source.match(/(?:I\.?B\.?\s*TRF\s*TO\s*CARD\s*(?:NO\.?\s*)?|CREDIT\s*CARD\s*(?:PAYMENT|AUTOPAY|BILL)\s*(?:NO\.?\s*)?)[0-9X*]{4,14}(\d{4})/i);
+  if (ccCard || /^(?:HDFC|ICICI|SBI|AXIS|KOTAK|AMEX|CITI|CHASE|CAPITAL\s*ONE)\s+(?:CREDIT\s+)?CARD\s+(?:AUTOPAY|PAYMENT|BILL)/i.test(source)) {
+    const party = ccCard?.[1] ? `Credit Card •••• ${ccCard[1]}` : 'Credit Card';
+    return {
+      merchantName: party,
+      transactionLabel: isDebit ? `Auto-Debit To ${party}` : `Card Refund From ${party}`,
+      rail: 'internet_banking',
+      gateway: null,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: true,
+    };
+  }
+
+  // 9. UPI (HDFC, ICICI, SBI, Axis, Kotak, Yes, IndusInd, PNB, BOB, Union, IDFC, Federal, Co-op)
+  if (/^(?:UPI(?:AB|AR|LITE)?|BHIM)(?=[/|: -])/i.test(strippedWrapper)) {
+    const body = strippedWrapper.replace(/^(?:UPI(?:AB|AR|LITE)?|BHIM)[/|: -]+/i, '');
+    const tokens = (body.includes('/') ? body.split('/') : body.includes('|') ? body.split('|') : body.includes(':') ? body.split(':') : body.split('-'))
+      .map(cleanSpace)
+      .filter(Boolean);
+    const filtered = tokens.filter(
+      (t) =>
+        !/^(?:DR|CR|DEBIT|CREDIT|P2M|P2P|P2A|UPI|UPIAB|UPIAR|NA|N\/A)$/i.test(t) &&
+        !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(t) &&
+        !BANK_SHORTCODES.has(t.toUpperCase())
+    );
+    const rrn = filtered.find((t) => /^\d{10,18}$/.test(t)) ?? refMatch;
+    const textTokens = filtered.filter((t) => !/^\d{6,18}$/.test(t) && !/^\d{1,2}:\d{2}(?::\d{2})?$/.test(t) && !/^UPI[- :]?\d+$/i.test(t));
+
+    const handleToken = textTokens.find((t) => t.includes('@'));
+    const nonHandleTokens = textTokens.filter((t) => !t.includes('@') && !isLikelyGenericUpiRemark(t));
+    const primaryToken = nonHandleTokens[0] ?? '';
+
+    let resolvedName: string | null = null;
+    let resolvedGateway: string | null = null;
+    if (primaryToken) {
+      const cleaned = cleanCounterpartyPreserveSuffix(primaryToken);
+      resolvedName = cleaned.name;
+      resolvedGateway = cleaned.gateway;
+    }
+    if (!resolvedName && handleToken) {
+      const local = handleToken.split('@')[0].replace(VPA_SUFFIX_STRIP_RE, '').replace(/\d+$/, '').replace(/[._-]+/g, ' ').trim();
+      if (local && !/^\d+$/.test(local)) {
+        const cleaned = cleanCounterpartyPreserveSuffix(local);
+        resolvedName = cleaned.name;
+        resolvedGateway = cleaned.gateway;
+      }
+    }
+    const party = resolvedName || 'UPI Counterparty';
+    const hasBusinessCue = Boolean(
+      resolvedName &&
+        (/\b(?:pvt|ltd|llp|inc|corp|enterprises|traders|industries|associates|logistics|services|solutions|technologies|pharma|hospital|clinic|medical|hotel|restaurant|cafe|bakery|foods|mart|stores|supermarket|kirana|hardware|steel|cement|electricals|printers|packaging|stationery|infotech|software|digital|consultants|advocates|textiles|garments|jewellers|electronics|distributors|agency|agencies)\b/i.test(
+          resolvedName
+        ) ||
+          KNOWN_BRAND_ALIASES.some(([rx]) => rx.test(resolvedName)))
+    );
+    return {
+      merchantName: party,
+      transactionLabel: isCredit ? `UPI Payment From ${party}` : `UPI Payment To ${party}`,
+      rail: 'upi',
+      gateway: resolvedGateway,
+      reference: rrn,
+      isP2pCandidate: !hasBusinessCue && !/\bP2M\b/i.test(source),
+      isInternalTransfer: false,
+    };
+  }
+
+  // 10. IMPS (Kotak SentIMPS / Recd:IMPS, ICICI MMT/IMPS, SBI/HDFC/Axis/PNB/BOB/IDFC/Co-op)
+  const kotakImps = strippedWrapper.match(/^(?:SentIMPS|Recd:?IMPS[/|-]?)(\d{10,18})[/|-]?([A-Za-z .&'-]+?)(?:\/([A-Z]{4}[A-Z0-9]*)\/(.*))?$/i);
+  if (kotakImps) {
+    const { name, gateway } = cleanCounterpartyPreserveSuffix(kotakImps[2]);
+    const party = name || 'IMPS Counterparty';
+    return {
+      merchantName: party,
+      transactionLabel: isCredit ? `IMPS Transfer From ${party}` : `IMPS Transfer To ${party}`,
+      rail: 'imps',
+      gateway,
+      reference: kotakImps[1],
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+  const genericImps = strippedWrapper.match(/^(?:Recd:)?(?:MMT\/)?IMPS(?:\/P2[AP])?[/|: -]+(.+)$/i);
+  if (genericImps) {
+    const segments = genericImps[1].split(/[/|:-]+/).map(cleanSpace).filter(Boolean);
+    const candidates = segments.filter(
+      (s) =>
+        !/^\d{6,18}$/.test(s) &&
+        !/^(?:DR|CR|P2A|P2P|P2M|INW|OUT|IMPS)$/i.test(s) &&
+        !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(s) &&
+        !/^X*\d{3,6}$/i.test(s) &&
+        !BANK_SHORTCODES.has(s.toUpperCase())
+    );
+    // In ICICI MMT/IMPS/<RRN>/<Remark>/<Party>/<IFSC>, if last non-bank segment looks like a name and segment 0 looks like a remark, prefer party; otherwise first candidate.
+    const rawCandidate =
+      candidates.length >= 2 && /^(?:payment|transfer|salary|rent|invoice|bill|fees?|settlement|consulting)/i.test(candidates[0])
+        ? candidates[1]
+        : candidates[0] ?? '';
+    const { name, gateway } = cleanCounterpartyPreserveSuffix(rawCandidate);
+    const party = name || 'IMPS Counterparty';
+    return {
+      merchantName: party,
+      transactionLabel: isCredit ? `IMPS Transfer From ${party}` : `IMPS Transfer To ${party}`,
+      rail: 'imps',
+      gateway,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+
+  // 11. NEFT / RTGS (SBI, HDFC, ICICI, Axis, Kotak, Yes, IndusInd, PNB, BOB, Union, IDFC, Federal, Co-op)
+  const neftRtgsMatch = strippedWrapper.match(/^(NEFT|RTGS)(?:\s+(?:CR|DR|INW|OUT))?[*:/ -]+(.+)$/i);
+  if (neftRtgsMatch) {
+    const railName = neftRtgsMatch[1].toUpperCase() as 'NEFT' | 'RTGS';
+    const body = neftRtgsMatch[2]
+      .replace(/\bNational Electronic Funds Transfer\b/gi, ' ')
+      .replace(/\bReal Time Gross Settlement\b/gi, ' ')
+      .trim();
+    const parts = body
+      .split(/[*:/|]+|\s+-\s+/)
+      .map(cleanSpace)
+      .filter(
+        (p) =>
+          p &&
+          !/^(?:CR|DR|INW|OUT|NEFT|RTGS|ATTN|PAY|TRF)$/i.test(p) &&
+          !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(p) &&
+          !/^(?=[A-Z0-9]*\d)[A-Z0-9]{10,24}$/i.test(p) &&
+          !/^INV[- #]?\d+$/i.test(p)
+      );
+    const rawParty = parts[0] ?? body;
+    const { name, gateway } = cleanCounterpartyPreserveSuffix(rawParty);
+    const party = name || `${railName} Counterparty`;
+    return {
+      merchantName: party,
+      transactionLabel: `${railName} Transfer ${isCredit ? 'From' : 'To'} ${party}`,
+      rail: railName === 'RTGS' ? 'rtgs' : 'neft',
+      gateway,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+
+  // 12. NACH / ECS / ACH Auto-Debit & Credits
+  const nachLead = source.match(/^(?:NACH|ECS|ACH)(?:\s+(CR|DR|D|C))?[-/|: ]+(.+)$/i);
+  if (nachLead) {
+    const parts = nachLead[2]
+      .split(/[/|:]+|\s+-\s+|-(?=[A-Z0-9]+\b)/)
+      .map(cleanSpace)
+      .filter(
+        (p) =>
+          p &&
+          !/^(?:NACH|ECS|ACH|CR|DR|D|C|TP|MANDATE|AUTOPAY)$/i.test(p) &&
+          !BANK_SHORTCODES.has(p.toUpperCase()) &&
+          !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(p) &&
+          !/^(?=[A-Z0-9]*\d)[A-Z0-9]{8,24}$/i.test(p)
+      );
+    const { name, gateway } = cleanCounterpartyPreserveSuffix(parts[0] ?? nachLead[2]);
+    const party = name || 'Mandate Counterparty';
+    const creditDir = isCredit || /^CR?$/i.test(nachLead[1] ?? '') || /^(?:NACH|ECS|ACH)[-/|: ]+(?:CR|C)\b/i.test(source);
+    return {
+      merchantName: party,
+      transactionLabel: creditDir ? `NACH Credit From ${party}` : `Auto-Debit To ${party}`,
+      rail: 'nach',
+      gateway,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+
+  // 13. Card / POS / Online / ECOM / Gateway-prefixed purchases
+  const cardMatch = source.match(/^(?:PCD\/\d+\/|VPS\/|IPS\/|EBA\/|POS(?:\s+(?:DEBIT|PURCHASE))?[/|: ]+|ECOM[/|: ]+|PRCR[/|: ]+|CARD\s+PURCHASE[/|: ]+|CHECKCARD\s+\d{4}\s+)/i);
+  if (cardMatch || /^(?:RZP|RAZ|RAZORPAY|PYU|PAYU|CASHFREE|BPPY|BILLDESK|CCA|CCAVENUE|PAYTM|PHONEPE|STRIPE)\s*[*:-]/i.test(source)) {
+    const rawBody = cardMatch ? source.slice(cardMatch[0].length) : source;
+    const firstPart = rawBody.split(/[/|]/)[0];
+    const { name, gateway } = cleanCounterpartyPreserveSuffix(firstPart);
+    const merchant = name || 'Card Merchant';
+    return {
+      merchantName: merchant,
+      transactionLabel: isCredit ? `Card Refund From ${merchant}` : `Card Payment To ${merchant}`,
+      rail: 'card',
+      gateway,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
+
+  // 14. Generic fallback (strip noise, preserve business entity name)
+  const { name, gateway } = cleanCounterpartyPreserveSuffix(source);
+  if (name) {
+    return {
+      merchantName: name,
+      transactionLabel: isCredit ? `Payment From ${name}` : `Payment To ${name}`,
+      rail: 'other',
+      gateway,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
     };
   }
 

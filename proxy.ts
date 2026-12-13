@@ -25,11 +25,43 @@ function privateResponse(response: NextResponse) {
   return response;
 }
 
+function getSupabaseProxyConfig(): { url: string; key: string } {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!url || !key) {
+    const missing = [
+      !url ? "NEXT_PUBLIC_SUPABASE_URL" : null,
+      !key ? "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    console.error(`[proxy] Missing required Supabase environment variable(s): ${missing}`);
+    throw new Error(`Missing required Supabase environment variable(s): ${missing}`);
+  }
+  return { url, key };
+}
+
+function isQuotaExemptReadEndpoint(method: string, path: string): boolean {
+  if (method !== "GET" && method !== "HEAD") return false;
+  return (
+    path === "/api/processing-readiness" ||
+    path === "/api/upload/allowance" ||
+    path === "/api/categories" ||
+    path === "/api/ca/categories" ||
+    path === "/api/accounts" ||
+    path.startsWith("/api/documents/") ||
+    path.startsWith("/api/export/") ||
+    path.startsWith("/api/statements") ||
+    /^\/api\/ca\/clients\/[^/]+\/statements/.test(path)
+  );
+}
+
 export async function proxy(request: NextRequest) {
+  const { url: supabaseUrl, key: supabasePublishableKey } = getSupabaseProxyConfig();
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const policy = securityPolicy(
     nonce,
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    supabaseUrl,
     process.env.NODE_ENV === "development",
     false,
     null,
@@ -38,15 +70,18 @@ export async function proxy(request: NextRequest) {
   headers.set("x-nonce", nonce);
   headers.set("Content-Security-Policy", policy);
 
-  const response = await handleRequest(request, headers);
+  const response = await handleRequest(request, headers, supabaseUrl, supabasePublishableKey);
   response.headers.set("Content-Security-Policy", policy);
   response.headers.set("Cache-Control", "private, no-store, max-age=0");
   response.headers.set("CDN-Cache-Control", "no-store");
   response.headers.set("Vercel-CDN-Cache-Control", "no-store");
+  if (request.nextUrl.hostname.endsWith(".vercel.app")) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   return response;
 }
 
-async function handleRequest(request: NextRequest, headers: Headers) {
+async function handleRequest(request: NextRequest, headers: Headers, supabaseUrl: string, supabasePublishableKey: string) {
   const path = request.nextUrl.pathname;
 
   if (
@@ -124,8 +159,8 @@ async function handleRequest(request: NextRequest, headers: Headers) {
 
   const pendingCookies = new Map<string, { name: string; value: string; options: any }>();
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    supabaseUrl,
+    supabasePublishableKey,
     {
       cookieOptions: AUTH_COOKIE_OPTIONS,
       global: { fetch: serviceFetch },
@@ -196,7 +231,7 @@ async function handleRequest(request: NextRequest, headers: Headers) {
     return copyPendingCookies(NextResponse.redirect(new URL(destination, request.url)));
   }
 
-  if (user && path.startsWith("/api/")) {
+  if (user && path.startsWith("/api/") && !isQuotaExemptReadEndpoint(request.method, path)) {
     const quota = await supabase.rpc("consume_api_quota", { p_bucket: "api" });
     if (quota.error) {
       return copyPendingCookies(NextResponse.json({ error: "Request limits could not be checked. Try again shortly." }, { status: 503 }));

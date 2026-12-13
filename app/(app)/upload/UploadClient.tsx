@@ -25,6 +25,18 @@ async function fetchAllowance(url:string,signal?:AbortSignal):Promise<UploadAllo
  if(!response.ok||!allowance)throw Error('Your upload allowance could not be loaded. Retry shortly.');
  return allowance;
 }
+async function inspectPdfClientMetadata(file:File):Promise<{pageCount:number|null;passwordRequired:boolean}>{
+ try{
+  const buf=new Uint8Array(await file.arrayBuffer());
+  const text=new TextDecoder('latin1').decode(buf);
+  const passwordRequired=/\/Encrypt\b/.test(text);
+  const pageMatches=text.match(/\/Type\s*\/Page\b(?!s)/g);
+  const pageCount=pageMatches&&pageMatches.length>=1&&pageMatches.length<=500?pageMatches.length:null;
+  return {pageCount,passwordRequired};
+ }catch{
+  return {pageCount:null,passwordRequired:false};
+ }
+}
 export default function Upload({caContext,embedded=false,defaultAccountId,onBusyChange}:{caContext?:{workspaceId:string;clientId:string};embedded?:boolean;defaultAccountId?:string;onBusyChange?:(busy:boolean)=>void}){
  const router=useRouter();
  const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]);
@@ -45,14 +57,24 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   return()=>{batchController.current?.abort();window.removeEventListener(UPLOAD_SESSION_ENDED,logout)};
  },[]);
  useEffect(()=>{if(!busy)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[busy]);
- const isCA=!!caContext||!embedded&&typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('ca')==='1';
+ const [clientQuery,setClientQuery]=useState<{caParam:boolean;workspaceId:string;resuming:boolean}>({caParam:false,workspaceId:caContext?.workspaceId||'',resuming:false});
+ useEffect(()=>{
+  if(embedded)return;
+  const search=new URLSearchParams(window.location.search);
+  setClientQuery({
+   caParam:search.get('ca')==='1',
+   workspaceId:caContext?.workspaceId||search.get('workspaceId')||workspaceCookieValue(document.cookie),
+   resuming:Boolean(search.get('resumeId')),
+  });
+ },[embedded,caContext?.workspaceId]);
+ const isCA=!!caContext||(!embedded&&clientQuery.caParam);
  const requestedAccount=!isCA?defaultAccountId:null;
  const activeRequestedAccount=accounts.find(a=>a.active&&a.id===requestedAccount);
- const selectedCAWorkspace=caContext?.workspaceId||(isCA&&typeof window!=='undefined'?new URLSearchParams(window.location.search).get('workspaceId')||workspaceCookieValue(document.cookie):'');
+ const selectedCAWorkspace=caContext?.workspaceId||(isCA?clientQuery.workspaceId:'');
  const allowanceUrl='/api/upload/allowance'+(isCA?'?'+new URLSearchParams({scope:'ca',workspaceId:selectedCAWorkspace}):'');
  const allowance=allowanceResult?.url===allowanceUrl?allowanceResult.value:null;
  const singleFileOnly=!!allowance&&isSingleFilePlan(allowance);
- const resuming=!embedded&&typeof window!=='undefined'&&!!new URLSearchParams(window.location.search).get('resumeId');
+ const resuming=!embedded&&clientQuery.resuming;
  useEffect(()=>{
   const controller=new AbortController();
   fetchAllowance(allowanceUrl,controller.signal).then(value=>{if(!controller.signal.aborted){setAllowanceResult({url:allowanceUrl,value});setAllowanceError('')}}).catch(()=>{if(!controller.signal.aborted){setAllowanceResult(null);setAllowanceError('Your upload allowance could not be loaded. Retry shortly.')}});
@@ -122,6 +144,7 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
     try{
      patch(entry.key,{stage:'preparing',error:undefined});
      const sha256=await sourceChecksum(file,signal);
+     const pdfMeta=mime==='application/pdf'?await inspectPdfClientMetadata(file):{pageCount:null,passwordRequired:false};
      const reference=await withUploadSignal(uploadResumeReference({userId:user.id,workspaceId:workspace.id,clientId:isCA?clientId:null,checksum:sha256,filename:file.name}),signal);
      key=reference.key;
      const requestedId=embedded?null:params.get('resumeId');
@@ -129,7 +152,7 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
      signal.throwIfAborted();rememberUploadResume(key,id);
      savedId=id;
-     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(pdfMeta.pageCount?{pageCount:pdfMeta.pageCount}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='upload_session_expired'){expiredResumeIds.current.add(id);forgetUploadResume(key);savedId=undefined;patch(entry.key,{id:undefined});}
@@ -137,7 +160,9 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
        patch(entry.key,{stage:'error',error:prepared.error||'Upload allowance reached.'});
        setError(prepared.code==='statement_upload_rate_limited'
         ?'Too many new uploads. Wait a minute before retrying the remaining files.'
-        :'The batch paused at your upload allowance. Files already uploaded remain saved.');
+        :prepared.code==='monthly_page_limit_reached'
+         ?(prepared.error||'Monthly page allowance reached. Upgrade your plan to upload this statement.')
+         :'The batch paused at your upload allowance. Files already uploaded remain saved.');
        break;
       }
       throw Error(prepared.error||'The upload could not be prepared.');
@@ -150,7 +175,7 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
       if(!assigned.ok)throw Error('The file was saved, but account assignment failed. Retry this file.');
      }
      patch(entry.key,{stage:'starting'});
-     const dispatch=await uploadRequest('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId,...(mime==='application/pdf'&&entry.password?{password:entry.password}:{})})},signal,60000);
+     const dispatch=await uploadRequest('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId,...(mime==='application/pdf'&&entry.password?{password:entry.password}:{}),...(mime==='application/pdf'&&pdfMeta.passwordRequired&&!entry.password?{passwordRequired:true}:{})})},signal,60000);
      const body=await dispatch.json().catch(()=>({}));
      if(dispatch.status===429){patch(entry.key,{id,stage:'error',password:'',error:body.error||'Processing is busy. Retry this saved file shortly.'});setError('Processing is busy. The batch paused; saved files remain available. Retry the remaining files shortly.');break;}
      if(!dispatch.ok)throw Error(body.error||'The file was saved. Open it to retry processing.');

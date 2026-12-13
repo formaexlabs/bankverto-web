@@ -127,6 +127,30 @@ export async function POST(req: Request) {
   if(rate.error)return NextResponse.json({error:"Could not verify processing capacity. Please retry."},{status:503});
   if(rate.data!==true)return NextResponse.json({error:"Too many processing requests. Wait a minute and try again.",code:"processing_rate_limited"},{status:429});
 
+  if (mimeType === 'application/pdf' && body?.passwordRequired === true && (!password || !password.length) && job.status === 'queued') {
+    const {createServiceAdmin} = await import('@/lib/supabase/service-admin');
+    const admin = createServiceAdmin(AbortSignal.timeout(8000));
+    await Promise.all([
+      admin.from('processing_jobs').update({
+        status: 'awaiting_input',
+        stage: 'awaiting_input',
+        progress: 5,
+        error_code: 'password_required',
+        error_message: 'Enter the PDF password to continue.',
+      }).eq('id', job.id).eq('status', 'queued'),
+      admin.from('documents').update({
+        status: 'awaiting_input',
+        password_required: true,
+        error_code: 'password_required',
+        error_message: 'Enter the PDF password to continue.',
+      }).eq('id', job.document_id).eq('workspace_id', job.workspace_id),
+    ]).catch(() => undefined);
+    return NextResponse.json(
+      { jobId: job.id, processing: { status: 'awaiting_input', job_id: job.id }, code: 'password_required', queued: false },
+      { status: 200 },
+    );
+  }
+
   const { data: dispatchToken, error: dispatchTokenError } = await supabase.rpc("prepare_processing_dispatch", { p_job_id: job.id });
   if (dispatchTokenError || typeof dispatchToken !== "string" || !dispatchToken) {
     // Do not write raw database error strings into infrastructure logs: they may carry source metadata.

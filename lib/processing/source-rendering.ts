@@ -151,8 +151,22 @@ export async function* readStatementPdf(
   if (!Number.isSafeInteger(maxPages) || maxPages < 1) throw new Error('invalid_page_limit');
 
   const task = openStatementPdf(Uint8Array.from(bytes), password);
+  (task as any).onPassword = (_update: unknown, reason: number) => {
+    const err = new Error(reason === 2 ? 'Incorrect Password' : 'No password given');
+    err.name = 'PasswordException';
+    (err as any).code = reason === 2 ? 2 : 1;
+    throw err;
+  };
   try {
-    const document = await task.promise;
+    const document = await task.promise.catch((err: any) => {
+      if (err?.name === 'PasswordException' || /password/i.test(String(err?.message ?? ''))) {
+        const normalized = new Error(String(err?.message || 'PasswordException'));
+        normalized.name = 'PasswordException';
+        (normalized as any).code = err?.code === 2 || /incorrect|wrong/i.test(String(err?.message ?? '')) ? 2 : 1;
+        throw normalized;
+      }
+      throw err;
+    });
     if (document.numPages > maxPages) throw new Error('statement_page_limit');
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
       // Completed pages are supplied by authenticated checkpoints; do not re-render them.

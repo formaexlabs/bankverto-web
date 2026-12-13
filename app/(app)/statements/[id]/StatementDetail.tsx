@@ -18,7 +18,7 @@ import AccountAssignment from './AccountAssignment';
 import DeleteStatementButton from '../../../components/DeleteStatementButton';
 
 export default async function StatementDetail({params,searchParams,expectedFamily}:{params:Promise<{id:string}>;searchParams:Promise<{page?:string;reviewPage?:string;workspaceId?:string}>;expectedFamily:'personal'|'ca'}){
- const {id}=await params;const query=await searchParams;const page=Math.max(1,Math.min(10000,parseInt((await searchParams).page||'1',10)||1));const size=250;
+ const {id}=await params;const query=await searchParams;const page=Math.max(1,Math.min(10000,parseInt(query.page||'1',10)||1));const size=100;
  const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)notFound();
  // Document RLS authorizes the exact personal owner or linked CA client.
  const {data:initialDoc,error:docError}=await s.from('documents').select('id,workspace_id,uploaded_by,original_filename,byte_size,storage_path,status,source_deleted_at,page_count,created_at,error_code,error_message,statement_metadata,source_sha256,upload_request_id,financial_account_id,review_account_label,review_period_start,review_period_end,client_documents(client_id)').eq('id',id).maybeSingle();
@@ -37,11 +37,14 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const newUploadParams=new URLSearchParams(resumeParams);newUploadParams.delete('resumeId');
  const uploadHref=(ca?'/ca/upload':'/upload')+(newUploadParams.size?'?'+newUploadParams:'');
  const canEditTransactions=!ca||globalAdmin===true||['owner','admin'].includes(role);const canProcess=doc.uploaded_by===user.id||canEditTransactions;
- const [{data:job},{data:transactions,error,count},{data:accounts},{data:markdown}]=await Promise.all([
+ const canCheckSemantic=doc.uploaded_by===user.id&&unifiedSemanticEnabled();
+ const [{data:job},{data:transactions,error,count},{data:accounts},{data:markdown},{data:reviewState,error:reviewStateError},semanticResult]=await Promise.all([
   s.from('processing_jobs').select('id,status,stage,progress,attempts,continuations,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows').eq('document_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
   s.from('transactions').select('id,transaction_date,value_date,transaction_time,bank_reference,running_balance::text,statement_sequence,source_page,source_row,source_serial,source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields,merchant_name,merchant_name_source,merchant_name_confidence,merchant_name_incomplete,merchant_raw,description,manual_description,amount::text,currency,direction,confidence,review_required,category_id,category_source,category_confidence,category_review_required,category_rationale,transaction_label,semantic_model,semantic_counterparty,transaction_type,payment_rail,identity_type',{count:'exact'}).eq('document_id',id).order('transaction_date',{ascending:false}).order('statement_sequence',{ascending:false}).order('id',{ascending:false}).range((page-1)*size,page*size-1),
   ca?Promise.resolve({data:[] as any[]}):s.from('financial_accounts').select('id,name,institution,currency,active').eq('workspace_id',doc.workspace_id).order('active',{ascending:false}).order('created_at'),
   s.from('document_markdown').select('expires_at').eq('document_id',id).maybeSingle(),
+  s.rpc('get_document_review_state',{p_document:id}),
+  canCheckSemantic?s.rpc('get_statement_semantic_status',{p_document_id:id}):Promise.resolve({data:null,error:null}),
  ]);
  // Finalization can commit between the initial document read and the job read.
  // Read the committed document again before a terminal job stops route polling.
@@ -78,14 +81,13 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const reviewPage=Math.max(1,Math.min(Math.max(1,Math.ceil(pendingRows.length/50)),parseInt(query.reviewPage||'1',10)||1));
  const reviewHref=(n:number)=>detailHref+(ca?'&':'?')+'reviewPage='+n;
 
- const {data:reviewState,error:reviewStateError}=await s.rpc('get_document_review_state',{p_document:id});
  const signedAt=typeof reviewState?.signed_at==='string'?reviewState.signed_at:null;
  const periodLocked=reviewState?.period_locked===true;
  const locked=!!signedAt||periodLocked||!!reviewStateError;
  let semanticStatus:SemanticStatus|null=null;
- if(doc.status==='completed'&&doc.uploaded_by===user.id&&unifiedSemanticEnabled()){
-  const {data,error}=await s.rpc('get_statement_semantic_status',{p_document_id:doc.id});
-  if(!error&&data&&['pending','leased','running','done','interrupted'].includes(data.state)&&typeof data.version==='string'&&typeof data.consented==='boolean'&&Number.isInteger(data.uncertain)&&Number.isInteger(data.skipped))semanticStatus=data;
+ if(doc.status==='completed'&&canCheckSemantic){
+  const {data,error:semanticError}=semanticResult;
+  if(!semanticError&&data&&['pending','leased','running','done','interrupted'].includes(data.state)&&typeof data.version==='string'&&typeof data.consented==='boolean'&&Number.isInteger(data.uncertain)&&Number.isInteger(data.skipped))semanticStatus=data;
  }
  const lastPage=Math.max(1,Math.ceil((count||0)/size));
  if(!error&&page>lastPage)redirect(pageHref(lastPage));
@@ -107,13 +109,13 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  {doc.status==='completed'&&pendingRows.length===0&&<p className='field-hint'>Original files are removed after successful processing. Keep your own copy for review; extracted transactions and their source references remain available.</p>}
  {doc.status==='completed'&&pendingRows.length>0&&<><StatementEvidenceReview documentId={doc.id} rows={pendingRows.slice((reviewPage-1)*50,reviewPage*50)} total={pendingRows.length} verified={count||0} canComplete={canProcess&&!locked} checks={missingChecks} modelExtracted={evidence.verification==='model_extracted'} isGrid={doc.statement_metadata?.source_unit==='grid_chunk'} expiresAt={evidence.review_source_expires_at}/>{pendingRows.length>50&&<nav className="pagination" aria-label="Source review pages"><span>Review page {reviewPage} of {Math.ceil(pendingRows.length/50)}</span>{reviewPage>1&&<Link className="btn" href={reviewHref(reviewPage-1)}>Previous</Link>}{reviewPage*50<pendingRows.length&&<Link className="btn" href={reviewHref(reviewPage+1)}>Next</Link>}</nav>}</>}
  {doc.status==='completed'&&pendingRows.length===0&&missingChecks.length>0&&<section className="card"><h2>Unavailable source checks</h2><ul>{missingChecks.map(check=><li key={check}>{check}</li>)}</ul></section>}
- {doc.status==='completed'&&evidence.verification==='model_extracted'&&<p className="status warn">AI extracted these transactions. Conversion is complete, but the figures are not independently verified. Compare them with your original statement before relying on them.</p>}
+ {doc.status==='completed'&&evidence.verification==='model_extracted'&&<p className="field-hint">AI extracted these transactions. Conversion is complete; compare key figures with your original statement before relying on them.</p>}
  {doc.status==='completed'&&<StatementBalanceCard evidence={evidence} calculated={calculated} advisory={balanceAdvisory}/>}
  {doc.status==='completed'&&pendingRows.length===0&&canEditTransactions&&!reviewStateError&&<StatementReviewActions documentId={doc.id} workspaceId={ca?doc.workspace_id:undefined} signedAt={signedAt} periodLocked={periodLocked} accountLabel={doc.review_account_label||''} start={doc.review_period_start||evidence.period_start||''} end={doc.review_period_end||evidence.period_end||''}/>}
  {reviewStateError&&<p role='alert' className='status warn'>Could not check review locks. Refresh before making corrections.</p>}
  {!ca&&!locked&&<AccountAssignment documentId={doc.id} value={doc.financial_account_id||null} accounts={(accounts||[]) as any[]}/>}
  {semanticStatus&&<SemanticEnrichmentStatus documentId={doc.id} status={semanticStatus} locked={locked}/>}
- <StatementProcessing documentId={doc.id} job={displayJob} documentStatus={doc.status} canProcess={canProcess&&!locked} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>
+ <StatementProcessing documentId={doc.id} job={displayJob} documentStatus={doc.status} canProcess={canProcess&&!locked} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} upgradeHref={ca?'/ca/upgrade?workspaceId='+doc.workspace_id:'/upgrade'} pageCount={doc.page_count} expiredFromErrorCode={typeof doc.statement_metadata?.expired_from_error_code==='string'?doc.statement_metadata.expired_from_error_code:null} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>
  {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div><TransactionTable key={page} documentId={doc.id} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions||locked} sourceSha256={doc.source_sha256}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></>}
  </main>
 }

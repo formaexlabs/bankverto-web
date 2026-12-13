@@ -27,11 +27,118 @@ function redirect(origin: string, path: string) {
   return NextResponse.redirect(new URL(path, origin), {status: 303, headers: privateHeaders});
 }
 
-function html(body: string, status = 200, referrerPolicy = 'no-referrer') {
+function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce = '') {
+  const nonceAttr = nonce ? ` nonce="${escapeAttribute(nonce)}"` : '';
   return new Response(`<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="${referrerPolicy}"><title>BankVerto account confirmation</title></head>
-<body><main>${body}</main></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="${referrerPolicy}">
+<title>Bankverto — Account confirmation</title>
+<style${nonceAttr}>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: #f6f4ef;
+    color: #28231f;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .confirm-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .confirm-card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border: 1px solid #e5e0d8;
+    border-radius: 16px;
+    padding: 32px 28px;
+  }
+  .confirm-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    color: #28231f;
+    text-decoration: none;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: #28231f;
+  }
+  p {
+    margin: 0 0 24px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #61594f;
+  }
+  .confirm-btn {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 9999px;
+    background: #fc5000;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+  }
+  .confirm-btn:hover:not(:disabled) { opacity: 0.94; }
+  .confirm-btn:active:not(:disabled) { transform: scale(0.98); }
+  .confirm-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+  .confirm-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 9999px;
+    border: 1px solid #d9d3c9;
+    color: #28231f;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .confirm-foot {
+    margin: 18px 0 0;
+    font-size: 12px;
+    color: #7c7369;
+  }
+</style>
+</head>
+<body>
+<main class="confirm-shell">
+  <section class="confirm-card">
+    <div class="confirm-brand">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#28231f"/>
+        <path d="M9 11h10l-4 5h8l-10 5 4-5H9z" fill="#fc5000"/>
+      </svg>
+      <span>Bankverto</span>
+    </div>
+    ${body}
+  </section>
+</main>
+</body>
 </html>`, {
     status,
     headers: {...privateHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': referrerPolicy},
@@ -53,17 +160,32 @@ export function GET(request: NextRequest) {
   const url = new URL(request.url);
   const link = linkParameters(url.searchParams);
   if (!link) return redirect(url.origin, '/login?error=invalid-link');
+  const nonce = request.headers.get('x-nonce') || '';
+  const nonceAttr = nonce ? ` nonce="${escapeAttribute(nonce)}"` : '';
 
   // The initial email link is safe to open without spending its one-time token.
   // Strict-origin sends only the origin and preserves the native POST Origin header.
   return html(`<h1>${headings[link.type]}</h1>
-<p>Continue only if you requested this email from BankVerto.</p>
+<p>Click below to verify your email and open your Bankverto workspace.</p>
 <form method="post" action="/auth/confirm">
   <input type="hidden" name="token_hash" value="${link.hash}">
   <input type="hidden" name="type" value="${link.type}">
   <input type="hidden" name="next" value="${escapeAttribute(link.next)}">
-  <button type="submit">Continue</button>
-</form>`, 200, 'strict-origin');
+  <button type="submit" class="confirm-btn" id="confirm-submit">Continue to Bankverto</button>
+</form>
+<p class="confirm-foot">Continue only if you requested this email from Bankverto.</p>
+<script${nonceAttr}>
+  (function () {
+    var form = document.querySelector('form[action="/auth/confirm"]');
+    var btn = document.getElementById('confirm-submit');
+    if (form && btn) {
+      form.addEventListener('submit', function () {
+        btn.disabled = true;
+        btn.textContent = 'Verifying\\u2026';
+      });
+    }
+  })();
+</script>`, 200, 'strict-origin', nonce);
 }
 
 export async function POST(request: NextRequest) {

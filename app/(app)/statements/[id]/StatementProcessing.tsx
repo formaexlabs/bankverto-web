@@ -5,12 +5,13 @@ import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import PartialDateCompletion from '../../../components/PartialDateCompletion';
 import FormatSupportUpload from '../../../components/FormatSupportUpload';
 import ProcessingStatus from '../../../components/ProcessingStatus';
 import { isRecoverableAIProviderError,sourceNeedsReplacement as needsReplacementSource } from '@/lib/processing-errors';
 import { startVisiblePolling } from '@/lib/visible-polling';
+import { createTimeoutSignal } from '@/lib/abort-signal';
 
 type Job = {
   enrichment_completed_rows?: number;
@@ -34,7 +35,10 @@ type Props = {
   canProcess: boolean;
   resumeUploadHref?: string;
   uploadHref: string;
+  upgradeHref?: string;
+  pageCount?: number | null;
   supportHref?: string;
+  expiredFromErrorCode?: string | null;
 };
 
 const languageNames=new Intl.DisplayNames(['en'],{type:'language'});
@@ -42,9 +46,11 @@ const currencyNames=new Intl.DisplayNames(['en'],{type:'currency'});
 
 export default function StatementProcessing({
   job, documentStatus, documentId, canProcess, resumeUploadHref, uploadHref,
-  supportHref = '/support',
+  upgradeHref = '/upgrade', pageCount = null,
+  supportHref = '/support', expiredFromErrorCode = null,
 }: Props) {
   const router = useRouter();
+  const [isRefreshing, startRefreshTransition] = useTransition();
   const [password, setPassword] = useState('');
   const [decimalSeparator,setDecimalSeparator]=useState('');
   const [statementLocale,setStatementLocale]=useState('');
@@ -58,37 +64,45 @@ export default function StatementProcessing({
   const partial = documentStatus === 'partial'&&!['queued','processing','completed'].includes(job?.status||'');
   const status = partial ? 'partial' : job?.status || documentStatus;
   const active = status === 'queued' || status === 'processing';
-  const needsPassword = status === 'awaiting_input';
-  const waitingForUpload = job?.stage === 'awaiting_upload';
   const errorCode = job?.error_code;
+  const needsPassword = status === 'awaiting_input' || errorCode === 'password_required' || errorCode === 'invalid_password';
+  const waitingForUpload = job?.stage === 'awaiting_upload';
+  const monthlyLimitHit = errorCode === 'monthly_page_limit_reached' || errorCode === 'ca_page_quota_reached';
+  const ledgerWriteFailed = errorCode === 'ledger_write_failed';
   const needsInterpretation=['ambiguous_amount_format','ambiguous_date_locale','amount_direction_requires_review'].includes(errorCode||'')||needsSourceConfirmation(errorCode);
   const emptyExtraction = status === 'failed' && errorCode === 'no_transactions_detected';
   const sourceReview=status==='failed'&&(needsPrivateSourceReview(errorCode) || emptyExtraction);
   const canRetryVision = sourceReview && (errorCode === 'local_financial_review_required' || emptyExtraction) && canProcess && (job?.attempts || 0) < 5;
   const recoveryExpired = errorCode === 'recovery_window_expired';
   const recoverableAI = isRecoverableAIProviderError(errorCode);
-  const extractionBlocked = isExtractionFailure(errorCode);
+  const extractionBlocked = isExtractionFailure(errorCode) || isLegacyLayoutProviderError(errorCode);
   const sourceNeedsReplacement = needsReplacementSource(errorCode);
-  const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword && !needsInterpretation && !isLegacyLayoutProviderError(errorCode);
+  const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword && !needsInterpretation && !isLegacyLayoutProviderError(errorCode) && !monthlyLimitHit && !ledgerWriteFailed;
+  const pending = busy || isRefreshing;
 
   // Failed jobs must NOT poll forever or burn the user's API quota.
   // Explicitly resumed jobs will enter queued/processing and start polling.
   useEffect(() => {
     if (!active) return;
-    return startVisiblePolling(() => router.refresh(), 5000);
+    return startVisiblePolling(() => {
+      startRefreshTransition(() => {
+        router.refresh();
+      });
+    }, 5000);
   }, [active, router]);
 
   const jobId = job?.id;
   const startProcessing = useCallback(() => {
     if (!jobId || requestInFlight.current) return;
     requestInFlight.current = true;
+    const timeout = createTimeoutSignal(30000);
     return fetch('/api/process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(30000),
+        signal: timeout.signal,
         body: JSON.stringify({
           jobId,
-          ...(needsPassword||needsInterpretation&&password ? { password } : {}),
+          ...((needsPassword || (needsInterpretation && password)) ? { password } : {}),
           ...((needsInterpretation||needsPassword)&&decimalSeparator?{decimal_separator:decimalSeparator}:{}),
           ...((needsInterpretation||needsPassword)&&statementLocale?{statement_locale:statementLocale}:{}),
           ...((needsInterpretation||needsPassword)&&amountConvention?{amount_convention:amountConvention}:{}),
@@ -103,11 +117,14 @@ export default function StatementProcessing({
         throw new Error(message);
       }
       setPassword('');
-      router.refresh();
+      startRefreshTransition(() => {
+        router.refresh();
+      });
     }).catch(cause=>{
       setError(cause instanceof Error
         ? cause.message : 'Could not connect. Try again.');
     }).finally(()=>{
+      timeout.cleanup();
       requestInFlight.current = false;
       setBusy(false);
     });
@@ -115,44 +132,76 @@ export default function StatementProcessing({
 
   function resume(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     setBusy(true);setError('');
     void startProcessing();
   }
 
-  const title = emptyExtraction ? 'Statement extraction could not finish' : sourceReview ? 'Source review needed' : recoveryExpired ? 'Recovery window expired' : needsInterpretation ? 'Confirm how to read this statement' : needsPassword
-    ? 'This PDF needs its password'
-    : status === 'failed'
-      ? extractionBlocked ? 'Statement extraction could not finish'
-        : 'Resume statement processing'
-      : 'Ready for processing';
+  const title = monthlyLimitHit
+    ? 'Monthly page limit reached'
+    : needsPassword
+      ? errorCode === 'invalid_password' ? 'Incorrect PDF password' : 'Password required'
+      : recoveryExpired
+        ? 'File expired'
+        : ledgerWriteFailed
+          ? 'Could not finish saving transactions'
+          : emptyExtraction
+            ? 'Statement extraction could not finish'
+            : sourceReview
+              ? 'Source review needed'
+              : needsInterpretation
+                ? 'Confirm how to read this statement'
+                : status === 'failed'
+                  ? extractionBlocked ? 'Statement extraction could not finish' : 'Could not finish processing'
+                  : 'Ready for processing';
 
-  const explanation = sourceReview
-    ? errorCode === 'local_financial_review_required'
-      ? 'Bankverto could not verify the extracted transactions against the information printed on the statement. No transactions were finalized.'
-      : extractionErrorHint(errorCode)
-    : recoveryExpired
-    ? 'The recovery window has ended. Upload a new copy of the original statement to process it.'
-    : sourceNeedsReplacement
-    ? 'No incomplete transactions were saved. This source needs a complete, internally consistent replacement from the bank. Retrying the same file cannot recover missing or conflicting financial evidence.'
-    : needsInterpretation
-    ? 'Check the original statement and confirm the requested setting. Processing will validate the source again before completing.'
-    : exhausted
-    ? 'The retry limit has been reached. Your original file and saved progress remain available. Contact support to investigate without uploading again.'
+  const calmStatusBadge = monthlyLimitHit
+    ? 'Monthly page limit reached'
+    : needsPassword
+      ? 'Password required'
+      : recoveryExpired
+        ? 'File expired'
+        : ledgerWriteFailed
+          ? 'Could not finish saving'
+          : sourceReview
+            ? 'Needs review'
+            : 'Paused';
+
+  const explanation = monthlyLimitHit
+    ? `This ${pageCount ? `${pageCount}-page ` : ''}statement exceeds the remaining monthly page allowance on your current plan. Upgrade your plan to unlock additional pages and finish saving this statement.`
     : needsPassword
       ? errorCode === 'invalid_password'
-        ? 'That password did not unlock the PDF. Check it and try again.'
-        : 'Enter the password provided by your bank to read this PDF.'
-      : recoverableAI
-        ? 'The processing provider is temporarily unavailable. Your file and saved progress remain available; resume without uploading it again.'
-        : extractionBlocked
-          ? 'The financial rows could not be verified safely. No incomplete transactions were saved. Your source file remains available; retrying does not use additional page allowance.'
-          : 'Your statement is saved. Retry processing without uploading it again or using more of your page allowance.';
+        ? 'That password did not unlock the PDF. Check the password from your bank and try again.'
+        : 'This PDF is password-protected. Enter the password from your bank to unlock and process it.'
+      : recoveryExpired
+        ? (expiredFromErrorCode === 'password_required' || expiredFromErrorCode === 'invalid_password')
+          ? 'This password-protected PDF expired before it was unlocked. Upload a fresh copy and enter its password to process it.'
+          : 'The temporary recovery window for this file has ended. Upload a new copy of the original statement to process it.'
+        : ledgerWriteFailed
+          ? 'Your statement was read, but saving transactions to the ledger did not complete. Retry saving without uploading again or using extra page allowance.'
+          : sourceReview
+            ? errorCode === 'local_financial_review_required'
+              ? 'Bankverto could not verify the extracted transactions against the information printed on the statement. No transactions were finalized.'
+              : extractionErrorHint(errorCode)
+            : sourceNeedsReplacement
+              ? 'No incomplete transactions were saved. This source needs a complete, consistent statement from your bank.'
+              : needsInterpretation
+                ? 'Check the original statement and confirm the setting below. Processing will validate the source again before completing.'
+                : exhausted
+                  ? 'The retry limit has been reached. Your original file remains available; contact support to investigate without uploading again.'
+                  : recoverableAI
+                    ? 'The extraction service is temporarily busy. Your file and saved progress remain available; resume without uploading again.'
+                    : extractionBlocked
+                      ? (extractionErrorHint(errorCode) || 'The financial rows could not be verified safely. Your source file remains available; retrying does not use additional page allowance.')
+                      : 'Your statement is saved. Retry processing without uploading it again or using more of your page allowance.';
+
+  const terminalIssueCard = Boolean(job && !waitingForUpload && ['failed', 'awaiting_input'].includes(status));
 
   return (
     <section className="statement-progress bv-operate-journey">
       {partial&&canProcess&&documentId&&job&&<PartialDateCompletion key={documentId} documentId={documentId} jobId={job.id}/>}
       {partial&&!canProcess&&<p className="status warn">This statement is partial. Ask the uploader or a practice administrator to complete missing dates.</p>}
-      {!sourceReview && <ProcessingStatus
+      {!sourceReview && !terminalIssueCard && <ProcessingStatus
         stage={job?.stage || status}
         status={status}
         progress={job?.progress ?? 0}
@@ -164,7 +213,6 @@ export default function StatementProcessing({
         completedRows={job?.enrichment_completed_rows}
         totalRows={job?.enrichment_total_rows}
       />}
-      {status==='failed'&&!sourceReview&&canProcess&&documentId&&<FormatSupportUpload documentId={documentId}/>}
       {waitingForUpload && (
         <div className="card">
           <h2>Finish the file transfer</h2>
@@ -177,81 +225,100 @@ export default function StatementProcessing({
             : <p className="muted">Ask the uploader to finish the file transfer.</p>}
         </div>
       )}
-      {job && !waitingForUpload && ['failed', 'awaiting_input'].includes(status) && (
+      {terminalIssueCard && job && (
         <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
+            <span className="pill-tag">{calmStatusBadge}</span>
+          </div>
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
-          {canRetryVision && <form onSubmit={resume} className="statement-resume">
-            <button className="btn" disabled={busy}>{busy ? 'Starting…' : 'Retry extraction'}</button>
-          </form>}
-          {!sourceReview&&extractionErrorHint(errorCode)&&<p className="status warn" role="note"><code>{errorCode}</code>: {extractionErrorHint(errorCode)}</p>}
-          {errorCode === 'upload_incomplete' || (recoveryExpired && canProcess)
-            ? <Link className="btn" href={uploadHref}>Start a new upload</Link>
-            : !canProcess
-              ? <p className="muted">
-                  {sourceReview ? 'Ask the uploader or a practice administrator to contact format support.' : 'Ask the uploader or a practice administrator to resume this statement.'}
-                </p>
-              : sourceReview
-                ? documentId ? <FormatSupportUpload documentId={documentId}/> : <Link className="btn" href={supportHref}>Get format support</Link>
-              : exhausted
-                ? <Link className="btn" href={supportHref}>Contact support</Link>
-                : sourceNeedsReplacement
-                  ? <Link className="btn" href={uploadHref}>Upload a complete, consistent statement</Link>
-                : (
-                  <form onSubmit={resume} className="statement-resume">
-                    {(needsInterpretation||needsPassword)&&<>
-                      <label>Date order
-                        <select value={statementDateOrder} onChange={event=>setStatementDateOrder(event.target.value)} required={['ambiguous_date_order','inconsistent_date_order'].includes(errorCode||'')}>
-                          <option value="">Use printed evidence</option><option value="DMY">Day / month / year</option><option value="MDY">Month / day / year</option>
-                        </select>
-                      </label>
-                      <label>Statement currency
-                        <select value={statementCurrency} onChange={event=>setStatementCurrency(event.target.value)} required={['local_currency_review_required','contradictory_amount_currency'].includes(errorCode||'')}>
-                          <option value="">Confirm from the original</option>
-                          {STATEMENT_CURRENCIES.map(code=><option key={code} value={code}>{code} — {currencyNames.of(code)||code}</option>)}
-                        </select>
-                      </label>
-                      <label>Statement language
-                        <select value={statementLocale} onChange={event=>setStatementLocale(event.target.value)} required={errorCode==='ambiguous_date_locale'}>
-                          <option value="">Use printed evidence</option>
-                          {STATEMENT_LANGUAGES.map(code=><option key={code} value={code}>{languageNames.of(code)||code}</option>)}
-                        </select>
-                      </label>
-                      <label>Decimal separator
-                        <select value={decimalSeparator} onChange={event=>setDecimalSeparator(event.target.value)} required={errorCode==='ambiguous_amount_format'}>
-                          <option value="">Use printed evidence</option><option value=".">Dot — 1234.56</option><option value=",">Comma — 1234,56</option>
-                        </select>
-                      </label>
-                      <label>Meaning of positive amounts
-                        <select value={amountConvention} onChange={event=>setAmountConvention(event.target.value)} required={errorCode==='amount_direction_requires_review'}>
-                          <option value="">Use printed evidence</option><option value="positive_credit">Money received / credit</option><option value="positive_debit">Money paid / debit (including card purchases)</option>
-                        </select>
-                      </label>
-                    </>}
-                    {(needsPassword||needsInterpretation) && (
-                      <label>
-                        {needsPassword?'PDF password':'PDF password (if encrypted)'}
-                        <input
-                          type="password"
-                          autoComplete="off"
-                          autoFocus={needsPassword}
-                          required={needsPassword}
-                          maxLength={512}
-                          value={password}
-                          onChange={event => setPassword(event.target.value)}
-                        />
-                      </label>
-                    )}
-                    <button className="btn" disabled={busy}>
-                      {busy ? 'Starting…' : needsPassword ? 'Unlock and resume'
-                        : needsInterpretation ? 'Confirm and resume'
-                        : recoverableAI ? 'Resume processing'
-                          : extractionBlocked ? 'Retry extraction' : 'Start processing'}
-                    </button>
-                  </form>
-                )}
-          {errorCode && <p className="field-hint">Support code: {errorCode}</p>}
-          {error && <p role="alert" className="status warn">{error}</p>}
+          {monthlyLimitHit ? (
+            <div style={{ marginTop: 12 }}>
+              <Link className="btn primary" href={upgradeHref}>Upgrade plan</Link>
+            </div>
+          ) : errorCode === 'upload_incomplete' || (recoveryExpired && canProcess) ? (
+            <div style={{ marginTop: 12 }}>
+              <Link className="btn primary" href={uploadHref}>Upload statement again</Link>
+            </div>
+          ) : !canProcess ? (
+            <p className="muted">
+              {sourceReview ? 'Ask the uploader or a practice administrator to contact format support.' : 'Ask the uploader or a practice administrator to resume this statement.'}
+            </p>
+          ) : sourceReview ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
+              {canRetryVision && (
+                <form onSubmit={resume} className="statement-resume">
+                  <button className="btn primary" disabled={pending}>{pending ? 'Retrying…' : 'Retry extraction'}</button>
+                </form>
+              )}
+              {documentId ? <FormatSupportUpload documentId={documentId}/> : <Link className="btn" href={supportHref}>Get format support</Link>}
+            </div>
+          ) : exhausted ? (
+            <div style={{ marginTop: 12 }}>
+              <Link className="btn" href={supportHref}>Contact support</Link>
+            </div>
+          ) : sourceNeedsReplacement ? (
+            <div style={{ marginTop: 12 }}>
+              <Link className="btn primary" href={uploadHref}>Upload statement again</Link>
+            </div>
+          ) : (
+            <form onSubmit={resume} className="statement-resume">
+              {(needsInterpretation||needsPassword)&&<>
+                {needsInterpretation && <>
+                <label>Date order
+                  <select value={statementDateOrder} onChange={event=>setStatementDateOrder(event.target.value)} required={['ambiguous_date_order','inconsistent_date_order'].includes(errorCode||'')}>
+                    <option value="">Use printed evidence</option><option value="DMY">Day / month / year</option><option value="MDY">Month / day / year</option>
+                  </select>
+                </label>
+                <label>Statement currency
+                  <select value={statementCurrency} onChange={event=>setStatementCurrency(event.target.value)} required={['local_currency_review_required','contradictory_amount_currency'].includes(errorCode||'')}>
+                    <option value="">Confirm from the original</option>
+                    {STATEMENT_CURRENCIES.map(code=><option key={code} value={code}>{code} — {currencyNames.of(code)||code}</option>)}
+                  </select>
+                </label>
+                <label>Statement language
+                  <select value={statementLocale} onChange={event=>setStatementLocale(event.target.value)} required={errorCode==='ambiguous_date_locale'}>
+                    <option value="">Use printed evidence</option>
+                    {STATEMENT_LANGUAGES.map(code=><option key={code} value={code}>{languageNames.of(code)||code}</option>)}
+                  </select>
+                </label>
+                <label>Decimal separator
+                  <select value={decimalSeparator} onChange={event=>setDecimalSeparator(event.target.value)} required={errorCode==='ambiguous_amount_format'}>
+                    <option value="">Use printed evidence</option><option value=".">Dot — 1234.56</option><option value=",">Comma — 1234,56</option>
+                  </select>
+                </label>
+                <label>Meaning of positive amounts
+                  <select value={amountConvention} onChange={event=>setAmountConvention(event.target.value)} required={errorCode==='amount_direction_requires_review'}>
+                    <option value="">Use printed evidence</option><option value="positive_credit">Money received / credit</option><option value="positive_debit">Money paid / debit (including card purchases)</option>
+                  </select>
+                </label>
+                </>}
+                <label>
+                  {needsPassword?'PDF password':'PDF password (if encrypted)'}
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    autoFocus={needsPassword}
+                    required={needsPassword && !needsInterpretation}
+                    maxLength={512}
+                    value={password}
+                    onChange={event => setPassword(event.target.value)}
+                  />
+                </label>
+              </>}
+              <button className="btn primary" disabled={pending}>
+                {pending
+                  ? (needsPassword ? 'Unlocking…' : ledgerWriteFailed ? 'Saving…' : 'Starting…')
+                  : needsPassword ? 'Unlock and process'
+                  : ledgerWriteFailed ? 'Retry saving'
+                  : needsInterpretation ? 'Confirm and resume'
+                  : recoverableAI ? 'Resume processing'
+                  : extractionBlocked ? 'Retry extraction' : 'Start processing'}
+              </button>
+            </form>
+          )}
+          {errorCode && <p className="field-hint" style={{ marginTop: 14, marginBottom: 0 }}>Reference: {errorCode}</p>}
+          {error && <p role="alert" className="status warn" style={{ marginTop: 10 }}>{error}</p>}
         </div>
       )}
     </section>

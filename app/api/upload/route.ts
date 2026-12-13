@@ -43,6 +43,33 @@ export async function POST(req: Request) {
     }
   }
   if(!(await processingReadiness(body.mimeType)).ready)return NextResponse.json({error:'Statement processing is not available yet. No file was transferred or upload allowance used.',code:'processing_setup_pending'},{status:503});
+
+  // Upfront monthly page allowance check when client supplies detected PDF pageCount
+  const requestedPageCount = Number.isSafeInteger(body.pageCount) && body.pageCount >= 1 && body.pageCount <= 500
+    ? Number(body.pageCount)
+    : null;
+  if (requestedPageCount !== null) {
+    const allowanceRes = await s.rpc('get_statement_upload_allowance', {p_workspace_id: body.workspaceId});
+    const allowance = allowanceRes.data as {
+      pagesRemaining?: number | null;
+      paygBalance?: number;
+      planCode?: string;
+    } | null;
+    if (
+      allowance &&
+      typeof allowance.pagesRemaining === 'number' &&
+      requestedPageCount > allowance.pagesRemaining + (allowance.planCode && allowance.planCode !== 'ca_free' ? (allowance.paygBalance ?? 0) : 0)
+    ) {
+      return NextResponse.json(
+        {
+          error: `This ${requestedPageCount}-page statement exceeds your remaining monthly page allowance (${allowance.pagesRemaining} pages left).`,
+          code: 'monthly_page_limit_reached',
+        },
+        {status: 429},
+      );
+    }
+  }
+
   // Quota, ownership, the document and its job are committed atomically.
   const {data, error} = await s.rpc('prepare_account_consented_statement_upload', {
     p_document_id: body.documentId, p_workspace_id: body.workspaceId,

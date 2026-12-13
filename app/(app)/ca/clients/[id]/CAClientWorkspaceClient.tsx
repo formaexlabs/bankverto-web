@@ -298,7 +298,7 @@ export default function CAClientWorkspaceClient({
       if (tab === "flagged" && !t.ca_flagged_for_query) return false;
       if (tab === "needs_review" && !t.review_required && t.ledger_account) return false;
       if (q) {
-        const hay = `${t.humanized_description || ""} ${t.raw_narration || ""} ${t.ledger_account || ""} ${t.suggested_ledger || ""} ${t.amount ?? ""}`.toLowerCase();
+        const hay = `${t.transaction_label || ""} ${t.humanized_description || ""} ${t.raw_narration || ""} ${t.ledger_account || ""} ${t.suggested_ledger || ""} ${t.amount ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -688,7 +688,12 @@ export default function CAClientWorkspaceClient({
             const ym = `${yearNum}-${String(monthNum).padStart(2, "0")}`;
             const hasVerifiedAccounts = (data.coverage?.accounts || []).length > 0;
             const isMissing = !hasVerifiedAccounts || missingList.includes(ym) || (data.documents || []).length === 0;
-            const hasBreak = (data.coverage?.bridges || []).some((b: any) => b.matches === false);
+            const hasBreak = (data.coverage?.bridges || []).some((b: any) => {
+              if (b.matches !== false) return false;
+              const dateRefs = [b.ym, b.month, b.from_month, b.to_month, b.period_end, b.next_period_start, b.previous_end, b.next_start]
+                .filter((val): val is string => typeof val === "string" && val.length >= 7);
+              return dateRefs.length === 0 || dateRefs.some((ref) => ref.slice(0, 7) === ym);
+            });
             const state = !isMissing && hasBreak ? "red" : isMissing ? "grey" : "green";
 
             if (state === "grey") {
@@ -731,7 +736,7 @@ export default function CAClientWorkspaceClient({
             {(data.documents || []).map((doc: any) => (
               <div key={doc.id} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <Link
-                  href={`/ca/documents/${doc.id}`}
+                  href={`/ca/documents/${doc.id}?workspaceId=${encodeURIComponent(data.workspaceId)}`}
                   className={`workspace-pill ${doc.status === "completed" ? "green" : "lemon"}`}
                   style={{ fontSize: 13, fontWeight: 700, padding: "6px 14px", textDecoration: "none" }}
                 >

@@ -15,6 +15,15 @@
   }
 }
 
+.workspace-shell button,
+.workspace-shell a,
+.workspace-shell [role="button"],
+.workspace-shell .capsule-btn,
+.workspace-shell .workspace-pill,
+.workspace-shell select {
+  touch-action: manipulation;
+}
+
 .workspace-sidebar {
   background: var(--color-panel);
   border-radius: var(--radius-app-panel);
@@ -29,7 +38,16 @@
 }
 
 @media (max-width: 960px) {
-  .workspace-sidebar {
+  .workspace-shell button,
+.workspace-shell a,
+.workspace-shell [role="button"],
+.workspace-shell .capsule-btn,
+.workspace-shell .workspace-pill,
+.workspace-shell select {
+  touch-action: manipulation;
+}
+
+.workspace-sidebar {
     position: sticky;
     top: 8px;
     z-index: 30;

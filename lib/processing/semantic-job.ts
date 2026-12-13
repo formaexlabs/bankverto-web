@@ -6,6 +6,14 @@ import {unifiedSemanticScopeConfigured} from '../legal-policy';
 import {createStatementWorkersAi} from './workers-ai.mjs';
 import {CANONICAL_CATEGORIES} from '../transaction-intelligence.mjs';
 import {runSemanticBatches} from './semantic-batches.mjs';
+import {
+  ensureDefaultCategories,
+  resolveCategoryId,
+  type WorkspaceCategory,
+} from './category-resolver';
+import {isolateCounterpartyAndLabel} from '../universal-narration-parser';
+import {PROCESSING_CONFIG} from './config';
+import {minimizeNarrationForAi} from '../semantic-enrichment.mjs';
 
 export const semanticTopic='bankverto-semantic-enrichment';
 export function unifiedSemanticEnabled(){
@@ -79,15 +87,23 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   const db=createServiceAdmin(budget);
   // The catalogue actually available in Postgres is authoritative; preserve
   // stable protocol IDs for known categories and append any newly added names.
+  let docWorkspaceId: string | null = null;
   let catalogue:ReadonlyArray<{id:number;name:string;kind:'expense'|'income'|'transfer'}>|undefined;
   async function systemCatalogue(){
     if(catalogue)return catalogue;
-    const result=await db.from('categories').select('name,kind').is('workspace_id',null).order('name');
-    if(result.error||!Array.isArray(result.data))throw Error('semantic_catalogue_unavailable');
-    const entries=result.data.filter(c=>typeof c.name==='string'&&c.name!=='Other'&&['expense','income','transfer'].includes(c.kind));
-    const byName=new Map(entries.map(c=>[c.name,c]));
-    const known=CANONICAL_CATEGORIES.filter(c=>byName.has(c.name)).map(c=>({...c,kind:byName.get(c.name)!.kind as 'expense'|'income'|'transfer'}));
-    const extra=[...byName.values()].filter(c=>!CANONICAL_CATEGORIES.some(k=>k.name===c.name)).map((c,i)=>({id:CANONICAL_CATEGORIES.length+i,name:c.name,kind:c.kind as 'expense'|'income'|'transfer'}));
+    if (!docWorkspaceId) {
+      const docRow = await db.from('documents').select('workspace_id').eq('id', documentId).maybeSingle();
+      docWorkspaceId = docRow.data?.workspace_id ?? null;
+    }
+    const ensured = await ensureDefaultCategories(db, docWorkspaceId);
+    const entries = ensured.filter(c=>typeof c.name==='string'&&['expense','income','transfer'].includes(c.kind ?? ''));
+    const byName=new Map<string, WorkspaceCategory>();
+    for (const c of entries) {
+      const prev = byName.get(c.name);
+      if (!prev || c.workspace_id) byName.set(c.name, c);
+    }
+    const known=CANONICAL_CATEGORIES.filter(c=>byName.has(c.name)).map(c=>({...c,kind:(byName.get(c.name)!.kind || c.kind) as 'expense'|'income'|'transfer'}));
+    const extra=[...byName.values()].filter(c=>!CANONICAL_CATEGORIES.some(k=>k.name===c.name)).map((c,i)=>({id:CANONICAL_CATEGORIES.length+i,name:c.name,kind:(c.kind || 'transfer') as 'expense'|'income'|'transfer'}));
     catalogue=[...known,...extra];
     if(!catalogue.length)throw Error('semantic_catalogue_unavailable');
     return catalogue;
@@ -114,6 +130,271 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   // The batch budget may already have expired; use a fresh bounded control client.
   const finished=await createServiceAdmin(AbortSignal.timeout(10_000)).rpc('finish_statement_semantic_dispatch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_outcome:outcome});
   if(finished.error)throw Error('semantic_dispatch_finish_failed');
+  if (outcome === 'complete') {
+    await assignRemainingFallbackCategories(db, documentId).catch(() => undefined);
+  }
   if(finished.data===true&&(outcome==='continue'||outcome==='complete'))await enqueueUnifiedSemantics(documentId);
   return outcome;
+}
+
+export async function assignRemainingFallbackCategories(
+  db: ReturnType<typeof createServiceAdmin>,
+  documentId: string,
+): Promise<number> {
+  const docRes = await db
+    .from('documents')
+    .select('id,workspace_id,status')
+    .eq('id', documentId)
+    .maybeSingle();
+  const doc = docRes.data;
+  if (!doc || doc.status !== 'completed') return 0;
+
+  const [wsRes, categories, txRes] = await Promise.all([
+    db.from('workspaces').select('workspace_type').eq('id', doc.workspace_id).maybeSingle(),
+    ensureDefaultCategories(db, doc.workspace_id),
+    db
+      .from('transactions')
+      .select('id,merchant_raw,description,direction,merchant_name,merchant_name_source,transaction_label,payment_rail')
+      .eq('document_id', documentId)
+      .eq('workspace_id', doc.workspace_id)
+      .is('category_id', null)
+      .limit(2000),
+  ]);
+
+  const rows = txRes.data ?? [];
+  if (!rows.length || !categories.length) return 0;
+  const workspaceType = wsRes.data?.workspace_type === 'ca' ? 'ca' : 'personal';
+
+  let updated = 0;
+  for (const row of rows) {
+    const dir = row.direction === 'credit' ? 'credit' : 'debit';
+    const raw = String(row.merchant_raw ?? row.description ?? '').trim();
+    const isolated = isolateCounterpartyAndLabel(raw, dir);
+    const isP2p = isolated.looksLikePerson || ['upi', 'imps', 'neft', 'rtgs'].includes(isolated.rail);
+
+    let targetName: string;
+    let rationale: string;
+    let needsReview = false;
+    if (isP2p) {
+      if (workspaceType === 'ca') {
+        targetName = 'Suspense / Party Ledger';
+        rationale = 'Individual counterparty transfer queued for CA party confirmation';
+        needsReview = true;
+      } else {
+        targetName = 'Personal Transfer';
+        rationale = 'Person-to-person transfer';
+      }
+    } else if (workspaceType === 'ca') {
+      targetName = dir === 'credit' ? 'Business & Client Receipts' : 'Business Purchases';
+      rationale = 'Default CA trade classification pending review';
+      needsReview = true;
+    } else {
+      targetName = dir === 'credit' ? 'Income' : 'Other';
+      rationale = 'General fallback category';
+    }
+
+    const cat =
+      resolveCategoryId(targetName, dir, categories) ??
+      resolveCategoryId('Transfers', dir, categories) ??
+      resolveCategoryId(dir === 'credit' ? 'Income' : 'Other', dir, categories);
+    if (!cat) continue;
+
+    const patch: Record<string, unknown> = {
+      category_id: cat.id,
+      category_source: 'deterministic',
+      category_confidence: isP2p ? 0.68 : 0.55,
+      category_review_required: needsReview,
+      category_rationale: rationale,
+    };
+    if (!row.transaction_label && isolated.transactionLabel) {
+      patch.transaction_label = isolated.transactionLabel;
+    }
+    if (
+      !row.merchant_name &&
+      isolated.counterparty &&
+      !['manual', 'merchant_memory', 'workspace_rule'].includes(String(row.merchant_name_source ?? ''))
+    ) {
+      patch.merchant_name = isolated.counterparty;
+      patch.merchant_name_source = 'deterministic';
+    }
+    if (!row.payment_rail && isolated.rail) {
+      patch.payment_rail = isolated.rail;
+    }
+
+    const {error} = await db
+      .from('transactions')
+      .update(patch)
+      .eq('id', row.id)
+      .is('category_id', null);
+    if (!error) updated++;
+  }
+  return updated;
+}
+
+export async function runInlineTier2BatchedEnrichment(
+  db: ReturnType<typeof createServiceAdmin>,
+  documentId: string,
+  deadline: AbortSignal,
+  provider = createStatementWorkersAi(),
+): Promise<{classified: number; fallbackAssigned: number}> {
+  const docRes = await db
+    .from('documents')
+    .select('id,workspace_id,uploaded_by,status')
+    .eq('id', documentId)
+    .maybeSingle();
+  const doc = docRes.data;
+  if (!doc || doc.status !== 'completed') return {classified: 0, fallbackAssigned: 0};
+
+  const [wsRes, categories, uncatRes] = await Promise.all([
+    db.from('workspaces').select('workspace_type').eq('id', doc.workspace_id).maybeSingle(),
+    ensureDefaultCategories(db, doc.workspace_id),
+    db
+      .from('transactions')
+      .select('id,statement_sequence,merchant_raw,description,direction,amount,currency,transaction_date,merchant_name,merchant_name_source,transaction_label,payment_rail')
+      .eq('document_id', documentId)
+      .eq('workspace_id', doc.workspace_id)
+      .is('category_id', null)
+      .order('statement_sequence', {ascending: true})
+      .limit(1000),
+  ]);
+
+  const uncatRows = uncatRes.data ?? [];
+  if (!uncatRows.length) return {classified: 0, fallbackAssigned: 0};
+
+  const workspaceType = wsRes.data?.workspace_type === 'ca' ? 'ca' : 'personal';
+  const canUseAi =
+    !deadline.aborted &&
+    Boolean(doc.uploaded_by) &&
+    ((await hasStatementVisionConsent(db, documentId, doc.uploaded_by).catch(() => false)) ||
+      (await hasStatementGridConsent(db, documentId, doc.uploaded_by).catch(() => false)));
+
+  let classified = 0;
+
+  if (canUseAi && categories.length > 0) {
+    // Build canonical + workspace catalogue tuples compatible with workers-ai.mjs
+    const byName = new Map<string, WorkspaceCategory>();
+    for (const c of categories) {
+      const prev = byName.get(c.name);
+      if (!prev || c.workspace_id) byName.set(c.name, c);
+    }
+    const known = CANONICAL_CATEGORIES.filter((c) => byName.has(c.name)).map((c) => ({
+      ...c,
+      kind: (byName.get(c.name)!.kind || c.kind) as 'expense' | 'income' | 'transfer',
+    }));
+    const extra = [...byName.values()]
+      .filter((c) => !CANONICAL_CATEGORIES.some((k) => k.name === c.name) && c.name !== 'Other')
+      .map((c, i) => ({
+        id: CANONICAL_CATEGORIES.length + i,
+        name: c.name,
+        kind: (c.kind || 'transfer') as 'expense' | 'income' | 'transfer',
+      }));
+    const catalogue = [...known, ...extra];
+
+    // Group uncategorized rows by normalized counterparty + direction (25-50 unique counterparties per batch)
+    const buckets = new Map<string, typeof uncatRows>();
+    const amountFreq = new Map<string, number>();
+    for (const row of uncatRows) {
+      const dir = row.direction === 'credit' ? 'credit' : 'debit';
+      const raw = String(row.merchant_raw ?? row.description ?? '').trim();
+      const iso = isolateCounterpartyAndLabel(raw, dir);
+      const rk = `${dir}|${iso.normalizedKey || raw.toLowerCase().slice(0, 32)}|${Number(row.amount ?? 0).toFixed(2)}`;
+      amountFreq.set(rk, (amountFreq.get(rk) ?? 0) + 1);
+      const bucketKey = `${dir}|${iso.normalizedKey || raw.toLowerCase().slice(0, 48)}`;
+      if (!buckets.has(bucketKey)) buckets.set(bucketKey, []);
+      buckets.get(bucketKey)!.push(row);
+    }
+
+    const representatives = [...buckets.values()].map((group) => {
+      const rep = group[0];
+      const dir = rep.direction === 'credit' ? 'credit' : 'debit';
+      const raw = String(rep.merchant_raw ?? rep.description ?? '').trim();
+      const iso = isolateCounterpartyAndLabel(raw, dir);
+      const rk = `${dir}|${iso.normalizedKey || raw.toLowerCase().slice(0, 32)}|${Number(rep.amount ?? 0).toFixed(2)}`;
+      const count = amountFreq.get(rk) ?? 1;
+      const minimized = minimizeNarrationForAi(raw) ?? raw.slice(0, 120);
+      return {
+        group,
+        aiInput: {
+          direction: dir as 'debit' | 'credit',
+          rawNarration: minimized,
+          isolatedCounterparty: iso.counterparty ?? rep.merchant_name ?? null,
+          paymentRail: iso.rail ?? rep.payment_rail ?? null,
+          amount: rep.amount ?? null,
+          currency: rep.currency ?? null,
+          recurrenceSignal: count >= 2 ? `recurring (${count}x)` : null,
+          workspaceType,
+          enriched: true,
+        },
+      };
+    });
+
+    const batchSize = Math.min(Math.max(PROCESSING_CONFIG.semanticPatternsPerBatch, 25), 50);
+    for (let i = 0; i < representatives.length && !deadline.aborted; i += batchSize) {
+      const slice = representatives.slice(i, i + batchSize);
+      try {
+        const proposals = await provider.classifyTransactions(
+          slice.map((s) => s.aiInput),
+          deadline,
+          {
+            contextual: true,
+            workspaceType,
+            catalogue,
+            authorize: async () => !deadline.aborted,
+          },
+        );
+        for (const p of proposals) {
+          const item = slice[p.index];
+          if (!item) continue;
+          for (const row of item.group) {
+            const dir = row.direction === 'credit' ? 'credit' : 'debit';
+            const resolved =
+              resolveCategoryId(p.categorySlug || p.category, dir, categories) ??
+              (p.ca?.tallyPrimaryGroup ? resolveCategoryId(p.ca.tallyPrimaryGroup, dir, categories) : null);
+            if (!resolved) continue;
+
+            const isCa = workspaceType === 'ca';
+            const iso = isolateCounterpartyAndLabel(String(row.merchant_raw ?? row.description ?? ''), dir);
+            const cleanMerchant =
+              p.counterparty && !['manual', 'merchant_memory', 'workspace_rule'].includes(String(row.merchant_name_source ?? ''))
+                ? p.counterparty
+                : row.merchant_name ?? iso.counterparty ?? null;
+
+            const patch: Record<string, unknown> = {
+              category_id: resolved.id,
+              category_source: 'ai',
+              category_confidence: p.confidence,
+              category_review_required: isCa
+                ? Boolean(p.needsReview || p.isP2p || (p.confidence ?? 0) < 0.85)
+                : Boolean(p.needsReview && (p.confidence ?? 0) < 0.7),
+              category_rationale: p.purposeContext || p.reviewReason || 'Batched AI contextual classification',
+              ai_provider: 'cloudflare_workers_ai',
+              ai_model: p.model ?? null,
+            };
+            if (cleanMerchant && !row.merchant_name) {
+              patch.merchant_name = cleanMerchant;
+              patch.merchant_name_source = 'ai';
+            }
+            if (!row.transaction_label && (p.title || iso.transactionLabel)) {
+              patch.transaction_label = p.title || iso.transactionLabel;
+            }
+            if (!row.payment_rail && (p.paymentRail || iso.rail)) {
+              patch.payment_rail = p.paymentRail || iso.rail;
+            }
+            const {error} = await db
+              .from('transactions')
+              .update(patch)
+              .eq('id', row.id)
+              .is('category_id', null);
+            if (!error) classified++;
+          }
+        }
+      } catch {
+        // Fall through cleanly to deterministic P2P/fallback + queued recovery
+        break;
+      }
+    }
+  }
+
+  const fallbackAssigned = await assignRemainingFallbackCategories(db, documentId).catch(() => 0);
+  return {classified, fallbackAssigned};
 }

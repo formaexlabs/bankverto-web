@@ -4,7 +4,7 @@ export const PROCESSING_CONFIG = {
   descriptionFallbackModel: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   pagesPerMicroBatch: 4,              // Concurrent page extraction pool size
   structuredRowsPerBatch: 100,        // CSV/XLSX/OFX/XML/MT940 batch size
-  semanticPatternsPerBatch: 10,       // Deduplicated counterparties per enrichment call
+  semanticPatternsPerBatch: 30,       // Deduplicated counterparties per enrichment call
   dailyNeuronLimitPerAccount: 10000,  // Cloudflare Workers AI free tier cap per account (resets 00:00 UTC)
   failoverNeuronThreshold: 9500,      // Trigger cross-account failover at 95% daily usage
   workerCallTimeoutMs: 25000,         // Per-call timeout budget

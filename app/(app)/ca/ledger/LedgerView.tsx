@@ -5,6 +5,7 @@ import TableFrame from "@/app/components/TableFrame";
 import PageHeader from '@/app/components/PageHeader';
 import styles from '@/app/components/WorkspaceDesk.module.css';
 import {FormEvent,useCallback,useEffect,useRef,useState} from 'react';
+import {createTimeoutSignal} from '@/lib/abort-signal';
 import {useSearchParams} from 'next/navigation';
 import FeatureAccess from '../../../components/FeatureAccess';
 import ConfirmAction from '../../../components/ConfirmAction';
@@ -25,7 +26,8 @@ function LedgerLibrary({query}:{query:string}){
  const loadData=useCallback(()=>{const controller=new AbortController();
 request.current?.abort();
 request.current=controller;
-const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]);
+const timeout=createTimeoutSignal(30000,controller.signal);
+const signal=timeout.signal;
 return Promise.all([fetch('/api/ca/ledger'+suffix,{cache:'no-store',signal}),fetch('/api/ca/categories'+suffix,{cache:'no-store',signal})]).then(async ([mappingResponse,categoryResponse])=>{
 const [mappingData,categoryData]=await Promise.all([mappingResponse.json().catch(()=>({})),categoryResponse.json().catch(()=>({}))]);
 if(controller.signal.aborted)return;
@@ -37,7 +39,7 @@ setRestricted(false);
 setReady(true);
 setItems(mappingData.mappings||[]);setLedgerNames(Array.isArray(mappingData.ledgers)?mappingData.ledgers:[]);
 setCats(categoryData.categories||[]);
-}).catch(e=>{if(!controller.signal.aborted){setReady(false);setError(e instanceof Error&&e.name==='TimeoutError'?'The request took too long. Please retry.':e instanceof Error?e.message:'Could not connect. Please retry.')}}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[suffix]);
+}).catch(e=>{if(!controller.signal.aborted){setReady(false);setError(e instanceof Error&&e.name==='TimeoutError'?'The request took too long. Please retry.':e instanceof Error?e.message:'Could not connect. Please retry.')}}).finally(()=>{timeout.cleanup();if(!controller.signal.aborted)setLoading(false)});},[suffix]);
  const load=(...args:Parameters<typeof loadData>)=>{return loadData(...args)};
  useEffect(()=>{void loadData();const refresh=()=>{void loadData()};window.addEventListener('bankverto-tally-profile-saved',refresh);return()=>{request.current?.abort();window.removeEventListener('bankverto-tally-profile-saved',refresh)}},[loadData]);
  function retry(){setReady(false);setLoading(true);setError('');void load()}

@@ -2,7 +2,7 @@
 
 import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '@/lib/enrichment-progress';
 import {useMemo,useState} from 'react';
-import {extractionErrorHint,isRecoverableAIProviderError,isExtractionFailure} from '@/lib/processing-errors';
+import {extractionErrorHint,isRecoverableAIProviderError,isExtractionFailure,isLegacyLayoutProviderError} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
 import styles from './WorkspaceTasks.module.css';
 
@@ -37,9 +37,27 @@ const STATUS_COPY:Record<string,string>={
  finalizing:'Saving your transactions',
  partial:'Partial statement needs source dates',
  completed:'Statement ready',
- failed:'Processing needs attention',
+ failed:'Could not finish saving',
+ awaitng_input_fallback:'Password required',
  awaiting_input:'Password required',
 };
+
+function calmFailedTitle(errorCode?:string|null){
+ if(errorCode==='monthly_page_limit_reached'||errorCode==='ca_page_quota_reached')return 'Monthly page limit reached';
+ if(errorCode==='password_required'||errorCode==='invalid_password')return 'Password required';
+ if(errorCode==='recovery_window_expired')return 'File expired';
+ if(errorCode==='ledger_write_failed')return 'Could not finish saving';
+ if(isExtractionFailure(errorCode)||isLegacyLayoutProviderError(errorCode))return 'Statement extraction failed';
+ return 'Could not finish processing';
+}
+
+function calmFailedBadge(errorCode?:string|null){
+ if(errorCode==='monthly_page_limit_reached'||errorCode==='ca_page_quota_reached')return 'Monthly page limit reached';
+ if(errorCode==='password_required'||errorCode==='invalid_password')return 'Password required';
+ if(errorCode==='recovery_window_expired')return 'File expired';
+ if(errorCode==='ledger_write_failed')return 'Could not finish saving';
+ return 'Paused';
+}
 
 function stageFromProgress(progress:number){
  if(progress>=94)return 'finalizing';
@@ -66,8 +84,12 @@ function supportingCopy(current:string,attempts:number,errorCode?:string|null){
  if(current==='partial')return 'The verified rows are a private draft. Complete missing dates from the original source, then resume validation and required enrichment. Export remains blocked.';
  if(current==='completed')return 'Transactions are available. Compare extracted values and descriptions with your original statement.';
  if(current==='failed'){
+  if(errorCode==='monthly_page_limit_reached'||errorCode==='ca_page_quota_reached')return 'Your monthly page allowance is full. Upgrade your plan to finish processing this statement.';
+  if(errorCode==='password_required'||errorCode==='invalid_password')return 'Enter the PDF password provided by your bank to unlock and process this statement.';
+  if(errorCode==='recovery_window_expired')return 'The temporary source file expired. Upload a fresh copy of the statement to process it.';
+  if(errorCode==='ledger_write_failed')return 'Your statement file is still saved. Retry saving the extracted transactions.';
   const hint=extractionErrorHint(errorCode);
-  if(hint)return `${errorCode}: ${hint}`;
+  if(hint)return hint;
   if(errorCode==='empty_transaction_table')return 'Processing started, but the transaction table could not be read. No transactions were saved. Your original file is still available for retry or support.';
   if(errorCode==='incomplete_statement_pages')return 'The printed page count shows missing pages. Upload the complete original PDF with every page and no cropped rows. No transactions were finalized.';
   if(errorCode==='conflicting_source_balances')return 'The source prints conflicting balances for the same labelled date. Ask your bank for a consistent statement. No transactions were finalized.';
@@ -125,8 +147,7 @@ export default function ProcessingStatus({
  const queued=status==='queued'&&current!=='awaiting_upload'&&!resuming;
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
  const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;
- const extractionError=isExtractionFailure(errorCode);
- const label=queued?(isRecoverableAIProviderError(errorCode)?'Waiting for processing capacity':'Waiting to resume processing'):resuming?'Continuing with saved pages':current==='failed'&&extractionError?'Statement extraction failed':STATUS_COPY[current]||'Processing statement';
+ const label=queued?(isRecoverableAIProviderError(errorCode)?'Waiting for processing capacity':'Waiting to resume processing'):resuming?'Continuing with saved pages':current==='failed'?calmFailedTitle(errorCode):STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
  const step=queued?0:index>=0?index+1:current==='completed'?PIPELINE.length:0;
@@ -175,8 +196,10 @@ export default function ProcessingStatus({
   const age=Math.max(0,clock-Date.parse(updatedAt));
   if(!Number.isFinite(age))return 'Progress saved as you go';
   if(age<65000)return 'Status updated just now';
+  if(age>=86400000)return `Updated ${Math.floor(age/86400000)}d ago`;
   const mins=Math.max(1,Math.round(age/60000));
-  return `Status updated ${mins}m ago`;
+  if(mins>=60)return `Updated ${Math.floor(mins/60)}h ago`;
+  return `Updated ${mins}m ago`;
  },[updatedAt,continuationCount,clock]);
 
  return <div className={`processing-status ${compact?'processing-compact':styles.processing} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}`}>
@@ -189,7 +212,7 @@ export default function ProcessingStatus({
     </div>
     <div className='processing-meta'>
      {determinate&&<b>{Math.round(percent)}%</b>}
-     {active&&<span className='processing-eta'>{etaLabel}</span>}{current==='failed'&&<span className='processing-eta'>Stopped · action needed</span>}
+     {active&&<span className='processing-eta'>{etaLabel}</span>}{current==='failed'&&<span className='processing-eta'>{calmFailedBadge(errorCode)}</span>}
     </div>
    </div>
    {!terminal&&<div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} role={determinate?'progressbar':undefined} aria-hidden={!determinate} aria-label={determinate?'Statement processing progress':undefined} aria-valuemin={determinate?0:undefined} aria-valuemax={determinate?100:undefined} aria-valuenow={determinate?Math.round(percent):undefined}>
