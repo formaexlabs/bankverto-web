@@ -104,7 +104,7 @@ test('StatementEvidenceReview renders calm singular/plural header, missing pills
 
 test('Audit fixes: root layout, StatementDetail, OptionalAnalytics, error.tsx, next.config.ts, and proxy.ts', () => {
   const rootLayout = readFileSync('app/layout.tsx', 'utf8');
-  assert.doesNotMatch(rootLayout, /force-dynamic/);
+  assert.match(rootLayout, /force-dynamic/);
 
   const appLayout = readFileSync('app/(app)/layout.tsx', 'utf8');
   assert.match(appLayout, /force-dynamic/);

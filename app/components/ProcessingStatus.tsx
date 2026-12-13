@@ -37,7 +37,7 @@ const STATUS_COPY:Record<string,string>={
  finalizing:'Saving your transactions',
  partial:'Partial statement needs source dates',
  completed:'Statement ready',
- failed:'Could not finish saving',
+ failed:'Needs attention',
  awaitng_input_fallback:'Password required',
  awaiting_input:'Password required',
 };
@@ -46,7 +46,7 @@ function calmFailedTitle(errorCode?:string|null){
  if(errorCode==='monthly_page_limit_reached'||errorCode==='ca_page_quota_reached')return 'Monthly page limit reached';
  if(errorCode==='password_required'||errorCode==='invalid_password')return 'Password required';
  if(errorCode==='recovery_window_expired')return 'File expired';
- if(errorCode==='ledger_write_failed')return 'Could not finish saving';
+ if(errorCode==='ledger_write_failed')return "We couldn't save your transactions";
  if(isExtractionFailure(errorCode)||isLegacyLayoutProviderError(errorCode))return 'Statement extraction failed';
  return 'Could not finish processing';
 }
@@ -55,7 +55,7 @@ function calmFailedBadge(errorCode?:string|null){
  if(errorCode==='monthly_page_limit_reached'||errorCode==='ca_page_quota_reached')return 'Monthly page limit reached';
  if(errorCode==='password_required'||errorCode==='invalid_password')return 'Password required';
  if(errorCode==='recovery_window_expired')return 'File expired';
- if(errorCode==='ledger_write_failed')return 'Could not finish saving';
+ if(errorCode==='ledger_write_failed')return 'Save interrupted';
  return 'Paused';
 }
 
@@ -87,7 +87,7 @@ function supportingCopy(current:string,attempts:number,errorCode?:string|null){
   if(errorCode==='monthly_page_limit_reached'||errorCode==='ca_page_quota_reached')return 'Your monthly page allowance is full. Upgrade your plan to finish processing this statement.';
   if(errorCode==='password_required'||errorCode==='invalid_password')return 'Enter the PDF password provided by your bank to unlock and process this statement.';
   if(errorCode==='recovery_window_expired')return 'The temporary source file expired. Upload a fresh copy of the statement to process it.';
-  if(errorCode==='ledger_write_failed')return 'Your statement file is still saved. Retry saving the extracted transactions.';
+  if(errorCode==='ledger_write_failed')return "Your statement was read, but a temporary issue interrupted saving. Try again below—this won't use any page credits.";
   const hint=extractionErrorHint(errorCode);
   if(hint)return hint;
   if(errorCode==='empty_transaction_table')return 'Processing started, but the transaction table could not be read. No transactions were saved. Your original file is still available for retry or support.';

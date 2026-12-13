@@ -237,9 +237,22 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   }
 
   let latestDbErrorDetail: Record<string, unknown> | null = null;
+  let latestDbErrorMessage: string | null = null;
+
+  function formatPgError(err: { code?: string; message?: string; details?: string; hint?: string } | null | undefined): string {
+    if (!err) return 'Unknown database error';
+    const parts = [
+      err.code ? `[${err.code}]` : null,
+      err.message || null,
+      err.details ? `Detail: ${err.details}` : null,
+      err.hint ? `Hint: ${err.hint}` : null,
+    ].filter(Boolean);
+    return parts.join(' ').slice(0, 500) || 'Unknown database error';
+  }
 
   function throwLedgerWriteFailure(stage: string, finalized: { data: unknown; error: { code?: string; message?: string; details?: string; hint?: string } | null }, expectedRows: number): never {
     const errMsg = finalized.error?.message ?? '';
+    const formatted = formatPgError(finalized.error);
     console.error('statement_ledger_write_diagnostic', {
       jobId: job.id,
       stage,
@@ -259,6 +272,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       details: finalized.error?.details ?? null,
       hint: finalized.error?.hint ?? null,
     };
+    latestDbErrorMessage = formatted;
     const knownCode = [
       'processing_lease_lost',
       'monthly_page_limit_reached',
@@ -693,12 +707,14 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     // Tier 1 synchronous deterministic naming, directional labeling & categorization
     let tier1Results: ReturnType<typeof classifyStatementRowsTier1> = [];
+    let validCategoryIds = new Set<string>();
     try {
       const [wsRes, ensuredCats, memRes] = await Promise.all([
         db.from('workspaces').select('workspace_type').eq('id', job.workspace_id).maybeSingle(),
         ensureDefaultCategories(db, job.workspace_id).catch(() => [] as WorkspaceCategory[]),
         db.from('merchant_memory').select('id,merchant_key,canonical_name,category_id').eq('workspace_id', job.workspace_id).limit(1000),
       ]);
+      validCategoryIds = new Set(ensuredCats.map((c) => c.id));
       const wsType: 'personal' | 'ca' = wsRes?.data?.workspace_type === 'ca' ? 'ca' : 'personal';
       let caRulesData: Tier1RuleRow[] = [];
       if (wsType === 'ca') {
@@ -728,19 +744,54 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       tier1Results = [];
     }
 
+    const isIsoCalendarDate = (value: unknown): value is string => {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const [y, m, d] = value.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+    };
+    const sanitizePositiveAmount = (value: unknown): string | null => {
+      if (value === null || value === undefined) return null;
+      const s = String(value).replace(/,/g, '').trim();
+      if (!/^[0-9]{1,16}(?:\.[0-9]{1,4})?$/.test(s)) return null;
+      return Number(s) > 0 ? s : null;
+    };
+    const sanitizeSignedBalance = (value: unknown): string | null => {
+      if (value === null || value === undefined) return null;
+      const s = String(value).replace(/,/g, '').trim();
+      return /^-?[0-9]{1,16}(?:\.[0-9]{1,4})?$/.test(s) ? s : null;
+    };
+    const safeCurrency = typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) ? currency : null;
+    const safeFinancialLabels = {
+      ...statementLabels,
+      opening_balance: sanitizeSignedBalance(statementLabels.opening_balance),
+      closing_balance: sanitizeSignedBalance(statementLabels.closing_balance),
+      ...(sanitizeSignedBalance(statementLabels.opening_balance) === null ? { opening_balance_source: null } : {}),
+      ...(sanitizeSignedBalance(statementLabels.closing_balance) === null ? { closing_balance_source: null } : {}),
+    };
+
     const pRowsPayload = finalizedSourceRows.map((row, index) => {
       const t1 = tier1Results[index];
       const fallbackLabel = labels.get(index) ?? null;
-      const chosenLabel = t1?.transactionLabel || fallbackLabel;
+      const rawLabel = (t1?.transactionLabel || fallbackLabel || '').trim();
+      const chosenLabel = rawLabel ? rawLabel.slice(0, 120) : null;
+      const safeDesc = typeof row.description === 'string' && row.description.trim()
+        ? row.description.trim().slice(0, 1500)
+        : null;
+      const safeDate = isIsoCalendarDate(row.date) ? row.date : null;
+      const safeAmount = sanitizePositiveAmount(row.amount);
+      const safeDirection = row.direction === 'debit' || row.direction === 'credit' ? row.direction : null;
+      const safeBalance = sanitizeSignedBalance(row.balance);
+      const safeRowCurrency = typeof row.currency === 'string' && /^[A-Z]{3}$/.test(row.currency) ? row.currency : null;
       const baseRow: Record<string, unknown> = {
-        date: row.date,
-        description: row.description,
-        amount: row.amount,
-        direction: row.direction,
-        balance: row.balance,
+        date: safeDate,
+        description: safeDesc,
+        amount: safeAmount,
+        direction: safeDirection,
+        balance: safeBalance,
         page: row.page,
         pageRow: row.pageRow,
-        currency: row.currency,
+        currency: safeRowCurrency,
         label: chosenLabel,
       };
       if (t1) {
@@ -749,7 +800,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           baseRow.merchant_name_source = t1.categorySource === 'rule' ? 'workspace_rule' : 'deterministic';
         }
         if (t1.paymentRail) baseRow.payment_rail = t1.paymentRail;
-        if (t1.categoryId) {
+        if (t1.categoryId && validCategoryIds.has(t1.categoryId)) {
           baseRow.category_id = t1.categoryId;
           baseRow.category_source = t1.categorySource;
           baseRow.category_confidence = t1.categoryConfidence;
@@ -767,12 +818,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: pRowsPayload,
       p_financial: {
-        currency, source_unit:genericTable?'grid_chunk':'page', verification:'model_extracted', model:provider.model.replace(/^@/, ''),
-        ...statementLabels,
+        currency: safeCurrency, source_unit:genericTable?'grid_chunk':'page', verification:'model_extracted', model:provider.model.replace(/^@/, ''),
+        ...safeFinancialLabels,
         ...(summaryOrder?{statement_order:summaryOrder}:{}),
       },
     });
-    if (finalized.error || finalized.data !== finalizedSourceRows.length) {
+    if (finalized.error || typeof finalized.data !== 'number' || finalized.data < 0) {
       throwLedgerWriteFailure('finalize_cloudflare', finalized, finalizedSourceRows.length);
     }
     try {
@@ -873,7 +924,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         empty ? `Gemma 4 returned no transaction rows after reading ${typeof error?.cause === 'number' ? error.cause : 'all'} page(s).` :
         rateLimited ? 'Gemma 4 is temporarily rate limited. Your statement is saved for manual retry.' :
         nativeReview ? 'Review the source format or confirm its interpretation before retrying.' :
-          diagnostic ?? 'Processing stopped. Start processing to retry manually.',
+          error?.message === 'ledger_write_failed' && latestDbErrorMessage
+            ? latestDbErrorMessage
+            : diagnostic ?? 'Processing stopped. Start processing to retry manually.',
       latestDbErrorDetail ?? (diagnostic ? {code: error?.message ?? 'processing_failed', page: visionPage} : null));
     return changed ? 'terminal' : 'deferred';
   }

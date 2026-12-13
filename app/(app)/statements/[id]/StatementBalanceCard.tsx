@@ -29,7 +29,7 @@ export default function StatementBalanceCard({evidence,calculated,advisory}:{evi
       : 'Printed balances are shown when available. Missing balances may be calculated from recorded balance evidence and all transactions; calculated figures are labeled separately.';
   return <section className="card statement-balances" aria-label="Statement balance checks">
     <h2>Statement balance checks</h2><p className="muted">{explanation}</p>
-    {!aiRead&&advisory&&<p className="status warn" role="note">{advisory}</p>}
+    {!aiRead&&advisory&&<p className="field-hint" role="note">{advisory}</p>}
     <div className="balance-check-grid">{(['opening','closing'] as const).map(kind=>{
       const source=evidence[kind+'_balance_source'];
       const storedCheck=evidence[kind+'_balance_check']??evidence[kind+'_check'];
@@ -45,9 +45,9 @@ export default function StatementBalanceCard({evidence,calculated,advisory}:{evi
       return <div key={kind}>
         <h3>{kind==='opening'?'Opening balance':'Closing balance'}</h3>
         <strong>{value!=null?formatCurrencyDecimal(value,evidence.currency||'XXX'):derived?formatCurrencyDecimal(derived[kind],derived.currency):'Not available'}</strong>
-        <p className={['mismatch','ambiguous'].includes(check)?'status warn':'muted'}>{detail}{!derived&&!(aiRead&&check==='unverifiable')&&labels[check]&&<> · {labels[check]}</>}</p>
+        <p className="muted">{detail}{!derived&&!(aiRead&&check==='unverifiable')&&labels[check]&&<> · {labels[check]}</>}</p>
       </div>;
     })}</div>
-    {!aiRead&&evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className={evidence.net_change_check==='mismatch'?'status warn':'muted'}>Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'mismatch — review recommended; conversion is complete'}</p>}
+    {evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className="muted">Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'does not match — review recommended; conversion is complete'}</p>}
   </section>;
 }

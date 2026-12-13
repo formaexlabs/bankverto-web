@@ -144,7 +144,7 @@ export default function StatementProcessing({
       : recoveryExpired
         ? 'File expired'
         : ledgerWriteFailed
-          ? 'Could not finish saving transactions'
+          ? "We couldn't save your transactions"
           : emptyExtraction
             ? 'Statement extraction could not finish'
             : sourceReview
@@ -162,7 +162,7 @@ export default function StatementProcessing({
       : recoveryExpired
         ? 'File expired'
         : ledgerWriteFailed
-          ? 'Could not finish saving'
+          ? 'Save interrupted'
           : sourceReview
             ? 'Needs review'
             : 'Paused';
@@ -178,7 +178,7 @@ export default function StatementProcessing({
           ? 'This password-protected PDF expired before it was unlocked. Upload a fresh copy and enter its password to process it.'
           : 'The temporary recovery window for this file has ended. Upload a new copy of the original statement to process it.'
         : ledgerWriteFailed
-          ? 'Your statement was read, but saving transactions to the ledger did not complete. Retry saving without uploading again or using extra page allowance.'
+          ? "Your statement was read, but a temporary issue interrupted saving. Try again below—this won't use any page credits."
           : sourceReview
             ? errorCode === 'local_financial_review_required'
               ? 'Bankverto could not verify the extracted transactions against the information printed on the statement. No transactions were finalized.'
@@ -227,9 +227,11 @@ export default function StatementProcessing({
       )}
       {terminalIssueCard && job && (
         <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
-            <span className="pill-tag">{calmStatusBadge}</span>
-          </div>
+          {!ledgerWriteFailed && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
+              <span className="pill-tag">{calmStatusBadge}</span>
+            </div>
+          )}
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
           {monthlyLimitHit ? (
@@ -310,14 +312,22 @@ export default function StatementProcessing({
                 {pending
                   ? (needsPassword ? 'Unlocking…' : ledgerWriteFailed ? 'Saving…' : 'Starting…')
                   : needsPassword ? 'Unlock and process'
-                  : ledgerWriteFailed ? 'Retry saving'
+                  : ledgerWriteFailed ? 'Try again'
                   : needsInterpretation ? 'Confirm and resume'
                   : recoverableAI ? 'Resume processing'
                   : extractionBlocked ? 'Retry extraction' : 'Start processing'}
               </button>
             </form>
           )}
-          {errorCode && <p className="field-hint" style={{ marginTop: 14, marginBottom: 0 }}>Reference: {errorCode}</p>}
+          {errorCode && (
+            <details style={{ marginTop: 14 }}>
+              <summary className="field-hint" style={{ cursor: 'pointer' }}>Technical details</summary>
+              <p className="field-hint" style={{ marginTop: 6, marginBottom: 0 }}>
+                Code: {errorCode}
+                {job.error_message ? ` — ${job.error_message}` : ''}
+              </p>
+            </details>
+          )}
           {error && <p role="alert" className="status warn" style={{ marginTop: 10 }}>{error}</p>}
         </div>
       )}
