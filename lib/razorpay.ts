@@ -62,6 +62,14 @@ async function razorpayFetch(path: string, init: RequestInit = {}) {
   return data;
 }
 
+export async function fetchRazorpayPayment(paymentId:string) {
+  return razorpayFetch(`/payments/${encodeURIComponent(paymentId)}`);
+}
+
+export async function fetchRazorpaySubscription(subscriptionId:string) {
+  return razorpayFetch(`/subscriptions/${encodeURIComponent(subscriptionId)}`);
+}
+
 export function razorpayKeyId() {
   return credentials().keyId;
 }

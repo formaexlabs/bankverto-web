@@ -25,7 +25,7 @@ export default async function PersonalOverviewPage() {
   const [{ data: entitlements }, { data: usage }, { count: txCount }, { data: recentDocs }] = await Promise.all([
     supabase.rpc("get_effective_personal_entitlements", { p_user_id: user.id }),
     supabase.rpc("get_monthly_personal_usage", { p_user_id: user.id }),
-    supabase.from("transactions").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId),
+    supabase.from("transactions").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).neq("duplicate_candidate", true),
     supabase
       .from("documents")
       .select("id, original_filename, status, page_count, created_at")

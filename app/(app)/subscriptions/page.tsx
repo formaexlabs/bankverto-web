@@ -1,5 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { indiaCalendarDate } from "@/lib/india";
+import {
+  mergeSubscriptionInsights,
+  normalizeSubscriptionCounterparty,
+  type RecurringInsightRow,
+} from "@/lib/subscription-normalization";
 import SubscriptionsClient, { type SubscriptionItem } from "./SubscriptionsClient";
 
 export default async function SubscriptionsPage() {
@@ -18,9 +23,15 @@ export default async function SubscriptionsPage() {
 
   const planCode = Array.isArray(entitlements) ? entitlements[0]?.plan_code ?? "personal_free" : "personal_free";
   const byName = new Map<string, SubscriptionItem>();
+  const suppressedKeys = new Set<string>();
 
   for (const t of tracked || []) {
-    byName.set(t.display_name.toLowerCase(), {
+    const norm = normalizeSubscriptionCounterparty(String(t.display_name || ""));
+    if (t.status === "revoked" || t.status === "cancelled") {
+      if (t.merchant_pattern_key) suppressedKeys.add(String(t.merchant_pattern_key).toUpperCase());
+      suppressedKeys.add(norm.canonicalKey);
+    }
+    byName.set(`${norm.canonicalKey}::${String(t.currency || "INR").toUpperCase()}`, {
       id: t.id,
       display_name: t.display_name,
       billing_cycle: t.billing_cycle,
@@ -33,12 +44,14 @@ export default async function SubscriptionsPage() {
     });
   }
 
-  for (const ins of insights || []) {
-    const key = String(ins.merchant_name || "").toLowerCase();
-    if (!key || byName.has(key)) continue;
+  const normalizedInsights = mergeSubscriptionInsights((insights ?? []) as RecurringInsightRow[], suppressedKeys);
+  for (const ins of normalizedInsights) {
+    const norm = normalizeSubscriptionCounterparty(String(ins.merchant_name || ""));
+    const mapKey = `${norm.canonicalKey}::${String(ins.currency || "INR").toUpperCase()}`;
+    if (!norm.canonicalKey || byName.has(mapKey)) continue;
     const days = Number(ins.interval_days || 30);
     const cycle = days > 300 ? "yearly" : days > 75 ? "quarterly" : "monthly";
-    byName.set(key, {
+    byName.set(mapKey, {
       id: null,
       display_name: ins.merchant_name,
       billing_cycle: cycle,

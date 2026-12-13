@@ -1,7 +1,13 @@
 import {billingBridge,billingBridgeConfigured} from '@/lib/billing-bridge';
+import {reconcileVerifiedBillingWebhook} from '@/lib/billing/webhook-reconciliation';
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
-import {verifyRazorpayOrderSignature,verifyRazorpaySubscriptionSignature} from "@/lib/razorpay";
+import {
+  fetchRazorpayPayment,
+  fetchRazorpaySubscription,
+  verifyRazorpayOrderSignature,
+  verifyRazorpaySubscriptionSignature,
+} from "@/lib/razorpay";
 
 export async function POST(request:Request){
   const supabase=await createClient();
@@ -19,6 +25,13 @@ export async function POST(request:Request){
     return NextResponse.json({error:"Payment verification data is incomplete."},{status:400});
   if(!billingBridgeConfigured())return NextResponse.json({error:"Trusted billing bridge configuration is incomplete."},{status:503});
 
+  const canQueryProvider=Boolean(
+    process.env.RAZORPAY_KEY_ID &&
+    process.env.RAZORPAY_KEY_ID !== "rzp_test_synthetic" &&
+    process.env.RAZORPAY_KEY_SECRET &&
+    typeof fetchRazorpayPayment === "function",
+  );
+
   if(kind==="order"){
     const {data:payment,error}=await supabase.from("payment_transactions")
       .select("id,user_id,status,razorpay_order_id,razorpay_payment_id")
@@ -30,7 +43,7 @@ export async function POST(request:Request){
     }catch{
       return NextResponse.json({error:"Payment verification is temporarily unavailable."},{status:503});
     }
-    if(payment.status==="captured")return NextResponse.json({ok:true,kind:"order"});
+    if(payment.status==="captured")return NextResponse.json({ok:true,kind:"order",activated:true});
     if(payment.status==="failed"){
       if(payment.razorpay_payment_id===paymentId)
         return NextResponse.json({error:"Payment is marked failed."},{status:409});
@@ -43,7 +56,34 @@ export async function POST(request:Request){
     }catch{
       return NextResponse.json({error:"Could not record payment verification."},{status:500});
     }
-    return NextResponse.json({ok:true,kind:"order"});
+    let activated=false;
+    if(canQueryProvider){
+      try{
+        const rzpPayment=await fetchRazorpayPayment(paymentId);
+        if(rzpPayment?.id===paymentId&&rzpPayment?.order_id===orderId&&rzpPayment?.status==="captured"){
+          await reconcileVerifiedBillingWebhook({
+            event_id:`checkout_sync_pay_${paymentId}`,
+            event_name:"payment.captured",
+            event_created_at:Math.floor(Date.now()/1000),
+            event_payload:{
+              payment:{
+                entity:{
+                  id:String(rzpPayment.id),
+                  order_id:String(rzpPayment.order_id),
+                  status:"captured",
+                  amount:Number(rzpPayment.amount),
+                  currency:String(rzpPayment.currency||"INR").toUpperCase(),
+                },
+              },
+            },
+          });
+          activated=true;
+        }
+      }catch{
+        // Webhook remains authoritative fallback if provider read or reconciliation fails.
+      }
+    }
+    return NextResponse.json({ok:true,kind:"order",activated});
   }
 
   if(kind==="subscription"){
@@ -57,7 +97,53 @@ export async function POST(request:Request){
     }catch{
       return NextResponse.json({error:"Payment verification is temporarily unavailable."},{status:503});
     }
-    return NextResponse.json({ok:true,kind:"subscription",status:sub.status});
+    let currentStatus=sub.status;
+    let activated=sub.status==="active";
+    if(!activated&&canQueryProvider&&typeof fetchRazorpaySubscription==="function"){
+      try{
+        const [rzpSub,rzpPayment]=await Promise.all([
+          fetchRazorpaySubscription(subscriptionId),
+          fetchRazorpayPayment(paymentId).catch(()=>null),
+        ]);
+        const subStatus=String(rzpSub?.status||"").toLowerCase();
+        if(rzpSub?.id===subscriptionId&&(subStatus==="active"||rzpPayment?.status==="captured")){
+          const now=Math.floor(Date.now()/1000);
+          await reconcileVerifiedBillingWebhook({
+            event_id:`checkout_sync_sub_${subscriptionId}_${paymentId}`,
+            event_name:"subscription.activated",
+            event_created_at:now,
+            event_payload:{
+              subscription:{
+                entity:{
+                  id:String(rzpSub.id),
+                  plan_id:String(rzpSub.plan_id||""),
+                  current_start:Number.isFinite(Number(rzpSub.current_start))?Number(rzpSub.current_start):now,
+                  current_end:Number.isFinite(Number(rzpSub.current_end))?Number(rzpSub.current_end):now+30*86400,
+                  cancel_at_cycle_end:Boolean(rzpSub.cancel_at_cycle_end),
+                  customer_id:rzpSub.customer_id?String(rzpSub.customer_id):null,
+                },
+              },
+              ...(rzpPayment?.id?{
+                payment:{
+                  entity:{
+                    id:String(rzpPayment.id),
+                    order_id:rzpPayment.order_id?String(rzpPayment.order_id):null,
+                    status:String(rzpPayment.status||"captured"),
+                    amount:Number(rzpPayment.amount||0),
+                    currency:String(rzpPayment.currency||"INR").toUpperCase(),
+                  },
+                },
+              }:{}),
+            },
+          });
+          currentStatus="active";
+          activated=true;
+        }
+      }catch{
+        // Webhook remains authoritative fallback if provider read fails.
+      }
+    }
+    return NextResponse.json({ok:true,kind:"subscription",status:currentStatus,activated});
   }
 
   return NextResponse.json({error:"Invalid verification kind."},{status:400});

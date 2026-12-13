@@ -61,12 +61,11 @@ export async function POST(request:Request){
  const {data,error}=await c.s.from("ca_rules").insert({workspace_id:c.workspaceId,name:b.name,pattern:b.pattern,merchant_name:b.merchantName,category_id:b.categoryId,ledger_account:b.ledgerAccount??null,voucher_type_override:b.voucherTypeOverride??null,created_by:c.user.id}).select(columns).single();
  if(error)return NextResponse.json({error:"Could not create rule."},{status:400});
  await recordAudit(c.s,{workspaceId:c.workspaceId,action:"ca_rule_created",entityType:"ca_rule",entityId:data.id,metadata:{category_id:data.category_id,enabled:data.enabled}});
- const clientId=new URL(request.url).searchParams.get('clientId');
+ const requestedClientId=new URL(request.url).searchParams.get('clientId')||(typeof payload.clientId==='string'?payload.clientId:null);
+ const clientId=requestedClientId&&isUUID(requestedClientId)?requestedClientId:null;
  let swept=0;
- if(clientId&&isUUID(clientId)){
-  const sweep=await c.s.rpc('apply_ca_rule_to_unreviewed',{p_workspace_id:c.workspaceId,p_rule_id:data.id,p_client_id:clientId});
-  if(!sweep.error&&typeof sweep.data==='number')swept=sweep.data;
- }
+ const sweep=await c.s.rpc('apply_ca_rule_to_unreviewed',{p_workspace_id:c.workspaceId,p_rule_id:data.id,p_client_id:clientId});
+ if(!sweep.error&&typeof sweep.data==='number')swept=sweep.data;
  return NextResponse.json({rule:data,swept});
 }
 
@@ -77,7 +76,7 @@ export async function PATCH(request:Request){
  let patch:{enabled:boolean}|{name:string;pattern:string;merchant_name:string|null;category_id:string|null;ledger_account?:string|null;voucher_type_override?:string|null};
  if(Object.keys(payload).every(key=>['id','enabled'].includes(key))&&typeof payload.enabled==='boolean')patch={enabled:payload.enabled};
  else{
-  const b=ruleCreate(payload);if(!b||Object.keys(payload).some(key=>!['id','name','pattern','merchantName','categoryId','ledgerAccount','voucherTypeOverride'].includes(key)))return invalid();
+  const b=ruleCreate(payload);if(!b||Object.keys(payload).some(key=>!['id','name','pattern','merchantName','categoryId','ledgerAccount','voucherTypeOverride','clientId'].includes(key)))return invalid();
   if(b.categoryId){
    const {data,error}=await c.s.from("categories").select("id").eq("id",b.categoryId).or(`workspace_id.is.null,workspace_id.eq.${c.workspaceId}`).maybeSingle();
    if(error)return NextResponse.json({error:"Category access could not load."},{status:503});
@@ -89,7 +88,14 @@ export async function PATCH(request:Request){
  if(error)return NextResponse.json({error:"Could not update rule."},{status:400});
  if(!data)return NextResponse.json({error:"Rule not found."},{status:404});
  await recordAudit(c.s,{workspaceId:c.workspaceId,action:('enabled' in patch?"ca_rule_toggled":"ca_rule_updated"),entityType:"ca_rule",entityId:data.id,metadata:{fields:Object.keys(patch)}});
- return NextResponse.json({rule:data});
+ const requestedClientId=new URL(request.url).searchParams.get('clientId')||(typeof payload.clientId==='string'?payload.clientId:null);
+ const clientId=requestedClientId&&isUUID(requestedClientId)?requestedClientId:null;
+ let swept=0;
+ if(data.enabled){
+  const sweep=await c.s.rpc('apply_ca_rule_to_unreviewed',{p_workspace_id:c.workspaceId,p_rule_id:data.id,p_client_id:clientId});
+  if(!sweep.error&&typeof sweep.data==='number')swept=sweep.data;
+ }
+ return NextResponse.json({rule:data,swept});
 }
 
 export async function DELETE(request:Request){

@@ -209,9 +209,25 @@ export default function SourceReview({
       {reviewFields.length > 0 && (
         <div className="source-review-fields">
           <strong>Fields to verify</strong>
-          <div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
             {reviewFields.map((field) => (
-              <span key={field}>{fieldLabel(field)}</span>
+              <span
+                key={field}
+                className="source-review-pill"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "3px 10px",
+                  borderRadius: 999,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  background: "#fef3c7",
+                  color: "#92400e",
+                  border: "1px solid #fde68a",
+                }}
+              >
+                {fieldLabel(field)}
+              </span>
             ))}
           </div>
         </div>
@@ -236,11 +252,42 @@ export default function SourceReview({
           ) : (
             <>
               {source.mime === "application/pdf" ? (
-                <iframe
-                  title={"Source statement, page " + (selection.page || 1)}
-                  src={source.url + "#page=" + (selection.page || 1)}
-                  referrerPolicy="no-referrer"
-                />
+                <div className="source-pdf-preview">
+                  <div className="source-pdf-frame-wrap">
+                    <iframe
+                      className="source-pdf-frame"
+                      title={"Source statement, page " + (selection.page || 1)}
+                      src={source.url + "#page=" + (selection.page || 1)}
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
+                  <div
+                    className="source-pdf-mobile-card"
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 12,
+                      background: "#ffffff",
+                      border: "1px solid rgba(40,35,31,0.12)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                    }}
+                  >
+                    <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                      Page {selection.page || 1}{selection.row ? ` · Row ${selection.row}` : ""} · Open in your device PDF viewer for crisp zoom on iOS &amp; Android.
+                    </p>
+                    <a
+                      className="btn primary"
+                      href={source.url + "#page=" + (selection.page || 1)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      referrerPolicy="no-referrer"
+                      style={{ width: "100%", textAlign: "center" }}
+                    >
+                      Open PDF page {selection.page || 1}
+                    </a>
+                  </div>
+                </div>
               ) : source.mime?.startsWith("image/") ? (
                 <Image unoptimized width={1800} height={1200} style={{width:"100%",height:"auto"}}
                   src={source.url}
@@ -253,15 +300,17 @@ export default function SourceReview({
                 </p>
               )}
               <div className="source-actions">
-                <a
-                  className="btn small"
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  referrerPolicy="no-referrer"
-                >
-                  Open source in a new tab
-                </a>
+                {source.mime !== "application/pdf" && (
+                  <a
+                    className="btn small"
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    referrerPolicy="no-referrer"
+                  >
+                    Open source in a new tab
+                  </a>
+                )}
                 <button
                   type="button"
                   className="btn small quiet"

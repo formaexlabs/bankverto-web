@@ -1,6 +1,6 @@
 'use client';
 
-import {useState,useEffect} from 'react';
+import {useState,useEffect,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {startVisiblePolling} from '@/lib/visible-polling';
 
@@ -8,17 +8,19 @@ export type SemanticStatus={state:'pending'|'leased'|'running'|'done'|'interrupt
 
 export default function SemanticEnrichmentStatus({documentId,status,locked}:{documentId:string;status:SemanticStatus;locked:boolean}){
   const router=useRouter();
+  const [isPending,startTransition]=useTransition();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
+  const pending=busy||isPending;
   const active=['pending','leased','running'].includes(status.state)&&status.consented&&!locked;
-  useEffect(()=>{if(active)return startVisiblePolling(()=>router.refresh(),10000);},[active,router]);
+  useEffect(()=>{if(active)return startVisiblePolling(()=>startTransition(()=>{router.refresh();}),10000);},[active,router]);
   async function resume(){
-    if(busy||locked||!status.consented||status.state!=='interrupted')return;
+    if(pending||locked||!status.consented||status.state!=='interrupted')return;
     setBusy(true);setError('');
     try{
       const response=await fetch('/api/statement-semantic-recovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId,version:status.version}),signal:AbortSignal.timeout(15000)});
       if(!response.ok){const result=await response.json().catch(()=>null);throw Error(typeof result?.error==='string'?result.error:'Could not resume enrichment. Refresh and try again.');}
-      router.refresh();
+      startTransition(()=>{router.refresh();});
     }catch(cause){setError(cause instanceof Error?cause.message:'Could not resume enrichment.');}finally{setBusy(false);}
   }
   const badge = !status.consented
@@ -64,8 +66,8 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
       )}
       {status.state === 'interrupted' && status.consented && !locked && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 2 }}>
-          <button type="button" className="capsule-btn capsule-outline" onClick={resume} disabled={busy}>
-            {busy ? 'Resuming…' : 'Continue categorising'}
+          <button type="button" className="capsule-btn capsule-outline" onClick={resume} disabled={pending}>
+            {busy ? 'Resuming…' : isPending ? 'Updating…' : 'Continue categorising'}
           </button>
           <span className="muted" style={{ fontSize: 13 }}>
             Resumes only remaining rows without changing amounts.

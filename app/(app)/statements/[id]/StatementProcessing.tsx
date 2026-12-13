@@ -37,6 +37,7 @@ type Props = {
   uploadHref: string;
   upgradeHref?: string;
   pageCount?: number | null;
+  quotaAvailableNow?: boolean;
   supportHref?: string;
   expiredFromErrorCode?: string | null;
 };
@@ -46,7 +47,7 @@ const currencyNames=new Intl.DisplayNames(['en'],{type:'currency'});
 
 export default function StatementProcessing({
   job, documentStatus, documentId, canProcess, resumeUploadHref, uploadHref,
-  upgradeHref = '/upgrade', pageCount = null,
+  upgradeHref = '/upgrade', pageCount = null, quotaAvailableNow = false,
   supportHref = '/support', expiredFromErrorCode = null,
 }: Props) {
   const router = useRouter();
@@ -212,6 +213,7 @@ export default function StatementProcessing({
         errorCode={errorCode}
         completedRows={job?.enrichment_completed_rows}
         totalRows={job?.enrichment_total_rows}
+        expiredFromErrorCode={expiredFromErrorCode}
       />}
       {waitingForUpload && (
         <div className="card">
@@ -235,8 +237,21 @@ export default function StatementProcessing({
           <h2>{title}</h2>
           <p className="muted">{explanation}</p>
           {monthlyLimitHit ? (
-            <div style={{ marginTop: 12 }}>
-              <Link className="btn primary" href={upgradeHref}>Upgrade plan</Link>
+            <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+              {quotaAvailableNow && canProcess ? (
+                <form onSubmit={resume} className="statement-resume" style={{ margin: 0 }}>
+                  <button className="btn primary" disabled={pending}>{pending ? 'Starting…' : 'Retry processing now'}</button>
+                </form>
+              ) : (
+                <>
+                  <Link className="btn primary" href={upgradeHref}>Upgrade plan</Link>
+                  {canProcess && (
+                    <form onSubmit={resume} className="statement-resume" style={{ margin: 0 }}>
+                      <button className="btn" disabled={pending}>{pending ? 'Checking allowance…' : 'I upgraded — retry processing'}</button>
+                    </form>
+                  )}
+                </>
+              )}
             </div>
           ) : errorCode === 'upload_incomplete' || (recoveryExpired && canProcess) ? (
             <div style={{ marginTop: 12 }}>

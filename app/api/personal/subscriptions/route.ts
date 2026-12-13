@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { personalWorkspaceContext } from "@/lib/personal-workspace-context";
 import { indiaCalendarDate } from "@/lib/india";
+import {
+  mergeSubscriptionInsights,
+  normalizeSubscriptionCounterparty,
+  type RecurringInsightRow,
+} from "@/lib/subscription-normalization";
 
 export async function GET() {
   const ctx = await personalWorkspaceContext();
@@ -23,9 +28,17 @@ export async function GET() {
   }
 
   const planCode = Array.isArray(entitlements) ? entitlements[0]?.plan_code ?? "personal_free" : "personal_free";
+  const suppressedKeys = new Set<string>();
+  for (const row of tracked ?? []) {
+    if (row.status === "revoked" || row.status === "cancelled") {
+      if (row.merchant_pattern_key) suppressedKeys.add(String(row.merchant_pattern_key).toUpperCase());
+      if (row.display_name) suppressedKeys.add(normalizeSubscriptionCounterparty(String(row.display_name)).canonicalKey);
+    }
+  }
+  const normalizedInsights = mergeSubscriptionInsights((insights ?? []) as RecurringInsightRow[], suppressedKeys);
   return NextResponse.json({
     tracked: tracked ?? [],
-    insights: insights ?? [],
+    insights: normalizedInsights,
     planCode,
   });
 }
@@ -47,18 +60,15 @@ export async function POST(request: Request) {
   let subscriptionId = body?.subscriptionId;
 
   if (!subscriptionId && body?.merchantName) {
-    const patternKey = body.merchantName
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9]+/g, "_");
+    const normalized = normalizeSubscriptionCounterparty(body.merchantName);
     const { data: upserted, error: upsertErr } = await ctx.s
       .from("recurring_subscriptions")
       .upsert(
         {
           user_id: ctx.user.id,
           workspace_id: ctx.workspaceId,
-          merchant_pattern_key: patternKey,
-          display_name: body.merchantName.trim(),
+          merchant_pattern_key: normalized.canonicalKey,
+          display_name: normalized.displayName,
           billing_cycle: "monthly",
           average_amount: Number(body.amount ?? 0),
           currency: body.currency ?? "INR",

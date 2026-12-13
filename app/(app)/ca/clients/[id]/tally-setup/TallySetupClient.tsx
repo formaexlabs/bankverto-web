@@ -117,7 +117,7 @@ export default function TallySetupClient({
     setError("");
     setStatus("");
     try {
-      const res = await fetch(`/api/ca/rules?workspaceId=${encodeURIComponent(workspaceId)}`, {
+      const res = await fetch(`/api/ca/rules?workspaceId=${encodeURIComponent(workspaceId)}&clientId=${encodeURIComponent(clientId)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -129,14 +129,17 @@ export default function TallySetupClient({
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || "Could not create rule.");
       setRules((prev) => [body.rule, ...prev]);
-      // Retroactive sweep on unreviewed rows
-      const sweepRes = await fetch(`/api/ca/rules?workspaceId=${encodeURIComponent(workspaceId)}&clientId=${encodeURIComponent(clientId)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "apply", id: body.rule.id }),
-      });
-      const sweepBody = await sweepRes.json().catch(() => ({}));
-      setStatus(`Rule saved and applied to ${sweepBody.updated ?? 0} unreviewed rows.`);
+      let updatedCount = typeof body.swept === "number" ? body.swept : 0;
+      if (typeof body.swept !== "number") {
+        const sweepRes = await fetch(`/api/ca/rules?workspaceId=${encodeURIComponent(workspaceId)}&clientId=${encodeURIComponent(clientId)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "apply", id: body.rule.id }),
+        });
+        const sweepBody = await sweepRes.json().catch(() => ({}));
+        updatedCount = sweepBody.updated ?? 0;
+      }
+      setStatus(`Rule saved and applied to ${updatedCount} unreviewed rows.`);
       setRulePattern("");
       setRuleName("");
     } catch (e) {

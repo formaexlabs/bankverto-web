@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { priceFor, type CurrencyCatalog } from "@/lib/currencies";
 
@@ -38,6 +40,7 @@ const PERSONAL_TIERS = [
 ];
 
 export default function PersonalUpgradePage() {
+  const router = useRouter();
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -97,8 +100,17 @@ export default function PersonalUpgradePage() {
               signature: resp.razorpay_signature,
             }),
           });
-          if (verify.ok) setMessage(`${tier.name} activated!`);
-          else setError("Payment received; activation confirmation is pending.");
+          if (verify.ok) {
+            const verifyData = (await verify.json().catch(() => ({}))) as { activated?: boolean };
+            setMessage(
+              verifyData.activated
+                ? `${tier.name} activated! Your monthly page allowance is ready.`
+                : `${tier.name} payment received; activation confirmation is in progress.`,
+            );
+            router.refresh();
+          } else {
+            setError("Payment received; activation confirmation is pending.");
+          }
         },
       });
       rzp.open();
@@ -156,7 +168,14 @@ export default function PersonalUpgradePage() {
           Live checkout is temporarily unavailable{readinessMissing.length ? ` (${readinessMissing.join(", ")})` : ""}.
         </div>
       )}
-      {message && <div className="status-banner ok">{message}</div>}
+      {message && (
+        <div className="status-banner ok" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <span>{message}</span>
+          <Link href="/transactions?tab=statements" className="capsule-btn capsule-secondary" style={{ height: 34, padding: "0 14px", fontSize: 13 }}>
+            Return to statements →
+          </Link>
+        </div>
+      )}
       {error && <div className="status-banner error">{error}</div>}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>

@@ -29,6 +29,7 @@ const records={
 const route=compile('app/api/billing/verify-checkout/route.ts',{
  'next/server':{NextResponse:{json:(data,init={})=>({data,status:init.status||200})}},
  '@/lib/razorpay':provider,
+ '@/lib/billing/webhook-reconciliation':{reconcileVerifiedBillingWebhook:async()=>({duplicate:false})},
  '@/lib/billing-bridge':{
   billingBridgeConfigured:()=>configured,
   billingBridge:async payload=>{if(bridgeFails)throw Error('offline');mutations.push(payload)},

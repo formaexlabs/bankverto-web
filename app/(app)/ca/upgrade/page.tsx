@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Script from "next/script";
 
 const CA_TIERS = [
@@ -37,6 +39,7 @@ const PAYG_PACKS = [
 ];
 
 export default function CAUpgradePage() {
+  const router = useRouter();
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -81,8 +84,17 @@ export default function CAUpgradePage() {
               signature: resp.razorpay_signature,
             }),
           });
-          if (verify.ok) setMessage(`${tier.name} activated!`);
-          else setError("Payment received; activation confirmation is pending.");
+          if (verify.ok) {
+            const verifyData = (await verify.json().catch(() => ({}))) as { activated?: boolean };
+            setMessage(
+              verifyData.activated
+                ? `${tier.name} activated! Your workspace allowance is ready.`
+                : `${tier.name} payment received; activation confirmation is in progress.`,
+            );
+            router.refresh();
+          } else {
+            setError("Payment received; activation confirmation is pending.");
+          }
         },
       });
       rzp.open();
@@ -131,8 +143,17 @@ export default function CAUpgradePage() {
               signature: resp.razorpay_signature,
             }),
           });
-          if (verify.ok) setMessage(`${pack.label} added to your CA workspace!`);
-          else setError("Payment received; page pack credit confirmation is pending.");
+          if (verify.ok) {
+            const verifyData = (await verify.json().catch(() => ({}))) as { activated?: boolean };
+            setMessage(
+              verifyData.activated
+                ? `${pack.label} added to your CA workspace!`
+                : `${pack.label} payment received; page pack credit confirmation is in progress.`,
+            );
+            router.refresh();
+          } else {
+            setError("Payment received; page pack credit confirmation is pending.");
+          }
         },
       });
       rzp.open();
@@ -185,7 +206,14 @@ export default function CAUpgradePage() {
         </div>
       </div>
 
-      {message && <div className="status-banner ok">{message}</div>}
+      {message && (
+        <div className="status-banner ok" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <span>{message}</span>
+          <Link href="/ca/clients" className="capsule-btn capsule-secondary" style={{ height: 34, padding: "0 14px", fontSize: 13 }}>
+            Return to statements →
+          </Link>
+        </div>
+      )}
       {error && <div className="status-banner error">{error}</div>}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>

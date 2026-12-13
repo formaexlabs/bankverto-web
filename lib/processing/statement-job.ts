@@ -113,6 +113,7 @@ async function descriptionCues(
 
 import {hasUnifiedSemanticConsent, enqueueUnifiedSemantics} from './semantic-job';
 import {autoBindDocumentBankAccount} from '../ca-bank-accounts';
+import {autoLinkPersonalFinancialAccount} from '../personal-accounts';
 
 /**
  * Best-effort second pass, deliberately after the verified ledger is committed.
@@ -339,6 +340,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (finalized.error || finalized.data !== native.rows.length) {
         throwLedgerWriteFailure('finalize_native', finalized, native.rows.length);
       }
+      try {
+        await autoLinkPersonalFinancialAccount(db, job.workspace_id, job.document_id, {
+          filename: source.original_filename,
+          narrationSample: native.rows.slice(0, 15).map((r) => r.description ?? '').filter(Boolean),
+          currency: native.balances?.currency ?? null,
+        });
+      } catch { /* Account auto-linking is best-effort. */ }
       try {
         await enrichUnknownMerchantCategories(db, job.document_id, deadline);
       } catch { /* Native financial result is authoritative; AI is optional. */ }
@@ -825,6 +833,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     try {
       await autoBindDocumentBankAccount(db, job.workspace_id, job.document_id, {
         narrationSample: finalizedSourceRows.slice(0, 10).map((r) => r.description ?? '').filter(Boolean),
+      });
+      await autoLinkPersonalFinancialAccount(db, job.workspace_id, job.document_id, {
+        filename: source.original_filename,
+        headerText: statementHeaderText,
+        narrationSample: finalizedSourceRows.slice(0, 15).map((r) => r.description ?? '').filter(Boolean),
+        currency: safeCurrency,
       });
     } catch {
       // Bank account auto-binding is best-effort and must not fail statement extraction.

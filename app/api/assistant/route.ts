@@ -48,8 +48,8 @@ export async function POST(request:Request){
  }
  const rate=await s.rpc('consume_api_quota',{p_bucket:tier==='pro'?'assistant_pro':tier==='advanced'?'assistant_advanced':'assistant_basic'});if(rate.error)return NextResponse.json({error:'Could not verify assistant capacity. Please retry.'},{status:503});if(rate.data!==true)return NextResponse.json({error:'Too many Money Assistant requests. Wait a minute and try again.'},{status:429});
  const first=await s.rpc('personal_analytics',{p_from:effectiveFrom,p_to:effectiveTo});if(first.error)return NextResponse.json({error:'Financial data could not load. Check the dates and retry.'},{status:503});
- const currencies=first.data.currencies as string[];if(currencies.length>20)return NextResponse.json({error:'Choose a smaller date range with fewer currencies.'},{status:400});
- const summaries=[first.data];for(const currency of currencies.filter(c=>c!==first.data.currency)){const r=await s.rpc('personal_analytics',{p_from:effectiveFrom,p_to:effectiveTo,p_currency:currency});if(r.error)return NextResponse.json({error:'Financial data could not load.'},{status:503});summaries.push(r.data)}
+ const currencies=Array.isArray(first.data?.currencies)?(first.data.currencies as string[]):[];if(currencies.length>20)return NextResponse.json({error:'Choose a smaller date range with fewer currencies.'},{status:400});
+ const summaries=first.data?[first.data]:[];for(const currency of currencies.filter(c=>c!==first.data?.currency)){const r=await s.rpc('personal_analytics',{p_from:effectiveFrom,p_to:effectiveTo,p_currency:currency});if(r.error)return NextResponse.json({error:'Financial data could not load.'},{status:503});if(r.data)summaries.push(r.data)}
  if(budgetTemplate){
   return NextResponse.json({error:'Budget templates have been retired.'},{status:410});
  }

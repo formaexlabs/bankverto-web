@@ -115,6 +115,13 @@ export function extractionErrorHint(code: string | null | undefined) {
   return EXTRACTION_HINTS[code || ""] || null;
 }
 
+export function recoveryExpiredHint(expiredFromErrorCode?: string | null) {
+  if (expiredFromErrorCode === "password_required" || expiredFromErrorCode === "invalid_password") {
+    return "This password-protected PDF expired before it was unlocked. Upload a fresh copy and enter its password to process it.";
+  }
+  return EXTRACTION_HINTS.recovery_window_expired;
+}
+
 const EXTRACTION_FAILURES = new Set([
   "empty_transaction_table",
   "no_transactions_detected",

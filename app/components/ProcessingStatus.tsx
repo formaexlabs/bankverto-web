@@ -1,7 +1,7 @@
 'use client';
 
 import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '@/lib/enrichment-progress';
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {extractionErrorHint,isRecoverableAIProviderError,isExtractionFailure,isLegacyLayoutProviderError} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
 import styles from './WorkspaceTasks.module.css';
@@ -80,13 +80,18 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
  return stageFromProgress(Math.max(0,Math.min(100,Number(progress||0))));
 }
 
-function supportingCopy(current:string,attempts:number,errorCode?:string|null){
+function supportingCopy(current:string,attempts:number,errorCode?:string|null,expiredFromErrorCode?:string|null){
  if(current==='partial')return 'The verified rows are a private draft. Complete missing dates from the original source, then resume validation and required enrichment. Export remains blocked.';
  if(current==='completed')return 'Transactions are available. Compare extracted values and descriptions with your original statement.';
  if(current==='failed'){
   if(errorCode==='monthly_page_limit_reached'||errorCode==='ca_page_quota_reached')return 'Your monthly page allowance is full. Upgrade your plan to finish processing this statement.';
   if(errorCode==='password_required'||errorCode==='invalid_password')return 'Enter the PDF password provided by your bank to unlock and process this statement.';
-  if(errorCode==='recovery_window_expired')return 'The temporary source file expired. Upload a fresh copy of the statement to process it.';
+  if(errorCode==='recovery_window_expired'){
+   if(expiredFromErrorCode==='password_required'||expiredFromErrorCode==='invalid_password'){
+    return 'This password-protected PDF expired before it was unlocked. Upload a fresh copy and enter its password to process it.';
+   }
+   return 'The temporary source file expired. Upload a fresh copy of the statement to process it.';
+  }
   if(errorCode==='ledger_write_failed')return "Your statement was read, but a temporary issue interrupted saving. Try again below—this won't use any page credits.";
   const hint=extractionErrorHint(errorCode);
   if(hint)return hint;
@@ -121,7 +126,7 @@ function formatEta(seconds:number){
 type Sample={progress:number;at:number};
 
 export default function ProcessingStatus({
- stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,
+ stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,expiredFromErrorCode,
 }:{
  stage?:string|null;
  status?:string|null;
@@ -134,6 +139,7 @@ export default function ProcessingStatus({
  continuations?:number|null;
  completedRows?:number|null;
  totalRows?:number|null;
+ expiredFromErrorCode?:string|null;
 }){
  const rawProgress=Number(progress||0);
  const safeProgress=Number.isFinite(rawProgress)?Math.max(0,Math.min(100,rawProgress)):0;
@@ -157,14 +163,17 @@ export default function ProcessingStatus({
  const rounded=current==='enriching'?Number(completedRows||0):Math.round(percent*10)/10;
  const sampleKey=JSON.stringify([active,phase,rounded]);
  const [history,setHistory]=useState<{key:string;phase:string;samples:Sample[]}>({key:'',phase:'',samples:[]});
- if(history.key!==sampleKey){
-  const now=clock??Date.parse(updatedAt||startedAt||'');
-  const prior=history.phase===phase?history.samples:[];
-  const last=prior.at(-1);
-  const samples=!active||percent<=0||percent>=100||!Number.isFinite(now)?[]:
-   [...(last&&rounded<last.progress?[]:prior),{progress:rounded,at:now}].filter(sample=>now-sample.at<=180000).slice(-8);
-  setHistory({key:sampleKey,phase,samples});
- }
+ useEffect(()=>{
+  setHistory(currentHistory=>{
+   if(currentHistory.key===sampleKey)return currentHistory;
+   const now=clock??Date.parse(updatedAt||startedAt||'');
+   const prior=currentHistory.phase===phase?currentHistory.samples:[];
+   const last=prior.at(-1);
+   const samples=!active||percent<=0||percent>=100||!Number.isFinite(now)?[]:
+    [...(last&&rounded<last.progress?[]:prior),{progress:rounded,at:now}].filter(sample=>now-sample.at<=180000).slice(-8);
+   return {key:sampleKey,phase,samples};
+  });
+ },[sampleKey,active,phase,rounded,percent,clock,updatedAt,startedAt]);
  let etaSeconds:number|null=null;
  const usable=history.phase===phase?history.samples:[];
  if(active&&usable.length>=2){
@@ -207,7 +216,7 @@ export default function ProcessingStatus({
     <div className='processing-copy'>
      {!compact&&<span className='processing-kicker'>Processing workspace</span>}
      <strong>{label}</strong>
-     {!compact&&<small>{queued?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.':resuming?'Pages already read are saved. The next batch starts automatically in a few seconds. You can leave this page.':supportingCopy(current,attemptCount,errorCode)}</small>}
+     {!compact&&<small>{queued?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.':resuming?'Pages already read are saved. The next batch starts automatically in a few seconds. You can leave this page.':supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode)}</small>}
      {coverageLabel&&<small>{coverageLabel}</small>}
     </div>
     <div className='processing-meta'>

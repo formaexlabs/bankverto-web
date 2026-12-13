@@ -206,11 +206,21 @@
 
 .auth-card {
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
   background: var(--color-panel);
   border-radius: var(--radius-major);
   padding: 40px;
   box-shadow: none;
+}
+
+@media (max-width: 768px) {
+  .auth-aside {
+    display: none;
+  }
+  .auth-card {
+    max-width: 100%;
+    padding: 24px 18px;
+  }
 }
 
 /* Shared Caldera accent panels & chips inside workspace shell */
@@ -1421,6 +1431,33 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.source-pdf-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.source-pdf-frame-wrap {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(40, 35, 31, 0.14);
+  background: #ffffff;
+}
+
+.source-pdf-frame {
+  display: block;
+  width: 100%;
+  min-height: 420px;
+  border: 0;
+}
+
+@media (max-width: 768px) {
+  .source-pdf-frame-wrap {
+    display: none;
+  }
 }
 
 /* Filter Panel & Toggle */

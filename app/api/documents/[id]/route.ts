@@ -51,6 +51,9 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
   if(error.message.includes('account_not_found'))return NextResponse.json({error:'Financial account not found.'},{status:400});
   return NextResponse.json({error:'Could not update statement account.'},{status:500});
  }
- return NextResponse.json({ok:true,financialAccountId:accountId});
+ const {count:duplicateCount}=accountId
+  ? await s.from('transactions').select('id',{count:'exact',head:true}).eq('document_id',id).eq('duplicate_candidate',true)
+  : {count:0};
+ return NextResponse.json({ok:true,financialAccountId:accountId,duplicateCount:duplicateCount??0});
 }
 

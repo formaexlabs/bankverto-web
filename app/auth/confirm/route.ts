@@ -129,9 +129,9 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
 <main class="confirm-shell">
   <section class="confirm-card">
     <div class="confirm-brand">
-      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="#28231f"/>
-        <path d="M9 11h10l-4 5h8l-10 5 4-5H9z" fill="#fc5000"/>
+      <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <path d="M4 5h16l11 11-11 11h-9l11-11-5-5H4V5Z" fill="#28231f"/>
+        <path d="M32 31H16L5 20l11-11h9L14 20l5 5h13v6Z" fill="#fc5000"/>
       </svg>
       <span>Bankverto</span>
     </div>
@@ -229,7 +229,7 @@ export async function POST(request: NextRequest) {
       return html('<h1>This link is for a different account</h1><p>Sign out and request a new link for the account you want to use.</p>', 409);
     }
     if (link.type === 'email_change' && !data.session) {
-      return html('<h1>Email confirmation received</h1><p>Confirm the email sent to your other address if prompted.</p><a href="/settings">Back to settings</a>');
+      return html('<h1>Email confirmation received</h1><p>Confirm the email sent to your other address if prompted.</p><a class="confirm-back" href="/settings">Back to settings</a>');
     }
     if (!data.session || !data.user) return redirect(origin, '/login?error=verification-unavailable');
 

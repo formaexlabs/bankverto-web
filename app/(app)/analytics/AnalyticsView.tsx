@@ -36,7 +36,11 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const [{data,error},{data:canAccessReports}]=await Promise.all([accountId?supabase.rpc('personal_analytics_for_account',{...analyticsArgs,p_account_id:accountId}):supabase.rpc('personal_analytics',analyticsArgs),supabase.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:'advanced_reports'})]);
  if(error||!data)return <main className='shell dashboard'><section className='analytics-empty'><h1>Analytics could not load.</h1><p>Check your date range, then try again.</p><Link className='btn' href='/analytics'>Reset filters</Link></section></main>;
 
- const {currency,currencies,count,credits,debits}=data;
+ const currency=typeof data.currency==='string'&&data.currency?data.currency:'INR';
+ const currencies=Array.isArray(data.currencies)?(data.currencies as string[]):[];
+ const count=Number(data.count??0);
+ const credits=Number(data.credits??0);
+ const debits=Number(data.debits??0);
  const inflow=String(data.inflow??data.income??0);
  const outflow=String(data.outflow??data.expenses??0);
  const spending=String(data.spending??data.expenses??0);

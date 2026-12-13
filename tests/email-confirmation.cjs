@@ -29,6 +29,7 @@ const route=compile('app/auth/confirm/route.ts',{
  }})},
  '@supabase/supabase-js':{isAuthSessionMissingError:error=>error.name==='AuthSessionMissingError'},
  '@/lib/transactional-mail':{scheduleTransactionalMail:id=>mailUsers.push(id)},
+ '@/lib/device-lock':{activateSingleDeviceSession:async()=>undefined},
  '@/lib/supabase/cookie-options':{AUTH_COOKIE_OPTIONS:{}},
  '@/lib/supabase/service-fetch':{serviceFetch:()=>{throw Error('Provider calls must be mocked')}},
  '@/lib/navigation':{safeReturnTo},
@@ -64,7 +65,7 @@ const location=response=>new URL(response.headers.get('location'));
   assert.equal(calls.length,0);
   const response=await post(link);
   assert.equal(response.status,303);
-  assert.equal(location(response).pathname,type==='recovery'?'/reset-password':'/workspaces');
+  assert.equal(location(response).pathname,type==='recovery'?'/reset-password':'/overview');
   assert.deepEqual(calls,[{token_hash:hash,type}]);
   assert.match(response.headers.get('set-cookie'),/session=test/);
   assert.equal(location(response).search,'');
@@ -116,6 +117,7 @@ const location=response=>new URL(response.headers.get('location'));
  let resendError=null,resendCalls=[];
  const resend=compile('app/api/auth/resend/route.ts',{
   'next/server':{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}},
+  '@/lib/disposable-email':compile('lib/disposable-email.ts'),
   '@/lib/request-body':bodyReader,
   '@/lib/request-validation':compile('lib/request-validation.ts'),
   '@/lib/supabase/server':{createClient:async()=>({auth:{resend:async value=>{resendCalls.push(value);return {error:resendError}}}})},
