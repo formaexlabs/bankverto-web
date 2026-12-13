@@ -1,3 +1,5 @@
+import {isIndependentTransactionLine,scrubCrossRowNarrationBleed} from '../universal-narration-parser.ts';
+
 export type ReconcilableRow = {
   statement_sequence?: number;
   page_number?: number | null;
@@ -209,12 +211,10 @@ function resolveMonthDayInPeriod(month: number, day: number, period: PeriodHeade
   return null;
 }
 
-export function isLikelyOrphanContinuation(row: ReconcilableRow): boolean {
+export function isLikelyOrphanContinuation(row: ReconcilableRow, previousRow?: ReconcilableRow | null): boolean {
   const text = String(row.merchant_raw ?? row.description ?? '').trim();
   if (!text) return false;
-  const amountScaled = parseScaledAmount(row.amount);
-  const hasPositiveAmount = amountScaled !== null && amountScaled > BigInt(0);
-  if (hasPositiveAmount) return false;
+  if (isIndependentTransactionLine(row, previousRow)) return false;
 
   const hasValidDate = Boolean(row.transaction_date && /^\d{4}-\d{2}-\d{2}$/.test(String(row.transaction_date)));
   const hasValidDirection = row.direction === 'debit' || row.direction === 'credit';
@@ -230,7 +230,7 @@ export function stitchContinuationRows<T extends ReconcilableRow>(rows: T[]): T[
   const result: T[] = [];
   for (const row of rows) {
     const clone: T = {...row};
-    if (result.length > 0 && isLikelyOrphanContinuation(clone)) {
+    if (result.length > 0 && isLikelyOrphanContinuation(clone, result[result.length - 1])) {
       const parent = result[result.length - 1];
       const parentPage = parent.page_number ?? parent.page ?? null;
       const currentPage = clone.page_number ?? clone.page ?? null;
@@ -255,7 +255,8 @@ export function stitchContinuationRows<T extends ReconcilableRow>(rows: T[]): T[
     }
     result.push(clone);
   }
-  return result.map((r, index) => ({
+  const scrubbed = scrubCrossRowNarrationBleed(result);
+  return scrubbed.map((r, index) => ({
     ...r,
     statement_sequence: index + 1,
   }));

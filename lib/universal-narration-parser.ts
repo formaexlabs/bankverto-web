@@ -1311,3 +1311,234 @@ function isolateCounterpartyAndLabelCore(
 
   return null;
 }
+
+const REFERENCE_LABEL_RE =
+  /(?:UTR|RRN|REF(?:\s*NO)?|TXN(?:\s*ID)?|CHQ(?:\s*NO)?|CHEQUE(?:\s*NO)?|IMPS|NEFT|RTGS)\s*[:#/\-\s]+([A-Z0-9]{6,24})/i;
+const SLASH_REFERENCE_RE = /\/([A-Z0-9]{10,24})(?=\/|\s|$)/i;
+const NUMERIC_UTR_RE = /\b(\d{11,22})\b/;
+const ALPHANUM_UTR_RE = /\b([A-Z]{4}[A-Z0-9]{8,18})\b/;
+
+export function extractDistinctBankReference(
+  text: string | null | undefined,
+  explicitRef?: string | null,
+): string | null {
+  const direct = (explicitRef ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (direct.length >= 6 && /\d/.test(direct)) return direct;
+
+  const raw = cleanSpace(text);
+  if (!raw) return null;
+
+  const labeled = raw.match(REFERENCE_LABEL_RE);
+  if (labeled && /\d/.test(labeled[1])) {
+    return labeled[1].toUpperCase();
+  }
+  const slashed = raw.match(SLASH_REFERENCE_RE);
+  if (slashed && /\d/.test(slashed[1])) {
+    return slashed[1].toUpperCase();
+  }
+  const numUtr = raw.match(NUMERIC_UTR_RE);
+  if (numUtr) {
+    return numUtr[1].toUpperCase();
+  }
+  const alphaUtr = raw.match(ALPHANUM_UTR_RE);
+  if (alphaUtr && /\d{4,}/.test(alphaUtr[1])) {
+    return alphaUtr[1].toUpperCase();
+  }
+  return null;
+}
+
+const STANDALONE_DATE_START_RE =
+  /^\s*(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/.](?:\d{1,2}|[A-Za-z]{3,9})[-/.]\d{2,4})(?:\s|$)/i;
+const AMOUNT_COLUMN_RE =
+  /(?:^|\s{2,}|\t|\||\/)(?:(?:CR|DR)\s+)?(?:\p{Sc}|Rs\.?|INR|USD|EUR|GBP|AED|SGD)?\s*\d[\d,]*\.\d{2,4}\s*(?:CR|DR)?(?:\s+(?:\d[\d,]*\.\d{2,4}\s*(?:CR|DR)?))?\s*$/iu;
+const EXPLICIT_DR_CR_AMOUNT_RE =
+  /(?:^|\s)(?:DR|CR)\s+\d[\d,]*\.\d{2,4}(?:\s|$)|(?:^|\s)\d[\d,]*\.\d{2,4}\s*(?:DR|CR)(?:\s|$)/i;
+
+export function isIndependentTransactionLine(
+  lineOrRow:
+    | string
+    | {
+        description?: string | null;
+        merchant_raw?: string | null;
+        transaction_date?: string | null;
+        date?: string | null;
+        amount?: string | number | null;
+        direction?: string | null;
+        running_balance?: string | number | null;
+        balance?: string | number | null;
+        bank_reference?: string | null;
+      },
+  previousRow?: {
+    description?: string | null;
+    merchant_raw?: string | null;
+    bank_reference?: string | null;
+  } | null,
+): boolean {
+  if (typeof lineOrRow !== 'string') {
+    const rawDate = String(lineOrRow.transaction_date ?? lineOrRow.date ?? '').trim();
+    const rawAmt = String(lineOrRow.amount ?? '').replace(/,/g, '').trim();
+    const hasPositiveAmount = Boolean(rawAmt && /^-?\d+(?:\.\d+)?$/.test(rawAmt) && Number(rawAmt) > 0);
+    const hasBalance =
+      lineOrRow.running_balance !== null &&
+      lineOrRow.running_balance !== undefined &&
+      String(lineOrRow.running_balance).trim() !== '';
+    const hasAltBalance =
+      lineOrRow.balance !== null &&
+      lineOrRow.balance !== undefined &&
+      String(lineOrRow.balance).trim() !== '';
+    const hasValidDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate);
+    if (hasPositiveAmount || (hasValidDate && (hasBalance || hasAltBalance))) {
+      return true;
+    }
+    const text = cleanSpace(lineOrRow.merchant_raw ?? lineOrRow.description);
+    if (!text) return false;
+
+    const lineRef = extractDistinctBankReference(text, lineOrRow.bank_reference);
+    const prevRef = previousRow
+      ? extractDistinctBankReference(previousRow.merchant_raw ?? previousRow.description, previousRow.bank_reference)
+      : null;
+    if (lineRef && prevRef && lineRef !== prevRef) return true;
+
+    return isIndependentTransactionLine(text, previousRow);
+  }
+
+  const text = cleanSpace(lineOrRow);
+  if (!text) return false;
+  if (STANDALONE_DATE_START_RE.test(text)) return true;
+  if (EXPLICIT_DR_CR_AMOUNT_RE.test(text)) return true;
+  if (AMOUNT_COLUMN_RE.test(text)) {
+    // Allow trailing decimal only when not clearly part of an exchange rate or reference phrase
+    if (!/\b(?:rate|fx|@)\s*\d+\.\d+/i.test(text)) return true;
+  }
+  if (previousRow) {
+    const lineRef = extractDistinctBankReference(text);
+    const prevRef = extractDistinctBankReference(
+      previousRow.merchant_raw ?? previousRow.description,
+      previousRow.bank_reference,
+    );
+    if (lineRef && prevRef && lineRef !== prevRef) return true;
+  }
+  return false;
+}
+
+function rowText(r: { description?: string | null; merchant_raw?: string | null }): string {
+  return cleanSpace(r.description ?? r.merchant_raw);
+}
+
+function rowIdentity(r: {
+  transaction_date?: string | null;
+  date?: string | null;
+  amount?: string | number | null;
+  direction?: string | null;
+  bank_reference?: string | null;
+  description?: string | null;
+  merchant_raw?: string | null;
+}) {
+  const date = cleanSpace(r.transaction_date ?? r.date);
+  const amt = String(r.amount ?? '').replace(/,/g, '').replace(/^-/, '').trim();
+  const dir = r.direction ?? '';
+  const ref = extractDistinctBankReference(rowText(r), r.bank_reference) ?? '';
+  return { date, amt, dir, ref };
+}
+
+function rowsRepresentDistinctEvents(
+  a: ReturnType<typeof rowIdentity>,
+  b: ReturnType<typeof rowIdentity>,
+): boolean {
+  if (a.date && b.date && a.date !== b.date) return true;
+  if (a.amt && b.amt && a.amt !== b.amt) return true;
+  if (a.dir && b.dir && a.dir !== b.dir) return true;
+  if (a.ref && b.ref && a.ref !== b.ref) return true;
+  return false;
+}
+
+function bleedCandidatesFromNeighbor(neighborText: string): string[] {
+  const clean = cleanSpace(neighborText);
+  if (clean.length < 8) return [];
+  const results: string[] = [clean];
+  const words = clean.split(' ');
+  const maxPrefixes = Math.min(words.length, 10);
+  for (let count = maxPrefixes; count >= 2; count--) {
+    const prefix = words.slice(0, count).join(' ');
+    if (prefix.length >= 10 && !results.includes(prefix)) {
+      results.push(prefix);
+    }
+  }
+  return results;
+}
+
+function stripTrailingBleed(targetText: string, candidates: string[]): string | null {
+  const clean = cleanSpace(targetText);
+  if (clean.length < 16) return null;
+  const lowerClean = clean.toLowerCase();
+
+  for (const cand of candidates) {
+    const lowerCand = cand.toLowerCase();
+    if (lowerClean.length <= lowerCand.length + 6) continue;
+    if (!lowerClean.endsWith(lowerCand)) continue;
+
+    const cutIdx = clean.length - cand.length;
+    const beforeChar = clean[cutIdx - 1];
+    if (!/[\s/|;,\-–—]/.test(beforeChar)) continue;
+
+    const remaining = clean.slice(0, cutIdx).replace(/[\s/|;,\-–—]+$/g, '').trim();
+    if (remaining.length < 6 || ROUTING_NOISE_RE.test(remaining)) continue;
+    return remaining;
+  }
+  return null;
+}
+
+export function scrubCrossRowNarrationBleed<
+  T extends {
+    description?: string | null;
+    merchant_raw?: string | null;
+    transaction_date?: string | null;
+    date?: string | null;
+    amount?: string | number | null;
+    direction?: string | null;
+    bank_reference?: string | null;
+  },
+>(rows: T[]): T[] {
+  if (!Array.isArray(rows) || rows.length < 2) return rows;
+  const identities = rows.map(rowIdentity);
+  const neighborCache = rows.map((r) => bleedCandidatesFromNeighbor(rowText(r)));
+
+  return rows.map((row, idx) => {
+    const idA = identities[idx];
+    let updated: T | null = null;
+
+    for (const neighborIdx of [idx + 1, idx - 1]) {
+      if (neighborIdx < 0 || neighborIdx >= rows.length) continue;
+      if (!rowsRepresentDistinctEvents(idA, identities[neighborIdx])) continue;
+
+      const candidates = neighborCache[neighborIdx];
+      if (!candidates.length) continue;
+
+      const target = updated ?? row;
+      let changed = false;
+      const nextCopy: T = { ...target };
+
+      if (typeof target.description === 'string' && target.description.trim()) {
+        const scrubbedDesc = stripTrailingBleed(target.description, candidates);
+        if (scrubbedDesc) {
+          nextCopy.description = scrubbedDesc;
+          changed = true;
+        }
+      }
+      if (typeof target.merchant_raw === 'string' && target.merchant_raw.trim()) {
+        const scrubbedRaw = stripTrailingBleed(target.merchant_raw, candidates);
+        if (scrubbedRaw) {
+          nextCopy.merchant_raw = scrubbedRaw;
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        updated = nextCopy;
+      }
+    }
+
+    return updated ?? row;
+  });
+}
+

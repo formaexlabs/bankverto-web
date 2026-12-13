@@ -338,15 +338,6 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
               <div className='merchant-cell'>
                 <div className='transaction-meaning'>
                   <strong>{row.manual_description||row.transaction_label||meaning.title}</strong>
-                  <span>
-                    {meaning.payee&&<i>{meaning.payee}</i>}
-                    {meaning.railLabel&&<i>{meaning.railLabel}{meaning.gateway?` · via ${meaning.gateway}`:''}</i>}
-                    {meaning.suggestedCounterparty&&<i>AI suggested: {meaning.suggestedCounterparty}</i>}
-                    {caWorkspaceId&&row.category_review_required&&<i className='pill-tag' style={{fontStyle:'normal',fontSize:11,padding:'1px 7px'}}>Needs category check</i>}
-                    {caWorkspaceId&&meaning.reference&&<i>Ref {meaning.reference}</i>}
-                    {caWorkspaceId&&meaning.maskedIdentifier&&<i>{meaning.maskedIdentifier}</i>}
-                    {meaning.conflict&&<i>Check transaction direction</i>}
-                  </span>
                 </div>
                 {!readOnly&&(descriptionEditor?.id===row.id?<div className='transaction-description-editor' onKeyDown={event=>{if(event.key==='Escape'&&saving===null){setDescriptionEditor(null);setDescriptionError('')}}}>
                   <label htmlFor={ledgerId+'-edit-'+row.id}>Transaction description</label>

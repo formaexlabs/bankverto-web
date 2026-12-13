@@ -1935,3 +1935,21 @@
     align-items: flex-start;
   }
 }
+
+.transaction-meaning {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.transaction-meaning > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.transaction-meaning > span i {
+  font-style: normal;
+}

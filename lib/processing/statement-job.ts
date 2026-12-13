@@ -14,6 +14,8 @@ import {PROCESSING_CONFIG} from './config';
 import {ensureDefaultCategories,type WorkspaceCategory} from './category-resolver';
 import {classifyStatementRowsTier1,type Tier1MemoryRow,type Tier1RuleRow} from './tier1-classifier';
 import {reconcileAndAuditStatementRows} from './ledger-reconciliation';
+import {reconcileStatementDeduplication} from './statement-reconciler';
+import {extractDistinctBankReference} from '../universal-narration-parser';
 import {runInlineTier2BatchedEnrichment} from './semantic-job';
 import {
   chunkStatementRowsByPage,
@@ -355,7 +357,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     if(!/^[0-9a-f]{64}$/i.test(process.env.BANKVERTO_PROCESSING_INPUT_KEY?.trim()??''))throw Error('checkpoint_setup_pending');
     const provider = createStatementVision();
-    const transactionLimit=10000;
+    const transactionLimit = 25000;
     // Probe the new RPC contract before any paid reading. Missing migrations
     // must not consume AI capacity or silently select a weaker finalizer.
     {
@@ -506,13 +508,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
             extracted = await provider.extractGrid(page.grid,deadline,{recoverTruncation,pageNumber:page.pageNumber,pageCount:page.pageCount});
           } else {
             const detailImages = (recoverTruncation||recoverBoundary) ? await renderPageDetailViews(page.jpeg) : [];
-            const boundaryContext = page.pageCount>1 && 'readBoundaryContext' in page && typeof page.readBoundaryContext==='function'
-              ? await page.readBoundaryContext(false).catch(()=>undefined) : undefined;
-            extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,statementHeader:statementHeaderText,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
+            // Strict single-page isolation: never pass adjacent-page transaction lines into page extraction.
+            extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
             const discrepancy = findPageBalanceBreak(extracted);
             if (discrepancy && hasBudget()) {
               try {
-                const refined = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,boundaryContext,statementHeader:statementHeaderText,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
+                const refined = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
                 if (!findPageBalanceBreak(refined) || refined.rows.length >= extracted.rows.length) {
                   extracted = refined;
                 }
@@ -580,7 +581,17 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     let statementHeaderText = '';
     for await (const page of await readPages()) {
       if (page.pageNumber === 1 && 'text' in page && typeof page.text === 'string' && page.text.trim()) {
-        statementHeaderText = page.text.trim().slice(0, 1500);
+        // Keep only period/account metadata header lines; stop before transaction rows or table headers so Page 1 rows cannot bleed into Page 2+.
+        const headerLines: string[] = [];
+        for (const rawLine of page.text.split(/\r?\n/)) {
+          const line = rawLine.trim();
+          if (!line) continue;
+          if (/\b(?:particulars|narration|withdrawal|deposit|debit|credit)\b.*\bbalance\b/i.test(line)) break;
+          if (/^\d{1,2}[-/.](?:\d{1,2}|[A-Za-z]{3})[-/.]\d{2,4}\b/.test(line) && /\d+\.\d{2}/.test(line)) break;
+          headerLines.push(line);
+          if (headerLines.join('\n').length >= 800) break;
+        }
+        statementHeaderText = headerLines.join('\n').slice(0, 800);
       }
       if (pageCount === 0 && pageEvidence.length === 0 && batch.length === 0) {
         if (!paidReadingStarted) {
@@ -680,30 +691,39 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     } catch {
       // Description credentials are optional for statement extraction.
     }
-    // Multi-line narration stitching, context-backed year/direction resolution & balance verification
+    // O(N) reconciliation-guided deduplication, anti-bleed scrubbing & balance verification
     const reconciliationInput = rows.map((row) => ({
       ...row,
       page_number: row.page,
       transaction_date: row.date,
       running_balance: row.balance,
     }));
-    const reconciledResult = reconcileAndAuditStatementRows({
+    const dedupedResult = reconcileStatementDeduplication({
       rows: reconciliationInput,
       headerText: statementHeaderText,
       openingBalance: statementLabels.opening_balance ?? null,
       closingBalance: statementLabels.closing_balance ?? null,
     });
+    const reconciledResult = reconcileAndAuditStatementRows({
+      rows: dedupedResult.rows,
+      headerText: statementHeaderText,
+      openingBalance: statementLabels.opening_balance ?? null,
+      closingBalance: statementLabels.closing_balance ?? null,
+    });
+    if (!reconciledResult.rows.length) throw Error('no_transactions_detected', {cause: pageCount});
     const perPageRowCounter = new Map<number, number>();
     const finalizedSourceRows = reconciledResult.rows.map((r) => {
       const pg = Number(r.page ?? r.page_number ?? 1);
       const nextPageRow = (perPageRowCounter.get(pg) ?? 0) + 1;
       perPageRowCounter.set(pg, nextPageRow);
+      const desc = (r.description ?? null) as string | null;
       return {
         date: (r.transaction_date ?? null) as string | null,
-        description: (r.description ?? null) as string | null,
+        description: desc,
         amount: (r.amount ?? null) as string | null,
         direction: (r.direction === 'credit' || r.direction === 'debit' ? r.direction : null) as 'debit' | 'credit' | null,
         balance: (r.running_balance ?? null) as string | null,
+        bank_reference: extractDistinctBankReference(desc, (r as { bank_reference?: string | null }).bank_reference ?? null),
         page: pg,
         pageRow: nextPageRow,
         currency: r.currency ?? currency,
@@ -772,6 +792,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const pRowsPayload = finalizedSourceRows.map((row, index) => {
       const t1 = tier1Results[index];
       const fallbackLabel = labels.get(index) ?? null;
+      const statementSeq = index + 1;
+      const rowFingerprint = createHash('sha256')
+        .update(
+          `${source.source_sha256}:${row.page}:${row.pageRow}:${statementSeq}:${row.date ?? ''}:${row.direction ?? ''}:${row.amount ?? ''}:${row.balance ?? ''}`,
+        )
+        .digest('hex')
+        .slice(0, 32);
       return sanitizeTransactionInsertRow(
         {
           date: row.date,
@@ -779,6 +806,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           amount: row.amount,
           direction: row.direction,
           balance: row.balance,
+          bank_reference: row.bank_reference,
+          statement_sequence: statementSeq,
+          row_fingerprint: rowFingerprint,
           page: row.page,
           pageRow: row.pageRow,
           currency: row.currency,
@@ -813,17 +843,23 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
 
     // For large multi-page statements (>150 rows), append remaining page-grouped chunks safely.
+    // Row fingerprints make chunk retries strictly idempotent.
     if (rowChunks.length > 1 && finalized.data > 0) {
       let sequenceOffset = firstChunk.length;
       for (let ci = 1; ci < rowChunks.length; ci++) {
         const chunk = rowChunks[ci];
-        const appended = await db.rpc('append_statement_transactions_chunk', {
-          p_document_id: job.document_id,
-          p_workspace_id: job.workspace_id,
-          p_source_sha256: source.source_sha256,
-          p_rows: chunk,
-          p_sequence_offset: sequenceOffset,
-        });
+        let appended: { data: unknown; error: { code?: string; message?: string; details?: string; hint?: string } | null } = { data: null, error: null };
+        for (let retry = 0; retry < 3; retry++) {
+          appended = await db.rpc('append_statement_transactions_chunk', {
+            p_document_id: job.document_id,
+            p_workspace_id: job.workspace_id,
+            p_source_sha256: source.source_sha256,
+            p_rows: chunk,
+            p_sequence_offset: sequenceOffset,
+          });
+          if (!appended.error) break;
+          if (retry < 2) await pause(600 * (retry + 1));
+        }
         if (appended.error) {
           throwLedgerWriteFailure(`append_chunk_${ci}`, appended, chunk.length);
         }

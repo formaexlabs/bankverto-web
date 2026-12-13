@@ -300,6 +300,9 @@ export type CheckpointRowInput = {
   category_rationale?: unknown;
   confidence?: unknown;
   review_required?: unknown;
+  statement_sequence?: unknown;
+  row_fingerprint?: unknown;
+  bank_reference?: unknown;
 };
 
 export function sanitizeTransactionInsertRow(
@@ -337,6 +340,17 @@ export function sanitizeTransactionInsertRow(
     currency: safeCurrency,
     label: safeLabel,
   };
+
+  if (typeof row.statement_sequence === 'number' && Number.isInteger(row.statement_sequence) && row.statement_sequence >= 1) {
+    out.statement_sequence = row.statement_sequence;
+  }
+  if (typeof row.row_fingerprint === 'string' && /^[a-zA-Z0-9:_-]{8,128}$/.test(row.row_fingerprint.trim())) {
+    out.row_fingerprint = row.row_fingerprint.trim();
+  }
+  const safeBankRef = sanitizeText(row.bank_reference, 120);
+  if (safeBankRef) {
+    out.bank_reference = safeBankRef;
+  }
 
   if (safeMerchantName) {
     out.merchant_name = safeMerchantName;
