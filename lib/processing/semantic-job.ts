@@ -14,6 +14,7 @@ import {
 import {isolateCounterpartyAndLabel} from '../universal-narration-parser';
 import {PROCESSING_CONFIG} from './config';
 import {minimizeNarrationForAi} from '../semantic-enrichment.mjs';
+import {sanitizeTransactionPatch} from './transaction-schema-guard';
 
 export const semanticTopic='bankverto-semantic-enrichment';
 export function unifiedSemanticEnabled(){
@@ -165,6 +166,7 @@ export async function assignRemainingFallbackCategories(
   if (!rows.length || !categories.length) return 0;
   const workspaceType = wsRes.data?.workspace_type === 'ca' ? 'ca' : 'personal';
 
+  const validCategoryIds = new Set(categories.map((c) => c.id));
   let updated = 0;
   for (const row of rows) {
     const dir = row.direction === 'credit' ? 'credit' : 'debit';
@@ -221,9 +223,10 @@ export async function assignRemainingFallbackCategories(
       patch.payment_rail = isolated.rail;
     }
 
+    const safePatch = sanitizeTransactionPatch(patch, {validCategoryIds});
     const {error} = await db
       .from('transactions')
-      .update(patch)
+      .update(safePatch)
       .eq('id', row.id)
       .is('category_id', null);
     if (!error) updated++;
@@ -268,6 +271,7 @@ export async function runInlineTier2BatchedEnrichment(
     ((await hasStatementVisionConsent(db, documentId, doc.uploaded_by).catch(() => false)) ||
       (await hasStatementGridConsent(db, documentId, doc.uploaded_by).catch(() => false)));
 
+  const validCategoryIds = new Set(categories.map((c) => c.id));
   let classified = 0;
 
   if (canUseAi && categories.length > 0) {
@@ -380,9 +384,10 @@ export async function runInlineTier2BatchedEnrichment(
             if (!row.payment_rail && (p.paymentRail || iso.rail)) {
               patch.payment_rail = p.paymentRail || iso.rail;
             }
+            const safePatch = sanitizeTransactionPatch(patch, {validCategoryIds});
             const {error} = await db
               .from('transactions')
-              .update(patch)
+              .update(safePatch)
               .eq('id', row.id)
               .is('category_id', null);
             if (!error) classified++;

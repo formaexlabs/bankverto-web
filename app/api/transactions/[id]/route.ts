@@ -2,6 +2,7 @@ import {NextResponse} from 'next/server';
 import {recordAudit} from '@/lib/audit';
 import {createClient} from '@/lib/supabase/server';
 import {isolateCounterpartyAndLabel} from '@/lib/universal-narration-parser';
+import {sanitizeTransactionPatch} from '@/lib/processing/transaction-schema-guard';
 
 export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const supabase=await createClient();
@@ -31,9 +32,10 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
   .maybeSingle();
  if(!before)return NextResponse.json({error:'Transaction not found'},{status:404});
 
+ const safePatch=sanitizeTransactionPatch(patch);
  const {data,error}=await supabase.rpc('update_transaction_review',{
   p_transaction_id:id,
-  p_patch:patch,
+  p_patch:safePatch,
  });
  if(error){
   const message=String(error.message||'');

@@ -15,6 +15,12 @@ import {ensureDefaultCategories,type WorkspaceCategory} from './category-resolve
 import {classifyStatementRowsTier1,type Tier1MemoryRow,type Tier1RuleRow} from './tier1-classifier';
 import {reconcileAndAuditStatementRows} from './ledger-reconciliation';
 import {runInlineTier2BatchedEnrichment} from './semantic-job';
+import {
+  chunkStatementRowsByPage,
+  normalizeCurrencyCode,
+  sanitizeSignedDecimalString,
+  sanitizeTransactionInsertRow,
+} from './transaction-schema-guard';
 
 const maxUploadBytes = 25 * 1024 * 1024;
 const maxPages = PROCESSING_CONFIG.maxPdfPages;
@@ -744,79 +750,50 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       tier1Results = [];
     }
 
-    const isIsoCalendarDate = (value: unknown): value is string => {
-      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-      const [y, m, d] = value.split('-').map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d));
-      return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
-    };
-    const sanitizePositiveAmount = (value: unknown): string | null => {
-      if (value === null || value === undefined) return null;
-      const s = String(value).replace(/,/g, '').trim();
-      if (!/^[0-9]{1,16}(?:\.[0-9]{1,4})?$/.test(s)) return null;
-      return Number(s) > 0 ? s : null;
-    };
-    const sanitizeSignedBalance = (value: unknown): string | null => {
-      if (value === null || value === undefined) return null;
-      const s = String(value).replace(/,/g, '').trim();
-      return /^-?[0-9]{1,16}(?:\.[0-9]{1,4})?$/.test(s) ? s : null;
-    };
-    const safeCurrency = typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) ? currency : null;
+    const safeCurrency = normalizeCurrencyCode(currency);
+    const safeOpeningBalance = sanitizeSignedDecimalString(statementLabels.opening_balance);
+    const safeClosingBalance = sanitizeSignedDecimalString(statementLabels.closing_balance);
     const safeFinancialLabels = {
       ...statementLabels,
-      opening_balance: sanitizeSignedBalance(statementLabels.opening_balance),
-      closing_balance: sanitizeSignedBalance(statementLabels.closing_balance),
-      ...(sanitizeSignedBalance(statementLabels.opening_balance) === null ? { opening_balance_source: null } : {}),
-      ...(sanitizeSignedBalance(statementLabels.closing_balance) === null ? { closing_balance_source: null } : {}),
+      opening_balance: safeOpeningBalance,
+      closing_balance: safeClosingBalance,
+      ...(safeOpeningBalance === null ? { opening_balance_source: null } : {}),
+      ...(safeClosingBalance === null ? { closing_balance_source: null } : {}),
     };
 
     const pRowsPayload = finalizedSourceRows.map((row, index) => {
       const t1 = tier1Results[index];
       const fallbackLabel = labels.get(index) ?? null;
-      const rawLabel = (t1?.transactionLabel || fallbackLabel || '').trim();
-      const chosenLabel = rawLabel ? rawLabel.slice(0, 120) : null;
-      const safeDesc = typeof row.description === 'string' && row.description.trim()
-        ? row.description.trim().slice(0, 1500)
-        : null;
-      const safeDate = isIsoCalendarDate(row.date) ? row.date : null;
-      const safeAmount = sanitizePositiveAmount(row.amount);
-      const safeDirection = row.direction === 'debit' || row.direction === 'credit' ? row.direction : null;
-      const safeBalance = sanitizeSignedBalance(row.balance);
-      const safeRowCurrency = typeof row.currency === 'string' && /^[A-Z]{3}$/.test(row.currency) ? row.currency : null;
-      const baseRow: Record<string, unknown> = {
-        date: safeDate,
-        description: safeDesc,
-        amount: safeAmount,
-        direction: safeDirection,
-        balance: safeBalance,
-        page: row.page,
-        pageRow: row.pageRow,
-        currency: safeRowCurrency,
-        label: chosenLabel,
-      };
-      if (t1) {
-        if (t1.merchantName) {
-          baseRow.merchant_name = t1.merchantName;
-          baseRow.merchant_name_source = t1.categorySource === 'rule' ? 'workspace_rule' : 'deterministic';
-        }
-        if (t1.paymentRail) baseRow.payment_rail = t1.paymentRail;
-        if (t1.categoryId && validCategoryIds.has(t1.categoryId)) {
-          baseRow.category_id = t1.categoryId;
-          baseRow.category_source = t1.categorySource;
-          baseRow.category_confidence = t1.categoryConfidence;
-          baseRow.category_review_required = t1.categoryReviewRequired;
-          if (t1.categoryRationale) baseRow.category_rationale = t1.categoryRationale;
-        }
-      }
-      if (typeof row.review_required === 'boolean') {
-        baseRow.review_required = row.review_required;
-      }
-      return baseRow;
+      return sanitizeTransactionInsertRow(
+        {
+          date: row.date,
+          description: row.description,
+          amount: row.amount,
+          direction: row.direction,
+          balance: row.balance,
+          page: row.page,
+          pageRow: row.pageRow,
+          currency: row.currency,
+          label: t1?.transactionLabel || fallbackLabel || null,
+          merchant_name: t1?.merchantName ?? null,
+          merchant_name_source: t1 ? (t1.categorySource === 'rule' ? 'workspace_rule' : 'deterministic') : null,
+          payment_rail: t1?.paymentRail ?? null,
+          category_id: t1?.categoryId ?? null,
+          category_source: t1?.categorySource ?? null,
+          category_confidence: t1?.categoryConfidence ?? null,
+          category_review_required: t1?.categoryReviewRequired,
+          category_rationale: t1?.categoryRationale ?? null,
+          review_required: row.review_required,
+        },
+        { validCategoryIds },
+      );
     });
 
+    const rowChunks = chunkStatementRowsByPage(pRowsPayload, 150);
+    const firstChunk = rowChunks[0] ?? pRowsPayload;
     const finalized = await db.rpc('finalize_cloudflare_statement_checkpoints', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
-      p_rows: pRowsPayload,
+      p_rows: firstChunk,
       p_financial: {
         currency: safeCurrency, source_unit:genericTable?'grid_chunk':'page', verification:'model_extracted', model:provider.model.replace(/^@/, ''),
         ...safeFinancialLabels,
@@ -824,7 +801,26 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       },
     });
     if (finalized.error || typeof finalized.data !== 'number' || finalized.data < 0) {
-      throwLedgerWriteFailure('finalize_cloudflare', finalized, finalizedSourceRows.length);
+      throwLedgerWriteFailure('finalize_cloudflare', finalized, firstChunk.length);
+    }
+
+    // For large multi-page statements (>150 rows), append remaining page-grouped chunks safely.
+    if (rowChunks.length > 1 && finalized.data > 0) {
+      let sequenceOffset = firstChunk.length;
+      for (let ci = 1; ci < rowChunks.length; ci++) {
+        const chunk = rowChunks[ci];
+        const appended = await db.rpc('append_statement_transactions_chunk', {
+          p_document_id: job.document_id,
+          p_workspace_id: job.workspace_id,
+          p_source_sha256: source.source_sha256,
+          p_rows: chunk,
+          p_sequence_offset: sequenceOffset,
+        });
+        if (appended.error) {
+          throwLedgerWriteFailure(`append_chunk_${ci}`, appended, chunk.length);
+        }
+        sequenceOffset += chunk.length;
+      }
     }
     try {
       await autoBindDocumentBankAccount(db, job.workspace_id, job.document_id, {
