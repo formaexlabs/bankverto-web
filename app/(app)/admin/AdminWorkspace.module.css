@@ -430,6 +430,61 @@
   margin-top: var(--space-4);
 }
 
+.grantForm {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.grantRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  gap: var(--space-3);
+}
+
+.grantField {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.grantInput {
+  border-radius: 14px;
+  min-height: 44px;
+}
+
+.grantActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.grantSummary {
+  margin-top: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.grantSummaryTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.grantSummaryLine {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 1024px) {
   .kpiGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -442,12 +497,14 @@
 
 @media (max-width: 768px) {
   .kpiGrid,
-  .metricStrip3 {
+  .metricStrip3,
+  .grantRow {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .searchField input,
-  .replyTextarea {
+  .replyTextarea,
+  .grantInput {
     font-size: 16px;
   }
 

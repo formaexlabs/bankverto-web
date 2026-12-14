@@ -4,6 +4,7 @@ import PageHeader from '@/app/components/PageHeader';
 import {formatDateTime} from '@/lib/display-date';
 import {createClient} from '@/lib/supabase/server';
 import {createServiceAdmin, serviceAdminConfigured} from '@/lib/supabase/service-admin';
+import AdminGrantPlan from './AdminGrantPlan';
 import AdminQuotaReset, {type LastQuotaReset} from './AdminQuotaReset';
 import AdminWorkspaceStyles from './AdminWorkspace.module.css';
 import RazorpayActivation from './RazorpayActivation';
@@ -167,6 +168,7 @@ export default async function Admin() {
       <div className={AdminWorkspaceStyles.twoColumnGrid}>
         <div className={AdminWorkspaceStyles.columnStack}>
           <h2 className={AdminWorkspaceStyles.columnHeading}>Billing &amp; Quota Controls</h2>
+          <AdminGrantPlan />
           <AdminQuotaReset lastReset={lastReset} />
           <RazorpayActivation />
         </div>
