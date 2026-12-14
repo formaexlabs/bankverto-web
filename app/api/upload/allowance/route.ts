@@ -2,6 +2,8 @@ import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {parseUploadAllowance} from '@/lib/upload-allowance';
 
+const PLATFORM_ADMIN_USER_ID = '9b49101c-ec61-4f40-ace2-601c1342130b';
+
 export async function GET(request: Request) {
   const s = await createClient();
   const {data: {user}} = await s.auth.getUser();
@@ -24,5 +26,14 @@ export async function GET(request: Request) {
   const allowance = parseUploadAllowance(data);
   if (error || !allowance) return reply({error: 'Your upload allowance could not be loaded. Retry shortly.'}, 503);
   if (ca !== allowance.planCode.startsWith('ca_')) return reply({error: 'You cannot upload to this workspace.'}, 403);
+  if (user.id === PLATFORM_ADMIN_USER_ID) {
+    return reply({
+      ...allowance,
+      uploadLimit: null,
+      uploadsRemaining: null,
+      pageLimit: null,
+      pagesRemaining: null,
+    });
+  }
   return reply(allowance);
 }

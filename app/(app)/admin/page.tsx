@@ -1,4 +1,5 @@
 import PageHeader from '@/app/components/PageHeader';
+import AdminQuotaReset from './AdminQuotaReset';
 import SupportInbox from './SupportInbox';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
@@ -38,6 +39,7 @@ export default async function Admin(){
     {metrics.map(([label,value])=><div className={styles.metric} key={label}><dt>{label}</dt><dd>{value===null?'Unavailable':value.toLocaleString('en-IN')}</dd></div>)}
    </dl>
   </section>
+  <AdminQuotaReset/>
   <SupportInbox items={requests||[]} loadError={Boolean(requestsError)}/>
  </main>;
 }
