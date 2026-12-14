@@ -236,15 +236,15 @@ export default function ClarificationsClient({
           </tbody>
         </table>
         {suspenseRows.length > PAGE_SIZE && (
-          <div className="pagination" style={{ padding: "12px 16px", borderTop: "1px dotted rgba(40,35,31,0.16)" }}>
+          <div className="pagination" style={{ padding: "12px 16px", borderTop: "var(--border-hairline)" }}>
             <span className="tabular-nums">
               Showing {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, suspenseRows.length)} of {suspenseRows.length} rows
             </span>
             <div>
-              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+              <button type="button" className="capsule-btn capsule-outline capsule-xs" disabled={safePage <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
                 Previous
               </button>
-              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}>
+              <button type="button" className="capsule-btn capsule-outline capsule-xs" disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}>
                 Next
               </button>
             </div>

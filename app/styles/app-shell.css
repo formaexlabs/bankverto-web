@@ -87,9 +87,97 @@
 
 .workspace-card {
   background: var(--color-panel);
+  border: var(--border-hairline);
   border-radius: var(--radius-app-panel);
   padding: 24px;
   box-shadow: none;
+}
+
+.workspace-subcard {
+  background: var(--color-white-rule);
+  border: var(--border-hairline);
+  border-radius: var(--radius-input);
+  padding: 14px;
+}
+
+.workspace-well {
+  background: var(--surface-subtle);
+  border-radius: var(--radius-input);
+  padding: 12px 14px;
+}
+
+.pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius-capsule);
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  border: var(--border-hairline);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.workspace-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-backdrop);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 60;
+  padding: 16px;
+}
+
+.workspace-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 16px;
+}
+
+.workspace-rule-banner {
+  padding: 10px 20px;
+  background: var(--surface-warn-tint);
+  border-bottom: var(--border-hairline);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.workspace-bulk-bar {
+  padding: 10px 20px;
+  background: var(--surface-accent-tint);
+  border-bottom: var(--border-hairline);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ca-subnav-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: var(--border-hairline);
+  padding-bottom: 10px;
+}
+
+@media (max-width: 768px) {
+  .workspace-card {
+    padding: 16px;
+  }
+  .workspace-input {
+    font-size: 16px;
+  }
 }
 
 .workspace-ledger-table {

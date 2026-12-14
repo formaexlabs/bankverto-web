@@ -46,27 +46,26 @@ export default function CAClientSubNav({
           </h1>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <span className="pill-tag">FY {fyStart}–{String((fyStart + 1) % 100).padStart(2, "0")}</span>
+          <span className="pill-tag tabular-nums">FY {fyStart}–{String((fyStart + 1) % 100).padStart(2, "0")}</span>
           <span className="pill-tag">{caRole === "partner" ? "Partner (Reviewer)" : "Staff (Maker)"}</span>
-          <Link href={`/ca/upload?clientId=${encodeURIComponent(clientId)}`} className="capsule-btn capsule-primary" style={{ height: 34, padding: "0 14px", fontSize: 13 }}>
+          <Link href={`/ca/upload?clientId=${encodeURIComponent(clientId)}`} className="capsule-btn capsule-primary capsule-sm">
             Upload Statement
           </Link>
         </div>
       </div>
 
-      <nav aria-label="Client workspace sections" style={{ display: "flex", flexWrap: "wrap", gap: 6, borderBottom: "1px solid rgba(40,35,31,0.12)", paddingBottom: 10 }}>
+      <nav aria-label="Client workspace sections" className="ca-subnav-tabs">
         {tabs.map((tab) => {
           const active = pathname === tab.href;
           return (
             <Link
               key={tab.href}
               href={tab.href}
-              className={`capsule-btn ${active ? "capsule-primary" : "capsule-outline"}`}
-              style={{ height: 34, padding: "0 12px", fontSize: 13, gap: 6 }}
+              className={`capsule-btn capsule-sm ${active ? "capsule-primary" : "capsule-outline"}`}
             >
               <span>{tab.label}</span>
               {typeof tab.badge === "number" && tab.badge > 0 && (
-                <span style={{ fontSize: 11, fontWeight: 700, opacity: active ? 0.95 : 0.75 }}>({tab.badge})</span>
+                <span className="tabular-nums" style={{ fontSize: 11, fontWeight: 700, opacity: active ? 0.95 : 0.75 }}>({tab.badge})</span>
               )}
             </Link>
           );

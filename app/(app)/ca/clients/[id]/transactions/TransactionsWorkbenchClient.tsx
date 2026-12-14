@@ -334,7 +334,7 @@ export default function TransactionsWorkbenchClient({
                   <td data-label="Actions">
                     <div className="row-actions">
                       {canSplitVouchers ? (
-                        <button type="button" onClick={() => openSplitDrawer(tx)} className="capsule-btn capsule-outline" style={{ height: 28, fontSize: 12 }}>
+                        <button type="button" onClick={() => openSplitDrawer(tx)} className="capsule-btn capsule-outline capsule-xs">
                           Split / GST
                         </button>
                       ) : (
@@ -343,7 +343,7 @@ export default function TransactionsWorkbenchClient({
                         </Link>
                       )}
                       {tx.ledger_account && (
-                        <button type="button" onClick={() => void saveRuleFromRow(tx)} disabled={busy || isPending} className="capsule-btn capsule-outline" style={{ height: 28, fontSize: 12 }}>
+                        <button type="button" onClick={() => void saveRuleFromRow(tx)} disabled={busy || isPending} className="capsule-btn capsule-outline capsule-xs">
                           {busy || isPending ? "Saving…" : "Save Rule"}
                         </button>
                       )}
@@ -355,15 +355,15 @@ export default function TransactionsWorkbenchClient({
           </tbody>
         </table>
         {filtered.length > PAGE_SIZE && (
-          <div className="pagination" style={{ padding: "12px 16px", borderTop: "1px dotted rgba(7,6,7,0.16)" }}>
+          <div className="pagination" style={{ padding: "12px 16px", borderTop: "var(--border-hairline)" }}>
             <span className="tabular-nums">
               Showing {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filtered.length)} of {filtered.length} rows
             </span>
             <div>
-              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+              <button type="button" className="capsule-btn capsule-outline capsule-xs" disabled={safePage <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
                 Previous
               </button>
-              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}>
+              <button type="button" className="capsule-btn capsule-outline capsule-xs" disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}>
                 Next
               </button>
             </div>
@@ -379,7 +379,7 @@ export default function TransactionsWorkbenchClient({
           onClick={(e) => {
             if (e.target === e.currentTarget) setSplitTx(null);
           }}
-          style={{ position: "fixed", inset: 0, background: "rgba(40,35,31,0.4)", display: "flex", justifyContent: "flex-end", zIndex: 60, padding: 16 }}
+          className="workspace-drawer-backdrop"
         >
           <div className="caldera-panel-cream" style={{ maxWidth: 520, width: "100%", padding: 24, overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
@@ -390,13 +390,13 @@ export default function TransactionsWorkbenchClient({
               {splitTx.transaction_date} · {splitTx.direction.toUpperCase()} INR {splitTx.amount}
             </p>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <button type="button" onClick={() => applyPreset("bank_charges_gst")} className="capsule-btn capsule-outline" style={{ height: 30, fontSize: 12 }}>
+              <button type="button" onClick={() => applyPreset("bank_charges_gst")} className="capsule-btn capsule-outline capsule-xs">
                 Bank Charges + GST (18%)
               </button>
-              <button type="button" onClick={() => applyPreset("receipt_tds")} className="capsule-btn capsule-outline" style={{ height: 30, fontSize: 12 }}>
+              <button type="button" onClick={() => applyPreset("receipt_tds")} className="capsule-btn capsule-outline capsule-xs">
                 Receipt with TDS (10%)
               </button>
-              <button type="button" onClick={() => applyPreset("loan_emi")} className="capsule-btn capsule-outline" style={{ height: 30, fontSize: 12 }}>
+              <button type="button" onClick={() => applyPreset("loan_emi")} className="capsule-btn capsule-outline capsule-xs">
                 Loan EMI Split
               </button>
             </div>
@@ -435,8 +435,8 @@ export default function TransactionsWorkbenchClient({
               <button
                 type="button"
                 onClick={() => setSplitLines((prev) => [...prev, { label: "", amount: "", ledger_account: "", dr_cr: splitTx.direction === "debit" ? "Dr" : "Cr" }])}
-                className="capsule-btn capsule-outline"
-                style={{ alignSelf: "flex-start", height: 30, fontSize: 12 }}
+                className="capsule-btn capsule-outline capsule-xs"
+                style={{ alignSelf: "flex-start" }}
               >
                 + Add Line
               </button>

@@ -176,7 +176,7 @@ export const CAClientFyStrip = memo(function CAClientFyStrip({
       </div>
 
       {documents.length > 0 && (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12, paddingTop: 12, borderTop: "1px dotted rgba(7,6,7,0.16)" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12, paddingTop: 12, borderTop: "var(--border-hairline)" }}>
           {documents.map((doc: any) => (
             <div key={doc.id} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <Link
@@ -456,7 +456,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
 
   return (
     <div className="workspace-card" style={{ padding: 0, overflowX: "auto" }}>
-      <div style={{ padding: "14px 20px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", borderBottom: "1.5px dotted rgba(7,6,7,0.2)" }}>
+      <div style={{ padding: "14px 20px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", borderBottom: "var(--border-hairline)" }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           {(
             [
@@ -526,7 +526,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
       </div>
 
       {rulePrompt && (
-        <div style={{ padding: "10px 20px", background: "rgba(255, 196, 61, 0.16)", borderBottom: "1px solid rgba(7,6,7,0.12)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <div className="workspace-rule-banner">
           <span style={{ fontSize: 13 }}>
             Save as Client Rule: If narration contains <strong>{rulePrompt.pattern}</strong> → <strong>{rulePrompt.ledger}</strong>
           </span>
@@ -538,12 +538,11 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
                 setRulePrompt(null);
                 void onSaveClientRule(current.pattern, current.ledger);
               }}
-              className="capsule-btn capsule-primary"
-              style={{ height: 32, padding: "4px 12px", fontSize: 12 }}
+              className="capsule-btn capsule-primary capsule-xs"
             >
               Save &amp; Apply Rule
             </button>
-            <button type="button" onClick={() => setRulePrompt(null)} className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }}>
+            <button type="button" onClick={() => setRulePrompt(null)} className="capsule-btn capsule-outline capsule-xs">
               Dismiss
             </button>
           </div>
@@ -551,7 +550,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
       )}
 
       {selectedIds.length > 0 && tab !== "invoices" && (
-        <div style={{ padding: "10px 20px", background: "rgba(96, 64, 240, 0.08)", borderBottom: "1px solid rgba(7,6,7,0.12)", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <div className="workspace-bulk-bar">
           <strong style={{ fontSize: 13 }}>{selectedIds.length} selected</strong>
           <input
             list={`ledgers-${clientId}`}
@@ -561,10 +560,10 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
             value={bulkLedger}
             onChange={(e) => setBulkLedger(e.target.value)}
           />
-          <button type="button" disabled={bulkBusy || !bulkLedger.trim()} onClick={() => void handleBulkAssign()} className="capsule-btn capsule-primary" style={{ height: 32, padding: "4px 14px", fontSize: 12 }}>
+          <button type="button" disabled={bulkBusy || !bulkLedger.trim()} onClick={() => void handleBulkAssign()} className="capsule-btn capsule-primary capsule-xs">
             {bulkBusy ? "Updating…" : "Assign to Selected"}
           </button>
-          <button type="button" onClick={() => setSelectedIds([])} className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }}>
+          <button type="button" onClick={() => setSelectedIds([])} className="capsule-btn capsule-outline capsule-xs">
             Clear
           </button>
         </div>
@@ -797,7 +796,7 @@ export const CAClientEvidenceDrawer = memo(function CAClientEvidenceDrawer({
             <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>
               Immutable Raw Narration
             </div>
-            <p style={{ background: "#ffffff", padding: 12, borderRadius: 12, fontSize: 13, fontFamily: "monospace" }}>
+            <p className="workspace-subcard" style={{ fontSize: 13, fontFamily: "monospace" }}>
               {selectedTx.raw_narration}
             </p>
 
@@ -965,7 +964,7 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      style={{ position: "fixed", inset: 0, background: "rgba(7,6,7,0.45)", display: "flex", justifyContent: "flex-end", padding: 16, zIndex: 60 }}
+      className="workspace-drawer-backdrop"
     >
       <div className="caldera-panel-cream" style={{ maxWidth: 500, width: "100%", padding: 28, overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
@@ -998,7 +997,7 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
           <input className="workspace-input" style={{ marginTop: 6 }} value={tallySuspense} onChange={(e) => setTallySuspense(e.target.value)} />
         </label>
 
-        <div style={{ padding: 14, borderRadius: 14, background: "rgba(7,6,7,0.04)", display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="workspace-well" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <strong style={{ fontSize: 13 }}>Import Tally Chart of Accounts (.xml or .xlsx)</strong>
           <input
             type="file"
@@ -1024,7 +1023,7 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
                 <option key={g} value={g}>{g}</option>
               ))}
             </select>
-            <button type="button" onClick={addCustomLedger} className="capsule-btn capsule-outline" style={{ height: 34, padding: "4px 12px", fontSize: 12 }}>
+            <button type="button" onClick={addCustomLedger} className="capsule-btn capsule-outline capsule-sm">
               Add
             </button>
           </div>
@@ -1037,7 +1036,7 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
           Save Tally Masters Profile
         </button>
 
-        <div style={{ borderTop: "1.5px dotted rgba(7,6,7,0.2)", paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ borderTop: "var(--border-hairline)", paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
           <strong style={{ fontSize: 13 }}>Active Client Rules ({rules.length})</strong>
           {rules.length === 0 ? (
             <p style={{ fontSize: 12, color: "var(--color-muted)", margin: 0 }}>
@@ -1045,16 +1044,16 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
             </p>
           ) : (
             rules.map((rule: any) => (
-              <div key={rule.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 10, background: "#fff", border: "1px solid rgba(7,6,7,0.12)", fontSize: 12 }}>
+              <div key={rule.id} className="workspace-subcard" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "8px 10px", fontSize: 12 }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis" }}>{rule.pattern}</div>
                   <div style={{ color: "var(--color-muted)" }}>→ {rule.ledger_account || rule.merchant_name || "Rule"}</div>
                 </div>
                 <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                  <button type="button" onClick={() => void onToggleRule(rule)} className="capsule-btn capsule-outline" style={{ height: 28, padding: "2px 10px", fontSize: 11 }}>
+                  <button type="button" onClick={() => void onToggleRule(rule)} className="capsule-btn capsule-outline capsule-xs">
                     {rule.enabled ? "Enabled" : "Paused"}
                   </button>
-                  <button type="button" onClick={() => void onDeleteRule(rule.id)} className="capsule-btn capsule-outline" style={{ height: 28, padding: "2px 10px", fontSize: 11, color: "#b42318" }}>
+                  <button type="button" onClick={() => void onDeleteRule(rule.id)} className="capsule-btn capsule-outline capsule-xs" style={{ color: "var(--color-danger)" }}>
                     Delete
                   </button>
                 </div>
@@ -1305,7 +1304,7 @@ export const CAClientExportModal = memo(function CAClientExportModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      style={{ position: "fixed", inset: 0, background: "rgba(7,6,7,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 60 }}
+      className="workspace-modal-backdrop"
     >
       <div className="caldera-panel-cream" style={{ maxWidth: 520, width: "100%", maxHeight: "90dvh", overflowY: "auto", padding: 28 }}>
         <h2 className="caldera-compact-heading" style={{ marginBottom: 10 }}>
@@ -1354,7 +1353,7 @@ export const CAClientExportModal = memo(function CAClientExportModal({
               </div>
             )}
             {exportPreview.masterOptions && exportPreview.masterOptions.names.length > 0 && exportPreview.masterOptions.groups.length > 0 && (
-              <div style={{ padding: 12, borderRadius: 10, background: "rgba(40,35,31,0.05)", fontSize: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="workspace-well" style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 8 }}>
                 <strong>{exportPreview.masterOptions.names.length} ledger(s) missing from Chart of Accounts</strong>
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 140, overflowY: "auto" }}>
                   {exportPreview.masterOptions.names.slice(0, 20).map((name) => (

@@ -73,13 +73,13 @@ assert.match(featureTierMigration,/basic_budget_limit_reached/,'Free budget coun
 assert.match(analytics,/annualizedSpending/,'Plus analytics must surface annualized spending');
 assert.match(analytics,/Up to three most recent months with recorded transactions on Free/,'Free analytics must clearly expose reduced history depth');
 assert.match(assistantRoute,/historyDays=longRange===true\?3650:advanced===true\?730:90/,'assistant history must be tier scoped');
-assert.match(budgetRoute,/advancedBudgeting/,'budget API must expose plan capability state');
+assert.match(budgetRoute,/status:\s*410/,'retired budget API returns 410 Gone');
 assert.match(portalPage,/p_feature_key:"client_portal"/,'client portal must be plan-gated server-side');
 assert.doesNotMatch(pricingCheckout,/API access/i,'product UI must not advertise API access');
 assert.match(statementPage,/readOnly=\{!canEditTransactions\|\|locked\}/,'CA client statement rows must render view-only');
 assert.match(upload,/identify names/i,'upload flow must describe transaction naming without provider branding');
 assert.doesNotMatch(upload,/upload-meta|upload-processing-info/,'the two annotated uploader texts are removed');
-assert.match(read('app/components/Footer.tsx'),/href="\/privacy"/,'the dedicated policy stays accessible through the footer');
+assert.match(read('app/components/public/PublicFooter.tsx'),/href="\/privacy"/,'the dedicated policy stays accessible through the footer');
 const privacyPolicy=read('app/(public)/privacy/page.tsx');
 assert.match(privacyPolicy,/Zero-Data-Retention AI Inference[\s\S]*Cloudflare Workers AI/,'the dedicated privacy policy describes the requested processing');
 assert.doesNotMatch(upload,/Keep your original files\. We delete them/,'retention detail belongs on the privacy page');

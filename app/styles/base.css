@@ -171,6 +171,18 @@ input[type="radio"] {
   background: #ffffff;
 }
 
+.capsule-sm {
+  height: 36px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.capsule-xs {
+  height: 30px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
 .status-banner {
   padding: 14px 20px;
   border-radius: var(--radius-badge);

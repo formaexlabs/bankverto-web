@@ -140,30 +140,30 @@ export default function ExportsCenterClient({
       <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <h2 style={{ fontSize: 18, margin: 0 }}>Pre-Flight Validation Checklist</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10 }}>
-          <div style={{ padding: 12, borderRadius: 8, border: "1px solid rgba(40,35,31,0.1)" }}>
+          <div className="workspace-subcard">
             <div style={{ fontSize: 12, color: "var(--color-muted)" }}>Unmapped Statements</div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: counters.unmappedDocCount ? "#b42318" : "#15803d" }}>
+            <div className="tabular-nums" style={{ fontSize: 20, fontWeight: 700, color: counters.unmappedDocCount ? "var(--color-danger)" : "var(--color-verified)" }}>
               {counters.unmappedDocCount}
             </div>
             {counters.unmappedDocCount > 0 && (
               <Link href={`/ca/clients/${clientId}`} style={{ fontSize: 12, textDecoration: "underline" }}>Bind Bank Account →</Link>
             )}
           </div>
-          <div style={{ padding: 12, borderRadius: 8, border: "1px solid rgba(40,35,31,0.1)" }}>
+          <div className="workspace-subcard">
             <div style={{ fontSize: 12, color: "var(--color-muted)" }}>Open Suspense A/c Rows</div>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>{counters.suspenseCount}</div>
+            <div className="tabular-nums" style={{ fontSize: 20, fontWeight: 700 }}>{counters.suspenseCount}</div>
             {counters.suspenseCount > 0 && (
               <Link href={`/ca/clients/${clientId}/clarifications`} style={{ fontSize: 12, textDecoration: "underline" }}>Resolve Suspense →</Link>
             )}
           </div>
-          <div style={{ padding: 12, borderRadius: 8, border: "1px solid rgba(40,35,31,0.1)" }}>
+          <div className="workspace-subcard">
             <div style={{ fontSize: 12, color: "var(--color-muted)" }}>Chart of Accounts</div>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>{(tallyProfile?.ledgers || []).length} ledgers</div>
+            <div className="tabular-nums" style={{ fontSize: 20, fontWeight: 700 }}>{(tallyProfile?.ledgers || []).length} ledgers</div>
             <Link href={`/ca/clients/${clientId}/tally-setup`} style={{ fontSize: 12, textDecoration: "underline" }}>Manage Masters →</Link>
           </div>
-          <div style={{ padding: 12, borderRadius: 8, border: "1px solid rgba(40,35,31,0.1)" }}>
+          <div className="workspace-subcard">
             <div style={{ fontSize: 12, color: "var(--color-muted)" }}>Balance Continuity Gaps</div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: (accountHealth || []).some((a) => a.continuityGaps?.length) ? "#b42318" : "#15803d" }}>
+            <div className="tabular-nums" style={{ fontSize: 20, fontWeight: 700, color: (accountHealth || []).some((a) => a.continuityGaps?.length) ? "var(--color-danger)" : "var(--color-verified)" }}>
               {(accountHealth || []).reduce((sum, a) => sum + (a.continuityGaps?.length ?? 0), 0)}
             </div>
             <Link href={`/ca/clients/${clientId}/reconciliation`} style={{ fontSize: 12, textDecoration: "underline" }}>Inspect Continuity →</Link>
@@ -228,7 +228,7 @@ export default function ExportsCenterClient({
 
         {preview && (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ padding: 12, borderRadius: 8, background: "rgba(40,35,31,0.04)", fontSize: 13 }}>
+            <div className="workspace-well tabular-nums" style={{ fontSize: 13 }}>
               <strong>{preview.ready}</strong> of <strong>{preview.count}</strong> transactions ready ·{" "}
               <strong>{preview.issueCount}</strong> issue(s)
             </div>
@@ -244,7 +244,7 @@ export default function ExportsCenterClient({
               </div>
             )}
             {preview.masterOptions?.names?.length > 0 && preview.masterOptions?.groups?.length > 0 && (
-              <div style={{ padding: 12, borderRadius: 8, border: "1px solid rgba(40,35,31,0.14)", fontSize: 13, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="workspace-subcard" style={{ fontSize: 13, display: "flex", flexDirection: "column", gap: 8 }}>
                 <strong>Companion Tally Ledger Masters ({preview.masterOptions.names.length} missing from Chart of Accounts)</strong>
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 180, overflowY: "auto" }}>
                   {(preview.masterOptions.names as string[]).slice(0, 30).map((name) => (
@@ -287,7 +287,7 @@ export default function ExportsCenterClient({
             <thead>
               <tr>
                 <th scope="col">Format</th>
-                <th scope="col">Rows</th>
+                <th scope="col" className="numeric">Rows</th>
                 <th scope="col">Status</th>
                 <th scope="col">Created</th>
                 <th scope="col">Download</th>
@@ -297,12 +297,12 @@ export default function ExportsCenterClient({
               {jobs.map((j) => (
                 <tr key={j.id}>
                   <td data-label="Format">{j.format === "tally_xml" ? "Tally XML" : "Tally Excel"}</td>
-                  <td data-label="Rows">{j.row_count}</td>
+                  <td data-label="Rows" className="numeric tabular-nums">{j.row_count}</td>
                   <td data-label="Status"><span className="pill-tag">{j.status}</span></td>
-                  <td data-label="Created">{new Date(j.created_at).toLocaleString()}</td>
+                  <td data-label="Created" className="tabular-nums">{new Date(j.created_at).toLocaleString()}</td>
                   <td data-label="Download">
                     {j.status === "completed" ? (
-                      <a href={`/api/export/jobs/${j.id}/download`} className="capsule-btn capsule-outline" style={{ height: 28, fontSize: 12 }}>
+                      <a href={`/api/export/jobs/${j.id}/download`} className="capsule-btn capsule-outline capsule-xs">
                         Download
                       </a>
                     ) : "—"}

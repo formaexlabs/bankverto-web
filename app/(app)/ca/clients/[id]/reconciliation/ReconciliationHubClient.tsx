@@ -42,16 +42,16 @@ export default function ReconciliationHubClient({
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
             {accountHealth.map((item) => (
-              <div key={item.account.id} style={{ padding: 14, borderRadius: 10, border: "1px solid rgba(40,35,31,0.12)", background: "#fff" }}>
+              <div key={item.account.id} className="workspace-subcard">
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{item.account.bank_name}</div>
                 <div style={{ fontSize: 12, color: "var(--color-muted)" }}>
                   Tally Ledger: {item.account.tally_ledger_name}
                 </div>
-                <div style={{ marginTop: 8, fontSize: 13 }}>
+                <div className="tabular-nums" style={{ marginTop: 8, fontSize: 13 }}>
                   Latest Balance:{" "}
                   <strong>{item.health.balance ? formatCurrencyDecimal(item.health.balance, item.account.currency || "INR") : "Not verified"}</strong>
                 </div>
-                <div style={{ fontSize: 12, marginTop: 4, color: item.continuityGaps.length ? "#b42318" : "var(--color-muted)" }}>
+                <div className="tabular-nums" style={{ fontSize: 12, marginTop: 4, color: item.continuityGaps.length ? "var(--color-danger)" : "var(--color-muted)" }}>
                   {item.continuityGaps.length
                     ? `${item.continuityGaps.length} opening/closing balance gap(s) detected`
                     : `${item.statementCount} statement(s) · ${item.missingMonths.length} missing month(s)`}
@@ -114,10 +114,10 @@ export default function ReconciliationHubClient({
               Showing {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, invoices.length)} of {invoices.length} invoices
             </span>
             <div>
-              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+              <button type="button" className="capsule-btn capsule-outline capsule-xs" disabled={safePage <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
                 Previous
               </button>
-              <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}>
+              <button type="button" className="capsule-btn capsule-outline capsule-xs" disabled={safePage >= totalPages - 1} onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}>
                 Next
               </button>
             </div>

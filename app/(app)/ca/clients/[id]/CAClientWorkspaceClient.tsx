@@ -347,23 +347,23 @@ export default function CAClientWorkspaceClient({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <nav aria-label="CA client workspace sections" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <Link href={`/ca/clients/${clientId}`} className="capsule-btn capsule-primary" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+      <nav aria-label="CA client workspace sections" className="ca-subnav-tabs">
+        <Link href={`/ca/clients/${clientId}`} className="capsule-btn capsule-primary capsule-sm">
           Overview &amp; Bank Accounts
         </Link>
-        <Link href={`/ca/clients/${clientId}/tally-setup`} className="capsule-btn capsule-outline" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+        <Link href={`/ca/clients/${clientId}/tally-setup`} className="capsule-btn capsule-outline capsule-sm">
           Tally Masters &amp; Rules
         </Link>
-        <Link href={`/ca/clients/${clientId}/transactions`} className="capsule-btn capsule-outline" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+        <Link href={`/ca/clients/${clientId}/transactions`} className="capsule-btn capsule-outline capsule-sm">
           Ledger Workbench
         </Link>
-        <Link href={`/ca/clients/${clientId}/clarifications`} className="capsule-btn capsule-outline" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+        <Link href={`/ca/clients/${clientId}/clarifications`} className="capsule-btn capsule-outline capsule-sm">
           Suspense &amp; Queries
         </Link>
-        <Link href={`/ca/clients/${clientId}/reconciliation`} className="capsule-btn capsule-outline" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+        <Link href={`/ca/clients/${clientId}/reconciliation`} className="capsule-btn capsule-outline capsule-sm">
           Bills &amp; Reconciliation
         </Link>
-        <Link href={`/ca/clients/${clientId}/exports`} className="capsule-btn capsule-outline" style={{ height: 32, padding: "0 12px", fontSize: 12 }}>
+        <Link href={`/ca/clients/${clientId}/exports`} className="capsule-btn capsule-outline capsule-sm">
           Tally Export &amp; Audit
         </Link>
       </nav>
@@ -431,7 +431,7 @@ export default function CAClientWorkspaceClient({
           style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}
         >
           <span>No Tally bank ledger is mapped for this client yet. Configure a bank ledger before exporting TallyPrime XML.</span>
-          <Link href={`/ca/clients/${clientId}/tally-setup`} className="capsule-btn capsule-outline" style={{ height: 34, padding: "4px 14px", fontSize: 13 }}>
+          <Link href={`/ca/clients/${clientId}/tally-setup`} className="capsule-btn capsule-outline capsule-sm">
             Open Tally Setup
           </Link>
         </div>

@@ -198,7 +198,7 @@ export default function TallySetupClient({
             </button>
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: 14, borderRadius: 10, background: "rgba(40,35,31,0.04)" }}>
+          <div className="workspace-well" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
             <input type="file" accept=".xml,.xlsx" style={{ maxWidth: "100%" }} onChange={(e) => void handleFileImport(e.target.files?.[0] || null)} />
             <input
               className="workspace-input"
@@ -233,7 +233,7 @@ export default function TallySetupClient({
             </select>
           </div>
 
-          <div style={{ maxHeight: 420, overflowY: "auto", border: "1px solid rgba(40,35,31,0.1)", borderRadius: 8 }}>
+          <div style={{ maxHeight: 420, overflowY: "auto", border: "var(--border-hairline)", borderRadius: "var(--radius-input)" }}>
             <table className="mobile-card-table" style={{ width: "100%" }}>
               <thead>
                 <tr>
@@ -264,10 +264,10 @@ export default function TallySetupClient({
                 Showing {safeLedgerPage * LEDGER_PAGE_SIZE + 1}–{Math.min((safeLedgerPage + 1) * LEDGER_PAGE_SIZE, filteredLedgers.length)} of {filteredLedgers.length} ledgers
               </span>
               <div>
-                <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safeLedgerPage <= 0} onClick={() => setLedgerPage((p) => Math.max(0, p - 1))}>
+                <button type="button" className="capsule-btn capsule-outline capsule-xs" disabled={safeLedgerPage <= 0} onClick={() => setLedgerPage((p) => Math.max(0, p - 1))}>
                   Previous
                 </button>
-                <button type="button" className="capsule-btn capsule-outline" style={{ height: 32, padding: "4px 12px", fontSize: 12 }} disabled={safeLedgerPage >= totalLedgerPages - 1} onClick={() => setLedgerPage((p) => Math.min(totalLedgerPages - 1, p + 1))}>
+                <button type="button" className="capsule-btn capsule-outline capsule-xs" disabled={safeLedgerPage >= totalLedgerPages - 1} onClick={() => setLedgerPage((p) => Math.min(totalLedgerPages - 1, p + 1))}>
                   Next
                 </button>
               </div>
@@ -292,11 +292,11 @@ export default function TallySetupClient({
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {rules.map((r) => (
-              <div key={r.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", border: "1px solid rgba(40,35,31,0.1)", borderRadius: 8 }}>
+              <div key={r.id} className="workspace-subcard" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                 <div>
                   <strong>{r.pattern}</strong> → <span>{r.ledger_account || r.merchant_name || "Rule"}</span>
                 </div>
-                <button type="button" onClick={() => void deleteRule(r.id)} className="capsule-btn capsule-outline" style={{ height: 28, fontSize: 12 }}>
+                <button type="button" onClick={() => void deleteRule(r.id)} className="capsule-btn capsule-outline capsule-xs" style={{ color: "var(--color-danger)" }}>
                   Delete
                 </button>
               </div>

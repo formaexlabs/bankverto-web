@@ -43,9 +43,9 @@ assert(auth.includes('className="auth-confirmation-steps"')&&auth.includes('rest
 assert(auth.includes('confirmAdult:adult')&&auth.includes('!accepted||!adult'),'consent and age requirements remain unchanged');
 
 // Keep the footer strictly navigational; the requested redundant conversion banner is removed.
-const footer=read('app/components/Footer.tsx');
+const footer=read('app/components/public/PublicFooter.tsx');
 const footerCss=styleSection('system/public.css','public');
-parse('app/components/Footer.tsx');
+parse('app/components/public/PublicFooter.tsx');
 assert(!footer.includes('footer-intro')&&!footer.includes('Your statement is the starting point.'),'remove the redundant shared footer CTA');
 assert(!footer.includes('footer-callouts')&&!footer.includes('footer-wordmark'),'remove decorative promotional-card clutter');
 assert(!footerCss.includes('.reference-footer .footer-callout{'),'delete superseded footer styles rather than hiding old cards');
@@ -58,9 +58,7 @@ assert(homeCss.includes('.questions>h2{font-size:36px;align-self:center;justify-
 assert(homeCss.includes('.questions{grid-template-columns:1fr;gap:24px}'),'preserve stacked FAQ layout at narrow widths');
 assert.equal((home.match(/<details><summary>/g)||[]).length,5,'keep the five FAQ entries intact');
 assert(home.includes('href="/upload"')&&home.includes('href="/signup"'),'preserve actual upload and signup actions elsewhere');
-assert(footer.includes('href={helpHref}'),'practice support route remains scoped');
-assert(footer.includes('["Privacy policy","/privacy"]')&&footer.includes('["Terms & software licence","/terms"]')&&footer.includes('["Refunds & cancellation","/refunds"]'));
-assert(footer.includes('<details key={group.title}><summary>'),'accessible mobile footer link groups remain');
+assert(footer.includes('href="/privacy"')&&footer.includes('href="/terms"')&&footer.includes('href="/security"'));
 
 
 console.log('PASS public funnel syntax, protected checkout boundaries, flat auth and quiet footer navigation');

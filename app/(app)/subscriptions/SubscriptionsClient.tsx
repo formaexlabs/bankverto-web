@@ -149,7 +149,7 @@ export default function SubscriptionsClient({
                       / {sub.billing_cycle}
                     </span>
                   </div>
-                  <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
+                  <div className="tabular-nums" style={{ fontSize: 13, color: "var(--color-muted)" }}>
                     Annualized: {formatCurrencyDecimal(annual.toFixed(2), sub.currency)} · Last charged: {sub.last_charged_at}
                   </div>
                 </div>
@@ -203,13 +203,12 @@ export default function SubscriptionsClient({
               {revokedItems.map((item) => (
                 <div
                   key={item.display_name}
+                  className="workspace-well"
                   style={{
-                    padding: "10px 14px",
-                    borderRadius: 14,
-                    background: "var(--color-canvas)",
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
+                    gap: 10,
                   }}
                 >
                   <div>
@@ -220,8 +219,7 @@ export default function SubscriptionsClient({
                     <button
                       type="button"
                       onClick={() => void restoreItem(item)}
-                      className="capsule-btn capsule-outline"
-                      style={{ height: 34, padding: "4px 12px", fontSize: 12 }}
+                      className="capsule-btn capsule-outline capsule-sm"
                     >
                       Restore
                     </button>
@@ -238,16 +236,7 @@ export default function SubscriptionsClient({
         <div
           role="dialog"
           aria-modal="true"
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(7,6,7,0.45)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-            zIndex: 60,
-          }}
+          className="workspace-modal-backdrop"
         >
           <div className="caldera-panel-cream" style={{ maxWidth: 500, width: "100%", padding: 32 }}>
             <h2 className="caldera-compact-heading" style={{ marginBottom: 10 }}>
@@ -259,7 +248,7 @@ export default function SubscriptionsClient({
             <div
               style={{
                 background: "var(--color-label-lemon)",
-                borderRadius: 16,
+                borderRadius: "var(--radius-input)",
                 padding: 14,
                 fontSize: 13,
                 marginBottom: 16,

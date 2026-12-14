@@ -32,6 +32,10 @@
   --space-16: 4rem;
   --border-hairline: 1px solid rgba(7, 6, 7, 0.1);
   --border-strong: 1px solid rgba(7, 6, 7, 0.2);
+  --surface-subtle: rgba(7, 6, 7, 0.04);
+  --surface-warn-tint: rgba(242, 239, 137, 0.35);
+  --surface-accent-tint: rgba(82, 74, 233, 0.08);
+  --overlay-backdrop: rgba(7, 6, 7, 0.45);
   --shadow-low: 0 1px 2px rgba(7, 6, 7, 0.04), 0 8px 24px -8px rgba(7, 6, 7, 0.08);
   --shadow-med: 0 4px 12px rgba(7, 6, 7, 0.06), 0 16px 40px -12px rgba(7, 6, 7, 0.12);
   --duration-fast: 150ms;

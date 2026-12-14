@@ -14,7 +14,7 @@ function styleSection(name,bundle='app-shell'){
  }
  const extra=[];
  if(name==='pricing-system.css'){
-  for(const p of ['app/(public)/pricing/PricingRules.css','app/(public)/pricing/PricingLegacyRules.css']){
+  for(const p of ['app/(public)/pricing/PricingRules.css']){
    if(fs.existsSync(p))extra.push(fs.readFileSync(p,'utf8'));
   }
  }
@@ -43,7 +43,7 @@ if(require.main===module){
  const pricing=fs.readFileSync('app/(public)/pricing/PricingRules.css','utf8');
  assert(!css.includes('/* Migrated pricing-system.css */'),'public shared stylesheet excludes pricing-only styles');
  assert(fs.readFileSync('app/(public)/pricing/layout.tsx','utf8').includes('import "./PricingRules.css"'));
- assert(fs.readFileSync('app/(public)/pricing/layout.tsx','utf8').includes('import "./PricingLegacyRules.css"'));
+ assert(!fs.readFileSync('app/(public)/pricing/layout.tsx','utf8').includes('PricingLegacyRules.css'));
  assert(fs.readFileSync('app/components/LegalLayout.tsx','utf8').includes('import "./PublicLegalRules.css"'));
  assert(!css.includes('.upload-surface')&&!css.includes('.recovery-panel'));
  postcss.parse(pricing).walkRules(rule=>assert(rule.selectors.every(selector=>selector.includes('.pricing-system')),'isolated rules must match only pricing components'));
