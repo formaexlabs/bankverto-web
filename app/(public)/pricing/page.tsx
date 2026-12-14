@@ -1,13 +1,8 @@
 import { headers } from "next/headers";
-import { publicPageMetadata, pricingPageSchema, safeJsonLd } from "@/lib/seo";
+import { pricingMetadata, pricingPageSchema, safeJsonLd } from "@/lib/seo";
 import PricingGrid from "./PricingGrid";
 
-export const metadata = publicPageMetadata({
-  path: "/pricing",
-  title: "Bankverto Pricing — Free & Paid Bank Statement Converter Plans",
-  description:
-    "Start with our free bank statement converter (50 pages/month). Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices.",
-});
+export const metadata = pricingMetadata;
 
 export default async function PricingPage() {
   const nonce = (await headers()).get("x-nonce") ?? undefined;

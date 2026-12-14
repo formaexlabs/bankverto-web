@@ -96,7 +96,7 @@ export default function HalftonePoster() {
           </h1>
 
           <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: "var(--color-muted)", maxWidth: "48ch" }}>
-            Online AI bank statement converter &amp; OCR parser. Extract PDF, scanned image, CSV, Excel, OFX, or MT940 statements into Excel, CSV, JSON, OFX, or Tally XML with verified balance math.
+            Convert PDF, scanned image, CSV, Excel, OFX, or MT940 statements into clean Excel, CSV, JSON, OFX, or Tally XML—with row-by-row balance verification.
           </p>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, paddingTop: 4 }}>

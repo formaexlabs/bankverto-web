@@ -1,18 +1,12 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { CA_FAQS, publicPageMetadata, caWorkspaceSchema, safeJsonLd } from "@/lib/seo";
+import { caMetadata, caWorkspaceSchema, safeJsonLd } from "@/lib/seo";
 import { FyContinuityVisual } from "@/app/components/caldera/FeatureVisuals";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
-import FaqSection from "@/app/components/caldera/FaqSection";
 import { RevealBlock, StaggerGrid, StaggerItem } from "@/app/components/caldera/MotionPrimitives";
 
-export const metadata = publicPageMetadata({
-  path: "/ca",
-  title: "Bank Statement Converter for CAs & Tally Prime XML | Bankverto",
-  description:
-    "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to Tally Prime XML with automated reconciliation.",
-});
+export const metadata = caMetadata;
 
 const CA_STEPS = [
   { num: "01", title: "Multi-bank registry", desc: "Register each client's current, savings, and OD accounts mapped to exact Tally Bank Ledgers (e.g. HDFC Bank - 0423)." },
@@ -100,7 +94,7 @@ export default async function CAShowcasePage({
               Twelve-month client books for TallyPrime
             </h1>
             <p style={{ margin: 0, fontSize: 17, color: "var(--color-muted)", maxWidth: "48ch", lineHeight: 1.6 }}>
-              Built as a bank statement converter for accountants and Chartered Accountants. Use bulk bank statement processing software to convert bank statement PDF to Excel for CA practices or Tally Prime XML, run automated bank reconciliation data extraction, and import bank statements in Tally Prime from PDF or Excel with 12-month Apr–Mar FY continuity.
+              Upload bulk client PDF or Excel statements, map each bank and OD account to its Tally ledger, run automated reconciliation checks, and export balanced TallyPrime XML or Excel batches with 12-month Apr–Mar FY continuity.
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
@@ -123,7 +117,7 @@ export default async function CAShowcasePage({
             Four steps for practice bookkeeping
           </h2>
           <p style={{ margin: "0 0 28px", fontSize: 16, color: "var(--color-muted)", maxWidth: "70ch", lineHeight: 1.6 }}>
-            Bankverto is bank statement processing software for accountants designed for bank statement extraction for accounting and bookkeeping. Move from raw client files to bank statement to accounting software exports using our bank statement import utility for Tally Prime, bank statement Excel to Tally XML converter, and clean CSV/Excel/OFX/QFX outputs.
+            Move from raw client statements to verified TallyPrime XML, Excel, CSV, OFX, and QFX exports in four structured steps.
           </p>
         </RevealBlock>
         <StaggerGrid className="caldera-grid-2">
@@ -171,12 +165,6 @@ export default async function CAShowcasePage({
           ))}
         </div>
       </RevealBlock>
-
-      <FaqSection
-        title="CA Practice & Tally Prime FAQs"
-        subtitle="How Chartered Accountants convert PDF and Excel bank statements to Tally Prime XML, pair Contra entries, and process bulk client books."
-        faqs={CA_FAQS}
-      />
     </div>
   );
 }

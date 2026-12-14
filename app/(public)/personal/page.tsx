@@ -1,16 +1,10 @@
 import { headers } from "next/headers";
-import { PERSONAL_FAQS, publicPageMetadata, personalFinanceSchema, safeJsonLd } from "@/lib/seo";
+import { personalMetadata, personalFinanceSchema, safeJsonLd } from "@/lib/seo";
 import { SubscriptionRevokeVisual } from "@/app/components/caldera/FeatureVisuals";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
-import FaqSection from "@/app/components/caldera/FaqSection";
 import { RevealBlock, StaggerGrid, StaggerItem } from "@/app/components/caldera/MotionPrimitives";
 
-export const metadata = publicPageMetadata({
-  path: "/personal",
-  title: "AI Personal Finance Manager & Bank Statement Analyzer | Bankverto",
-  description:
-    "Analyze bank statements automatically with AI expense categorization, plain-English merchant names, monthly cash flow tracking, and subscription monitoring.",
-});
+export const metadata = personalMetadata;
 
 const BENEFITS = [
   {
@@ -69,7 +63,7 @@ export default async function PersonalShowcasePage() {
               Every statement in plain English
             </h1>
             <p style={{ margin: 0, fontSize: 17, color: "var(--color-muted)", maxWidth: "48ch", lineHeight: 1.6 }}>
-              Your AI personal finance manager and bank statement analyzer. Turn raw statements into an AI expense tracker, personal cash flow tracker, and automated subscription tracking software—with automatic expense categorization and clear personal finance insights across every account.
+              Upload your bank and credit card statements to see plain-English merchant names, automatic expense categories, monthly cash flow, and recurring subscriptions across every account.
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
@@ -104,7 +98,7 @@ export default async function PersonalShowcasePage() {
             Six pages from upload to export
           </h2>
           <p style={{ margin: "0 0 28px", fontSize: 16, color: "var(--color-muted)", maxWidth: "70ch", lineHeight: 1.6 }}>
-            Built as AI personal finance software and a bank statement analysis tool: use your personal finance dashboard as an AI money management tool, bank statement expense tracker, monthly expense analysis view, and net worth tracking software across Savings, Current, and Credit Card accounts with AI transaction categorization.
+            Track Savings, Current, and Credit Card accounts in one calm workspace—from statement upload and AI categorization to monthly cash flow and recurring mandate management.
           </p>
         </RevealBlock>
         <StaggerGrid className="caldera-grid-3">
@@ -123,12 +117,6 @@ export default async function PersonalShowcasePage() {
           ))}
         </StaggerGrid>
       </section>
-
-      <FaqSection
-        title="Personal Finance & Analyzer FAQs"
-        subtitle="How Bankverto analyzes statements automatically, categorizes transactions, and tracks recurring subscriptions and cash flow."
-        faqs={PERSONAL_FAQS}
-      />
     </div>
   );
 }
