@@ -6,8 +6,37 @@ import WorkspaceSwitcher from "@/app/components/caldera/WorkspaceSwitcher";
 import { BalanceMathVisual, TallyExportVisual } from "@/app/components/caldera/FeatureVisuals";
 import GrayHalftoneField from "@/app/components/caldera/GrayHalftoneField";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
+import FaqSection, { type FaqItem } from "@/app/components/caldera/FaqSection";
 import { RevealBlock } from "@/app/components/caldera/MotionPrimitives";
 import { ShieldCheck, FileSpreadsheet } from "lucide-react";
+
+const HOME_FAQS: readonly FaqItem[] = [
+  {
+    question: "Which statement formats and banks does Bankverto support?",
+    answer:
+      "Bankverto reads digital PDFs, scanned images, password-protected PDFs, CSV, Excel (.xlsx/.xls), OFX, XML, and MT940 files using layout-free extraction—so it works across Indian and international bank statements without rigid bank-specific templates.",
+  },
+  {
+    question: "How does row-by-row balance math verification work?",
+    answer:
+      "On every extracted page, Bankverto checks the previous running balance plus credits minus debits against the current row balance. Any mismatch is flagged in the review queue before you export.",
+  },
+  {
+    question: "What happens to my uploaded PDF or spreadsheet after conversion?",
+    answer:
+      "Uploaded source files enter encrypted private storage strictly for extraction, run under zero-data-retention AI inference (no model training), and are purged immediately once the verified page checkpoint is committed.",
+  },
+  {
+    question: "What export formats are available?",
+    answer:
+      "You can export reviewed transactions to clean Excel (.xlsx), CSV, JSON, OFX, QFX, and TallyPrime XML depending on your workspace and plan.",
+  },
+  {
+    question: "Can I try Bankverto for free?",
+    answer:
+      "Yes. Personal accounts start free with 50 pages per month, and Chartered Accountant workspaces include a 25-page free trial with no overlap between Personal and CA quotas.",
+  },
+];
 
 export const metadata = homeMetadata;
 
@@ -146,6 +175,13 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <div className="caldera-container">
+        <FaqSection
+          subtitle="Clear answers on supported formats, balance math verification, zero-retention purge, and exports."
+          items={HOME_FAQS}
+        />
+      </div>
     </>
   );
 }

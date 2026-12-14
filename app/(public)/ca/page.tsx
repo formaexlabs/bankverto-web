@@ -4,7 +4,31 @@ import { createClient } from "@/lib/supabase/server";
 import { caMetadata, caWorkspaceSchema, safeJsonLd } from "@/lib/seo";
 import { FyContinuityVisual } from "@/app/components/caldera/FeatureVisuals";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
+import FaqSection, { type FaqItem } from "@/app/components/caldera/FaqSection";
 import { RevealBlock, StaggerGrid, StaggerItem } from "@/app/components/caldera/MotionPrimitives";
+
+const CA_FAQS: readonly FaqItem[] = [
+  {
+    question: "How does multi-bank TallyPrime XML mapping work?",
+    answer:
+      "Register each client's current, savings, and OD accounts against their exact Tally Bank Ledger name (for example, HDFC Bank - 0423) and import your TallyPrime Chart of Accounts (.xml or .xlsx) so exported vouchers match existing masters.",
+  },
+  {
+    question: "How are GST, TDS, Loan EMIs, and Contra transfers handled?",
+    answer:
+      "You can split Bank Charges + GST, TDS, or Loan EMIs into balanced Dr/Cr XML tags in one click, and auto-pair cross-bank Contra transfers so secondary legs are excluded from duplicate posting.",
+  },
+  {
+    question: "How does the Client Suspense Excel round-trip work?",
+    answer:
+      "Export unresolved Suspense A/c entries to a structured Excel query sheet for your client, then re-import their filled replies with fuzzy matching to update ledger mappings before final Tally export.",
+  },
+  {
+    question: "Are client records isolated across the practice?",
+    answer:
+      "Yes. Every CA client's accounts, statements, ledgers, invoices, and exports are scoped to (workspace_id, client_id) under PostgreSQL Row-Level Security, separate from Personal Finance tables and storage.",
+  },
+];
 
 export const metadata = caMetadata;
 
@@ -165,6 +189,11 @@ export default async function CAShowcasePage({
           ))}
         </div>
       </RevealBlock>
+
+      <FaqSection
+        subtitle="Practical details for Chartered Accountants and bookkeeping teams on TallyPrime XML, splits, and client isolation."
+        items={CA_FAQS}
+      />
     </div>
   );
 }

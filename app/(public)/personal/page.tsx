@@ -2,7 +2,31 @@ import { headers } from "next/headers";
 import { personalMetadata, personalFinanceSchema, safeJsonLd } from "@/lib/seo";
 import { SubscriptionRevokeVisual } from "@/app/components/caldera/FeatureVisuals";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
+import FaqSection, { type FaqItem } from "@/app/components/caldera/FaqSection";
 import { RevealBlock, StaggerGrid, StaggerItem } from "@/app/components/caldera/MotionPrimitives";
+
+const PERSONAL_FAQS: readonly FaqItem[] = [
+  {
+    question: "How does Bankverto turn UPI and NEFT codes into plain English?",
+    answer:
+      "Bankverto preserves the original bank narration for reference while generating a readable merchant description and expense category. Any manual edit you make inline is protected against future overwrites.",
+  },
+  {
+    question: "Can I track Savings, Current, and Credit Card accounts separately?",
+    answer:
+      "Yes. Group statements under dedicated accounts so each Savings, Current, or Credit Card account keeps its own closing balance history, statement count, and cash flow breakdown.",
+  },
+  {
+    question: "How does recurring subscription detection work?",
+    answer:
+      "Bankverto detects repeating charges across UPI AutoPay, Card Standing Instructions, and NACH mandates, lets you suppress false positives, and provides step-by-step cancellation instructions.",
+  },
+  {
+    question: "Do Personal Finance and CA Workspaces share any data?",
+    answer:
+      "No. Personal Finance records are strictly isolated by your user ID under PostgreSQL Row-Level Security and never share tables, storage buckets, or page quotas with any CA Workspace.",
+  },
+];
 
 export const metadata = personalMetadata;
 
@@ -117,6 +141,11 @@ export default async function PersonalShowcasePage() {
           ))}
         </StaggerGrid>
       </section>
+
+      <FaqSection
+        subtitle="Answers on plain-English narrations, per-account tracking, subscription mandates, and workspace isolation."
+        items={PERSONAL_FAQS}
+      />
     </div>
   );
 }
