@@ -4,7 +4,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import OptionalAnalytics from "./components/OptionalAnalytics";
 import MotionProvider from "./components/MotionProvider";
-import { PUBLIC_SITE_ORIGIN, PUBLIC_OG_IMAGE, HOME_TITLE } from "@/lib/seo";
+import { PUBLIC_SITE_ORIGIN, PUBLIC_OG_IMAGE, HOME_TITLE, HOME_DESCRIPTION } from "@/lib/seo";
 
 const barlowCondensed = Barlow_Condensed({
   subsets: ["latin"],
@@ -27,8 +27,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(PUBLIC_SITE_ORIGIN),
   applicationName: "Bankverto",
   title: HOME_TITLE,
-  description:
-    "Convert PDF, CSV, Excel, OFX, XML, and MT940 bank statements into clean Personal Finance ledgers or TallyPrime-ready Chartered Accountant workbooks.",
+  description: HOME_DESCRIPTION,
   ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   openGraph: {
     type: "website",

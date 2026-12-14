@@ -1,4 +1,5 @@
-import { publicPageMetadata } from "@/lib/seo";
+import { headers } from "next/headers";
+import { breadcrumbSchema, publicPageMetadata, safeJsonLd } from "@/lib/seo";
 import LegalDocumentLayout, { type LegalSection } from "@/app/components/caldera/LegalDocumentLayout";
 
 export const metadata = publicPageMetadata({
@@ -68,12 +69,25 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
-export default function TermsPage() {
+const termsBreadcrumb = breadcrumbSchema([
+  { name: "Home", path: "/" },
+  { name: "Terms of Service", path: "/terms" },
+]);
+
+export default async function TermsPage() {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <LegalDocumentLayout
-      title="Terms of Service"
-      subtitle="Clear commercial terms for Personal Finance and Chartered Accountant users operated by Formaexlabs."
-      sections={SECTIONS}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(termsBreadcrumb) }}
+      />
+      <LegalDocumentLayout
+        title="Terms of Service"
+        subtitle="Clear commercial terms for Personal Finance and Chartered Accountant users operated by Formaexlabs."
+        sections={SECTIONS}
+      />
+    </>
   );
 }

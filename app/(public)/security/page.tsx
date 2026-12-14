@@ -1,4 +1,5 @@
-import { publicPageMetadata } from "@/lib/seo";
+import { headers } from "next/headers";
+import { breadcrumbSchema, publicPageMetadata, safeJsonLd } from "@/lib/seo";
 import LegalDocumentLayout, { type LegalSection } from "@/app/components/caldera/LegalDocumentLayout";
 
 export const metadata = publicPageMetadata({
@@ -82,12 +83,25 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
-export default function SecurityPage() {
+const securityBreadcrumb = breadcrumbSchema([
+  { name: "Home", path: "/" },
+  { name: "Security & CA DPA", path: "/security" },
+]);
+
+export default async function SecurityPage() {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <LegalDocumentLayout
-      title="Security & CA DPA"
-      subtitle="Architecture, Row-Level Security isolation, ephemeral raw-file purge, and our Chartered Accountant Data Processing Addendum."
-      sections={SECTIONS}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(securityBreadcrumb) }}
+      />
+      <LegalDocumentLayout
+        title="Security & CA DPA"
+        subtitle="Architecture, Row-Level Security isolation, ephemeral raw-file purge, and our Chartered Accountant Data Processing Addendum."
+        sections={SECTIONS}
+      />
+    </>
   );
 }

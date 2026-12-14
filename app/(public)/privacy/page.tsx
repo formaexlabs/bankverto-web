@@ -1,4 +1,5 @@
-import { publicPageMetadata } from "@/lib/seo";
+import { headers } from "next/headers";
+import { breadcrumbSchema, publicPageMetadata, safeJsonLd } from "@/lib/seo";
 import LegalDocumentLayout, { type LegalSection } from "@/app/components/caldera/LegalDocumentLayout";
 
 export const metadata = publicPageMetadata({
@@ -136,12 +137,25 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
-export default function PrivacyPage() {
+const privacyBreadcrumb = breadcrumbSchema([
+  { name: "Home", path: "/" },
+  { name: "Privacy Policy", path: "/privacy" },
+]);
+
+export default async function PrivacyPage() {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <LegalDocumentLayout
-      title="Privacy Policy"
-      subtitle="DPDP Act 2023 compliant privacy notice covering Personal Finance and Chartered Accountant workspaces."
-      sections={SECTIONS}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(privacyBreadcrumb) }}
+      />
+      <LegalDocumentLayout
+        title="Privacy Policy"
+        subtitle="DPDP Act 2023 compliant privacy notice covering Personal Finance and Chartered Accountant workspaces."
+        sections={SECTIONS}
+      />
+    </>
   );
 }

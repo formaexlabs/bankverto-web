@@ -95,8 +95,8 @@ export default function HalftonePoster() {
             Turned Into Clean Books.
           </h1>
 
-          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: "var(--color-muted)", maxWidth: "46ch" }}>
-            AI extraction across multiple statement formats. Plain English ledgers for individuals and 12 month TallyPrime workbooks for Chartered Accountants.
+          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: "var(--color-muted)", maxWidth: "48ch" }}>
+            Online AI bank statement converter &amp; OCR parser. Extract PDF, scanned image, CSV, Excel, OFX, or MT940 statements into Excel, CSV, JSON, OFX, or Tally XML with verified balance math.
           </p>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, paddingTop: 4 }}>

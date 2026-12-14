@@ -1,13 +1,54 @@
 import { headers } from "next/headers";
-import { homeMetadata, publicFinancialSoftwareSchema, safeJsonLd } from "@/lib/seo";
+import { HOME_FAQS, homeMetadata, publicFinancialSoftwareSchema, safeJsonLd } from "@/lib/seo";
 import HalftonePoster from "@/app/components/caldera/HalftonePoster";
 import ProofStrip from "@/app/components/caldera/ProofStrip";
 import WorkspaceSwitcher from "@/app/components/caldera/WorkspaceSwitcher";
 import { BalanceMathVisual, TallyExportVisual } from "@/app/components/caldera/FeatureVisuals";
 import GrayHalftoneField from "@/app/components/caldera/GrayHalftoneField";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
+import FaqSection from "@/app/components/caldera/FaqSection";
 import { RevealBlock } from "@/app/components/caldera/MotionPrimitives";
 import { ShieldCheck, FileSpreadsheet } from "lucide-react";
+
+const INDIAN_BANKS = [
+  "HDFC Bank",
+  "ICICI Bank",
+  "State Bank of India (SBI)",
+  "Axis Bank",
+  "Kotak Mahindra Bank",
+  "Punjab National Bank (PNB)",
+  "Bank of Baroda",
+  "Canara Bank",
+  "Union Bank of India",
+  "Bank of India",
+  "IDFC First Bank",
+  "IndusInd Bank",
+  "Yes Bank",
+  "Federal Bank",
+  "IDBI Bank",
+  "Indian Bank",
+  "Central Bank of India",
+  "AU Small Finance Bank",
+  "Ujjivan Small Finance Bank",
+  "Standard Chartered Bank",
+];
+
+const INTERNATIONAL_BANKS = [
+  "Chase",
+  "Bank of America",
+  "Wells Fargo",
+  "Citibank",
+  "Capital One",
+  "TD Bank",
+  "Barclays",
+  "HSBC",
+  "Lloyds",
+  "NatWest",
+  "Santander",
+  "Deutsche Bank",
+  "DBS Bank",
+  "Revolut",
+];
 
 export const metadata = homeMetadata;
 
@@ -28,10 +69,10 @@ export default async function HomePage() {
 
       {/* Quantified Proof Strip */}
       <section className="caldera-container caldera-section-pad">
-        <RevealBlock style={{ textAlign: "center", maxWidth: 780, margin: "0 auto 40px" }}>
+        <RevealBlock style={{ textAlign: "center", maxWidth: 820, margin: "0 auto 40px" }}>
           <h2 className="caldera-section-heading">Reads PDFs, scans, and bank exports</h2>
-          <p style={{ margin: "16px auto 0", fontSize: 17, color: "var(--color-muted)", maxWidth: 580 }}>
-            Bankverto reads visual PDFs, scanned images, and native spreadsheets without bank templates, and checks row-by-row balance math on every page.
+          <p style={{ margin: "16px auto 0", fontSize: 17, color: "var(--color-muted)", maxWidth: 660, lineHeight: 1.6 }}>
+            Use Bankverto as your bank statement converter online and bank statement parser online. Our bank statement data extraction software performs automated bank transaction extraction—from OCR bank statement to Excel, bank statement image to Excel, and PDF bank statement to Excel/CSV, to a clean bank statement to CSV converter, bank statement to JSON converter, or bulk multi-statement conversion into a structured spreadsheet converter.
           </p>
         </RevealBlock>
         <ProofStrip />
@@ -146,6 +187,83 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Supported Banks Showcase (layout-free PDF/CSV/Excel support) */}
+      <section className="caldera-container" style={{ paddingTop: 24, paddingBottom: 24 }}>
+        <RevealBlock style={{ maxWidth: 780, marginBottom: 28 }}>
+          <h2 className="caldera-section-heading" style={{ fontSize: "clamp(30px, 3.6vw, 48px)" }}>
+            Layout-free support across Indian &amp; global banks
+          </h2>
+          <p style={{ margin: "12px 0 0", fontSize: 16, color: "var(--color-muted)", lineHeight: 1.6 }}>
+            Convert digital PDFs, scanned images, CSV, and Excel statements from major Indian and international banks without rigid templates—every row is checked against opening and closing balances.
+          </p>
+        </RevealBlock>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            gap: 16,
+          }}
+        >
+          <div className="caldera-panel-cream" style={{ padding: 28, borderRadius: 20 }}>
+            <h3 className="display-font" style={{ fontSize: 22, margin: "0 0 14px", color: "var(--color-ink)" }}>
+              Indian Banks
+            </h3>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {INDIAN_BANKS.map((bank) => (
+                <span
+                  key={bank}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 9999,
+                    background: "var(--color-canvas)",
+                    border: "var(--border-hairline)",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: "var(--color-ink)",
+                  }}
+                >
+                  {bank}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="caldera-panel-cream" style={{ padding: 28, borderRadius: 20 }}>
+            <h3 className="display-font" style={{ fontSize: 22, margin: "0 0 14px", color: "var(--color-ink)" }}>
+              International Banks
+            </h3>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {INTERNATIONAL_BANKS.map((bank) => (
+                <span
+                  key={bank}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 9999,
+                    background: "var(--color-canvas)",
+                    border: "var(--border-hairline)",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: "var(--color-ink)",
+                  }}
+                >
+                  {bank}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Problem-Aware & Comparison FAQs (matching FAQPage JSON-LD) */}
+      <div className="caldera-container" style={{ paddingBottom: 32 }}>
+        <FaqSection
+          title="Frequently asked questions"
+          subtitle="Answers on PDF-to-Excel formatting, password-protected and scanned statements, and how Bankverto compares to generic OCR tools."
+          faqs={HOME_FAQS}
+        />
+      </div>
     </>
   );
 }

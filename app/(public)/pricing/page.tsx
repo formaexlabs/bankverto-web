@@ -4,17 +4,9 @@ import PricingGrid from "./PricingGrid";
 
 export const metadata = publicPageMetadata({
   path: "/pricing",
-  title: "Bankverto Pricing | Bank Statement Converter Plans (Personal & CA)",
+  title: "Bankverto Pricing — Free & Paid Bank Statement Converter Plans",
   description:
-    "Transparent monthly and annual bank statement converter plans in INR and USD for individuals (Free, ₹199, ₹399) and Chartered Accountants (₹999, ₹2,499, ₹4,999 + PAYG packs).",
-  keywords: [
-    "bank statement converter pricing",
-    "free bank statement converter",
-    "best bank statement converter software",
-    "bulk bank statement converter",
-    "TallyPrime converter pricing",
-    "Bankverto plans",
-  ],
+    "Start with our free bank statement converter (50 pages/month). Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices.",
 });
 
 export default async function PricingPage() {
