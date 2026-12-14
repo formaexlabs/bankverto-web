@@ -103,43 +103,54 @@ export default function StatementProcessing({
   }, [active, fastPolling, router]);
 
   const jobId = job?.id;
-  const kickInFlightRef = useRef(false);
-  const lastKickAtRef = useRef(0);
-  const jobUpdatedAt = job?.updated_at ?? null;
   useEffect(() => {
-    if (!active || waitingForUpload || !canProcess || !jobId || !jobUpdatedAt) return;
-    const maybeKickContinuation = () => {
-      const updatedMs = Date.parse(jobUpdatedAt);
-      if (!Number.isFinite(updatedMs)) return;
-      const now = Date.now();
-      if (now - updatedMs < 25_000) return;
-      if (kickInFlightRef.current || now - lastKickAtRef.current < 25_000) return;
-      kickInFlightRef.current = true;
-      lastKickAtRef.current = now;
-      const timeout = createTimeoutSignal(15000);
+    if (!active || waitingForUpload || !canProcess || !jobId) return;
+    let cancelled = false;
+    let chainTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const runSlice = () => {
+      if (cancelled || requestInFlight.current) return;
+      requestInFlight.current = true;
+      const timeout = createTimeoutSignal(30_000);
       fetch('/api/process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: timeout.signal,
-        body: JSON.stringify({ jobId, continuationKick: true }),
+        body: JSON.stringify({ jobId }),
       })
-        .then((res) => {
+        .then(async (res) => {
+          const payload = await res.json().catch(() => null);
+          if (cancelled) return;
           if (res.ok) {
             startRefreshTransition(() => {
               router.refresh();
             });
+            if (payload?.hasMore === true || payload?.status === 'queued' || payload?.status === 'processing') {
+              if (chainTimer) clearTimeout(chainTimer);
+              chainTimer = setTimeout(runSlice, 100);
+            }
           }
         })
         .catch(() => undefined)
         .finally(() => {
           timeout.cleanup();
-          kickInFlightRef.current = false;
+          requestInFlight.current = false;
         });
     };
-    maybeKickContinuation();
-    const interval = setInterval(maybeKickContinuation, 5_000);
-    return () => clearInterval(interval);
-  }, [active, waitingForUpload, canProcess, jobId, jobUpdatedAt, router]);
+
+    runSlice();
+    const fallbackInterval = setInterval(runSlice, 15_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') runSlice();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      cancelled = true;
+      if (chainTimer) clearTimeout(chainTimer);
+      clearInterval(fallbackInterval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [active, waitingForUpload, canProcess, jobId, router]);
 
   const startProcessing = useCallback(() => {
     if (!jobId || requestInFlight.current) return;

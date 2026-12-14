@@ -2,12 +2,13 @@ import {handleCallback} from '@vercel/queue';
 
 export const POST: (request: Request) => Promise<Response> = handleCallback(
   async (message: {jobId?: string; dispatchToken?: string}) => {
+    const startedAt = Date.now();
     if (typeof message?.jobId !== 'string' || !message.jobId ||
         typeof message.dispatchToken !== 'string' || !message.dispatchToken) {
       throw new Error('invalid_queue_message');
     }
     const {runCloudflarePdfJob} = await import('@/lib/processing/statement-job');
-    const result=await runCloudflarePdfJob({jobId:message.jobId,dispatchToken:message.dispatchToken},undefined,false);
+    const result=await runCloudflarePdfJob({jobId:message.jobId,dispatchToken:message.dispatchToken,startedAt},undefined,false);
     // A checkpoint handoff already advanced the job: pick it up again quickly.
     // Only a true deferral (lease held elsewhere / not due) waits the longer interval.
     if (result === 'continued') throw new Error('processing_continued');

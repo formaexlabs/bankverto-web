@@ -1,9 +1,10 @@
 'use client';
 
 import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '@/lib/enrichment-progress';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {extractionErrorHint,isRecoverableAIProviderError,isExtractionFailure,isLegacyLayoutProviderError} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
+import {createTimeoutSignal} from '@/lib/abort-signal';
 import styles from './WorkspaceTasks.module.css';
 
 const PIPELINE=[
@@ -126,7 +127,7 @@ function formatEta(seconds:number){
 type Sample={progress:number;at:number};
 
 export default function ProcessingStatus({
- stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,expiredFromErrorCode,pageCount,
+ stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,expiredFromErrorCode,pageCount,jobId,onSliceComplete,
 }:{
  stage?:string|null;
  status?:string|null;
@@ -141,6 +142,8 @@ export default function ProcessingStatus({
  totalRows?:number|null;
  expiredFromErrorCode?:string|null;
  pageCount?:number|null;
+ jobId?:string|null;
+ onSliceComplete?:()=>void;
 }){
  const rawProgress=Number(progress||0);
  const safeProgress=Number.isFinite(rawProgress)?Math.max(0,Math.min(100,rawProgress)):0;
@@ -156,7 +159,51 @@ export default function ProcessingStatus({
  const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
- const showAttempt=attemptCount>1&&(Boolean(errorCode)||status==='failed'||continuationCount===0);
+ const showAttempt=attemptCount>1&&(Boolean(errorCode)||status==='failed');
+ const sliceInFlightRef=useRef(false);
+ useEffect(()=>{
+  const isRunnable=(status==='queued'||status==='processing')&&current!=='awaiting_upload'&&Boolean(jobId);
+  if(!isRunnable||!jobId)return;
+  let cancelled=false;
+  let chainTimer:ReturnType<typeof setTimeout>|null=null;
+  const runSlice=()=>{
+   if(cancelled||sliceInFlightRef.current)return;
+   sliceInFlightRef.current=true;
+   const timeout=createTimeoutSignal(30_000);
+   fetch('/api/process',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    signal:timeout.signal,
+    body:JSON.stringify({jobId}),
+   })
+    .then(async res=>{
+     const payload=await res.json().catch(()=>null);
+     if(cancelled)return;
+     if(res.ok){
+      onSliceComplete?.();
+      if(payload?.hasMore===true||payload?.status==='queued'||payload?.status==='processing'){
+       if(chainTimer)clearTimeout(chainTimer);
+       chainTimer=setTimeout(runSlice,100);
+      }
+     }
+    })
+    .catch(()=>undefined)
+    .finally(()=>{
+     timeout.cleanup();
+     sliceInFlightRef.current=false;
+    });
+  };
+  runSlice();
+  const fallback=setInterval(runSlice,15_000);
+  const onVis=()=>{if(document.visibilityState==='visible')runSlice();};
+  document.addEventListener('visibilitychange',onVis);
+  return()=>{
+   cancelled=true;
+   if(chainTimer)clearTimeout(chainTimer);
+   clearInterval(fallback);
+   document.removeEventListener('visibilitychange',onVis);
+  };
+ },[jobId,status,current,onSliceComplete]);
  const totalPages=pageCount&&pageCount>0?pageCount:null;
  const currentPage=current==='extracting'&&totalPages&&safeProgress>=20&&safeProgress<82
   ?Math.min(totalPages,Math.max(1,Math.round(((safeProgress-20)/62)*totalPages)))

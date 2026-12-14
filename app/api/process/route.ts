@@ -12,6 +12,7 @@ import {readBoundedRequestBody, RequestBodyTooLarge} from '@/lib/request-body';
 const PROCESSING_REQUEST_MAX_BYTES = 4096;
 
 export async function POST(req: Request) {
+  const startedAt = Date.now();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -64,7 +65,7 @@ export async function POST(req: Request) {
 
   const { data: job, error } = await supabase
     .from("processing_jobs")
-    .select("id,document_id,status,workspace_id,attempts,error_code,updated_at,recovery_expires_at,recovery_expired_at")
+    .select("id,document_id,status,stage,progress,workspace_id,attempts,continuations,error_code,updated_at,recovery_expires_at,recovery_expired_at")
     .eq("id", jobId)
     .single();
 
@@ -85,11 +86,31 @@ export async function POST(req: Request) {
   if (job.recovery_expired_at || (job.recovery_expires_at && Date.parse(job.recovery_expires_at)<=Date.now())) {
     return NextResponse.json({error:'The recovery window expired. Upload a new copy to process this statement.',code:'recovery_window_expired'},{status:409});
   }
+  if (job.status === 'completed') {
+    return NextResponse.json(
+      { jobId: job.id, status: 'completed', step: 'completed', progress: 100, hasMore: false, processing: { status: 'completed', job_id: job.id }, queued: false },
+      { status: 200 },
+    );
+  }
   const staleRunningContinuation =
     job.status === 'processing' &&
     typeof job.updated_at === 'string' &&
     Number.isFinite(Date.parse(job.updated_at)) &&
     Date.now() - Date.parse(job.updated_at) >= 25_000;
+  if (job.status === 'processing' && !staleRunningContinuation) {
+    return NextResponse.json(
+      {
+        jobId: job.id,
+        status: 'processing',
+        step: job.stage || 'processing',
+        progress: typeof job.progress === 'number' ? job.progress : 5,
+        hasMore: true,
+        processing: { status: 'processing', job_id: job.id },
+        queued: true,
+      },
+      { status: 200 },
+    );
+  }
   if (!["queued", "failed", "awaiting_input"].includes(job.status) && !staleRunningContinuation) {
     return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
   }
@@ -170,9 +191,14 @@ export async function POST(req: Request) {
     }
   }
 
-  const rate=await supabase.rpc("consume_api_quota",{p_bucket:"processing"});
-  if(rate.error)return NextResponse.json({error:"Could not verify processing capacity. Please retry."},{status:503});
-  if(rate.data!==true)return NextResponse.json({error:"Too many processing requests. Wait a minute and try again.",code:"processing_rate_limited"},{status:429});
+  const isActiveContinuation =
+    job.status === 'processing' ||
+    (job.status === 'queued' && ((job.continuations ?? 0) > 0 || job.stage === 'continuing'));
+  if (!isActiveContinuation) {
+    const rate=await supabase.rpc("consume_api_quota",{p_bucket:"processing"});
+    if(rate.error)return NextResponse.json({error:"Could not verify processing capacity. Please retry."},{status:503});
+    if(rate.data!==true)return NextResponse.json({error:"Too many processing requests. Wait a minute and try again.",code:"processing_rate_limited"},{status:429});
+  }
 
   if (mimeType === 'application/pdf' && body?.passwordRequired === true && (!password || !password.length) && job.status === 'queued') {
     const {createServiceAdmin} = await import('@/lib/supabase/service-admin');
@@ -238,17 +264,76 @@ export async function POST(req: Request) {
   // Server-computed priority only. The client cannot choose a queue or tier.
   // The same lease / Cloudflare limits still apply to both queues.
   const topic=await processingTopic(supabase,user.id,job.workspace_id,nativeSource||genericTable);
+  const priority = topic.includes('priority');
+  const tableReader = (nativeSource || genericTable)
+    ? await import('@/lib/processing/native-import')
+    : undefined;
+  const { runCloudflarePdfJob } = await import('@/lib/processing/statement-job');
+  const outcome = await runCloudflarePdfJob(
+    { jobId: job.id, dispatchToken, startedAt },
+    tableReader,
+    priority,
+  );
+
+  if (outcome === 'completed') {
+    return NextResponse.json(
+      {
+        jobId: job.id,
+        status: 'completed',
+        step: 'completed',
+        progress: 100,
+        hasMore: false,
+        processing: { status: 'completed', job_id: job.id },
+        queued: false,
+      },
+      { status: 200 },
+    );
+  }
+
+  const { data: latestJob } = await supabase
+    .from('processing_jobs')
+    .select('status,stage,progress,error_code,error_message')
+    .eq('id', job.id)
+    .maybeSingle();
+
+  if (outcome === 'terminal') {
+    const terminalStatus = latestJob?.status || 'failed';
+    return NextResponse.json(
+      {
+        jobId: job.id,
+        status: terminalStatus,
+        step: latestJob?.stage || terminalStatus,
+        progress: typeof latestJob?.progress === 'number' ? latestJob.progress : 5,
+        hasMore: false,
+        error_code: latestJob?.error_code ?? null,
+        error_message: latestJob?.error_message ?? null,
+        processing: { status: terminalStatus, job_id: job.id },
+        queued: false,
+      },
+      { status: 200 },
+    );
+  }
+
+  // Best-effort background queue fallback in case the user closes the browser tab.
   try {
     const { send } = await import("@vercel/queue");
     await send(topic, { jobId: job.id, dispatchToken }, {
       idempotencyKey: `${job.id}:${job.attempts||0}:${job.updated_at}:${createHash('sha256').update(dispatchToken).digest('hex').slice(0, 16)}`,
     });
-
   } catch {
-    // Report failure class only; queue/provider exception messages may contain identifiers or payloads.
-    console.error("[processing-dispatch] queue publish failed", { failure: "queue_publish_unavailable" });
-    return NextResponse.json({ error: "Your statement is saved, but processing could not be started yet.", code: "processing_dispatch_unavailable", jobId: job.id }, { status: 503 });
+    // Browser-driven continuation loop continues driving slices even if queue publish is unavailable.
   }
 
-  return NextResponse.json({ jobId: job.id, processing: {status:'queued',job_id:job.id}, queued: true }, { status: 200 });
+  return NextResponse.json(
+    {
+      jobId: job.id,
+      status: 'processing',
+      step: latestJob?.stage || 'extracting',
+      progress: typeof latestJob?.progress === 'number' ? latestJob.progress : (typeof job.progress === 'number' ? job.progress : 5),
+      hasMore: true,
+      processing: { status: 'processing', job_id: job.id },
+      queued: true,
+    },
+    { status: 200 },
+  );
 }

@@ -232,9 +232,10 @@ export async function enrichReviewedStatement(documentId: string) {
 }
 
 /** Jobs share the existing identity, retry accounting and fenced worker lease. */
-export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken: string}, tableReader?:typeof NativeReader, priority=false): Promise<CloudflareDispatchStatus> {
-  const startedAt = Date.now();
-  const wallClockBudgetMs = PROCESSING_CONFIG.workerWallClockBudgetMs ?? 38_000;
+export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken: string; startedAt?: number}, tableReader?:typeof NativeReader, priority=false): Promise<CloudflareDispatchStatus> {
+  const startedAt = typeof message.startedAt === 'number' && Number.isFinite(message.startedAt) ? message.startedAt : Date.now();
+  const wallClockBudgetMs = PROCESSING_CONFIG.workerWallClockBudgetMs ?? 20_000;
+  const maxPagesPerInvocation = 8;
   const deadline = AbortSignal.timeout(55_000);
   const db = createServiceAdmin(deadline);
   const validation = await db.rpc('validate_processing_dispatch', {p_job_id: message.jobId, p_token: message.dispatchToken});
@@ -408,10 +409,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if(ready.error||ready.data!==true)throw Error('checkpoint_finalizer_setup_pending');
     }
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
-    type Chunk = {id:string;chunk_index:number;page_start:number;page_end:number;status:string;attempts:number;checkpoint:unknown;error_code?:string|null};
+    type Chunk = {id:string;chunk_index:number;page_start:number;page_end:number;status:string;attempts:number;checkpoint:unknown;error_code?:string|null;started_at?:string|null};
     async function loadChunks(): Promise<Chunk[]> {
       const result = await db.from('processing_chunks')
-        .select('id,chunk_index,page_start,page_end,status,attempts,checkpoint,error_code')
+        .select('id,chunk_index,page_start,page_end,status,attempts,checkpoint,error_code,started_at')
         .eq('job_id',job.id).eq('document_id',job.document_id).eq('workspace_id',job.workspace_id)
         .order('chunk_index');
       if (result.error || !Array.isArray(result.data)) throw Error('checkpoint_lookup_failed');
@@ -536,8 +537,41 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         paidReadingStarted = true;
       }
       visionPage = page.pageNumber;
-      await persistChunk(chunk,{status:'processing',attempts:chunk.attempts+1,progress:0,
-        started_at:new Date().toISOString(),completed_at:null,checkpoint:null,error_code:null,error_message:null},nextProgress(page.pageCount));
+      const staleCutoffIso = new Date(Date.now() - 30_000).toISOString();
+      const claimStartedAt = new Date().toISOString();
+      const chunkTable = createServiceAdmin(AbortSignal.timeout(10_000)).from('processing_chunks') as unknown as {
+        update?: (patch: Record<string, unknown>) => {
+          eq: (col: string, val: string) => {
+            or: (filter: string) => {
+              select: (cols: string) => Promise<{ data: Array<{ id: string }> | null; error: unknown }>;
+            };
+          };
+        };
+      };
+      if (typeof chunkTable?.update === 'function') {
+        const claimed = await chunkTable
+          .update({
+            status: 'processing',
+            attempts: chunk.attempts + 1,
+            progress: 0,
+            started_at: claimStartedAt,
+            completed_at: null,
+            checkpoint: null,
+            error_code: null,
+            error_message: null,
+          })
+          .eq('id', chunk.id)
+          .or(`status.in.(queued,failed,retrying),and(status.eq.processing,started_at.lt.${staleCutoffIso}),and(status.eq.processing,started_at.is.null)`)
+          .select('id');
+        if (claimed.error || !claimed.data || claimed.data.length === 0) {
+          throw new PageDeferred();
+        }
+        chunk.status = 'processing';
+        chunk.started_at = claimStartedAt;
+      } else {
+        await persistChunk(chunk,{status:'processing',attempts:chunk.attempts+1,progress:0,
+          started_at:claimStartedAt,completed_at:null,checkpoint:null,error_code:null,error_message:null},nextProgress(page.pageCount));
+      }
       const recoverTruncation = chunk.error_code==='output_truncated';
       const recoverBoundary = recoverableReadErrors.slice(1).includes(chunk.error_code??'');
       let lastTransient: unknown = null;
@@ -552,7 +586,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         }
         try {
           let extracted: Awaited<ReturnType<typeof provider.extractPage>>;
-          const callSignal = AbortSignal.any([deadline, AbortSignal.timeout(22_000)]);
+          const callSignal = AbortSignal.any([deadline, AbortSignal.timeout(18_000)]);
           if ('grid' in page) {
             if (!await hasStatementGridConsent(db,job.document_id,uploadedBy)) throw Error('processing_notice_required');
             extracted = await provider.extractGrid(page.grid,callSignal,{recoverTruncation,pageNumber:page.pageNumber,pageCount:page.pageCount});
@@ -572,7 +606,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
             const discrepancy = findPageBalanceBreak(extracted);
             if (discrepancy && hasBudget()) {
               try {
-                const refineSignal = AbortSignal.any([deadline, AbortSignal.timeout(22_000)]);
+                const refineSignal = AbortSignal.any([deadline, AbortSignal.timeout(18_000)]);
                 const refined = await provider.extractPage(page.jpeg,refineSignal,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageCarryoverContext:carryoverContext,forceVisionOcr,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
                 if (!findPageBalanceBreak(refined) || refined.rows.length >= extracted.rows.length) {
                   extracted = refined;
@@ -672,92 +706,155 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       columnLayoutHint: string;
       trailingNarration: string;
     } | null = null;
-    for await (const page of await readPages()) {
-      if (page.pageNumber === 1 && 'text' in page && typeof page.text === 'string' && page.text.trim()) {
-        // Keep only period/account metadata header lines; capture column-header layout separately without any transaction rows.
-        const headerLines: string[] = [];
-        for (const rawLine of page.text.split(/\r?\n/)) {
-          const line = rawLine.trim();
-          if (!line) continue;
-          if (/\b(?:particulars|narration|description|withdrawal|deposit|debit|credit)\b.*\bbalance\b/i.test(line)) {
-            if (!page1ColumnLayoutHint && !/\d+\.\d{2}/.test(line)) {
-              const cols = line.split(/\s{2,}|\t|\|/).map((s) => s.trim()).filter(Boolean);
-              if (cols.length >= 3) {
-                page1ColumnLayoutHint = formatColumnLayoutHintText(cols);
+    let pagesPreparedOrExtracted = 0;
+    const allChunksCompletedAtStart = chunks.length > 0 && chunks.every((c) => c.status === 'completed');
+    if (allChunksCompletedAtStart) {
+      pageCount = chunks.length;
+    } else {
+      for await (const page of await readPages()) {
+        if (page.pageNumber === 1 && 'text' in page && typeof page.text === 'string' && page.text.trim()) {
+          // Keep only period/account metadata header lines; capture column-header layout separately without any transaction rows.
+          const headerLines: string[] = [];
+          for (const rawLine of page.text.split(/\r?\n/)) {
+            const line = rawLine.trim();
+            if (!line) continue;
+            if (/\b(?:particulars|narration|description|withdrawal|deposit|debit|credit)\b.*\bbalance\b/i.test(line)) {
+              if (!page1ColumnLayoutHint && !/\d+\.\d{2}/.test(line)) {
+                const cols = line.split(/\s{2,}|\t|\|/).map((s) => s.trim()).filter(Boolean);
+                if (cols.length >= 3) {
+                  page1ColumnLayoutHint = formatColumnLayoutHintText(cols);
+                }
+              }
+              break;
+            }
+            if (/^\d{1,2}[-/.](?:\d{1,2}|[A-Za-z]{3})[-/.]\d{2,4}\b/.test(line) && /\d+\.\d{2}/.test(line)) break;
+            headerLines.push(line);
+            if (headerLines.join('\n').length >= 800) break;
+          }
+          statementHeaderText = headerLines.join('\n').slice(0, 800);
+        }
+        if (pageCount === 0 && pageEvidence.length === 0 && batch.length === 0) {
+          if (!paidReadingStarted) {
+            try {
+              const quotaCheck = await db.rpc('check_document_page_quota', {
+                p_document_id: job.document_id,
+                p_page_count: page.pageCount,
+              });
+              const quotaMsg = quotaCheck?.error?.message ?? '';
+              if (quotaMsg.includes('monthly_page_limit_reached') || quotaMsg.includes('ca_page_quota_reached')) {
+                throw new Error(quotaMsg.includes('ca_page_quota_reached') ? 'ca_page_quota_reached' : 'monthly_page_limit_reached');
+              }
+            } catch (quotaErr) {
+              if (quotaErr instanceof Error && (quotaErr.message === 'monthly_page_limit_reached' || quotaErr.message === 'ca_page_quota_reached')) {
+                throw quotaErr;
               }
             }
-            break;
           }
-          if (/^\d{1,2}[-/.](?:\d{1,2}|[A-Za-z]{3})[-/.]\d{2,4}\b/.test(line) && /\d+\.\d{2}/.test(line)) break;
-          headerLines.push(line);
-          if (headerLines.join('\n').length >= 800) break;
-        }
-        statementHeaderText = headerLines.join('\n').slice(0, 800);
-      }
-      if (pageCount === 0 && pageEvidence.length === 0 && batch.length === 0) {
-        if (!paidReadingStarted) {
-          try {
-            const quotaCheck = await db.rpc('check_document_page_quota', {
-              p_document_id: job.document_id,
-              p_page_count: page.pageCount,
-            });
-            const quotaMsg = quotaCheck?.error?.message ?? '';
-            if (quotaMsg.includes('monthly_page_limit_reached') || quotaMsg.includes('ca_page_quota_reached')) {
-              throw new Error(quotaMsg.includes('ca_page_quota_reached') ? 'ca_page_quota_reached' : 'monthly_page_limit_reached');
-            }
-          } catch (quotaErr) {
-            if (quotaErr instanceof Error && (quotaErr.message === 'monthly_page_limit_reached' || quotaErr.message === 'ca_page_quota_reached')) {
-              throw quotaErr;
-            }
+          if (chunks.length === 0) {
+            const prepared = await db.rpc('prepare_processing_chunks',{...lease,p_page_count:page.pageCount});
+            if (prepared.error) throw Error('checkpoint_setup_pending');
+            chunks = await loadChunks();
           }
+          assertPagePlan(page.pageCount,chunks);
+          const staleLockCutoff = Date.now() - 30_000;
+          const isStaleProcessing = (c: Chunk) =>
+            c.status === 'processing' && (!c.started_at || !Number.isFinite(Date.parse(c.started_at)) || Date.parse(c.started_at) < staleLockCutoff);
+          for (const pending of chunks.filter(c=>isStaleProcessing(c)||c.status==='failed'||c.status==='retrying')) {
+            await persistChunk(pending,{status:'queued',progress:0,checkpoint:null,completed_at:null},job.progress);
+            pending.status='queued';
+          }
+          pageCount = page.pageCount;
         }
-        if (chunks.length === 0) {
-          const prepared = await db.rpc('prepare_processing_chunks',{...lease,p_page_count:page.pageCount});
-          if (prepared.error) throw Error('checkpoint_setup_pending');
-          chunks = await loadChunks();
+        if (page.pageCount !== pageCount) throw Error('page_checkpoint_incomplete');
+        const chunk = chunks[page.pageNumber-1];
+        if (!chunk) throw Error('checkpoint_integrity_failed');
+        const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
+          sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount:page.pageCount};
+        if (chunk.status === 'completed') {
+          const nextIsPending = page.pageNumber < page.pageCount && chunks[page.pageNumber]?.status !== 'completed';
+          if (page.pageNumber === 1 || nextIsPending) {
+            const saved = openPageCheckpoint(binding, chunk.checkpoint);
+            if (page.pageNumber === 1) {
+              const visionLayoutHint = formatColumnLayoutHintText((saved as { columnLayout?: unknown }).columnLayout);
+              if (visionLayoutHint) page1ColumnLayoutHint = visionLayoutHint;
+            }
+            const lastBalRow = [...saved.rows].reverse().find((r: unknown[]) => r[3] !== null && r[3] !== undefined);
+            priorPageCarryover = {
+              pageNumber: page.pageNumber,
+              closingBalance: (lastBalRow?.[3] as string | null) ?? saved.closingBalance ?? null,
+              columnLayoutHint: page1ColumnLayoutHint,
+              trailingNarration: '',
+            };
+          }
+          continue;
         }
-        assertPagePlan(page.pageCount,chunks);
-        for (const pending of chunks.filter(c=>c.status==='processing'||c.status==='failed'||c.status==='retrying')) {
-          await persistChunk(pending,{status:'queued',progress:0,checkpoint:null,completed_at:null},job.progress);
-          pending.status='queued';
-        }
-      }
-      const expected = pageEvidence.length + batch.length + 1;
-      if (page.pageNumber!==expected || (page.pageCount!==(pageCount||batch[0]?.page.pageCount||page.pageCount))) throw Error('page_checkpoint_incomplete');
-      const chunk = chunks[page.pageNumber-1];
-      if (!chunk) throw Error('checkpoint_integrity_failed');
-      const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
-        sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount:page.pageCount};
-      if (chunk.status !== 'completed' && batch.length === 0 && !hasBudget()) {
-        return await yieldJob();
-      }
-      batch.push({page,chunk,binding});
-      // Extract Page 1 before batching Pages 2..N so its column-header layout (without rows) guides continuation pages.
-      if ((page.pageNumber === 1 && page.pageCount > 1) || batch.length >= poolSize) {
-        const outcome = await flush();
-        if (outcome) return outcome;
-        if (!hasBudget() && page.pageNumber < page.pageCount) {
+        if (batch.length === 0 && (!hasBudget() || pagesPreparedOrExtracted >= maxPagesPerInvocation)) {
           return await yieldJob();
         }
+        batch.push({page,chunk,binding});
+        pagesPreparedOrExtracted++;
+        // Extract Page 1 before batching Pages 2..N so its column-header layout (without rows) guides continuation pages.
+        if ((page.pageNumber === 1 && page.pageCount > 1) || batch.length >= poolSize || pagesPreparedOrExtracted >= maxPagesPerInvocation) {
+          const outcome = await flush();
+          if (outcome) return outcome;
+          if ((!hasBudget() || pagesPreparedOrExtracted >= maxPagesPerInvocation) && page.pageNumber < page.pageCount) {
+            return await yieldJob();
+          }
+        }
       }
+      { const outcome = await flush(); if (outcome) return outcome; }
     }
-    { const outcome = await flush(); if (outcome) return outcome; }
-    if (completedCount !== pageCount) throw Error('page_checkpoint_incomplete');
-    rows.sort((a, b) => (a.page - b.page) || (a.pageRow - b.pageRow));
-    assertPageCoverage(pageCount,pageEvidence,rows);
-    if (deadline.aborted || Date.now() - startedAt >= 48_000) return await yieldJob();
     const durableChunks=await loadChunks();
+    if (durableChunks.some(c => c.status !== 'completed')) {
+      return await yieldJob();
+    }
+    if (deadline.aborted || Date.now() - startedAt >= wallClockBudgetMs) return await yieldJob();
     assertPagePlan(pageCount,durableChunks,true);
+    rows.length = 0;
+    currencies.clear();
+    openingBalanceLabels.length = 0;
+    closingBalanceLabels.length = 0;
+    broughtForwardLabels.length = 0;
+    pageEvidence.length = 0;
+    firstPage = undefined;
+    lastPage = undefined;
     for(const chunk of durableChunks){
       const binding={workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
         sha256:source.source_sha256,model:provider.model,page:chunk.page_start,pageCount};
       const saved=openPageCheckpoint(binding,chunk.checkpoint);
-      const evidence=pageEvidence[chunk.page_start-1];
-      if(saved.rows.length!==evidence.rowCount || saved.coverage!==evidence.coverage ||
-        createHash('sha256').update(JSON.stringify(saved)).digest('hex')!==evidence.digest)throw Error('checkpoint_integrity_failed');
+      firstPage??=saved;lastPage=saved;
+      if (chunk.page_start === 1 && !page1ColumnLayoutHint) {
+        const visionLayoutHint = formatColumnLayoutHintText((saved as { columnLayout?: unknown }).columnLayout);
+        if (visionLayoutHint) page1ColumnLayoutHint = visionLayoutHint;
+      }
+      if (saved.currency) currencies.add(saved.currency);
+      if (saved.openingBalance !== null) openingBalanceLabels.push(saved.openingBalance);
+      if (saved.broughtForwardBalance != null) broughtForwardLabels.push(saved.broughtForwardBalance);
+      if (saved.closingBalance !== null) closingBalanceLabels.push(saved.closingBalance);
+      for (const [index, [date, description, signed, balance]] of saved.rows.entries()) {
+        rows.push({
+          date,
+          description: description?.trim() ? description : null,
+          amount: signed?.replace(/^-/, '') ?? null,
+          direction: signed == null ? null : signed.startsWith('-') ? 'debit' : 'credit',
+          balance,
+          page: chunk.page_start,
+          pageRow: index + 1,
+          currency: saved.currency,
+        });
+      }
+      if (rows.length > transactionLimit) throw Error('transaction_limit_exceeded');
+      pageEvidence.push({
+        number: chunk.page_start,
+        count: pageCount,
+        rowCount: saved.rows.length,
+        coverage: saved.coverage,
+        digest: createHash('sha256').update(JSON.stringify(saved)).digest('hex'),
+      });
     }
+    rows.sort((a, b) => (a.page - b.page) || (a.pageRow - b.pageRow));
+    assertPageCoverage(pageCount,pageEvidence,rows);
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
-    if (deadline.aborted || Date.now() - startedAt >= 50_000) return await yieldJob();
     let currency = currencies.size === 1 && (!genericTable || rows.every(row=>row.currency!==null)) ? [...currencies][0] : null;
     // Store the model's source balance labels, even for a non-reconciling
     // ledger. Reconciliation happens only on read after the statement is saved.
