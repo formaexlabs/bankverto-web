@@ -161,6 +161,8 @@ export default function ProcessingStatus({
  const continuationCount=Math.max(0,Number(continuations||0));
  const showAttempt=attemptCount>1&&(Boolean(errorCode)||status==='failed');
  const sliceInFlightRef=useRef(false);
+ const [sliceError,setSliceError]=useState('');
+ const triggerSliceRef=useRef<(()=>void)|null>(null);
  useEffect(()=>{
   const isRunnable=(status==='queued'||status==='processing'||status==='retrying')&&current!=='awaiting_upload'&&Boolean(jobId);
   if(!isRunnable||!jobId)return;
@@ -177,28 +179,42 @@ export default function ProcessingStatus({
     body:JSON.stringify({jobId}),
    })
     .then(async res=>{
-     const payload=await res.json().catch(()=>null);
+     const rawText=await res.text().catch(()=>'');
+     let payload:Record<string,unknown>|null=null;
+     try{
+      payload=rawText?(JSON.parse(rawText) as Record<string,unknown>):null;
+     }catch{
+      payload=null;
+     }
      if(cancelled)return;
-     if(res.ok){
+     if(res.ok&&payload){
+      setSliceError('');
       onSliceComplete?.();
       if(payload?.hasMore===true||payload?.status==='queued'||payload?.status==='processing'||payload?.status==='retrying'){
        if(chainTimer)clearTimeout(chainTimer);
        chainTimer=setTimeout(runSlice,100);
       }
+     }else{
+      const msg=typeof payload?.error==='string'?payload.error:`Processing request returned HTTP ${res.status}.`;
+      setSliceError(msg);
      }
     })
-    .catch(()=>undefined)
+    .catch(()=>{
+     if(!cancelled)setSliceError('Could not reach the processing worker.');
+    })
     .finally(()=>{
      timeout.cleanup();
      sliceInFlightRef.current=false;
     });
   };
+  triggerSliceRef.current=runSlice;
   runSlice();
   const fallback=setInterval(runSlice,15_000);
   const onVis=()=>{if(document.visibilityState==='visible')runSlice();};
   document.addEventListener('visibilitychange',onVis);
   return()=>{
    cancelled=true;
+   triggerSliceRef.current=null;
    if(chainTimer)clearTimeout(chainTimer);
    clearInterval(fallback);
    document.removeEventListener('visibilitychange',onVis);
@@ -287,6 +303,12 @@ export default function ProcessingStatus({
     <span>{queued?'Queued':step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:current==='completed'?'7 of 7 stages complete':checkpointLabel}</span>
     <span>{step>0&&!terminal?checkpointLabel:''}{showAttempt?` · Attempt ${attemptCount}`:''}</span>
    </div>}
+   {sliceError&&!terminal&&(
+    <div role='alert' className='status warn' style={{marginTop:10,display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}}>
+     <span>{sliceError}</span>
+     <button type='button' className='btn' onClick={()=>{setSliceError('');triggerSliceRef.current?.();}}>Retry</button>
+    </div>
+   )}
    {!compact&&(current==='completed'||!terminal&&current!=='awaiting_upload'&&!queued)&&<ol className='processing-stages' aria-label='Processing stages'>
     {PIPELINE.map((item,itemIndex)=>{
      const done=current==='completed'||itemIndex<index;

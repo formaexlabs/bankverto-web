@@ -22,7 +22,7 @@ export default async function PersonalOverviewPage() {
     );
   }
 
-  const [{ data: entitlements }, { data: usage }, { count: txCount }, { data: recentDocs }, finance] = await Promise.all([
+  const settled = await Promise.allSettled([
     supabase.rpc("get_effective_personal_entitlements", { p_user_id: user.id }),
     supabase.rpc("get_monthly_personal_usage", { p_user_id: user.id }),
     supabase.from("transactions").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).neq("duplicate_candidate", true),
@@ -34,8 +34,14 @@ export default async function PersonalOverviewPage() {
       .limit(5),
     loadPersonalOverview(supabase, user.id, workspaceId, indiaCalendarDate()),
   ]);
-  const plan = entitlements?.[0];
-  const monthlyPages = Number(usage?.[0]?.page_count || 0);
+  const entitlements = settled[0].status === "fulfilled" ? settled[0].value?.data : null;
+  const usage = settled[1].status === "fulfilled" ? settled[1].value?.data : null;
+  const txCount = settled[2].status === "fulfilled" ? settled[2].value?.count ?? 0 : 0;
+  const recentDocs = settled[3].status === "fulfilled" && Array.isArray(settled[3].value?.data) ? settled[3].value.data : [];
+  const finance = settled[4].status === "fulfilled" && settled[4].value ? settled[4].value : { cashFlow: [], accounts: [] };
+  const plan = Array.isArray(entitlements) ? entitlements[0] : entitlements;
+  const usageRow = Array.isArray(usage) ? usage[0] : usage;
+  const monthlyPages = Number(usageRow?.page_count || 0);
   const pageLimit = plan?.page_limit ?? 15;
   const pct = pageLimit > 0 ? Math.min(100, Math.round((monthlyPages / pageLimit) * 100)) : 0;
 

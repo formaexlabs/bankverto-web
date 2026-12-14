@@ -565,6 +565,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const recoverTruncation = chunk.error_code==='output_truncated';
       const recoverBoundary = recoverableReadErrors.slice(1).includes(chunk.error_code??'');
       let lastTransient: unknown = null;
+      try {
       for (let attempt=0; attempt<3; attempt++) {
         if (attempt>0) {
           const scale = Number(process.env.BANKVERTO_VISION_RETRY_BASE_MS) || PROCESSING_CONFIG.visionRetryBaseMs;
@@ -576,7 +577,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         }
         try {
           let extracted: Awaited<ReturnType<typeof provider.extractPage>>;
-          const callSignal = AbortSignal.any([deadline, AbortSignal.timeout(18_000)]);
+          const callSignal = AbortSignal.any([deadline, AbortSignal.timeout(45_000)]);
           if ('grid' in page) {
             if (!await hasStatementGridConsent(db,job.document_id,uploadedBy)) throw Error('processing_notice_required');
             extracted = await provider.extractGrid(page.grid,callSignal,{recoverTruncation,pageNumber:page.pageNumber,pageCount:page.pageCount});
@@ -596,7 +597,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
             const discrepancy = findPageBalanceBreak(extracted);
             if (discrepancy && hasBudget()) {
               try {
-                const refineSignal = AbortSignal.any([deadline, AbortSignal.timeout(18_000)]);
+                const refineSignal = AbortSignal.any([deadline, AbortSignal.timeout(45_000)]);
                 const refined = await provider.extractPage(page.jpeg,refineSignal,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageCarryoverContext:carryoverContext,forceVisionOcr,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
                 if (!findPageBalanceBreak(refined) || refined.rows.length >= extracted.rows.length) {
                   extracted = refined;
@@ -620,14 +621,24 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           if (transientProviderErrors.has(message)) { lastTransient = error; continue; }
           if (recoverableReadErrors.includes(message)) {
             await persistChunk(chunk,{status:'failed',attempts:chunk.attempts+1,progress:0,
-              checkpoint:null,error_code:message,error_message:null},nextProgress(page.pageCount)).catch(()=>undefined);
+              checkpoint:null,error_code:message,error_message:message},nextProgress(page.pageCount)).catch(()=>undefined);
           }
           throw error;
         }
       }
-      // Transient trouble or no time left: put the page back in the queue.
-      await persistChunk(chunk,{status:'queued',progress:0,checkpoint:null,completed_at:null},nextProgress(page.pageCount)).catch(()=>undefined);
+      // Transient trouble or no time left: put the page back in the queue and record the last error if any.
+      const transientMessage = lastTransient instanceof Error ? lastTransient.message : null;
+      await persistChunk(chunk,{status:'queued',progress:0,checkpoint:null,completed_at:null,
+        ...(transientMessage ? {error_code:transientMessage,error_message:transientMessage} : {})},nextProgress(page.pageCount)).catch(()=>undefined);
+      if (transientMessage) {
+        await update('processing','cloudflare_vision',nextProgress(page.pageCount),transientMessage,transientMessage).catch(()=>undefined);
+      }
       throw new PageDeferred();
+      } finally {
+        if ('jpeg' in page) {
+          (page as { jpeg?: Buffer | null }).jpeg = null;
+        }
+      }
     }
 
     function aggregate(page:any, extracted:Awaited<ReturnType<typeof provider.extractPage>>) {
@@ -684,6 +695,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (hardFailure) throw hardFailure.reason;
       if (settled.some(result=>result.status==='rejected')) return await yieldJob();
       settled.forEach((result,index)=>aggregate(work[index].page,(result as PromiseFulfilledResult<Awaited<ReturnType<typeof provider.extractPage>>>).value));
+      work.length = 0;
       visionPage = null;
       return undefined;
     }

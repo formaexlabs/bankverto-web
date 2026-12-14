@@ -119,9 +119,16 @@ export default function StatementProcessing({
         body: JSON.stringify({ jobId }),
       })
         .then(async (res) => {
-          const payload = await res.json().catch(() => null);
+          const rawText = await res.text().catch(() => '');
+          let payload: Record<string, unknown> | null = null;
+          try {
+            payload = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
+          } catch {
+            payload = null;
+          }
           if (cancelled) return;
-          if (res.ok) {
+          if (res.ok && payload) {
+            setError('');
             startRefreshTransition(() => {
               router.refresh();
             });
@@ -129,9 +136,18 @@ export default function StatementProcessing({
               if (chainTimer) clearTimeout(chainTimer);
               chainTimer = setTimeout(runSlice, 100);
             }
+          } else {
+            const msg = typeof payload?.error === 'string'
+              ? payload.error
+              : `Processing request returned HTTP ${res.status}. You can retry below.`;
+            setError(msg);
           }
         })
-        .catch(() => undefined)
+        .catch(() => {
+          if (!cancelled) {
+            setError('Could not reach the processing worker. You can retry below.');
+          }
+        })
         .finally(() => {
           timeout.cleanup();
           requestInFlight.current = false;
@@ -170,12 +186,22 @@ export default function StatementProcessing({
           ...((needsInterpretation||needsPassword)&&statementCurrency?{statement_currency:statementCurrency}:{}),
         }),
       }).then(async response=>{
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) {
+      const rawText = await response.text().catch(() => '');
+      let payload: Record<string, unknown> | null = null;
+      try {
+        payload = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
+      } catch {
+        payload = null;
+      }
+      if (!response.ok || !payload) {
         const message = typeof payload?.error === 'string'
-          ? payload.error : 'Processing could not start. Please try again.';
+          ? payload.error
+          : response.ok
+            ? 'Unexpected response from processing server. Please try again.'
+            : `Processing failed (HTTP ${response.status}). Please try again.`;
         throw new Error(message);
       }
+      setError('');
       setPassword('');
       startRefreshTransition(() => {
         router.refresh();
@@ -285,6 +311,25 @@ export default function StatementProcessing({
           {resumeUploadHref
             ? <Link className="btn" href={resumeUploadHref}>Resume upload</Link>
             : <p className="muted">Ask the uploader to finish the file transfer.</p>}
+        </div>
+      )}
+      {!terminalIssueCard && error && (
+        <div role="alert" className="status warn" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <span>{error}</span>
+          {canProcess && jobId && (
+            <button
+              type="button"
+              className="btn"
+              disabled={pending}
+              onClick={() => {
+                setBusy(true);
+                setError('');
+                void startProcessing();
+              }}
+            >
+              {pending ? 'Retrying…' : 'Retry now'}
+            </button>
+          )}
         </div>
       )}
       {terminalIssueCard && job && (

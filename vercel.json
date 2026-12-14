@@ -2,8 +2,11 @@
   "framework": "nextjs",
   "trailingSlash": false,
   "functions": {
+    "app/api/process/route.ts": {
+      "maxDuration": 300
+    },
     "app/api/queues/process/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -13,7 +16,7 @@
       ]
     },
     "app/api/queues/export/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -22,7 +25,7 @@
       ]
     },
     "app/api/queues/process-priority/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -32,7 +35,7 @@
       ]
     },
     "app/api/queues/export-schedules/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -41,7 +44,7 @@
       ]
     },
     "app/api/queues/semantic-enrichment/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -50,7 +53,7 @@
       ]
     },
     "app/api/queues/process-native/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -60,7 +63,7 @@
       ]
     },
     "app/api/queues/process-native-priority/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 300,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",

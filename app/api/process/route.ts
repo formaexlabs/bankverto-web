@@ -342,6 +342,28 @@ export async function POST(req: Request) {
     // Browser-driven continuation loop continues driving slices even if queue publish is unavailable.
   }
 
+  // Best-effort pg_net server-to-server self-chaining so 100-1,000 page PDFs keep draining
+  // even if the user closes their browser tab.
+  try {
+    const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+    const rawVercelUrl = process.env.VERCEL_URL?.trim();
+    const baseUrl = rawSiteUrl
+      ? rawSiteUrl.replace(/\/+$/, '')
+      : rawVercelUrl
+        ? `https://${rawVercelUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`
+        : '';
+    const cronSecret = process.env.CRON_SECRET?.trim() || '';
+    if (baseUrl && cronSecret) {
+      await supabase.rpc('trigger_processing_worker', {
+        p_url: `${baseUrl}/api/queues/process-priority`,
+        p_secret: cronSecret,
+        p_payload: { jobId: job.id, dispatchToken },
+      });
+    }
+  } catch {
+    // Non-fatal: browser continuation and @vercel/queue fallback remain active.
+  }
+
   const nextStatus = latestJob?.status || 'processing';
   return NextResponse.json(
     {
