@@ -117,7 +117,7 @@ export default async function PersonalOverviewPage() {
       </div>
 
       {/* Bank Accounts & Recent Statements */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 16 }}>
         <div className="workspace-card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
             <h2 className="display-font" style={{ fontSize: 28, margin: 0 }}>
@@ -184,11 +184,14 @@ export default async function PersonalOverviewPage() {
                     gap: 12,
                   }}
                 >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>{doc.original_filename}</div>
-                    <div style={{ fontSize: 12, color: "var(--color-muted)" }}>{doc.page_count ?? "—"} pages · Open review →</div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontWeight: 600, fontSize: 14, overflowWrap: "anywhere" }}>{doc.original_filename}</div>
+                    <div style={{ fontSize: 12, color: "var(--color-muted)" }}>{doc.page_count ?? "—"} {doc.page_count === 1 ? "page" : "pages"} · Open review →</div>
                   </div>
-                  <span className={`workspace-pill ${doc.status === "completed" ? "green" : doc.status === "failed" ? "red" : "lemon"}`}>
+                  <span
+                    className={`workspace-pill ${doc.status === "completed" ? "green" : doc.status === "failed" ? "red" : "lemon"}`}
+                    style={{ flexShrink: 0 }}
+                  >
                     {doc.status}
                   </span>
                 </Link>

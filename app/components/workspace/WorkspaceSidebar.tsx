@@ -60,7 +60,7 @@ export default function WorkspaceSidebar() {
 
   return (
     <aside className="workspace-sidebar" aria-label={isCA ? "CA Workspace navigation" : "Personal Finance navigation"}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px" }}>
+      <div className="workspace-sidebar-brand-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px" }}>
         <Link href={isCA ? "/ca/clients" : "/overview"} className="brand-lockup" aria-label="Bankverto">
           <BrandMark />
           <span className="brand-word">Bankverto</span>
@@ -78,6 +78,7 @@ export default function WorkspaceSidebar() {
 
       {/* Strict Workspace Switcher Pill */}
       <div
+        className="workspace-sidebar-switcher"
         style={{
           background: "var(--color-canvas)",
           borderRadius: 800,
@@ -129,7 +130,7 @@ export default function WorkspaceSidebar() {
         </Link>
       </div>
 
-      <hr className="dotted-rule" />
+      <hr className="dotted-rule workspace-sidebar-divider" />
 
       <nav className={`workspace-sidebar-desktop-nav ${mobileOpen ? "is-open" : ""}`} style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
         {navItems.map(({ href, label, Icon }) => {

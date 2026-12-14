@@ -7,6 +7,7 @@ import FilterPanel from '@/app/components/FilterPanel';
 import TableFrame from "@/app/components/TableFrame";
 import {useEffect,useId,useMemo,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
+import {ChevronDown,ChevronUp} from 'lucide-react';
 import {createTimeoutSignal} from '@/lib/abort-signal';
 import reviewStyles from './StatementReview.module.css';
 import {
@@ -94,9 +95,10 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [saving,setSaving]=useState<string|null>(null);
   const [lastSaved,setLastSaved]=useState<string|null>(null);
   const [error,setError]=useState('');
+  const [expandedMobileIds,setExpandedMobileIds]=useState<string[]>([]);
 
   const [renderedRows,setRenderedRows]=useState(initialRows);
-  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setUndo(null);}
+  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setUndo(null);setExpandedMobileIds([]);}
   const categoryKey=JSON.stringify([caWorkspaceId,categoryRetry]);
   const [renderedCategories,setRenderedCategories]=useState(categoryKey);
   if(renderedCategories!==categoryKey){setRenderedCategories(categoryKey);setCategories([]);setCategoriesLoaded(false);setCategoryError('');}
@@ -260,6 +262,10 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     ).map(candidate=>candidate.id).filter(id=>id!==row.id);
   }
 
+  function toggleMobileExpanded(id:string){
+    setExpandedMobileIds(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id]);
+  }
+
   const filtered=query||review||flow!=='all'||from||to||minAmount||maxAmount;
   const noFinalizedRows=rows.length===0;
 
@@ -386,7 +392,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td headers={ledgerId+'-narration'} data-label='Original bank narration' className='ledger-narration-cell'>
               <p className='original-bank-narration desktop-bank-narration'>{row.merchant_raw||'—'}</p>
-              {row.merchant_raw?<details className='ledger-narration-disclosure'><summary title='Original bank narration — tap or focus to expand'><span className='narration-toggle-label'>Original bank narration</span><span className='original-bank-narration'>{row.merchant_raw}</span></summary></details>:<p className='original-bank-narration phone-missing-narration'>—</p>}
+              {row.merchant_raw?<details className='ledger-narration-disclosure'><summary title='Original bank narration — tap or focus to expand'><span className='narration-toggle-label'>Original bank narration</span>{' '}<span className='original-bank-narration'>{row.merchant_raw}</span></summary></details>:<p className='original-bank-narration phone-missing-narration'>—</p>}
             </td>
             <td headers={ledgerId+'-category'} data-label='Category'>
               <div className='category-cell'>
@@ -427,6 +433,145 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         </tbody>
       </table>
     </TableFrame>}
+
+    {!noFinalizedRows&&visible.length>0&&<div className='transaction-mobile-list' aria-label='Transactions'>
+      {visible.map(row=>{
+        const meaning=meanings.get(row.id)!;
+        const upiHint=relatedUpi.get(row.id);
+        const isExpanded=expandedMobileIds.includes(row.id);
+        const isSelected=selected.includes(row.id);
+        const categoryName=categories.find(category=>category.id===row.category_id)?.name||(row.category_id?'Saved category':'Uncategorized');
+        const descriptionText=row.manual_description||row.transaction_label||meaning.title;
+        const amountText=`${row.direction==='debit'?'−':'+'}${row.currency&&row.currency!=='XXX'?row.currency+' ':''}${formatTransactionDecimal(row.amount,row.currency)}`;
+        const merchantMatchIds=merchantTransactionIds(row);
+        return <article key={row.id} className={`tx-mobile-card ${isSelected?'is-selected':''} ${isExpanded?'is-expanded':''}`}>
+          <div className='tx-mobile-row'>
+            {!readOnly&&<label className='tx-mobile-check'>
+              <input
+                type='checkbox'
+                aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)}
+                checked={isSelected}
+                disabled={bulkBusy||saving!==null||isPending||selected.length>=50&&!isSelected}
+                onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}
+              />
+            </label>}
+            <div className='tx-mobile-center'>
+              <div className='tx-mobile-title'>{descriptionText}</div>
+              <div className='tx-mobile-meta'>
+                <time dateTime={row.transaction_date}>{formatDate(row.transaction_date)}</time>
+                <span className={`tx-mobile-category-pill ${row.category_review_required?'is-review':''}`}>{categoryName}</span>
+                {needsReview(row)&&<span className='tx-mobile-review-dot' title='Needs review' aria-label='Needs review'>Review</span>}
+                <button
+                  type='button'
+                  className='tx-mobile-edit-toggle'
+                  aria-expanded={isExpanded}
+                  aria-controls={`${ledgerId}-mobile-details-${row.id}`}
+                  onClick={()=>toggleMobileExpanded(row.id)}
+                >
+                  <span>{isExpanded?'Done':'Edit'}</span>
+                  {isExpanded?<ChevronUp size={13} aria-hidden='true'/>:<ChevronDown size={13} aria-hidden='true'/>}
+                </button>
+              </div>
+            </div>
+            <div className='tx-mobile-right'>
+              <div className={`tx-mobile-amount ${row.direction}`}>{amountText}</div>
+              <span className={`tx-mobile-dir-pill ${row.direction}`}>{row.direction==='credit'?'Credit':row.direction==='debit'?'Debit':'Review'}</span>
+            </div>
+          </div>
+
+          {isExpanded&&<div id={`${ledgerId}-mobile-details-${row.id}`} className='tx-mobile-details'>
+            {!readOnly&&<div className='tx-mobile-detail-block'>
+              {descriptionEditor?.id===row.id?<div className='transaction-description-editor' onKeyDown={event=>{if(event.key==='Escape'&&saving===null){setDescriptionEditor(null);setDescriptionError('')}}}>
+                <label htmlFor={ledgerId+'-mobile-edit-'+row.id}>Transaction description</label>
+                <textarea id={ledgerId+'-mobile-edit-'+row.id} rows={2} maxLength={2000} value={descriptionEditor.value} disabled={saving!==null||bulkBusy||isPending} onChange={event=>{setDescriptionEditor({id:row.id,value:event.target.value});setDescriptionError('')}}/>
+                {descriptionError&&<p role='alert' className='error'>{descriptionError}</p>}
+                <div className='row-actions'>
+                  <button type='button' className='btn small primary' disabled={saving!==null||bulkBusy||isPending} onClick={async()=>{const description=descriptionEditor.value.trim();if(!description){setDescriptionError('Enter a transaction description.');return}if(await update(row.id,{manual_description:description})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be saved. Try again.')}}>{saving===row.id?'Saving…':'Save description'}</button>
+                  <button type='button' className='btn small' disabled={saving!==null||bulkBusy||isPending} onClick={()=>{setDescriptionEditor(null);setDescriptionError('')}}>Cancel</button>
+                  {row.manual_description&&<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy||isPending} onClick={async()=>{if(await update(row.id,{manual_description:null})){setDescriptionEditor(null);setDescriptionError('')}else setDescriptionError('Description could not be reset. Try again.')}}>Reset to automatic</button>}
+                </div>
+              </div>:<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy||isPending} onClick={()=>{setDescriptionEditor({id:row.id,value:meaning.title});setDescriptionError('')}}>Edit description</button>}
+              {row.merchant_name_incomplete&&<span className='name-quality needs-review'>Check payee name</span>}
+            </div>}
+
+            <div className='tx-mobile-detail-block'>
+              <span className='tx-mobile-detail-label'>Original bank narration</span>
+              <p className='tx-mobile-raw-narration'>{row.merchant_raw||'—'}</p>
+            </div>
+
+            <div className='tx-mobile-detail-block'>
+              <span className='tx-mobile-detail-label'>Category</span>
+              <div className='category-cell'>
+                <select aria-label='Transaction category' className='cell-input category-select' disabled={readOnly||saving!==null||bulkBusy||isPending||!categoriesLoaded} value={row.category_id||''} onChange={event=>void update(row.id,{category_id:event.target.value||null})}>
+                  <option value=''>Uncategorized</option>
+                  {row.category_id&&!categories.some(category=>category.id===row.category_id)&&<option value={row.category_id}>{categoryError?'Category unavailable':!categoriesLoaded?'Loading category…':'Saved category'}</option>}
+                  {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
+                </select>
+                {!row.category_id&&meaning.inferredCategory&&(()=>{
+                  const match=categories.find(c=>c.name.toLowerCase()===meaning.inferredCategory!.toLowerCase());
+                  return !readOnly&&match
+                    ?<button type='button' className='btn small quiet' disabled={saving!==null||bulkBusy||isPending} onClick={()=>void update(row.id,{category_id:match.id})}>Suggested: {meaning.inferredCategory} · Apply</button>
+                    :<span className='muted' style={{fontSize:12}}>Suggested: {meaning.inferredCategory}</span>;
+                })()}
+                {upiHint?.recurring&&row.category_review_required&&<small className='muted' role='note'>Possible recurring monthly UPI payment — confirm the purpose.</small>}
+                {!readOnly&&row.category_id&&row.category_review_required&&<button type='button' className='btn small category-confirm' aria-label='Confirm assigned category' title='Confirm this assigned category' disabled={saving!==null||bulkBusy||isPending} onClick={()=>void update(row.id,{category_id:row.category_id,review_required:false})}>✓ Confirm</button>}
+                {!readOnly&&row.category_id&&!row.category_review_required&&['user','manual'].includes(row.category_source||'')&&upiHint&&upiHint.otherIds.length>0&&<ConfirmAction label={`Apply category to ${upiHint.otherIds.length} matching visible rows`} title='Apply this category to matching UPI payments?' description='These visible transactions have the same complete payee address, direction, currency and memo purpose (when present). A payee can have several purposes; confirm the category fits every matching row. No future rule will be created.' confirmLabel='Apply category' disabled={saving!==null||isPending} busy={bulkBusy||isPending} onConfirm={()=>applyRelatedCategory(row.category_id!,upiHint.otherIds)}/>}
+                {!readOnly&&row.category_id&&!row.category_review_required&&merchantMatchIds.length>0&&<ConfirmAction label={`Apply to all ${merchantMatchIds.length} from ${row.merchant_name||row.semantic_counterparty||'this merchant'}`} title='Apply this category to all matching merchant transactions?' description='This updates matching transactions in the loaded statement with the same merchant, direction and currency. Confirm that the purpose is the same for every match. No future rule will be created.' confirmLabel='Apply to all matching transactions' disabled={saving!==null||isPending} busy={bulkBusy||isPending} onConfirm={()=>applyRelatedCategory(row.category_id!,merchantMatchIds)}/>}
+                {row.category_id&&row.category_review_required&&<span className='needs-review'>Suggested · Confirm category</span>}
+                {row.category_review_required&&row.category_rationale&&<details className='category-rationale-popover'><summary aria-label='Why this category needs review' title='Why this category needs review'>?</summary><span role='note'>{row.category_rationale}</span></details>}
+              </div>
+            </div>
+
+            <div className='tx-mobile-detail-block'>
+              <span className='tx-mobile-detail-label'>Transaction type</span>
+              <div className='transaction-posting-type'>
+                <strong>{row.direction==='debit'?'Debit posted':row.direction==='credit'?'Credit posted':'Direction needs review'}</strong>
+                {(row.transaction_type||row.payment_rail)&&<span>{[row.transaction_type?typeLabel(row.transaction_type):null,row.payment_rail?railLabel(row.payment_rail):null].filter(Boolean).join(' · ')}</span>}
+              </div>
+            </div>
+
+            <details className='bank-narration transaction-review-details'>
+              <summary>{caWorkspaceId?'Review evidence':'Payee and review details'}</summary>
+              <label className='transaction-payee-editor'>
+                <span className='evidence-label'>{identityRole(row.identity_type)}</span>
+                <textarea
+                  rows={2}
+                  aria-label='Cleaned counterparty or statement evidence'
+                  className='cell-input merchant-clean-name'
+                  disabled={readOnly||saving!==null||bulkBusy||isPending}
+                  value={draftNames[row.id]??row.merchant_name??row.merchant_raw??''}
+                  onChange={event=>setDraftNames(current=>({...current,[row.id]:event.target.value}))}
+                  onBlur={event=>{
+                    if(readOnly)return;
+                    const name=event.target.value.trim();
+                    if(!name){setError('Counterparty name cannot be empty.');return}
+                    if(name!==(row.merchant_name??row.merchant_raw??''))void update(row.id,{merchant_name:name});
+                  }}
+                />
+              </label>
+              <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
+              <div className='transaction-audit-meta'>
+                {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {row.currency} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
+                {inferredColumnNames(row.extraction_evidence).length>0&&<p><b>Inferred columns</b>{inferredColumnNames(row.extraction_evidence).join(', ')}</p>}
+                {row.review_fields?.map(field=><p key={field}>{reviewFieldLabel(field)}</p>)}
+                {financialFaultLabel(row.extraction_evidence)&&<p className='status warn'>{financialFaultLabel(row.extraction_evidence)}. No financial value was changed.</p>}
+                {meaning.reference&&<p><b>Bank reference</b>{meaning.reference}</p>}
+                {meaning.maskedIdentifier&&<p><b>Masked identifier</b>{meaning.maskedIdentifier}</p>}
+                {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,row.currency)}</p>}
+                <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?(row.extraction_evidence?.source_unit==='grid_chunk'?' · Spreadsheet chunk ':' · Page ')+row.source_page:''}</p>
+              </div>
+            </details>
+
+            {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
+
+            {!readOnly&&<div className='tx-mobile-detail-actions'>
+              {needsReview(row)?<button type='button' className='btn small primary' disabled={saving!==null||bulkBusy||isPending} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>{saving===row.id?'Saving…':isPending?'Updating…':'Save & mark reviewed'}</button>:<button type='button' className='btn small' disabled={saving!==null||bulkBusy||isPending} onClick={()=>void update(row.id,{review_required:true})}>{saving===row.id?'Updating…':'Flag for review'}</button>}
+              {lastSaved===row.id&&!saving&&!isPending&&<span className='transaction-save-state' role='status'>Saved</span>}
+            </div>}
+          </div>}
+        </article>;
+      })}
+    </div>}
 
     </div>
     {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'No transactions have been finalized for this statement. Check its processing status above for the next step.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}
