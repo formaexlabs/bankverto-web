@@ -69,6 +69,7 @@ type Row={
 type Category={id:string;name:string;kind:string};
 
 type FlowFilter='all'|'credit'|'debit';
+const ROWS_PER_PAGE=100;
 
 export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId,sourceSha256,crossAccountCandidateCount=0,caClientId=null,statementCurrency=null}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null;crossAccountCandidateCount?:number;caClientId?:string|null;statementCurrency?:string|null}){
   const resolveCurrency=(rowCurrency?:string|null)=>(rowCurrency&&rowCurrency!=='XXX')?rowCurrency:(statementCurrency&&statementCurrency!=='XXX'?statementCurrency:'XXX');
@@ -106,7 +107,11 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const shiftKeyPressedRef=useRef(false);
 
   const [renderedRows,setRenderedRows]=useState(initialRows);
-  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setUndo(null);setExpandedMobileIds([]);}
+  const [page,setPage]=useState(1);
+  if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setUndo(null);setExpandedMobileIds([]);setPage(1);}
+  const filterKey=JSON.stringify([query,review,needsAttentionOnly,flow,from,to,minAmount,maxAmount]);
+  const [renderedFilterKey,setRenderedFilterKey]=useState(filterKey);
+  if(renderedFilterKey!==filterKey){setRenderedFilterKey(filterKey);setPage(1);}
   const categoryKey=JSON.stringify([caWorkspaceId,categoryRetry]);
   const [renderedCategories,setRenderedCategories]=useState(categoryKey);
   if(renderedCategories!==categoryKey){setRenderedCategories(categoryKey);setCategories([]);setCategoriesLoaded(false);setCategoryError('');}
@@ -209,6 +214,9 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   },[rows,meanings,categories,query,review,needsAttentionOnly,flow,from,to,minAmount,maxAmount,hideFilters]);
 
   const visibleSelected=visible.filter(row=>selected.includes(row.id)).map(row=>row.id);
+  const totalPages=Math.max(1,Math.ceil(visible.length/ROWS_PER_PAGE));
+  const currentPage=Math.min(page,totalPages);
+  const paginatedRows=useMemo(()=>visible.slice((currentPage-1)*ROWS_PER_PAGE,currentPage*ROWS_PER_PAGE),[visible,currentPage]);
   const relatedUpi=useMemo(()=>upiReviewHints(documentId?visible:[]),[documentId,visible]);
 
   async function update(id:string,patch:Record<string,unknown>,options?:{refreshServer?:boolean}){
@@ -432,7 +440,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
       <table className='table identity-ledger transaction-ledger mobile-card-table'>
         <thead><tr>{!readOnly&&<th id={ledgerId+'-select'} scope='col'>Select</th>}<th id={ledgerId+'-date'} scope="col">Date</th><th id={ledgerId+'-description'} scope="col">Transaction description</th><th id={ledgerId+'-narration'} scope="col">Original bank narration</th><th id={ledgerId+'-category'} scope="col">Category</th><th id={ledgerId+'-posting-type'} scope="col">Transaction type</th><th id={ledgerId+'-amount'} scope="col" className="numeric">Amount</th><th id={ledgerId+'-action'} scope="col">Action</th></tr></thead>
         <tbody>
-          {visible.map(row=>{
+          {paginatedRows.map(row=>{
             const meaning=meanings.get(row.id)!;
             const refDetails=extractNarrationReferenceDetails(row.merchant_raw||row.description,row.bank_reference);
             const upiHint=relatedUpi.get(row.id);
@@ -542,7 +550,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     </TableFrame>}
 
     {!noFinalizedRows&&visible.length>0&&<div className='transaction-mobile-list' aria-label='Transactions'>
-      {visible.map(row=>{
+      {paginatedRows.map(row=>{
         const meaning=meanings.get(row.id)!;
         const refDetails=extractNarrationReferenceDetails(row.merchant_raw||row.description,row.bank_reference);
         const upiHint=relatedUpi.get(row.id);
@@ -685,6 +693,14 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         </article>;
       })}
     </div>}
+
+    {!noFinalizedRows&&visible.length>ROWS_PER_PAGE&&<nav aria-label='Transactions pagination' style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:12,marginTop:14,padding:'8px 0'}}>
+      <span className='muted' style={{fontSize:13}}>Page {currentPage} of {totalPages} · Showing {(currentPage-1)*ROWS_PER_PAGE+1}–{Math.min(currentPage*ROWS_PER_PAGE,visible.length)} of {visible.length}</span>
+      <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <button type='button' className='btn small' style={{minHeight:44}} disabled={currentPage<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Previous</button>
+        <button type='button' className='btn small' style={{minHeight:44}} disabled={currentPage>=totalPages} onClick={()=>setPage(p=>Math.min(totalPages,p+1))}>Next</button>
+      </div>
+    </nav>}
 
     </div>
     {!visible.length&&<div className='empty-state ledger-empty'><h3>{hideFilters?'No matching transactions':noFinalizedRows?'No finalized transactions yet':'No matching transactions'}</h3><p className='muted'>{hideFilters?'Adjust the full-ledger filters above to broaden the result set.':noFinalizedRows?'No transactions have been finalized for this statement. Check its processing status above for the next step.':'Adjust the statement filters or clear them to return to the current page.'}</p></div>}

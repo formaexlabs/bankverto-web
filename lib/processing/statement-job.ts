@@ -7,7 +7,6 @@ import {hasStatementVisionConsent,hasStatementGridConsent} from './vision-consen
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
 import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './page-checkpoint-coverage.mjs';
-import {statementTopic} from '../processing-priority';
 import type * as NativeReader from './native-import';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 import {PROCESSING_CONFIG} from './config';
@@ -242,20 +241,6 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   if (validation.error) throw new Error('dispatch_authorization_unavailable');
   if (validation.data !== true) return 'terminal';
 
-  // Older queued table deliveries can still arrive on the previous visual topic.
-  // Re-route the authenticated delivery before claiming a lease or downloading a file.
-  const routingJob=await db.from('processing_jobs').select('document_id,workspace_id,status').eq('id',message.jobId).maybeSingle();
-  if(routingJob.error)throw Error('processing_routing_unavailable');
-  if(!routingJob.data||['completed','failed','awaiting_input','cancelled'].includes(routingJob.data.status))return 'terminal';
-  const routingSource=await db.from('documents').select('mime_type').eq('id',routingJob.data.document_id).eq('workspace_id',routingJob.data.workspace_id).maybeSingle();
-  if(routingSource.error)throw Error('processing_routing_unavailable');
-  if (routingSource.data && isNativeStatementMime(routingSource.data.mime_type)!==Boolean(tableReader)) {
-    const {send}=await import('@vercel/queue');
-    await send(statementTopic(isNativeStatementMime(routingSource.data.mime_type),priority),message,{
-      idempotencyKey:'processing-relay:'+message.jobId+':'+createHash('sha256').update(message.dispatchToken).digest('hex').slice(0,32),
-    });
-    return 'completed'; // acknowledge delivery only; the destination owns the job.
-  }
   const worker = 'cloudflare-vision:' + randomUUID(); // Existing fenced RPC contract.
   const lease = {p_job_id: message.jobId, p_worker_id: worker};
   // Global gate: only a couple of statements are read at once. Paid (priority)
@@ -331,12 +316,14 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
   let paidReadingStarted = job.progress >= 30;
   let visionPage: number | null = null;
+  let sourceMimeType: string | null = null;
   let latestProgress = Math.max(job.progress, 5);
   try {
     const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at,uploaded_by,original_filename,statement_metadata')
       .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
     if (lookup.error) throw new Error('source_lookup_unavailable');
     const source = lookup.data;
+    sourceMimeType = source?.mime_type ?? null;
     if (!source || (!isNativeStatementMime(source.mime_type) && !isVisualStatementMime(source.mime_type)) || source.source_deleted_at ||
         !source.storage_path || !source.source_sha256 || !Number.isSafeInteger(source.byte_size) ||
         source.byte_size < 1 || source.byte_size > maxUploadBytes) {
@@ -375,8 +362,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const inputs = password?.startsWith('native-options:') ? JSON.parse(password.slice('native-options:'.length)) : {};
       if (!await update('processing','native_parsing',30,null,null)) return 'deferred';
       paidReadingStarted = true;
-      if(!tableReader)throw Error('native_worker_unavailable');
-      const native = await tableReader.parseNativeStatement(bytes, source.original_filename, source.mime_type, inputs, deadline);
+      const activeTableReader = tableReader ?? await import('./native-import');
+      const native = await activeTableReader.parseNativeStatement(bytes, source.original_filename, source.mime_type, inputs, deadline);
       const finalized = await db.rpc('finalize_native_statement_with_balances',{
         ...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,p_balances:native.balances,
       });
@@ -401,7 +388,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     if(!/^[0-9a-f]{64}$/i.test(process.env.BANKVERTO_PROCESSING_INPUT_KEY?.trim()??''))throw Error('checkpoint_setup_pending');
     const provider = createStatementVision();
-    const transactionLimit = 25000;
+    const transactionLimit = 50000;
     // Probe the new RPC contract before any paid reading. Missing migrations
     // must not consume AI capacity or silently select a weaker finalizer.
     {
@@ -431,9 +418,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const readPages = async () => {
       if(genericTable){
         if(createHash('sha256').update(bytes).digest('hex')!==source.source_sha256)throw Error('source_checksum_mismatch');
-        if(!tableReader)throw Error('native_worker_unavailable');
+        const activeTableReader = tableReader ?? await import('./native-import');
         const {gridPages}=await import('./grid-pages.mjs');
-        return gridPages(await tableReader.decodeStatementGrid(bytes,source.original_filename,source.mime_type,deadline),maxPages);
+        return gridPages(await activeTableReader.decodeStatementGrid(bytes,source.original_filename,source.mime_type,deadline),maxPages);
       }
       if(source.mime_type==='application/pdf')return readStatementPdf(bytes,manifest,maxPages,password,page=>completed.has(page),pageRange);
       return [await readStatementImage(bytes,manifest,source.mime_type)];
@@ -1167,7 +1154,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       );
     });
 
-    const rowChunks = chunkStatementRowsByPage(pRowsPayload, 150);
+    const rowChunks = chunkStatementRowsByPage(pRowsPayload, 500);
     const firstChunk = rowChunks[0] ?? pRowsPayload;
     const finalized = await db.rpc('finalize_cloudflare_statement_checkpoints', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
@@ -1309,7 +1296,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     } else {
       console.error('statement_processing_unmapped_error', {
         jobId: job.id,
-        mimeType: routingSource.data?.mime_type,
+        mimeType: sourceMimeType,
         page: visionPage,
         message: error?.message ?? String(failure),
         stack: error?.stack,

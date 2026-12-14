@@ -14,5 +14,5 @@ export const PROCESSING_CONFIG = {
   maxActiveJobs: 2,                   // Global active processing job gate
   visionConcurrency: 4,               // Pages extracted concurrently per batch
   visionRetryBaseMs: 1500,            // Base backoff for transient provider retries
-  maxPdfPages: 500,                   // Upper page cap aligned with Pro / CA Practice / CA Firm
+  maxPdfPages: 1000,                  // Upper page cap aligned with 1,000-page scale
 } as const;

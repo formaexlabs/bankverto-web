@@ -283,13 +283,10 @@ export async function POST(req: Request) {
   // The same lease / Cloudflare limits still apply to both queues.
   const topic=await processingTopic(supabase,user.id,job.workspace_id,nativeSource||genericTable);
   const priority = topic.includes('priority');
-  const tableReader = (nativeSource || genericTable)
-    ? await import('@/lib/processing/native-import')
-    : undefined;
   const { runCloudflarePdfJob } = await import('@/lib/processing/statement-job');
   const outcome = await runCloudflarePdfJob(
     { jobId: job.id, dispatchToken, startedAt },
-    tableReader,
+    undefined,
     priority,
   );
 

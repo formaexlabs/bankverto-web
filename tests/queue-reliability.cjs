@@ -15,7 +15,7 @@ function compile(file) {
   mod.require = key => key === '@vercel/queue'
     ? {handleCallback: (fn, opts) => {registered.push({fn, opts});return fn;}}
     : key === '@/lib/processing/statement-job'
-      ? {runCloudflarePdfJob: async (message,reader,priority) => {visionCalls.push(message);lanes.push([Boolean(reader),priority]);return visionStatus;}}
+      ? {runCloudflarePdfJob: async ({jobId,dispatchToken},reader,priority) => {visionCalls.push({jobId,dispatchToken});lanes.push([Boolean(reader),priority]);return visionStatus;}}
       : key==='@/lib/processing/native-import'?{decodeStatementGrid(){}}:original(key);
   mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}

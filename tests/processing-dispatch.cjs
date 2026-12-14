@@ -1,11 +1,38 @@
 const assert=require('node:assert/strict');
-const fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
+const fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),ts=require('typescript');
+const repoRoot=path.resolve(__dirname,'..');
+const compiledCache=new Map();
+function resolveTsModule(specifier,fromFile){
+ const base=specifier.startsWith('@/')
+  ?path.resolve(repoRoot,specifier.slice(2))
+  :(specifier.startsWith('./')||specifier.startsWith('../'))
+   ?path.resolve(path.dirname(path.resolve(repoRoot,fromFile)),specifier)
+   :null;
+ if(!base)return null;
+ for(const candidate of [base,base+'.ts',base+'.tsx',base+'.mjs',base+'.js',base+'.json',path.join(base,'index.ts'),path.join(base,'index.tsx'),path.join(base,'index.js')]){
+  if(fs.existsSync(candidate)&&fs.statSync(candidate).isFile())return candidate;
+ }
+ return null;
+}
 function compile(file,overrides={}){
- const m=new Module(file,module);m.filename=file;m.paths=module.paths;
- const orig=m.require.bind(m);m.require=k=>overrides[k]||orig(k);
- m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{
+ const absFile=path.resolve(repoRoot,file);
+ const m=new Module(absFile,module);m.filename=absFile;m.paths=Module._nodeModulePaths(path.dirname(absFile));
+ const orig=m.require.bind(m);
+ m.require=k=>{
+  if(Object.prototype.hasOwnProperty.call(overrides,k))return overrides[k];
+  const resolved=resolveTsModule(k,file);
+  if(resolved){
+   if(resolved.endsWith('.ts')||resolved.endsWith('.tsx')){
+    if(!compiledCache.has(resolved))compiledCache.set(resolved,compile(path.relative(repoRoot,resolved),overrides));
+    return compiledCache.get(resolved);
+   }
+   return orig(resolved);
+  }
+  return orig(k);
+ };
+ m._compile(ts.transpileModule(fs.readFileSync(absFile,'utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
- }).outputText,file);
+ }).outputText,absFile);
  return m.exports;
 }
 const gate=compile('lib/processing-priority.ts');
@@ -60,6 +87,7 @@ const route=compile('app/api/process/route.ts',{
  '@/lib/processing/retry-input':{prepareCloudflarePdfRetry:async(_job,_token,password)=>{
   preparedInput=password;return true;
  }},
+ '@/lib/processing/statement-job':{runCloudflarePdfJob:async()=>'continued'},
  '@vercel/queue':{send:async(topic,message,options)=>{sent.push({topic,message,options})}},
 });
 const req=body=>new Request('https://example.test/api/process',{
