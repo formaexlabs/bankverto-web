@@ -788,7 +788,19 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         opening_balance_check: 'matched',
         closing_balance_check: 'matched',
         net_change_check: 'matched',
+        mathematically_complete: true,
+        suppress_review_items: true,
+        missing_balance_delta: null,
+      } as typeof statementLabels & {
+        mathematically_complete: boolean;
+        suppress_review_items: boolean;
+        missing_balance_delta: string | null;
       };
+    } else if (reconciledResult.audit.missingBalanceDelta) {
+      statementLabels = {
+        ...statementLabels,
+        missing_balance_delta: reconciledResult.audit.missingBalanceDelta,
+      } as typeof statementLabels & { missing_balance_delta: string };
     }
 
     // Tier 1 synchronous deterministic naming, directional labeling & categorization

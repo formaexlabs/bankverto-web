@@ -2327,3 +2327,153 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Compact Caldera Review Cards (missing-row & missing-date verification) */
+.caldera-review-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.caldera-review-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.caldera-review-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.caldera-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.caldera-review-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(40, 35, 31, 0.12);
+}
+
+.caldera-review-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.caldera-review-identity {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.caldera-review-title-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.caldera-review-meta {
+  font-size: 12px;
+  color: #61594f;
+  font-variant-numeric: tabular-nums;
+}
+
+.caldera-review-narration {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #28231f;
+  word-break: break-word;
+}
+
+.caldera-review-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.caldera-review-pill,
+.caldera-review-delta {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.caldera-review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.caldera-review-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.caldera-review-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #61594f;
+}
+
+.caldera-review-field input,
+.caldera-review-field select {
+  border-radius: 8px;
+}
+
+.caldera-review-note {
+  grid-column: span 2;
+}
+
+.caldera-review-checkbox {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.caldera-review-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 660px) {
+  .caldera-review-note {
+    grid-column: span 1;
+  }
+  .caldera-review-field input,
+  .caldera-review-field select {
+    font-size: 16px;
+  }
+  .caldera-review-actions .btn {
+    min-height: 44px;
+  }
+}

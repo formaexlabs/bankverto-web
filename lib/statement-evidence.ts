@@ -11,7 +11,9 @@ export type PendingStatementRow={statement_sequence:number;source_page?:number;s
  running_balance?:string|null;extraction_evidence?:{printed_transaction_date?:string};review_pending_fields:string[]};
 export function pendingStatementRows(metadata:unknown):PendingStatementRow[]{
  if(!metadata||typeof metadata!=='object')return [];
- const rows=(metadata as Record<string,unknown>).review_pending_rows;
+ const record=metadata as Record<string,unknown>;
+ if(record.suppress_review_items===true||record.mathematically_complete===true)return [];
+ const rows=record.review_pending_rows;
  return Array.isArray(rows)?rows.filter((row):row is PendingStatementRow=>!!row&&typeof row==='object'&&Number.isInteger(row.statement_sequence)&&Array.isArray(row.review_pending_fields)):[];
 }
 const checkLabels:Record<string,string>={running_balance_chain:'The running balance chain is unavailable or incomplete.',transaction_year:'Some transaction dates have no verified year.',direction:'Some amounts have no verified debit or credit direction.',row_coverage:'Complete source row coverage could not be independently checked.'};

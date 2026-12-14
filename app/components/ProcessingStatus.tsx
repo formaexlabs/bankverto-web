@@ -20,7 +20,7 @@ const STAGE_ALIASES:Record<string,string>={
  awaiting_upload:'awaiting_upload',
  preparing:'uploading',uploading:'uploading',queuing:'uploading',starting:'uploading',queued:'uploading',
  dispatched:'uploading',downloading:'reading',reading:'reading',
- extracting:'extracting',normalizing:'cleaning',cleaning:'cleaning',
+ extracting:'extracting',cloudflare_vision:'extracting',native_parsing:'extracting',normalizing:'cleaning',cleaning:'cleaning',
  enriching:'enriching',validating_transactions:'validating',validating:'validating',
  partial:'partial',finalizing:'finalizing',completed:'completed',failed:'failed',awaiting_input:'awaiting_input',
  worker_claimed:'resume',continuing:'resume',retrying:'resume',provider_backoff:'resume',
@@ -30,10 +30,10 @@ const STATUS_COPY:Record<string,string>={
  awaiting_upload:'Waiting for the source file',
  uploading:'Securing your statement',
  reading:'Reading the document',
- extracting:'Extracting transaction rows',
+ extracting:'Extracting transactions with AI',
  cleaning:'Cleaning statement narration',
  enriching:'Organising transactions',
- validating:'Checking financial integrity',
+ validating:'Verifying opening & closing balances',
  finalizing:'Saving your transactions',
  partial:'Partial statement needs source dates',
  completed:'Statement ready',
@@ -126,7 +126,7 @@ function formatEta(seconds:number){
 type Sample={progress:number;at:number};
 
 export default function ProcessingStatus({
- stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,expiredFromErrorCode,
+ stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,expiredFromErrorCode,pageCount,
 }:{
  stage?:string|null;
  status?:string|null;
@@ -140,6 +140,7 @@ export default function ProcessingStatus({
  completedRows?:number|null;
  totalRows?:number|null;
  expiredFromErrorCode?:string|null;
+ pageCount?:number|null;
 }){
  const rawProgress=Number(progress||0);
  const safeProgress=Number.isFinite(rawProgress)?Math.max(0,Math.min(100,rawProgress)):0;
@@ -153,9 +154,16 @@ export default function ProcessingStatus({
  const queued=status==='queued'&&current!=='awaiting_upload'&&!resuming;
  const active=!terminal&&current!=='awaiting_upload'&&!queued;
  const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;
- const label=queued?(isRecoverableAIProviderError(errorCode)?'Waiting for processing capacity':'Waiting to resume processing'):resuming?'Continuing with saved pages':current==='failed'?calmFailedTitle(errorCode):STATUS_COPY[current]||'Processing statement';
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
+ const totalPages=pageCount&&pageCount>0?pageCount:null;
+ const currentPage=current==='extracting'&&totalPages&&safeProgress>=20&&safeProgress<82
+  ?Math.min(totalPages,Math.max(1,Math.round(((safeProgress-20)/62)*totalPages)))
+  :null;
+ const queuedLabel=isRecoverableAIProviderError(errorCode)
+  ?'Waiting for processing capacity'
+  :(attemptCount>1||continuationCount>0)?'Waiting to resume processing':'Queued for AI extraction';
+ const label=queued?queuedLabel:resuming?'Continuing with saved pages':current==='failed'?calmFailedTitle(errorCode):currentPage&&totalPages?`Extracting transactions with AI (page ${currentPage} of ${totalPages})`:STATUS_COPY[current]||'Processing statement';
  const step=queued?0:index>=0?index+1:current==='completed'?PIPELINE.length:0;
  const percent=current==='completed'?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
  const clock=useBrowserClock();
@@ -216,7 +224,7 @@ export default function ProcessingStatus({
     <div className='processing-copy'>
      {!compact&&<span className='processing-kicker'>Processing workspace</span>}
      <strong>{label}</strong>
-     {!compact&&<small>{queued?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.':resuming?'Pages already read are saved. The next batch starts automatically in a few seconds. You can leave this page.':supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode)}</small>}
+     {!compact&&<small>{queued?(attemptCount>1||continuationCount>0||isRecoverableAIProviderError(errorCode)?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.':'Your statement is queued for AI extraction. Progress updates automatically as each page completes.'):resuming?'Pages already read are saved. The next batch starts automatically in a few seconds. You can leave this page.':supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode)}</small>}
      {coverageLabel&&<small>{coverageLabel}</small>}
     </div>
     <div className='processing-meta'>

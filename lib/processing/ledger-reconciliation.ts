@@ -309,6 +309,7 @@ export type StatementBalanceAudit = {
   computedCredits: string;
   computedDebits: string;
   rowBalanceMismatches: number[];
+  missingBalanceDelta: string | null;
 };
 
 export function reconcileAndAuditStatementRows<T extends ReconcilableRow>(params: {
@@ -393,18 +394,23 @@ export function reconcileAndAuditStatementRows<T extends ReconcilableRow>(params
   let closingCheck: 'matched' | 'mismatch' | 'unavailable' = 'unavailable';
   let netChangeCheck: 'matched' | 'unavailable' = 'unavailable';
   let reconciled = false;
+  let missingBalanceDelta: string | null = null;
+  const toleranceScaled = BigInt(100); // 0.01
 
-  if (openingScaled !== null && closingScaled !== null && normalizedRows.length > 0 && !hasInvalidMandatoryRow) {
+  if (openingScaled !== null && closingScaled !== null && normalizedRows.length > 0) {
     const computedClosing = openingScaled + totalCreditsScaled - totalDebitsScaled;
+    const delta = closingScaled - computedClosing;
+    const absDelta = delta < BigInt(0) ? -delta : delta;
     const creditsMatch = reportedCreditsScaled === null || reportedCreditsScaled === totalCreditsScaled;
     const debitsMatch = reportedDebitsScaled === null || reportedDebitsScaled === totalDebitsScaled;
-    if (computedClosing === closingScaled && rowBalanceMismatches.length === 0 && creditsMatch && debitsMatch) {
+    if (!hasInvalidMandatoryRow && absDelta <= toleranceScaled && rowBalanceMismatches.length === 0 && creditsMatch && debitsMatch) {
       reconciled = true;
       openingCheck = 'matched';
       closingCheck = 'matched';
       netChangeCheck = 'matched';
-    } else if (computedClosing !== closingScaled) {
-      closingCheck = 'mismatch';
+    } else if (absDelta > toleranceScaled || rowBalanceMismatches.length > 0) {
+      closingCheck = absDelta > toleranceScaled ? 'mismatch' : 'unavailable';
+      missingBalanceDelta = formatScaledAmount(delta, 2);
     }
   }
 
@@ -436,6 +442,7 @@ export function reconcileAndAuditStatementRows<T extends ReconcilableRow>(params
       computedCredits: formatScaledAmount(totalCreditsScaled, 2),
       computedDebits: formatScaledAmount(totalDebitsScaled, 2),
       rowBalanceMismatches,
+      missingBalanceDelta,
     },
   };
 }

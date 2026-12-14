@@ -22,7 +22,7 @@ export async function GET(request:Request){
     const meta=statementBalanceEvidence(d.statement_metadata||{});
     const start=d.review_period_start||meta.period_start,end=d.review_period_end||meta.period_end;
     const decimal=(value:unknown)=>typeof value==='string'&&/^-?\d+(?:\.\d+)?$/.test(value)?value:null;
-    return {id:d.id,filename:d.original_filename,accountKey:ctx.ca?d.review_account_label?.trim().toLowerCase()||null:d.financial_account_id||null,currency:String(meta.currency||'XXX'),sha256:d.source_sha256,start:typeof start==='string'&&validCalendarDate(start)?start:null,end:typeof end==='string'&&validCalendarDate(end)?end:null,labelled:!!d.review_period_start||meta.period_source==='statement_label',opening:decimal(meta.opening_balance),closing:decimal(meta.closing_balance),balanceVerified:meta.net_change_check==='matched'};
+    return {id:d.id,filename:d.original_filename,accountKey:ctx.ca?d.review_account_label?.trim().toLowerCase()||null:d.financial_account_id||null,currency:String(meta.currency||'XXX'),sha256:d.source_sha256,start:typeof start==='string'&&validCalendarDate(start)?start:null,end:typeof end==='string'&&validCalendarDate(end)?end:null,labelled:!!d.review_period_start||meta.period_source==='statement_label',opening:decimal(meta.opening_balance),closing:decimal(meta.closing_balance),balanceVerified:meta.net_change_check==='matched'||meta.mathematically_complete===true};
   });
   const locks=await ctx.s.from('review_periods').select('id,period_start,period_end,financial_account_id,client_id,signed_at').eq('workspace_id',ctx.workspaceId).is('reopened_at',null);
   if(locks.error)return NextResponse.json({error:'Review locks could not load. Retry shortly.'},{status:503});

@@ -81,16 +81,26 @@ export default function StatementProcessing({
   const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword && !needsInterpretation && !isLegacyLayoutProviderError(errorCode) && !monthlyLimitHit && !ledgerWriteFailed;
   const pending = busy || isRefreshing;
 
+  // Poll every 2s for the first 30s so status updates feel responsive, then 5s.
   // Failed jobs must NOT poll forever or burn the user's API quota.
-  // Explicitly resumed jobs will enter queued/processing and start polling.
+  const [fastPolling, setFastPolling] = useState(true);
+  useEffect(() => {
+    if (!active) {
+      setFastPolling(true);
+      return;
+    }
+    const timer = setTimeout(() => setFastPolling(false), 30_000);
+    return () => clearTimeout(timer);
+  }, [active]);
+
   useEffect(() => {
     if (!active) return;
     return startVisiblePolling(() => {
       startRefreshTransition(() => {
         router.refresh();
       });
-    }, 5000);
-  }, [active, router]);
+    }, fastPolling ? 2000 : 5000);
+  }, [active, fastPolling, router]);
 
   const jobId = job?.id;
   const startProcessing = useCallback(() => {
@@ -213,6 +223,7 @@ export default function StatementProcessing({
         errorCode={errorCode}
         completedRows={job?.enrichment_completed_rows}
         totalRows={job?.enrichment_total_rows}
+        pageCount={pageCount}
         expiredFromErrorCode={expiredFromErrorCode}
       />}
       {waitingForUpload && (

@@ -218,6 +218,57 @@ function areSimilarNarrations(a: IndexedRow<any>, b: IndexedRow<any>): boolean {
   return minLen >= 2 ? overlap / minLen >= 0.65 : overlap === 1;
 }
 
+const BALANCE_MARKER_RE =
+  /^\s*(?:opening\s+balance|closing\s+balance|beginning\s+balance|ending\s+balance|starting\s+balance|final\s+balance|brought\s+forward|carried\s+forward|balance\s+(?:b\/f|c\/f|bf|cf|brought\s+forward|carried\s+forward)|(?:b\/f|c\/f)\s+balance)\b/i;
+
+const SUMMARY_TABLE_RE =
+  /^\s*(?:statement\s+summary|account\s+summary|term\s+deposit(?:\s+summary)?|fixed\s+deposit\s+summary|loan\s+summary|reward\s+(?:points?\s+)?summary|tds\s+summary|tax\s+summary|transaction\s+count(?:\s+summary)?|summary\s+of\s+(?:accounts?|transactions?|balances?)|total\s+(?:debits?|credits?|withdrawals?|deposits?|transactions?)|grand\s+total)\b/i;
+
+const RECONCILIATION_TOLERANCE_SCALED = BigInt(100); // 0.01
+
+export function isNonTransactionSummaryOrZeroRow(row: ReconcilableRow): boolean {
+  const narration = String(row.description ?? row.merchant_raw ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // 1) Narration is a balance brought/carried forward marker or summary table row
+  if (narration && (BALANCE_MARKER_RE.test(narration) || SUMMARY_TABLE_RE.test(narration))) {
+    return true;
+  }
+
+  // 2) Explicit zero-amount / non-monetary status or memo line (both debit == 0 and credit == 0)
+  const rawDebit = (row as Record<string, unknown>).debit;
+  const rawCredit = (row as Record<string, unknown>).credit;
+  if (rawDebit !== undefined || rawCredit !== undefined) {
+    const d = parseScaledAmount(rawDebit as number | string | null | undefined);
+    const c = parseScaledAmount(rawCredit as number | string | null | undefined);
+    const a = parseScaledAmount(row.amount);
+    if ((d === null || d === BigInt(0)) && (c === null || c === BigInt(0)) && (a === null || a === BigInt(0))) {
+      if (d === BigInt(0) || c === BigInt(0) || a === BigInt(0)) {
+        return true;
+      }
+    }
+  }
+  if (row.amount !== null && row.amount !== undefined && String(row.amount).trim() !== '') {
+    const amtScaled = parseScaledAmount(row.amount);
+    if (amtScaled === BigInt(0)) {
+      return true;
+    }
+  }
+
+  // 3) Lacks a valid transaction date AND has no standalone debit/credit movement
+  const rawDate = String(row.transaction_date ?? '').trim();
+  const hasValidDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate);
+  const amtScaled = parseScaledAmount(row.amount);
+  const dir = parseDirection(row);
+  const hasStandaloneMovement = amtScaled !== null && amtScaled > BigInt(0) && dir !== null;
+  if (!hasValidDate && !hasStandaloneMovement) {
+    return true;
+  }
+
+  return false;
+}
+
 export function reconcileStatementDeduplication<T extends ReconcilableRow>(params: {
   rows: T[];
   headerText?: string | null;
@@ -271,6 +322,7 @@ export function reconcileStatementDeduplication<T extends ReconcilableRow>(param
 
   const stitched = stitchContinuationRows(yearNormalized);
   const scrubbedPass1 = scrubCrossRowNarrationBleed(stitched);
+  const filteredPass1 = scrubbedPass1.filter((row) => !isNonTransactionSummaryOrZeroRow(row));
   let bleedScrubbedCount = 0;
   for (let i = 0; i < stitched.length; i++) {
     if (cleanNarrationText(stitched[i]) !== cleanNarrationText(scrubbedPass1[i])) {
@@ -279,7 +331,7 @@ export function reconcileStatementDeduplication<T extends ReconcilableRow>(param
   }
 
   // Step 2: Index every row in O(N)
-  const indexed: IndexedRow<T>[] = scrubbedPass1.map((row, origIndex) => {
+  const indexed: IndexedRow<T>[] = filteredPass1.map((row, origIndex) => {
     const text = cleanNarrationText(row);
     const dir = parseDirection(row);
     const amt = parseScaledAmount(row.amount);
@@ -493,11 +545,15 @@ export function reconcileStatementDeduplication<T extends ReconcilableRow>(param
   // Verify final math reconciliation state
   const finalIndexed = order === 'desc' ? [...selectedChrono].reverse() : selectedChrono;
   const finalTotals = computeNet(finalIndexed);
+  const netDelta =
+    openingScaled !== null && closingScaled !== null
+      ? openingScaled + finalTotals.net - closingScaled
+      : null;
+  const absNetDelta = netDelta !== null ? (netDelta < BigInt(0) ? -netDelta : netDelta) : null;
   const reconciled =
-    openingScaled !== null &&
-    closingScaled !== null &&
+    absNetDelta !== null &&
     finalRows.length > 0 &&
-    openingScaled + finalTotals.net === closingScaled &&
+    absNetDelta <= RECONCILIATION_TOLERANCE_SCALED &&
     countBalanceBreaks(selectedChrono) === 0;
 
   return {
