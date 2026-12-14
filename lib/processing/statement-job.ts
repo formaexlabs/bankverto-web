@@ -480,7 +480,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       // Budget exhausted: return the job to the queue. Progress is not required;
       // the database bounds consecutive progress-free yields.
       const result=await createServiceAdmin(AbortSignal.timeout(8000)).rpc('yield_processing_job',lease);
-      if(result.error)throw Error('checkpoint_continuation_failed');
+      if(result.error){
+        if(result.error.message?.includes('processing_lease_lost'))return 'deferred' as const;
+        throw Error('checkpoint_continuation_failed');
+      }
       return 'continued' as const;
     }
     const rows: CandidateLedgerRow[] = [];
@@ -682,8 +685,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       };
     }
 
-    // Returns 'continued' when the budget ran out, otherwise undefined.
-    async function flush(): Promise<'continued'|undefined> {
+    // Returns 'continued' or 'deferred' when the budget ran out, otherwise undefined.
+    async function flush(): Promise<'continued'|'deferred'|undefined> {
       const work = batch; batch = [];
       if (!work.length) return undefined;
       const settled = await Promise.allSettled(work.map(async item =>

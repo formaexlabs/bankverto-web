@@ -162,7 +162,7 @@ export default function ProcessingStatus({
  const showAttempt=attemptCount>1&&(Boolean(errorCode)||status==='failed');
  const sliceInFlightRef=useRef(false);
  useEffect(()=>{
-  const isRunnable=(status==='queued'||status==='processing')&&current!=='awaiting_upload'&&Boolean(jobId);
+  const isRunnable=(status==='queued'||status==='processing'||status==='retrying')&&current!=='awaiting_upload'&&Boolean(jobId);
   if(!isRunnable||!jobId)return;
   let cancelled=false;
   let chainTimer:ReturnType<typeof setTimeout>|null=null;
@@ -181,7 +181,7 @@ export default function ProcessingStatus({
      if(cancelled)return;
      if(res.ok){
       onSliceComplete?.();
-      if(payload?.hasMore===true||payload?.status==='queued'||payload?.status==='processing'){
+      if(payload?.hasMore===true||payload?.status==='queued'||payload?.status==='processing'||payload?.status==='retrying'){
        if(chainTimer)clearTimeout(chainTimer);
        chainTimer=setTimeout(runSlice,100);
       }

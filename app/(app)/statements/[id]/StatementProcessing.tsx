@@ -62,9 +62,9 @@ export default function StatementProcessing({
   const [error, setError] = useState('');
   const requestInFlight = useRef(false);
 
-  const partial = documentStatus === 'partial'&&!['queued','processing','completed'].includes(job?.status||'');
+  const partial = documentStatus === 'partial'&&!['queued','processing','retrying','completed'].includes(job?.status||'');
   const status = partial ? 'partial' : job?.status || documentStatus;
-  const active = status === 'queued' || status === 'processing';
+  const active = status === 'queued' || status === 'processing' || status === 'retrying';
   const errorCode = job?.error_code;
   const needsPassword = status === 'awaiting_input' || errorCode === 'password_required' || errorCode === 'invalid_password';
   const waitingForUpload = job?.stage === 'awaiting_upload';
@@ -125,7 +125,7 @@ export default function StatementProcessing({
             startRefreshTransition(() => {
               router.refresh();
             });
-            if (payload?.hasMore === true || payload?.status === 'queued' || payload?.status === 'processing') {
+            if (payload?.hasMore === true || payload?.status === 'queued' || payload?.status === 'processing' || payload?.status === 'retrying') {
               if (chainTimer) clearTimeout(chainTimer);
               chainTimer = setTimeout(runSlice, 100);
             }
@@ -255,7 +255,7 @@ export default function StatementProcessing({
                       ? (extractionErrorHint(errorCode) || 'The financial rows could not be verified safely. Your source file remains available; retrying does not use additional page allowance.')
                       : 'Your statement is saved. Retry processing without uploading it again or using more of your page allowance.';
 
-  const terminalIssueCard = Boolean(job && !waitingForUpload && ['failed', 'awaiting_input'].includes(status));
+  const terminalIssueCard = Boolean(job && !waitingForUpload && ['failed', 'paused', 'awaiting_input'].includes(status));
 
   return (
     <section className="statement-progress bv-operate-journey">

@@ -41,12 +41,12 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const uploadHref=(ca?'/ca/upload':'/upload')+(newUploadParams.size?'?'+newUploadParams:'');
  const canEditTransactions=!ca||globalAdmin===true||['owner','admin'].includes(role);const canProcess=doc.uploaded_by===user.id||canEditTransactions;
  const canCheckSemantic=doc.uploaded_by===user.id&&unifiedSemanticEnabled();
- const [{data:job},{data:transactions,error,count},{data:accounts},{data:markdown},{data:reviewState,error:reviewStateError},semanticResult,allowanceResult]=await Promise.all([
+ const [{data:job},{data:transactions,error,count},{data:accounts},{data:markdown},initialReviewStateResult,semanticResult,allowanceResult]=await Promise.all([
   s.from('processing_jobs').select('id,status,stage,progress,attempts,continuations,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows').eq('document_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
   s.from('transactions').select('id,transaction_date,value_date,transaction_time,bank_reference,running_balance::text,statement_sequence,source_page,source_row,source_serial,source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields,merchant_name,merchant_name_source,merchant_name_confidence,merchant_name_incomplete,merchant_raw,description,manual_description,amount::text,currency,direction,confidence,review_required,category_id,category_source,category_confidence,category_review_required,category_rationale,transaction_label,semantic_model,semantic_counterparty,transaction_type,payment_rail,identity_type',{count:'exact'}).eq('document_id',id).order('transaction_date',{ascending:false}).order('statement_sequence',{ascending:false}).order('id',{ascending:false}).range((page-1)*size,page*size-1),
   ca?Promise.resolve({data:[] as any[]}):s.from('financial_accounts').select('id,name,institution,currency,last4,active').eq('workspace_id',doc.workspace_id).order('active',{ascending:false}).order('created_at'),
   s.from('document_markdown').select('expires_at').eq('document_id',id).maybeSingle(),
-  s.rpc('get_document_review_state',{p_document:id}),
+  initialDoc.status==='completed'?s.rpc('get_document_review_state',{p_document:id}):Promise.resolve({data:null,error:null}),
   canCheckSemantic?s.rpc('get_statement_semantic_status',{p_document_id:id}):Promise.resolve({data:null,error:null}),
   s.rpc('get_statement_upload_allowance',{p_workspace_id:doc.workspace_id}),
  ]);
@@ -56,6 +56,9 @@ export default async function StatementDetail({params,searchParams,expectedFamil
   const {data:completedDocument}=await s.from('documents').select('status,page_count,statement_metadata').eq('id',id).maybeSingle();
   if(completedDocument)doc={...doc,...completedDocument};
  }
+ const {data:reviewState,error:reviewStateError}=doc.status==='completed'
+  ?(initialDoc.status==='completed'?initialReviewStateResult:await s.rpc('get_document_review_state',{p_document:id}))
+  :{data:null,error:null};
  // Upload completion and worker claim are separate events.
  const sourceStored=job?.stage==='awaiting_upload'&&doc.storage_path&&!doc.source_deleted_at
   ? (await s.storage.from('bank-statements').exists(doc.storage_path).catch(()=>null))?.data===true
@@ -85,9 +88,9 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const reviewPage=Math.max(1,Math.min(Math.max(1,Math.ceil(pendingRows.length/50)),parseInt(query.reviewPage||'1',10)||1));
  const reviewHref=(n:number)=>detailHref+(ca?'&':'?')+'reviewPage='+n;
 
- const signedAt=typeof reviewState?.signed_at==='string'?reviewState.signed_at:null;
- const periodLocked=reviewState?.period_locked===true;
- const locked=!!signedAt||periodLocked||!!reviewStateError;
+ const signedAt=doc.status==='completed'&&typeof reviewState?.signed_at==='string'?reviewState.signed_at:null;
+ const periodLocked=doc.status==='completed'&&reviewState?.period_locked===true;
+ const locked=doc.status==='completed'&&(!!signedAt||periodLocked||!!reviewStateError);
  let semanticStatus:SemanticStatus|null=null;
  if(doc.status==='completed'&&canCheckSemantic){
   const {data,error:semanticError}=semanticResult;
@@ -141,7 +144,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  {doc.status==='completed'&&evidence.verification==='model_extracted'&&<p className="field-hint">AI extracted these transactions. Conversion is complete; compare key figures with your original statement before relying on them.</p>}
  {doc.status==='completed'&&<StatementBalanceCard evidence={evidence} calculated={calculated} advisory={balanceAdvisory} mismatchRescue={mismatchRescue} statementCurrency={statementCurrency}/>}
  {doc.status==='completed'&&pendingRows.length===0&&canEditTransactions&&!reviewStateError&&<StatementReviewActions documentId={doc.id} workspaceId={ca?doc.workspace_id:undefined} signedAt={signedAt} periodLocked={periodLocked} accountLabel={doc.review_account_label||''} start={doc.review_period_start||evidence.period_start||''} end={doc.review_period_end||evidence.period_end||''}/>}
- {reviewStateError&&<p role='alert' className='status warn'>Could not check review locks. Refresh before making corrections.</p>}
+ {doc.status==='completed'&&reviewStateError&&<p role='alert' className='status warn'>Could not check review locks. Refresh before making corrections.</p>}
  {!ca&&!locked&&<AccountAssignment documentId={doc.id} value={doc.financial_account_id||null} accounts={(accounts||[]) as any[]} detectedBankName={typeof doc.statement_metadata?.detected_bank_name==='string'?doc.statement_metadata.detected_bank_name:null} detectedLast4={typeof doc.statement_metadata?.detected_account_last4==='string'?doc.statement_metadata.detected_account_last4:null} detectedCurrency={statementCurrency!=='XXX'?statementCurrency:'INR'}/>}
  {semanticStatus&&<SemanticEnrichmentStatus documentId={doc.id} status={semanticStatus} locked={locked}/>}
  <StatementProcessing documentId={doc.id} job={displayJob} documentStatus={doc.status} canProcess={canProcess&&!locked} quotaAvailableNow={quotaAvailableNow} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} upgradeHref={ca?'/ca/upgrade?workspaceId='+doc.workspace_id:'/upgrade'} pageCount={doc.page_count} expiredFromErrorCode={typeof doc.statement_metadata?.expired_from_error_code==='string'?doc.statement_metadata.expired_from_error_code:null} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>

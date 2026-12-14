@@ -65,7 +65,7 @@ export async function POST(req: Request) {
 
   const { data: job, error } = await supabase
     .from("processing_jobs")
-    .select("id,document_id,status,stage,progress,workspace_id,attempts,continuations,error_code,updated_at,recovery_expires_at,recovery_expired_at")
+    .select("id,document_id,status,stage,progress,workspace_id,attempts,continuations,error_code,updated_at,lease_until,worker_id,recovery_expires_at,recovery_expired_at")
     .eq("id", jobId)
     .single();
 
@@ -92,11 +92,16 @@ export async function POST(req: Request) {
       { status: 200 },
     );
   }
+  const leaseExpiredOrCleared =
+    !job.lease_until ||
+    !Number.isFinite(Date.parse(job.lease_until)) ||
+    Date.parse(job.lease_until) <= Date.now();
   const staleRunningContinuation =
     job.status === 'processing' &&
-    typeof job.updated_at === 'string' &&
-    Number.isFinite(Date.parse(job.updated_at)) &&
-    Date.now() - Date.parse(job.updated_at) >= 25_000;
+    (leaseExpiredOrCleared ||
+      (typeof job.updated_at === 'string' &&
+        Number.isFinite(Date.parse(job.updated_at)) &&
+        Date.now() - Date.parse(job.updated_at) >= 25_000));
   if (job.status === 'processing' && !staleRunningContinuation) {
     return NextResponse.json(
       {
@@ -111,7 +116,7 @@ export async function POST(req: Request) {
       { status: 200 },
     );
   }
-  if (!["queued", "failed", "awaiting_input"].includes(job.status) && !staleRunningContinuation) {
+  if (!["queued", "retrying", "failed", "paused", "awaiting_input"].includes(job.status) && !staleRunningContinuation) {
     return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
   }
 
@@ -193,6 +198,7 @@ export async function POST(req: Request) {
 
   const isActiveContinuation =
     job.status === 'processing' ||
+    job.status === 'retrying' ||
     (job.status === 'queued' && ((job.continuations ?? 0) > 0 || job.stage === 'continuing'));
   if (!isActiveContinuation) {
     const rate=await supabase.rpc("consume_api_quota",{p_bucket:"processing"});
@@ -227,13 +233,14 @@ export async function POST(req: Request) {
   if (staleRunningContinuation) {
     try {
       const { createServiceAdmin } = await import('@/lib/supabase/service-admin');
+      const nowIso = new Date().toISOString();
       const cutoffIso = new Date(Date.now() - 25_000).toISOString();
       await createServiceAdmin(AbortSignal.timeout(8000))
         .from('processing_jobs')
-        .update({ status: 'queued', stage: 'continuing', worker_id: null, lease_until: null, updated_at: new Date().toISOString() })
+        .update({ status: 'queued', stage: 'continuing', worker_id: null, lease_until: null, updated_at: nowIso })
         .eq('id', job.id)
         .eq('status', 'processing')
-        .lt('updated_at', cutoffIso);
+        .or(`lease_until.is.null,lease_until.lte.${nowIso},updated_at.lt.${cutoffIso}`);
     } catch {
       return NextResponse.json({ error: 'The statement could not be queued. Your statement is saved. Try again shortly.', code: 'processing_submit_unavailable', jobId: job.id }, { status: 503 });
     }
@@ -246,7 +253,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Processing could not be started yet. Please try again.", code: "dispatch_token_unavailable", jobId: job.id }, { status: 503 });
   }
 
-  if (password !== undefined || Object.keys(interpretation).length > 0 || (job.status !== 'queued' && !staleRunningContinuation)) {
+  if (job.status === 'retrying' && password === undefined && Object.keys(interpretation).length === 0) {
+    try {
+      const { createServiceAdmin } = await import('@/lib/supabase/service-admin');
+      await createServiceAdmin(AbortSignal.timeout(8000))
+        .from('processing_jobs')
+        .update({ status: 'queued', stage: 'continuing', worker_id: null, lease_until: null, updated_at: new Date().toISOString() })
+        .eq('id', job.id)
+        .eq('status', 'retrying');
+    } catch {
+      return NextResponse.json({ error: 'The statement could not be queued. Your statement is saved. Try again shortly.', code: 'processing_submit_unavailable', jobId: job.id }, { status: 503 });
+    }
+  } else if (password !== undefined || Object.keys(interpretation).length > 0 || (job.status !== 'queued' && !staleRunningContinuation)) {
     try {
       const {decimal_separator:decimalMark,...nativeInterpretation} = interpretation;
       const {prepareCloudflarePdfRetry} = await import('@/lib/processing/retry-input');
@@ -296,17 +314,20 @@ export async function POST(req: Request) {
     .eq('id', job.id)
     .maybeSingle();
 
-  if (outcome === 'terminal') {
+  if (outcome === 'terminal' || latestJob?.status === 'completed' || ['failed', 'paused', 'awaiting_input', 'cancelled'].includes(latestJob?.status || '')) {
     const terminalStatus = latestJob?.status || 'failed';
+    const isCompleted = terminalStatus === 'completed';
     return NextResponse.json(
       {
         jobId: job.id,
         status: terminalStatus,
         step: latestJob?.stage || terminalStatus,
-        progress: typeof latestJob?.progress === 'number' ? latestJob.progress : 5,
+        progress: isCompleted ? 100 : (typeof latestJob?.progress === 'number' ? latestJob.progress : 5),
         hasMore: false,
-        error_code: latestJob?.error_code ?? null,
-        error_message: latestJob?.error_message ?? null,
+        ...(isCompleted ? {} : {
+          error_code: latestJob?.error_code ?? null,
+          error_message: latestJob?.error_message ?? null,
+        }),
         processing: { status: terminalStatus, job_id: job.id },
         queued: false,
       },
@@ -324,14 +345,15 @@ export async function POST(req: Request) {
     // Browser-driven continuation loop continues driving slices even if queue publish is unavailable.
   }
 
+  const nextStatus = latestJob?.status || 'processing';
   return NextResponse.json(
     {
       jobId: job.id,
-      status: 'processing',
+      status: nextStatus,
       step: latestJob?.stage || 'extracting',
       progress: typeof latestJob?.progress === 'number' ? latestJob.progress : (typeof job.progress === 'number' ? job.progress : 5),
       hasMore: true,
-      processing: { status: 'processing', job_id: job.id },
+      processing: { status: nextStatus, job_id: job.id },
       queued: true,
     },
     { status: 200 },
