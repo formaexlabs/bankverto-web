@@ -1,6 +1,14 @@
 'use client';
 
 import {useState} from 'react';
+import {formatDateTime} from '@/lib/display-date';
+import styles from './AdminWorkspace.module.css';
+
+export type LastQuotaReset = {
+  createdAt: string;
+  periodStart: string | null;
+  resetCount: number | null;
+};
 
 type ResetResult = {
   periodStart: string;
@@ -9,11 +17,12 @@ type ResetResult = {
   auditRecorded: boolean;
 };
 
-export default function AdminQuotaReset() {
+export default function AdminQuotaReset({lastReset = null}: {lastReset?: LastQuotaReset | null}) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<ResetResult | null>(null);
+  const [latestReset, setLatestReset] = useState<LastQuotaReset | null>(lastReset);
 
   async function executeReset() {
     if (busy) return;
@@ -29,11 +38,17 @@ export default function AdminQuotaReset() {
       if (!response.ok) {
         throw new Error(typeof payload.error === 'string' ? payload.error : 'Could not reset user quotas.');
       }
-      setResult({
+      const nextResult: ResetResult = {
         periodStart: String(payload.periodStart ?? ''),
         resetAt: String(payload.resetAt ?? ''),
         resetCount: typeof payload.resetCount === 'number' ? payload.resetCount : 0,
         auditRecorded: Boolean(payload.auditRecorded),
+      };
+      setResult(nextResult);
+      setLatestReset({
+        createdAt: nextResult.resetAt,
+        periodStart: nextResult.periodStart,
+        resetCount: nextResult.resetCount,
       });
       setConfirming(false);
     } catch (err) {
@@ -44,117 +59,65 @@ export default function AdminQuotaReset() {
   }
 
   return (
-    <section
-      aria-labelledby="admin-quota-reset-heading"
-      style={{
-        margin: '0 0 var(--space-6, 1.5rem)',
-        padding: 'var(--space-6, 1.5rem)',
-        background: 'var(--color-paper, #f7f6f2)',
-        border: 'var(--border-hairline, 1px solid rgba(7, 6, 7, 0.1))',
-        borderRadius: 'var(--radius-app-panel, 18px)',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: 'var(--space-4, 1rem)',
-        }}
-      >
-        <div style={{maxWidth: '62ch'}}>
-          <p className="eyebrow" style={{margin: 0}}>
-            Quota administration
-          </p>
-          <h2
-            id="admin-quota-reset-heading"
-            style={{
-              margin: 'var(--space-1, 0.25rem) 0 0',
-              color: 'var(--color-ink, #070607)',
-              fontSize: '19px',
-              fontWeight: 600,
-              letterSpacing: '-0.02em',
-            }}
-          >
-            Reset All User Quotas
-          </h2>
-          <p
-            style={{
-              margin: 'var(--space-2, 0.5rem) 0 0',
-              color: 'var(--color-muted, #575552)',
-              fontSize: '14px',
-              lineHeight: 1.55,
-            }}
-          >
-            Waives current-month consumed statement and page counters for all non-admin Personal and CA workspaces by
-            stamping <code>quota_reset_at</code>. Active subscriptions, billing cycle dates, and PAYG credit balances
-            remain untouched.
+    <section className="workspace-card" aria-labelledby="admin-quota-reset-heading">
+      <div className={styles.sectionHeader}>
+        <div className={styles.sectionHeadingGroup}>
+          <p className="eyebrow">Quota administration</p>
+          <h2 id="admin-quota-reset-heading">Reset All User Quotas</h2>
+          <p className={styles.sectionCopy}>
+            Waives current-month statement and page counters for all non-admin Personal and CA workspaces. Active
+            subscription plans, billing cycle dates, and PAYG credit balances remain untouched.
           </p>
         </div>
 
         {!confirming && (
           <button
             type="button"
-            className="btn primary"
+            className="btn primary capsule"
             onClick={() => {
               setError('');
               setConfirming(true);
             }}
-            style={{minHeight: '44px', flexShrink: 0}}
           >
             Reset All User Quotas
           </button>
         )}
       </div>
 
+      <div className={`workspace-well ${styles.resetMeta}`}>
+        <span className="pill-tag">Last reset</span>
+        {latestReset ? (
+          <span className={styles.tabular}>
+            {formatDateTime(latestReset.createdAt)}
+            {latestReset.resetCount !== null
+              ? ` · ${latestReset.resetCount.toLocaleString('en-IN')} ${latestReset.resetCount === 1 ? 'row' : 'rows'} waived`
+              : ''}
+            {latestReset.periodStart ? ` · Period ${latestReset.periodStart}` : ''}
+          </span>
+        ) : (
+          <span>No monthly reset recorded yet.</span>
+        )}
+      </div>
+
       {confirming && (
-        <div
-          role="region"
-          aria-label="Confirm quota reset"
-          style={{
-            marginTop: 'var(--space-4, 1rem)',
-            padding: 'var(--space-4, 1rem)',
-            background: 'var(--surface-warn-tint, rgba(242, 239, 137, 0.35))',
-            border: 'var(--border-strong, 1px solid rgba(7, 6, 7, 0.2))',
-            borderRadius: 'var(--radius-input, 12px)',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-3, 0.75rem)',
-          }}
-        >
-          <p
-            style={{
-              margin: 0,
-              color: 'var(--color-ink, #070607)',
-              fontSize: '14px',
-              fontWeight: 500,
-            }}
-          >
+        <div role="region" aria-label="Confirm quota reset" className={styles.confirmBox}>
+          <p className={styles.confirmText}>
             Confirm resetting current-period usage to 0 for all non-admin users? This writes an audit entry.
           </p>
-          <div style={{display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2, 0.5rem)'}}>
+          <div className={styles.confirmActions}>
             <button
               type="button"
-              className="btn"
+              className="capsule"
               disabled={busy}
               onClick={() => setConfirming(false)}
-              style={{minHeight: '44px'}}
             >
               Cancel
             </button>
             <button
               type="button"
-              className="btn primary"
+              className={`capsule ${styles.dangerBtn}`}
               disabled={busy}
               onClick={() => void executeReset()}
-              style={{
-                minHeight: '44px',
-                background: 'var(--color-danger, #dc2626)',
-                borderColor: 'var(--color-danger, #dc2626)',
-              }}
             >
               {busy ? 'Resetting…' : 'Confirm Reset'}
             </button>
@@ -163,32 +126,15 @@ export default function AdminQuotaReset() {
       )}
 
       {error && (
-        <p
-          role="alert"
-          style={{
-            margin: 'var(--space-4, 1rem) 0 0',
-            color: 'var(--color-danger, #dc2626)',
-            fontSize: '14px',
-            fontWeight: 500,
-          }}
-        >
+        <p role="alert" className={`status warn ${styles.feedback}`}>
           {error}
         </p>
       )}
 
       {result && (
-        <p
-          role="status"
-          style={{
-            margin: 'var(--space-4, 1rem) 0 0',
-            color: 'var(--color-verified, #16a34a)',
-            fontSize: '14px',
-            fontWeight: 500,
-            fontVariantNumeric: 'tabular-nums',
-          }}
-        >
+        <p role="status" className={`status ok ${styles.feedback} ${styles.tabular}`}>
           Reset complete for period {result.periodStart}: {result.resetCount.toLocaleString('en-IN')} usage{' '}
-          {result.resetCount === 1 ? 'record' : 'records'} waived at {result.resetAt}
+          {result.resetCount === 1 ? 'record' : 'records'} waived at {formatDateTime(result.resetAt)}
           {result.auditRecorded ? ' (audit log recorded).' : ' (audit log warning).'}
         </p>
       )}
