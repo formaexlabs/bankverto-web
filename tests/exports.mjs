@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {exportHeaders,transactionExportRow,csvCell} from '../lib/exports/rows.ts';
+import {exportHeaders,normalizeChronologicalSnapshot,resolveExportDateBasis,transactionExportRow,csvCell} from '../lib/exports/rows.ts';
 import {transactionWorkbook,workbookCell,exportSummary} from '../lib/exports/workbook.ts';
 import {formatDecimal,formatTransactionDecimal,formatCurrencyDecimal,formatIndianDecimal} from '../lib/decimal-format.ts';
 const values=['9007199254740.11','=HYPERLINK("https://example.invalid","test")','+SUM(1,2)','-SUM(1,2)','@SUM(1,2)','\tTAB','\rCR','<Merchant & Sons>','Crédit café','-123.4500'];
@@ -100,3 +100,25 @@ assert root.find(".//s:c[@r='E3']/s:v",ns).text=='-10.02'
 `],{input:summaryBook});
 assert.equal(checked.status,0,String(checked.stderr));
 console.log('PASS real XLSX summary sheet, numeric cells, exact currency-separated reporting and unresolved counts');
+
+assert.equal(csvCell('4123456789012'),'"=""4123456789012"""');
+assert.equal(csvCell('0012345678901'),'"=""0012345678901"""');
+assert.equal(csvCell('₹1,250.00'),'"₹1,250.00"');
+assert.equal(workbookCell('Reference / UTR','4123456789012').type,String);
+assert.equal(workbookCell('Reference / UTR','4123456789012').value,'4123456789012');
+assert.equal(resolveExportDateBasis('value'),'value');
+assert.equal(resolveExportDateBasis('other'),'posting');
+
+const newestFirst=[
+  {id:'r3',transaction_date:'2026-04-02',value_date:'2026-04-03',statement_sequence:2,direction:'debit',amount:'250.00',merchant_raw:'Coffee'},
+  {id:'r2',transaction_date:'2026-04-02',value_date:'2026-04-02',statement_sequence:1,direction:'credit',amount:'500.00',merchant_raw:'Refund'},
+  {id:'r1',transaction_date:'2026-04-01',value_date:'2026-03-31',statement_sequence:1,direction:'credit',amount:'1000.00',running_balance:'1000.00',merchant_raw:'Opening'},
+];
+const chronoPosting=normalizeChronologicalSnapshot(newestFirst,{dateBasis:'posting'});
+assert.deepEqual(chronoPosting.map(r=>r.id),['r1','r2','r3']);
+assert.deepEqual(chronoPosting.map(r=>r.running_balance),['1000.00','1500.00','1250.00']);
+const chronoValue=normalizeChronologicalSnapshot(newestFirst,{dateBasis:'value'});
+assert.deepEqual(chronoValue.map(r=>r.id),['r1','r2','r3']);
+assert.equal(transactionExportRow(chronoValue[0],'personal',{dateBasis:'value'})[1],'2026-03-31');
+assert.equal(transactionExportRow(chronoValue[2],'personal',{dateBasis:'value'})[1],'2026-04-03');
+console.log('PASS Excel-safe 11+ digit UTR/ID cells, chronological normalization, running balance and value_date toggle');

@@ -16,7 +16,7 @@ try{
   await fs.writeFile(path.join(directory,name+'.mjs'),js);
  }
  await fs.copyFile('lib/transaction-intelligence.mjs',path.join(directory,'transaction-intelligence.mjs'));
- const {xmlText,prepareVouchers,tallyXml}=await import(pathToFileURL(path.join(directory,'accounting.mjs')));
+ const {xmlText,prepareVouchers,tallyXml,indianFinancialYearForDate,indianFinancialYearBounds,applyFinancialYearGuard}=await import(pathToFileURL(path.join(directory,'accounting.mjs')));
  const checked={
   transaction_date:'2026-10-12',currency:'INR',review_required:false,
   category_review_required:false,merchant_name_incomplete:false,
@@ -106,5 +106,24 @@ print('Tally voucher XML parses, balances exactly and keeps Unicode + escape sem
  assert(!route.includes('exportData('));
  assert.equal(prepareVouchers([{...rows[0],splits:[],ledger_account:null,review_required:true}],'Main Bank Ledger',{allowUnreviewed:true}).vouchers[0].entries[0].ledger,'Suspense A/c');
  assert.equal(prepareVouchers([{...rows[0],splits:[],ledger_account:'Cash'}],'Main Bank Ledger').vouchers[0].type,'Contra');
+ assert.equal(indianFinancialYearForDate('2026-03-31'),'FY 2025-26');
+ assert.equal(indianFinancialYearForDate('2026-04-01'),'FY 2026-27');
+ assert.deepEqual(indianFinancialYearBounds('FY 2026-27'),{start:'2026-04-01',end:'2027-03-31'});
+ const fyRows=[
+  {...checked,id:'mar-31',transaction_date:'2026-03-31',value_date:'2026-04-01',direction:'debit',amount:'50.00',ledger_account:'Office Expenses',merchant_raw:'Boundary'},
+  {...checked,id:'apr-02',transaction_date:'2026-04-02',value_date:'2026-04-02',direction:'credit',amount:'100.00',ledger_account:'Sales Revenue',merchant_raw:'Inside FY'},
+ ];
+ const warned=applyFinancialYearGuard(fyRows,'FY 2026-27',{action:'warn',dateBasis:'posting'});
+ assert.equal(warned.outOfFyCount,1);
+ assert.equal(warned.rows.length,2);
+ const filtered=applyFinancialYearGuard(fyRows,'FY 2026-27',{action:'filter',dateBasis:'posting'});
+ assert.deepEqual(filtered.rows.map(r=>r.id),['apr-02']);
+ const clamped=applyFinancialYearGuard(fyRows,'FY 2026-27',{action:'clamp',dateBasis:'posting'});
+ assert.equal(clamped.rows[0].transaction_date,'2026-04-01');
+ const valueBasisVouchers=prepareVouchers([...fyRows].reverse(),'Main Bank Ledger',{dateBasis:'value'}).vouchers;
+ assert.deepEqual(valueBasisVouchers.map(v=>v.id),['mar-31','apr-02']);
+ assert.equal(valueBasisVouchers[0].date,'20260401');
+ const xmlWithMasters=tallyXml(valueBasisVouchers,'Test Co',{inlineMasterLedgers:[{name:'Office Expenses',group:'Indirect Expenses'}]});
+ assert.match(xmlWithMasters,/<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="Office Expenses" RESERVEDNAME="" ACTION="Create"><NAME>Office Expenses<\/NAME><PARENT>Indirect Expenses<\/PARENT><\/LEDGER><\/TALLYMESSAGE><TALLYMESSAGE/);
  console.log('PASS Tally import XML parse, exact debit/credit balance, Unicode safety, review and CA entitlement gates');
 }finally{await fs.rm(directory,{recursive:true,force:true});}

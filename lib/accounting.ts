@@ -4,7 +4,7 @@ import {validCalendarDate} from './transaction-filters';
 import {isBankOrCashGroup,type TallyLedger} from './tally-ledgers';
 
 export type AccountingRow = {
-  id:string; transaction_date:string; amount:string; direction:string; currency:string;
+  id:string; transaction_date:string; value_date?:string|null; statement_sequence?:number|null; amount:string; direction:string; currency:string;
   bank_reference?:string|null; invoice_number?:string|null; invoice_counterparty?:string|null; payment_rail?:string|null; voucher_type_override?:'Payment'|'Receipt'|'Contra'|null; ledger_kind?:'cash'|'bank'|null;
   merchant_raw?:string|null; merchant_name?:string|null; ledger_account?:string|null;
   description?:string|null; manual_description?:string|null; transaction_label?:string|null; semantic_model?:string|null; semantic_counterparty?:string|null; transaction_type?:string|null;
@@ -109,7 +109,61 @@ function xmlName(value:string):string{
  if(/[\x00-\x1f]/.test(value))throw Error('Ledger and company names cannot contain control characters.');
  return xmlText(value);
 }
-export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{suspenseLedger?:string;allowUnreviewed?:boolean;includeExported?:boolean;ledgers?:TallyLedger[]}={}):{vouchers:Voucher[];issues:{id:string;message:string}[]} {
+export function indianFinancialYearForDate(isoDate:string):string|null{
+  if(!validCalendarDate(isoDate))return null;
+  const year=Number(isoDate.slice(0,4)),month=Number(isoDate.slice(5,7));
+  const startYear=month>=4?year:year-1;
+  return `FY ${startYear}-${String((startYear+1)%100).padStart(2,'0')}`;
+}
+
+export function indianFinancialYearBounds(fy:string):{start:string;end:string}|null{
+  const m=/^FY (\d{4})-(\d{2})$/.exec((fy||'').trim());
+  if(!m)return null;
+  const startYear=Number(m[1]),endTwo=Number(m[2]);
+  if((startYear+1)%100!==endTwo)return null;
+  return {start:`${startYear}-04-01`,end:`${startYear+1}-03-31`};
+}
+
+function effectiveAccountingDate(row:AccountingRow,dateBasis:'posting'|'value'='posting'):string{
+  if(dateBasis==='value'&&row.value_date&&validCalendarDate(row.value_date))return row.value_date;
+  return row.transaction_date;
+}
+
+export function applyFinancialYearGuard(
+  rows:AccountingRow[],
+  financialYear:string,
+  options?:{action?:'warn'|'filter'|'clamp';dateBasis?:'posting'|'value'},
+):{rows:AccountingRow[];outOfFyCount:number;outOfFyDates:string[];bounds:{start:string;end:string}}{
+  const bounds=indianFinancialYearBounds(financialYear);
+  if(!bounds)throw Error('Choose a valid Indian Financial Year (e.g. FY 2025-26).');
+  const dateBasis=options?.dateBasis??'posting';
+  const action=options?.action??'warn';
+  const outDates=new Set<string>();
+  let outOfFyCount=0;
+  const nextRows:AccountingRow[]=[];
+  for(const row of rows){
+    const d=effectiveAccountingDate(row,dateBasis);
+    const outside=validCalendarDate(d)&&(d<bounds.start||d>bounds.end);
+    if(outside){
+      if(!row.is_contra_secondary)outOfFyCount++;
+      if(outDates.size<10)outDates.add(d);
+      if(action==='filter')continue;
+      if(action==='clamp'){
+        const clamped=d<bounds.start?bounds.start:bounds.end;
+        nextRows.push({
+          ...row,
+          transaction_date:clamped,
+          ...(dateBasis==='value'?{value_date:clamped}:{}),
+        });
+        continue;
+      }
+    }
+    nextRows.push(row);
+  }
+  return {rows:nextRows,outOfFyCount,outOfFyDates:[...outDates].sort(),bounds};
+}
+
+export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{suspenseLedger?:string;allowUnreviewed?:boolean;includeExported?:boolean;ledgers?:TallyLedger[];dateBasis?:'posting'|'value'}={}):{vouchers:Voucher[];issues:{id:string;message:string}[]} {
   const bank=bankLedger.trim();
   if(!bank||bank.length>160)throw Error('Enter the exact bank ledger name used in Tally (up to 160 characters).');
   xmlName(bank);
@@ -128,8 +182,26 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
     return isBankOrCashGroup(group);
   };
 
+  const dateBasis=options.dateBasis??'posting';
+  const sortedRows=[...rows].map((row,index)=>({row,index,date:effectiveAccountingDate(row,dateBasis)}));
+  const validDates=sortedRows.map(x=>x.date).filter(d=>validCalendarDate(d));
+  const wasDescending=validDates.length>=2&&validDates[0]>validDates[validDates.length-1];
+  sortedRows.sort((a,b)=>{
+    if(a.date!==b.date){
+      if(!a.date)return 1;
+      if(!b.date)return -1;
+      return a.date.localeCompare(b.date);
+    }
+    const aSeq=a.row.statement_sequence,bSeq=b.row.statement_sequence;
+    if(aSeq!==null&&aSeq!==undefined&&bSeq!==null&&bSeq!==undefined&&Number.isFinite(aSeq)&&Number.isFinite(bSeq)){
+      const diff=aSeq-bSeq;
+      if(diff!==0)return diff;
+    }
+    return wasDescending?b.index-a.index:a.index-b.index;
+  });
+
   const contraRowsByPair=new Map<string,AccountingRow[]>();
-  for(const r of rows){
+  for(const {row:r} of sortedRows){
     if(!r.contra_pair_id)continue;
     const list=contraRowsByPair.get(r.contra_pair_id)??[];
     list.push(r);
@@ -138,7 +210,7 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
   const seenContraPairs=new Set<string>();
 
   const vouchers:Voucher[]=[],issues:{id:string;message:string}[]=[];
-  for(const row of rows){
+  for(const {row,date:voucherIsoDate} of sortedRows){
     if(row.contra_pair_id){
       if(seenContraPairs.has(row.contra_pair_id))continue;
       const group=contraRowsByPair.get(row.contra_pair_id)??[row];
@@ -153,7 +225,7 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
       const rawAmt=normalizeTallyAmount(row.amount);
       const absAmt=rawAmt.replace(/^-/,'');
       if(row.currency!=='INR')issue='Only INR vouchers are supported in this export.';
-      else if(!validCalendarDate(row.transaction_date))issue='Transaction date is missing.';
+      else if(!validCalendarDate(voucherIsoDate))issue='Transaction date is missing.';
       else if(!/^\d+(?:\.\d{1,4})?$/.test(absAmt)||!/[1-9]/.test(absAmt))issue='A positive exact amount is required.';
       else if(!['debit','credit'].includes(row.direction))issue='Debit or credit direction is required.';
       else if(!options.allowUnreviewed&&(row.review_required!==false||row.category_review_required!==false||row.merchant_name_incomplete!==false))issue='Finish reviewing this transaction first.';
@@ -191,7 +263,7 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
       if(sumDecimals(entries.map(e=>e.amount))!=='0')throw Error('Voucher totals do not balance.');
       vouchers.push({
         id:row.id,
-        date:row.transaction_date.replaceAll('-',''),
+        date:voucherIsoDate.replaceAll('-',''),
         type:'Contra',
         narration,
         bankReference:row.bank_reference||undefined,
@@ -206,7 +278,7 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
     const rowAmt=normalizeTallyAmount(row.amount);
     let issue='';
     if(row.currency!=='INR')issue='Only INR vouchers are supported in this export.';
-    else if(!validCalendarDate(row.transaction_date))issue='Transaction date is missing.';
+    else if(!validCalendarDate(voucherIsoDate))issue='Transaction date is missing.';
     else if(!/^\d+(?:\.\d{1,4})?$/.test(rowAmt)||!/[1-9]/.test(rowAmt))issue='A positive exact amount is required.';
     else if(!['debit','credit'].includes(row.direction))issue='Debit or credit direction is required.';
     else if((row.voucher_type_override==='Payment'&&row.direction!=='debit')||(row.voucher_type_override==='Receipt'&&row.direction!=='credit'))issue='The voucher override conflicts with the transaction direction.';
@@ -289,7 +361,7 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
     });
     entries.push({ledger:bank,amount:(payment?'':'-')+rowAmt,debit:!payment});
     if(sumDecimals(entries.map(e=>e.amount))!=='0')throw Error('Voucher totals do not balance.');
-    vouchers.push({id:row.id,date:row.transaction_date.replaceAll('-',''),type:row.voucher_type_override||(contra?'Contra':payment?'Payment':'Receipt'),narration,bankReference:row.bank_reference||undefined,paymentRail:row.payment_rail||undefined,invoiceNumber:!billRows.length&&parts.length===1&&parts[0].ledger_account===row.invoice_counterparty?row.invoice_number||undefined:undefined,...(suggestedParty?{suggestedParty}:{}),entries});
+    vouchers.push({id:row.id,date:voucherIsoDate.replaceAll('-',''),type:row.voucher_type_override||(contra?'Contra':payment?'Payment':'Receipt'),narration,bankReference:row.bank_reference||undefined,paymentRail:row.payment_rail||undefined,invoiceNumber:!billRows.length&&parts.length===1&&parts[0].ledger_account===row.invoice_counterparty?row.invoice_number||undefined:undefined,...(suggestedParty?{suggestedParty}:{}),entries});
   }
   return {vouchers,issues};
 }

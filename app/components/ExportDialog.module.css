@@ -13,7 +13,16 @@
 .body form input[type=checkbox]{width:20px;height:20px;min-height:20px;padding:0;margin:0;flex-shrink:0}
 .body form>:is(p,a,[role=alert],[role=status]){grid-column:1/-1;margin:0}
 .body form>button{min-height:44px;justify-self:start}
-.body :global(.status){display:block;white-space:normal;max-width:none;padding:12px 16px;line-height:1.6}
+.body :global(.status){display:block;white-space:normal;max-width:none;padding:12px 16px;line-height:1.6;border-radius:12px}
+.body :global(.export-date-basis){grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.body :global(.export-date-basis-label){font-size:13px;font-weight:500;color:var(--ink)}
+.body :global(.export-pill-toggle){display:inline-flex;align-items:center;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--cream-panel,#f3efe6);gap:4px}
+.body :global(.export-pill-toggle) button{min-height:40px;padding:6px 14px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:background-color var(--motion-feedback,140ms) var(--ease-out-cubic,ease),color var(--motion-feedback,140ms) var(--ease-out-cubic,ease)}
+.body :global(.export-pill-toggle) button:global(.is-active){background:var(--paper,#fff);color:var(--ink);font-weight:650;box-shadow:inset 0 0 0 1px var(--line)}
+.body :global(.caldera-warn-banner){display:grid;gap:10px;margin:12px 0;padding:14px 16px;border:1px solid color-mix(in srgb,var(--orange,#fc5000) 42%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--orange,#fc5000) 8%,var(--paper,#fff));color:var(--ink)}
+.body :global(.caldera-warn-actions){display:flex;flex-wrap:wrap;gap:8px}
+.body :global(.caldera-warn-actions) button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper,#fff);color:var(--ink);font:inherit;font-size:13px;font-weight:550;cursor:pointer}
+.body :global(.caldera-warn-actions) button:global(.is-active){border-color:var(--orange,#fc5000);background:var(--orange,#fc5000);color:var(--ink);font-weight:650}
 .body :global(.status)::before{content:none}
 .body :global(.export-schedule-panel)>:last-child{margin-bottom:0}
 .body :global(.voucher-preview){margin-top:24px}

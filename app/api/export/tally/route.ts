@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server';
 import {workflowContext,UUID} from '@/lib/workflow-context';
-import {prepareVouchers,tallyXml,type AccountingRow} from '@/lib/accounting';
+import {applyFinancialYearGuard,prepareVouchers,tallyXml,type AccountingRow} from '@/lib/accounting';
 import {attachInvoiceBillAllocations} from '../../../../lib/ca-invoice-bills';
 import {missingTallyMasters,tallyMasterXml} from '@/lib/tally-masters';
 import {recordAudit} from '@/lib/audit';
@@ -9,7 +9,7 @@ import {transactionMeaning} from '@/lib/transaction-meaning';
 export async function POST(request:Request){
   const ctx=await workflowContext(request,true);if('error' in ctx)return ctx.error;
   if(!ctx.ca||!ctx.clientId)return NextResponse.json({error:'Select a practice and one client for this accounting export.'},{status:400});
-  const body=await request.json().catch(()=>null) as {documentId?:string;bankLedger?:string;company?:string;enforceCompanyName?:boolean;includeInlineMasters?:boolean;includeExported?:boolean;download?:boolean;sync?:boolean;format?:string;suspenseLedger?:string;allowUnreviewed?:boolean;masterSelections?:unknown;confirmMasters?:boolean}|null;
+  const body=await request.json().catch(()=>null) as {documentId?:string;bankLedger?:string;company?:string;enforceCompanyName?:boolean;includeInlineMasters?:boolean;includeExported?:boolean;download?:boolean;sync?:boolean;format?:string;suspenseLedger?:string;allowUnreviewed?:boolean;masterSelections?:unknown;confirmMasters?:boolean;financialYear?:string;fyAction?:'warn'|'filter'|'clamp';allowOutOfFy?:boolean;dateBasis?:'posting'|'value'}|null;
   if(!body?.documentId||!UUID.test(body.documentId)||(body.bankLedger!==undefined&&typeof body.bankLedger!=='string'))return NextResponse.json({error:'Choose a statement and bank ledger.'},{status:400});
   const company=typeof body.company==='string'?body.company.trim():'';
   const {data:allowed,error:permissionError}=await ctx.s.rpc('has_plan_feature',{p_user_id:ctx.user.id,p_workspace_id:ctx.workspaceId,p_feature_key:'tally_compatible_exports'});
@@ -64,9 +64,24 @@ export async function POST(request:Request){
   if(body.enforceCompanyName===true&&profile.data?.company&&company!==profile.data.company)return NextResponse.json({error:'Use the exact company saved for this client.'},{status:400});
   const rawRows=(result.data||[]) as AccountingRow[];
   if(!rawRows.length)return NextResponse.json({error:'No transactions match this statement and date range.'},{status:400});
-  const rows=await attachInvoiceBillAllocations(ctx.s,ctx.workspaceId,rawRows).catch(()=>rawRows);
+  const dateBasis=body.dateBasis==='value'?'value':'posting';
+  const fyAction=body.fyAction==='filter'||body.fyAction==='clamp'?body.fyAction:'warn';
+  const attachedRows=await attachInvoiceBillAllocations(ctx.s,ctx.workspaceId,rawRows).catch(()=>rawRows);
+  let rows=attachedRows;
+  let fyWarning:{financialYear:string;start:string;end:string;outOfFyCount:number;dates:string[];action:'warn'|'filter'|'clamp'}|null=null;
+  if(typeof body.financialYear==='string'&&body.financialYear.trim()){
+    const fy=body.financialYear.trim();
+    const guarded=applyFinancialYearGuard(attachedRows,fy,{action:fyAction,dateBasis});
+    rows=guarded.rows;
+    if(guarded.outOfFyCount>0){
+      fyWarning={financialYear:fy,start:guarded.bounds.start,end:guarded.bounds.end,outOfFyCount:guarded.outOfFyCount,dates:guarded.outOfFyDates,action:fyAction};
+    }
+    if(!rows.length){
+      return NextResponse.json({error:`No transactions fall within ${fy} (${guarded.bounds.start} to ${guarded.bounds.end}).`,fyWarning},{status:400});
+    }
+  }
   try{
-    const preview=prepareVouchers(rows,resolvedBankLedger,{suspenseLedger:resolvedSuspenseLedger,allowUnreviewed:body.allowUnreviewed===true,includeExported:body.includeExported===true,ledgers:chartLedgers.length?chartLedgers:undefined});
+    const preview=prepareVouchers(rows,resolvedBankLedger,{suspenseLedger:resolvedSuspenseLedger,allowUnreviewed:body.allowUnreviewed===true,includeExported:body.includeExported===true,ledgers:chartLedgers.length?chartLedgers:undefined,dateBasis});
     const saved=profile.data;
     const bankMatchesProfile=Boolean(saved&&(saved.bank_ledger===resolvedBankLedger||boundBankLedger===resolvedBankLedger));
     const exactProfile=Boolean(saved&&bankMatchesProfile&&saved.suspense_ledger===resolvedSuspenseLedger&&(!body.enforceCompanyName||(saved.company&&saved.company===company)));
@@ -92,15 +107,25 @@ export async function POST(request:Request){
     }
     const unmappedLedgers=[...unmappedCounterparties.values()].slice(0,100);
 
-    const inlineMasterLedgers=body.includeInlineMasters===true&&masterOptions.names.length
-      ?masterOptions.names.map(name=>({name,group:'Indirect Expenses'}))
+    const chartGroupByName=new Map(chartLedgers.map(l=>[l.name.trim().toLowerCase(),l.group??null]));
+    const inlineMasterCandidates=masterOptions.names.length
+      ?masterOptions.names
+      :[...new Set(preview.vouchers.flatMap(v=>v.entries.map(e=>e.ledger.trim())).filter(name=>{
+        const lower=name.toLowerCase();
+        return lower!==resolvedBankLedger.toLowerCase()&&lower!==resolvedSuspenseLedger.toLowerCase()&&lower!=='cash';
+      }))].sort((a,b)=>a.localeCompare(b));
+    const inlineMasterLedgers=body.includeInlineMasters===true&&inlineMasterCandidates.length
+      ?inlineMasterCandidates.slice(0,100).map(name=>({name,group:chartGroupByName.get(name.toLowerCase())||'Indirect Expenses'}))
       :undefined;
-    if(ledgerNames.size&&!(body.includeInlineMasters===true&&masterOptions.names.length)){
+    if(ledgerNames.size&&!(body.includeInlineMasters===true&&inlineMasterCandidates.length)){
       for(const row of preview.vouchers.filter(v=>v.entries.some(e=>!ledgerNames.has(e.ledger))))preview.issues.push({id:row.id,message:'A ledger is not in the client’s imported Chart of Accounts.'});
       preview.vouchers=preview.vouchers.filter(v=>v.entries.every(e=>ledgerNames.has(e.ledger)));
     }
     const previewXml=tallyXml(preview.vouchers,company,{enforceCompanyName:body.enforceCompanyName===true,inlineMasterLedgers});
     if(body.download===true&&body.sync===true){
+      if(fyWarning&&fyWarning.action==='warn'&&body.allowOutOfFy!==true){
+        return NextResponse.json({error:`${fyWarning.outOfFyCount} statement row(s) fall outside ${fyWarning.financialYear} (${fyWarning.start} to ${fyWarning.end}). Filter or clamp dates to the active FY before exporting.`,fyWarning},{status:409});
+      }
       if(preview.issues.length){
         return NextResponse.json({error:'Resolve voucher issues before downloading Tally XML.',issues:preview.issues.slice(0,30)},{status:409});
       }
@@ -118,7 +143,7 @@ export async function POST(request:Request){
       await recordAudit(ctx.s,{workspaceId:ctx.workspaceId,action:'tally_xml_sync_exported',entityType:'document',entityId:doc.id,metadata:{client_id:ctx.clientId,count:exportedIds.length}});
       return new NextResponse(previewXml,{headers:{'Content-Type':'application/xml; charset=utf-8','Content-Disposition':'attachment; filename="bankverto-tally-vouchers.xml"','Cache-Control':'private, no-store'}});
     }
-    return NextResponse.json({count:rows.length,ready:preview.vouchers.length,issues:preview.issues.slice(0,30),issueCount:preview.issues.length,vouchers:preview.vouchers.slice(0,10),masterOptions,unmappedCount:unmappedRows.length,unmappedLedgers},{headers:{'Cache-Control':'private, no-store'}});
+    return NextResponse.json({count:rows.length,ready:preview.vouchers.length,issues:preview.issues.slice(0,30),issueCount:preview.issues.length,vouchers:preview.vouchers.slice(0,10),masterOptions,unmappedCount:unmappedRows.length,unmappedLedgers,fyWarning,inlineMasterCount:inlineMasterLedgers?.length??0},{headers:{'Cache-Control':'private, no-store'}});
   }catch(reason){return NextResponse.json({error:reason instanceof Error?reason.message:'Could not prepare accounting vouchers.'},{status:400});}
 }
 

@@ -6,10 +6,27 @@ import Link from 'next/link';
 import ExportDialog from './ExportDialog';
 
 type ExportJob={id:string;format:'tally_xml'|'tally_xlsx';status:string;row_count:number;error_code:string|null;created_at:string;expires_at:string};
-type Preview={count:number;ready:number;issueCount:number;issues:{id:string;message:string}[];vouchers:Voucher[];masterOptions?:{names:string[];groups:string[]}};
+type FyWarning={financialYear:string;start:string;end:string;outOfFyCount:number;dates:string[];action:'warn'|'filter'|'clamp'};
+type UnmappedLedger={name:string;source:'missing_coa'|'unmapped_counterparty';suggestedGroup:string;count:number};
+type Preview={count:number;ready:number;issueCount:number;issues:{id:string;message:string}[];vouchers:Voucher[];masterOptions?:{names:string[];groups:string[]};unmappedCount?:number;unmappedLedgers?:UnmappedLedger[];fyWarning?:FyWarning|null;inlineMasterCount?:number};
+
+function defaultIndianFy():string{
+  const now=new Date();
+  const y=now.getFullYear(),m=now.getMonth()+1;
+  const start=m>=4?y:y-1;
+  return `FY ${start}-${String((start+1)%100).padStart(2,'0')}`;
+}
+
+function indianFyOptions():string[]{
+  const now=new Date();
+  const base=now.getMonth()+1>=4?now.getFullYear():now.getFullYear()-1;
+  return [base-2,base-1,base,base+1].map(y=>`FY ${y}-${String((y+1)%100).padStart(2,'0')}`);
+}
+
 export default function AccountingExport({workspaceId,clientId}:{workspaceId:string;clientId:string}){
   const [documents,setDocuments]=useState<{id:string;original_filename:string;status:string}[]>([]),[documentId,setDocumentId]=useState(''),[company,setCompany]=useState(''),[bankLedger,setBankLedger]=useState('');
   const [format,setFormat]=useState<'tally_xml'|'tally_xlsx'>('tally_xml'),[suspenseLedger,setSuspenseLedger]=useState('Suspense A/c'),[allowUnreviewed,setAllowUnreviewed]=useState(false);
+  const [financialYear,setFinancialYear]=useState<string>(defaultIndianFy),[fyAction,setFyAction]=useState<'warn'|'filter'|'clamp'>('warn'),[dateBasis,setDateBasis]=useState<'posting'|'value'>('posting'),[includeInlineMasters,setIncludeInlineMasters]=useState(false);
   const [masterGroups,setMasterGroups]=useState<Map<string,string>>(()=>new Map()),[confirmMasters,setConfirmMasters]=useState(false);
   const [preview,setPreview]=useState<Preview|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[planRequired,setPlanRequired]=useState(false);
   const [jobs,setJobs]=useState<ExportJob[]>([]),[jobError,setJobError]=useState(''),[queueMessage,setQueueMessage]=useState('');
@@ -31,11 +48,13 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
   useEffect(()=>{if(!pending)return;const controller=new AbortController();let timer:ReturnType<typeof setTimeout>;
     const poll=async()=>{if(!document.hidden)await refreshJobs(controller.signal);if(!controller.signal.aborted)timer=setTimeout(poll,4000);};
     timer=setTimeout(poll,4000);return()=>{controller.abort();clearTimeout(timer)}},[pending,refreshJobs]);
-  async function prepare(download:boolean){
+  async function prepare(download:boolean,overrideFyAction?:'warn'|'filter'|'clamp'){
     if(busy||profileLoading)return;
+    const activeFyAction=overrideFyAction??fyAction;
+    if(overrideFyAction)setFyAction(overrideFyAction);
     setBusy(true);setError('');setPlanRequired(false);setQueueMessage('');
     try{
-      const r=await fetch('/api/export/tally'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId,company,bankLedger,download,format,suspenseLedger,allowUnreviewed}),signal:AbortSignal.timeout(60000)});
+      const r=await fetch('/api/export/tally'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId,company,bankLedger,download,format,suspenseLedger,allowUnreviewed,financialYear,fyAction:activeFyAction,dateBasis,includeInlineMasters}),signal:AbortSignal.timeout(60000)});
       if(!r.ok){const b=await r.json();setPlanRequired(b.code==='plan_required');throw Error(b.error||'Export unavailable.');}
       if(download){const job=await r.json();if(r.status!==202||typeof job.exportId!=='string')throw Error('The export was not queued.');setQueueMessage('Export queued. You can leave this page and return to recent exports.');await refreshJobs();}
       else {setPreview(await r.json());setMasterGroups(new Map());setConfirmMasters(false);}
@@ -62,12 +81,34 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
       <label>Tally company (optional)<input disabled={busy||profileLoading} maxLength={160} value={company} onChange={e=>setCompany(e.target.value)} placeholder='e.g. Sharma Logistics Pvt Ltd'/></label>
       <label>Bank ledger<input required disabled={busy||profileLoading} maxLength={160} value={bankLedger} onChange={e=>setBankLedger(e.target.value)} placeholder='e.g. HDFC Bank - 0423'/></label>
       <label>Format<select disabled={busy||profileLoading} value={format} onChange={e=>setFormat(e.target.value as typeof format)}><option value="tally_xml">Tally XML</option><option value="tally_xlsx">TallyPrime Excel</option></select></label>
+      <label>Indian Financial Year<select disabled={busy||profileLoading} value={financialYear} onChange={e=>{setFinancialYear(e.target.value);setFyAction('warn')}}>{indianFyOptions().map(fy=><option key={fy} value={fy}>{fy} (Apr 1 – Mar 31)</option>)}</select></label>
       <label>Suspense ledger<input required disabled={busy||profileLoading} maxLength={160} value={suspenseLedger} onChange={e=>setSuspenseLedger(e.target.value)}/></label>
+      <div className="export-date-basis" role="group" aria-label="Export date basis">
+        <span className="export-date-basis-label">Voucher date basis</span>
+        <div className="export-pill-toggle">
+          <button type="button" className={dateBasis==='posting'?'is-active':undefined} aria-pressed={dateBasis==='posting'} disabled={busy||profileLoading} onClick={()=>setDateBasis('posting')}>Posting Date</button>
+          <button type="button" className={dateBasis==='value'?'is-active':undefined} aria-pressed={dateBasis==='value'} disabled={busy||profileLoading} onClick={()=>setDateBasis('value')}>Value Date</button>
+        </div>
+      </div>
       <label><input type="checkbox" disabled={busy||profileLoading} checked={allowUnreviewed} onChange={e=>setAllowUnreviewed(e.target.checked)}/> Allow unreviewed classification; use suspense for unmapped counterparties</label>
+      <label><input type="checkbox" disabled={busy||profileLoading} checked={includeInlineMasters} onChange={e=>setIncludeInlineMasters(e.target.checked)}/> Include Tally Ledger Master definitions in XML</label>
       <button className='btn' disabled={busy||profileLoading}>{profileLoading?'Loading profile…':busy?'Preparing…':'Check vouchers'}</button>
     </form>
     {error&&<p role='alert' className='status warn'>{error}{planRequired&&<> <Link href={'/ca/settings?'+new URLSearchParams({workspaceId,tab:'billing',billingView:'plans'})}>Upgrade CA workspace</Link></>}</p>}
-    {preview&&<div className='voucher-preview'><p role='status'>{preview.ready} of {preview.count} transactions ready.{preview.issueCount?` ${preview.issueCount} need attention.`:' All voucher totals balance.'}</p>
+    {preview&&<div className='voucher-preview'><p role='status'>{preview.ready} of {preview.count} transactions ready.{preview.issueCount?` ${preview.issueCount} need attention.`:' All voucher totals balance.'}{includeInlineMasters&&typeof preview.inlineMasterCount==='number'&&preview.inlineMasterCount>0?` ${preview.inlineMasterCount} ledger master definition(s) will be prepended.`:''}</p>
+      {preview.fyWarning&&preview.fyWarning.outOfFyCount>0&&<div role='alert' className='caldera-warn-banner'>
+        <strong>Financial Year boundary check ({preview.fyWarning.financialYear}: {preview.fyWarning.start} to {preview.fyWarning.end})</strong>
+        <span>{preview.fyWarning.outOfFyCount} statement row(s) fall outside {preview.fyWarning.financialYear}{preview.fyWarning.dates.length?` (e.g. ${preview.fyWarning.dates.slice(0,3).join(', ')})`:''}.{fyAction==='filter'?' Out-of-FY rows are filtered out.':fyAction==='clamp'?' Out-of-FY dates are clamped to the FY boundary.':' Choose whether to filter or clamp them.'}</span>
+        <div className='caldera-warn-actions'>
+          <button type='button' className={fyAction==='filter'?'is-active':undefined} disabled={busy} onClick={()=>void prepare(false,'filter')}>Filter to {preview.fyWarning.financialYear}</button>
+          <button type='button' className={fyAction==='clamp'?'is-active':undefined} disabled={busy} onClick={()=>void prepare(false,'clamp')}>Clamp dates to FY</button>
+          <button type='button' className={fyAction==='warn'?'is-active':undefined} disabled={busy} onClick={()=>void prepare(false,'warn')}>Keep all dates</button>
+        </div>
+      </div>}
+      {typeof preview.unmappedCount==='number'&&preview.unmappedCount>0&&<div role='status' className='caldera-warn-banner'>
+        <strong>Unmapped or generic ledgers detected ({preview.unmappedCount} row{preview.unmappedCount===1?'':'s'})</strong>
+        <span>Some transactions are still mapped to {suspenseLedger} or unconfirmed counterparties{preview.unmappedLedgers?.length?`: ${preview.unmappedLedgers.slice(0,4).map(l=>`${l.name} (${l.count})`).join(', ')}`:''}. Review mappings or enable Ledger Master definitions before importing into TallyPrime.</span>
+      </div>}
       {preview.issues.length>0&&<ul>{preview.issues.map(i=><li key={i.id}>{i.message} <Link href={'/ca/documents/'+documentId+'?'+new URLSearchParams({workspaceId})}>Review statement</Link></li>)}</ul>}
       {preview.vouchers.length>0&&<TableFrame label="Accounting export checks" className='table-wrap'><table className="mobile-card-table"><caption>First {preview.vouchers.length} vouchers</caption><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Ledger entries</th></tr></thead><tbody>{preview.vouchers.map(v=><tr key={v.id}><td data-label="Date">{v.date.slice(0,4)+'-'+v.date.slice(4,6)+'-'+v.date.slice(6)}</td><td data-label="Type">{v.type}</td><td data-label="Ledger entries">{v.entries.map((e,i)=><div key={i}>{e.ledger} · {e.debit?'Dr':'Cr'} INR {e.amount.replace(/^-/,'')}{e.billAllocations?.map(b=><small key={b.invoiceNumber}> · {b.invoiceNumber}: {b.amount.replace(/^-/,'')}</small>)}</div>)}</td></tr>)}</tbody></table></TableFrame>}
       {!!preview.masterOptions?.names.length&&!!preview.masterOptions?.groups.length&&<fieldset className="card tally-master-options" disabled={busy}>
