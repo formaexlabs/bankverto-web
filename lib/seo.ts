@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 
 export const PUBLIC_SITE_ORIGIN = "https://bankverto.com";
 export const PUBLIC_OG_IMAGE = `${PUBLIC_SITE_ORIGIN}/opengraph-image`;
-export const HOME_TITLE = "Bankverto — AI Bank Statement Converter to Excel, CSV & JSON";
+export const HOME_TITLE = "Bankverto | AI Bank Statement Converter to Excel, CSV & JSON";
 export const HOME_DESCRIPTION =
   "Online AI bank statement converter & OCR parser. Convert PDF, scanned & image bank statements to Excel, CSV, JSON, OFX, QFX, or Tally XML with balance verification.";
-const SOCIAL_ALT = "Bankverto — AI Bank Statement Converter to Excel, CSV & JSON";
+const SOCIAL_ALT = "Bankverto | AI Bank Statement Converter to Excel, CSV & JSON";
 
 const canonicalBrand = (value: string) => value.replace(/\bBankVerto\b/g, "Bankverto");
 
@@ -161,7 +161,7 @@ export const homeMetadata = publicPageMetadata({
 
 export const caMetadata = publicPageMetadata({
   path: "/ca",
-  title: "Bank Statement Converter for CAs & Tally Prime XML | Bankverto",
+  title: "Bankverto | Bank Statement Converter for CAs & Tally Prime XML",
   description:
     "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to Tally Prime XML with automated reconciliation.",
   keywords: CA_KEYWORDS,
@@ -169,7 +169,7 @@ export const caMetadata = publicPageMetadata({
 
 export const personalMetadata = publicPageMetadata({
   path: "/personal",
-  title: "AI Personal Finance Manager & Bank Statement Analyzer | Bankverto",
+  title: "Bankverto | AI Personal Finance Manager & Bank Statement Analyzer",
   description:
     "Analyze bank statements automatically with AI expense categorization, plain-English merchant names, monthly cash flow tracking, and subscription monitoring.",
   keywords: PERSONAL_KEYWORDS,
@@ -177,7 +177,7 @@ export const personalMetadata = publicPageMetadata({
 
 export const pricingMetadata = publicPageMetadata({
   path: "/pricing",
-  title: "Bankverto Pricing — Free & Paid Bank Statement Converter Plans",
+  title: "Bankverto | Free & Paid Bank Statement Converter Plans",
   description:
     "Start with our free bank statement converter (50 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices.",
   keywords: PRICING_KEYWORDS,

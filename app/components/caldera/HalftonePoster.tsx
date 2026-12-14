@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, FileSpreadsheet, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileSpreadsheet } from "lucide-react";
 import { MECHANICAL_EASE, TACTILE_SPRING } from "@/lib/motion";
 import CapsuleButton from "./CapsuleButton";
-import { PulseDot } from "./MotionPrimitives";
 
 const LIVE_SAMPLES = [
   {
@@ -76,23 +75,23 @@ export default function HalftonePoster() {
           transition={{ duration: 0.4, ease: MECHANICAL_EASE }}
           style={{ display: "flex", flexDirection: "column", gap: 18 }}
         >
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, alignSelf: "flex-start", padding: "6px 12px", borderRadius: 9999, background: "rgba(252,80,0,0.1)", color: "var(--color-ink)", fontSize: 13, fontWeight: 600 }}>
-            <PulseDot color="var(--color-orange)" />
-            <span>Zero Raw Files Retained · Verified Row Math</span>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, alignSelf: "flex-start", padding: "6px 12px", borderRadius: 12, background: "rgba(252,80,0,0.09)", color: "var(--color-ink)", fontSize: 13, fontWeight: 600 }}>
+            <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 9999, background: "var(--color-orange)", flexShrink: 0 }} />
+            <span>Zero raw files retained · Verified row math</span>
           </div>
 
           <h1
             className="display-font"
             style={{
               fontSize: "clamp(40px, 5.6vw, 82px)",
-              lineHeight: 0.95,
+              lineHeight: 0.96,
               margin: 0,
               color: "var(--color-ink)",
             }}
           >
-            Bank Statements,
+            Bank statements,
             <br />
-            Turned Into Clean Books.
+            turned into clean books
           </h1>
 
           <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: "var(--color-muted)", maxWidth: "48ch" }}>
@@ -125,9 +124,8 @@ export default function HalftonePoster() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-ink)" }}>
-              <Sparkles size={14} style={{ color: "var(--color-orange)" }} aria-hidden="true" />
-              Live Bankverto AI Humanizer
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "var(--color-ink)" }}>
+              Sample ledger conversion
             </span>
 
             <div style={{ display: "inline-flex", gap: 4, background: "var(--color-canvas)", borderRadius: 9999, padding: 3 }}>
@@ -177,15 +175,15 @@ export default function HalftonePoster() {
               style={{ display: "flex", flexDirection: "column", gap: 12 }}
             >
               <div style={{ background: "var(--color-panel)", border: "var(--border-hairline)", borderRadius: 12, padding: "12px 14px" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)", marginBottom: 4 }}>
-                  Raw Narration ({sample.workspace})
+                <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-muted)", marginBottom: 4 }}>
+                  Raw narration ({sample.workspace})
                 </div>
                 <code style={{ fontSize: 13, wordBreak: "break-all" }}>{sample.raw}</code>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--color-violet)", paddingLeft: 4 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "var(--color-violet)", paddingLeft: 4 }}>
                 <ArrowRight size={13} aria-hidden="true" />
-                <span>Plain English Ledger + Balance Math Check</span>
+                <span>Plain-English ledger and balance math check</span>
               </div>
 
               <div style={{ background: "var(--color-ink)", color: "var(--color-paper)", borderRadius: 14, padding: "16px 18px" }}>

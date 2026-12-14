@@ -109,7 +109,7 @@ export default async function CAShowcasePage({
         >
           <div>
             <span className="caldera-chip-lemon" style={{ marginBottom: 18 }}>
-              For Chartered Accountants &amp; Tax Practitioners
+              For Chartered Accountants &amp; tax practitioners
             </span>
             <h1
               className="display-font"

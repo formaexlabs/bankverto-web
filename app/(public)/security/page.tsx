@@ -4,7 +4,7 @@ import LegalDocumentLayout, { type LegalSection } from "@/app/components/caldera
 
 export const metadata = publicPageMetadata({
   path: "/security",
-  title: "Security & CA Data Processing Addendum (DPA) | Bankverto",
+  title: "Bankverto | Security & CA Data Processing Addendum (DPA)",
   description:
     "Multi-tenant PostgreSQL RLS isolation, ephemeral raw-file purge lifecycle, encryption controls, and the printable CA Data Processing Addendum.",
 });

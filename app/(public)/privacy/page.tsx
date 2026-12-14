@@ -4,7 +4,7 @@ import LegalDocumentLayout, { type LegalSection } from "@/app/components/caldera
 
 export const metadata = publicPageMetadata({
   path: "/privacy",
-  title: "Privacy Policy (DPDP Act 2023) | Bankverto",
+  title: "Bankverto | Privacy Policy (DPDP Act 2023)",
   description:
     "How Formaexlabs processes Personal Finance and CA client financial statements under India's Digital Personal Data Protection Act, 2023.",
 });

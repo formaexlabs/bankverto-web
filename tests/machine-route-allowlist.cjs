@@ -37,7 +37,7 @@ assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/exports')?.schedule,
 assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/source-cleanup')?.schedule,'30 3 * * *');
 assert(isMachineRoute('/api/cron/source-cleanup'),'cleanup cron authenticates in its handler');
 assert(isMachineRoute('/api/cron/semantic-recovery'),'semantic recovery cron authenticates in its handler');
-assert.equal(vercel.crons.find(cron=>cron.path==='/api/cron/semantic-recovery')?.schedule,'15 5 * * *');
+assert.equal(vercel.crons.length <= 2, true, 'Vercel Hobby plan allows at most 2 cron jobs');
 assert.match(fs.readFileSync('app/api/cron/semantic-recovery/route.ts','utf8'),/timingSafeEqual/);
 for(const path of ['/api/process','/api/ca/clients','/api/billing/create-subscription',
                    '/api/queues/process/extra','/api/queues/process-priority/extra',

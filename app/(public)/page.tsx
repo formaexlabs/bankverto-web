@@ -93,9 +93,9 @@ export default async function HomePage() {
                 textAlign: "center",
               }}
             >
-              Verified math.
+              Verified math
               <br />
-              No raw files kept.
+              No raw files kept
             </div>
           </RevealBlock>
 

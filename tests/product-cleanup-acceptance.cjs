@@ -3,9 +3,10 @@ for(const path of ['app/components/AccountingImportControls.tsx','app/api/export
  assert(!fs.existsSync(path),'no QuickBooks/Xero-specific feature '+path);
 const doc=fs.readFileSync('app/(app)/ca/documents/page.tsx','utf8');
 assert(!doc.includes('AccountingImportControls'),'CA documents must not show provider-specific exports');
-const footer=fs.readFileSync('app/components/Footer.tsx','utf8');
+const footer=fs.readFileSync('app/components/public/PublicFooter.tsx','utf8');
 assert(!footer.includes('Business enquiries')&&!footer.includes('SUPPORT_EMAIL'),'screenshot requests two footer contacts removed');
-assert(footer.includes('href={helpHref}')&&footer.includes('"/ca/settings"')&&footer.includes('"/settings"')&&footer.includes('tab:"support"')&&footer.includes('helpParams.set("workspaceId",workspaceId)')&&footer.includes('["Help","/support"]'),'support links remain available and respect the workspace');
+const appNav=fs.readFileSync('app/components/AppNav.tsx','utf8');
+assert(appNav.includes('"/ca/settings?tab=support"')&&appNav.includes('"/settings?tab=support"'),'support links remain available and respect the workspace');
 const settings=fs.readFileSync('app/(app)/settings/SettingsClient.tsx','utf8');
 assert(!settings.includes('<PolicyAcceptance')&&!settings.includes('Privacy and cookies'),'privacy duplication removed from Settings');
 assert(settings.includes('href="/settings?tab=billing"'),'billing remains available after removing the sidebar shortcut');

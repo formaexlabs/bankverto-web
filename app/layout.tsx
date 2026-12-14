@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     siteName: "Bankverto",
-    images: [{ url: PUBLIC_OG_IMAGE, width: 1200, height: 630, alt: "Bankverto — Bank statements, turned into clean books" }],
+    images: [{ url: PUBLIC_OG_IMAGE, width: 1200, height: 630, alt: "Bankverto | Bank statements, turned into clean books" }],
   },
   twitter: { card: "summary_large_image", images: [PUBLIC_OG_IMAGE] },
   icons: {

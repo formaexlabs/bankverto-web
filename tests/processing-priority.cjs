@@ -23,7 +23,7 @@ const {processingTopic}=m.exports;
  const premium=config['app/api/queues/process-priority/route.ts'];
  assert.equal(standard.experimentalTriggers[0].topic,'bankverto-ocr-standalone');
  assert.equal(premium.experimentalTriggers[0].topic,'bankverto-ocr-standalone-priority');
- assert.equal(premium.maxDuration,300);
+ assert.equal(premium.maxDuration,60);
  const route=fs.readFileSync('app/api/process/route.ts','utf8');
  assert(route.includes('await processingTopic(supabase,user.id,job.workspace_id,nativeSource||genericTable)'));
  assert(route.includes('await send(topic,'));

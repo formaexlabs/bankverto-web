@@ -212,8 +212,8 @@ for(const path of ['app/(app)/support/SupportClient.tsx','app/(app)/admin/Suppor
 assert(supportClient.includes('!historyReady?')&&supportClient.includes('Request history unavailable'));
 assert(supportClient.includes("threadState[x.id]==='error'")&&supportClient.includes("threadState[x.id]!=='ready'"));
 assert(supportClient.includes('submissionId.current??')&&supportClient.includes("'/api/support/messages?ticketId='+encodeURIComponent(id)"));
-assert(supportInbox.includes('latest loaded requests (up to 100)')&&supportInbox.includes('visible.map(t=>'));
-assert(adminPage.includes("supabase.rpc('is_admin')")&&adminPage.includes('result.error||result.count===null'));
+assert(supportInbox.includes('loaded (up to 100)')&&supportInbox.includes('visible.map((t) =>'));
+assert(adminPage.includes("supabase.rpc('is_admin')")&&adminPage.includes('res.error || res.count === null'));
 assert(legalLayout.includes('headings.map(item=>')&&legalLayout.includes('href="#policy-top"'));
 assert(p.includes('aria-invalid={Boolean(confirm&&password!==confirm)}'));
 assert(c.includes('onClick={()=>setName(savedName)}'));

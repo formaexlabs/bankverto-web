@@ -303,17 +303,11 @@
 }
 
 .caldera-faq-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 12px;
-  border-radius: 9999px;
-  background: rgba(7, 6, 7, 0.06);
+  display: block;
   color: var(--color-muted);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 10px;
 }
 
 .caldera-faq-title {

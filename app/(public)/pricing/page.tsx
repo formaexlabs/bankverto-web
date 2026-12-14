@@ -14,9 +14,9 @@ export default async function PricingPage() {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(pricingPageSchema) }}
       />
       <div style={{ textAlign: "center", maxWidth: 820, margin: "0 auto 48px" }}>
-        <h1 className="caldera-section-heading">Simple, Isolated Pricing.</h1>
+        <h1 className="caldera-section-heading">Simple, isolated pricing</h1>
         <p style={{ margin: "16px auto 0", fontSize: 18, maxWidth: 620 }}>
-          Personal Finance and CA Practice quotas never overlap. Switch between Monthly and Annual (2 Months Free) anytime.
+          Personal Finance and CA Practice quotas never overlap. Switch between monthly and annual billing anytime.
         </p>
       </div>
       <PricingGrid />

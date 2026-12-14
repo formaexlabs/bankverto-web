@@ -4,10 +4,10 @@ import { Layers, CalendarRange, FileSpreadsheet, ShieldCheck } from "lucide-reac
 import { MECHANICAL_EASE, TACTILE_SPRING } from "@/lib/motion";
 
 const PROOF_ITEMS = [
-  { label: "Multiple Formats Supported", value: "MULTI", Icon: Layers, tone: "orange" as const },
-  { label: "FY Apr to Mar Continuity Grid", value: "12-MO", Icon: CalendarRange, tone: "violet" as const },
-  { label: "TallyPrime Ready Exports", value: "1-CLICK", Icon: FileSpreadsheet, tone: "ink" as const },
-  { label: "Raw Source Files Retained", value: "0", Icon: ShieldCheck, tone: "orange" as const },
+  { label: "Multiple formats supported", value: "MULTI", Icon: Layers, tone: "orange" as const },
+  { label: "FY Apr–Mar continuity grid", value: "12-MO", Icon: CalendarRange, tone: "violet" as const },
+  { label: "TallyPrime-ready exports", value: "1-CLICK", Icon: FileSpreadsheet, tone: "ink" as const },
+  { label: "Raw source files retained", value: "0", Icon: ShieldCheck, tone: "orange" as const },
 ];
 
 const SUPPORTED_FORMATS = [
@@ -30,7 +30,6 @@ export default function ProofStrip() {
             key={label}
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
-            whileHover={{ y: -4 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ ...TACTILE_SPRING, delay: idx * 0.05 }}
             className="caldera-panel-cream"
@@ -83,20 +82,17 @@ export default function ProofStrip() {
         }}
       >
         {SUPPORTED_FORMATS.map((item) => (
-          <motion.span
+          <span
             key={item}
-            whileHover={{ scale: 1.05, backgroundColor: "#070607", color: "#f7f6f2" }}
-            transition={TACTILE_SPRING}
             style={{
               padding: "6px 12px",
-              borderRadius: 9999,
+              borderRadius: 10,
               background: "var(--color-canvas)",
               color: "var(--color-ink)",
-              cursor: "default",
             }}
           >
             {item}
-          </motion.span>
+          </span>
         ))}
       </motion.div>
     </div>

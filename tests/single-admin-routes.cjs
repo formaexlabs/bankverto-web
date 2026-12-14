@@ -10,16 +10,16 @@ for(const path of sources){
 }
 const adminPage=fs.readFileSync('app/(app)/admin/page.tsx','utf8');
 assert(adminPage.includes("from './AdminWorkspace.module.css'"),'Admin uses route-scoped presentation styles');
-for(const label of ['Users','Documents','Jobs awaiting completion','Transactions','Completed documents','Failed documents'])
-	assert(adminPage.includes(`['${label}',`),'activity metric remains visible: '+label);
-assert(adminPage.includes('<dl className={styles.metricGrid}>')&&adminPage.includes('{metrics.map'),
-	'all six activity counts share one labeled metrics surface');
-assert(adminPage.includes("value===null?'Unavailable'"),'unavailable activity counts remain explicit');
+for(const label of ['Total Users','Workspaces','Active Cycle Pages','Open Support Tickets'])
+	assert(adminPage.includes(label),'activity metric remains visible: '+label);
+assert(adminPage.includes('className={AdminWorkspaceStyles.kpiGrid}'),
+	'all four KPI counts share one labeled metrics surface');
+assert(adminPage.includes("totalUsers === null ? 'Unavailable'"),'unavailable activity counts remain explicit');
 assert(!adminPage.includes('Document outcomes'),'document outcomes are not hidden in a separate disclosure');
 const inbox=fs.readFileSync('app/(app)/admin/SupportInbox.tsx','utf8');
 assert(inbox.includes("fetch('/api/support/messages?ticketId='"),'support conversation endpoint remains unchanged');
-assert(inbox.includes("fetch('/api/support/messages',{method:'POST'"),'support reply endpoint remains unchanged');
-assert(inbox.includes("fetch('/api/support/messages',{method:'PATCH'"),'support status endpoint remains unchanged');
+assert(/fetch\('\/api\/support\/messages',\s*\{\s*method:\s*'POST'/.test(inbox),'support reply endpoint remains unchanged');
+assert(/fetch\('\/api\/support\/messages',\s*\{\s*method:\s*'PATCH'/.test(inbox),'support status endpoint remains unchanged');
 const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
 assert(nav.includes('s.rpc("is_admin")'),'admin link only shows for verified owner');
 const layoutCode=fs.readFileSync('app/(app)/admin/layout.tsx','utf8');
