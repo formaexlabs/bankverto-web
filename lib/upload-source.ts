@@ -15,6 +15,82 @@ export async function sourceChecksum(file: File,signal?:AbortSignal): Promise<st
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
 }
 
+export async function uploadToSignedStorageUrl(
+  signedUrl: string,
+  file: File,
+  mime: string,
+  onProgress: (percent: number) => void,
+  options: { signal?: AbortSignal; timeoutMs?: number } = {},
+): Promise<void> {
+  options.signal?.throwIfAborted();
+  if (typeof XMLHttpRequest === 'undefined') {
+    const timeoutController = new AbortController();
+    const timer = setTimeout(() => timeoutController.abort(new DOMException('The transfer timed out. Retry the same file to resume.', 'TimeoutError')), options.timeoutMs ?? 600_000);
+    const signal = options.signal ? AbortSignal.any([options.signal, timeoutController.signal]) : timeoutController.signal;
+    try {
+      const response = await fetch(signedUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': mime },
+        body: file,
+        signal,
+      });
+      if (!response.ok) {
+        throw new Error('The transfer was interrupted. Retry with the same file to resume.');
+      }
+      onProgress(100);
+    } finally {
+      clearTimeout(timer);
+    }
+    return;
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const xhr = new XMLHttpRequest();
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort', cancel);
+      if (error) reject(error);
+      else resolve();
+    };
+    const cancel = () => {
+      try { xhr.abort(); } catch {}
+      finish(options.signal?.reason instanceof Error ? options.signal.reason : new DOMException('Upload stopped.', 'AbortError'));
+    };
+    const timer = setTimeout(() => {
+      try { xhr.abort(); } catch {}
+      finish(new DOMException('The transfer timed out. Retry the same file to resume.', 'TimeoutError'));
+    }, options.timeoutMs ?? 600_000);
+
+    xhr.open('PUT', signedUrl, true);
+    xhr.setRequestHeader('Content-Type', mime);
+    xhr.upload.onprogress = (event) => {
+      if (!settled && event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100);
+        finish();
+      } else {
+        finish(new Error('The transfer was interrupted. Retry with the same file to resume.'));
+      }
+    };
+    xhr.onerror = () => finish(new Error('The transfer was interrupted. Retry with the same file to resume.'));
+    xhr.onabort = () => finish(new DOMException('Upload stopped.', 'AbortError'));
+
+    options.signal?.addEventListener('abort', cancel, { once: true });
+    if (options.signal?.aborted) {
+      cancel();
+      return;
+    }
+    xhr.send(file);
+  });
+}
+
 export async function transferSource(supabase: SupabaseClient, file: File, path: string, mime: string, onProgress: (percent: number) => void,options:{signal?:AbortSignal;resumeKey?:string;timeoutMs?:number}={}) {
   options.signal?.throwIfAborted();
   const {Upload, DefaultHttpStack} = await import('tus-js-client');

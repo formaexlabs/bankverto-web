@@ -8,6 +8,7 @@ import {MAX_UPLOAD_FILE_BYTES} from '@/lib/upload-allowance';
 import {readBoundedRequestBody, RequestBodyTooLarge} from '@/lib/request-body';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_DIRECT_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 export async function POST(req: Request) {
   const s = await createClient();
@@ -68,12 +69,34 @@ export async function POST(req: Request) {
       body = null;
     }
   }
+  const filename = typeof body?.filename === 'string'
+    ? body.filename
+    : (typeof body?.fileName === 'string' ? body.fileName : '');
+  const byteSize = typeof body?.byteSize === 'number'
+    ? body.byteSize
+    : (typeof body?.fileSize === 'number' ? body.fileSize : NaN);
+  const maxBytes = typeof body?.storagePath === 'string' ? MAX_DIRECT_UPLOAD_BYTES : MAX_UPLOAD_FILE_BYTES;
   if (!body || !UUID.test(body.documentId || '') || !UUID.test(body.workspaceId || '') ||
       (body.clientId != null && !UUID.test(body.clientId)) || (body.requestId != null && !UUID.test(body.requestId)) ||
-      typeof body.filename !== 'string' || body.filename.length > 240 || typeof body.mimeType !== 'string' || uploadMime(body.filename) !== body.mimeType ||
-      !Number.isSafeInteger(body.byteSize) || body.byteSize < 1 || body.byteSize > MAX_UPLOAD_FILE_BYTES ||
+      (body.accountId != null && body.accountId !== '' && !UUID.test(body.accountId)) ||
+      typeof filename !== 'string' || !filename || filename.length > 240 || typeof body.mimeType !== 'string' || uploadMime(filename) !== body.mimeType ||
+      !Number.isSafeInteger(byteSize) || byteSize < 1 || byteSize > maxBytes ||
       typeof body.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(body.sha256)) {
     return NextResponse.json({error: 'Invalid upload details'}, {status: 400});
+  }
+  if (body.storagePath !== undefined) {
+    if (
+      typeof body.storagePath !== 'string' ||
+      body.storagePath.includes('..') ||
+      !body.storagePath.startsWith(`${body.workspaceId}/${body.documentId}/`)
+    ) {
+      return NextResponse.json({error: 'Invalid storage path.'}, {status: 400});
+    }
+  }
+  body.filename = filename;
+  body.byteSize = byteSize;
+  if (typeof body.pdfPassword === 'string' && body.pdfPassword.trim().length > 0) {
+    body.passwordProvided = true;
   }
   if (requiresMagicByteValidation(body.mimeType)) {
     const headerBytes = uploadedHeaderBytes ?? (typeof body.magicBytes === 'string' ? decodeBase64MagicBytes(body.magicBytes) : null);
@@ -188,31 +211,46 @@ export async function POST(req: Request) {
     if (code.includes('access_denied')) return NextResponse.json({error: 'You cannot upload to this workspace or client.'}, {status: 403});
     return NextResponse.json({error: 'The upload could not be prepared. Check the file and try again.'}, {status: 400});
   }
-  if (validatedPageRange && data?.documentId) {
+  if ((validatedPageRange || (body.accountId && !body.clientId)) && data?.documentId) {
     try {
       const {createServiceAdmin} = await import('@/lib/supabase/service-admin');
       const admin = createServiceAdmin(AbortSignal.timeout(5000));
-      const {data: existingDoc} = await admin
-        .from('documents')
-        .select('statement_metadata')
-        .eq('id', data.documentId)
-        .maybeSingle();
-      const prevMeta = (existingDoc?.statement_metadata && typeof existingDoc.statement_metadata === 'object')
-        ? (existingDoc.statement_metadata as Record<string, unknown>)
-        : {};
-      await admin
-        .from('documents')
-        .update({
-          page_count: validatedPageRange.end - validatedPageRange.start + 1,
-          statement_metadata: {
-            ...prevMeta,
-            page_range: validatedPageRange,
-          },
-        })
-        .eq('id', data.documentId)
-        .eq('workspace_id', body.workspaceId);
+      const patch: Record<string, unknown> = {};
+      if (validatedPageRange) {
+        const {data: existingDoc} = await admin
+          .from('documents')
+          .select('statement_metadata')
+          .eq('id', data.documentId)
+          .maybeSingle();
+        const prevMeta = (existingDoc?.statement_metadata && typeof existingDoc.statement_metadata === 'object')
+          ? (existingDoc.statement_metadata as Record<string, unknown>)
+          : {};
+        patch.page_count = validatedPageRange.end - validatedPageRange.start + 1;
+        patch.statement_metadata = {
+          ...prevMeta,
+          page_range: validatedPageRange,
+        };
+      }
+      if (body.accountId && !body.clientId) {
+        const {data: account} = await admin
+          .from('financial_accounts')
+          .select('id')
+          .eq('id', body.accountId)
+          .eq('workspace_id', body.workspaceId)
+          .maybeSingle();
+        if (account?.id) {
+          patch.financial_account_id = account.id;
+        }
+      }
+      if (Object.keys(patch).length > 0) {
+        await admin
+          .from('documents')
+          .update(patch)
+          .eq('id', data.documentId)
+          .eq('workspace_id', body.workspaceId);
+      }
     } catch {
-      // Non-fatal; /api/process also persists page_range if provided.
+      // Non-fatal; /api/process and /api/documents/[id] also persist these if provided.
     }
   }
   return NextResponse.json({documentId: data.documentId, jobId: data.jobId, storagePath: data.storagePath, uploaded: data.uploaded});

@@ -6,13 +6,14 @@ import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
-import {sourceChecksum,transferSource,uploadMime} from '@/lib/upload-source';
+import {sourceChecksum,uploadMime,uploadToSignedStorageUrl} from '@/lib/upload-source';
 import {prepareStatementUpload,uploadFailureMessage} from '@/lib/upload-preparation';
 import {uploadRequest,withUploadSignal} from '@/lib/upload-request';
 import {UPLOAD_SESSION_ENDED,uploadResumeReference,rememberUploadResume,forgetUploadResume} from '@/lib/upload-resume';
 import {createClient} from '@/lib/supabase/browser';
 import {Upload as UploadIcon,FileText,FileSpreadsheet,Code2,Image as ImageIcon,ArrowRight} from 'lucide-react';
-import {MAX_UPLOAD_BATCH_FILES,MAX_UPLOAD_FILE_BYTES,isSingleFilePlan,newUploadBatchLimit,parseUploadAllowance,uploadAllowanceLabel,type UploadAllowance} from '@/lib/upload-allowance';
+import {MAX_UPLOAD_BATCH_FILES,isSingleFilePlan,newUploadBatchLimit,parseUploadAllowance,uploadAllowanceLabel,type UploadAllowance} from '@/lib/upload-allowance';
+const MAX_DIRECT_UPLOAD_FILE_BYTES = 50 * 1024 * 1024;
 
 type Entry={key:string;file:File;password:string;passwordRequired?:boolean;totalPages?:number|null;pageRangeMode?:'all'|'custom';pageStart?:number;pageEnd?:number;accountId:string;stage:string;percent:number;id?:string;error?:string};
 type Account={id:string;name:string;active:boolean};
@@ -96,8 +97,8 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   if(!allowance){setError('Wait for your upload allowance to load, or retry the allowance check.');return;}
   const selected=Array.from(files);setError('');
   const next:Entry[]=[];
-  for(const file of selected){
-   if(file.size===0||file.size>MAX_UPLOAD_FILE_BYTES||!uploadMime(file.name)){setError('Choose a non-empty supported statement file, up to 25 MB.');return;}
+   for(const file of selected){
+    if(file.size===0||file.size>MAX_DIRECT_UPLOAD_FILE_BYTES||!uploadMime(file.name)){setError('Choose a non-empty supported statement file, up to 50 MB.');return;}
    if([...entries,...next].some(e=>e.file.name===file.name&&e.file.size===file.size&&e.file.lastModified===file.lastModified))continue;
    next.push({key:crypto.randomUUID(),file,password:'',accountId:activeRequestedAccount?.id||'',stage:'ready',percent:0});
   }
@@ -183,7 +184,32 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
      signal.throwIfAborted();rememberUploadResume(key,id);
      savedId=id;
-     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(magicBytes?{magicBytes}:{}),...(selectedPageCount?{pageCount:selectedPageCount}:{}),...(hasMultiPagePdf&&entry.pageRangeMode==='custom'?{pageStart:selectedPageStart,pageEnd:selectedPageEnd}:{}),...(mime==='application/pdf'&&pdfMeta.passwordRequired?{passwordRequired:true,passwordProvided:Boolean(entry.password.trim())}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
+     if(mime==='application/pdf'&&pdfMeta.passwordRequired&&!entry.password.trim()){
+      forgetUploadResume(key);
+      savedId=undefined;
+      patch(entry.key,{id:undefined,stage:'password_required',passwordRequired:true,error:undefined});
+      continue;
+     }
+     const signedPrepare=await uploadRequest('/api/upload/prepare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId:id,workspaceId:workspace.id,fileName:file.name,mimeType:mime,fileSize:file.size,resuming:Boolean(entry.id||resuming),...(selectedPageCount?{pageCount:selectedPageCount}:{}),...(hasMultiPagePdf&&entry.pageRangeMode==='custom'?{pageStart:selectedPageStart,pageEnd:selectedPageEnd}:{})})},signal,30000);
+     const signedPayload=await signedPrepare.json().catch(()=>({}));
+     if(!signedPrepare.ok){
+      if(signedPrepare.status===429){
+       patch(entry.key,{stage:'error',error:signedPayload.error||'Upload allowance reached.'});
+       setError(signedPayload.code==='monthly_page_limit_reached'
+        ?(signedPayload.error||'Monthly page allowance reached. Upgrade your plan to upload this statement.')
+        :'The batch paused at your upload allowance. Files already uploaded remain saved.');
+       break;
+      }
+      throw Error(signedPayload.error||'The upload could not be prepared.');
+     }
+     const storagePath=typeof signedPayload.storagePath==='string'?signedPayload.storagePath:undefined;
+     if(signedPayload.signedUrl){
+      patch(entry.key,{id,stage:'uploading',percent:0});
+      await uploadToSignedStorageUrl(signedPayload.signedUrl,file,mime,percent=>patch(entry.key,{percent}),{signal});
+      sourceUploaded=true;
+     }
+     patch(entry.key,{stage:'preparing'});
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,...(storagePath?{storagePath}:{}),fileName:file.name,filename:file.name,mimeType:mime,fileSize:file.size,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(!isCA&&entry.accountId?{accountId:entry.accountId}:{}),...(magicBytes?{magicBytes}:{}),...(selectedPageCount?{pageCount:selectedPageCount}:{}),...(hasMultiPagePdf&&entry.pageRangeMode==='custom'?{pageStart:selectedPageStart,pageEnd:selectedPageEnd}:{}),...(mime==='application/pdf'&&pdfMeta.passwordRequired?{passwordRequired:true,passwordProvided:Boolean(entry.password.trim())}:{}),...(mime==='application/pdf'&&entry.password.trim()?{pdfPassword:entry.password}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='PDF_PASSWORD_REQUIRED'){
@@ -205,7 +231,6 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
       throw Error(prepared.error||'The upload could not be prepared.');
      }
      patch(entry.key,{id});
-     if(!prepared.uploaded){patch(entry.key,{stage:'uploading',percent:0});await transferSource(supabase,file,prepared.storagePath,mime,percent=>patch(entry.key,{percent}),{signal,resumeKey:key});}
      sourceUploaded=true;
      if(!isCA&&entry.accountId){
       const assigned=await uploadRequest('/api/documents/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({financialAccountId:entry.accountId})},signal,30000);

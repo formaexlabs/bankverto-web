@@ -16,8 +16,9 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
  const signup=mode==='signup';
  const destination=safeReturnTo(next);
  const authHref=(path:string)=>destination==='/workspaces'?path:`${path}?next=${encodeURIComponent(destination)}`;
- const linkErrors:Record<string,string>={'invalid-link':'This email link is incomplete. Open the full link from your latest Bankverto email.','expired-link':'This email link has expired or was already used. Sign in if you have verified your email, or request a new link.','verification-unavailable':'Email verification is temporarily unavailable. Try the link again shortly.','session-replaced':'You were signed out because this account was signed in on another device. Only 1 active device is allowed per account.'};
+ const linkErrors:Record<string,string>={'invalid-link':'This email link is incomplete. Open the full link from your latest Bankverto email.','expired-link':'This email link has expired or was already used. Sign in if you have verified your email, or request a new link.','verification-unavailable':'Email verification is temporarily unavailable. Try the link again shortly.','session-replaced':'Your previous session ended because this account was opened on another device. Sign in below to continue on this device.'};
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[adult,setAdult]=useState(false),[accepted,setAccepted]=useState(false),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(linkErrors[linkError||'']||''),[message,setMessage]=useState('');
+ const [deviceConflict,setDeviceConflict]=useState(false);
  const [verificationEmail,setVerificationEmail]=useState<string|null>(null);
  const [confirmationEmail,setConfirmationEmail]=useState<string|null>(null);
  const [resendAt,setResendAt]=useState(0),[remaining,setRemaining]=useState(0);
@@ -64,10 +65,37 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
      return;
     }
     if(error)throw new Error('We could not sign you in. Check your email and password.');
-    await fetch('/api/auth/device-lock',{method:'POST',credentials:'same-origin'}).catch(()=>undefined);
+    const lockRes=await fetch('/api/auth/device-lock',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkConflict:true})}).catch(()=>null);
+    if(lockRes?.status===409){
+     setDeviceConflict(true);
+     setError('');
+     setMessage('');
+     return;
+    }
     window.location.assign(destination);return;
    }
   }catch(e){setError(e instanceof Error?e.message:'Could not connect. Please try again.')}finally{setBusy(false)}
+ }
+ async function confirmDeviceTransfer(){
+  if(busy)return;
+  setBusy(true);setError('');
+  try{
+   const res=await fetch('/api/auth/device-lock',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({force:true})});
+   if(!res.ok)throw new Error('Could not transfer your active session. Please try again.');
+   window.location.assign(destination);
+  }catch(e){
+   setError(e instanceof Error?e.message:'Could not transfer your active session. Please try again.');
+   setBusy(false);
+  }
+ }
+ async function cancelDeviceTransfer(){
+  if(busy)return;
+  setBusy(true);
+  await createClient().auth.signOut({scope:'local'}).catch(()=>undefined);
+  setDeviceConflict(false);
+  setPassword('');
+  setError('');
+  setBusy(false);
  }
  return <div className="auth-shell auth-rebuilt">
   <motion.section initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{duration:0.45,ease:MECHANICAL_EASE}} className="auth-aside"><Brand className="auth-brand"/><div className="auth-story"><p className="auth-story-kicker">FROM STATEMENT TO RECORD</p><h2>Your statements.<br/>A clearer view.</h2><p>Import your bank records, check the details and export what you need.</p><div className="auth-ledger-art" aria-hidden="true"><div><FileText size={24}/><span>Import</span><b>Start with your statement</b></div><div><ScanLine size={24}/><span>Review</span><b>Check names, dates and amounts</b></div><div><FileDown size={24}/><span>Export</span><b>Take your records with you</b></div></div></div><p className="auth-aside-foot">Personal finance &amp; accounting workspaces</p></motion.section>
@@ -83,6 +111,15 @@ export default function AuthForm({mode,next,linkError}:{mode:'login'|'signup';ne
     {error&&<p role="alert" className="status warn">{error}</p>}{message&&<p role="status" className="status ok">{message}</p>}
     <Link className="btn" href={authHref('/login')} onClick={()=>{setConfirmationEmail(null);setError('');setMessage('')}}>Back to sign in</Link>
     <button type="button" className="auth-change-email" disabled={busy} onClick={()=>{restoreEmailFocus.current=true;setConfirmationEmail(null);setError('');setMessage('')}}>Use a different email address</button>
+   </div>
+  </section>:deviceConflict?<section className="auth-confirmation" aria-labelledby="device-handoff-heading">
+   <p className="auth-confirmation-kicker">Session handoff</p>
+   <h1 id="device-handoff-heading">Active session on another device</h1>
+   <p>Your account is currently signed in on another device. Bankverto allows 1 active session at a time to protect your financial statements.</p>
+   {error&&<p role="alert" className="status warn">{error}</p>}
+   <div className="auth-confirmation-actions" style={{display:'flex',flexDirection:'column',gap:10,marginTop:16}}>
+    <button type="button" className="btn primary" style={{borderRadius:12,minHeight:44}} disabled={busy} onClick={()=>void confirmDeviceTransfer()}>{busy?'Transferring session…':'Continue on this device & sign out previous session'}</button>
+    <button type="button" className="btn" style={{borderRadius:12,minHeight:44}} disabled={busy} onClick={()=>void cancelDeviceTransfer()}>Cancel</button>
    </div>
   </section>:<><nav className="auth-tabs" aria-label="Account access"><Link href={authHref("/login")} aria-current={!signup?'page':undefined}>Sign in</Link><Link href={authHref("/signup")} aria-current={signup?'page':undefined}>Create account</Link></nav><h1>{signup?'Create your account':'Sign in'}</h1><p className="muted">{signup?(destination.startsWith('/workspaces/new')?'Create your account, then set up your CA practice.':'Create your account for Personal Finance and CA workspaces.'):'Sign in to continue working with your statements.'}</p>
   <form method="post" onSubmit={submit} className="auth-fields" aria-busy={busy}><label htmlFor="email">Email address<input ref={emailInput} id="email" name="email" required type="email" autoComplete="email" maxLength={254} value={email} onChange={e=>{setEmail(e.target.value);setVerificationEmail(null)}} disabled={busy}/></label><label htmlFor="password">Password<div className="password-field"><input id="password" name="password" required type={visible?'text':'password'} autoComplete={signup?'new-password':'current-password'} minLength={signup?8:undefined} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} aria-describedby={signup?'password-hint':undefined}/><button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible?'Hide password':'Show password'} aria-pressed={visible} aria-controls="password"><ActionIcon name={visible?'hidden':'visible'}/>{visible?'Hide':'Show'}</button></div></label>{signup?<><p id="password-hint" className="field-hint">Use at least 8 characters. A unique passphrase works well.</p><label className="consent-field"><input type="checkbox" required checked={accepted} onChange={e=>setAccepted(e.target.checked)} disabled={busy}/><span>I accept the <Link href="/terms" target="_blank">Terms &amp; software licence</Link> and have read the <Link href="/privacy" target="_blank">Privacy Policy</Link>.</span></label><label className="consent-field"><input type="checkbox" required checked={adult} onChange={e=>setAdult(e.target.checked)} disabled={busy}/><span>I am at least 18 years old and can enter into this agreement.</span></label></>:<Link className="auth-forgot" href="/forgot-password">Forgot password?</Link>}

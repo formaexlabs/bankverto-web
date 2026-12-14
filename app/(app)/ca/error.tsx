@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect } from "react";
-import Link from "next/link";
+import { useEffect } from 'react';
+import Link from 'next/link';
 
 export default function CAErrorPage({
   error,
@@ -11,25 +11,51 @@ export default function CAErrorPage({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("ca_workspace_error_boundary", error);
+    console.error('ca_workspace_error_boundary', error);
   }, [error]);
 
   return (
     <main className="shell recovery-page">
-      <section className="recovery-panel">
-        <div className="recovery-code">CA Practice workspace unavailable</div>
+      <section
+        className="recovery-panel"
+        style={{
+          borderRadius: 16,
+          background: '#ffffff',
+          border: '1px solid rgba(40, 35, 31, 0.12)',
+          padding: 28,
+        }}
+      >
+        <div
+          className="recovery-code"
+          style={{ borderRadius: 8, display: 'inline-block' }}
+        >
+          CA Practice workspace unavailable
+        </div>
         <h1>We could not load this practice view.</h1>
         <p className="muted">
-          Your client records and uploaded statements remain safe. Reload this page or return to your client directory.
+          Your client records and uploaded statements remain safe. Try again or contact support if this continues.
         </p>
-        <div className="recovery-actions">
-          <button type="button" className="btn primary" onClick={reset}>
-            Reload view
+        <div className="recovery-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <button
+            type="button"
+            className="btn primary"
+            style={{ borderRadius: 12, minHeight: 44 }}
+            onClick={reset}
+          >
+            Try again
           </button>
-          <Link className="btn" href="/ca/clients">
+          <Link
+            className="btn"
+            style={{ borderRadius: 12, minHeight: 44 }}
+            href="/ca/clients"
+          >
             Client directory
           </Link>
-          <Link className="btn quiet" href="/ca/support">
+          <Link
+            className="btn quiet"
+            style={{ borderRadius: 12, minHeight: 44 }}
+            href="/ca/support"
+          >
             Contact support
           </Link>
         </div>

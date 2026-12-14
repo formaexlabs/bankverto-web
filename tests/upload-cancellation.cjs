@@ -17,6 +17,7 @@ async function scenario({timeout=false,unmount=false,expired=false,remaining=2}=
   if(url==='/api/processing-readiness')return Response.json({ready:true});
   if(url==='/api/accounts')return Response.json({accounts:[{id:'account',name:'Everyday',active:true}]});
   if(url==='/api/upload/allowance')return Response.json({workspaceId:'workspace',planName:'Free',planCode:'personal_free',uploadLimit:2,uploadsUsed:2-remaining,uploadsRemaining:remaining});
+  if(url==='/api/upload/prepare')return Response.json({documentId,workspaceId:'workspace',storagePath:'workspace/'+documentId+'/private.pdf',signedUrl:'https://signed.test/upload',token:'signed-token'});
   if(url==='/api/upload'){
    preparations++;
    if(expired&&preparations===1)return Response.json({code:'upload_session_expired',error:'Expired'},{status:409});
@@ -34,7 +35,7 @@ async function scenario({timeout=false,unmount=false,expired=false,remaining=2}=
   '@/app/components/PageHeader':{default:'header',__esModule:true},'@/lib/legal-policy':{PROCESSING_NOTICE_VERSION:'test',GRID_PROCESSING_NOTICE_VERSION:'grid-test'},'@/lib/statement-processing-formats':compile('lib/statement-processing-formats.ts'),
   '@/lib/ca-workspace-request':{workspaceCookieValue:()=>''},'lucide-react':icons,
   '@/lib/supabase/browser':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'owner'}}})},rpc:()=>rpc})},
-  '@/lib/upload-source':{sourceChecksum:async()=> 'a'.repeat(64),uploadMime:()=> 'application/pdf',transferSource:async()=>{throw Error('Existing saved source should be reused')}},
+  '@/lib/upload-source':{sourceChecksum:async()=> 'a'.repeat(64),uploadMime:()=> 'application/pdf',transferSource:async()=>{throw Error('Existing saved source should be reused')},uploadToSignedStorageUrl:async()=>{}},
   '@/lib/upload-resume':{UPLOAD_SESSION_ENDED:'session-ended',uploadResumeReference:async()=>({key:'opaque-key',id:documentId}),rememberUploadResume(){},forgetUploadResume(){}},
   '@/lib/upload-preparation':preparation,
   '@/lib/upload-allowance':compile('lib/upload-allowance.ts'),
