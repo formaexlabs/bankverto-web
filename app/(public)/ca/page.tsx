@@ -1,4 +1,6 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { publicPageMetadata, caWorkspaceSchema, safeJsonLd } from "@/lib/seo";
 import { FyContinuityVisual } from "@/app/components/caldera/FeatureVisuals";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
@@ -43,7 +45,46 @@ const MATRIX = [
   { metric: "Suspense & client queries", manual: "Screenshots in scattered chats", bankverto: "Suspense Query Excel export & fuzzy-matched reply re-import" },
 ];
 
-export default async function CAShowcasePage() {
+export default async function CAShowcasePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ workspaceId?: string }>;
+}) {
+  let activeWorkspaceId: string | null = null;
+  let shouldRedirectToWorkspaces = false;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      const [query, jar, { data: memberships }] = await Promise.all([
+        searchParams,
+        cookies(),
+        supabase.rpc("get_user_ca_workspaces"),
+      ]);
+      const list = (memberships || []) as { workspace_id: string; role: string }[];
+      const requested = query.workspaceId || jar.get("bankverto_ca_workspace")?.value;
+      const active = requested
+        ? list.find((w) => w.workspace_id === requested)
+        : list.find((w) => ["owner", "admin"].includes(w.role)) || list[0];
+      if (active) {
+        activeWorkspaceId = active.workspace_id;
+      } else {
+        shouldRedirectToWorkspaces = true;
+      }
+    }
+  } catch {
+    // Public preview / unconfigured environment falls through to marketing view
+  }
+
+  if (activeWorkspaceId) {
+    redirect(`/ca/clients?workspaceId=${encodeURIComponent(activeWorkspaceId)}`);
+  }
+  if (shouldRedirectToWorkspaces) {
+    redirect("/workspaces");
+  }
+
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <div className="caldera-container" style={{ paddingTop: 92, paddingBottom: 48 }}>

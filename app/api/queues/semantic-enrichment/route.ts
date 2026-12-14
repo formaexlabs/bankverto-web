@@ -1,7 +1,7 @@
 import {handleCallback} from '@vercel/queue';
 import {processUnifiedSemanticDelivery} from '@/lib/processing/semantic-job';
 export const dynamic='force-dynamic';
-export const maxDuration=300;
+export const maxDuration=60;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const POST:(request:Request)=>Promise<Response>=handleCallback(async(message:unknown)=>{
   if(!message||typeof message!=='object'||Array.isArray(message)||!('documentId' in message)||!('dispatchId' in message)||

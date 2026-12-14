@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {isProtectedPage,safeReturnTo} from '../lib/navigation.ts';
 import {caWorkspaceHref} from '../lib/ca-navigation.ts';
 import {caPageAccess} from '../lib/ca-page-access.ts';
@@ -52,3 +53,10 @@ assert.equal(workspaceResumeDestination('ca','personal-id',scope,[{workspace_id:
 assert.equal(safeReturnTo('/ca/requests?workspaceId='+scope+'&token=secret'),'/ca/requests?workspaceId='+scope+'&token=secret');
 assert.equal(safeReturnTo('/ca/invite/accept?workspaceId='+scope+'&token=secret'),'/ca/invite/accept?workspaceId='+scope+'&token=secret');
 console.log('PASS remembered workspace requires active membership, explicit choice bypass and retired-token removal');
+
+const createWorkspaceSource=fs.readFileSync('app/(app)/workspaces/CreateWorkspace.tsx','utf8');
+const workspaceChoiceSource=fs.readFileSync('app/(app)/workspaces/WorkspaceChoice.tsx','utf8');
+assert.match(createWorkspaceSource,/\/ca\/clients\?workspaceId=/,'CreateWorkspace redirects directly to /ca/clients');
+assert.doesNotMatch(createWorkspaceSource,/router\.push\(\s*[`'"]\/ca\?/,'CreateWorkspace must not push to public /ca');
+assert.match(workspaceChoiceSource,/\/ca\/clients\?workspaceId=/,'WorkspaceChoice links directly to /ca/clients');
+console.log('PASS CA workspace creation and entry route directly to /ca/clients');

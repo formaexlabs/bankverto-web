@@ -5,10 +5,12 @@ import {usePathname,useSearchParams,useRouter} from 'next/navigation';
 import Link from 'next/link';
 import {caNavigationMembership} from '@/lib/ca-navigation';
 import {caPageAccess,isRetiredCaPage} from '@/lib/ca-page-access';
+import {useWorkspaceTransition} from '@/app/components/NavigationContext';
 import RouteSkeleton from '../../components/RouteSkeleton';
 
 export default function CAWorkspaceGate({children}:{children:React.ReactNode}){
  const path=usePathname(),query=useSearchParams(),router=useRouter();
+ const {pendingWorkspaceMode}=useWorkspaceTransition();
  const retired=isRetiredCaPage(path);
  const [items,setItems]=useState<{workspace_id:string;role:string;client_id?:string|null}[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[saved,setSaved]=useState('');
  const loadData=useCallback(async(signal?:AbortSignal)=>{
@@ -39,6 +41,7 @@ export default function CAWorkspaceGate({children}:{children:React.ReactNode}){
   router.replace(path+'?'+next.toString(),{scroll:false});
  },[retired,loading,error,query,items,saved,path,router]);
  if(retired)return <>{children}</>;
+ if(pendingWorkspaceMode==='personal')return <RouteSkeleton variant="dashboard"/>;
  if(loading)return <RouteSkeleton variant="ca"/>;
  if(error)return <div className="page ca-page"><section className="card"><h1>Workspace access unavailable</h1><p className="status warn" role="alert">{error}</p><button className="btn" onClick={()=>void load()}>Retry</button><Link className="btn" href="/workspaces?choose=1">All workspaces</Link></section></div>;
  const access=caPageAccess(path,query.get('workspaceId')||saved,items);

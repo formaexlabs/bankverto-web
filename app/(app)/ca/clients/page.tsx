@@ -10,14 +10,22 @@ export default async function CAWorkspaceClientsPage({
   searchParams: Promise<{ workspaceId?: string }>;
 }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [
+    {
+      data: { user },
+    },
+    query,
+    jar,
+    { data: memberships },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    searchParams,
+    cookies(),
+    supabase.rpc("get_user_ca_workspaces"),
+  ]);
   if (!user) return null;
 
-  const query = await searchParams;
-  const requested = query.workspaceId || (await cookies()).get("bankverto_ca_workspace")?.value;
-  const { data: memberships } = await supabase.rpc("get_user_ca_workspaces");
+  const requested = query.workspaceId || jar.get("bankverto_ca_workspace")?.value;
   const membership = requested
     ? (memberships || []).find((w: { workspace_id: string }) => w.workspace_id === requested)
     : (memberships || []).find((w: { role: string }) => ["owner", "admin"].includes(w.role)) || (memberships || [])[0];

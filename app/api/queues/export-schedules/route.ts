@@ -2,7 +2,7 @@ import {createServiceAdmin} from '@/lib/supabase/service-admin';
 import {handleCallback,send} from '@vercel/queue';
 
 export const dynamic='force-dynamic';
-export const maxDuration=300;
+export const maxDuration=60;
 
 /** One durable claim per delivery keeps a growing practice population out of
  * the daily cron's request budget. The database retains an unacknowledged

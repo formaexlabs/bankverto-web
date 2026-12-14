@@ -1,12 +1,9 @@
 {
   "framework": "nextjs",
-  "regions": [
-    "bom1"
-  ],
   "trailingSlash": false,
   "functions": {
     "app/api/queues/process/route.ts": {
-      "maxDuration": 300,
+      "maxDuration": 60,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -16,7 +13,7 @@
       ]
     },
     "app/api/queues/export/route.ts": {
-      "maxDuration": 300,
+      "maxDuration": 60,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -25,7 +22,7 @@
       ]
     },
     "app/api/queues/process-priority/route.ts": {
-      "maxDuration": 300,
+      "maxDuration": 60,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -35,7 +32,7 @@
       ]
     },
     "app/api/queues/export-schedules/route.ts": {
-      "maxDuration": 300,
+      "maxDuration": 60,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -44,7 +41,7 @@
       ]
     },
     "app/api/queues/semantic-enrichment/route.ts": {
-      "maxDuration": 300,
+      "maxDuration": 60,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -53,7 +50,7 @@
       ]
     },
     "app/api/queues/process-native/route.ts": {
-      "maxDuration": 300,
+      "maxDuration": 60,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -63,7 +60,7 @@
       ]
     },
     "app/api/queues/process-native-priority/route.ts": {
-      "maxDuration": 300,
+      "maxDuration": 60,
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
@@ -81,10 +78,6 @@
     {
       "path": "/api/cron/exports",
       "schedule": "0 4 * * *"
-    },
-    {
-      "path": "/api/cron/semantic-recovery",
-      "schedule": "15 5 * * *"
     }
   ],
   "ignoreCommand": "sh scripts/vercel-ignore-build.sh"

@@ -7,6 +7,7 @@ import { Upload, LayoutDashboard, Landmark, ListOrdered, Repeat, Sparkles, Users
 import { createClient } from "@/lib/supabase/browser";
 import { BrandMark } from "@/app/components/Brand";
 import { TACTILE_SPRING } from "@/lib/motion";
+import { useWorkspaceTransition } from "@/app/components/NavigationContext";
 
 const PERSONAL_NAV = [
   { href: "/upload", label: "Upload", Icon: Upload },
@@ -28,11 +29,14 @@ export default function WorkspaceSidebar() {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const { pendingWorkspaceMode, setPendingWorkspaceMode } = useWorkspaceTransition();
   useEffect(() => {
     setPendingHref(null);
   }, [pathname]);
   const displayPath = pendingHref ?? pathname;
-  const isCA = displayPath === "/ca" || displayPath.startsWith("/ca/");
+  const isCA = pendingWorkspaceMode
+    ? pendingWorkspaceMode === "ca"
+    : displayPath === "/ca" || displayPath.startsWith("/ca/");
   const clientMatch = displayPath.match(/^\/ca\/clients\/([0-9a-f-]{36})/i);
   const activeClientId = clientMatch?.[1] ?? null;
 
@@ -86,7 +90,10 @@ export default function WorkspaceSidebar() {
         <Link
           href="/overview"
           onClick={() => {
-            if (pathname !== "/overview") setPendingHref("/overview");
+            if (isCA || pathname !== "/overview") {
+              setPendingWorkspaceMode("personal");
+              setPendingHref("/overview");
+            }
           }}
           style={{
             textAlign: "center",
@@ -103,7 +110,10 @@ export default function WorkspaceSidebar() {
         <Link
           href="/ca/clients"
           onClick={() => {
-            if (pathname !== "/ca/clients") setPendingHref("/ca/clients");
+            if (!isCA || pathname !== "/ca/clients") {
+              setPendingWorkspaceMode("ca");
+              setPendingHref("/ca/clients");
+            }
           }}
           style={{
             textAlign: "center",
