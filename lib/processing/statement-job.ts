@@ -158,8 +158,9 @@ import {autoLinkPersonalFinancialAccount} from '../personal-accounts';
 async function enrichUnknownMerchantCategories(
   db: ReturnType<typeof createServiceAdmin>, documentId:string, signal:AbortSignal,
 ) {
-  await runInlineTier2BatchedEnrichment(db, documentId, signal).catch(() => undefined);
   if(await enqueueUnifiedSemantics(documentId))return true;
+  if(signal.aborted)return false;
+  await runInlineTier2BatchedEnrichment(db, documentId, signal).catch(() => undefined);
   const budget=AbortSignal.any([signal,AbortSignal.timeout(18_000)]);
   const provider=createStatementWorkersAi();
   let lastSequence=0;
@@ -231,8 +232,9 @@ export async function enrichReviewedStatement(documentId: string) {
 
 /** Jobs share the existing identity, retry accounting and fenced worker lease. */
 export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken: string}, tableReader?:typeof NativeReader, priority=false): Promise<CloudflareDispatchStatus> {
-  const jobDeadlineAt = Date.now() + 250_000;
-  const deadline = AbortSignal.timeout(250_000);
+  const startedAt = Date.now();
+  const wallClockBudgetMs = PROCESSING_CONFIG.workerWallClockBudgetMs ?? 38_000;
+  const deadline = AbortSignal.timeout(55_000);
   const db = createServiceAdmin(deadline);
   const validation = await db.rpc('validate_processing_dispatch', {p_job_id: message.jobId, p_token: message.dispatchToken});
   if (validation.error) throw new Error('dispatch_authorization_unavailable');
@@ -485,9 +487,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     // ledger order. Running out of execution budget hands the job back to the
     // queue (completed pages are never re-read) instead of failing it.
     const poolSize = PROCESSING_CONFIG.pagesPerMicroBatch;
-    const transientProviderErrors = new Set(['provider_timeout','provider_unreachable','provider_failed','provider_rate_limited','provider_cancelled','invalid_output']);
+    const transientProviderErrors = new Set(['provider_timeout','provider_unreachable','provider_failed','provider_rate_limited','provider_unavailable','provider_cancelled','invalid_output']);
     const recoverableReadErrors = ['output_truncated','unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'];
-    const hasBudget = () => !deadline.aborted && jobDeadlineAt-Date.now()>=provider.timeoutMs+20_000;
+    const hasBudget = () => !deadline.aborted && Date.now() - startedAt < wallClockBudgetMs;
     const uploadedBy = source.uploaded_by;
     const findPageBalanceBreak = (extracted: Awaited<ReturnType<typeof provider.extractPage>>): string | null => {
       const toCents = (val: string | null) => {
@@ -533,25 +535,29 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       let lastTransient: unknown = null;
       for (let attempt=0; attempt<3; attempt++) {
         if (attempt>0) {
-          const scale = PROCESSING_CONFIG.visionRetryBaseMs;
-          const base = lastTransient instanceof Error && lastTransient.message==='provider_rate_limited' ? scale*3 : scale;
-          await pause(base*attempt+Math.floor(Math.random()*500));
+          const scale = Number(process.env.BANKVERTO_VISION_RETRY_BASE_MS) || PROCESSING_CONFIG.visionRetryBaseMs;
+          const isBackoffPriority = lastTransient instanceof Error && (lastTransient.message==='provider_rate_limited' || lastTransient.message==='provider_unavailable' || lastTransient.message==='provider_failed');
+          const base = isBackoffPriority ? scale*2 : scale;
+          const backoffMs = Math.min(8_000, base * (2 ** (attempt - 1)) + Math.floor(Math.random()*500));
+          await pause(backoffMs);
           if (!hasBudget()) break;
         }
         try {
           let extracted: Awaited<ReturnType<typeof provider.extractPage>>;
+          const callSignal = AbortSignal.any([deadline, AbortSignal.timeout(22_000)]);
           if ('grid' in page) {
             if (!await hasStatementGridConsent(db,job.document_id,uploadedBy)) throw Error('processing_notice_required');
-            extracted = await provider.extractGrid(page.grid,deadline,{recoverTruncation,pageNumber:page.pageNumber,pageCount:page.pageCount});
+            extracted = await provider.extractGrid(page.grid,callSignal,{recoverTruncation,pageNumber:page.pageNumber,pageCount:page.pageCount});
           } else {
             const detailImages = (recoverTruncation||recoverBoundary) ? await renderPageDetailViews(page.jpeg) : [];
             const activeColumnLayoutHint = page.pageNumber > 1 ? page1ColumnLayoutHint : '';
             // Strict single-page isolation: never pass adjacent-page transaction lines into page extraction.
-            extracted = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
+            extracted = await provider.extractPage(page.jpeg,callSignal,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
             const discrepancy = findPageBalanceBreak(extracted);
             if (discrepancy && hasBudget()) {
               try {
-                const refined = await provider.extractPage(page.jpeg,deadline,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
+                const refineSignal = AbortSignal.any([deadline, AbortSignal.timeout(22_000)]);
+                const refined = await provider.extractPage(page.jpeg,refineSignal,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
                 if (!findPageBalanceBreak(refined) || refined.rows.length >= extracted.rows.length) {
                   extracted = refined;
                 }
@@ -678,6 +684,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (!chunk) throw Error('checkpoint_integrity_failed');
       const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
         sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount:page.pageCount};
+      if (chunk.status !== 'completed' && batch.length === 0 && !hasBudget()) {
+        return await yieldJob();
+      }
       batch.push({page,chunk,binding});
       // Extract Page 1 before batching Pages 2..N so its column-header layout (without rows) guides continuation pages.
       if ((page.pageNumber === 1 && page.pageCount > 1) || batch.length >= poolSize) {
@@ -690,8 +699,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     { const outcome = await flush(); if (outcome) return outcome; }
     if (completedCount !== pageCount) throw Error('page_checkpoint_incomplete');
+    rows.sort((a, b) => (a.page - b.page) || (a.pageRow - b.pageRow));
     assertPageCoverage(pageCount,pageEvidence,rows);
-    if (deadline.aborted || jobDeadlineAt-Date.now()<40_000) return await yieldJob();
+    if (deadline.aborted || Date.now() - startedAt >= 48_000) return await yieldJob();
     const durableChunks=await loadChunks();
     assertPagePlan(pageCount,durableChunks,true);
     for(const chunk of durableChunks){
@@ -703,7 +713,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         createHash('sha256').update(JSON.stringify(saved)).digest('hex')!==evidence.digest)throw Error('checkpoint_integrity_failed');
     }
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
-    if (deadline.aborted || jobDeadlineAt-Date.now()<25_000) return await yieldJob();
+    if (deadline.aborted || Date.now() - startedAt >= 50_000) return await yieldJob();
     let currency = currencies.size === 1 && (!genericTable || rows.every(row=>row.currency!==null)) ? [...currencies][0] : null;
     // Store the model's source balance labels, even for a non-reconciling
     // ledger. Reconciliation happens only on read after the statement is saved.
@@ -720,7 +730,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     // Optional, bounded model summary. Never put a new provider failure on the
     // critical path: retain the original page labels on timeout or malformed output.
-    if(!genericTable&&firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&jobDeadlineAt-Date.now()>30_000){
+    if(!genericTable&&firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&Date.now()-startedAt<45_000){
       try{
         const summary=await provider.resolveStatementSummary({pageCount,firstPage,lastPage,firstRows:rows.slice(0,5),lastRows:rows.slice(-5)},deadline);
         // Preserve explicit model labels on abstention; never overwrite ledger rows.
@@ -735,7 +745,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     // after the ledger commits.
     let labels = new Map<number, string>();
     try {
-      if(jobDeadlineAt-Date.now()>30_000){
+      if(Date.now()-startedAt<45_000){
         const unified=await hasUnifiedSemanticConsent(db,job.document_id,source.uploaded_by).catch(()=>false);
         const cues = unified?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(), deadline);
         labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
@@ -781,7 +791,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         currency: r.currency ?? currency,
         review_required: typeof (r as { review_required?: unknown }).review_required === 'boolean' ? Boolean((r as { review_required?: unknown }).review_required) : undefined,
       };
-    });
+    }).sort((a, b) => (a.page - b.page) || (a.pageRow - b.pageRow));
     if (reconciledResult.audit.reconciled) {
       statementLabels = {
         ...statementLabels,
@@ -948,7 +958,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     } catch {
       // Bank account auto-binding is best-effort and must not fail statement extraction.
     }
-    try { await enrichUnknownMerchantCategories(db,job.document_id,deadline); }
+    try {
+      const enrichmentSignal = AbortSignal.any([deadline, AbortSignal.timeout(Math.max(5_000, 52_000 - (Date.now() - startedAt)))]);
+      await enrichUnknownMerchantCategories(db,job.document_id,enrichmentSignal);
+    }
     catch { console.warn('statement_enrichment_diagnostic',{stage:'category',code:'category_enrichment_failed'}); /* Never fail a financial import due to category suggestions. */ }
     return 'completed';
   } catch (failure) {
@@ -999,6 +1012,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['provider_unreachable', 'The extraction service could not be reached. Your statement is saved for manual retry.'],
       ['provider_access_denied', 'The extraction service rejected the request.'],
       ['provider_failed', 'The extraction service returned an error.'],
+      ['provider_unavailable', 'The extraction service is temporarily unavailable.'],
       ['provider_setup_pending', 'The extraction service is temporarily unavailable.'],
       ['checkpoint_lookup_failed', 'Saved processing progress could not be read. No paid page was replayed.'],
       ['checkpoint_integrity_failed', 'Saved processing progress could not be verified. Contact support before retrying.'],

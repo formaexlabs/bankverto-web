@@ -71,7 +71,12 @@ export async function POST(req: Request) {
   if (job.recovery_expired_at || (job.recovery_expires_at && Date.parse(job.recovery_expires_at)<=Date.now())) {
     return NextResponse.json({error:'The recovery window expired. Upload a new copy to process this statement.',code:'recovery_window_expired'},{status:409});
   }
-  if (!["queued", "failed", "awaiting_input"].includes(job.status)) {
+  const staleRunningContinuation =
+    job.status === 'processing' &&
+    typeof job.updated_at === 'string' &&
+    Number.isFinite(Date.parse(job.updated_at)) &&
+    Date.now() - Date.parse(job.updated_at) >= 25_000;
+  if (!["queued", "failed", "awaiting_input"].includes(job.status) && !staleRunningContinuation) {
     return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
   }
 
@@ -89,7 +94,7 @@ export async function POST(req: Request) {
     ||['local_currency_review_required','contradictory_amount_currency'].includes(job.error_code||'')&&statementCurrency!==undefined;
   if(job.status==='awaiting_input'&&!passwordRecovery)return NextResponse.json({error:'Enter the PDF password to resume this statement.',code:'password_required'},{status:400});
   const quotaRetry = ['monthly_page_limit_reached', 'ca_page_quota_reached'].includes(job.error_code || '');
-  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery && !interpretationRecovery && !legacyLayoutRecovery && !quotaRetry) {
+  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery && !interpretationRecovery && !legacyLayoutRecovery && !quotaRetry && !staleRunningContinuation) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 
@@ -152,6 +157,21 @@ export async function POST(req: Request) {
     );
   }
 
+  if (staleRunningContinuation) {
+    try {
+      const { createServiceAdmin } = await import('@/lib/supabase/service-admin');
+      const cutoffIso = new Date(Date.now() - 25_000).toISOString();
+      await createServiceAdmin(AbortSignal.timeout(8000))
+        .from('processing_jobs')
+        .update({ status: 'queued', stage: 'continuing', worker_id: null, lease_until: null, updated_at: new Date().toISOString() })
+        .eq('id', job.id)
+        .eq('status', 'processing')
+        .lt('updated_at', cutoffIso);
+    } catch {
+      return NextResponse.json({ error: 'The statement could not be queued. Your statement is saved. Try again shortly.', code: 'processing_submit_unavailable', jobId: job.id }, { status: 503 });
+    }
+  }
+
   const { data: dispatchToken, error: dispatchTokenError } = await supabase.rpc("prepare_processing_dispatch", { p_job_id: job.id });
   if (dispatchTokenError || typeof dispatchToken !== "string" || !dispatchToken) {
     // Do not write raw database error strings into infrastructure logs: they may carry source metadata.
@@ -159,7 +179,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Processing could not be started yet. Please try again.", code: "dispatch_token_unavailable", jobId: job.id }, { status: 503 });
   }
 
-  if (password !== undefined || Object.keys(interpretation).length > 0 || job.status !== 'queued') {
+  if (password !== undefined || Object.keys(interpretation).length > 0 || (job.status !== 'queued' && !staleRunningContinuation)) {
     try {
       const {decimal_separator:decimalMark,...nativeInterpretation} = interpretation;
       const {prepareCloudflarePdfRetry} = await import('@/lib/processing/retry-input');

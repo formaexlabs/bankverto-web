@@ -103,6 +103,44 @@ export default function StatementProcessing({
   }, [active, fastPolling, router]);
 
   const jobId = job?.id;
+  const kickInFlightRef = useRef(false);
+  const lastKickAtRef = useRef(0);
+  const jobUpdatedAt = job?.updated_at ?? null;
+  useEffect(() => {
+    if (!active || waitingForUpload || !canProcess || !jobId || !jobUpdatedAt) return;
+    const maybeKickContinuation = () => {
+      const updatedMs = Date.parse(jobUpdatedAt);
+      if (!Number.isFinite(updatedMs)) return;
+      const now = Date.now();
+      if (now - updatedMs < 25_000) return;
+      if (kickInFlightRef.current || now - lastKickAtRef.current < 25_000) return;
+      kickInFlightRef.current = true;
+      lastKickAtRef.current = now;
+      const timeout = createTimeoutSignal(15000);
+      fetch('/api/process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: timeout.signal,
+        body: JSON.stringify({ jobId, continuationKick: true }),
+      })
+        .then((res) => {
+          if (res.ok) {
+            startRefreshTransition(() => {
+              router.refresh();
+            });
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          timeout.cleanup();
+          kickInFlightRef.current = false;
+        });
+    };
+    maybeKickContinuation();
+    const interval = setInterval(maybeKickContinuation, 5_000);
+    return () => clearInterval(interval);
+  }, [active, waitingForUpload, canProcess, jobId, jobUpdatedAt, router]);
+
   const startProcessing = useCallback(() => {
     if (!jobId || requestInFlight.current) return;
     requestInFlight.current = true;

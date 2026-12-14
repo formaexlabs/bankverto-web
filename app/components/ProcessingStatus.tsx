@@ -156,6 +156,7 @@ export default function ProcessingStatus({
  const determinate=safeProgress>0&&!terminal&&current!=='awaiting_upload'&&!queued;
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
+ const showAttempt=attemptCount>1&&(Boolean(errorCode)||status==='failed'||continuationCount===0);
  const totalPages=pageCount&&pageCount>0?pageCount:null;
  const currentPage=current==='extracting'&&totalPages&&safeProgress>=20&&safeProgress<82
   ?Math.min(totalPages,Math.max(1,Math.round(((safeProgress-20)/62)*totalPages)))
@@ -237,7 +238,7 @@ export default function ProcessingStatus({
    </div>}
    {!compact&&<div className='processing-facts'>
     <span>{queued?'Queued':step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:current==='completed'?'7 of 7 stages complete':checkpointLabel}</span>
-    <span>{step>0&&!terminal?checkpointLabel:''}{attemptCount>1?` · Attempt ${attemptCount}`:''}</span>
+    <span>{step>0&&!terminal?checkpointLabel:''}{showAttempt?` · Attempt ${attemptCount}`:''}</span>
    </div>}
    {!compact&&(current==='completed'||!terminal&&current!=='awaiting_upload'&&!queued)&&<ol className='processing-stages' aria-label='Processing stages'>
     {PIPELINE.map((item,itemIndex)=>{
