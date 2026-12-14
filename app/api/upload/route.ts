@@ -15,6 +15,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({error: 'Sign in required'}, {status: 401});
   let body: Record<string, any> | null = null;
   let uploadedHeaderBytes: Uint8Array | null = null;
+  let multipartEncryptedPdf = false;
   const contentType = (req.headers.get('content-type') || '').toLowerCase();
   if (contentType.startsWith('multipart/form-data')) {
     try {
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
           sha256: form.get('sha256'),
           processingAcknowledged: form.get('processingAcknowledged') === 'true',
           processingNoticeVersion: form.get('processingNoticeVersion'),
+          passwordProvided: form.get('passwordProvided') === 'true',
           ...(rawPageCount ? {pageCount: Number(rawPageCount)} : {}),
         };
       }
@@ -44,6 +46,10 @@ export async function POST(req: Request) {
         return NextResponse.json({error: 'Invalid uploaded file.'}, {status: 400});
       }
       uploadedHeaderBytes = new Uint8Array(await fileEntry.slice(0, 16).arrayBuffer());
+      if (body?.mimeType === 'application/pdf') {
+        const pdfText = new TextDecoder('latin1').decode(new Uint8Array(await fileEntry.arrayBuffer()));
+        multipartEncryptedPdf = /\/Encrypt\b/.test(pdfText);
+      }
     } catch {
       return NextResponse.json({error: 'Invalid multipart upload request.'}, {status: 400});
     }
@@ -90,6 +96,21 @@ export async function POST(req: Request) {
     }
   }
   if(!(await processingReadiness(body.mimeType)).ready)return NextResponse.json({error:'Statement processing is not available yet. No file was transferred or upload allowance used.',code:'processing_setup_pending'},{status:503});
+
+  // Pre-flight encryption check: reject password-protected PDFs before consuming any page quota.
+  if (
+    body.mimeType === 'application/pdf' &&
+    (body.passwordRequired === true || multipartEncryptedPdf) &&
+    body.passwordProvided !== true
+  ) {
+    return NextResponse.json(
+      {
+        error: 'This PDF is password-protected. Enter the PDF password to continue without using your page quota.',
+        code: 'PDF_PASSWORD_REQUIRED',
+      },
+      {status: 422},
+    );
+  }
 
   // Upfront monthly page allowance check when client supplies detected PDF pageCount
   const requestedPageCount = Number.isSafeInteger(body.pageCount) && body.pageCount >= 1 && body.pageCount <= 500

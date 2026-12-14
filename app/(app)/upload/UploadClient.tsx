@@ -14,7 +14,7 @@ import {createClient} from '@/lib/supabase/browser';
 import {Upload as UploadIcon,FileText,FileSpreadsheet,Code2,Image as ImageIcon,ArrowRight} from 'lucide-react';
 import {MAX_UPLOAD_BATCH_FILES,MAX_UPLOAD_FILE_BYTES,isSingleFilePlan,newUploadBatchLimit,parseUploadAllowance,uploadAllowanceLabel,type UploadAllowance} from '@/lib/upload-allowance';
 
-type Entry={key:string;file:File;password:string;accountId:string;stage:string;percent:number;id?:string;error?:string};
+type Entry={key:string;file:File;password:string;passwordRequired?:boolean;accountId:string;stage:string;percent:number;id?:string;error?:string};
 type Account={id:string;name:string;active:boolean};
 type Workspace={id:string;workspace_type:string};
 type CAWorkspace={workspace_id:string;role:string};
@@ -156,9 +156,15 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
      signal.throwIfAborted();rememberUploadResume(key,id);
      savedId=id;
-     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(magicBytes?{magicBytes}:{}),...(pdfMeta.pageCount?{pageCount:pdfMeta.pageCount}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(magicBytes?{magicBytes}:{}),...(pdfMeta.pageCount?{pageCount:pdfMeta.pageCount}:{}),...(mime==='application/pdf'&&pdfMeta.passwordRequired?{passwordRequired:true,passwordProvided:Boolean(entry.password.trim())}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
      const prepared=await response.json();
      if(!response.ok){
+      if(prepared.code==='PDF_PASSWORD_REQUIRED'){
+       forgetUploadResume(key);
+       savedId=undefined;
+       patch(entry.key,{id:undefined,stage:'password_required',passwordRequired:true,error:undefined});
+       continue;
+      }
       if(prepared.code==='upload_session_expired'){expiredResumeIds.current.add(id);forgetUploadResume(key);savedId=undefined;patch(entry.key,{id:undefined});}
       if(response.status===429){
        patch(entry.key,{stage:'error',error:prepared.error||'Upload allowance reached.'});
@@ -227,13 +233,13 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   {error&&<p role='alert' className='status warn'>{error}</p>}
   <section className={styles.batchPanel} aria-labelledby='batch-heading' aria-busy={busy}><div className={styles.panelHead}><h2 id='batch-heading'>Files in this batch</h2><span>{busy?'Transfer in progress':entries.length?'Step 2 · Check files':'Step 2 · Add files first'}</span></div>
   {!entries.length&&<div className={styles.emptyBatch}><FileText size={24} aria-hidden='true'/><div><h3>No files selected</h3><p>Choose your statement files above. You can check the file names and optional account or password details before uploading.</p></div></div>}
-  {entries.length>0&&<p className='batch-summary' role='status' style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}><span className='workspace-pill grey'>{entries.length} selected</span><span className='workspace-pill green'>{entries.filter(entry=>entry.stage==='queued').length} saved</span>{entries.some(entry=>entry.stage==='error')&&<span className='workspace-pill' style={{background:'rgba(234,88,12,0.12)',color:'var(--color-orange)'}}>{entries.filter(entry=>entry.stage==='error').length} need attention</span>}</p>}
+  {entries.length>0&&<p className='batch-summary' role='status' style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}><span className='workspace-pill grey'>{entries.length} selected</span><span className='workspace-pill green'>{entries.filter(entry=>entry.stage==='queued').length} saved</span>{entries.some(entry=>entry.stage==='error'||entry.stage==='password_required')&&<span className='workspace-pill' style={{background:'rgba(234,88,12,0.12)',color:'var(--color-orange)'}}>{entries.filter(entry=>entry.stage==='error'||entry.stage==='password_required').length} need attention</span>}</p>}
   {entries.length>0&&<ol className='batch-files'>{entries.map(entry=>{
    const mime=uploadMime(entry.file.name)||'';
    const EntryIcon=mime==='application/pdf'?FileText:mime.startsWith('image/')?ImageIcon:isGenericTableMime(mime)?FileSpreadsheet:Code2;
-   const statusLabel=entry.stage==='queued'?'Saved · Processing in background':entry.stage==='cancelled'?'Transfer stopped':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing…':entry.stage==='preparing_retry'?'Reconnecting…':entry.stage==='preparing'?'Preparing…':'Ready';
-   const pillClass=entry.stage==='queued'?'workspace-pill green':entry.stage==='error'||entry.stage==='cancelled'?'workspace-pill':'workspace-pill grey';
-   const pillStyle=entry.stage==='error'||entry.stage==='cancelled'?{background:'rgba(234,88,12,0.12)',color:'var(--color-orange)'}:['uploading','starting','preparing','preparing_retry'].includes(entry.stage)?{background:'rgba(249,115,22,0.12)',color:'var(--color-orange)'}:undefined;
+   const statusLabel=entry.stage==='queued'?'Saved · Processing in background':entry.stage==='password_required'?'Password required':entry.stage==='cancelled'?'Transfer stopped':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing…':entry.stage==='preparing_retry'?'Reconnecting…':entry.stage==='preparing'?'Preparing…':'Ready';
+   const pillClass=entry.stage==='queued'?'workspace-pill green':entry.stage==='error'||entry.stage==='cancelled'||entry.stage==='password_required'?'workspace-pill':'workspace-pill grey';
+   const pillStyle=entry.stage==='error'||entry.stage==='cancelled'||entry.stage==='password_required'?{background:'rgba(234,88,12,0.12)',color:'var(--color-orange)'}:['uploading','starting','preparing','preparing_retry'].includes(entry.stage)?{background:'rgba(249,115,22,0.12)',color:'var(--color-orange)'}:undefined;
    return <li key={entry.key} data-stage={entry.stage}>
     <div className='batch-file-heading'>
      <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}>
@@ -248,11 +254,19 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
     <div className='batch-file-controls'>
      {entry.stage!=='queued'&&<div style={{display:'flex',flexWrap:'wrap',alignItems:'flex-end',gap:12}}>
       {!isCA&&accounts.length>0&&<label>Account<select disabled={busy} value={entry.accountId} onChange={e=>patch(entry.key,{accountId:e.target.value})}><option value=''>Assign later</option>{accounts.filter(a=>a.active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
-      {mime==='application/pdf'&&<label>PDF password (if needed)<input type='password' autoComplete='off' maxLength={512} disabled={busy} placeholder='Optional' value={entry.password} onChange={e=>patch(entry.key,{password:e.target.value})}/></label>}
+      {mime==='application/pdf'&&entry.stage!=='password_required'&&<label>PDF password (if needed)<input type='password' autoComplete='off' maxLength={512} disabled={busy} placeholder='Optional' value={entry.password} onChange={e=>patch(entry.key,{password:e.target.value})}/></label>}
       <button type='button' className='btn small quiet' disabled={busy} onClick={()=>setEntries(current=>current.filter(e=>e.key!==entry.key))}>Remove from batch</button>
      </div>}
      {entry.id&&<Link className='btn small' style={{marginLeft:'auto',width:'fit-content'}} href={href(entry.id)}>{entry.stage==='queued'?'Track processing →':'Open saved statement →'}</Link>}
     </div>
+    {entry.stage==='password_required'&&<div role='region' aria-label={'Password required for '+entry.file.name} style={{marginTop:10,padding:12,borderRadius:12,border:'1px solid rgba(252,80,0,0.3)',background:'rgba(252,80,0,0.04)',display:'flex',flexDirection:'column',gap:8}}>
+     <strong style={{fontSize:14,color:'var(--color-ink, #28231f)'}}>This PDF is password-protected</strong>
+     <p className='field-hint' style={{margin:0}}>No page quota was used. Common Indian bank formats: <strong>First 4 letters of name + DDMM</strong> (e.g. RAVI0408), <strong>Customer ID / CRN</strong>, or <strong>PAN in UPPERCASE</strong>.</p>
+     <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
+      <input type='password' aria-label={'PDF password for '+entry.file.name} autoComplete='off' maxLength={512} disabled={busy} placeholder='Enter PDF password' value={entry.password} onChange={e=>patch(entry.key,{password:e.target.value})} style={{flex:'1 1 200px',minHeight:44,fontSize:16,borderRadius:8,padding:'8px 12px',border:'1px solid rgba(40,35,31,0.2)',background:'#fff'}}/>
+      <button type='button' className='btn small primary' disabled={busy||!entry.password.trim()} onClick={()=>void submit()} style={{minHeight:44,borderRadius:8,padding:'8px 16px'}}>Unlock &amp; retry</button>
+     </div>
+    </div>}
     {entry.stage==='uploading'&&<progress className='batch-progress' aria-label={'Upload progress for '+entry.file.name} max={100} value={entry.percent}/>}
     {entry.error&&<p role='alert' className='status warn'>{entry.error}</p>}
    </li>;

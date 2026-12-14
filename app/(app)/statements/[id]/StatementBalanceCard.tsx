@@ -1,5 +1,6 @@
 import {formatCurrencyDecimal} from '@/lib/decimal-format';
 import type {calculatedStatementBalances} from '@/lib/statement-evidence';
+import InspectMismatchCropButton from './InspectMismatchCropButton';
 
 const labels:Record<string,string>={
   matched:'Matches extracted transactions',
@@ -17,7 +18,23 @@ const calculatedLabels={
 };
 
 /** Shared by Personal Finance and CA statement detail; no provider requests. */
-export default function StatementBalanceCard({evidence,calculated,advisory}:{evidence:Record<string,any>;calculated:Calculated;advisory:string}){
+export default function StatementBalanceCard({
+  evidence,
+  calculated,
+  advisory,
+  mismatchRescue,
+}: {
+  evidence: Record<string, any>;
+  calculated: Calculated;
+  advisory: string;
+  mismatchRescue?: {
+    transactionId: string;
+    sequence: number | null;
+    page: number | null;
+    delta: string;
+    currency: string;
+  } | null;
+}) {
   const aiRead=evidence.verification==='model_extracted';
   // Model-interpreted endpoints are displayed directly, never replaced by a
   // deterministic calculation or upgraded to a reconciliation claim.
@@ -49,5 +66,34 @@ export default function StatementBalanceCard({evidence,calculated,advisory}:{evi
       </div>;
     })}</div>
     {evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className="muted">Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'does not match — review recommended; conversion is complete'}</p>}
+    {mismatchRescue && (
+      <div
+        role="region"
+        aria-label="Guided balance discrepancy rescue"
+        style={{
+          marginTop: 12,
+          padding: 12,
+          borderRadius: 12,
+          border: '1px solid rgba(252, 80, 0, 0.3)',
+          background: 'rgba(252, 80, 0, 0.04)',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <div style={{display: 'flex', flexDirection: 'column', gap: 2}}>
+          <strong style={{fontSize: 14, color: 'var(--color-ink, #28231f)'}}>
+            Running balance diverges at {mismatchRescue.sequence ? `Row #${mismatchRescue.sequence}` : 'a transaction row'}
+            {mismatchRescue.page ? ` (Page ${mismatchRescue.page})` : ''}
+          </strong>
+          <span className="muted" style={{fontSize: 13}}>
+            Delta: {mismatchRescue.currency !== 'XXX' ? `${mismatchRescue.currency} ` : ''}{mismatchRescue.delta}. Inspect the cropped source row to verify and fix any misread digit.
+          </span>
+        </div>
+        <InspectMismatchCropButton transactionId={mismatchRescue.transactionId} />
+      </div>
+    )}
   </section>;
 }

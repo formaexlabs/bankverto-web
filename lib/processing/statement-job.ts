@@ -1,7 +1,7 @@
 import 'server-only';
 import {createHash, randomUUID} from 'node:crypto';
 import {createServiceAdmin} from '../supabase/service-admin';
-import {readStatementImage, readStatementPdf, renderPageDetailViews} from './source-rendering';
+import {readStatementImage, readStatementPdf, renderPageDetailViews, renderPdfPagesByNumber} from './source-rendering';
 import {isNativeStatementMime,isVisualStatementMime,isGenericTableMime,isStructuredFinancialMime} from '../statement-processing-formats';
 import {hasStatementVisionConsent,hasStatementGridConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
@@ -551,13 +551,21 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           } else {
             const detailImages = (recoverTruncation||recoverBoundary) ? await renderPageDetailViews(page.jpeg) : [];
             const activeColumnLayoutHint = page.pageNumber > 1 ? page1ColumnLayoutHint : '';
-            // Strict single-page isolation: never pass adjacent-page transaction lines into page extraction.
-            extracted = await provider.extractPage(page.jpeg,callSignal,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
+            const forceVisionOcr = 'textQuality' in page && page.textQuality === 'vision_required';
+            const carryoverContext = page.pageNumber > 1 && priorPageCarryover
+              ? [
+                  `Prior page (${priorPageCarryover.pageNumber}) closing/last running balance: ${priorPageCarryover.closingBalance ?? 'unknown'}`,
+                  priorPageCarryover.columnLayoutHint ? `Detected column structure: ${priorPageCarryover.columnLayoutHint}` : '',
+                  priorPageCarryover.trailingNarration ? `Trailing unclosed narration lines from prior page: ${priorPageCarryover.trailingNarration}` : '',
+                  'Stitch any continuation narration at the top of this page or DR/CR suffix format accurately without duplicating prior-page rows.',
+                ].filter(Boolean).join('\n')
+              : '';
+            extracted = await provider.extractPage(page.jpeg,callSignal,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageCarryoverContext:carryoverContext,forceVisionOcr,pageNumber:page.pageNumber,pageCount:page.pageCount,onUsage:recordVisionNeurons});
             const discrepancy = findPageBalanceBreak(extracted);
             if (discrepancy && hasBudget()) {
               try {
                 const refineSignal = AbortSignal.any([deadline, AbortSignal.timeout(22_000)]);
-                const refined = await provider.extractPage(page.jpeg,refineSignal,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
+                const refined = await provider.extractPage(page.jpeg,refineSignal,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageCarryoverContext:carryoverContext,forceVisionOcr,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
                 if (!findPageBalanceBreak(refined) || refined.rows.length >= extracted.rows.length) {
                   extracted = refined;
                 }
@@ -608,6 +616,28 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       pageEvidence.push({number:page.pageNumber,count:page.pageCount,rowCount:extracted.rows.length,coverage:extracted.coverage,
         digest:createHash('sha256').update(JSON.stringify(extracted)).digest('hex')});
       pageCount = page.pageCount;
+
+      // Capture cross-page context carryover for the next page/micro-batch.
+      const lastBalRow = [...extracted.rows].reverse().find((r) => r[3] !== null && r[3] !== undefined);
+      const lastRunningBal = lastBalRow?.[3] ?? extracted.closingBalance ?? null;
+      let trailingNarration = '';
+      if ('text' in page && typeof page.text === 'string' && page.text.trim()) {
+        const lines = page.text.split(/\r?\n/).map((l: string) => l.trim()).filter(Boolean);
+        const tailLines: string[] = [];
+        for (let idx = lines.length - 1; idx >= 0 && tailLines.length < 3; idx--) {
+          const line = lines[idx];
+          if (/^(?:page\s+\d+|statement\s+summary|opening\s+balance|closing\s+balance|generated\s+on)/i.test(line)) continue;
+          if (/\d{1,2}[-/.](?:\d{1,2}|[A-Za-z]{3})[-/.]\d{2,4}/.test(line) && /\d+\.\d{2}/.test(line)) break;
+          tailLines.unshift(line);
+        }
+        trailingNarration = tailLines.join(' ').slice(0, 240);
+      }
+      priorPageCarryover = {
+        pageNumber: page.pageNumber,
+        closingBalance: lastRunningBal,
+        columnLayoutHint: page1ColumnLayoutHint,
+        trailingNarration,
+      };
     }
 
     // Returns 'continued' when the budget ran out, otherwise undefined.
@@ -628,6 +658,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
 
     let statementHeaderText = '';
     let page1ColumnLayoutHint = '';
+    let priorPageCarryover: {
+      pageNumber: number;
+      closingBalance: string | null;
+      columnLayoutHint: string;
+      trailingNarration: string;
+    } | null = null;
     for await (const page of await readPages()) {
       if (page.pageNumber === 1 && 'text' in page && typeof page.text === 'string' && page.text.trim()) {
         // Keep only period/account metadata header lines; capture column-header layout separately without any transaction rows.
@@ -760,18 +796,140 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       transaction_date: row.date,
       running_balance: row.balance,
     }));
-    const dedupedResult = reconcileStatementDeduplication({
+    let dedupedResult = reconcileStatementDeduplication({
       rows: reconciliationInput,
       headerText: statementHeaderText,
       openingBalance: statementLabels.opening_balance ?? null,
       closingBalance: statementLabels.closing_balance ?? null,
     });
-    const reconciledResult = reconcileAndAuditStatementRows({
+    let reconciledResult = reconcileAndAuditStatementRows({
       rows: dedupedResult.rows,
       headerText: statementHeaderText,
       openingBalance: statementLabels.opening_balance ?? null,
       closingBalance: statementLabels.closing_balance ?? null,
     });
+
+    // Targeted Single-Page Vision Escalation: when math reconciliation isolates a balance mismatch
+    // to specific pages, re-extract ONLY those mismatching pages with higher-accuracy vision/OCR
+    // within the existing 38s chunk wall-clock budget.
+    if (
+      !genericTable &&
+      source.mime_type === 'application/pdf' &&
+      !reconciledResult.audit.reconciled &&
+      reconciledResult.audit.rowBalanceMismatches.length > 0 &&
+      hasBudget()
+    ) {
+      const mismatchSeqs = new Set(reconciledResult.audit.rowBalanceMismatches);
+      const mismatchPages = [
+        ...new Set(
+          dedupedResult.rows
+            .map((r, idx) => ({
+              seq: (r as {statement_sequence?: number}).statement_sequence ?? idx + 1,
+              page: Number(r.page ?? r.page_number ?? 1),
+            }))
+            .filter((item) => mismatchSeqs.has(item.seq))
+            .map((item) => item.page)
+            .filter((p) => Number.isSafeInteger(p) && p >= 1 && p <= pageCount),
+        ),
+      ].slice(0, 3);
+
+      if (mismatchPages.length > 0) {
+        try {
+          const renderedMap = await renderPdfPagesByNumber(bytes, manifest, mismatchPages, password);
+          for (const targetPage of mismatchPages) {
+            if (!hasBudget()) break;
+            const rendered = renderedMap.get(targetPage);
+            const targetChunk = durableChunks[targetPage - 1];
+            if (!rendered || !targetChunk) continue;
+            try {
+              const detailImages = await renderPageDetailViews(rendered.jpeg);
+              const escalateSignal = AbortSignal.any([deadline, AbortSignal.timeout(20_000)]);
+              const escalated = await provider.extractPage(rendered.jpeg, escalateSignal, '', {
+                detailImages,
+                statementHeader: statementHeaderText,
+                columnLayoutHint: targetPage > 1 ? page1ColumnLayoutHint : '',
+                pageNumber: targetPage,
+                pageCount,
+                enableThinking: true,
+                forceVisionOcr: true,
+                discrepancyHint:
+                  'Math reconciliation detected a running-balance mismatch on this page. Re-read every digit, sign, and DR/CR marker directly from the page image.',
+                onUsage: recordVisionNeurons,
+              });
+              const candidateRows = [
+                ...rows.filter((r) => r.page !== targetPage),
+                ...escalated.rows.map(([date, description, signed, balance], index) => ({
+                  date,
+                  description: description?.trim() ? description : null,
+                  amount: signed?.replace(/^-/, '') ?? null,
+                  direction: (signed == null ? null : signed.startsWith('-') ? 'debit' : 'credit') as 'debit' | 'credit' | null,
+                  balance,
+                  page: targetPage,
+                  pageRow: index + 1,
+                  currency: escalated.currency,
+                })),
+              ].sort((a, b) => (a.page - b.page) || (a.pageRow - b.pageRow));
+
+              const nextDeduped = reconcileStatementDeduplication({
+                rows: candidateRows.map((row) => ({
+                  ...row,
+                  page_number: row.page,
+                  transaction_date: row.date,
+                  running_balance: row.balance,
+                })),
+                headerText: statementHeaderText,
+                openingBalance: statementLabels.opening_balance ?? null,
+                closingBalance: statementLabels.closing_balance ?? null,
+              });
+              const nextReconciled = reconcileAndAuditStatementRows({
+                rows: nextDeduped.rows,
+                headerText: statementHeaderText,
+                openingBalance: statementLabels.opening_balance ?? null,
+                closingBalance: statementLabels.closing_balance ?? null,
+              });
+
+              const improved =
+                nextReconciled.audit.reconciled ||
+                nextReconciled.audit.rowBalanceMismatches.length < reconciledResult.audit.rowBalanceMismatches.length;
+
+              if (improved && nextReconciled.rows.length > 0) {
+                rows.length = 0;
+                rows.push(...candidateRows);
+                dedupedResult = nextDeduped;
+                reconciledResult = nextReconciled;
+                const binding = {
+                  workspaceId: job.workspace_id,
+                  documentId: job.document_id,
+                  jobId: job.id,
+                  sha256: source.source_sha256,
+                  model: provider.model,
+                  page: targetPage,
+                  pageCount,
+                };
+                const escalatedCheckpoint = sealPageCheckpoint(binding as any, escalated);
+                await persistChunk(
+                  targetChunk,
+                  {
+                    status: 'completed',
+                    progress: 100,
+                    completed_at: new Date().toISOString(),
+                    checkpoint: escalatedCheckpoint,
+                    error_code: null,
+                    error_message: null,
+                  },
+                  Math.max(latestProgress, 60),
+                ).catch(() => undefined);
+                if (reconciledResult.audit.reconciled) break;
+              }
+            } catch {
+              /* Keep existing page extraction if targeted escalation fails or times out. */
+            }
+          }
+        } catch {
+          /* Keep existing extraction if PDF re-render fails. */
+        }
+      }
+    }
     if (!reconciledResult.rows.length) throw Error('no_transactions_detected', {cause: pageCount});
     const perPageRowCounter = new Map<number, number>();
     const finalizedSourceRows = reconciledResult.rows.map((r) => {

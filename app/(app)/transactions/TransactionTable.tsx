@@ -22,6 +22,7 @@ import {formatDate} from '@/lib/display-date';
 import {transactionMeaning,upiReviewHints} from '@/lib/transaction-meaning';
 import ConfirmAction from '../../components/ConfirmAction';
 import TransactionAccounting from '../../components/TransactionAccounting';
+import SourceReview, {type SourceSelection} from '../../components/SourceReview';
 import {formatCurrencyDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
 
 type Row={
@@ -67,7 +68,7 @@ type Category={id:string;name:string;kind:string};
 
 type FlowFilter='all'|'credit'|'debit';
 
-export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null}){
+export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId,sourceSha256}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null}){
   const router=useRouter();
   const [isPending,startTransition]=useTransition();
   const ledgerId=useId();
@@ -96,6 +97,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [lastSaved,setLastSaved]=useState<string|null>(null);
   const [error,setError]=useState('');
   const [expandedMobileIds,setExpandedMobileIds]=useState<string[]>([]);
+  const [activeSourceReview,setActiveSourceReview]=useState<SourceSelection|null>(null);
 
   const [renderedRows,setRenderedRows]=useState(initialRows);
   if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setUndo(null);setExpandedMobileIds([]);}
@@ -125,6 +127,49 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
 
   const lens=caWorkspaceId?'ca':'personal';
   const meanings=useMemo(()=>new Map(rows.map(row=>[row.id,transactionMeaning(row,lens)])),[rows,lens]);
+
+  const openSourceCrop=(row:Row)=>{
+    const meaning=meanings.get(row.id);
+    setActiveSourceReview({
+      transactionId:row.id,
+      page:row.source_page,
+      row:row.source_row,
+      narration:row.merchant_raw||row.description||'',
+      name:row.manual_description||row.transaction_label||meaning?.title||row.merchant_name||row.merchant_raw||'Transaction',
+      sourceSerial:row.source_serial,
+      hasCrop:Boolean(row.source_bbox||row.source_page),
+      financialConfidence:row.financial_confidence,
+      narrationConfidence:row.narration_confidence,
+      reviewFields:row.review_fields,
+      extractionEvidence:row.extraction_evidence,
+    });
+  };
+
+  useEffect(()=>{
+    const handler=(event:Event)=>{
+      const txId=(event as CustomEvent<{transactionId?:string}>)?.detail?.transactionId;
+      if(!txId)return;
+      const target=rows.find(r=>r.id===txId);
+      if(target){
+        const meaning=meanings.get(target.id);
+        setActiveSourceReview({
+          transactionId:target.id,
+          page:target.source_page,
+          row:target.source_row,
+          narration:target.merchant_raw||target.description||'',
+          name:target.manual_description||target.transaction_label||meaning?.title||target.merchant_name||target.merchant_raw||'Transaction',
+          sourceSerial:target.source_serial,
+          hasCrop:Boolean(target.source_bbox||target.source_page),
+          financialConfidence:target.financial_confidence,
+          narrationConfidence:target.narration_confidence,
+          reviewFields:target.review_fields,
+          extractionEvidence:target.extraction_evidence,
+        });
+      }
+    };
+    window.addEventListener('bankverto:inspect-source-crop',handler);
+    return()=>window.removeEventListener('bankverto:inspect-source-crop',handler);
+  },[rows,meanings]);
 
   const visible=useMemo(()=>{
     if(hideFilters)return rows;
@@ -324,6 +369,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     </div>}
 
     <div>
+    {documentId&&activeSourceReview&&<div style={{marginBottom:16}}><SourceReview documentId={documentId} workspaceId={caWorkspaceId} selection={activeSourceReview} onClose={()=>setActiveSourceReview(null)} sourceSha256={sourceSha256}/></div>}
     {!noFinalizedRows&&<TableFrame label="Transactions" className='table-wrap ledger-table-wrap'>
       <table className='table identity-ledger transaction-ledger mobile-card-table'>
         <thead><tr>{!readOnly&&<th id={ledgerId+'-select'} scope='col'>Select</th>}<th id={ledgerId+'-date'} scope="col">Date</th><th id={ledgerId+'-description'} scope="col">Transaction description</th><th id={ledgerId+'-narration'} scope="col">Original bank narration</th><th id={ledgerId+'-category'} scope="col">Category</th><th id={ledgerId+'-posting-type'} scope="col">Transaction type</th><th id={ledgerId+'-amount'} scope="col" className="numeric">Amount</th><th id={ledgerId+'-action'} scope="col">Action</th></tr></thead>
@@ -331,7 +377,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
           {visible.map(row=>{
             const meaning=meanings.get(row.id)!;
             const upiHint=relatedUpi.get(row.id);
-            return <tr key={row.id}>
+            const hasBalanceDivergence=deltas.has(row.id)&&deltas.get(row.id)!=='0';
+            return <tr key={row.id} id={`tx-row-${row.id}`} style={hasBalanceDivergence?{background:'rgba(252,80,0,0.05)',outline:'1px solid rgba(252,80,0,0.28)'}:undefined}>
             {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||isPending||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
             <td headers={ledgerId+'-date'} data-label='Date'>
               <div className='statement-date'>
@@ -428,7 +475,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
               </div>
             </td>
-            <td headers={ledgerId+'-action'} data-label='Action'>{readOnly?<span className='muted'>View only</span>:<div className='review-action'>{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy||isPending} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>{saving===row.id?'Saving…':isPending?'Updating…':'Save & mark reviewed'}</button>:<button className='btn small' disabled={saving!==null||bulkBusy||isPending} onClick={()=>void update(row.id,{review_required:true})}>{saving===row.id?'Updating…':'Flag for review'}</button>}{lastSaved===row.id&&!saving&&!isPending&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
+            <td headers={ledgerId+'-action'} data-label='Action'>{readOnly?<div className='review-action'>{hasBalanceDivergence&&documentId&&<button type='button' className='btn small' style={{borderRadius:8}} onClick={()=>openSourceCrop(row)}>Inspect Source Crop</button>}<span className='muted'>View only</span></div>:<div className='review-action'>{hasBalanceDivergence&&documentId&&<button type='button' className='btn small' style={{borderRadius:8}} onClick={()=>openSourceCrop(row)}>Inspect Source Crop</button>}{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy||isPending} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>{saving===row.id?'Saving…':isPending?'Updating…':'Save & mark reviewed'}</button>:<button className='btn small' disabled={saving!==null||bulkBusy||isPending} onClick={()=>void update(row.id,{review_required:true})}>{saving===row.id?'Updating…':'Flag for review'}</button>}{lastSaved===row.id&&!saving&&!isPending&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
           </tr>})}
         </tbody>
       </table>
@@ -444,7 +491,9 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         const descriptionText=row.manual_description||row.transaction_label||meaning.title;
         const amountText=`${row.direction==='debit'?'−':'+'}${row.currency&&row.currency!=='XXX'?row.currency+' ':''}${formatTransactionDecimal(row.amount,row.currency)}`;
         const merchantMatchIds=merchantTransactionIds(row);
-        return <article key={row.id} className={`tx-mobile-card ${isSelected?'is-selected':''} ${isExpanded?'is-expanded':''}`}>
+        const hasBalanceDivergence=deltas.has(row.id)&&deltas.get(row.id)!=='0';
+        return <article key={row.id} className={`tx-mobile-card ${isSelected?'is-selected':''} ${isExpanded?'is-expanded':''}`} style={hasBalanceDivergence?{border:'1px solid rgba(252,80,0,0.35)',background:'rgba(252,80,0,0.04)'}:undefined}>
+          {hasBalanceDivergence&&documentId&&<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:8}}><span className='status warn' style={{margin:0,padding:'4px 8px',fontSize:12}}>Running balance diverges</span><button type='button' className='btn small' style={{borderRadius:8,minHeight:44}} onClick={()=>openSourceCrop(row)}>Inspect Source Crop</button></div>}
           <div className='tx-mobile-row'>
             {!readOnly&&<label className='tx-mobile-check'>
               <input

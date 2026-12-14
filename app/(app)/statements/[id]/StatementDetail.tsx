@@ -13,6 +13,7 @@ import {unifiedSemanticEnabled} from '@/lib/processing/semantic-job';
 import StatementBalanceCard from './StatementBalanceCard';
 import StatementEvidenceReview from '@/app/components/StatementEvidenceReview';
 import {pendingStatementRows,missingCheckLabels,statementBalanceEvidence,calculatedStatementBalances} from '@/lib/statement-evidence';
+import {balanceDeltas} from '@/lib/balance-deltas';
 import StatementReviewActions from '../../../components/StatementReviewActions';
 import AccountAssignment from './AccountAssignment';
 import DeleteStatementButton from '../../../components/DeleteStatementButton';
@@ -95,6 +96,21 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const allowance=(allowanceResult?.data??null) as {pagesRemaining?:number|null;paygBalance?:number}|null;
  const pagesNeeded=Math.max(1,Number(doc.page_count||1));
  const quotaAvailableNow=allowance!==null&&((allowance.pagesRemaining===null||Number(allowance.pagesRemaining??0)>=pagesNeeded)||Number(allowance.paygBalance??0)>=pagesNeeded);
+ const hasUnresolvedBalanceMismatch=doc.status==='completed'&&(evidence.closing_balance_check==='mismatch'||evidence.opening_balance_check==='mismatch'||evidence.net_change_check==='mismatch'||Boolean(doc.statement_metadata?.missing_balance_delta));
+ let mismatchRescue:{transactionId:string;sequence:number|null;page:number|null;delta:string;currency:string}|null=null;
+ if(hasUnresolvedBalanceMismatch&&Array.isArray(transactions)&&transactions.length>0){
+  const deltas=balanceDeltas(transactions as any,doc.id);
+  const firstDiverging=[...transactions].sort((a,b)=>(a.statement_sequence??0)-(b.statement_sequence??0)).find(t=>{const d=deltas.get(t.id);return Boolean(d&&d!=='0');});
+  if(firstDiverging){
+   mismatchRescue={
+    transactionId:firstDiverging.id,
+    sequence:firstDiverging.statement_sequence??null,
+    page:firstDiverging.source_page??null,
+    delta:deltas.get(firstDiverging.id)!,
+    currency:firstDiverging.currency||'XXX',
+   };
+  }
+ }
  return <main className="shell dashboard statement-detail-shell" style={{display:"flex",flexDirection:"column",gap:16}}>
   <header className="workspace-card statement-topline" style={{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",gap:16}}>
    <div className="statement-heading">
@@ -115,7 +131,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  {doc.status==='completed'&&pendingRows.length>0&&<><StatementEvidenceReview documentId={doc.id} rows={pendingRows.slice((reviewPage-1)*50,reviewPage*50)} total={pendingRows.length} verified={count||0} canComplete={canProcess&&!locked} checks={missingChecks} modelExtracted={evidence.verification==='model_extracted'} isGrid={doc.statement_metadata?.source_unit==='grid_chunk'} expiresAt={evidence.review_source_expires_at} missingBalanceDelta={typeof doc.statement_metadata?.missing_balance_delta==='string'?doc.statement_metadata.missing_balance_delta:null}/>{pendingRows.length>50&&<nav className="pagination" aria-label="Source review pages"><span>Review page {reviewPage} of {Math.ceil(pendingRows.length/50)}</span>{reviewPage>1&&<Link className="btn" href={reviewHref(reviewPage-1)}>Previous</Link>}{reviewPage*50<pendingRows.length&&<Link className="btn" href={reviewHref(reviewPage+1)}>Next</Link>}</nav>}</>}
  {doc.status==='completed'&&pendingRows.length===0&&missingChecks.length>0&&<section className="card"><h2>Unavailable source checks</h2><ul>{missingChecks.map(check=><li key={check}>{check}</li>)}</ul></section>}
  {doc.status==='completed'&&evidence.verification==='model_extracted'&&<p className="field-hint">AI extracted these transactions. Conversion is complete; compare key figures with your original statement before relying on them.</p>}
- {doc.status==='completed'&&<StatementBalanceCard evidence={evidence} calculated={calculated} advisory={balanceAdvisory}/>}
+ {doc.status==='completed'&&<StatementBalanceCard evidence={evidence} calculated={calculated} advisory={balanceAdvisory} mismatchRescue={mismatchRescue}/>}
  {doc.status==='completed'&&pendingRows.length===0&&canEditTransactions&&!reviewStateError&&<StatementReviewActions documentId={doc.id} workspaceId={ca?doc.workspace_id:undefined} signedAt={signedAt} periodLocked={periodLocked} accountLabel={doc.review_account_label||''} start={doc.review_period_start||evidence.period_start||''} end={doc.review_period_end||evidence.period_end||''}/>}
  {reviewStateError&&<p role='alert' className='status warn'>Could not check review locks. Refresh before making corrections.</p>}
  {!ca&&!locked&&<AccountAssignment documentId={doc.id} value={doc.financial_account_id||null} accounts={(accounts||[]) as any[]}/>}

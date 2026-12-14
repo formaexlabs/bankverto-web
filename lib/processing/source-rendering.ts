@@ -5,6 +5,7 @@ import {join, sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import sharp from 'sharp';
 import {getDocument, type PDFPageProxy} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import {assessPdfPageTextSanity} from './pdf-text-sanity.ts';
 
 // PDF.js reports recoverable image omissions through console.warn when
 // stopAtErrors is false. AsyncLocalStorage keeps warnings scoped to the page
@@ -80,7 +81,14 @@ async function renderStatementPage(document: Awaited<ReturnType<typeof openState
     if (jpeg.length > 3_800_000) {
       jpeg = await sharp(jpeg).jpeg({quality: 72}).toBuffer();
     }
-    return {jpeg, text: await readEmbeddedPageText(page)};
+    const rawText = await readEmbeddedPageText(page);
+    const sanity = assessPdfPageTextSanity(rawText);
+    return {
+      jpeg,
+      text: sanity.sane ? rawText : '',
+      textQuality: sanity.sane ? ('sane' as const) : ('vision_required' as const),
+      textSanityReason: sanity.reason,
+    };
   } finally {
     page.cleanup();
   }
@@ -199,6 +207,34 @@ export async function* readStatementPdf(
   }
 }
 
+
+export async function renderPdfPagesByNumber(
+  bytes: Buffer,
+  manifest: SourceManifest,
+  pageNumbers: number[],
+  password?: string,
+): Promise<Map<number, {jpeg: Buffer; text: string; textQuality: 'sane' | 'vision_required'}>> {
+  verifyStatementSource(bytes, manifest);
+  const rendered = new Map<number, {jpeg: Buffer; text: string; textQuality: 'sane' | 'vision_required'}>();
+  const uniquePages = [...new Set(pageNumbers)].filter((n) => Number.isSafeInteger(n) && n >= 1);
+  if (!uniquePages.length) return rendered;
+  const task = openStatementPdf(Uint8Array.from(bytes), password);
+  try {
+    const document = await task.promise;
+    for (const pageNumber of uniquePages) {
+      if (pageNumber > document.numPages) continue;
+      const result = await renderStatementPage(document, pageNumber);
+      rendered.set(pageNumber, {
+        jpeg: result.jpeg,
+        text: result.text,
+        textQuality: result.textQuality,
+      });
+    }
+    return rendered;
+  } finally {
+    await task.destroy();
+  }
+}
 
 /** Overlapping full-width detail views, never independent ledgers. The original
  * page is also supplied so a row crossing the overlap is read exactly once. */
