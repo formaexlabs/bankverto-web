@@ -98,7 +98,7 @@ print('Tally voucher XML parses, balances exactly and keeps Unicode + escape sem
  assert.match(route,/has_plan_feature[\s\S]*tally_compatible_exports/,'CA paywall must be enforced in the export API');
  assert.match(route,/!ctx\.ca\|\|!ctx\.clientId/,'Tally export must require a selected CA client');
  const worker=await fs.readFile('app/api/queues/export/route.ts','utf8');
- assert.match(worker,/if\(preview\.issues\.length[\s\S]*?exportWorkerOperation\(job.id,workerId,'reject'\)/,'not all vouchers reviewed: reject queued generation');
+ assert.match(worker,/(?:preview|prepared)\.issues\.length[\s\S]*?exportWorkerOperation\(job\.id,workerId,'reject'\)/,'not all vouchers reviewed: reject queued generation');
  assert.match(route,/prepare_tally_statement_export/);
  assert.match(route,/send\('bankverto-exports'/);
  assert.match(route,/status:202/);
