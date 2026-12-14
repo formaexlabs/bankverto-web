@@ -73,6 +73,91 @@ function hasInstitutionMatch(account: PersonalFinancialAccount, corpus: string):
   });
 }
 
+const KNOWN_BANKS: Array<{ pattern: RegExp; label: string }> = [
+  { pattern: /\bHDFC(?:\s+BANK)?\b/i, label: 'HDFC' },
+  { pattern: /\bICICI(?:\s+BANK)?\b/i, label: 'ICICI' },
+  { pattern: /\b(?:STATE\s+BANK\s+OF\s+INDIA|SBI)\b/i, label: 'SBI' },
+  { pattern: /\bAXIS(?:\s+BANK)?\b/i, label: 'Axis Bank' },
+  { pattern: /\bKOTAK(?:\s+MAHINDRA)?(?:\s+BANK)?\b/i, label: 'Kotak' },
+  { pattern: /\bINDUSIND(?:\s+BANK)?\b/i, label: 'IndusInd' },
+  { pattern: /\bYES\s+BANK\b/i, label: 'Yes Bank' },
+  { pattern: /\bIDFC(?:\s+FIRST)?(?:\s+BANK)?\b/i, label: 'IDFC First' },
+  { pattern: /\bFEDERAL\s+BANK\b/i, label: 'Federal Bank' },
+  { pattern: /\b(?:PUNJAB\s+NATIONAL\s+BANK|PNB)\b/i, label: 'PNB' },
+  { pattern: /\bBANK\s+OF\s+BARODA\b/i, label: 'Bank of Baroda' },
+  { pattern: /\bCANARA\s+BANK\b/i, label: 'Canara Bank' },
+  { pattern: /\bUNION\s+BANK\b/i, label: 'Union Bank' },
+  { pattern: /\bRBL(?:\s+BANK)?\b/i, label: 'RBL' },
+  { pattern: /\bAU\s+SMALL\s+FINANCE\b/i, label: 'AU Small Finance' },
+  { pattern: /\bHSBC\b/i, label: 'HSBC' },
+  { pattern: /\bCITI(?:BANK)?\b/i, label: 'Citibank' },
+  { pattern: /\bSTANDARD\s+CHARTERED\b/i, label: 'Standard Chartered' },
+  { pattern: /\b(?:AMERICAN\s+EXPRESS|AMEX)\b/i, label: 'Amex' },
+  { pattern: /\bCHASE\b/i, label: 'Chase' },
+  { pattern: /\bBANK\s+OF\s+AMERICA\b/i, label: 'Bank of America' },
+  { pattern: /\bWELLS\s+FARGO\b/i, label: 'Wells Fargo' },
+  { pattern: /\bCAPITAL\s+ONE\b/i, label: 'Capital One' },
+  { pattern: /\bBARCLAYS\b/i, label: 'Barclays' },
+  { pattern: /\bLLOYDS\b/i, label: 'Lloyds' },
+  { pattern: /\bMONZO\b/i, label: 'Monzo' },
+  { pattern: /\bREVOLUT\b/i, label: 'Revolut' },
+  { pattern: /\bWISE\b/i, label: 'Wise' },
+  { pattern: /\bDBS\b/i, label: 'DBS' },
+  { pattern: /\bOCBC\b/i, label: 'OCBC' },
+  { pattern: /\bUOB\b/i, label: 'UOB' },
+];
+
+export function extractDetectedAccountHints(hints: {
+  filename?: string | null;
+  headerText?: string | null;
+  narrationSample?: string[];
+}): { bankName: string | null; last4: string | null } {
+  const header = (hints.headerText ?? '').trim();
+  const filename = (hints.filename ?? '').trim();
+  const sample = (hints.narrationSample ?? []).slice(0, 15).join(' ');
+
+  let last4: string | null = null;
+  const searchOrder = [header, filename];
+  for (const text of searchOrder) {
+    if (!text) continue;
+    const maskedMatch = text.match(/(?:X{2,}|x{2,}|\*{2,}|•{2,}|·{2,})[\s\-_]*(\d{4})\b/);
+    if (maskedMatch?.[1]) {
+      last4 = maskedMatch[1];
+      break;
+    }
+    const labeledMatch = text.match(
+      /\b(?:account|a\/?c|acct|card)\s*(?:no\.?|number|num|#)?\s*[:\-]?\s*[A-Za-z0-9*•·xX\s\-]{0,18}?(\d{4})\b/i,
+    );
+    if (labeledMatch?.[1]) {
+      last4 = labeledMatch[1];
+      break;
+    }
+    const endingMatch = text.match(/\bending\s+(?:in\s+)?(\d{4})\b/i);
+    if (endingMatch?.[1]) {
+      last4 = endingMatch[1];
+      break;
+    }
+  }
+
+  let bankName: string | null = null;
+  for (const text of [header, filename, sample]) {
+    if (!text) continue;
+    const known = KNOWN_BANKS.find((entry) => entry.pattern.test(text));
+    if (known) {
+      bankName = known.label;
+      break;
+    }
+  }
+  if (!bankName && header) {
+    const genericBank = header.match(/\b([A-Z][A-Za-z&]{2,20})\s+Bank\b/);
+    if (genericBank?.[1] && !GENERIC_ACCOUNT_WORDS.has(genericBank[1].toUpperCase()) && !/^(?:THE|YOUR|THIS|OUR|STATEMENT)$/i.test(genericBank[1])) {
+      bankName = `${genericBank[1]} Bank`;
+    }
+  }
+
+  return { bankName, last4 };
+}
+
 export function matchPersonalFinancialAccount(
   accounts: PersonalFinancialAccount[],
   hints: {
@@ -138,7 +223,7 @@ export async function autoLinkPersonalFinancialAccount(
     db.from('workspaces').select('workspace_type').eq('id', workspaceId).maybeSingle(),
     db
       .from('documents')
-      .select('id, original_filename, financial_account_id')
+      .select('id, original_filename, financial_account_id, statement_metadata')
       .eq('id', documentId)
       .eq('workspace_id', workspaceId)
       .maybeSingle(),
@@ -146,6 +231,34 @@ export async function autoLinkPersonalFinancialAccount(
 
   if (!workspace || workspace.workspace_type !== 'personal' || !doc) {
     return { linkedAccountId: null, duplicateCount: 0 };
+  }
+
+  const detected = extractDetectedAccountHints({
+    filename: hints.filename ?? doc.original_filename,
+    headerText: hints.headerText,
+    narrationSample: hints.narrationSample,
+  });
+
+  if (detected.bankName || detected.last4) {
+    try {
+      const currentMeta =
+        doc.statement_metadata && typeof doc.statement_metadata === 'object' && !Array.isArray(doc.statement_metadata)
+          ? (doc.statement_metadata as Record<string, unknown>)
+          : {};
+      await db
+        .from('documents')
+        .update({
+          statement_metadata: {
+            ...currentMeta,
+            ...(detected.bankName ? { detected_bank_name: detected.bankName } : {}),
+            ...(detected.last4 ? { detected_account_last4: detected.last4 } : {}),
+          },
+        })
+        .eq('id', documentId)
+        .eq('workspace_id', workspaceId);
+    } catch {
+      // Best-effort metadata persistence; must not block statement finalization.
+    }
   }
 
   let targetAccountId = doc.financial_account_id as string | null;
@@ -157,9 +270,12 @@ export async function autoLinkPersonalFinancialAccount(
       .eq('workspace_id', workspaceId)
       .eq('active', true);
 
+    const enrichedHeader = [hints.headerText ?? '', detected.bankName ?? '', detected.last4 ?? '']
+      .filter(Boolean)
+      .join(' ');
     const matched = matchPersonalFinancialAccount((accounts ?? []) as PersonalFinancialAccount[], {
       filename: hints.filename ?? doc.original_filename,
-      headerText: hints.headerText,
+      headerText: enrichedHeader,
       narrationSample: hints.narrationSample,
       currency: hints.currency,
     });

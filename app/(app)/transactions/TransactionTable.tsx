@@ -5,7 +5,7 @@ import {balanceDeltas} from '@/lib/balance-deltas';
 import FilterPanel from '@/app/components/FilterPanel';
 
 import TableFrame from "@/app/components/TableFrame";
-import {useEffect,useId,useMemo,useState,useTransition} from 'react';
+import {useEffect,useId,useMemo,useRef,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {ChevronDown,ChevronUp} from 'lucide-react';
 import {createTimeoutSignal} from '@/lib/abort-signal';
@@ -70,7 +70,8 @@ type Category={id:string;name:string;kind:string};
 
 type FlowFilter='all'|'credit'|'debit';
 
-export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId,sourceSha256,crossAccountCandidateCount=0,caClientId=null}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null;crossAccountCandidateCount?:number;caClientId?:string|null}){
+export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId,sourceSha256,crossAccountCandidateCount=0,caClientId=null,statementCurrency=null}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null;crossAccountCandidateCount?:number;caClientId?:string|null;statementCurrency?:string|null}){
+  const resolveCurrency=(rowCurrency?:string|null)=>(rowCurrency&&rowCurrency!=='XXX')?rowCurrency:(statementCurrency&&statementCurrency!=='XXX'?statementCurrency:'XXX');
   const router=useRouter();
   const [isPending,startTransition]=useTransition();
   const ledgerId=useId();
@@ -90,6 +91,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [categoryRetry,setCategoryRetry]=useState(0);
   const [query,setQuery]=useState('');
   const [review,setReview]=useState(false);
+  const [needsAttentionOnly,setNeedsAttentionOnly]=useState(false);
   const [flow,setFlow]=useState<FlowFilter>('all');
   const [from,setFrom]=useState('');
   const [to,setTo]=useState('');
@@ -100,6 +102,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   const [error,setError]=useState('');
   const [expandedMobileIds,setExpandedMobileIds]=useState<string[]>([]);
   const [activeSourceReview,setActiveSourceReview]=useState<SourceSelection|null>(null);
+  const lastSelectedIdRef=useRef<string|null>(null);
+  const shiftKeyPressedRef=useRef(false);
 
   const [renderedRows,setRenderedRows]=useState(initialRows);
   if(renderedRows!==initialRows){setRenderedRows(initialRows);setRows(initialRows);setSelected([]);setDraftNames({});setDescriptionEditor(null);setDescriptionError('');setUndo(null);setExpandedMobileIds([]);}
@@ -173,6 +177,13 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     return()=>window.removeEventListener('bankverto:inspect-source-crop',handler);
   },[rows,meanings]);
 
+  const isNeedsAttention=(row:Row)=>{
+    const categoryName=categories.find(category=>category.id===row.category_id)?.name||'';
+    const isSuspense=/suspense/i.test(categoryName)||/suspense\s*a\/?c/i.test(row.transaction_label||'');
+    return !row.category_id||isSuspense||row.review_required||row.category_review_required||row.merchant_name_incomplete;
+  };
+  const attentionCount=useMemo(()=>rows.filter(isNeedsAttention).length,[rows,categories]);
+
   const visible=useMemo(()=>{
     if(hideFilters)return rows;
     const normalizedQuery=query.trim().toLowerCase();
@@ -188,13 +199,14 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
 
       return (!normalizedQuery||haystack.includes(normalizedQuery))
         &&(!review||(row.review_required||row.category_review_required||row.merchant_name_incomplete))
+        &&(!needsAttentionOnly||isNeedsAttention(row))
         &&(flow==='all'||row.direction===flow)
         &&(!from||row.transaction_date>=from)
         &&(!to||row.transaction_date<=to)
         &&(min===null||Number.isNaN(min)||amount>=min)
         &&(max===null||Number.isNaN(max)||amount<=max);
     });
-  },[rows,meanings,query,review,flow,from,to,minAmount,maxAmount,hideFilters]);
+  },[rows,meanings,categories,query,review,needsAttentionOnly,flow,from,to,minAmount,maxAmount,hideFilters]);
 
   const visibleSelected=visible.filter(row=>selected.includes(row.id)).map(row=>row.id);
   const relatedUpi=useMemo(()=>upiReviewHints(documentId?visible:[]),[documentId,visible]);
@@ -294,11 +306,42 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
   function clearFilters(){
     setQuery('');
     setReview(false);
+    setNeedsAttentionOnly(false);
     setFlow('all');
     setFrom('');
     setTo('');
     setMinAmount('');
     setMaxAmount('');
+  }
+
+  function handleRowSelectionChange(rowId:string,checked:boolean){
+    const useRange=shiftKeyPressedRef.current&&lastSelectedIdRef.current&&lastSelectedIdRef.current!==rowId;
+    shiftKeyPressedRef.current=false;
+    if(useRange){
+      const anchorIndex=visible.findIndex(item=>item.id===lastSelectedIdRef.current);
+      const targetIndex=visible.findIndex(item=>item.id===rowId);
+      if(anchorIndex!==-1&&targetIndex!==-1){
+        const start=Math.min(anchorIndex,targetIndex);
+        const end=Math.max(anchorIndex,targetIndex);
+        const rangeIds=visible.slice(start,end+1).map(item=>item.id);
+        setSelected(current=>{
+          if(checked){
+            const next=new Set(current);
+            for(const id of rangeIds){
+              if(next.size>=50)break;
+              next.add(id);
+            }
+            return Array.from(next);
+          }
+          const removeSet=new Set(rangeIds);
+          return current.filter(id=>!removeSet.has(id));
+        });
+        lastSelectedIdRef.current=rowId;
+        return;
+      }
+    }
+    setSelected(current=>checked?(current.includes(rowId)||current.length>=50?current:[...current,rowId]):current.filter(id=>id!==rowId));
+    lastSelectedIdRef.current=rowId;
   }
 
   function merchantTransactionIds(row:Row){
@@ -313,7 +356,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     setExpandedMobileIds(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id]);
   }
 
-  const filtered=query||review||flow!=='all'||from||to||minAmount||maxAmount;
+  const filtered=query||review||needsAttentionOnly||flow!=='all'||from||to||minAmount||maxAmount;
   const noFinalizedRows=rows.length===0;
 
   return <div className='transaction-table-shell'>
@@ -323,6 +366,18 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     {undo&&!readOnly&&<p role='status'>Last correction saved. <button type='button' className='btn small' disabled={saving!==null||bulkBusy||isPending} onClick={async()=>{const previous=undo;if(await update(previous.id,previous.patch))setUndo(null)}}>Undo correction</button></p>}
     {crossAccountCandidateCount>0&&<div style={{marginBottom:12}}><CrossAccountTransferBanner count={crossAccountCandidateCount} mode={caWorkspaceId?'ca':'personal'} caClientId={caClientId}/></div>}
     {readOnly&&<p className='ledger-readonly-note'>This record is read-only. Review locks and workspace permissions control corrections.</p>}
+
+    {!hideFilters&&!noFinalizedRows&&<div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8,marginBottom:10}}>
+      <button
+        type='button'
+        aria-pressed={needsAttentionOnly}
+        className={needsAttentionOnly?'capsule-btn capsule-primary':'capsule-btn capsule-outline'}
+        style={{borderRadius:999,height:36,padding:'6px 14px',fontSize:13}}
+        onClick={()=>setNeedsAttentionOnly(current=>!current)}
+      >
+        Needs Attention ({attentionCount})
+      </button>
+    </div>}
 
     {!hideFilters&&!noFinalizedRows&&<FilterPanel active={Boolean(filtered)}><div className='ledger-filters'>
       <label className='ledger-search'>
@@ -383,7 +438,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             const upiHint=relatedUpi.get(row.id);
             const hasBalanceDivergence=deltas.has(row.id)&&deltas.get(row.id)!=='0';
             return <tr key={row.id} id={`tx-row-${row.id}`} style={hasBalanceDivergence?{background:'rgba(252,80,0,0.05)',outline:'1px solid rgba(252,80,0,0.28)'}:undefined}>
-            {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||isPending||selected.length>=50&&!selected.includes(row.id)} onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}/></label></td>}
+            {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||isPending||selected.length>=50&&!selected.includes(row.id)} onClick={e=>{shiftKeyPressedRef.current=e.shiftKey;}} onChange={e=>handleRowSelectionChange(row.id,e.target.checked)}/></label></td>}
             <td headers={ledgerId+'-date'} data-label='Date'>
               <div className='statement-date'>
                 <strong><time dateTime={row.transaction_date}>{formatDate(row.transaction_date)}</time></strong>
@@ -430,13 +485,13 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
 
                   <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
                   <div className='transaction-audit-meta'>
-                    {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {row.currency} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
+                    {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {resolveCurrency(row.currency)} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
                     {inferredColumnNames(row.extraction_evidence).length>0&&<p><b>Inferred columns</b>{inferredColumnNames(row.extraction_evidence).join(', ')}</p>}
                     {row.review_fields?.map(field=><p key={field}>{reviewFieldLabel(field)}</p>)}
                     {financialFaultLabel(row.extraction_evidence)&&<p className='status warn'>{financialFaultLabel(row.extraction_evidence)}. No financial value was changed.</p>}
                     {meaning.reference&&<p><b>Bank reference</b>{meaning.reference}</p>}
                     {meaning.maskedIdentifier&&<p><b>Masked identifier</b>{meaning.maskedIdentifier}</p>}
-                    {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,row.currency)}</p>}
+                    {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,resolveCurrency(row.currency))}</p>}
                     <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?(row.extraction_evidence?.source_unit==='grid_chunk'?' · Spreadsheet chunk ':' · Page ')+row.source_page:''}</p>
                   </div>
                 </details>
@@ -475,9 +530,9 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </td>
             <td headers={ledgerId+'-amount'} data-label='Amount' role='cell' className='numeric'>
               <div className={'ledger-amount '+row.direction}>
-                <strong className='ledger-amount-figure'>{row.direction==='debit'?'−':'+'}{row.currency&&row.currency!=='XXX'?row.currency+' ':''}{formatTransactionDecimal(row.amount,row.currency)}</strong>
-                <span className='ledger-amount-badge'>{row.direction==='credit'?'Credit · Money in':'Debit · Money out'}{row.currency==='XXX'?' · Currency unconfirmed':''}</span>
-                {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
+                <strong className='ledger-amount-figure'>{row.direction==='debit'?'−':'+'}{resolveCurrency(row.currency)!=='XXX'?resolveCurrency(row.currency)+' ':''}{formatTransactionDecimal(row.amount,resolveCurrency(row.currency))}</strong>
+                <span className='ledger-amount-badge'>{row.direction==='credit'?'Credit · Money in':'Debit · Money out'}{resolveCurrency(row.currency)==='XXX'?' · Currency unconfirmed':''}</span>
+                {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={resolveCurrency(row.currency)} workspaceId={caWorkspaceId}/>}
               </div>
             </td>
             <td headers={ledgerId+'-action'} data-label='Action'>{readOnly?<div className='review-action'>{hasBalanceDivergence&&documentId&&<button type='button' className='btn small' style={{borderRadius:8}} onClick={()=>openSourceCrop(row)}>Inspect Source Crop</button>}<span className='muted'>View only</span></div>:<div className='review-action'>{hasBalanceDivergence&&documentId&&<button type='button' className='btn small' style={{borderRadius:8}} onClick={()=>openSourceCrop(row)}>Inspect Source Crop</button>}{needsReview(row)?<button className='btn small primary' disabled={saving!==null||bulkBusy||isPending} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>{saving===row.id?'Saving…':isPending?'Updating…':'Save & mark reviewed'}</button>:<button className='btn small' disabled={saving!==null||bulkBusy||isPending} onClick={()=>void update(row.id,{review_required:true})}>{saving===row.id?'Updating…':'Flag for review'}</button>}{lastSaved===row.id&&!saving&&!isPending&&<span className='transaction-save-state' role='status'>Saved</span>}</div>}</td>
@@ -495,7 +550,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         const isSelected=selected.includes(row.id);
         const categoryName=categories.find(category=>category.id===row.category_id)?.name||(row.category_id?'Saved category':'Uncategorized');
         const descriptionText=row.manual_description||row.transaction_label||meaning.title;
-        const amountText=`${row.direction==='debit'?'−':'+'}${row.currency&&row.currency!=='XXX'?row.currency+' ':''}${formatTransactionDecimal(row.amount,row.currency)}`;
+        const rowCurrency=resolveCurrency(row.currency);
+        const amountText=`${row.direction==='debit'?'−':'+'}${rowCurrency!=='XXX'?rowCurrency+' ':''}${formatTransactionDecimal(row.amount,rowCurrency)}`;
         const merchantMatchIds=merchantTransactionIds(row);
         const hasBalanceDivergence=deltas.has(row.id)&&deltas.get(row.id)!=='0';
         return <article key={row.id} className={`tx-mobile-card ${isSelected?'is-selected':''} ${isExpanded?'is-expanded':''}`} style={hasBalanceDivergence?{border:'1px solid rgba(252,80,0,0.35)',background:'rgba(252,80,0,0.04)'}:undefined}>
@@ -507,7 +563,8 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
                 aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)}
                 checked={isSelected}
                 disabled={bulkBusy||saving!==null||isPending||selected.length>=50&&!isSelected}
-                onChange={e=>setSelected(current=>e.target.checked?[...current,row.id]:current.filter(id=>id!==row.id))}
+                onClick={e=>{shiftKeyPressedRef.current=e.shiftKey;}}
+                onChange={e=>handleRowSelectionChange(row.id,e.target.checked)}
               />
             </label>}
             <div className='tx-mobile-center'>
@@ -607,18 +664,18 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
               </label>
               <div className='audit-state'><strong>{extractionConfidenceLabel(row.confidence)}</strong><span>{merchantQualityLabel(row.merchant_name_source,row.merchant_name_incomplete)}</span><span>{!row.category_id?'No category assigned':row.category_review_required?'Category needs review':'Category saved'}</span>{row.review_fields?.length?<span>{row.review_fields.length} extraction field{row.review_fields.length===1?'':'s'} to verify</span>:null}</div>
               <div className='transaction-audit-meta'>
-                {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {row.currency} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
+                {deltas.has(row.id)&&deltas.get(row.id)!=='0'&&<p className='status warn' role='note'>Balance delta: {rowCurrency} {deltas.get(row.id)}. Compare consecutive printed rows; no correction was applied.</p>}
                 {inferredColumnNames(row.extraction_evidence).length>0&&<p><b>Inferred columns</b>{inferredColumnNames(row.extraction_evidence).join(', ')}</p>}
                 {row.review_fields?.map(field=><p key={field}>{reviewFieldLabel(field)}</p>)}
                 {financialFaultLabel(row.extraction_evidence)&&<p className='status warn'>{financialFaultLabel(row.extraction_evidence)}. No financial value was changed.</p>}
                 {meaning.reference&&<p><b>Bank reference</b>{meaning.reference}</p>}
                 {meaning.maskedIdentifier&&<p><b>Masked identifier</b>{meaning.maskedIdentifier}</p>}
-                {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,row.currency)}</p>}
+                {row.running_balance!=null&&<p><b>Running balance</b>{formatCurrencyDecimal(row.running_balance,rowCurrency)}</p>}
                 <p><b>Statement position</b>{row.statement_sequence?'Row '+row.statement_sequence:'Source row '+(row.source_row??'—')}{row.source_page?(row.extraction_evidence?.source_unit==='grid_chunk'?' · Spreadsheet chunk ':' · Page ')+row.source_page:''}</p>
               </div>
             </details>
 
-            {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={row.currency} workspaceId={caWorkspaceId}/>}
+            {!readOnly&&<TransactionAccounting id={row.id} amount={String(row.amount)} currency={rowCurrency} workspaceId={caWorkspaceId}/>}
 
             {!readOnly&&<div className='tx-mobile-detail-actions'>
               {needsReview(row)?<button type='button' className='btn small primary' disabled={saving!==null||bulkBusy||isPending} onMouseDown={event=>event.preventDefault()} onClick={()=>void saveAndMarkReviewed(row)}>{saving===row.id?'Saving…':isPending?'Updating…':'Save & mark reviewed'}</button>:<button type='button' className='btn small' disabled={saving!==null||bulkBusy||isPending} onClick={()=>void update(row.id,{review_required:true})}>{saving===row.id?'Updating…':'Flag for review'}</button>}

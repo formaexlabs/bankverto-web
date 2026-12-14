@@ -2,6 +2,7 @@
 import Image from "next/image";
 import LocalStatementSource from "./LocalStatementSource";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { formatDate } from "@/lib/display-date";
 import { financialFaultLabel, narrationReadings } from "@/lib/extraction-evidence";
 
 export type SourceSelection = {
@@ -114,11 +115,33 @@ export default function SourceReview({
         (value) => typeof value === "string" && value,
       )
     : [];
+  const rawExpiresAt = typeof evidence.review_source_expires_at === "string" ? evidence.review_source_expires_at : null;
+  const retentionLabel = removed
+    ? "Source PDF auto-deleted per retention policy"
+    : rawExpiresAt && Number.isFinite(Date.parse(rawExpiresAt))
+      ? `Source PDF auto-deletes ${formatDate(rawExpiresAt)}`
+      : "Temporary source PDF auto-deletes after review window";
 
   return (
     <aside className="source-review" aria-labelledby={headingId}>
       <div className="section-head">
-        <h3 id={headingId} ref={heading} tabIndex={-1}>Source evidence</h3>
+        <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8}}>
+          <h3 id={headingId} ref={heading} tabIndex={-1}>Source evidence</h3>
+          <span
+            style={{
+              display:"inline-flex",
+              alignItems:"center",
+              padding:"3px 10px",
+              borderRadius:999,
+              fontSize:12,
+              background:"rgba(40,35,31,0.06)",
+              color:"var(--color-ink-muted, #61594f)",
+              border:"1px solid rgba(40,35,31,0.1)",
+            }}
+          >
+            {retentionLabel}
+          </span>
+        </div>
         <button type="button" className="btn small quiet" onClick={onClose}>
           Close source
         </button>

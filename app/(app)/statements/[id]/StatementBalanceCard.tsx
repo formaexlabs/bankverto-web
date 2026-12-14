@@ -23,6 +23,7 @@ export default function StatementBalanceCard({
   calculated,
   advisory,
   mismatchRescue,
+  statementCurrency,
 }: {
   evidence: Record<string, any>;
   calculated: Calculated;
@@ -34,7 +35,9 @@ export default function StatementBalanceCard({
     delta: string;
     currency: string;
   } | null;
+  statementCurrency?: string | null;
 }) {
+  const resolvedCurrency=(evidence.currency&&evidence.currency!=='XXX')?String(evidence.currency):(statementCurrency&&statementCurrency!=='XXX'?statementCurrency:'XXX');
   const aiRead=evidence.verification==='model_extracted';
   // Model-interpreted endpoints are displayed directly, never replaced by a
   // deterministic calculation or upgraded to a reconciliation claim.
@@ -61,7 +64,7 @@ export default function StatementBalanceCard({
         :value!=null?'Stored balance; source verification status unavailable':'No usable balance evidence recorded';
       return <div key={kind}>
         <h3>{kind==='opening'?'Opening balance':'Closing balance'}</h3>
-        <strong>{value!=null?formatCurrencyDecimal(value,evidence.currency||'XXX'):derived?formatCurrencyDecimal(derived[kind],derived.currency):'Not available'}</strong>
+        <strong>{value!=null?formatCurrencyDecimal(value,resolvedCurrency):derived?formatCurrencyDecimal(derived[kind],derived.currency&&derived.currency!=='XXX'?derived.currency:resolvedCurrency):'Not available'}</strong>
         <p className="muted">{detail}{!derived&&!(aiRead&&check==='unverifiable')&&labels[check]&&<> · {labels[check]}</>}</p>
       </div>;
     })}</div>

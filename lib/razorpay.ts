@@ -70,6 +70,10 @@ export async function fetchRazorpaySubscription(subscriptionId:string) {
   return razorpayFetch(`/subscriptions/${encodeURIComponent(subscriptionId)}`);
 }
 
+export async function fetchRazorpayOrderPayments(orderId:string) {
+  return razorpayFetch(`/orders/${encodeURIComponent(orderId)}/payments`);
+}
+
 export function razorpayKeyId() {
   return credentials().keyId;
 }

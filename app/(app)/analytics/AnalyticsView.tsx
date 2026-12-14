@@ -27,7 +27,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  if(rangeError)return <main className='shell dashboard'><section className='analytics-empty'><h1>Check your date range</h1><p role='alert'>{rangeError}</p><Link className='btn' href='/analytics'>Reset filters</Link></section></main>;
  const accountId=params.accountId||'';
  if(accountId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(accountId))return <main className='shell dashboard'><section className='analytics-empty'><h1>Account unavailable</h1><p>Choose one of your Personal accounts.</p><Link className='btn' href='/analytics'>Choose an account</Link></section></main>;
- const accountResult=await supabase.from('financial_accounts').select('id,name,active').eq('workspace_id',workspaceId).order('active',{ascending:false}).order('name');
+ const accountResult=await supabase.from('financial_accounts').select('id,name,currency,active').eq('workspace_id',workspaceId).order('active',{ascending:false}).order('name');
  const accounts=(accountResult.data||[]) as AnalyticsAccount[];
  const selectedAccount=accounts.find(account=>account.id===accountId);
  if(accountResult.error||accountId&&!selectedAccount)return <main className='shell dashboard'><section className='analytics-empty'><h1>Account unavailable</h1><p>Your account list could not be verified. Retry or choose another account.</p><Link className='btn' href='/analytics'>Choose an account</Link></section></main>;
@@ -36,8 +36,16 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
  const [{data,error},{data:canAccessReports}]=await Promise.all([accountId?supabase.rpc('personal_analytics_for_account',{...analyticsArgs,p_account_id:accountId}):supabase.rpc('personal_analytics',analyticsArgs),supabase.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:workspaceId,p_feature_key:'advanced_reports'})]);
  if(error||!data)return <main className='shell dashboard'><section className='analytics-empty'><h1>Analytics could not load.</h1><p>Check your date range, then try again.</p><Link className='btn' href='/analytics'>Reset filters</Link></section></main>;
 
- const currency=typeof data.currency==='string'&&data.currency?data.currency:'INR';
  const currencies=Array.isArray(data.currencies)?(data.currencies as string[]):[];
+ const currency=(typeof data.currency==='string'&&data.currency)?data.currency:(currencies[0]||params.currency||'XXX');
+ const currencyHref=(nextCurrency:string)=>{
+  const q=new URLSearchParams();
+  if(accountId)q.set('accountId',accountId);
+  if(from)q.set('from',from);
+  if(to)q.set('to',to);
+  q.set('currency',nextCurrency);
+  return '/analytics?'+q.toString();
+ };
  const count=Number(data.count??0);
  const credits=Number(data.credits??0);
  const debits=Number(data.debits??0);
@@ -90,7 +98,15 @@ export default async function Analytics({searchParams}:{searchParams:Promise<{fr
    <label>To<input type='date' name='to' defaultValue={to}/></label>
    <label>Currency<select name='currency' defaultValue={currencies.length?currency:''} disabled={!currencies.length}>{!currencies.length&&<option value=''>No currencies yet</option>}{(currencies as string[]).map(c=><option key={c} value={c}>{c==='XXX'?'Unidentified currency':c}</option>)}</select></label>
    <div><button className='btn primary' type='submit'>Apply range</button><Link className='btn' href={scopeHref}>Reset range</Link></div>
-  </form></FilterPanel></div></section>
+  </form></FilterPanel>
+  {currencies.length>1&&<div role='region' aria-label='Multi-currency filter' style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8,marginTop:10}}>
+   <span className='muted' style={{fontSize:13}}>Currencies in scope (grouped separately):</span>
+   {(currencies as string[]).map(c=>{
+    const active=c===currency;
+    return <Link key={c} href={currencyHref(c)} className={active?'capsule-btn capsule-primary':'capsule-btn capsule-outline'} style={{height:34,padding:'4px 12px',fontSize:13,borderRadius:999}} aria-current={active?'page':undefined}>{c==='XXX'?'Unidentified':c}</Link>;
+   })}
+  </div>}
+  </div></section>
   {!count?<section className='analytics-empty'><h2>{selectedAccount?'No transactions for this account in this range.':'No transactions in this range.'}</h2><p>{selectedAccount?'Try a wider date range or assign processed statements to this account.':'Try a wider date range or upload a statement.'}</p><Link className='btn primary' href={selectedAccount?'/accounts/'+selectedAccount.id:'/upload'}>{selectedAccount?'View account':'Upload statement'}</Link></section>:<>
    <nav className='record-filters report-jump-links' aria-label='Analytics sections'><a href='#cash-flow-summary'>Cash flow</a><a href='#monthly-movement'>Monthly movement</a><a href='#spending-breakdown'>Spending breakdown</a></nav>
    <div className='report-scope-line'><span>Reporting scope</span><strong>{selectedAccount?.name||'All accounts'}</strong><span>{dateLabel}</span><span>{currency==='XXX'?'Unidentified currency':currency}</span></div>
