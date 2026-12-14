@@ -26,6 +26,8 @@ export async function POST(req: Request) {
         body = JSON.parse(metadataEntry);
       } else {
         const rawPageCount = form.get('pageCount');
+        const rawPageStart = form.get('pageStart');
+        const rawPageEnd = form.get('pageEnd');
         const rawByteSize = form.get('byteSize');
         body = {
           documentId: form.get('documentId'),
@@ -40,6 +42,8 @@ export async function POST(req: Request) {
           processingNoticeVersion: form.get('processingNoticeVersion'),
           passwordProvided: form.get('passwordProvided') === 'true',
           ...(rawPageCount ? {pageCount: Number(rawPageCount)} : {}),
+          ...(rawPageStart ? {pageStart: Number(rawPageStart)} : {}),
+          ...(rawPageEnd ? {pageEnd: Number(rawPageEnd)} : {}),
         };
       }
       if (!(fileEntry instanceof Blob) || fileEntry.size < 1 || fileEntry.size > MAX_UPLOAD_FILE_BYTES) {
@@ -112,10 +116,29 @@ export async function POST(req: Request) {
     );
   }
 
-  // Upfront monthly page allowance check when client supplies detected PDF pageCount
-  const requestedPageCount = Number.isSafeInteger(body.pageCount) && body.pageCount >= 1 && body.pageCount <= 500
-    ? Number(body.pageCount)
-    : null;
+  // Optional page-range filter: validate strictly against selected page count (pageEnd - pageStart + 1).
+  const hasPageRange = body.pageStart !== undefined || body.pageEnd !== undefined;
+  let validatedPageRange: {start: number; end: number} | null = null;
+  if (hasPageRange) {
+    if (
+      body.mimeType !== 'application/pdf' ||
+      !Number.isSafeInteger(body.pageStart) ||
+      !Number.isSafeInteger(body.pageEnd) ||
+      body.pageStart < 1 ||
+      body.pageEnd < body.pageStart ||
+      body.pageEnd > 500
+    ) {
+      return NextResponse.json({error: 'Invalid PDF page range. Choose start and end pages between 1 and 500.'}, {status: 400});
+    }
+    validatedPageRange = {start: Number(body.pageStart), end: Number(body.pageEnd)};
+  }
+
+  // Upfront monthly page allowance check when client supplies detected PDF pageCount or custom range
+  const requestedPageCount = validatedPageRange
+    ? validatedPageRange.end - validatedPageRange.start + 1
+    : (Number.isSafeInteger(body.pageCount) && body.pageCount >= 1 && body.pageCount <= 500
+      ? Number(body.pageCount)
+      : null);
   if (requestedPageCount !== null) {
     const allowanceRes = await s.rpc('get_statement_upload_allowance', {p_workspace_id: body.workspaceId});
     const allowance = allowanceRes.data as {
@@ -164,6 +187,33 @@ export async function POST(req: Request) {
     if (code.includes('upload_identity_mismatch')) return NextResponse.json({error: 'Choose the same original file to resume this upload.'}, {status: 409});
     if (code.includes('access_denied')) return NextResponse.json({error: 'You cannot upload to this workspace or client.'}, {status: 403});
     return NextResponse.json({error: 'The upload could not be prepared. Check the file and try again.'}, {status: 400});
+  }
+  if (validatedPageRange && data?.documentId) {
+    try {
+      const {createServiceAdmin} = await import('@/lib/supabase/service-admin');
+      const admin = createServiceAdmin(AbortSignal.timeout(5000));
+      const {data: existingDoc} = await admin
+        .from('documents')
+        .select('statement_metadata')
+        .eq('id', data.documentId)
+        .maybeSingle();
+      const prevMeta = (existingDoc?.statement_metadata && typeof existingDoc.statement_metadata === 'object')
+        ? (existingDoc.statement_metadata as Record<string, unknown>)
+        : {};
+      await admin
+        .from('documents')
+        .update({
+          page_count: validatedPageRange.end - validatedPageRange.start + 1,
+          statement_metadata: {
+            ...prevMeta,
+            page_range: validatedPageRange,
+          },
+        })
+        .eq('id', data.documentId)
+        .eq('workspace_id', body.workspaceId);
+    } catch {
+      // Non-fatal; /api/process also persists page_range if provided.
+    }
   }
   return NextResponse.json({documentId: data.documentId, jobId: data.jobId, storagePath: data.storagePath, uploaded: data.uploaded});
 }

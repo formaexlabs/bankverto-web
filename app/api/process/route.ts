@@ -29,6 +29,20 @@ export async function POST(req: Request) {
   const jobId = body?.jobId;
   const validJobId = typeof jobId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(jobId);
   const password = body?.password;
+  const hasPageRange = body?.pageStart !== undefined || body?.pageEnd !== undefined;
+  let validatedPageRange: { start: number; end: number } | null = null;
+  if (hasPageRange) {
+    if (
+      !Number.isSafeInteger(body?.pageStart) ||
+      !Number.isSafeInteger(body?.pageEnd) ||
+      body.pageStart < 1 ||
+      body.pageEnd < body.pageStart ||
+      body.pageEnd > 500
+    ) {
+      return NextResponse.json({ error: 'Invalid PDF page range.' }, { status: 400 });
+    }
+    validatedPageRange = { start: Number(body.pageStart), end: Number(body.pageEnd) };
+  }
   const decimalSeparator=body?.decimal_separator;
   const statementLocale=body?.statement_locale;
   const amountConvention=body?.amount_convention;
@@ -108,6 +122,33 @@ export async function POST(req: Request) {
   const nativeSource=isStructuredFinancialMime(mimeType);
   if (!nativeSource && !genericTable && !isVisualStatementMime(mimeType)) {
     return NextResponse.json({error:'This statement file type is unsupported.'},{status:415});
+  }
+  if (validatedPageRange && mimeType === 'application/pdf') {
+    try {
+      const { createServiceAdmin } = await import('@/lib/supabase/service-admin');
+      const admin = createServiceAdmin(AbortSignal.timeout(5000));
+      const { data: existingDoc } = await admin
+        .from('documents')
+        .select('statement_metadata')
+        .eq('id', job.document_id)
+        .maybeSingle();
+      const prevMeta = (existingDoc?.statement_metadata && typeof existingDoc.statement_metadata === 'object')
+        ? (existingDoc.statement_metadata as Record<string, unknown>)
+        : {};
+      await admin
+        .from('documents')
+        .update({
+          page_count: validatedPageRange.end - validatedPageRange.start + 1,
+          statement_metadata: {
+            ...prevMeta,
+            page_range: validatedPageRange,
+          },
+        })
+        .eq('id', job.document_id)
+        .eq('workspace_id', job.workspace_id);
+    } catch {
+      // Best-effort metadata sync; upload route already recorded it when supplied.
+    }
   }
   if (partialRecovery || (!nativeSource && Object.keys(interpretation).length > 0) ||
       ((nativeSource||genericTable) && password !== undefined)) {

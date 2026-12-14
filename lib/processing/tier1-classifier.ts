@@ -189,7 +189,16 @@ export function classifyStatementRowsTier1(params: {
   const memoryByKey = new Map<string, Tier1MemoryRow>();
   for (const m of merchantMemory) {
     const k = String(m.merchant_key ?? '').trim().toLowerCase();
-    if (k) memoryByKey.set(k, m);
+    if (k) {
+      memoryByKey.set(k, m);
+      const normK = isolateCounterpartyAndLabel(k).normalizedKey.toLowerCase();
+      if (normK && !memoryByKey.has(normK)) memoryByKey.set(normK, m);
+    }
+    const canon = String(m.canonical_name ?? '').trim().toLowerCase();
+    if (canon) {
+      const normCanon = isolateCounterpartyAndLabel(canon).normalizedKey.toLowerCase();
+      if (normCanon && !memoryByKey.has(normCanon)) memoryByKey.set(normCanon, m);
+    }
   }
   const enabledRules = caRules.filter((r) => r.enabled !== false && (r.pattern ?? '').trim().length >= 2);
 

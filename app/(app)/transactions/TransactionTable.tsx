@@ -20,10 +20,12 @@ import {
 } from '@/lib/transaction-identity';
 import {formatDate} from '@/lib/display-date';
 import {transactionMeaning,upiReviewHints} from '@/lib/transaction-meaning';
+import {extractNarrationReferenceDetails} from '@/lib/universal-narration-parser';
 import ConfirmAction from '../../components/ConfirmAction';
 import TransactionAccounting from '../../components/TransactionAccounting';
 import SourceReview, {type SourceSelection} from '../../components/SourceReview';
 import {formatCurrencyDecimal,formatTransactionDecimal} from '@/lib/decimal-format';
+import CrossAccountTransferBanner from '@/app/components/CrossAccountTransferBanner';
 
 type Row={
   id:string;
@@ -68,7 +70,7 @@ type Category={id:string;name:string;kind:string};
 
 type FlowFilter='all'|'credit'|'debit';
 
-export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId,sourceSha256}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null}){
+export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=false,readOnly=false,documentId,sourceSha256,crossAccountCandidateCount=0,caClientId=null}:{initialRows:Row[];caWorkspaceId?:string;hideFilters?:boolean;readOnly?:boolean;documentId?:string;sourceSha256?:string|null;crossAccountCandidateCount?:number;caClientId?:string|null}){
   const router=useRouter();
   const [isPending,startTransition]=useTransition();
   const ledgerId=useId();
@@ -319,6 +321,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     {bulkMessage&&<p role='status'>{bulkMessage}</p>}
     {error&&<p role='alert' className='status warn'>{error}</p>}
     {undo&&!readOnly&&<p role='status'>Last correction saved. <button type='button' className='btn small' disabled={saving!==null||bulkBusy||isPending} onClick={async()=>{const previous=undo;if(await update(previous.id,previous.patch))setUndo(null)}}>Undo correction</button></p>}
+    {crossAccountCandidateCount>0&&<div style={{marginBottom:12}}><CrossAccountTransferBanner count={crossAccountCandidateCount} mode={caWorkspaceId?'ca':'personal'} caClientId={caClientId}/></div>}
     {readOnly&&<p className='ledger-readonly-note'>This record is read-only. Review locks and workspace permissions control corrections.</p>}
 
     {!hideFilters&&!noFinalizedRows&&<FilterPanel active={Boolean(filtered)}><div className='ledger-filters'>
@@ -376,6 +379,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         <tbody>
           {visible.map(row=>{
             const meaning=meanings.get(row.id)!;
+            const refDetails=extractNarrationReferenceDetails(row.merchant_raw||row.description,row.bank_reference);
             const upiHint=relatedUpi.get(row.id);
             const hasBalanceDivergence=deltas.has(row.id)&&deltas.get(row.id)!=='0';
             return <tr key={row.id} id={`tx-row-${row.id}`} style={hasBalanceDivergence?{background:'rgba(252,80,0,0.05)',outline:'1px solid rgba(252,80,0,0.28)'}:undefined}>
@@ -391,6 +395,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
               <div className='merchant-cell'>
                 <div className='transaction-meaning'>
                   <strong>{row.manual_description||row.transaction_label||meaning.title}</strong>
+                  {refDetails.badge&&<span className='caldera-ref-badge' style={{display:'inline-block',marginTop:4,padding:'2px 7px',borderRadius:6,fontSize:11,fontVariantNumeric:'tabular-nums',background:'rgba(40,35,31,0.06)',color:'var(--color-ink-muted, #61594f)'}}>{refDetails.badge}</span>}
                 </div>
                 {!readOnly&&(descriptionEditor?.id===row.id?<div className='transaction-description-editor' onKeyDown={event=>{if(event.key==='Escape'&&saving===null){setDescriptionEditor(null);setDescriptionError('')}}}>
                   <label htmlFor={ledgerId+'-edit-'+row.id}>Transaction description</label>
@@ -484,6 +489,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     {!noFinalizedRows&&visible.length>0&&<div className='transaction-mobile-list' aria-label='Transactions'>
       {visible.map(row=>{
         const meaning=meanings.get(row.id)!;
+        const refDetails=extractNarrationReferenceDetails(row.merchant_raw||row.description,row.bank_reference);
         const upiHint=relatedUpi.get(row.id);
         const isExpanded=expandedMobileIds.includes(row.id);
         const isSelected=selected.includes(row.id);
@@ -506,6 +512,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             </label>}
             <div className='tx-mobile-center'>
               <div className='tx-mobile-title'>{descriptionText}</div>
+              {refDetails.badge&&<div style={{marginTop:2}}><span className='caldera-ref-badge' style={{display:'inline-block',padding:'2px 6px',borderRadius:6,fontSize:11,fontVariantNumeric:'tabular-nums',background:'rgba(40,35,31,0.06)',color:'var(--color-ink-muted, #61594f)'}}>{refDetails.badge}</span></div>}
               <div className='tx-mobile-meta'>
                 <time dateTime={row.transaction_date}>{formatDate(row.transaction_date)}</time>
                 <span className={`tx-mobile-category-pill ${row.category_review_required?'is-review':''}`}>{categoryName}</span>

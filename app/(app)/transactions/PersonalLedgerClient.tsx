@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { formatCurrencyDecimal } from "@/lib/decimal-format";
 import { TACTILE_SPRING } from "@/lib/motion";
+import CrossAccountTransferBanner from "@/app/components/CrossAccountTransferBanner";
+import { extractNarrationReferenceDetails } from "@/lib/universal-narration-parser";
 
 export type PersonalLedgerRow = {
   id: string;
@@ -27,9 +29,11 @@ type CategoryOption = { id: string; name: string; kind: string };
 export default function PersonalLedgerClient({
   initialRows,
   categories,
+  crossAccountCandidateCount = 0,
 }: {
   initialRows: PersonalLedgerRow[];
   categories: CategoryOption[];
+  crossAccountCandidateCount?: number;
 }) {
   const [rows, setRows] = useState<PersonalLedgerRow[]>(initialRows);
   const [query, setQuery] = useState("");
@@ -119,6 +123,9 @@ export default function PersonalLedgerClient({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {crossAccountCandidateCount > 0 && (
+        <CrossAccountTransferBanner count={crossAccountCandidateCount} mode="personal" />
+      )}
       <div
         className="workspace-card"
         style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}
@@ -207,6 +214,23 @@ export default function PersonalLedgerClient({
                         style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}
                       >
                         <span style={{ fontWeight: 500 }}>{row.humanized_description}</span>
+                        {(() => {
+                          const ref = extractNarrationReferenceDetails(row.raw_narration);
+                          return ref.badge ? (
+                            <span
+                              style={{
+                                padding: "2px 7px",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontVariantNumeric: "tabular-nums",
+                                background: "rgba(40,35,31,0.06)",
+                                color: "var(--color-ink-muted, #61594f)",
+                              }}
+                            >
+                              {ref.badge}
+                            </span>
+                          ) : null;
+                        })()}
                         {row.humanized_source === "manual_override" && (
                           <span className="workspace-pill lemon" title="Locked against AI overwrites">
                             Edited

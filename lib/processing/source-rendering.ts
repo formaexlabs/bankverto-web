@@ -153,6 +153,7 @@ export async function* readStatementPdf(
   maxPages: number,
   password?: string,
   skipPageRender?: (pageNumber: number) => boolean,
+  pageRange?: { start: number; end: number } | null,
 ) {
   verifyStatementSource(bytes, manifest);
   if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') throw new Error('invalid_pdf_source');
@@ -175,31 +176,41 @@ export async function* readStatementPdf(
       }
       throw err;
     });
-    if (document.numPages > maxPages) throw new Error('statement_page_limit');
-    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
+    const startPage = pageRange && Number.isSafeInteger(pageRange.start) && pageRange.start >= 1
+      ? pageRange.start
+      : 1;
+    const endPage = pageRange && Number.isSafeInteger(pageRange.end) && pageRange.end >= startPage
+      ? Math.min(pageRange.end, document.numPages)
+      : document.numPages;
+    if (startPage > document.numPages || endPage < startPage) throw new Error('invalid_page_range');
+    const selectedPageCount = endPage - startPage + 1;
+    if (selectedPageCount > maxPages) throw new Error('statement_page_limit');
+    for (let idx = 0; idx < selectedPageCount; idx++) {
+      const pdfPageNumber = startPage + idx;
+      const logicalPageNumber = idx + 1;
       // Completed pages are supplied by authenticated checkpoints; do not re-render them.
       const readBoundaryContext = async (includeImages=false) => {
         async function adjacentText(number:number, edge:'start'|'end') {
-          if(number<1||number>document.numPages)return '';
+          if(number<startPage||number>endPage)return '';
           const adjacent=await document.getPage(number);
           try {
             const text=await readEmbeddedPageText(adjacent,edge==='end');
             return edge==='start'?text.slice(0,2000):text.slice(-2000);
           } finally {adjacent.cleanup();}
         }
-        const context={previous:await adjacentText(pageNumber-1,'end'),next:await adjacentText(pageNumber+1,'start')};
+        const context={previous:await adjacentText(pdfPageNumber-1,'end'),next:await adjacentText(pdfPageNumber+1,'start')};
         async function boundaryImage(number:number,edge:'start'|'end'){
-          if(!includeImages||number<1||number>document.numPages)return undefined;
+          if(!includeImages||number<startPage||number>endPage)return undefined;
           const {jpeg}=await renderStatementPage(document,number);
           const {width,height}=await sharp(jpeg).metadata();
           if(!width||!height)return undefined;
           const cropHeight=Math.max(1,Math.ceil(height*0.25));
           return sharp(jpeg).extract({left:0,top:edge==='end'?height-cropHeight:0,width,height:cropHeight}).jpeg({quality:90}).toBuffer();
         }
-        return {...context,previousImage:await boundaryImage(pageNumber-1,'end'),nextImage:await boundaryImage(pageNumber+1,'start')};
+        return {...context,previousImage:await boundaryImage(pdfPageNumber-1,'end'),nextImage:await boundaryImage(pdfPageNumber+1,'start')};
       };
-      yield {pageNumber, pageCount: document.numPages, readBoundaryContext, ...(
-        skipPageRender?.(pageNumber) ? {jpeg:Buffer.alloc(0),text:''} : await renderStatementPage(document,pageNumber)
+      yield {pageNumber: logicalPageNumber, pdfPageNumber, pageCount: selectedPageCount, readBoundaryContext, ...(
+        skipPageRender?.(logicalPageNumber) ? {jpeg:Buffer.alloc(0),text:''} : await renderStatementPage(document,pdfPageNumber)
       )};
     }
   } finally {

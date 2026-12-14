@@ -1542,3 +1542,73 @@ export function scrubCrossRowNarrationBleed<
   });
 }
 
+export interface NarrationReferenceDetails {
+  rail: string | null;
+  gateway: string | null;
+  reference: string | null;
+  vpa: string | null;
+  badge: string | null;
+}
+
+const VPA_EXTRACT_RE = /\b([\p{L}\p{N}._%+-]+@(?:okicici|okaxis|oksbi|okhdfcbank|ybl|paytm|ibl|axl|upi|icici|hdfc|sbi|jio|fbl|kotak|pingpay|indus|federal|airtel|waicici|wahdfcbank|wasbi|waaxis|[\p{L}\p{N}.-]{2,24}))\b/iu;
+const GATEWAY_INLINE_RE = /\b(RAZORPAY|PAYU|CASHFREE|PHONEPE|PAYTM|BILLDESK|CCAVENUE|RZP|PYU|CF)\s*[*:-]/i;
+const GATEWAY_LABEL_MAP: Record<string, string> = {
+  RAZORPAY: 'Razorpay',
+  RZP: 'Razorpay',
+  PAYU: 'PayU',
+  PYU: 'PayU',
+  CASHFREE: 'Cashfree',
+  CF: 'Cashfree',
+  PHONEPE: 'PhonePe',
+  PAYTM: 'Paytm',
+  BILLDESK: 'BillDesk',
+  CCAVENUE: 'CCAvenue',
+};
+
+export function extractNarrationReferenceDetails(
+  rawNarration: string | null | undefined,
+  existingBankReference?: string | null,
+): NarrationReferenceDetails {
+  const raw = cleanSpace(rawNarration);
+  if (!raw && !existingBankReference) {
+    return { rail: null, gateway: null, reference: null, vpa: null, badge: null };
+  }
+
+  const parsed = raw ? parseUniversalNarration(raw) : null;
+  const vpaMatch = raw.match(VPA_EXTRACT_RE);
+  const vpa = vpaMatch ? vpaMatch[1].toLowerCase() : null;
+
+  const gwInline = raw.match(GATEWAY_INLINE_RE);
+  const gateway = parsed?.gateway || (gwInline ? GATEWAY_LABEL_MAP[gwInline[1].toUpperCase()] ?? null : null);
+
+  const reference = cleanSpace(existingBankReference) || parsed?.reference || (raw ? extractDistinctBankReference(raw) : null);
+
+  const rail =
+    parsed?.rail === 'upi' || vpa || /\bUPI\b/i.test(raw)
+      ? 'UPI'
+      : parsed?.rail === 'imps' || /\bIMPS\b/i.test(raw)
+        ? 'IMPS'
+        : parsed?.rail === 'neft' || /\bNEFT\b/i.test(raw)
+          ? 'NEFT'
+          : parsed?.rail === 'rtgs' || /\bRTGS\b/i.test(raw)
+            ? 'RTGS'
+            : null;
+
+  const parts: string[] = [];
+  if (rail) parts.push(rail);
+  if (gateway) parts.push(gateway);
+  if (reference) {
+    parts.push(rail === 'UPI' && /^\d{12}$/.test(reference) ? `RRN ${reference}` : reference);
+  }
+  if (vpa) parts.push(vpa);
+
+  return {
+    rail,
+    gateway,
+    reference: reference || null,
+    vpa,
+    badge: parts.length > 0 ? parts.join(' · ') : null,
+  };
+}
+
+

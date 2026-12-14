@@ -17,6 +17,8 @@ import {balanceDeltas} from '@/lib/balance-deltas';
 import StatementReviewActions from '../../../components/StatementReviewActions';
 import AccountAssignment from './AccountAssignment';
 import DeleteStatementButton from '../../../components/DeleteStatementButton';
+import CrossAccountTransferBanner from '@/app/components/CrossAccountTransferBanner';
+import {getPersonalCrossAccountCandidates,getCaDocumentContraCandidateSummary} from '@/lib/cross-account-transfers';
 
 export default async function StatementDetail({params,searchParams,expectedFamily}:{params:Promise<{id:string}>;searchParams:Promise<{page?:string;reviewPage?:string;workspaceId?:string}>;expectedFamily:'personal'|'ca'}){
  const {id}=await params;const query=await searchParams;const page=Math.max(1,Math.min(10000,parseInt(query.page||'1',10)||1));const size=100;
@@ -94,6 +96,11 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const lastPage=Math.max(1,Math.ceil((count||0)/size));
  if(!error&&page>lastPage)redirect(pageHref(lastPage));
  const allowance=(allowanceResult?.data??null) as {pagesRemaining?:number|null;paygBalance?:number}|null;
+ const crossAccountSummary=doc.status==='completed'
+  ?(ca
+   ?await getCaDocumentContraCandidateSummary(s,doc.workspace_id,id).catch(()=>({clientId:doc.client_documents?.[0]?.client_id||null,count:0}))
+   :await getPersonalCrossAccountCandidates(s,doc.workspace_id,{documentId:id}).then(pairs=>({clientId:null,count:pairs.length})).catch(()=>({clientId:null,count:0})))
+  :{clientId:null,count:0};
  const pagesNeeded=Math.max(1,Number(doc.page_count||1));
  const quotaAvailableNow=allowance!==null&&((allowance.pagesRemaining===null||Number(allowance.pagesRemaining??0)>=pagesNeeded)||Number(allowance.paygBalance??0)>=pagesNeeded);
  const hasUnresolvedBalanceMismatch=doc.status==='completed'&&(evidence.closing_balance_check==='mismatch'||evidence.opening_balance_check==='mismatch'||evidence.net_change_check==='mismatch'||Boolean(doc.statement_metadata?.missing_balance_delta));
@@ -137,6 +144,6 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  {!ca&&!locked&&<AccountAssignment documentId={doc.id} value={doc.financial_account_id||null} accounts={(accounts||[]) as any[]}/>}
  {semanticStatus&&<SemanticEnrichmentStatus documentId={doc.id} status={semanticStatus} locked={locked}/>}
  <StatementProcessing documentId={doc.id} job={displayJob} documentStatus={doc.status} canProcess={canProcess&&!locked} quotaAvailableNow={quotaAvailableNow} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} upgradeHref={ca?'/ca/upgrade?workspaceId='+doc.workspace_id:'/upgrade'} pageCount={doc.page_count} expiredFromErrorCode={typeof doc.statement_metadata?.expired_from_error_code==='string'?doc.statement_metadata.expired_from_error_code:null} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>
- {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div><TransactionTable key={page} documentId={doc.id} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions||locked} sourceSha256={doc.source_sha256}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></>}
+ {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div>{crossAccountSummary.count>0&&<div style={{marginBottom:14}}><CrossAccountTransferBanner count={crossAccountSummary.count} mode={ca?'ca':'personal'} caClientId={crossAccountSummary.clientId}/></div>}<TransactionTable key={page} documentId={doc.id} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions||locked} sourceSha256={doc.source_sha256}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></>}
  </main>
 }

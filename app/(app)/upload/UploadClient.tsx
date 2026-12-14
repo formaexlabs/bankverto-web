@@ -14,7 +14,7 @@ import {createClient} from '@/lib/supabase/browser';
 import {Upload as UploadIcon,FileText,FileSpreadsheet,Code2,Image as ImageIcon,ArrowRight} from 'lucide-react';
 import {MAX_UPLOAD_BATCH_FILES,MAX_UPLOAD_FILE_BYTES,isSingleFilePlan,newUploadBatchLimit,parseUploadAllowance,uploadAllowanceLabel,type UploadAllowance} from '@/lib/upload-allowance';
 
-type Entry={key:string;file:File;password:string;passwordRequired?:boolean;accountId:string;stage:string;percent:number;id?:string;error?:string};
+type Entry={key:string;file:File;password:string;passwordRequired?:boolean;totalPages?:number|null;pageRangeMode?:'all'|'custom';pageStart?:number;pageEnd?:number;accountId:string;stage:string;percent:number;id?:string;error?:string};
 type Account={id:string;name:string;active:boolean};
 type Workspace={id:string;workspace_type:string};
 type CAWorkspace={workspace_id:string;role:string};
@@ -110,6 +110,19 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   if(newFiles>Math.max(1,limit)&&!resuming){setError(`Your plan has ${allowance.uploadsRemaining} uploads remaining this month. Choose up to ${limit} new files.`);return;}
   if(resuming&&entries.length+next.length>1){setError('Choose the original saved file to resume this upload.');return;}
   setEntries(current=>[...current,...next]);
+  for(const entry of next){
+   if(uploadMime(entry.file.name)==='application/pdf'){
+    void inspectPdfClientMetadata(entry.file).then(meta=>{
+     patch(entry.key,{
+      totalPages:meta.pageCount,
+      pageRangeMode:'all',
+      pageStart:meta.pageCount?1:undefined,
+      pageEnd:meta.pageCount??undefined,
+      ...(meta.passwordRequired?{passwordRequired:true}:{}),
+     });
+    });
+   }
+  }
  }
  const href=(id:string)=>isCA?'/ca/documents/'+id+'?'+new URLSearchParams({workspaceId}):'/statements/'+id;
  async function submit(){
@@ -148,7 +161,21 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
      let headerBinary='';
      for(let i=0;i<headerSlice.length;i++)headerBinary+=String.fromCharCode(headerSlice[i]);
      const magicBytes=headerBinary?btoa(headerBinary):undefined;
-     const pdfMeta=mime==='application/pdf'?await inspectPdfClientMetadata(file):{pageCount:null,passwordRequired:false};
+     const pdfMeta=mime==='application/pdf'
+      ?(entry.totalPages!==undefined
+       ?{pageCount:entry.totalPages,passwordRequired:Boolean(entry.passwordRequired)}
+       :await inspectPdfClientMetadata(file))
+      :{pageCount:null,passwordRequired:false};
+     const hasMultiPagePdf=mime==='application/pdf'&&typeof pdfMeta.pageCount==='number'&&pdfMeta.pageCount>1;
+     const selectedPageStart=hasMultiPagePdf&&entry.pageRangeMode==='custom'
+      ?Math.max(1,Math.min(pdfMeta.pageCount!,entry.pageStart??1))
+      :1;
+     const selectedPageEnd=hasMultiPagePdf&&entry.pageRangeMode==='custom'
+      ?Math.max(selectedPageStart,Math.min(pdfMeta.pageCount!,entry.pageEnd??pdfMeta.pageCount!))
+      :(pdfMeta.pageCount??1);
+     const selectedPageCount=hasMultiPagePdf
+      ?(selectedPageEnd-selectedPageStart+1)
+      :pdfMeta.pageCount;
      const reference=await withUploadSignal(uploadResumeReference({userId:user.id,workspaceId:workspace.id,clientId:isCA?clientId:null,checksum:sha256,filename:file.name}),signal);
      key=reference.key;
      const requestedId=embedded?null:params.get('resumeId');
@@ -156,7 +183,7 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
      signal.throwIfAborted();rememberUploadResume(key,id);
      savedId=id;
-     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(magicBytes?{magicBytes}:{}),...(pdfMeta.pageCount?{pageCount:pdfMeta.pageCount}:{}),...(mime==='application/pdf'&&pdfMeta.passwordRequired?{passwordRequired:true,passwordProvided:Boolean(entry.password.trim())}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,filename:file.name,mimeType:mime,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(magicBytes?{magicBytes}:{}),...(selectedPageCount?{pageCount:selectedPageCount}:{}),...(hasMultiPagePdf&&entry.pageRangeMode==='custom'?{pageStart:selectedPageStart,pageEnd:selectedPageEnd}:{}),...(mime==='application/pdf'&&pdfMeta.passwordRequired?{passwordRequired:true,passwordProvided:Boolean(entry.password.trim())}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='PDF_PASSWORD_REQUIRED'){
@@ -185,7 +212,7 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
       if(!assigned.ok)throw Error('The file was saved, but account assignment failed. Retry this file.');
      }
      patch(entry.key,{stage:'starting'});
-     const dispatch=await uploadRequest('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId,...(mime==='application/pdf'&&entry.password?{password:entry.password}:{}),...(mime==='application/pdf'&&pdfMeta.passwordRequired&&!entry.password?{passwordRequired:true}:{})})},signal,60000);
+     const dispatch=await uploadRequest('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:prepared.jobId,...(hasMultiPagePdf&&entry.pageRangeMode==='custom'?{pageStart:selectedPageStart,pageEnd:selectedPageEnd}:{}),...(mime==='application/pdf'&&entry.password?{password:entry.password}:{}),...(mime==='application/pdf'&&pdfMeta.passwordRequired&&!entry.password?{passwordRequired:true}:{})})},signal,60000);
      const body=await dispatch.json().catch(()=>({}));
      if(dispatch.status===429){patch(entry.key,{id,stage:'error',password:'',error:body.error||'Processing is busy. Retry this saved file shortly.'});setError('Processing is busy. The batch paused; saved files remain available. Retry the remaining files shortly.');break;}
      if(!dispatch.ok)throw Error(body.error||'The file was saved. Open it to retry processing.');
@@ -259,6 +286,26 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
      </div>}
      {entry.id&&<Link className='btn small' style={{marginLeft:'auto',width:'fit-content'}} href={href(entry.id)}>{entry.stage==='queued'?'Track processing →':'Open saved statement →'}</Link>}
     </div>
+    {mime==='application/pdf'&&entry.stage!=='queued'&&typeof entry.totalPages==='number'&&entry.totalPages>1&&(()=>{
+     const total=entry.totalPages!;
+     const mode=entry.pageRangeMode==='custom'?'custom':'all';
+     const pStart=Math.max(1,Math.min(total,entry.pageStart??1));
+     const pEnd=Math.max(pStart,Math.min(total,entry.pageEnd??total));
+     const selectedPages=mode==='custom'?(pEnd-pStart+1):total;
+     return <div role='group' aria-label={'Page range for '+entry.file.name} style={{marginTop:10,padding:'8px 12px',borderRadius:10,border:'1px solid rgba(40,35,31,0.12)',background:'var(--color-canvas, #f7f6f2)',display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
+      <button type='button' className={mode==='all'?'btn small primary':'btn small'} style={{borderRadius:8,minHeight:36}} disabled={busy} aria-pressed={mode==='all'} onClick={()=>patch(entry.key,{pageRangeMode:'all',pageStart:1,pageEnd:total})}>All pages (1–{total})</button>
+      <button type='button' className={mode==='custom'?'btn small primary':'btn small'} style={{borderRadius:8,minHeight:36}} disabled={busy} aria-pressed={mode==='custom'} onClick={()=>patch(entry.key,{pageRangeMode:'custom',pageStart:pStart,pageEnd:pEnd})}>Custom range</button>
+      {mode==='custom'&&<div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+       <label style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:13}}>From
+        <input type='number' aria-label={'Start page for '+entry.file.name} min={1} max={total} disabled={busy} value={pStart} onChange={e=>{const v=Math.max(1,Math.min(total,parseInt(e.target.value||'1',10)||1));patch(entry.key,{pageStart:v,pageEnd:Math.max(v,pEnd)})}} style={{width:68,minHeight:36,fontSize:16,borderRadius:8,padding:'4px 8px',border:'1px solid rgba(40,35,31,0.2)',background:'#fff'}}/>
+       </label>
+       <label style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:13}}>To
+        <input type='number' aria-label={'End page for '+entry.file.name} min={pStart} max={total} disabled={busy} value={pEnd} onChange={e=>{const v=Math.max(pStart,Math.min(total,parseInt(e.target.value||String(total),10)||total));patch(entry.key,{pageEnd:v})}} style={{width:68,minHeight:36,fontSize:16,borderRadius:8,padding:'4px 8px',border:'1px solid rgba(40,35,31,0.2)',background:'#fff'}}/>
+       </label>
+      </div>}
+      <span className='workspace-pill grey' style={{marginLeft:'auto',fontSize:12}}>{selectedPages} {selectedPages===1?'page':'pages'} selected</span>
+     </div>;
+    })()}
     {entry.stage==='password_required'&&<div role='region' aria-label={'Password required for '+entry.file.name} style={{marginTop:10,padding:12,borderRadius:12,border:'1px solid rgba(252,80,0,0.3)',background:'rgba(252,80,0,0.04)',display:'flex',flexDirection:'column',gap:8}}>
      <strong style={{fontSize:14,color:'var(--color-ink, #28231f)'}}>This PDF is password-protected</strong>
      <p className='field-hint' style={{margin:0}}>No page quota was used. Common Indian bank formats: <strong>First 4 letters of name + DDMM</strong> (e.g. RAVI0408), <strong>Customer ID / CRN</strong>, or <strong>PAN in UPPERCASE</strong>.</p>

@@ -149,6 +149,7 @@ async function descriptionCues(
 import {hasUnifiedSemanticConsent, enqueueUnifiedSemantics} from './semantic-job';
 import {autoBindDocumentBankAccount} from '../ca-bank-accounts';
 import {autoLinkPersonalFinancialAccount} from '../personal-accounts';
+import {scanAndFlagWorkspaceCrossAccountTransfers} from '../cross-account-transfers';
 
 /**
  * Best-effort second pass, deliberately after the verified ledger is committed.
@@ -331,7 +332,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   let visionPage: number | null = null;
   let latestProgress = Math.max(job.progress, 5);
   try {
-    const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at,uploaded_by,original_filename')
+    const lookup = await db.from('documents').select('storage_path,source_sha256,byte_size,mime_type,source_deleted_at,uploaded_by,original_filename,statement_metadata')
       .eq('id', job.document_id).eq('workspace_id', job.workspace_id).maybeSingle();
     if (lookup.error) throw new Error('source_lookup_unavailable');
     const source = lookup.data;
@@ -389,6 +390,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         });
       } catch { /* Account auto-linking is best-effort. */ }
       try {
+        await scanAndFlagWorkspaceCrossAccountTransfers(db, job.workspace_id, job.document_id);
+      } catch { /* Cross-account candidate scan is best-effort. */ }
+      try {
         await enrichUnknownMerchantCategories(db, job.document_id, deadline);
       } catch { /* Native financial result is authoritative; AI is optional. */ }
       return 'completed';
@@ -419,6 +423,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         'Processing stopped after reading started. Start processing to retry manually.') ? 'terminal' : 'deferred';
     }
     const completed = new Map(chunks.filter(chunk=>chunk.status==='completed').map(chunk=>[chunk.page_start,chunk]));
+    const rawPageRange = (source as { statement_metadata?: { page_range?: { start?: unknown; end?: unknown } } | null }).statement_metadata?.page_range;
+    const pageRange = rawPageRange && Number.isSafeInteger(rawPageRange.start) && Number.isSafeInteger(rawPageRange.end) && Number(rawPageRange.start) >= 1 && Number(rawPageRange.end) >= Number(rawPageRange.start)
+      ? { start: Number(rawPageRange.start), end: Number(rawPageRange.end) }
+      : null;
     const readPages = async () => {
       if(genericTable){
         if(createHash('sha256').update(bytes).digest('hex')!==source.source_sha256)throw Error('source_checksum_mismatch');
@@ -426,7 +434,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         const {gridPages}=await import('./grid-pages.mjs');
         return gridPages(await tableReader.decodeStatementGrid(bytes,source.original_filename,source.mime_type,deadline),maxPages);
       }
-      if(source.mime_type==='application/pdf')return readStatementPdf(bytes,manifest,maxPages,password,page=>completed.has(page));
+      if(source.mime_type==='application/pdf')return readStatementPdf(bytes,manifest,maxPages,password,page=>completed.has(page),pageRange);
       return [await readStatementImage(bytes,manifest,source.mime_type)];
     };
     const pause = (ms:number) => new Promise<void>(resolve=>setTimeout(resolve,ms));
@@ -1038,7 +1046,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           amount: row.amount,
           direction: row.direction,
           balance: row.balance,
-          bank_reference: row.bank_reference,
+          bank_reference: row.bank_reference || extractDistinctBankReference(row.description) || null,
           statement_sequence: statementSeq,
           row_fingerprint: rowFingerprint,
           page: row.page,
@@ -1116,6 +1124,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     } catch {
       // Bank account auto-binding is best-effort and must not fail statement extraction.
     }
+    try {
+      await scanAndFlagWorkspaceCrossAccountTransfers(db, job.workspace_id, job.document_id);
+    } catch { /* Cross-account candidate scan is best-effort. */ }
     try {
       const enrichmentSignal = AbortSignal.any([deadline, AbortSignal.timeout(Math.max(5_000, 52_000 - (Date.now() - startedAt)))]);
       await enrichUnknownMerchantCategories(db,job.document_id,enrichmentSignal);

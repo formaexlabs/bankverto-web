@@ -1,8 +1,19 @@
 import { createClient } from "@/lib/supabase/server";
 import { transactionMeaning } from "@/lib/transaction-meaning";
+import { getPersonalCrossAccountCandidates } from "@/lib/cross-account-transfers";
 import PersonalLedgerClient, { type PersonalLedgerRow } from "./PersonalLedgerClient";
+import TransferReview from "./TransferReview";
 
-export default async function TransactionsPage() {
+export default async function TransactionsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string; from?: string; to?: string }>;
+}) {
+  const query = (await searchParams) ?? {};
+  if (query.tab === "transfers") {
+    return <TransferReview query={{ from: query.from, to: query.to }} />;
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -12,7 +23,7 @@ export default async function TransactionsPage() {
   const { data: workspaceId } = await supabase.rpc("ensure_personal_workspace");
   if (!workspaceId) return null;
 
-  const [{ data: txRows }, { data: categories }, { data: docs }, { data: accounts }] = await Promise.all([
+  const [{ data: txRows }, { data: categories }, { data: docs }, { data: accounts }, crossAccountCandidates] = await Promise.all([
     supabase
       .from("transactions")
       .select(
@@ -27,6 +38,7 @@ export default async function TransactionsPage() {
     supabase.from("categories").select("id, name, kind").or(`workspace_id.is.null,workspace_id.eq.${workspaceId}`).order("name"),
     supabase.from("documents").select("id, financial_account_id").eq("workspace_id", workspaceId),
     supabase.from("financial_accounts").select("id, name").eq("workspace_id", workspaceId),
+    getPersonalCrossAccountCandidates(supabase, workspaceId).catch(() => []),
   ]);
 
   const catMap = new Map((categories || []).map((c) => [c.id, c.name]));
@@ -72,5 +84,11 @@ export default async function TransactionsPage() {
     };
   });
 
-  return <PersonalLedgerClient initialRows={rows} categories={categories || []} />;
+  return (
+    <PersonalLedgerClient
+      initialRows={rows}
+      categories={categories || []}
+      crossAccountCandidateCount={crossAccountCandidates.length}
+    />
+  );
 }
