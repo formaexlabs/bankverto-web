@@ -24,7 +24,7 @@ export const PROCESSING_CONFIG = {
   jobDeadlineMs: 270000,
   maxPagesPerInvocation: 1000,        // Bounded by time, not by a page count
   finalizeBaseReserveMs: 25000,       // Time kept for the atomic ledger write ...
-  finalizeReservePer500RowsMs: 3000,  // ... plus this much per 500 saved rows
+  finalizeReservePer500RowsMs: 5000,  // ... plus this much per 500 saved rows
   maxTransientRetries: 3,             // Retries ONLY for HTTP 429/5xx or fence lease expiration
   maxActiveJobs: 2,                   // Global active processing job gate
   visionConcurrency: envInt('BANKVERTO_VISION_CONCURRENCY', 6, 1, 16), // Pages extracted concurrently per batch

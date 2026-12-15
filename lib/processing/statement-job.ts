@@ -23,7 +23,7 @@ import {
   sanitizeTransactionInsertRow,
 } from './transaction-schema-guard';
 
-const maxUploadBytes = 25 * 1024 * 1024;
+const maxUploadBytes = 50 * 1024 * 1024; // matches the upload routes
 const maxPages = PROCESSING_CONFIG.maxPdfPages;
 
 // 'continued' = the worker saved verified pages and deliberately handed the rest of the job to a
@@ -882,8 +882,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     assertPageCoverage(pageCount,pageEvidence,rows);
     // The atomic ledger write is ~1 RPC per 500 rows. Start it only when it fits
     // before the deadline; otherwise hand over so the next delivery has a full window.
-    const finalizeReserveMs = (PROCESSING_CONFIG.finalizeBaseReserveMs ?? 25_000)
-      + Math.ceil(rows.length / 500) * (PROCESSING_CONFIG.finalizeReservePer500RowsMs ?? 3_000);
+    // Capped so a very large statement can still start on a fresh invocation.
+    const finalizeReserveMs = Math.min(jobDeadlineMs - 40_000, (PROCESSING_CONFIG.finalizeBaseReserveMs ?? 25_000)
+      + Math.ceil(rows.length / 500) * (PROCESSING_CONFIG.finalizeReservePer500RowsMs ?? 5_000));
     if (jobDeadlineMs - (Date.now() - startedAt) < finalizeReserveMs) return await yieldJob();
     // Optional model work (summary, description cues) must leave the ledger write its reserve:
     // summary may take one provider timeout (60 s) and description cues 15 s.
@@ -1238,6 +1239,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
             p_workspace_id: job.workspace_id,
             p_source_sha256: source.source_sha256,
           }).then(() => undefined, () => undefined);
+          // Out of time mid-write is not a failed statement: the partial write was rolled
+          // back above and every checkpoint is intact, so hand over for a full window.
+          if (deadline.aborted) return await yieldJob();
           throwLedgerWriteFailure(`append_chunk_${ci}`, appended, chunk.length);
         }
         sequenceOffset += chunk.length;

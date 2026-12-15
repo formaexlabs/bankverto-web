@@ -1,6 +1,6 @@
 import {handleCallback, send} from '@vercel/queue';
 
-// A continuation is published as a NEW message instead of letting this one be
+// A checkpoint continuation is published as a NEW message instead of letting this one be
 // redelivered. Redelivery would count against the trigger's maxDeliveries (100)
 // and the message's 24 h retention, which a 1,000-page statement can exceed;
 // a fresh message restarts both budgets and is deduplicated by idempotencyKey.
@@ -15,13 +15,13 @@ export const POST: (request: Request) => Promise<Response> = handleCallback(
     }
     const {runCloudflarePdfJob} = await import('@/lib/processing/statement-job');
     const result=await runCloudflarePdfJob({jobId:message.jobId,dispatchToken:message.dispatchToken,startedAt},undefined,false);
-    if (result !== 'continued' && result !== 'deferred') return;
+    if (result === 'deferred') throw new Error('processing_deferred'); // bounded redelivery (maxDeliveries)
+    if (result !== 'continued') return;
     // 'continued': a checkpoint handoff already advanced the job, pick it up again quickly.
-    // 'deferred': lease held elsewhere / processing slot busy, wait the longer interval.
-    if (!metadata?.messageId) throw new Error(result === 'continued' ? 'processing_continued' : 'processing_deferred');
+    if (!metadata?.messageId) throw new Error('processing_continued');
     await send(TOPIC, {jobId: message.jobId, dispatchToken: message.dispatchToken}, {
       idempotencyKey: `ocr-next:${metadata.messageId}`,
-      delaySeconds: result === 'continued' ? 2 : 30,
+      delaySeconds: 2,
     });
   },
   {visibilityTimeoutSeconds:300,retry:(error)=>({afterSeconds:error instanceof Error&&error.message==='processing_continued'?5:30})},

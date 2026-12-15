@@ -53,8 +53,8 @@ const message={jobId:'11111111-1111-4111-8111-111111111111',dispatchToken:'synth
   // OCR continuations are published as NEW messages: redelivery would burn the 100-delivery
   // limit and the 24 h retention that a 1,000-page statement needs more than once over.
   for(const [route,topic,delay,status] of [
-    ['process','bankverto-ocr-standalone',2,'continued'],['process','bankverto-ocr-standalone',30,'deferred'],
-    ['process-priority','bankverto-ocr-standalone-priority',2,'continued'],['process-priority','bankverto-ocr-standalone-priority',30,'deferred']]){
+    ['process','bankverto-ocr-standalone',2,'continued'],
+    ['process-priority','bankverto-ocr-standalone-priority',2,'continued']]){
     visionStatus=status;sent.length=0;
     const handler=compile('app/api/queues/'+route+'/route.ts').POST;
     await handler(message,{messageId:'msg-1'});
@@ -64,6 +64,10 @@ const message={jobId:'11111111-1111-4111-8111-111111111111',dispatchToken:'synth
     assert.equal(sent[0].options.delaySeconds,delay);
     assert.equal(sent[0].options.idempotencyKey,'ocr-next:msg-1','a replay of the same message cannot fork the chain');
   }
+  // A busy lease/slot keeps the bounded redelivery (no unbounded chains, no duplicate pollers).
+  visionStatus='deferred';sent.length=0;
+  await assert.rejects(()=>compile('app/api/queues/process/route.ts').POST(message,{messageId:'msg-3'}),/processing_deferred/);
+  assert.equal(sent.length,0);
   visionStatus='completed';sent.length=0;
   await compile('app/api/queues/process/route.ts').POST(message,{messageId:'msg-2'});
   assert.equal(sent.length,0,'a finished job publishes nothing');
