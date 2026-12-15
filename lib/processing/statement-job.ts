@@ -23,7 +23,7 @@ import {
   sanitizeTransactionInsertRow,
 } from './transaction-schema-guard';
 
-const maxUploadBytes = 25 * 1024 * 1024;
+const maxUploadBytes = 50 * 1024 * 1024; // matches the upload routes
 const maxPages = PROCESSING_CONFIG.maxPdfPages;
 
 // 'continued' = the worker saved verified pages and deliberately handed the rest of the job to a
@@ -233,9 +233,13 @@ export async function enrichReviewedStatement(documentId: string) {
 /** Jobs share the existing identity, retry accounting and fenced worker lease. */
 export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken: string; startedAt?: number}, tableReader?:typeof NativeReader, priority=false): Promise<CloudflareDispatchStatus> {
   const startedAt = typeof message.startedAt === 'number' && Number.isFinite(message.startedAt) ? message.startedAt : Date.now();
-  const wallClockBudgetMs = PROCESSING_CONFIG.workerWallClockBudgetMs ?? 20_000;
-  const maxPagesPerInvocation = 8;
-  const deadline = AbortSignal.timeout(55_000);
+  // Time model: B (no new page attempt after) + T (one provider call) + checkpoint
+  // write < D (job deadline) < M (function maxDuration, 300 s on Vercel Hobby/Fluid).
+  const wallClockBudgetMs = PROCESSING_CONFIG.workerWallClockBudgetMs ?? 150_000;
+  const visionCallCapMs = PROCESSING_CONFIG.visionCallCapMs ?? 65_000;
+  const jobDeadlineMs = PROCESSING_CONFIG.jobDeadlineMs ?? 270_000;
+  const maxPagesPerInvocation = PROCESSING_CONFIG.maxPagesPerInvocation ?? 1000;
+  const deadline = AbortSignal.timeout(jobDeadlineMs);
   const db = createServiceAdmin(deadline);
   const validation = await db.rpc('validate_processing_dispatch', {p_job_id: message.jobId, p_token: message.dispatchToken});
   if (validation.error) throw new Error('dispatch_authorization_unavailable');
@@ -396,14 +400,31 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if(ready.error||ready.data!==true)throw Error('checkpoint_finalizer_setup_pending');
     }
     const manifest = {byteSize: source.byte_size, sha256: source.source_sha256};
-    type Chunk = {id:string;chunk_index:number;page_start:number;page_end:number;status:string;attempts:number;checkpoint:unknown;error_code?:string|null;started_at?:string|null};
-    async function loadChunks(): Promise<Chunk[]> {
-      const result = await db.from('processing_chunks')
-        .select('id,chunk_index,page_start,page_end,status,attempts,checkpoint,error_code,started_at')
-        .eq('job_id',job.id).eq('document_id',job.document_id).eq('workspace_id',job.workspace_id)
-        .order('chunk_index');
-      if (result.error || !Array.isArray(result.data)) throw Error('checkpoint_lookup_failed');
-      return result.data as Chunk[];
+    type Chunk = {id:string;chunk_index:number;page_start:number;page_end:number;status:string;attempts:number;checkpoint?:unknown;error_code?:string|null;started_at?:string|null};
+    // Paginated: PostgREST returns at most 1000 rows per request, and a 1000-page
+    // statement would otherwise sit exactly on that ceiling. Checkpoints (large
+    // ciphertext) are only fetched when a page's saved result is actually needed.
+    const chunkColumns = 'id,chunk_index,page_start,page_end,status,attempts,error_code,started_at';
+    async function loadChunks(withCheckpoint=false): Promise<Chunk[]> {
+      const pageSize = withCheckpoint ? 100 : 500;
+      const all: Chunk[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const result = await db.from('processing_chunks')
+          .select(withCheckpoint ? chunkColumns + ',checkpoint' : chunkColumns)
+          .eq('job_id',job.id).eq('document_id',job.document_id).eq('workspace_id',job.workspace_id)
+          .order('chunk_index').range(from, from + pageSize - 1);
+        if (result.error || !Array.isArray(result.data)) throw Error('checkpoint_lookup_failed');
+        all.push(...(result.data as unknown as Chunk[]));
+        if (result.data.length < pageSize) break;
+      }
+      return all;
+    }
+    async function ensureCheckpoint(chunk: Chunk) {
+      if (chunk.checkpoint !== undefined) return chunk.checkpoint;
+      const result = await db.from('processing_chunks').select('checkpoint').eq('id',chunk.id).eq('job_id',job.id).maybeSingle();
+      if (result.error || !result.data) throw Error('checkpoint_lookup_failed');
+      chunk.checkpoint = (result.data as {checkpoint:unknown}).checkpoint;
+      return chunk.checkpoint;
     }
     let chunks = await loadChunks();
     if (!isSafeContinuation(job,chunks)) {
@@ -577,7 +598,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         }
         try {
           let extracted: Awaited<ReturnType<typeof provider.extractPage>>;
-          const callSignal = AbortSignal.any([deadline, AbortSignal.timeout(45_000)]);
+          const callSignal = AbortSignal.any([deadline, AbortSignal.timeout(visionCallCapMs)]);
           if ('grid' in page) {
             if (!await hasStatementGridConsent(db,job.document_id,uploadedBy)) throw Error('processing_notice_required');
             extracted = await provider.extractGrid(page.grid,callSignal,{recoverTruncation,pageNumber:page.pageNumber,pageCount:page.pageCount});
@@ -597,7 +618,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
             const discrepancy = findPageBalanceBreak(extracted);
             if (discrepancy && hasBudget()) {
               try {
-                const refineSignal = AbortSignal.any([deadline, AbortSignal.timeout(45_000)]);
+                const refineSignal = AbortSignal.any([deadline, AbortSignal.timeout(visionCallCapMs)]);
                 const refined = await provider.extractPage(page.jpeg,refineSignal,page.text,{recoverTruncation,detailImages,statementHeader:statementHeaderText,columnLayoutHint:activeColumnLayoutHint,pageCarryoverContext:carryoverContext,forceVisionOcr,pageNumber:page.pageNumber,pageCount:page.pageCount,enableThinking:true,discrepancyHint:discrepancy,onUsage:recordVisionNeurons});
                 if (!findPageBalanceBreak(refined) || refined.rows.length >= extracted.rows.length) {
                   extracted = refined;
@@ -615,10 +636,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           chunk.status = 'completed'; chunk.checkpoint = checkpoint;
           return extracted;
         } catch (error) {
-          const message = error instanceof Error ? error.message : '';
+          const rawMessage = error instanceof Error ? error.message : '';
+          // The per-call cap firing while the job still has time is a slow provider
+          // (retryable, recorded on the page), not the whole job running out of time.
+          const message = rawMessage==='worker_deadline_exceeded' && !deadline.aborted ? 'provider_timeout' : rawMessage;
           if (message==='checkpoint_write_deferred' || message==='processing_lease_lost' || message==='checkpoint_schema_or_data_error') throw error;
           if (deadline.aborted || message==='worker_deadline_exceeded') break;
-          if (transientProviderErrors.has(message)) { lastTransient = error; continue; }
+          if (transientProviderErrors.has(message)) { lastTransient = message===rawMessage ? error : new Error(message); continue; }
           if (recoverableReadErrors.includes(message)) {
             await persistChunk(chunk,{status:'failed',attempts:chunk.attempts+1,progress:0,
               checkpoint:null,error_code:message,error_message:message},nextProgress(page.pageCount)).catch(()=>undefined);
@@ -688,7 +712,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const work = batch; batch = [];
       if (!work.length) return undefined;
       const settled = await Promise.allSettled(work.map(async item =>
-        item.chunk.status==='completed' ? openPageCheckpoint(item.binding as any,item.chunk.checkpoint) : await extractWithRetry(item)));
+        item.chunk.status==='completed' ? openPageCheckpoint(item.binding as any,await ensureCheckpoint(item.chunk)) : await extractWithRetry(item)));
       const rejected = settled.filter(result=>result.status==='rejected') as PromiseRejectedResult[];
       if (rejected.some(result=>result.reason?.message==='processing_lease_lost')) throw Error('processing_lease_lost');
       const hardFailure = rejected.find(result=>!(result.reason instanceof PageDeferred) && result.reason?.message!=='checkpoint_write_deferred');
@@ -757,7 +781,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
             if (prepared.error) throw Error('checkpoint_setup_pending');
             chunks = await loadChunks();
           }
-          assertPagePlan(page.pageCount,chunks);
+          assertPagePlan(page.pageCount,chunks as Array<Chunk & {checkpoint:unknown}>);
           const staleLockCutoff = Date.now() - 30_000;
           const isStaleProcessing = (c: Chunk) =>
             c.status === 'processing' && (!c.started_at || !Number.isFinite(Date.parse(c.started_at)) || Date.parse(c.started_at) < staleLockCutoff);
@@ -775,7 +799,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         if (chunk.status === 'completed') {
           const nextIsPending = page.pageNumber < page.pageCount && chunks[page.pageNumber]?.status !== 'completed';
           if (page.pageNumber === 1 || nextIsPending) {
-            const saved = openPageCheckpoint(binding, chunk.checkpoint);
+            const saved = openPageCheckpoint(binding, await ensureCheckpoint(chunk));
             if (page.pageNumber === 1) {
               const visionLayoutHint = formatColumnLayoutHintText((saved as { columnLayout?: unknown }).columnLayout);
               if (visionLayoutHint) page1ColumnLayoutHint = visionLayoutHint;
@@ -806,12 +830,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       }
       { const outcome = await flush(); if (outcome) return outcome; }
     }
-    const durableChunks=await loadChunks();
+    const durableChunks=await loadChunks(true);
     if (durableChunks.some(c => c.status !== 'completed')) {
       return await yieldJob();
     }
-    if (deadline.aborted || Date.now() - startedAt >= wallClockBudgetMs) return await yieldJob();
-    assertPagePlan(pageCount,durableChunks,true);
+    if (deadline.aborted) return await yieldJob();
+    assertPagePlan(pageCount,durableChunks as Array<Chunk & {checkpoint:unknown}>,true);
     rows.length = 0;
     currencies.clear();
     openingBalanceLabels.length = 0;
@@ -856,6 +880,15 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
     rows.sort((a, b) => (a.page - b.page) || (a.pageRow - b.pageRow));
     assertPageCoverage(pageCount,pageEvidence,rows);
+    // The atomic ledger write is ~1 RPC per 500 rows. Start it only when it fits
+    // before the deadline; otherwise hand over so the next delivery has a full window.
+    // Capped so a very large statement can still start on a fresh invocation.
+    const finalizeReserveMs = Math.min(jobDeadlineMs - 40_000, (PROCESSING_CONFIG.finalizeBaseReserveMs ?? 25_000)
+      + Math.ceil(rows.length / 500) * (PROCESSING_CONFIG.finalizeReservePer500RowsMs ?? 5_000));
+    if (jobDeadlineMs - (Date.now() - startedAt) < finalizeReserveMs) return await yieldJob();
+    // Optional model work (summary, description cues) must leave the ledger write its reserve:
+    // summary may take one provider timeout (60 s) and description cues 15 s.
+    const optionalWorkCutoffMs = jobDeadlineMs - finalizeReserveMs - 75_000;
     if (!rows.length) throw Error('no_transactions_detected', {cause:pageCount});
     let currency = currencies.size === 1 && (!genericTable || rows.every(row=>row.currency!==null)) ? [...currencies][0] : null;
     // Store the model's source balance labels, even for a non-reconciling
@@ -873,7 +906,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (rows.length>transactionLimit) throw Error('transaction_limit_exceeded');
     // Optional, bounded model summary. Never put a new provider failure on the
     // critical path: retain the original page labels on timeout or malformed output.
-    if(!genericTable&&firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&Date.now()-startedAt<45_000){
+    if(!genericTable&&firstPage&&lastPage&&typeof provider.resolveStatementSummary==='function'&&Date.now()-startedAt<optionalWorkCutoffMs){
       try{
         const summary=await provider.resolveStatementSummary({pageCount,firstPage,lastPage,firstRows:rows.slice(0,5),lastRows:rows.slice(-5)},deadline);
         // Preserve explicit model labels on abstention; never overwrite ledger rows.
@@ -888,7 +921,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     // after the ledger commits.
     let labels = new Map<number, string>();
     try {
-      if(Date.now()-startedAt<45_000){
+      if(Date.now()-startedAt<optionalWorkCutoffMs){
         const unified=await hasUnifiedSemanticConsent(db,job.document_id,source.uploaded_by).catch(()=>false);
         const cues = unified?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(), deadline);
         labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
@@ -1200,11 +1233,15 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           if (retry < 2) await pause(600 * (retry + 1));
         }
         if (appended.error) {
-          await db.rpc('rollback_partial_statement_finalization', {
+          // Fresh client: the job-deadline client may be the very thing that aborted.
+          await createServiceAdmin(AbortSignal.timeout(15_000)).rpc('rollback_partial_statement_finalization', {
             p_document_id: job.document_id,
             p_workspace_id: job.workspace_id,
             p_source_sha256: source.source_sha256,
           }).then(() => undefined, () => undefined);
+          // Out of time mid-write is not a failed statement: the partial write was rolled
+          // back above and every checkpoint is intact, so hand over for a full window.
+          if (deadline.aborted) return await yieldJob();
           throwLedgerWriteFailure(`append_chunk_${ci}`, appended, chunk.length);
         }
         sequenceOffset += chunk.length;
@@ -1227,7 +1264,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       await scanAndFlagWorkspaceCrossAccountTransfers(db, job.workspace_id, job.document_id);
     } catch { /* Cross-account candidate scan is best-effort. */ }
     try {
-      const enrichmentSignal = AbortSignal.any([deadline, AbortSignal.timeout(Math.max(5_000, 52_000 - (Date.now() - startedAt)))]);
+      const enrichmentSignal = AbortSignal.any([deadline, AbortSignal.timeout(Math.max(5_000, jobDeadlineMs - 25_000 - (Date.now() - startedAt)))]);
       await enrichUnknownMerchantCategories(db,job.document_id,enrichmentSignal);
     }
     catch { console.warn('statement_enrichment_diagnostic',{stage:'category',code:'category_enrichment_failed'}); /* Never fail a financial import due to category suggestions. */ }

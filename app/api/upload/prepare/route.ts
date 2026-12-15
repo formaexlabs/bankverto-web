@@ -95,15 +95,15 @@ export async function POST(req: Request) {
       !Number.isSafeInteger(body.pageEnd) ||
       Number(body.pageStart) < 1 ||
       Number(body.pageEnd) < Number(body.pageStart) ||
-      Number(body.pageEnd) > 500
+      Number(body.pageEnd) > 1000
     ) {
       return NextResponse.json(
-        { error: 'Invalid PDF page range. Choose start and end pages between 1 and 500.' },
+        { error: 'Invalid PDF page range. Choose start and end pages between 1 and 1000.' },
         { status: 400 },
       );
     }
     requestedPageCount = Number(body.pageEnd) - Number(body.pageStart) + 1;
-  } else if (Number.isSafeInteger(body.pageCount) && Number(body.pageCount) >= 1 && Number(body.pageCount) <= 500) {
+  } else if (Number.isSafeInteger(body.pageCount) && Number(body.pageCount) >= 1 && Number(body.pageCount) <= 1000) {
     requestedPageCount = Number(body.pageCount);
   }
 

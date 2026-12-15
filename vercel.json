@@ -2,9 +2,6 @@
   "framework": "nextjs",
   "trailingSlash": false,
   "functions": {
-    "app/api/process/route.ts": {
-      "maxDuration": 300
-    },
     "app/api/queues/process/route.ts": {
       "maxDuration": 300,
       "experimentalTriggers": [

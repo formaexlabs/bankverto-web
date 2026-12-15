@@ -32,7 +32,7 @@ async function inspectPdfClientMetadata(file:File):Promise<{pageCount:number|nul
   const text=new TextDecoder('latin1').decode(buf);
   const passwordRequired=/\/Encrypt\b/.test(text);
   const pageMatches=text.match(/\/Type\s*\/Page\b(?!s)/g);
-  const pageCount=pageMatches&&pageMatches.length>=1&&pageMatches.length<=500?pageMatches.length:null;
+  const pageCount=pageMatches&&pageMatches.length>=1&&pageMatches.length<=1000?pageMatches.length:null;
   return {pageCount,passwordRequired};
  }catch{
   return {pageCount:null,passwordRequired:false};

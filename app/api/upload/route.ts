@@ -149,9 +149,9 @@ export async function POST(req: Request) {
       !Number.isSafeInteger(body.pageEnd) ||
       body.pageStart < 1 ||
       body.pageEnd < body.pageStart ||
-      body.pageEnd > 500
+      body.pageEnd > 1000
     ) {
-      return NextResponse.json({error: 'Invalid PDF page range. Choose start and end pages between 1 and 500.'}, {status: 400});
+      return NextResponse.json({error: 'Invalid PDF page range. Choose start and end pages between 1 and 1000.'}, {status: 400});
     }
     validatedPageRange = {start: Number(body.pageStart), end: Number(body.pageEnd)};
   }
@@ -159,7 +159,7 @@ export async function POST(req: Request) {
   // Upfront monthly page allowance check when client supplies detected PDF pageCount or custom range
   const requestedPageCount = validatedPageRange
     ? validatedPageRange.end - validatedPageRange.start + 1
-    : (Number.isSafeInteger(body.pageCount) && body.pageCount >= 1 && body.pageCount <= 500
+    : (Number.isSafeInteger(body.pageCount) && body.pageCount >= 1 && body.pageCount <= 1000
       ? Number(body.pageCount)
       : null);
   if (requestedPageCount !== null) {
