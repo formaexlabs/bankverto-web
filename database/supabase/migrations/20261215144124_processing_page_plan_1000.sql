@@ -1,3 +1,4 @@
+-- Already applied to production on 2026-12-15 (version 20261215144124).
 -- A statement is read page by page; the chunk plan holds one row per page.
 -- The plan size was capped at 200 pages here while upload, worker and finalizer
 -- accept up to 1,000, so any statement over 200 pages failed with
