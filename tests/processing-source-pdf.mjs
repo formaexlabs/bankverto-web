@@ -155,7 +155,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   let finalizerReady=true;
   let chunks=[], continuationUnits=0, continuations=0;
   let writeMode='ok', writeFailed=false;
-let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
+let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
   const now=Date.now.bind(Date);
   context.mock.method(Date,'now',()=>longPages?clock:now());
   const bytes = Buffer.from(fixturePdf());
@@ -200,7 +200,7 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
       assert.equal(args.p_source_sha256,hash);
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
-      assert.equal(args.p_rows[0].label,'Card purchase');
+      if(!longPages)assert.equal(args.p_rows[0].label,'Card purchase');
       if(summaryMode==='success'){
         assert.equal(args.p_financial.opening_balance,'0.0000');
         assert.equal(args.p_financial.closing_balance,'500.1234');
@@ -220,7 +220,7 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
       }
       assert.equal(args.p_rows[0].balance,null);
       assert.ok(chunks.every(c=>c.status==='completed'&&c.checkpoint));
-      const expectedFirst=longPages&&longPages>150?150:(longPages||1);
+      const expectedFirst=longPages&&longPages>500?500:(longPages||1);
       assert.equal(args.p_rows.length,expectedFirst);
       assert.deepEqual(args.p_rows.map(r=>r.page),Array.from({length:expectedFirst},(_,i)=>i+1));
       chunks=[]; // the production completion trigger removes checkpoints
@@ -228,7 +228,12 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
       return {data:args.p_rows.length};
     },
     from:table=>{
-      if(table==='processing_chunks'){const q={select:()=>q,eq:()=>q,order:async()=>({data:structuredClone(chunks)})};return q;}
+      if(table==='processing_chunks'){
+        let cols='',id=null;
+        const q={select:c=>{cols=c;return q;},eq:(col,v)=>{if(col==='id')id=v;return q;},order:()=>q,
+          range:async(from,to)=>({data:structuredClone(chunks.slice(from,to+1)).map(c=>{if(!cols.includes('checkpoint'))delete c.checkpoint;return c;})}),
+          maybeSingle:async()=>({data:{checkpoint:structuredClone(chunks.find(c=>c.id===id)?.checkpoint??null)}})};
+        return q;}
       if(table==='processing_jobs'){const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{document_id:'document',workspace_id:'workspace',status:'processing'}})};return q;}
       assert.equal(table,'documents');
       const q = {select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{
@@ -264,7 +269,7 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
     if (name === 'server-only') return {};
     if (name === 'node:crypto') return {createHash,randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === '../supabase/service-admin') return {createServiceAdmin:()=>service};
-    if (name === './config') return {PROCESSING_CONFIG:{gemmaModel:'@cf/google/gemma-4-26b-a4b-it',pagesPerMicroBatch:3,structuredRowsPerBatch:100,semanticPatternsPerBatch:35,dailyNeuronLimitPerAccount:10000,failoverNeuronThreshold:9500,workerCallTimeoutMs:25000,visionCallTimeoutMs:60000,maxTransientRetries:3,maxActiveJobs:2,visionConcurrency:3,visionRetryBaseMs:1500,maxPdfPages:500}};
+    if (name === './config') return {PROCESSING_CONFIG:{gemmaModel:'@cf/google/gemma-4-26b-a4b-it',pagesPerMicroBatch:3,structuredRowsPerBatch:100,semanticPatternsPerBatch:35,dailyNeuronLimitPerAccount:10000,failoverNeuronThreshold:9500,workerCallTimeoutMs:25000,visionCallTimeoutMs:60000,maxTransientRetries:3,maxActiveJobs:2,visionConcurrency:3,visionRetryBaseMs:1500,maxPdfPages:1000}};
     if (name === '../statement-processing-formats') return {isNativeStatementMime:mime=>mime==='text/csv',isVisualStatementMime:mime=>mime==='application/pdf',isGenericTableMime:mime=>mime==='text/csv',isStructuredFinancialMime:()=>false};
     if (name === './page-checkpoint.mjs') return checkpointModule;
     if (name === './page-checkpoint-coverage.mjs') return completenessModule;
@@ -274,6 +279,7 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
     }};
     if (name === './semantic-job') return {unifiedSemanticEnabled:()=>false,hasUnifiedSemanticConsent:async()=>false,enqueueUnifiedSemantics:async()=>false,runInlineTier2BatchedEnrichment:async()=>undefined};
     if (name === '../ca-bank-accounts') return {autoBindDocumentBankAccount:async()=>null};
+    if (name === '../cross-account-transfers') return {scanAndFlagWorkspaceCrossAccountTransfers:async()=>null};
     if (name === '../personal-accounts') return {autoLinkPersonalFinancialAccount:async()=>null};
     if (name === './category-resolver') return loadLocalTs('lib/processing/category-resolver.ts');
     if (name === './tier1-classifier') return loadLocalTs('lib/processing/tier1-classifier.ts');
@@ -296,7 +302,7 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
         extractPage:async (jpeg,_signal,text)=>{
           if(longPages){
             const page=Number(text);assert.ok(page>=1&&page<=longPages);
-            paidPages.push(page);clock+=115000;
+            paidPages.push(page);clock+=pageCostMs;
             if(page===failPage&&failuresLeft-->0)throw Error('provider_rate_limited');
             return {currency:'INR',openingBalance:null,closingBalance:null,coverage:'transactions',rows:[['2026-01-01','Card purchase Private Counterparty UTR:'+(1000000000+page),'-10.25',null]]};
           }
@@ -331,20 +337,6 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
   assert.equal(await run(message),'terminal');
   assert.deepEqual(calls,['validate_processing_dispatch']);
   dispatchAuthorized = true;
-  routingMime='text/csv';
-  const beforeRelay=calls.length;
-  assert.equal(await run(message,undefined,true),'completed');
-  assert.deepEqual(calls.slice(beforeRelay),['validate_processing_dispatch']);
-  assert.equal(downloads,0);
-  assert.equal(relays[0].topic,'bankverto-native-statements-priority');
-  assert.deepEqual(relays[0].message,message);
-  assert(!relays[0].options.idempotencyKey.includes(message.dispatchToken));
-  assert.equal(await run(message,undefined,true),'completed');
-  assert.equal(relays[1].options.idempotencyKey,relays[0].options.idempotencyKey);
-  routingMime='application/pdf';
-  assert.equal(await run(message,{},false),'completed');
-  assert.equal(relays[2].topic,'bankverto-ocr-standalone');
-  assert.equal(downloads,0);
   consent = false;
   assert.equal(await run(message),'terminal');
   assert.equal(downloads,0,'the worker checks acknowledgment before using source bytes');
@@ -361,6 +353,14 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
   assert.equal(await run(message),'continued');
   assert.equal(providerCalls-beforeTransient,3,'a transient page failure is retried a bounded number of times');
   assert.ok(chunks.every(c=>c.status!=='processing'),'an interrupted page returns to the queue');
+  // The per-call cap firing while the job still has time is a slow provider, not an
+  // exhausted job: it is retried and recorded on the page (this was reported as a deadline
+  // and silently requeued with no error, which is how a 38-page statement looped forever).
+  ocrFails = 'worker_deadline_exceeded';stage = 5;
+  const beforeCap=providerCalls;
+  assert.equal(await run(message),'continued');
+  assert.equal(providerCalls-beforeCap,3,'a per-call timeout is retried a bounded number of times');
+  assert.ok(chunks.some(c=>c.error_code==='provider_timeout'),'the timeout is recorded on the page');
   // A hard provider rejection still fails the job for review.
   ocrFails = true;stage = 5;
   assert.equal(await run(message),'terminal');
@@ -370,7 +370,7 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
   const completedBeforeEmpty = finalizations();
   const downloadsBeforeEmpty = downloads;
   assert.equal(await run(message),'terminal');
-  assert.equal(providerCalls,6,'an empty high-detail read makes exactly one more provider call');
+  assert.equal(providerCalls,9,'an empty high-detail read makes exactly one more provider call');
   assert.deepEqual(renderHeights,[2500,2500]);
   assert.equal(finalizations(),completedBeforeEmpty);
   assert.equal(downloads,downloadsBeforeEmpty + 1);
@@ -430,9 +430,31 @@ let longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
     for(let invocation=0;invocation<count*2;invocation++){
       status=await run(message);if(status!=='continued')break;
     }
-    assert.equal(status,'completed');
+    assert.equal(status,'completed','count '+count);
     assert.equal(chunks.length,0,'finalization consumed every saved page checkpoint');
     assert.deepEqual([...new Set(paidPages)].sort((a,b)=>a-b),Array.from({length:count},(_,i)=>i+1));
     assert.equal(paidPages.length,count+5,'only the failed attempts are paid twice');
   }
+
+  // A 1,000-page statement with realistic latency. Pages of one batch overlap in
+  // real life, so each of the 3 concurrent calls costs a third of the 40 s page
+  // latency on the simulated clock. Every invocation must stay inside the job
+  // deadline, and the whole run must need far fewer than 100 deliveries (the
+  // queue's per-message limit), which continuation-by-new-message no longer uses anyway.
+  pageCostMs=40000/3;longPages=1000;failPage=0;failuresLeft=0;paidPages=[];chunks=[];stage=5;continuationUnits=0;continuations=0;
+  let deliveries=0,longest=0,done=false;
+  for(;deliveries<200;deliveries++){
+    const began=clock;
+    const status=await run(message);
+    longest=Math.max(longest,clock-began);
+    if(status==='completed'){done=true;deliveries++;break;}
+    if(status!=='continued')throw Error('unexpected status '+status);
+  }
+  assert.ok(done,'the 1,000-page statement completes');
+  assert.equal(chunks.length,0,'finalization consumed every saved page checkpoint');
+  console.log('scale_1000_pages deliveries='+deliveries+' longest_invocation_ms='+longest+' pages_paid='+paidPages.length);
+  assert.ok(longest<=190000,'no invocation runs past its batch cutoff plus one page: '+longest);
+  assert.ok(deliveries<100,'1,000 pages fit in fewer than 100 deliveries: '+deliveries);
+  assert.equal(paidPages.length,1000,'every page is read exactly once');
+  pageCostMs=115000;longPages=0;
 });

@@ -221,8 +221,10 @@ export default function ProcessingStatus({
   };
  },[jobId,status,current,onSliceComplete]);
  const totalPages=pageCount&&pageCount>0?pageCount:null;
- const currentPage=current==='extracting'&&totalPages&&safeProgress>=20&&safeProgress<82
-  ?Math.min(totalPages,Math.max(1,Math.round(((safeProgress-20)/62)*totalPages)))
+ // The worker reports progress = 30 + floor(29 * pagesSaved / totalPages) while reading, so
+ // invert exactly that formula. (The old (progress-20)/62 mapping showed "page 6 of 38" for page 1.)
+ const currentPage=current==='extracting'&&totalPages&&safeProgress>=30&&safeProgress<=59
+  ?Math.min(totalPages,Math.floor(((safeProgress-30)/29)*totalPages)+1)
   :null;
  const queuedLabel=isRecoverableAIProviderError(errorCode)
   ?'Waiting for processing capacity'
