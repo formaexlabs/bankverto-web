@@ -12,6 +12,7 @@ import ProcessingStatus from '../../../components/ProcessingStatus';
 import { isRecoverableAIProviderError,sourceNeedsReplacement as needsReplacementSource } from '@/lib/processing-errors';
 import { startVisiblePolling } from '@/lib/visible-polling';
 import { createTimeoutSignal } from '@/lib/abort-signal';
+import { useBrowserClock } from '@/lib/browser-clock';
 
 type Job = {
   enrichment_completed_rows?: number;
@@ -60,6 +61,7 @@ export default function StatementProcessing({
   const [statementCurrency,setStatementCurrency]=useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [retryable, setRetryable] = useState(true);
   const requestInFlight = useRef(false);
 
   const partial = documentStatus === 'partial'&&!['queued','processing','retrying','completed'].includes(job?.status||'');
@@ -102,71 +104,12 @@ export default function StatementProcessing({
     }, fastPolling ? 2000 : 5000);
   }, [active, fastPolling, router]);
 
+  // The queue drives processing. The browser only reads status; this offers a manual
+  // resume when the job has not moved for longer than a queue delivery should take.
   const jobId = job?.id;
-  useEffect(() => {
-    if (!active || waitingForUpload || !canProcess || !jobId) return;
-    let cancelled = false;
-    let chainTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const runSlice = () => {
-      if (cancelled || requestInFlight.current) return;
-      requestInFlight.current = true;
-      const timeout = createTimeoutSignal(30_000);
-      fetch('/api/process', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: timeout.signal,
-        body: JSON.stringify({ jobId }),
-      })
-        .then(async (res) => {
-          const rawText = await res.text().catch(() => '');
-          let payload: Record<string, unknown> | null = null;
-          try {
-            payload = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
-          } catch {
-            payload = null;
-          }
-          if (cancelled) return;
-          if (res.ok && payload) {
-            setError('');
-            startRefreshTransition(() => {
-              router.refresh();
-            });
-            if (payload?.hasMore === true || payload?.status === 'queued' || payload?.status === 'processing' || payload?.status === 'retrying') {
-              if (chainTimer) clearTimeout(chainTimer);
-              chainTimer = setTimeout(runSlice, 100);
-            }
-          } else {
-            const msg = typeof payload?.error === 'string'
-              ? payload.error
-              : `Processing request returned HTTP ${res.status}. You can retry below.`;
-            setError(msg);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setError('Could not reach the processing worker. You can retry below.');
-          }
-        })
-        .finally(() => {
-          timeout.cleanup();
-          requestInFlight.current = false;
-        });
-    };
-
-    runSlice();
-    const fallbackInterval = setInterval(runSlice, 15_000);
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') runSlice();
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      cancelled = true;
-      if (chainTimer) clearTimeout(chainTimer);
-      clearInterval(fallbackInterval);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, [active, waitingForUpload, canProcess, jobId, router]);
+  const clock = useBrowserClock();
+  const stalled = active && !waitingForUpload && canProcess && Boolean(jobId) && clock !== null &&
+    Boolean(job?.updated_at) && clock - Date.parse(job?.updated_at || '') > (status === 'processing' ? 6 * 60_000 : 2 * 60_000);
 
   const startProcessing = useCallback(() => {
     if (!jobId || requestInFlight.current) return;
@@ -194,6 +137,7 @@ export default function StatementProcessing({
         payload = null;
       }
       if (!response.ok || !payload) {
+        setRetryable(payload?.retryable !== false);
         const message = typeof payload?.error === 'string'
           ? payload.error
           : response.ok
@@ -219,7 +163,7 @@ export default function StatementProcessing({
   function resume(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    setBusy(true);setError('');
+    setBusy(true);setError('');setRetryable(true);
     void startProcessing();
   }
 
@@ -316,21 +260,18 @@ export default function StatementProcessing({
       {!terminalIssueCard && error && (
         <div role="alert" className="status warn" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <span>{error}</span>
-          {canProcess && jobId && (
-            <button
-              type="button"
-              className="btn"
-              disabled={pending}
-              onClick={() => {
-                setBusy(true);
-                setError('');
-                void startProcessing();
-              }}
-            >
-              {pending ? 'Retrying…' : 'Retry now'}
-            </button>
+          {canProcess && jobId && retryable && (
+            <form onSubmit={resume} style={{ margin: 0 }}>
+              <button className="btn" disabled={pending}>{pending ? 'Retrying…' : 'Retry now'}</button>
+            </form>
           )}
         </div>
+      )}
+      {stalled && !error && (
+        <form onSubmit={resume} className="status warn" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <span>This statement has not moved for a while. Saved pages are kept.</span>
+          <button className="btn" disabled={pending}>{pending ? 'Resuming…' : 'Resume processing'}</button>
+        </form>
       )}
       {terminalIssueCard && job && (
         <div className="card">

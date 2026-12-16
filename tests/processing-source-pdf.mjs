@@ -193,6 +193,7 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
         return {data:true};
       }
       if (name === 'append_statement_transactions_chunk') {
+        assert.ok(args.p_rows.length<=250,'ledger batches are bounded');
         return {data:args.p_rows.length};
       }
       assert.equal(name,'finalize_cloudflare_statement_checkpoints');
@@ -220,7 +221,7 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
       }
       assert.equal(args.p_rows[0].balance,null);
       assert.ok(chunks.every(c=>c.status==='completed'&&c.checkpoint));
-      const expectedFirst=longPages&&longPages>500?500:(longPages||1);
+      const expectedFirst=longPages&&longPages>250?250:(longPages||1);
       assert.equal(args.p_rows.length,expectedFirst);
       assert.deepEqual(args.p_rows.map(r=>r.page),Array.from({length:expectedFirst},(_,i)=>i+1));
       chunks=[]; // the production completion trigger removes checkpoints

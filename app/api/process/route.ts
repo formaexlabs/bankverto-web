@@ -11,8 +11,9 @@ import {readBoundedRequestBody, RequestBodyTooLarge} from '@/lib/request-body';
 
 const PROCESSING_REQUEST_MAX_BYTES = 4096;
 
+// Dispatch / recovery only: this route validates, records explicit recovery input,
+// publishes one queue message and returns. Extraction runs only in the queue consumers.
 export async function POST(req: Request) {
-  const startedAt = Date.now();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -92,32 +93,18 @@ export async function POST(req: Request) {
       { status: 200 },
     );
   }
-  const leaseExpiredOrCleared =
-    !job.lease_until ||
-    !Number.isFinite(Date.parse(job.lease_until)) ||
-    Date.parse(job.lease_until) <= Date.now();
-  const staleRunningContinuation =
-    job.status === 'processing' &&
-    (leaseExpiredOrCleared ||
-      (typeof job.updated_at === 'string' &&
-        Number.isFinite(Date.parse(job.updated_at)) &&
-        Date.now() - Date.parse(job.updated_at) >= 25_000));
-  if (job.status === 'processing' && !staleRunningContinuation) {
-    return NextResponse.json(
-      {
-        jobId: job.id,
-        status: 'processing',
-        step: job.stage || 'processing',
-        progress: typeof job.progress === 'number' ? job.progress : 5,
-        hasMore: true,
-        processing: { status: 'processing', job_id: job.id },
-        queued: true,
-      },
-      { status: 200 },
-    );
-  }
-  if (!["queued", "retrying", "failed", "paused", "awaiting_input"].includes(job.status) && !staleRunningContinuation) {
-    return NextResponse.json({ error: "Job is not ready for processing" }, { status: 409 });
+  const running = (status: string) => NextResponse.json(
+    { jobId: job.id, status, step: job.stage || status, progress: typeof job.progress === 'number' ? job.progress : 5,
+      hasMore: true, processing: { status, job_id: job.id }, queued: true },
+    { status: 200 },
+  );
+  // Only a lease that has actually expired may be taken over. A live lease means a
+  // worker is still reading, however long ago it last wrote progress.
+  const staleLease = job.status === 'processing' &&
+    !(job.lease_until && Date.parse(job.lease_until) > Date.now());
+  if (job.status === 'processing' && !staleLease) return running('processing');
+  if (!['queued', 'failed', 'awaiting_input'].includes(job.status) && !staleLease) {
+    return NextResponse.json({ error: "Job is not ready for processing", code: 'job_not_dispatchable', retryable: false }, { status: 409 });
   }
 
   const partialRecovery=job.status==='failed'&&job.error_code==='partial_dates_required';
@@ -134,7 +121,7 @@ export async function POST(req: Request) {
     ||['local_currency_review_required','contradictory_amount_currency'].includes(job.error_code||'')&&statementCurrency!==undefined;
   if(job.status==='awaiting_input'&&!passwordRecovery)return NextResponse.json({error:'Enter the PDF password to resume this statement.',code:'password_required'},{status:400});
   const quotaRetry = ['monthly_page_limit_reached', 'ca_page_quota_reached'].includes(job.error_code || '');
-  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery && !interpretationRecovery && !legacyLayoutRecovery && !quotaRetry && !staleRunningContinuation) {
+  if ((job.attempts || 0) >= 5 && !isRecoverableAIProviderError(job.error_code) && !passwordRecovery && !partialRecovery && !interpretationRecovery && !legacyLayoutRecovery && !quotaRetry && !staleLease) {
     return NextResponse.json({error:"Processing retry limit reached. Contact support.",code:"max_processing_attempts"},{status:409});
   }
 
@@ -197,9 +184,7 @@ export async function POST(req: Request) {
   }
 
   const isActiveContinuation =
-    job.status === 'processing' ||
-    job.status === 'retrying' ||
-    (job.status === 'queued' && ((job.continuations ?? 0) > 0 || job.stage === 'continuing'));
+    staleLease || (job.status === 'queued' && ((job.continuations ?? 0) > 0 || job.stage === 'continuing'));
   if (!isActiveContinuation) {
     const rate=await supabase.rpc("consume_api_quota",{p_bucket:"processing"});
     if(rate.error)return NextResponse.json({error:"Could not verify processing capacity. Please retry."},{status:503});
@@ -230,41 +215,56 @@ export async function POST(req: Request) {
     );
   }
 
-  if (staleRunningContinuation) {
+  // Fail before touching the job if a deployment secret needed for this request is absent.
+  if (!nativeSource && password && !/^[0-9a-f]{64}$/i.test(process.env.BANKVERTO_PROCESSING_INPUT_KEY?.trim() || '')) {
+    return NextResponse.json({error:'Password-protected statements cannot be processed right now. Contact support.',code:'processing_password_setup_pending',retryable:false},{status:503});
+  }
+  const unavailable = () => NextResponse.json(
+    { error: 'The statement could not be queued. Your statement is saved. Try again shortly.', code: 'processing_submit_unavailable', jobId: job.id },
+    { status: 503 },
+  );
+
+  // The dispatch RPC only issues tokens for queued/failed/awaiting_input jobs, so an
+  // abandoned 'processing' job has to be released first.
+  if (staleLease) {
     try {
       const { createServiceAdmin } = await import('@/lib/supabase/service-admin');
       const nowIso = new Date().toISOString();
-      const cutoffIso = new Date(Date.now() - 25_000).toISOString();
-      await createServiceAdmin(AbortSignal.timeout(8000))
+      const released = await createServiceAdmin(AbortSignal.timeout(8000))
         .from('processing_jobs')
         .update({ status: 'queued', stage: 'continuing', worker_id: null, lease_until: null, updated_at: nowIso })
         .eq('id', job.id)
         .eq('status', 'processing')
-        .or(`lease_until.is.null,lease_until.lte.${nowIso},updated_at.lt.${cutoffIso}`);
+        .or(`lease_until.is.null,lease_until.lte.${nowIso}`)
+        .select('status,stage,updated_at')
+        .maybeSingle();
+      if (released.error) return unavailable();
+      if (!released.data) return running('processing');
+      Object.assign(job, released.data);
     } catch {
-      return NextResponse.json({ error: 'The statement could not be queued. Your statement is saved. Try again shortly.', code: 'processing_submit_unavailable', jobId: job.id }, { status: 503 });
+      return unavailable();
     }
   }
 
   const { data: dispatchToken, error: dispatchTokenError } = await supabase.rpc("prepare_processing_dispatch", { p_job_id: job.id });
   if (dispatchTokenError || typeof dispatchToken !== "string" || !dispatchToken) {
+    // supabase-js reports a transport failure as an error with an empty code.
+    const code = dispatchTokenError?.code || (dispatchTokenError ? 'transport' : 'empty_token');
     // Do not write raw database error strings into infrastructure logs: they may carry source metadata.
-    console.error("[processing-dispatch] token creation failed", { code: dispatchTokenError?.code||"empty_token" });
-    return NextResponse.json({ error: "Processing could not be started yet. Please try again.", code: "dispatch_token_unavailable", jobId: job.id }, { status: 503 });
+    console.error("[processing-dispatch] token creation failed", { code, jobId: job.id });
+    if (code === 'P0002') {
+      // Usually a race: a queue worker claimed or finished the job after we read it.
+      const { data: latest } = await supabase.from('processing_jobs').select('status').eq('id', job.id).maybeSingle();
+      if (latest?.status === 'processing' || latest?.status === 'completed') return running(latest.status);
+      return NextResponse.json({ error: "This statement can no longer be processed. Upload a new copy or contact support.", code: "job_not_dispatchable", retryable: false, jobId: job.id }, { status: 409 });
+    }
+    if (code === '42501') {
+      return NextResponse.json({ error: "Processing access denied", code: "processing_access_denied", retryable: false, jobId: job.id }, { status: 403 });
+    }
+    return NextResponse.json({ error: "Processing could not be started yet. Please try again.", code: "dispatch_token_unavailable", retryable: code === 'transport', jobId: job.id }, { status: 503 });
   }
 
-  if (job.status === 'retrying' && password === undefined && Object.keys(interpretation).length === 0) {
-    try {
-      const { createServiceAdmin } = await import('@/lib/supabase/service-admin');
-      await createServiceAdmin(AbortSignal.timeout(8000))
-        .from('processing_jobs')
-        .update({ status: 'queued', stage: 'continuing', worker_id: null, lease_until: null, updated_at: new Date().toISOString() })
-        .eq('id', job.id)
-        .eq('status', 'retrying');
-    } catch {
-      return NextResponse.json({ error: 'The statement could not be queued. Your statement is saved. Try again shortly.', code: 'processing_submit_unavailable', jobId: job.id }, { status: 503 });
-    }
-  } else if (password !== undefined || Object.keys(interpretation).length > 0 || (job.status !== 'queued' && !staleRunningContinuation)) {
+  if (password !== undefined || Object.keys(interpretation).length > 0 || job.status !== 'queued') {
     try {
       const {decimal_separator:decimalMark,...nativeInterpretation} = interpretation;
       const {prepareCloudflarePdfRetry} = await import('@/lib/processing/retry-input');
@@ -275,84 +275,23 @@ export async function POST(req: Request) {
       const changed = await prepareCloudflarePdfRetry(job, dispatchToken, input, resumingAtLimit);
       if (!changed) return NextResponse.json({error:'Processing job state changed.',code:'processing_submit_failed',jobId:job.id},{status:409});
     } catch {
-      return NextResponse.json({error:'The statement could not be queued. Your statement is saved. Try again shortly.',code:'processing_submit_unavailable',jobId:job.id},{status:503});
+      return unavailable();
     }
   }
 
   // Server-computed priority only. The client cannot choose a queue or tier.
   // The same lease / Cloudflare limits still apply to both queues.
   const topic=await processingTopic(supabase,user.id,job.workspace_id,nativeSource||genericTable);
-  const priority = topic.includes('priority');
-  const { runCloudflarePdfJob } = await import('@/lib/processing/statement-job');
-  const outcome = await runCloudflarePdfJob(
-    { jobId: job.id, dispatchToken, startedAt },
-    undefined,
-    priority,
-  );
-
-  if (outcome === 'completed') {
-    return NextResponse.json(
-      {
-        jobId: job.id,
-        status: 'completed',
-        step: 'completed',
-        progress: 100,
-        hasMore: false,
-        processing: { status: 'completed', job_id: job.id },
-        queued: false,
-      },
-      { status: 200 },
-    );
-  }
-
-  const { data: latestJob } = await supabase
-    .from('processing_jobs')
-    .select('status,stage,progress,error_code,error_message')
-    .eq('id', job.id)
-    .maybeSingle();
-
-  if (outcome === 'terminal' || latestJob?.status === 'completed' || ['failed', 'paused', 'awaiting_input', 'cancelled'].includes(latestJob?.status || '')) {
-    const terminalStatus = latestJob?.status || 'failed';
-    const isCompleted = terminalStatus === 'completed';
-    return NextResponse.json(
-      {
-        jobId: job.id,
-        status: terminalStatus,
-        step: latestJob?.stage || terminalStatus,
-        progress: isCompleted ? 100 : (typeof latestJob?.progress === 'number' ? latestJob.progress : 5),
-        hasMore: false,
-        ...(isCompleted ? {} : {
-          error_code: latestJob?.error_code ?? null,
-          error_message: latestJob?.error_message ?? null,
-        }),
-        processing: { status: terminalStatus, job_id: job.id },
-        queued: false,
-      },
-      { status: 200 },
-    );
-  }
-
-  // Best-effort background queue fallback in case the user closes the browser tab.
   try {
     const { send } = await import("@vercel/queue");
+    // The time bucket collapses double clicks but still lets a later manual resume
+    // replace a lost message for a job whose row has not changed since.
     await send(topic, { jobId: job.id, dispatchToken }, {
-      idempotencyKey: `${job.id}:${job.attempts||0}:${job.updated_at}:${createHash('sha256').update(dispatchToken).digest('hex').slice(0, 16)}`,
+      idempotencyKey: `${job.id}:${job.attempts||0}:${job.updated_at}:${createHash('sha256').update(dispatchToken).digest('hex').slice(0, 16)}:${Math.floor(Date.now()/15_000)}`,
     });
   } catch {
-    // Browser-driven continuation loop continues driving slices even if queue publish is unavailable.
+    console.error("[processing-dispatch] queue publish failed", { jobId: job.id });
+    return unavailable();
   }
-
-  const nextStatus = latestJob?.status || 'processing';
-  return NextResponse.json(
-    {
-      jobId: job.id,
-      status: nextStatus,
-      step: latestJob?.stage || 'extracting',
-      progress: typeof latestJob?.progress === 'number' ? latestJob.progress : (typeof job.progress === 'number' ? job.progress : 5),
-      hasMore: true,
-      processing: { status: nextStatus, job_id: job.id },
-      queued: true,
-    },
-    { status: 200 },
-  );
+  return running('queued');
 }

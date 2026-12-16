@@ -60,7 +60,18 @@ assert(consumer.includes("if (result === 'deferred') throw new Error('processing
  'A deferred message uses platform delivery retry, not a new user job');
 assert(consumer.includes("error instanceof Error&&error.message==='processing_continued'?5:30"),
  'Only a checkpoint handoff redelivers quickly; every other deferral keeps the bounded 30 second delay');
-assert(consumer.includes("if (result === 'continued') throw new Error('processing_continued')"),
- 'A checkpoint handoff is a distinct, already-advanced outcome');
+assert(consumer.includes("if (result !== 'continued') return;")&&consumer.includes('ocr-next:${metadata.messageId}'),
+ 'A checkpoint handoff publishes one new, deduplicated continuation message');
+
+// The queue is the only automatic orchestrator.
+const statusView=read('app/components/ProcessingStatus.tsx');
+assert(!statusView.includes('fetch(')&&!statusView.includes('/api/process'),
+ 'The progress component is strictly read-only');
+assert.equal((detail.match(/fetch\('\/api\/process'/g)||[]).length,1,
+ 'Statement detail has a single POST site, inside the explicit handler');
+assert(!detail.includes('visibilitychange')&&!detail.includes('setInterval'),
+ 'No timer or visibility listener may dispatch processing');
+assert(!read('app/api/process/route.ts').includes('statement-job'),
+ 'The dispatch route never runs extraction inline');
 
 console.log('PASS failed processing is manual-only; safe pre-reading queue retry, status polling and one in-flight guard remain');

@@ -17,7 +17,6 @@ import {reconcileStatementDeduplication} from './statement-reconciler';
 import {extractDistinctBankReference} from '../universal-narration-parser';
 import {runInlineTier2BatchedEnrichment} from './semantic-job';
 import {
-  chunkStatementRowsByPage,
   normalizeCurrencyCode,
   sanitizeSignedDecimalString,
   sanitizeTransactionInsertRow,
@@ -25,6 +24,7 @@ import {
 
 const maxUploadBytes = 50 * 1024 * 1024; // matches the upload routes
 const maxPages = PROCESSING_CONFIG.maxPdfPages;
+const LEDGER_BATCH_ROWS = 250;
 
 // 'continued' = the worker saved verified pages and deliberately handed the rest of the job to a
 // fresh invocation (execution budget). 'deferred' = nothing was advanced (lease held elsewhere, not due yet).
@@ -1167,7 +1167,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const statementSeq = index + 1;
       const rowFingerprint = createHash('sha256')
         .update(
-          `${source.source_sha256}:${row.page}:${row.pageRow}:${statementSeq}:${row.date ?? ''}:${row.direction ?? ''}:${row.amount ?? ''}:${row.balance ?? ''}`,
+          `${source.source_sha256}:${row.page}:${row.pageRow}`,
         )
         .digest('hex')
         .slice(0, 32);
@@ -1199,7 +1199,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       );
     });
 
-    const rowChunks = chunkStatementRowsByPage(pRowsPayload, 500);
+    // Each request writes at most 250 rows so it stays well inside the statement timeout.
+    // A page may span two batches: only the first batch is position-checked, from row 1.
+    const rowChunks = Array.from({length: Math.ceil(pRowsPayload.length / LEDGER_BATCH_ROWS)},
+      (_, index) => pRowsPayload.slice(index * LEDGER_BATCH_ROWS, (index + 1) * LEDGER_BATCH_ROWS));
     const firstChunk = rowChunks[0] ?? pRowsPayload;
     const finalized = await db.rpc('finalize_cloudflare_statement_checkpoints', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
@@ -1214,7 +1217,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       throwLedgerWriteFailure('finalize_cloudflare', finalized, firstChunk.length);
     }
 
-    // For large multi-page statements (>150 rows), append remaining page-grouped chunks safely.
+    // Append the remaining batches.
     // Row fingerprints make chunk retries strictly idempotent.
     if (rowChunks.length > 1 && finalized.data > 0) {
       let sequenceOffset = firstChunk.length;

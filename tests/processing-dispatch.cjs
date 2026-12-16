@@ -42,13 +42,14 @@ const jobId='11111111-1111-4111-8111-111111111111';
 let user={id:'owner'},priority=false,queries=[],sent=[],personalOwner=true,caRole=null,ownsDocument=false,recoveryExpiry=null,recoveryExpired=null;
 let jobStatus='queued',attempts=0,errorCode=null;
 let sourceMime='application/x-ofx',gridConsent=false,visionConsent=false,consentFails=false,preparedInput;
-let interpretationVersion=1;let sourceConfirmationVersion=1;
+let tokenError=null;let interpretationVersion=1;let sourceConfirmationVersion=1;
 const db={
  auth:{getUser:async()=>({data:{user}})},
  rpc:async(name,args)=>{
   queries.push(['rpc',name,args]);
   if(name==='get_user_ca_workspaces')return {data:caRole?[{workspace_id:workspace,role:caRole}]:[]};
   if(name==='consume_api_quota')return {data:true};
+  if(name==='prepare_processing_dispatch'&&tokenError)return {data:null,error:tokenError};
   if(name==='prepare_processing_dispatch')return {data:'abcdefgh12345678QWERTY'};
   if(name==='has_plan_feature')return {data:priority,error:null};
   throw Error('unexpected RPC '+name);
@@ -87,7 +88,7 @@ const route=compile('app/api/process/route.ts',{
  '@/lib/processing/retry-input':{prepareCloudflarePdfRetry:async(_job,_token,password)=>{
   preparedInput=password;return true;
  }},
- '@/lib/processing/statement-job':{runCloudflarePdfJob:async()=>'continued'},
+ '@/lib/processing/statement-job':{runCloudflarePdfJob:async()=>{throw Error('dispatch route must not process inline')}},
  '@vercel/queue':{send:async(topic,message,options)=>{sent.push({topic,message,options})}},
 });
 const req=body=>new Request('https://example.test/api/process',{
@@ -152,6 +153,10 @@ const req=body=>new Request('https://example.test/api/process',{
  visionConsent=true;
  assert.equal((await route.POST(req({jobId}))).status,200);
  caRole='user';ownsDocument=true;jobStatus='awaiting_input';sent=[];
+ delete process.env.BANKVERTO_PROCESSING_INPUT_KEY;
+ assert.equal((await route.POST(req({jobId,password:'synthetic-password'}))).body.code,'processing_password_setup_pending');
+ assert.equal(sent.length,0);
+ process.env.BANKVERTO_PROCESSING_INPUT_KEY='a'.repeat(64);
  assert.equal((await route.POST(req({jobId,password:'synthetic-password'}))).status,200);
  assert.equal(preparedInput,'synthetic-password');
  assert.deepEqual(Object.keys(sent[0].message).sort(),['dispatchToken','jobId']);
@@ -159,5 +164,14 @@ const req=body=>new Request('https://example.test/api/process',{
  assert.equal((await route.POST(req({jobId,password:'synthetic-password'}))).status,503);
  assert.equal(sent.length,0);
  assert(!queries.some(([kind,name])=>kind==='rpc'&&name==='prepare_processing_dispatch'));
+ consentFails=false;caRole=null;jobStatus='queued';
+ for(const [code,status,retryable] of [['P0002',409,false],['42501',403,false],['',503,true],['PGRST202',503,false]]){
+  tokenError={code};sent=[];
+  const refused=await route.POST(req({jobId}));
+  assert.equal(refused.status,status,'token error '+code);assert.equal(refused.body.retryable,retryable);assert.equal(sent.length,0);
+ }
+ tokenError=null;jobStatus='processing';sent=[];queries=[];
+ const stale=await route.POST(req({jobId}));assert.equal(stale.status,503,'an unusable service client cannot release an expired lease');
+ assert.equal(sent.length,0);
  console.log('PASS processing auth, ownership, dispatch, validated interpretation forwarding and bounded confirmation recovery');
 })().catch(e=>{console.error(e);process.exitCode=1});

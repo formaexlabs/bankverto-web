@@ -59,6 +59,13 @@ export default function CAErrorPage({
             Contact support
           </Link>
         </div>
+        <details style={{ marginTop: 18, fontSize: 13, color: 'var(--color-muted, #61594f)' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Technical details</summary>
+          <div style={{ marginTop: 8, padding: 12, borderRadius: 8, background: 'rgba(40, 35, 31, 0.04)', fontFamily: 'monospace', fontSize: 12, overflowWrap: 'anywhere' }}>
+            <div>Digest: {error.digest || 'none'}</div>
+            <div>Message: {error.message || 'Unknown error'}</div>
+          </div>
+        </details>
       </section>
     </main>
   );
