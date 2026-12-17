@@ -107,3 +107,24 @@ export function calculatedStatementBalances(rows:BalanceRow[],expectedCount:numb
  const basis=anchorCount===rows.length&&rows.length>1?'full_running_balance':anchorCount>1?'partial_running_balance':anchorCount===1?'single_running_balance':'statement_endpoint';
  return {opening:balanceText(result.opening),closing:balanceText(result.closing),currency,basis} as const;
 }
+
+export type RowSuggestion={amount:string;direction:'debit'|'credit'};
+/**
+ * Amount and direction implied by the printed running balances of a pending row and the row
+ * before it. Offered to the reviewer to check against the original; never saved on its own.
+ */
+export function balanceSuggestions(rows:PendingStatementRow[],balanceBySequence:Map<number,string>,order:unknown):Record<number,RowSuggestion>{
+ const result:Record<number,RowSuggestion>={};
+ if(order!=='asc'&&order!=='desc')return result;
+ const known=new Map(balanceBySequence);
+ for(const row of rows)if(row.running_balance)known.set(row.statement_sequence,row.running_balance);
+ for(const row of rows){
+  if(!row.review_pending_fields.includes('amount'))continue;
+  const current=scaledBalance(row.running_balance),previous=scaledBalance(known.get(row.statement_sequence+(order==='asc'?-1:1)));
+  if(current===null||previous===null||current===previous)continue;
+  const direction=current>previous?'credit' as const:'debit' as const;
+  if(row.direction&&row.direction!==direction)continue;
+  result[row.statement_sequence]={amount:balanceText(current>previous?current-previous:previous-current),direction};
+ }
+ return result;
+}

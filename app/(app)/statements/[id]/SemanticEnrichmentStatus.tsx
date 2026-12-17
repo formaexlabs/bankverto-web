@@ -3,6 +3,7 @@
 import {useState,useEffect,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {startVisiblePolling} from '@/lib/visible-polling';
+import {createClient} from '@/lib/supabase/browser';
 
 export type SemanticStatus={state:'pending'|'leased'|'running'|'done'|'interrupted';version:string;consented:boolean;uncertain:number;skipped:number};
 
@@ -13,7 +14,15 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
   const [error,setError]=useState('');
   const pending=busy||isPending;
   const active=['pending','leased','running'].includes(status.state)&&status.consented&&!locked;
-  useEffect(()=>{if(active)return startVisiblePolling(()=>startTransition(()=>{router.refresh();}),10000);},[active,router]);
+  // Ask only for the status while categorising; re-render the whole statement once it ends.
+  useEffect(()=>{
+    if(!active)return;
+    const supabase=createClient();
+    return startVisiblePolling(async()=>{
+      const {data}=await supabase.rpc('get_statement_semantic_status',{p_document_id:documentId});
+      if(data?.state==='done'||data?.state==='interrupted')startTransition(()=>{router.refresh();});
+    },10000);
+  },[active,documentId,router]);
   async function resume(){
     if(pending||locked||!status.consented||status.state!=='interrupted')return;
     setBusy(true);setError('');

@@ -2545,8 +2545,8 @@
 .caldera-review-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 12px;
+  padding: 16px;
   border-radius: 12px;
   background: #ffffff;
   border: 1px solid rgba(40, 35, 31, 0.12);
@@ -2629,7 +2629,39 @@
 
 .caldera-review-field input,
 .caldera-review-field select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(40, 35, 31, 0.18);
   border-radius: 8px;
+  background: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.caldera-review-field input:focus-visible,
+.caldera-review-field select:focus-visible {
+  outline: 2px solid #fc5000;
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.caldera-review-field input::placeholder {
+  color: #9a9086;
+}
+
+.caldera-review-suggestion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fbf7f0;
+  font-size: 13px;
 }
 
 .caldera-review-note {

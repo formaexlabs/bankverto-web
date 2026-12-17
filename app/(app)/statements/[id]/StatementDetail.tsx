@@ -5,6 +5,8 @@ import {statementHref} from '@/lib/workspace-routes';
 import {formatDateTime} from "@/lib/display-date";
 import Link from 'next/link';
 import {notFound,redirect} from 'next/navigation';
+import {Suspense} from 'react';
+import type {SupabaseClient} from '@supabase/supabase-js';
 import {createClient} from '@/lib/supabase/server';
 import TransactionTable from '../../transactions/TransactionTable';
 import StatementProcessing from './StatementProcessing';
@@ -12,13 +14,21 @@ import SemanticEnrichmentStatus,{type SemanticStatus} from './SemanticEnrichment
 import {unifiedSemanticEnabled} from '@/lib/processing/semantic-job';
 import StatementBalanceCard from './StatementBalanceCard';
 import StatementEvidenceReview from '@/app/components/StatementEvidenceReview';
-import {pendingStatementRows,missingCheckLabels,statementBalanceEvidence,calculatedStatementBalances} from '@/lib/statement-evidence';
+import {pendingStatementRows,missingCheckLabels,statementBalanceEvidence,calculatedStatementBalances,balanceSuggestions} from '@/lib/statement-evidence';
 import {balanceDeltas} from '@/lib/balance-deltas';
 import StatementReviewActions from '../../../components/StatementReviewActions';
 import AccountAssignment from './AccountAssignment';
 import DeleteStatementButton from '../../../components/DeleteStatementButton';
 import CrossAccountTransferBanner from '@/app/components/CrossAccountTransferBanner';
 import {getPersonalCrossAccountCandidates,getCaDocumentContraCandidateSummary} from '@/lib/cross-account-transfers';
+
+/** Streamed separately: the pairing scan reads up to 1,000 ledger rows and must not hold back the statement. */
+async function CrossAccountNotice({supabase,workspaceId,documentId,ca,clientId}:{supabase:SupabaseClient;workspaceId:string;documentId:string;ca:boolean;clientId:string|null}){
+ const summary=ca
+  ?await getCaDocumentContraCandidateSummary(supabase,workspaceId,documentId).catch(()=>({clientId,count:0}))
+  :await getPersonalCrossAccountCandidates(supabase,workspaceId,{documentId}).then(pairs=>({clientId:null,count:pairs.length})).catch(()=>({clientId:null,count:0}));
+ return summary.count>0?<div style={{marginBottom:14}}><CrossAccountTransferBanner count={summary.count} mode={ca?'ca':'personal'} caClientId={summary.clientId}/></div>:null;
+}
 
 export default async function StatementDetail({params,searchParams,expectedFamily}:{params:Promise<{id:string}>;searchParams:Promise<{page?:string;reviewPage?:string;workspaceId?:string}>;expectedFamily:'personal'|'ca'}){
  const {id}=await params;const query=await searchParams;const page=Math.max(1,Math.min(10000,parseInt(query.page||'1',10)||1));const size=100;
@@ -88,6 +98,15 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const reviewPage=Math.max(1,Math.min(Math.max(1,Math.ceil(pendingRows.length/50)),parseInt(query.reviewPage||'1',10)||1));
  const reviewHref=(n:number)=>detailHref+(ca?'&':'?')+'reviewPage='+n;
 
+ // Balances of the rows next to each missing amount, to suggest the value the reviewer should look for.
+ const order=doc.statement_metadata?.statement_order;
+ const visiblePending=pendingRows.slice((reviewPage-1)*50,reviewPage*50);
+ const neighbours=visiblePending.filter(row=>row.review_pending_fields.includes('amount')).map(row=>row.statement_sequence+(order==='desc'?1:-1));
+ const {data:neighbourRows}=doc.status==='completed'&&neighbours.length
+  ?await s.from('transactions').select('statement_sequence,running_balance::text').eq('document_id',id).in('statement_sequence',neighbours)
+  :{data:null};
+ const suggestions=balanceSuggestions(visiblePending,new Map((neighbourRows||[]).flatMap((row:{statement_sequence:number;running_balance:string|null})=>row.running_balance?[[row.statement_sequence,row.running_balance] as [number,string]]:[])),order);
+
  const signedAt=doc.status==='completed'&&typeof reviewState?.signed_at==='string'?reviewState.signed_at:null;
  const periodLocked=doc.status==='completed'&&reviewState?.period_locked===true;
  const locked=doc.status==='completed'&&(!!signedAt||periodLocked||!!reviewStateError);
@@ -99,11 +118,6 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const lastPage=Math.max(1,Math.ceil((count||0)/size));
  if(!error&&page>lastPage)redirect(pageHref(lastPage));
  const allowance=(allowanceResult?.data??null) as {pagesRemaining?:number|null;paygBalance?:number}|null;
- const crossAccountSummary=doc.status==='completed'
-  ?(ca
-   ?await getCaDocumentContraCandidateSummary(s,doc.workspace_id,id).catch(()=>({clientId:doc.client_documents?.[0]?.client_id||null,count:0}))
-   :await getPersonalCrossAccountCandidates(s,doc.workspace_id,{documentId:id}).then(pairs=>({clientId:null,count:pairs.length})).catch(()=>({clientId:null,count:0})))
-  :{clientId:null,count:0};
  const pagesNeeded=Math.max(1,Number(doc.page_count||1));
  const quotaAvailableNow=allowance!==null&&((allowance.pagesRemaining===null||Number(allowance.pagesRemaining??0)>=pagesNeeded)||Number(allowance.paygBalance??0)>=pagesNeeded);
  const statementCurrency=(evidence.currency&&evidence.currency!=='XXX')?String(evidence.currency):(transactions?.find((t:{currency?:string})=>t.currency&&t.currency!=='XXX')?.currency||'XXX');
@@ -139,7 +153,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
   </header>
  {doc.status==='completed'&&pendingRows.length===0&&doc.source_deleted_at&&<p className='field-hint'>Original files are removed after successful processing. Keep your own copy for review; extracted transactions and their source references remain available.</p>}
  {doc.status==='completed'&&pendingRows.length===0&&!doc.source_deleted_at&&doc.storage_path&&<p className='field-hint'>Original file is scheduled for automatic removal after processing. Extracted transactions and their source references remain available.</p>}
- {doc.status==='completed'&&pendingRows.length>0&&<><StatementEvidenceReview documentId={doc.id} rows={pendingRows.slice((reviewPage-1)*50,reviewPage*50)} total={pendingRows.length} verified={count||0} canComplete={canProcess&&!locked} checks={missingChecks} modelExtracted={evidence.verification==='model_extracted'} isGrid={doc.statement_metadata?.source_unit==='grid_chunk'} expiresAt={evidence.review_source_expires_at} missingBalanceDelta={typeof doc.statement_metadata?.missing_balance_delta==='string'?doc.statement_metadata.missing_balance_delta:null}/>{pendingRows.length>50&&<nav className="pagination" aria-label="Source review pages"><span>Review page {reviewPage} of {Math.ceil(pendingRows.length/50)}</span>{reviewPage>1&&<Link className="btn" href={reviewHref(reviewPage-1)}>Previous</Link>}{reviewPage*50<pendingRows.length&&<Link className="btn" href={reviewHref(reviewPage+1)}>Next</Link>}</nav>}</>}
+ {doc.status==='completed'&&pendingRows.length>0&&<><StatementEvidenceReview documentId={doc.id} rows={visiblePending} suggestions={suggestions} total={pendingRows.length} verified={count||0} canComplete={canProcess&&!locked} checks={missingChecks} modelExtracted={evidence.verification==='model_extracted'} isGrid={doc.statement_metadata?.source_unit==='grid_chunk'} expiresAt={evidence.review_source_expires_at} missingBalanceDelta={typeof doc.statement_metadata?.missing_balance_delta==='string'?doc.statement_metadata.missing_balance_delta:null}/>{pendingRows.length>50&&<nav className="pagination" aria-label="Source review pages"><span>Review page {reviewPage} of {Math.ceil(pendingRows.length/50)}</span>{reviewPage>1&&<Link className="btn" href={reviewHref(reviewPage-1)}>Previous</Link>}{reviewPage*50<pendingRows.length&&<Link className="btn" href={reviewHref(reviewPage+1)}>Next</Link>}</nav>}</>}
  {doc.status==='completed'&&pendingRows.length===0&&missingChecks.length>0&&<section className="card"><h2>Unavailable source checks</h2><ul>{missingChecks.map(check=><li key={check}>{check}</li>)}</ul></section>}
  {doc.status==='completed'&&evidence.verification==='model_extracted'&&<p className="field-hint">AI extracted these transactions. Conversion is complete; compare key figures with your original statement before relying on them.</p>}
  {doc.status==='completed'&&<StatementBalanceCard evidence={evidence} calculated={calculated} advisory={balanceAdvisory} mismatchRescue={mismatchRescue} statementCurrency={statementCurrency}/>}
@@ -148,6 +162,6 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  {!ca&&!locked&&<AccountAssignment documentId={doc.id} value={doc.financial_account_id||null} accounts={(accounts||[]) as any[]} detectedBankName={typeof doc.statement_metadata?.detected_bank_name==='string'?doc.statement_metadata.detected_bank_name:null} detectedLast4={typeof doc.statement_metadata?.detected_account_last4==='string'?doc.statement_metadata.detected_account_last4:null} detectedCurrency={statementCurrency!=='XXX'?statementCurrency:'INR'}/>}
  {semanticStatus&&<SemanticEnrichmentStatus documentId={doc.id} status={semanticStatus} locked={locked}/>}
  <StatementProcessing documentId={doc.id} job={displayJob} documentStatus={doc.status} canProcess={canProcess&&!locked} quotaAvailableNow={quotaAvailableNow} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} upgradeHref={ca?'/ca/upgrade?workspaceId='+doc.workspace_id:'/upgrade'} pageCount={doc.page_count} expiredFromErrorCode={typeof doc.statement_metadata?.expired_from_error_code==='string'?doc.statement_metadata.expired_from_error_code:null} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>
- {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div>{crossAccountSummary.count>0&&<div style={{marginBottom:14}}><CrossAccountTransferBanner count={crossAccountSummary.count} mode={ca?'ca':'personal'} caClientId={crossAccountSummary.clientId}/></div>}<TransactionTable key={page} documentId={doc.id} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions||locked} sourceSha256={doc.source_sha256} statementCurrency={statementCurrency}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></>}
+ {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div>{doc.status==='completed'&&<Suspense fallback={null}><CrossAccountNotice supabase={s} workspaceId={doc.workspace_id} documentId={id} ca={ca} clientId={doc.client_documents?.[0]?.client_id||null}/></Suspense>}<TransactionTable key={page} documentId={doc.id} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions||locked} sourceSha256={doc.source_sha256} statementCurrency={statementCurrency}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></>}
  </main>
 }

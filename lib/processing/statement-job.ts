@@ -24,7 +24,6 @@ import {
 
 const maxUploadBytes = 50 * 1024 * 1024; // matches the upload routes
 const maxPages = PROCESSING_CONFIG.maxPdfPages;
-const LEDGER_BATCH_ROWS = 250;
 
 // 'continued' = the worker saved verified pages and deliberately handed the rest of the job to a
 // fresh invocation (execution budget). 'deferred' = nothing was advanced (lease held elsewhere, not due yet).
@@ -1199,14 +1198,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       );
     });
 
-    // Each request writes at most 250 rows so it stays well inside the statement timeout.
-    // A page may span two batches: only the first batch is position-checked, from row 1.
-    const rowChunks = Array.from({length: Math.ceil(pRowsPayload.length / LEDGER_BATCH_ROWS)},
-      (_, index) => pRowsPayload.slice(index * LEDGER_BATCH_ROWS, (index + 1) * LEDGER_BATCH_ROWS));
-    const firstChunk = rowChunks[0] ?? pRowsPayload;
-    const finalized = await db.rpc('finalize_cloudflare_statement_checkpoints', {
+    // One transaction saves every row and completes the job together, so a statement is never
+    // shown as completed with a partial ledger. The function carries its own statement_timeout.
+    // Outlasts the function's 120s statement_timeout; the default client gives up after 30s.
+    const finalized = await createServiceAdmin(deadline, 125_000).rpc('finalize_cloudflare_statement_checkpoints', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
-      p_rows: firstChunk,
+      p_rows: pRowsPayload,
       p_financial: {
         currency: safeCurrency, source_unit:genericTable?'grid_chunk':'page', verification:'model_extracted', model:provider.model.replace(/^@/, ''),
         ...safeFinancialLabels,
@@ -1214,41 +1211,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       },
     });
     if (finalized.error || typeof finalized.data !== 'number' || finalized.data < 0) {
-      throwLedgerWriteFailure('finalize_cloudflare', finalized, firstChunk.length);
-    }
-
-    // Append the remaining batches.
-    // Row fingerprints make chunk retries strictly idempotent.
-    if (rowChunks.length > 1 && finalized.data > 0) {
-      let sequenceOffset = firstChunk.length;
-      for (let ci = 1; ci < rowChunks.length; ci++) {
-        const chunk = rowChunks[ci];
-        let appended: { data: unknown; error: { code?: string; message?: string; details?: string; hint?: string } | null } = { data: null, error: null };
-        for (let retry = 0; retry < 3; retry++) {
-          appended = await db.rpc('append_statement_transactions_chunk', {
-            p_document_id: job.document_id,
-            p_workspace_id: job.workspace_id,
-            p_source_sha256: source.source_sha256,
-            p_rows: chunk,
-            p_sequence_offset: sequenceOffset,
-          });
-          if (!appended.error) break;
-          if (retry < 2) await pause(600 * (retry + 1));
-        }
-        if (appended.error) {
-          // Fresh client: the job-deadline client may be the very thing that aborted.
-          await createServiceAdmin(AbortSignal.timeout(15_000)).rpc('rollback_partial_statement_finalization', {
-            p_document_id: job.document_id,
-            p_workspace_id: job.workspace_id,
-            p_source_sha256: source.source_sha256,
-          }).then(() => undefined, () => undefined);
-          // Out of time mid-write is not a failed statement: the partial write was rolled
-          // back above and every checkpoint is intact, so hand over for a full window.
-          if (deadline.aborted) return await yieldJob();
-          throwLedgerWriteFailure(`append_chunk_${ci}`, appended, chunk.length);
-        }
-        sequenceOffset += chunk.length;
-      }
+      throwLedgerWriteFailure('finalize_cloudflare', finalized, pRowsPayload.length);
     }
     try {
       await autoBindDocumentBankAccount(db, job.workspace_id, job.document_id, {

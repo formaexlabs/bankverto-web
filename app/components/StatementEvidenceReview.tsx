@@ -3,7 +3,7 @@ import {useEffect, useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {formatCurrencyDecimal} from '@/lib/decimal-format';
 import {createTimeoutSignal} from '@/lib/abort-signal';
-import type {PendingStatementRow} from '@/lib/statement-evidence';
+import type {PendingStatementRow,RowSuggestion} from '@/lib/statement-evidence';
 
 const MISSING_FIELD_PILLS: Record<string, string> = {
   transaction_date: 'Date missing',
@@ -20,7 +20,9 @@ function CompleteRow({
   modelExtracted,
   isGrid,
   onDismissed,
+  suggestion,
 }: {
+  suggestion?: RowSuggestion;
   row: PendingStatementRow;
   documentId: string;
   canComplete: boolean;
@@ -150,6 +152,24 @@ function CompleteRow({
 
       {canComplete ? (
         <form onSubmit={complete} className="caldera-review-form">
+          {suggestion && modelExtracted && (
+            <div className="caldera-review-suggestion">
+              <span>
+                The running balance implies a <strong>{suggestion.direction} of {formatCurrencyDecimal(suggestion.amount, row.currency)}</strong>. Check it against your statement.
+              </span>
+              <button
+                type="button"
+                className="btn small quiet"
+                disabled={pending}
+                onClick={() => {
+                  setAmount(suggestion.amount);
+                  if (fields.includes('direction')) setDirection(suggestion.direction);
+                }}
+              >
+                Use this value
+              </button>
+            </div>
+          )}
           <div className="caldera-review-fields">
             {fields.includes('transaction_date') && (
               <label className="caldera-review-field">
@@ -260,7 +280,9 @@ export default function StatementEvidenceReview({
   modelExtracted = false,
   isGrid = false,
   missingBalanceDelta = null,
+  suggestions = {},
 }: {
+  suggestions?: Record<number, RowSuggestion>;
   documentId: string;
   rows: PendingStatementRow[];
   total: number;
@@ -361,6 +383,7 @@ export default function StatementEvidenceReview({
             key={documentId + ':' + row.statement_sequence}
             documentId={documentId}
             row={row}
+            suggestion={suggestions[row.statement_sequence]}
             canComplete={canComplete}
             modelExtracted={modelExtracted}
             isGrid={isGrid}
