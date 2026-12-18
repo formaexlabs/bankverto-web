@@ -50,23 +50,28 @@ assert.equal(formatCurrencyDecimal('1234567.8901','USD'),'USD 1,234,567.8901');
 console.log('PASS Indian currency grouping preserves exact large values, signs and fractional precision');
 
 assert.deepEqual(exportHeaders,[
-  'Statement row','Transaction date','Value / Time','Transaction meaning',
-  'Counterparty / Merchant','Category','Payment rail','Debit (Dr)','Credit (Cr)',
+  'Statement row','Transaction date','Transaction meaning',
+  'Category','Payment rail','Debit (Dr)','Credit (Cr)',
   'Running balance','Reference / UTR','Original bank narration',
 ]);
 assert.deepEqual(
   transactionExportRow({statement_sequence:3,transaction_date:'2026-10-24',transaction_time:'09:15:00',transaction_label:'Payment sent',merchant_raw:'ORIGINAL BANK TEXT',amount:'9007199254740.11',direction:'debit',balance:'1000.00',transaction_type:'transfer',currency:'USD',confidence:0.99}),
-  [3,'2026-10-24','09:15:00','Payment sent','','transfer','','9007199254740.11','','1000.00','','ORIGINAL BANK TEXT']
+  [3,'2026-10-24','Payment sent','transfer','','9007199254740.11','','1000.00','','ORIGINAL BANK TEXT']
 );
-assert.equal(transactionExportRow({}).length,12);
-console.log('PASS transaction exports contain the twelve ledger-ready columns in order');
+assert.equal(transactionExportRow({}).length,10);
+console.log('PASS transaction exports contain the ten ledger-ready columns in order');
 
 assert.deepEqual(
   transactionExportRow({statement_sequence:1,transaction_date:'2026-11-01',transaction_label:'UPI payment sent',manual_description:'Monthly groceries',merchant_raw:'BANK RAW',amount:'10.01',direction:'debit',transaction_type:'transfer'}),
-  [1,'2026-11-01','','Monthly groceries','','transfer','','10.01','','','','BANK RAW']
+  [1,'2026-11-01','Monthly groceries','transfer','','10.01','','','','BANK RAW']
 );
 
-assert.equal(transactionExportRow({description:'Historical extracted text',merchant_raw:'Original',transaction_label:'Payment'})[3],'Payment');
+assert.equal(transactionExportRow({description:'Historical extracted text',merchant_raw:'Original',transaction_label:'Payment'})[2],'Payment');
+{
+  const r=transactionExportRow({statement_sequence:3,transaction_date:'2026-10-24',merchant_raw:'EMI DEBIT 154716943',amount:'4520.00',direction:'debit',payment_rail:'other',running_balance:'310676.06'});
+  assert.equal(r[4],'Other');assert.equal(r[7],'310676.06');assert.equal(r[8],'154716943');
+  assert.equal(transactionExportRow({merchant_raw:'x',bank_reference:'570189596135',payment_rail:'upi'})[8],'570189596135');
+}
 
 assert.equal(workbookCell('Amount','1250.5000').value,1250.5);
 assert.equal(workbookCell('Debit (Dr)','1250.5000').value,1250.5);

@@ -99,9 +99,7 @@ export function normalizeChronologicalSnapshot<T extends Record<string, unknown>
 export const exportHeaders = [
   'Statement row',
   'Transaction date',
-  'Value / Time',
   'Transaction meaning',
-  'Counterparty / Merchant',
   'Category',
   'Payment rail',
   'Debit (Dr)',
@@ -120,21 +118,41 @@ export function transactionExportRow(
   const meaning = transactionMeaning(row as Parameters<typeof transactionMeaning>[0], lens);
   const amount = row.amount ?? '';
   const displayDate = effectiveRowDate(row, dateBasis) || row.transaction_date;
-  const valueOrTime = row.transaction_time || (dateBasis === 'posting' && typeof row.value_date === 'string' && row.value_date && row.value_date !== row.transaction_date ? row.value_date : '');
+  const rail = meaning.railLabel || railFallbackLabel(row.payment_rail) || '';
+  const reference = meaning.reference || fallbackReference(row);
   return [
     row.statement_sequence,
     displayDate,
-    valueOrTime,
     meaning.title,
-    meaning.counterparty ?? '',
     row.transaction_type || meaning.inferredCategory || 'Uncategorized',
-    meaning.railLabel ?? '',
+    rail,
     row.direction === 'debit' ? amount : '',
     row.direction === 'credit' ? amount : '',
     row.running_balance ?? row.balance ?? '',
-    meaning.reference ?? '',
+    reference,
     row.merchant_raw ?? '',
   ];
+}
+
+const RAIL_LABELS: Record<string, string> = {
+  upi: 'UPI', imps: 'IMPS', neft: 'NEFT', rtgs: 'RTGS', nach: 'NACH', bbps: 'BBPS', card: 'Card', atm: 'ATM',
+  cheque: 'Cheque', interest: 'Interest', internet_banking: 'Online banking', bank_adjustment: 'Bank adjustment',
+  ach: 'ACH', wire: 'Wire', sepa: 'SEPA', faster_payments: 'Faster Payments', bacs: 'BACS',
+  direct_debit: 'Direct debit', standing_order: 'Standing order', pix: 'PIX', interac: 'Interac',
+  paynow: 'PayNow', zelle: 'Zelle', other: 'Other',
+};
+
+function railFallbackLabel(value: unknown): string {
+  return typeof value === 'string' ? RAIL_LABELS[value.trim().toLowerCase()] ?? '' : '';
+}
+
+/** Statement-printed identifier when the narration parser found none: the stored bank
+ * reference first, then the first 9-18 digit token (UTR/RRN/EMI/mandate number) in the narration. */
+function fallbackReference(row: Record<string, unknown>): string {
+  const stored = typeof row.bank_reference === 'string' ? row.bank_reference.trim() : '';
+  if (stored) return stored;
+  const raw = typeof row.merchant_raw === 'string' ? row.merchant_raw : '';
+  return /(?<![\d.])\d{9,18}(?![\d.])/.exec(raw)?.[0] ?? '';
 }
 
 export function sanitizeSpreadsheetText(value: unknown): string {

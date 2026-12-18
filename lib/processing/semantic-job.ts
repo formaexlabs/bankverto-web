@@ -54,6 +54,8 @@ export async function enqueueUnifiedSemantics(documentId:string){
   if(!unifiedSemanticEnabled())return false;
   const db=createServiceAdmin(AbortSignal.timeout(10_000));
   if(!await hasSemanticConsent(db,documentId))return false;
+  // Release claims left by a worker that timed out so those rows are retried, not stuck.
+  await db.rpc('recover_stale_semantic_dispatches',{p_document_id:documentId}).then(()=>undefined,()=>undefined);
   const d=await leaseDispatch(db,documentId);
   if(d&&d!=='interrupted')await publishDispatch(d);
   // Already dispatched, done or interrupted still belongs to this pipeline.
@@ -64,6 +66,7 @@ export async function reconcileSemanticDispatches(){
   const signal=AbortSignal.timeout(25_000);
   const db=createServiceAdmin(signal);
   await db.rpc('prune_statement_semantic_cache').then(()=>undefined,()=>undefined);
+  await db.rpc('recover_stale_semantic_dispatches',{p_document_id:null}).then(()=>undefined,()=>undefined);
   let sent=0,interrupted=0,failed=0;
   for(let i=0;i<20&&!signal.aborted;i++){
     const d=await leaseDispatch(db,null);
@@ -80,6 +83,7 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   const started=await control.rpc('start_statement_semantic_dispatch',{p_document_id:documentId,p_dispatch_id:dispatchId});
   if(started.error)throw Error('semantic_dispatch_start_failed');
   if(started.data!==true)return 'stale' as const;
+  await control.rpc('recover_stale_semantic_dispatches',{p_document_id:documentId}).then(()=>undefined,()=>undefined);
   // Reserve a bounded primary/fallback/split inference window and time for dispatch finalization.
   // Reserve a complete
   // inference window before claiming a batch, and leave time for dispatch finalization.
@@ -131,6 +135,9 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
     save:async(payload,proposals)=>{
       const r=await db.rpc('save_statement_semantic_batch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_source_sha256:payload.source_sha256,p_batch_id:payload.batch_id,p_proposals:proposals});
       if(r.error)throw Error('semantic_save_failed');
+      // One AI answer per counterparty: copy it to every other row of that counterparty.
+      const spread=await db.rpc('propagate_semantic_group_categories',{p_document_id:documentId,p_dispatch_id:dispatchId});
+      if(spread.error)console.warn('semantic_propagation_failed');
       return r.data;
     },
     diagnostic:event=>console.info('statement_enrichment_diagnostic',event),
