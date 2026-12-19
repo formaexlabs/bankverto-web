@@ -71,13 +71,15 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
  const candidateKey=JSON.stringify([selectedId,hasMatch,linked.length]);
  const [renderedCandidate,setRenderedCandidate]=useState(candidateKey);
  if(renderedCandidate!==candidateKey){setRenderedCandidate(candidateKey);setCandidates([]);setCandidateOffset(0);setAllocationValues({});setCandidateLoading(Boolean(selectedId&&!hasMatch));}
+ const fetchKey=JSON.stringify([candidateKey,query,candidateRetryKey,candidateOffset]);
+ const [renderedFetch,setRenderedFetch]=useState(fetchKey);
+ if(renderedFetch!==fetchKey){setRenderedFetch(fetchKey);setCandidateError('');setCandidateLoading(Boolean(selectedId&&!hasMatch));}
  useEffect(()=>{
   if(!selectedId||hasMatch)return;
   let active=true;
   const controller=new AbortController();
   const params=new URLSearchParams(query);
   params.set('invoiceId',selectedId);params.set('offset',String(candidateOffset));
-  setCandidateError('');setCandidateLoading(true);
   void fetch('/api/ca/invoices/candidates?'+params,{cache:'no-store',signal:controller.signal})
    .then(async res=>{
     const data=await res.json().catch(()=>({})) as {candidates?:Candidate[];error?:string;hasMore?:boolean};

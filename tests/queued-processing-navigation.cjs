@@ -1,12 +1,17 @@
 const assert=require('node:assert/strict');const fs=require('node:fs');
-const Module=require('node:module');const ts=require('typescript');const React=require('react');const {renderToStaticMarkup}=require('react-dom/server');
+const React=require('react');const {renderToStaticMarkup}=require('react-dom/server');const {compile}=require('./support/cjs-ts-harness.cjs');
 const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
 assert(!nav.includes('setCaUpload('),'CA upload navigation must derive exclusively from route, not stale local state');
 assert(nav.includes('pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1"'));
-function compile(file,overrides={}){const mod=new Module(file,module);mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=name=>overrides[name]||(name==='./WorkspaceTasks.module.css'?{default:{processing:'fixture-processing'}}:original(name));mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return mod.exports;}
-const Status=compile('app/components/ProcessingStatus.tsx',{'@/lib/enrichment-progress':compile('lib/enrichment-progress.ts'),'@/lib/processing-errors':compile('lib/processing-errors.ts'),'@/lib/browser-clock':{useBrowserClock:()=>0}}).default;
+const Status=compile('app/components/ProcessingStatus.tsx',{'./WorkspaceTasks.module.css':{default:{processing:'fixture-processing'}},'@/lib/enrichment-progress':compile('lib/enrichment-progress.ts'),'@/lib/processing-errors':compile('lib/processing-errors.ts'),'@/lib/browser-clock':{useBrowserClock:()=>0}}).default;
+// A first-time queue is not a resume; the label follows real attempts/continuations, never the percentage.
 for(const progress of [0,5,35])for(const stage of ['queued','retrying','extracting']){
- const html=renderToStaticMarkup(React.createElement(Status,{status:'queued',stage,progress}));
+ const fresh=renderToStaticMarkup(React.createElement(Status,{status:'queued',stage,progress}));
+ assert.match(fresh,/Queued for AI extraction/);
+ assert.doesNotMatch(fresh,/Waiting to resume processing|Uploading|percent complete|Estimating time/);
+}
+for(const progress of [0,5,35])for(const stage of ['queued','retrying','extracting']){
+ const html=renderToStaticMarkup(React.createElement(Status,{status:'queued',stage,progress,attempts:2}));
  assert.match(html,/Waiting to resume processing/);
  assert.match(html,/continue automatically when capacity is available/);
  assert.doesNotMatch(html,/Uploading|percent complete|processing-stages|Estimating time/,'queued jobs cannot imply an active transfer or extraction');
@@ -21,8 +26,8 @@ for(const progress of [30,46,58]){
  assert.doesNotMatch(html,/Waiting to resume processing|Queued</,'a handoff is not a stalled queue');
 }
 // Without real saved pages a continuing stage keeps the conservative queued presentation.
-assert.match(renderToStaticMarkup(React.createElement(Status,{status:'queued',stage:'continuing',progress:5})),/Waiting to resume processing/);
-assert.match(renderToStaticMarkup(React.createElement(Status,{status:'processing',stage:'continuing',progress:46})),/Extracting transaction rows/);
+assert.match(renderToStaticMarkup(React.createElement(Status,{status:'queued',stage:'continuing',progress:5,attempts:2})),/Waiting to resume processing/);
+assert.match(renderToStaticMarkup(React.createElement(Status,{status:'processing',stage:'continuing',progress:46})),/Extracting transactions with AI/);
 const uploading=renderToStaticMarkup(React.createElement(Status,{status:'queued',stage:'awaiting_upload',progress:0}));
 assert.match(uploading,/Waiting for the source file/,'an actual unfinished upload retains its own state');
 assert.doesNotMatch(uploading,/Waiting to resume processing/);

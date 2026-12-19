@@ -1,5 +1,5 @@
 'use client';
-import {useEffect, useState, useTransition} from 'react';
+import {useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {formatCurrencyDecimal} from '@/lib/decimal-format';
 import {createTimeoutSignal} from '@/lib/abort-signal';
@@ -300,9 +300,12 @@ export default function StatementEvidenceReview({
   const [dismissingAll, setDismissingAll] = useState(false);
   const [headerError, setHeaderError] = useState('');
 
-  useEffect(() => {
+  // New rows from the server replace the local list; compared during render rather than in an effect.
+  const [sourceRows, setSourceRows] = useState(rows);
+  if (sourceRows !== rows) {
+    setSourceRows(rows);
     setVisibleRows(rows);
-  }, [rows]);
+  }
 
   if (visibleRows.length === 0) return null;
 

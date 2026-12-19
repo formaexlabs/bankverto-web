@@ -28,13 +28,12 @@ export default function CABillingPage(){
  const [loading,setLoading]=useState(true);
 
  const loadData=useCallback(()=>{
-setData(null);
 return fetch("/api/ca/billing"+window.location.search,{cache:"no-store"}).then(async (response)=>{
 const payload=await response.json().catch(()=>({})) as Payload;
 if(!response.ok)throw new Error(payload.error||"Could not load CA workspace usage.");
 setData(payload);
 }).catch(e=>{setError(e instanceof Error?e.message:"Could not connect. Please retry.");}).finally(()=>{setLoading(false);});},[]);
- const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");setData(null);return loadData(...args)};
 
  useEffect(()=>{void loadData()},[loadData]);
 

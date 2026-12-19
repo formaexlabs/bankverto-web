@@ -5,7 +5,7 @@ import {sweepUnassignedStatementsForAccount} from "@/lib/personal-accounts";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TYPES=new Set(["bank","credit_card","cash","wallet","investment","other"]);
 
-export async function GET(request?:Request){
+export async function GET(request:Request){
  const ctx=await personalWorkspaceContext();if("error" in ctx)return ctx.error;
  const [{data:accounts,error},{data:entitlements,error:planError},{data:isAdmin,error:adminError}]=await Promise.all([
   ctx.s.from("financial_accounts").select("id,name,institution,account_type,currency,last4,active,created_at,updated_at").eq("workspace_id",ctx.workspaceId).order("active",{ascending:false}).order("created_at"),
@@ -17,7 +17,7 @@ export async function GET(request?:Request){
  // counts for each account and never render a failed count as zero.
  const accountRows=accounts||[];
  const counts=new Map<string,number>();
- const includeHealth=request&&new URL(request.url).searchParams.get("include")==="statement-health";
+ const includeHealth=new URL(request.url).searchParams.get("include")==="statement-health";
  const health=new Map<string,unknown>();
  for(let start=0;start<accountRows.length;start+=8){
   const batch=accountRows.slice(start,start+8);

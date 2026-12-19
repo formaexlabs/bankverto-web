@@ -62,14 +62,13 @@ const nextConfig: NextConfig = {
       { source: "/policies", destination: "/security", permanent: true },
 
       // Legacy authenticated workspace aliases -> isolated 6-page Personal & 4-page CA routes
-      { source: "/dashboard", destination: "/overview", permanent: false },
       { source: "/statements", destination: "/transactions?tab=statements", permanent: false },
       { source: "/merchant-memory", destination: "/transactions", permanent: false },
-      { source: "/analytics", destination: "/overview", permanent: false },
-      { source: "/reports", destination: "/overview", permanent: false },
+      { source: "/analytics", destination: "/dashboard", permanent: false },
+      { source: "/reports", destination: "/dashboard", permanent: false },
       { source: "/plan", destination: "/subscriptions", permanent: false },
       { source: "/budgets", destination: "/subscriptions", permanent: false },
-      { source: "/assistant", destination: "/overview", permanent: false },
+      { source: "/assistant", destination: "/dashboard", permanent: false },
       { source: "/billing", destination: "/upgrade", permanent: false },
       { source: "/billing/upgrade", destination: "/upgrade?tab=billing&billingView=plans", permanent: false },
       { source: "/settings", destination: "/upgrade", permanent: false },

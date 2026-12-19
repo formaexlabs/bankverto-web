@@ -29,7 +29,6 @@ export default function CAReview(){
  const [sourceHidden,setSourceHidden]=useState(false);
  const loadData=useCallback(()=>{
  request.current?.abort();const controller=new AbortController();request.current=controller;
- setQueueReady(false);setSourceRowId(null);setSourceHidden(false);setItems([]);setWorkspaceId(undefined);setFilter("all");
  const selected=new URLSearchParams(window.location.search).get("workspaceId")||workspaceCookieValue(document.cookie);
  return fetch("/api/ca/review"+window.location.search,{cache:"no-store",signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])}).then(async response=>{
  const data=await response.json().catch(()=>({}));
@@ -41,7 +40,7 @@ export default function CAReview(){
  if(client){const profile=await fetch('/api/ca/tally-profile?'+new URLSearchParams({workspaceId:data.workspace.workspace_id,clientId:client}),{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
  if(!controller.signal.aborted&&profile?.profile?.ledgers)setLedgerChoices(profile.profile.ledgers.filter((l:{name:string})=>l.name!==profile.profile.bank_ledger).map((l:{name:string})=>l.name));}
  }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[]);
- const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");setQueueReady(false);setSourceRowId(null);setSourceHidden(false);setItems([]);setWorkspaceId(undefined);setFilter("all");return loadData(...args)};
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
  async function mapLedger(x:Item,ledger:string){

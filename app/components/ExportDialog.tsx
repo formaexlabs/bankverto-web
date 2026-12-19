@@ -12,8 +12,8 @@ export default function ExportDialog({title,triggerLabel=title,onOpen,children}:
  const titleId=useId(),dialogId=useId();
  useEffect(()=>{
   if(!open||!dialog.current)return;
-  const element=dialog.current;
-  restoreFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:trigger.current;
+  const element=dialog.current,triggerElement=trigger.current;
+  restoreFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:triggerElement;
   if(!element.open)element.showModal();
   requestAnimationFrame(()=>heading.current?.focus());
   const onKeyDown=(event:KeyboardEvent)=>{
@@ -26,7 +26,7 @@ export default function ExportDialog({title,triggerLabel=title,onOpen,children}:
   return()=>{
    window.removeEventListener('keydown',onKeyDown);
    if(element.open)element.close();
-   const target=restoreFocus.current?.isConnected?restoreFocus.current:trigger.current;
+   const target=restoreFocus.current?.isConnected?restoreFocus.current:triggerElement;
    restoreFocus.current=null;
    if(target?.isConnected)requestAnimationFrame(()=>target.focus());
   };

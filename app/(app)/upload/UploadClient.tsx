@@ -5,7 +5,7 @@ import styles from '@/app/components/WorkspaceTasks.module.css';
 import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {sourceChecksum,quickSourceFingerprint,uploadMime,uploadToSignedStorageUrl} from '@/lib/upload-source';
 import {inspectPdfMetadata} from '@/lib/pdf-bounded-scan';
 import {deriveUploadDocumentId} from '@/lib/upload-idempotency';
@@ -32,6 +32,8 @@ async function fetchAllowance(url:string,signal?:AbortSignal):Promise<UploadAllo
 async function inspectPdfClientMetadata(file:File):Promise<{pageCount:number|null;passwordRequired:boolean}>{
  return inspectPdfMetadata(file);
 }
+const subscribeToLocation=(listener:()=>void)=>{window.addEventListener('popstate',listener);return()=>window.removeEventListener('popstate',listener)};
+const readLocation=()=>window.location.search+'\u0000'+document.cookie;
 export default function Upload({caContext,embedded=false,defaultAccountId,onBusyChange}:{caContext?:{workspaceId:string;clientId:string};embedded?:boolean;defaultAccountId?:string;onBusyChange?:(busy:boolean)=>void}){
  const router=useRouter();
  const [entries,setEntries]=useState<Entry[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<Account[]>([]);
@@ -52,16 +54,20 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   return()=>{batchController.current?.abort();window.removeEventListener(UPLOAD_SESSION_ENDED,logout)};
  },[]);
  useEffect(()=>{if(!busy)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[busy]);
- const [clientQuery,setClientQuery]=useState<{caParam:boolean;workspaceId:string;resuming:boolean}>({caParam:false,workspaceId:caContext?.workspaceId||'',resuming:false});
- useEffect(()=>{
-  if(embedded)return;
-  const search=new URLSearchParams(window.location.search);
-  setClientQuery({
+ // The address bar and workspace cookie are external state: read them as a snapshot (empty on the server
+ // and during hydration) rather than copying them into component state from an effect.
+ const locationSnapshot=useSyncExternalStore(subscribeToLocation,readLocation,()=>'');
+ const clientQuery=useMemo(()=>{
+  const base={caParam:false,workspaceId:caContext?.workspaceId||'',resuming:false};
+  if(embedded||!locationSnapshot)return base;
+  const [searchText,cookie='']=locationSnapshot.split('\u0000');
+  const search=new URLSearchParams(searchText);
+  return {
    caParam:search.get('ca')==='1',
-   workspaceId:caContext?.workspaceId||search.get('workspaceId')||workspaceCookieValue(typeof document!=='undefined'?document.cookie:''),
+   workspaceId:caContext?.workspaceId||search.get('workspaceId')||workspaceCookieValue(cookie),
    resuming:Boolean(search.get('resumeId')),
-  });
- },[embedded,caContext?.workspaceId]);
+  };
+ },[embedded,caContext?.workspaceId,locationSnapshot]);
  const isCA=!!caContext||(!embedded&&clientQuery.caParam);
  const requestedAccount=!isCA?defaultAccountId:null;
  const activeRequestedAccount=accounts.find(a=>a.active&&a.id===requestedAccount);

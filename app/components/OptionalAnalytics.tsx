@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {useEffect, useState} from "react";
+import {useEffect, useState, useSyncExternalStore} from "react";
 import {sanitizeAnalyticsPath, type AnalyticsPage} from "@/lib/posthog-routing";
 
 const CONSENT_KEY = "bankverto_analytics_consent";
@@ -12,6 +12,30 @@ const POSTHOG_TOKEN = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
 const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST;
 
 type Choice = "granted" | "denied";
+
+// The saved choice lives in localStorage, an external store: read it with a subscription instead of
+// copying it into state from an effect. The server render and first hydration see "loading".
+let storageFailed = false;
+const choiceListeners = new Set<() => void>();
+const notifyChoice = () => choiceListeners.forEach((listener) => listener());
+function subscribeChoice(listener: () => void) {
+  choiceListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    choiceListeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+function readChoice(): Choice | null {
+  if (storageFailed) return "denied"; // Fail closed when storage cannot be written.
+  try {
+    const stored = window.localStorage.getItem(CONSENT_KEY);
+    return stored === "granted" || stored === "denied" ? stored : null;
+  } catch {
+    return "denied"; // Fail closed when storage cannot be accessed.
+  }
+}
+const loadingChoice = (): "loading" => "loading";
 
 function isConfigured(): boolean {
   return process.env.NEXT_PUBLIC_POSTHOG_ENABLED === "true"
@@ -88,16 +112,10 @@ export function AnalyticsPreferenceButton() {
 
 export default function OptionalAnalytics() {
   const pathname = usePathname();
-  const [choice, setChoice] = useState<Choice | null | "loading">("loading");
+  const choice = useSyncExternalStore(subscribeChoice, readChoice, loadingChoice);
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(CONSENT_KEY);
-      setChoice(stored === "granted" || stored === "denied" ? stored : null);
-    } catch {
-      setChoice("denied"); // Fail closed when storage cannot be accessed.
-    }
     const edit = () => setEditing(true);
     window.addEventListener("bankverto:edit-analytics-consent", edit);
     return () => window.removeEventListener("bankverto:edit-analytics-consent", edit);
@@ -117,12 +135,11 @@ export default function OptionalAnalytics() {
         window.localStorage.removeItem(VISITOR_KEY);
         window.sessionStorage.removeItem(SESSION_KEY);
       }
-      setChoice(next);
-      setEditing(false);
     } catch {
-      setChoice("denied");
-      setEditing(false);
+      storageFailed = true;
     }
+    notifyChoice();
+    setEditing(false);
   }
 
   if (choice !== null && !editing) return null;

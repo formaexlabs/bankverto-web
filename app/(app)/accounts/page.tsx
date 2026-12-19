@@ -32,7 +32,6 @@ export default function AccountsPage(){
 
  const loadData=useCallback(()=>{
 request.current?.abort();const controller=new AbortController();request.current=controller;
-setAccountsReady(false);
 return fetch("/api/accounts?include=statement-health",{cache:"no-store",signal:controller.signal}).then(async (r)=>{
 const d=await r.json().catch(()=>({})) as Payload;
 if(controller.signal.aborted)return;
@@ -47,7 +46,7 @@ setAccountsReady(true);
  setAccounts([]);setCapacity(undefined);setAccountsReady(false);
  setError(e instanceof Error?e.message:"Could not connect. Please retry.");
 }).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[]);
- const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");setAccountsReady(false);return loadData(...args)};
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
  async function create(e:FormEvent){e.preventDefault();if(saving||loading||!accountsReady||!capacityReady||atCapacity)return;setSaving(true);setError("");setMessage("");try{const r=await fetch("/api/accounts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,institution:institution||null,accountType:type,currency,last4:last4||null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Could not create account.");setName("");setInstitution("");setLast4("");const linked=Number(d.linkedStatements||0);setMessage(linked>0?`Financial account created and linked ${linked} matching statement${linked===1?"":"s"}.`:"Financial account created.");await load()}catch(e){setError(e instanceof Error?e.message:"Could not create account.")}finally{setSaving(false)}}

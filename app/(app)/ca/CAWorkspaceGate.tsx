@@ -13,23 +13,23 @@ export default function CAWorkspaceGate({children}:{children:React.ReactNode}){
  const {pendingWorkspaceMode}=useWorkspaceTransition();
  const retired=isRetiredCaPage(path);
  const [items,setItems]=useState<{workspace_id:string;role:string;client_id?:string|null}[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[saved,setSaved]=useState('');
- const loadData=useCallback(async(signal?:AbortSignal)=>{
-  for(let attempt=0;attempt<2;attempt++){
-   const timeout=AbortSignal.timeout(15000);
-   try{
-    const r=await fetch('/api/ca/workspaces',{cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout});
+ const loadData=useCallback((signal?:AbortSignal)=>{
+  // One quiet retry for a transient failure; only the second failure is shown.
+  const attempt=(n:number):Promise<void>=>{
+   const timeout=AbortSignal.timeout(15000),requestSignal=signal?AbortSignal.any([signal,timeout]):timeout;
+   return fetch('/api/ca/workspaces',{cache:'no-store',signal:requestSignal}).then(async r=>{
     const d=await r.json().catch(()=>({}));
     if(!signal?.aborted)setSaved(workspaceCookieValue(document.cookie));
     if(!r.ok||!Array.isArray(d.workspaces))throw Error('Workspace access could not load. Please retry.');
     if(!signal?.aborted){setItems(d.workspaces);setError('');setLoading(false);}
-    return;
-   }catch(e){
+   }).catch(e=>{
     if(signal?.aborted)return;
-    if(attempt===0){await new Promise(resolve=>setTimeout(resolve,250));if(signal?.aborted)return;continue;}
+    if(n===0)return new Promise<void>(resolve=>setTimeout(resolve,250)).then(()=>signal?.aborted?undefined:attempt(1));
     setError(e instanceof Error&&e.name!=='TimeoutError'&&e.name!=='AbortError'?e.message:'Workspace access could not load. Please retry.');
     setLoading(false);
-   }
-  }
+   });
+  };
+  return attempt(0);
  },[]);
  const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError('');return loadData(...args)};
  useEffect(()=>{if(retired)return;const controller=new AbortController();void loadData(controller.signal);return()=>controller.abort()},[retired,loadData]);

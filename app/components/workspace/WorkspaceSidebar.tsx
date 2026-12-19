@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -11,7 +11,7 @@ import { useWorkspaceTransition } from "@/app/components/NavigationContext";
 
 const PERSONAL_NAV = [
   { href: "/upload", label: "Upload", Icon: Upload },
-  { href: "/overview", label: "Overview", Icon: LayoutDashboard },
+  { href: "/dashboard", label: "Overview", Icon: LayoutDashboard },
   { href: "/accounts", label: "Accounts", Icon: Landmark },
   { href: "/transactions", label: "Transactions", Icon: ListOrdered },
   { href: "/subscriptions", label: "Subscriptions", Icon: Repeat },
@@ -30,9 +30,12 @@ export default function WorkspaceSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const { pendingWorkspaceMode, setPendingWorkspaceMode } = useWorkspaceTransition();
-  useEffect(() => {
+  // A completed navigation clears the optimistic link highlight.
+  const [sidebarPath, setSidebarPath] = useState(pathname);
+  if (sidebarPath !== pathname) {
+    setSidebarPath(pathname);
     setPendingHref(null);
-  }, [pathname]);
+  }
   const displayPath = pendingHref ?? pathname;
   const isCA = pendingWorkspaceMode
     ? pendingWorkspaceMode === "ca"
@@ -61,7 +64,7 @@ export default function WorkspaceSidebar() {
   return (
     <aside className="workspace-sidebar" aria-label={isCA ? "CA Workspace navigation" : "Personal Finance navigation"}>
       <div className="workspace-sidebar-brand-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px" }}>
-        <Link href={isCA ? "/ca/clients" : "/overview"} className="brand-lockup" aria-label="Bankverto">
+        <Link href={isCA ? "/ca/clients" : "/dashboard"} className="brand-lockup" aria-label="Bankverto">
           <BrandMark />
           <span className="brand-word">Bankverto</span>
         </Link>
@@ -89,11 +92,11 @@ export default function WorkspaceSidebar() {
         }}
       >
         <Link
-          href="/overview"
+          href="/dashboard"
           onClick={() => {
-            if (isCA || pathname !== "/overview") {
+            if (isCA || pathname !== "/dashboard") {
               setPendingWorkspaceMode("personal");
-              setPendingHref("/overview");
+              setPendingHref("/dashboard");
             }
           }}
           style={{

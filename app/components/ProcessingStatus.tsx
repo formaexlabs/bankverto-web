@@ -130,12 +130,12 @@ type Sample={progress:number;at:number};
 function useSecondClock(enabled:boolean){
  const [now,setNow]=useState<number|null>(null);
  useEffect(()=>{
-  if(!enabled){setNow(null);return;}
-  setNow(Date.now());
+  if(!enabled)return;
+  const first=setTimeout(()=>setNow(Date.now()),0);
   const timer=setInterval(()=>setNow(Date.now()),1000);
-  return ()=>clearInterval(timer);
+  return ()=>{clearTimeout(first);clearInterval(timer);};
  },[enabled]);
- return now;
+ return enabled?now:null;
 }
 
 export default function ProcessingStatus({
@@ -193,17 +193,15 @@ export default function ProcessingStatus({
  const rounded=current==='enriching'?Number(completedRows||0):Math.round(percent*10)/10;
  const sampleKey=JSON.stringify([active,phase,rounded]);
  const [history,setHistory]=useState<{key:string;phase:string;samples:Sample[]}>({key:'',phase:'',samples:[]});
- useEffect(()=>{
-  setHistory(currentHistory=>{
-   if(currentHistory.key===sampleKey)return currentHistory;
-   const now=clock??Date.parse(updatedAt||startedAt||'');
-   const prior=currentHistory.phase===phase?currentHistory.samples:[];
-   const last=prior.at(-1);
-   const samples=!active||percent<=0||percent>=100||!Number.isFinite(now)?[]:
-    [...(last&&rounded<last.progress?[]:prior),{progress:rounded,at:now}].filter(sample=>now-sample.at<=180000).slice(-8);
-   return {key:sampleKey,phase,samples};
-  });
- },[sampleKey,active,phase,rounded,percent,clock,updatedAt,startedAt]);
+ // Progress samples are recorded when the observed progress changes, derived during render.
+ if(history.key!==sampleKey){
+  const now=clock??Date.parse(updatedAt||startedAt||'');
+  const prior=history.phase===phase?history.samples:[];
+  const last=prior.at(-1);
+  const samples=!active||percent<=0||percent>=100||!Number.isFinite(now)?[]:
+   [...(last&&rounded<last.progress?[]:prior),{progress:rounded,at:now}].filter(sample=>now-sample.at<=180000).slice(-8);
+  setHistory({key:sampleKey,phase,samples});
+ }
  let etaSeconds:number|null=null;
  const usable=history.phase===phase?history.samples:[];
  if(active&&usable.length>=2){

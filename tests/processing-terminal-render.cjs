@@ -1,5 +1,4 @@
-const fs=require('node:fs');const Module=require('node:module');const assert=require('node:assert/strict');const ts=require('typescript');const React=require('react');const {renderToStaticMarkup}=require('react-dom/server');
-function compile(file,overrides={}){const mod=new Module(file,module);mod.paths=module.paths;const original=mod.require.bind(mod);mod.require=name=>overrides[name]||original(name);mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);return mod.exports;}
+const fs=require('node:fs');const assert=require('node:assert/strict');const React=require('react');const {renderToStaticMarkup}=require('react-dom/server');const {compile}=require('./support/cjs-ts-harness.cjs');
 const coverage=compile('lib/enrichment-progress.ts');const errors=compile('lib/processing-errors.ts');
 const status=compile('app/components/ProcessingStatus.tsx',{'./WorkspaceTasks.module.css':{default:{processing:'processing'}},'@/lib/enrichment-progress':coverage,'@/lib/processing-errors':errors,'@/lib/browser-clock':{useBrowserClock:()=>0}});
 for(const errorCode of ['incomplete_ocr_table','incomplete_structured_extraction'])for(const staleStage of ['extracting','retrying','enriching','failed']){

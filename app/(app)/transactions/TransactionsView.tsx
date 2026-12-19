@@ -87,6 +87,7 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
 
   <PageHeader iconKey="transactions" className={styles.header}>
    <div><h1>Transactions</h1><p className='muted'>Search your transactions and correct names or categories. Original bank descriptions stay available.</p></div>
+   <Link className='btn' href='/transactions?tab=transfers'>Review possible transfers</Link>
   </PageHeader>
 
   {validationError&&<p role='alert' className='status warn'>{validationError} Correct the filters below and apply them again.</p>}

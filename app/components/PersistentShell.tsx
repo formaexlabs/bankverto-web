@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { usePathname } from "next/navigation";
 import RouteProgress from "./RouteProgress";
 import RouteSkeleton from "./RouteSkeleton";
@@ -15,9 +15,12 @@ export default function PersistentShell({ children }: { children: React.ReactNod
   const [pendingWorkspaceMode, setPendingWorkspaceMode] =
     useState<PendingWorkspaceMode>(null);
 
-  useEffect(() => {
+  // A completed navigation ends the pending workspace switch.
+  const [shellPath, setShellPath] = useState(pathname);
+  if (shellPath !== pathname) {
+    setShellPath(pathname);
     setPendingWorkspaceMode(null);
-  }, [pathname]);
+  }
 
   const showSidebar = isProtectedPage(pathname) && !pathname.startsWith("/workspaces");
 

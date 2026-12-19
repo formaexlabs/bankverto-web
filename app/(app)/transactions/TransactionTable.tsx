@@ -5,7 +5,7 @@ import {balanceDeltas} from '@/lib/balance-deltas';
 import FilterPanel from '@/app/components/FilterPanel';
 
 import TableFrame from "@/app/components/TableFrame";
-import {useEffect,useId,useMemo,useRef,useState,useTransition} from 'react';
+import {useCallback,useEffect,useId,useMemo,useRef,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {ChevronDown,ChevronUp} from 'lucide-react';
 import {createTimeoutSignal} from '@/lib/abort-signal';
@@ -182,12 +182,12 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     return()=>window.removeEventListener('bankverto:inspect-source-crop',handler);
   },[rows,meanings]);
 
-  const isNeedsAttention=(row:Row)=>{
+  const isNeedsAttention=useCallback((row:Row)=>{
     const categoryName=categories.find(category=>category.id===row.category_id)?.name||'';
     const isSuspense=/suspense/i.test(categoryName)||/suspense\s*a\/?c/i.test(row.transaction_label||'');
     return !row.category_id||isSuspense||row.review_required||row.category_review_required||row.merchant_name_incomplete;
-  };
-  const attentionCount=useMemo(()=>rows.filter(isNeedsAttention).length,[rows,categories]);
+  },[categories]);
+  const attentionCount=useMemo(()=>rows.filter(isNeedsAttention).length,[rows,isNeedsAttention]);
 
   const visible=useMemo(()=>{
     if(hideFilters)return rows;
@@ -211,7 +211,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         &&(min===null||Number.isNaN(min)||amount>=min)
         &&(max===null||Number.isNaN(max)||amount<=max);
     });
-  },[rows,meanings,categories,query,review,needsAttentionOnly,flow,from,to,minAmount,maxAmount,hideFilters]);
+  },[rows,meanings,isNeedsAttention,query,review,needsAttentionOnly,flow,from,to,minAmount,maxAmount,hideFilters]);
 
   const visibleSelected=visible.filter(row=>selected.includes(row.id)).map(row=>row.id);
   const totalPages=Math.max(1,Math.ceil(visible.length/ROWS_PER_PAGE));

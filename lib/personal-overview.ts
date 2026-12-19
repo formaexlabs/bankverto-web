@@ -1,37 +1,23 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {validCalendarDate} from './transaction-filters';
-import {statementBalanceEvidence} from './statement-evidence';
 import {personalCommitments,budgetCommitment} from './personal-commitments';
 
-export type AccountBalance={id:string;name:string;accountType:string;currency:string;balance:string|null;date:string|null;verified:boolean};
-type Statement={review_period_end:string|null;statement_metadata:Record<string,unknown>|null};
-export async function latestAccountBalances(s:SupabaseClient,workspaceId:string){
- const accountQuery=await s.from('financial_accounts').select('id,name,account_type,currency',{count:'exact'}).eq('workspace_id',workspaceId).eq('active',true).order('name').limit(100);
- if(accountQuery.error||accountQuery.count===null||accountQuery.count!==accountQuery.data?.length)return null;
+export type AccountBalance={id:string;name:string;accountType:string;currency:string;balance:string|null;date:string|null;verified:boolean;missingPeriods:number|null;unknownPeriods:number|null};
+const decimal=/^-?\d{1,16}(?:\.\d{1,4})?$/;
+const count=(v:unknown):v is number|null=>v===null||(typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<=100000);
+/** One bounded RPC for every active account; null means unavailable, never a partial list. */
+export async function latestAccountBalances(s:SupabaseClient,workspaceId:string):Promise<AccountBalance[]|null>{
+ const r=await s.rpc('get_personal_account_balances',{p_workspace_id:workspaceId});
+ if(r.error||!Array.isArray(r.data)||r.data.length>100)return null;
  const balances:AccountBalance[]=[];
- for(let i=0;i<accountQuery.data.length;i+=8){
-  await Promise.all(accountQuery.data.slice(i,i+8).map(async a=>{
-   const account={id:a.id,name:a.name,accountType:a.account_type,currency:a.currency,balance:null as string|null,date:null as string|null,verified:false};
-   const r=await s.from('documents').select('review_period_end,statement_metadata',{count:'exact'}).eq('workspace_id',workspaceId).eq('financial_account_id',a.id).eq('status','completed').limit(1000);
-   if(r.error||r.count===null||r.count!==r.data?.length){balances.push(account);return;}
-   const records=(r.data as Statement[]).map(d=>{
-    const evidence=statementBalanceEvidence(d.statement_metadata||{}),date=d.review_period_end||(evidence.period_source==='statement_label'?evidence.period_end:null);
-    return {date:typeof date==='string'&&validCalendarDate(date)?date:null,evidence};
-   }).filter(d=>d.date).sort((a,b)=>b.date!.localeCompare(a.date!));
-   const latest=records[0];
-   if(latest){
-    account.date=latest.date;
-    const tied=records.filter(r=>r.date===latest.date);
-    const e=latest.evidence;
-    const amount=typeof e.closing_balance==='string'&&/^-?\d{1,16}(?:\.\d{1,4})?$/.test(e.closing_balance)?e.closing_balance:null;
-    if(amount!==null&&e.currency===a.currency&&tied.every(r=>r.evidence.closing_balance===amount&&r.evidence.currency===a.currency)&&!['ambiguous','mismatch'].includes(e.closing_balance_check)&&!Number(e.review_pending_count||0)){
-     account.balance=amount;account.verified=e.closing_balance_check==='matched'&&e.net_change_check==='matched';
-    }
-   }
-   balances.push(account);
-  }));
+ for(const a of r.data as Record<string,unknown>[]){
+  if(!a||typeof a.id!=='string'||typeof a.name!=='string'||typeof a.accountType!=='string'||typeof a.currency!=='string'
+   ||!(a.balance===null||(typeof a.balance==='string'&&decimal.test(a.balance)))
+   ||!(a.date===null||(typeof a.date==='string'&&validCalendarDate(a.date)))
+   ||typeof a.verified!=='boolean'||!count(a.missingPeriods)||!count(a.unknownPeriods))return null;
+  balances.push({id:a.id,name:a.name,accountType:a.accountType,currency:a.currency,balance:a.balance,date:a.date,verified:a.verified&&a.balance!==null,missingPeriods:a.missingPeriods,unknownPeriods:a.unknownPeriods});
  }
- return balances.sort((a,b)=>a.name.localeCompare(b.name));
+ return balances;
 }
 
 type Budget={currency:string;category_id:string|null;remaining:string};

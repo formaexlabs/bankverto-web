@@ -48,7 +48,6 @@ export default function CAReconciliation(){
  if(renderedScope!==scope){setRenderedScope(scope);setLoading(true);setQueueReady(false);setTotal(null);setError('');setItems([]);setSelectedId("");}
  const loadData=useCallback(()=>{
  request.current?.abort();const controller=new AbortController();request.current=controller;
-setQueueReady(false);
 const params=new URLSearchParams(window.location.search);
 params.set("status",filter);
 params.set("page",String(page));
@@ -68,7 +67,7 @@ setQueueReady(true);
     }).finally(()=>{
       if(!controller.signal.aborted)setLoading(false);
     });},[filter,page]);
- const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");return loadData(...args)};
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");setQueueReady(false);return loadData(...args)};
 
   useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 

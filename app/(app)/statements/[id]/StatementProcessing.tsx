@@ -96,11 +96,14 @@ export default function StatementProcessing({
   // Poll every 2s for the first 30s so status updates feel responsive, then 5s.
   // Failed jobs must NOT poll forever or burn the user's API quota.
   const [fastPolling, setFastPolling] = useState(true);
+  // Polling restarts at the fast rate whenever the job stops being active; compared during render.
+  const [wasActive, setWasActive] = useState(active);
+  if (wasActive !== active) {
+    setWasActive(active);
+    if (!active) setFastPolling(true);
+  }
   useEffect(() => {
-    if (!active) {
-      setFastPolling(true);
-      return;
-    }
+    if (!active) return;
     const timer = setTimeout(() => setFastPolling(false), 30_000);
     return () => clearTimeout(timer);
   }, [active]);
