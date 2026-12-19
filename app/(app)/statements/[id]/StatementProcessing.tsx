@@ -282,7 +282,7 @@ export default function StatementProcessing({
       )}
       {stalled && !error && (
         <form onSubmit={resume} className="status warn" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <span>The worker's lease has expired. Saved pages are kept and processing continues from them.</span>
+          <span>The worker&apos;s lease has expired. Saved pages are kept and processing continues from them.</span>
           <button className="btn" disabled={pending}>{pending ? 'Resuming…' : 'Resume processing'}</button>
         </form>
       )}

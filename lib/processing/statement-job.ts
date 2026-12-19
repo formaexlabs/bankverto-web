@@ -324,9 +324,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   // completed, so nothing here can fail, delay or undo a finished statement. Semantic work is
   // queued; account matching and cross-account scans are best-effort and time-boxed.
   async function afterLedgerCompleted(input: {filename: string|null; headerText?: string; narrations: string[]; currency: string|null}) {
-    const remainingMs = jobDeadlineMs - (Date.now() - startedAt) - 15_000;
-    if (remainingMs < 8_000) return; // The semantic recovery route and later review pick it up.
-    const optional = AbortSignal.any([deadline, AbortSignal.timeout(remainingMs)]);
+    const remainingMs = Math.floor(jobDeadlineMs - (Date.now() - startedAt) - 15_000);
+    if (!Number.isFinite(remainingMs) || remainingMs < 8_000) return; // The semantic recovery route and later review pick it up.
+    let optional: AbortSignal;
+    try { optional = AbortSignal.any([deadline, AbortSignal.timeout(remainingMs)]); } catch { return; }
     try {
       await autoBindDocumentBankAccount(db, job.workspace_id, job.document_id, {narrationSample: input.narrations.slice(0, 10)});
     } catch { /* Best-effort. */ }

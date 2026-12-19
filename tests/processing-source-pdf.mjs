@@ -1,3 +1,4 @@
+import {pendingPageNumbers,carryoverSourcePage} from '../lib/processing/page-slice.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
@@ -197,7 +198,7 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
       assert.equal(args.p_source_sha256,hash);
       assert.equal(args.p_rows[0].amount,'10.25');
       assert.equal(args.p_rows[0].pageRow,1);
-      if(!longPages)assert.equal(args.p_rows[0].label,'Card purchase');
+      if(!longPages)assert.equal(args.p_rows[0].label,null,'optional AI description cues no longer run before the ledger is written');
       if(summaryMode==='success'){
         assert.equal(args.p_financial.opening_balance,'0.0000');
         assert.equal(args.p_financial.closing_balance,'500.1234');
@@ -266,6 +267,7 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
     if (name === 'server-only') return {};
     if (name === 'node:crypto') return {createHash,randomUUID:()=> '11111111-1111-4111-8111-111111111111'};
     if (name === '../supabase/service-admin') return {createServiceAdmin:()=>service};
+    if (name === './page-slice.mjs') return {pendingPageNumbers,carryoverSourcePage};
     if (name === './config') return {PROCESSING_CONFIG:{gemmaModel:'@cf/google/gemma-4-26b-a4b-it',pagesPerMicroBatch:3,structuredRowsPerBatch:100,semanticPatternsPerBatch:35,dailyNeuronLimitPerAccount:10000,failoverNeuronThreshold:9500,workerCallTimeoutMs:25000,visionCallTimeoutMs:60000,maxTransientRetries:3,maxActiveJobs:2,visionConcurrency:3,visionRetryBaseMs:1500,maxPdfPages:1000}};
     if (name === '../statement-processing-formats') return {isNativeStatementMime:mime=>mime==='text/csv',isVisualStatementMime:mime=>mime==='application/pdf',isGenericTableMime:mime=>mime==='text/csv',isStructuredFinancialMime:()=>false};
     if (name === './page-checkpoint.mjs') return checkpointModule;
@@ -361,6 +363,8 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
   // A hard provider rejection still fails the job for review.
   ocrFails = true;stage = 5;
   assert.equal(await run(message),'terminal');
+  // A page claimed by the failed run stays protected for the 30 s claim window; the retry arrives after it.
+  chunks.forEach(c=>{if(c.status==='processing')c.started_at=new Date(Date.now()-60_000).toISOString();});
 
   ocrFails = false;stage = 5;emptyReads = 1;
   const finalizations = () => calls.filter(call=>call==='finalize_cloudflare_statement_checkpoints').length;
