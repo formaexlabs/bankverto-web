@@ -8,6 +8,8 @@ export type JobTelemetry = {
   lastCheckpointAt?: string | null;
   lastWorkerHeartbeat?: string | null;
   leaseUntil?: string | null;
+  nextAttemptAt?: string | null;
+  updatedAt?: string | null;
   blockedReason?: string | null;
 };
 
@@ -26,9 +28,24 @@ export function isLeaseExpired(leaseUntil: string | null | undefined, now: numbe
   return deadline !== null && deadline <= now;
 }
 
-/** Manual recovery is offered only for a processing job whose lease_until has actually expired. */
-export function manualRecoveryAvailable(t: Pick<JobTelemetry, 'status' | 'leaseUntil'>, now: number | null): boolean {
-  return now !== null && t.status === 'processing' && isLeaseExpired(t.leaseUntil, now);
+/** A queued job is given this long, after its server-side enqueue or retry time, to be claimed. */
+export const QUEUE_PICKUP_GRACE_MS = 3 * 60_000;
+
+/**
+ * Manual recovery comes from server timestamps only, never from how long the browser has waited:
+ *  - processing: only after the worker's lease_until has actually expired;
+ *  - queued: no worker ever held a lease, so the queue delivery itself was lost. Offered once the
+ *    server-recorded retry slot (next_attempt_at, else the enqueue write updated_at) is more than
+ *    QUEUE_PICKUP_GRACE_MS in the past. Re-dispatch is idempotent, so no live work can be duplicated.
+ */
+export function manualRecoveryAvailable(t: Pick<JobTelemetry, 'status' | 'leaseUntil' | 'nextAttemptAt' | 'updatedAt'>, now: number | null): boolean {
+  if (now === null) return false;
+  if (t.status === 'processing') return isLeaseExpired(t.leaseUntil, now);
+  if (t.status === 'queued') {
+    const reference = time(t.nextAttemptAt) ?? time(t.updatedAt);
+    return reference !== null && reference + QUEUE_PICKUP_GRACE_MS <= now;
+  }
+  return false;
 }
 
 export function pageCounts(t: JobTelemetry): {completed: number; total: number} | null {

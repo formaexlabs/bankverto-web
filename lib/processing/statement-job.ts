@@ -425,6 +425,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     // ciphertext) are only fetched when a page's saved result is actually needed.
     const chunkColumns = 'id,chunk_index,page_start,page_end,status,attempts,error_code,started_at';
     async function loadChunks(withCheckpoint=false): Promise<Chunk[]> {
+      // Used once per job, at finalization, to verify every sealed page.
       const pageSize = withCheckpoint ? 100 : 500;
       const all: Chunk[] = [];
       for (let from = 0; ; from += pageSize) {
@@ -438,6 +439,35 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       }
       return all;
     }
+    // Per-delivery read: three head counts and one small window of the next pending pages, so a
+    // 100+ page statement never reads every page row on each queue delivery.
+    const deliveryWindowPages = PROCESSING_CONFIG.deliveryWindowPages ?? 12;
+    async function countChunks(status?: string, notStatus?: string): Promise<number> {
+      let query = (db.from('processing_chunks').select('id',{count:'exact',head:true}) as any)
+        .eq('job_id',job.id).eq('document_id',job.document_id).eq('workspace_id',job.workspace_id);
+      if (status) query = query.eq('status',status);
+      if (notStatus) query = query.neq('status',notStatus);
+      const result = await query;
+      if (result.error || typeof result.count !== 'number') throw Error('checkpoint_lookup_failed');
+      return result.count as number;
+    }
+    async function loadWindow() {
+      const [total, done, failed, pendingRows] = await Promise.all([
+        countChunks(), countChunks('completed'), countChunks('failed'),
+        (db.from('processing_chunks').select(chunkColumns) as any)
+          .eq('job_id',job.id).eq('document_id',job.document_id).eq('workspace_id',job.workspace_id)
+          .neq('status','completed').order('chunk_index').limit(deliveryWindowPages),
+      ]);
+      if (pendingRows.error || !Array.isArray(pendingRows.data)) throw Error('checkpoint_lookup_failed');
+      return {total, done, failed, pending: pendingRows.data as Chunk[]};
+    }
+    async function readSavedChunk(pageNumber: number): Promise<Chunk | null> {
+      const result = await (db.from('processing_chunks').select(chunkColumns + ',checkpoint') as any)
+        .eq('job_id',job.id).eq('document_id',job.document_id).eq('workspace_id',job.workspace_id)
+        .eq('page_start',pageNumber).maybeSingle();
+      if (result.error) throw Error('checkpoint_lookup_failed');
+      return (result.data as Chunk | null) ?? null;
+    }
     async function ensureCheckpoint(chunk: Chunk) {
       if (chunk.checkpoint !== undefined) return chunk.checkpoint;
       const result = await db.from('processing_chunks').select('checkpoint').eq('id',chunk.id).eq('job_id',job.id).maybeSingle();
@@ -446,13 +476,18 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       return chunk.checkpoint;
     }
     let telemetryTotalPages: number | null = null;
-    let chunks = await loadChunks();
-    if (chunks.length) telemetryTotalPages = chunks.length;
-    if (!isSafeContinuation(job,chunks)) {
+    let win = await loadWindow();
+    let chunks = win.pending;
+    let totalChunks = win.total;
+    let chunkByPage = new Map(chunks.map(c=>[c.page_start,c]));
+    if (totalChunks) telemetryTotalPages = totalChunks;
+    // isSafeContinuation only needs to know whether any page failed and whether a plan exists.
+    const planSummary = totalChunks ? [{status: win.failed > 0 ? 'failed' : 'queued'}] : [];
+    if (!isSafeContinuation(job,planSummary)) {
       return await update('failed','failed',job.progress,'processing_failed',
         'Processing stopped after reading started. Start processing to retry manually.') ? 'terminal' : 'deferred';
     }
-    const completed = new Map(chunks.filter(chunk=>chunk.status==='completed').map(chunk=>[chunk.page_start,chunk]));
+    const windowPages = () => new Set(pendingPageNumbers(chunks));
     const rawPageRange = (source as { statement_metadata?: { page_range?: { start?: unknown; end?: unknown } } | null }).statement_metadata?.page_range;
     const pageRange = rawPageRange && Number.isSafeInteger(rawPageRange.start) && Number.isSafeInteger(rawPageRange.end) && Number(rawPageRange.start) >= 1 && Number(rawPageRange.end) >= Number(rawPageRange.start)
       ? { start: Number(rawPageRange.start), end: Number(rawPageRange.end) }
@@ -465,8 +500,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         return gridPages(await activeTableReader.decodeStatementGrid(bytes,source.original_filename,source.mime_type,deadline),maxPages);
       }
       // Only this delivery's pending pages are rendered, one at a time. Sealed pages are never touched.
-      if(source.mime_type==='application/pdf')return readStatementPdf(bytes,manifest,maxPages,password,page=>completed.has(page),pageRange,
-        chunks.length?new Set(pendingPageNumbers(chunks)):null);
+      if(source.mime_type==='application/pdf')return readStatementPdf(bytes,manifest,maxPages,password,page=>totalChunks>0&&!windowPages().has(page),pageRange,
+        totalChunks?windowPages():null);
       return [await readStatementImage(bytes,manifest,source.mime_type)];
     };
     const pause = (ms:number) => new Promise<void>(resolve=>setTimeout(resolve,ms));
@@ -509,7 +544,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       persistChain = next.catch(() => undefined);
       return next;
     }
-    let completedCount = completed.size;
+    let completedCount = win.done;
     async function yieldJob() {
       // Budget exhausted: return the job to the queue. Progress is not required;
       // the database bounds consecutive progress-free yields.
@@ -766,13 +801,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       const pendingNow = pendingPageNumbers(chunks);
       const sourcePage = carryoverSourcePage(pendingNow);
       const readSaved = async (pageNumber: number) => {
-        const savedChunk = chunks[pageNumber - 1];
+        const savedChunk = await readSavedChunk(pageNumber);
         if (!savedChunk || savedChunk.status !== 'completed') return null;
         const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
-          sha256:source.source_sha256,model:provider.model,page:pageNumber,pageCount:chunks.length};
+          sha256:source.source_sha256,model:provider.model,page:pageNumber,pageCount:totalChunks};
         return openPageCheckpoint(binding, await ensureCheckpoint(savedChunk));
       };
-      if (chunks.length && pendingNow.length) {
+      if (totalChunks && pendingNow.length) {
         const first = await readSaved(1);
         if (first) {
           const hint = formatColumnLayoutHintText((first as { columnLayout?: unknown }).columnLayout);
@@ -789,12 +824,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         // Heartbeat: this delivery owns the lease and is about to read pages.
         await createServiceAdmin(AbortSignal.timeout(8000)).rpc('update_processing_job',{...lease,p_patch:{
           status:'processing',stage:'cloudflare_vision',progress:Math.max(latestProgress,30),error_code:null,error_message:null,
-          current_page:pendingNow[0],total_pages:chunks.length,blocked_reason:null}}).then(()=>undefined,()=>undefined);
+          current_page:pendingNow[0],total_pages:totalChunks,blocked_reason:null}}).then(()=>undefined,()=>undefined);
       }
     }
-    const allChunksCompletedAtStart = chunks.length > 0 && chunks.every((c) => c.status === 'completed');
+    const allChunksCompletedAtStart = totalChunks > 0 && win.done === totalChunks;
     if (allChunksCompletedAtStart) {
-      pageCount = chunks.length;
+      pageCount = totalChunks;
     } else {
       for await (const page of await readPages()) {
         if (page.pageNumber === 1 && 'text' in page && typeof page.text === 'string' && page.text.trim()) {
@@ -835,12 +870,20 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
               }
             }
           }
-          if (chunks.length === 0) {
+          if (totalChunks === 0) {
             const prepared = await db.rpc('prepare_processing_chunks',{...lease,p_page_count:page.pageCount});
             if (prepared.error) throw Error('checkpoint_setup_pending');
-            chunks = await loadChunks();
+            win = await loadWindow();
+            chunks = win.pending; totalChunks = win.total;
+            chunkByPage = new Map(chunks.map(c=>[c.page_start,c]));
+            telemetryTotalPages = totalChunks;
           }
-          assertPagePlan(page.pageCount,chunks as Array<Chunk & {checkpoint:unknown}>);
+          // The window must belong to a plan of exactly this many pages; the full per-page
+          // verification (assertPagePlan over every sealed checkpoint) runs once before finalizing.
+          if (totalChunks !== page.pageCount ||
+              chunks.some(c=>!c.id || c.page_start!==c.chunk_index+1 || c.page_end!==c.page_start)) {
+            throw Error('page_checkpoint_incomplete');
+          }
           const staleLockCutoff = Date.now() - 30_000;
           const isStaleProcessing = (c: Chunk) =>
             c.status === 'processing' && (!c.started_at || !Number.isFinite(Date.parse(c.started_at)) || Date.parse(c.started_at) < staleLockCutoff);
@@ -851,12 +894,21 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           pageCount = page.pageCount;
         }
         if (page.pageCount !== pageCount) throw Error('page_checkpoint_incomplete');
-        const chunk = chunks[page.pageNumber-1];
-        if (!chunk) throw Error('checkpoint_integrity_failed');
+        const chunk = chunkByPage.get(page.pageNumber);
+        if (!chunk) {
+          // Beyond this delivery's window of pending pages: stop here, the next delivery continues.
+          if (totalChunks - win.done > chunks.length && page.pageNumber > (chunks.at(-1)?.page_start ?? 0)) {
+            { const outcome = await flush(); if (outcome) return outcome; }
+            break;
+          }
+          // A sealed page (page 1 is always yielded for its header text): the pre-loop read already
+          // took its layout hint and carryover, so there is nothing to extract.
+          continue;
+        }
         const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
           sha256:source.source_sha256,model:provider.model,page:page.pageNumber,pageCount:page.pageCount};
         if (chunk.status === 'completed') {
-          const nextIsPending = page.pageNumber < page.pageCount && chunks[page.pageNumber]?.status !== 'completed';
+          const nextIsPending = page.pageNumber < page.pageCount && chunkByPage.has(page.pageNumber + 1);
           if (page.pageNumber === 1 || nextIsPending) {
             const saved = openPageCheckpoint(binding, await ensureCheckpoint(chunk));
             if (page.pageNumber === 1) {
@@ -890,7 +942,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       { const outcome = await flush(); if (outcome) return outcome; }
     }
     // Cheap status check first: saved ciphertext is read in full only once, when every page is sealed.
-    if ((await loadChunks()).some(c => c.status !== 'completed')) {
+    if ((await countChunks('completed')) < totalChunks) {
       return await yieldJob();
     }
     const durableChunks=await loadChunks(true);

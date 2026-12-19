@@ -156,6 +156,7 @@ test('the queue verifies the lease and stored source before paid OCR and stops a
   let finalizerReady=true;
   let chunks=[], continuationUnits=0, continuations=0;
   let writeMode='ok', writeFailed=false;
+let maxWindowRows=0, fullMetadataReads=0;
 let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], clock=Date.now();
   const now=Date.now.bind(Date);
   context.mock.method(Date,'now',()=>longPages?clock:now());
@@ -227,10 +228,23 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
     },
     from:table=>{
       if(table==='processing_chunks'){
-        let cols='',id=null;
-        const q={select:c=>{cols=c;return q;},eq:(col,v)=>{if(col==='id')id=v;return q;},order:()=>q,
-          range:async(from,to)=>({data:structuredClone(chunks.slice(from,to+1)).map(c=>{if(!cols.includes('checkpoint'))delete c.checkpoint;return c;})}),
-          maybeSingle:async()=>({data:{checkpoint:structuredClone(chunks.find(c=>c.id===id)?.checkpoint??null)}})};
+        let cols='',id=null,head=false,notStatus=null,status=null,pageStart=null,cap=Infinity;
+        const view=()=>chunks.filter(c=>(!status||c.status===status)&&(!notStatus||c.status!==notStatus)&&(pageStart===null||c.page_start===pageStart));
+        const q={select:(c,opts)=>{cols=c;head=Boolean(opts?.head);return q;},
+          eq:(col,v)=>{if(col==='id')id=v;if(col==='status')status=v;if(col==='page_start')pageStart=v;return q;},
+          neq:(col,v)=>{if(col==='status')notStatus=v;return q;},limit:n=>{cap=n;return q;},order:()=>q,
+          range:async(from,to)=>{if(!cols.includes('checkpoint'))fullMetadataReads++;return {data:structuredClone(chunks.slice(from,to+1)).map(c=>{if(!cols.includes('checkpoint'))delete c.checkpoint;return c;})};},
+          maybeSingle:async()=>pageStart!==null
+            ?{data:structuredClone(view()[0]??null)}
+            :{data:{checkpoint:structuredClone(chunks.find(c=>c.id===id)?.checkpoint??null)}},
+          then:(resolve,reject)=>{
+            let out;
+            if(head)out={count:view().length,error:null};
+            else{
+              if(cap!==Infinity)maxWindowRows=Math.max(maxWindowRows,Math.min(cap,view().length));
+              out={data:structuredClone(view().slice(0,cap)).map(c=>{if(!cols.includes('checkpoint'))delete c.checkpoint;return c;}),error:null};
+            }
+            return Promise.resolve(out).then(resolve,reject);}};
         return q;}
       if(table==='processing_jobs'){const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{document_id:'document',workspace_id:'workspace',status:'processing'}})};return q;}
       assert.equal(table,'documents');
@@ -452,6 +466,8 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
     if(status!=='continued')throw Error('unexpected status '+status);
   }
   assert.ok(done,'the 1,000-page statement completes');
+  assert.ok(maxWindowRows<=12,'a delivery reads at most 12 pending page rows, never all 1,000: '+maxWindowRows);
+  assert.ok(fullMetadataReads<=deliveries+3,'only the single finalization pass pages through every row');
   assert.equal(chunks.length,0,'finalization consumed every saved page checkpoint');
   console.log('scale_1000_pages deliveries='+deliveries+' longest_invocation_ms='+longest+' pages_paid='+paidPages.length);
   assert.ok(longest<=190000,'no invocation runs past its batch cutoff plus one page: '+longest);

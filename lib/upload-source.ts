@@ -1,3 +1,4 @@
+import {sha256HexOfBlob} from './sha256-stream';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {resumableHttpStack} from './resumable-http';
 import {uploadUrlStorage} from './upload-resume';
@@ -20,12 +21,9 @@ export async function quickSourceFingerprint(file: Blob): Promise<string> {
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
 }
 
+/** Streams the file in 4 MiB slices (see sha256-stream.ts); aborts promptly with the upload signal. */
 export async function sourceChecksum(file: File,signal?:AbortSignal): Promise<string> {
-  signal?.throwIfAborted();
-  const content=signal?await withUploadSignal(file.arrayBuffer(),signal):await file.arrayBuffer();
-  const digest = await crypto.subtle.digest('SHA-256', content);
-  signal?.throwIfAborted();
-  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+  return sha256HexOfBlob(file, signal, slice => signal ? withUploadSignal(slice, signal) : slice);
 }
 
 export async function uploadToSignedStorageUrl(

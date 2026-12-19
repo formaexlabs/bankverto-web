@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {isLeaseExpired,manualRecoveryAvailable,savedPagesLabel,ageLabel,workerStateLabel,pageCounts} from '../lib/processing-telemetry.ts';
 import {pendingPageNumbers,carryoverSourcePage,isFreshlyClaimed} from '../lib/processing/page-slice.mjs';
 import {deriveUploadDocumentId,classifyUploadState} from '../lib/upload-idempotency.ts';
+import {createHash,randomBytes} from 'node:crypto';
+import {Sha256,sha256HexOfBlob} from '../lib/sha256-stream.ts';
 import {detectPdfEncryption,scanPdfPageCount,inspectPdfMetadata} from '../lib/pdf-bounded-scan.ts';
 
 const read=file=>readFileSync(file,'utf8');
@@ -30,10 +32,17 @@ const statementProcessing=read('app/(app)/statements/[id]/StatementProcessing.ts
  assert.equal(isLeaseExpired('not a date',now),false);
  assert.equal(manualRecoveryAvailable({status:'processing',leaseUntil:future},now),false,'a live lease is never recoverable, however old the last write');
  assert.equal(manualRecoveryAvailable({status:'processing',leaseUntil:past},now),true);
- assert.equal(manualRecoveryAvailable({status:'queued',leaseUntil:past},now),false);
+ assert.equal(manualRecoveryAvailable({status:'queued',leaseUntil:past},now),false,'a queued job is not judged by a stale lease field');
+ const minutesAgo=m=>new Date(now-m*60_000).toISOString();
+ assert.equal(manualRecoveryAvailable({status:'queued',updatedAt:minutesAgo(1)},now),false,'a freshly queued job is still inside the pickup grace');
+ assert.equal(manualRecoveryAvailable({status:'queued',updatedAt:minutesAgo(10)},now),true,'a never-claimed queued job whose delivery was lost is recoverable');
+ assert.equal(manualRecoveryAvailable({status:'queued',updatedAt:minutesAgo(30),nextAttemptAt:minutesAgo(-5)},now),false,'a scheduled retry in the future is not stuck');
+ assert.equal(manualRecoveryAvailable({status:'queued',updatedAt:minutesAgo(30),nextAttemptAt:minutesAgo(5)},now),true,'a retry slot that passed unclaimed is recoverable');
+ assert.equal(manualRecoveryAvailable({status:'queued'},now),false,'no server timestamp means no guess');
+ assert.equal(manualRecoveryAvailable({status:'completed',updatedAt:minutesAgo(99)},now),false);
  assert.equal(manualRecoveryAvailable({status:'processing',leaseUntil:null},now),false);
  assert.equal(manualRecoveryAvailable({status:'processing',leaseUntil:past},null),false,'unknown clock never offers recovery');
- assert.match(statementProcessing,/manualRecoveryAvailable\(\{status, leaseUntil: job\?\.lease_until\}, clock\)/);
+ assert.match(statementProcessing,/manualRecoveryAvailable\(\{status, leaseUntil: job\?\.lease_until, nextAttemptAt: job\?\.next_attempt_at, updatedAt: job\?\.updated_at\}, clock\)/);
  assert.doesNotMatch(statementProcessing,/Date\.parse\(job\?\.updated_at/,'recovery is not inferred from time since the last write');
  console.log('PASS stale-lease recovery appears only after lease_until expires');
 }
@@ -58,9 +67,10 @@ const statementProcessing=read('app/(app)/statements/[id]/StatementProcessing.ts
  assert.equal(carryoverSourcePage([1,2]),null);
  assert.equal(carryoverSourcePage([]),null);
  const job=read('lib/processing/statement-job.ts');
- assert.match(job,/new Set\(pendingPageNumbers\(chunks\)\)/,'only pending pages are rendered');
+ assert.match(job,/windowPages\(\)/,'only pending pages of the delivery window are rendered');
  assert.match(job,/status\.in\.\(queued,failed,retrying\),and\(status\.eq\.processing,started_at\.lt\./,'the page claim is a conditional update that a sealed page cannot satisfy');
- assert.match(job,/\(await loadChunks\(\)\)\.some\(c => c\.status !== 'completed'\)[\s\S]*?const durableChunks=await loadChunks\(true\)/,'ciphertext is loaded once, after every page is sealed');
+ assert.match(job,/countChunks\('completed'\)\) < totalChunks[\s\S]*?const durableChunks=await loadChunks\(true\)/,'ciphertext is loaded once, after every page is sealed');
+ assert.match(job,/neq\('status','completed'\)[\s\S]*?\.limit\(deliveryWindowPages\)/,'each delivery reads a bounded window of pending pages, not every page row');
  console.log('PASS duplicate queue deliveries do not replay sealed checkpoints');
 }
 
@@ -143,4 +153,16 @@ const statementProcessing=read('app/(app)/statements/[id]/StatementProcessing.ts
  assert.deepEqual(await inspectPdfMetadata(new Blob([text])),{pageCount:3,passwordRequired:false});
  assert.deepEqual(await inspectPdfMetadata(trailerEncrypted),{pageCount:null,passwordRequired:true});
  console.log('PASS bounded PDF inspection: header/trailer encryption windows and slice-boundary page counts');
+}
+
+// 5. Streaming SHA-256 matches node:crypto at every padding and slice boundary.
+{
+ for(const size of [0,1,55,56,63,64,65,119,120,127,128,1000,4*1024*1024-1,4*1024*1024,4*1024*1024+1,9*1024*1024+17]){
+  const data=randomBytes(size);
+  const expected=createHash('sha256').update(data).digest('hex');
+  const chunked=new Sha256();for(let at=0;at<size;at+=777)chunked.update(data.subarray(at,Math.min(size,at+777)));
+  assert.equal(chunked.hex(),expected,'chunked '+size);
+  assert.equal(await sha256HexOfBlob(new Blob([data])),expected,'file '+size);
+ }
+ console.log('PASS streaming SHA-256 equals node:crypto for 16 sizes, including 4 MiB slice and 64-byte block edges');
 }

@@ -35,6 +35,7 @@ type Job = {
   last_checkpoint_at?: string | null;
   last_worker_heartbeat?: string | null;
   lease_until?: string | null;
+  next_attempt_at?: string | null;
   blocked_reason?: string | null;
 };
 
@@ -120,7 +121,7 @@ export default function StatementProcessing({
   // Recovery is offered only when the server's own lease_until deadline has passed. Elapsed time since
   // the last write proves nothing: a worker reading a long statement holds a live lease.
   const stalled = active && !waitingForUpload && canProcess && Boolean(jobId) &&
-    manualRecoveryAvailable({status, leaseUntil: job?.lease_until}, clock);
+    manualRecoveryAvailable({status, leaseUntil: job?.lease_until, nextAttemptAt: job?.next_attempt_at, updatedAt: job?.updated_at}, clock);
 
   const startProcessing = useCallback(() => {
     if (!jobId || requestInFlight.current) return;
@@ -282,7 +283,7 @@ export default function StatementProcessing({
       )}
       {stalled && !error && (
         <form onSubmit={resume} className="status warn" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <span>The worker&apos;s lease has expired. Saved pages are kept and processing continues from them.</span>
+          <span>{status === 'queued' ? 'No worker picked this up from the queue. Saved pages are kept and processing continues from them.' : 'The worker\u2019s lease has expired. Saved pages are kept and processing continues from them.'}</span>
           <button className="btn" disabled={pending}>{pending ? 'Resuming…' : 'Resume processing'}</button>
         </form>
       )}
