@@ -76,19 +76,26 @@ async function renderStatementPage(document: Awaited<ReturnType<typeof openState
     if (!(Number.isFinite(size.width) && Number.isFinite(size.height) && size.width > 0 && size.height > 0)) throw new Error('invalid_page_size');
     const viewport = page.getViewport({scale: maxVisionSide / Math.max(size.width, size.height)});
     const canvas = createCanvas(Math.max(1, Math.ceil(viewport.width)), Math.max(1, Math.ceil(viewport.height)));
-    await renderPdfPageWithImageValidation(() => page.render({canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff'}).promise);
-    let jpeg = canvas.toBuffer('image/jpeg', 85);
-    if (jpeg.length > 3_800_000) {
-      jpeg = await sharp(jpeg).jpeg({quality: 72}).toBuffer();
+    try {
+      await renderPdfPageWithImageValidation(() => page.render({canvas: canvas as unknown as HTMLCanvasElement, viewport, background: '#ffffff'}).promise);
+      let jpeg = canvas.toBuffer('image/jpeg', 85);
+      if (jpeg.length > 3_800_000) {
+        jpeg = await sharp(jpeg).jpeg({quality: 72}).toBuffer();
+      }
+      const rawText = await readEmbeddedPageText(page);
+      const sanity = assessPdfPageTextSanity(rawText);
+      return {
+        jpeg,
+        text: sanity.sane ? rawText : '',
+        textQuality: sanity.sane ? ('sane' as const) : ('vision_required' as const),
+        textSanityReason: sanity.reason,
+      };
+    } finally {
+      // Release the full-resolution raster now: only one page is ever rendered at a time,
+      // and the JPEG is the only buffer that survives into the provider call.
+      canvas.width = 1;
+      canvas.height = 1;
     }
-    const rawText = await readEmbeddedPageText(page);
-    const sanity = assessPdfPageTextSanity(rawText);
-    return {
-      jpeg,
-      text: sanity.sane ? rawText : '',
-      textQuality: sanity.sane ? ('sane' as const) : ('vision_required' as const),
-      textSanityReason: sanity.reason,
-    };
   } finally {
     page.cleanup();
   }
@@ -154,6 +161,7 @@ export async function* readStatementPdf(
   password?: string,
   skipPageRender?: (pageNumber: number) => boolean,
   pageRange?: { start: number; end: number } | null,
+  onlyPages?: ReadonlySet<number> | null,
 ) {
   verifyStatementSource(bytes, manifest);
   if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') throw new Error('invalid_pdf_source');
@@ -188,6 +196,8 @@ export async function* readStatementPdf(
     for (let idx = 0; idx < selectedPageCount; idx++) {
       const pdfPageNumber = startPage + idx;
       const logicalPageNumber = idx + 1;
+      // A delivery reads only its pending pages; saved pages are never touched again.
+      if (onlyPages && !onlyPages.has(logicalPageNumber)) continue;
       // Completed pages are supplied by authenticated checkpoints; do not re-render them.
       const readBoundaryContext = async (includeImages=false) => {
         async function adjacentText(number:number, edge:'start'|'end') {

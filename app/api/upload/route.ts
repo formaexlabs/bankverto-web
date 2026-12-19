@@ -6,6 +6,8 @@ import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {MAX_UPLOAD_FILE_BYTES} from '@/lib/upload-allowance';
 import {readBoundedRequestBody, RequestBodyTooLarge} from '@/lib/request-body';
+import {detectPdfEncryption} from '@/lib/pdf-bounded-scan';
+import {deriveUploadDocumentId,validSourceHash,validUploadRequestId} from '@/lib/upload-idempotency';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_DIRECT_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -52,8 +54,9 @@ export async function POST(req: Request) {
       }
       uploadedHeaderBytes = new Uint8Array(await fileEntry.slice(0, 16).arrayBuffer());
       if (body?.mimeType === 'application/pdf') {
-        const pdfText = new TextDecoder('latin1').decode(new Uint8Array(await fileEntry.arrayBuffer()));
-        multipartEncryptedPdf = /\/Encrypt\b/.test(pdfText);
+        // Header and trailer windows only. Full validation happens in the worker's first stage, which
+        // already reports password and format problems without a whole-file decode here.
+        multipartEncryptedPdf = await detectPdfEncryption(fileEntry);
       }
     } catch {
       return NextResponse.json({error: 'Invalid multipart upload request.'}, {status: 400});
@@ -91,6 +94,15 @@ export async function POST(req: Request) {
       !body.storagePath.startsWith(`${body.workspaceId}/${body.documentId}/`)
     ) {
       return NextResponse.json({error: 'Invalid storage path.'}, {status: 400});
+    }
+  }
+  if (body.uploadRequestId !== undefined || body.sourceHash !== undefined) {
+    if (!validUploadRequestId(body.uploadRequestId) || !validSourceHash(body.sourceHash)) {
+      return NextResponse.json({error: 'Invalid upload identity.', code: 'upload_identity_invalid'}, {status: 400});
+    }
+    // One (workspace, request, source hash) maps to one document: a retry can never create a second one.
+    if (await deriveUploadDocumentId(body.workspaceId, body.uploadRequestId, body.sourceHash) !== String(body.documentId).toLowerCase()) {
+      return NextResponse.json({error: 'Choose the same original file to resume this upload.', code: 'upload_identity_mismatch'}, {status: 409});
     }
   }
   body.filename = filename;

@@ -4,6 +4,7 @@ import { createServiceAdmin } from '@/lib/supabase/service-admin';
 import { readBoundedRequestBody, RequestBodyTooLarge } from '@/lib/request-body';
 import { uploadMime } from '@/lib/upload-source';
 import { processingReadiness } from '@/lib/processing-readiness';
+import { deriveUploadDocumentId, validSourceHash, validUploadRequestId } from '@/lib/upload-idempotency';
 
 export const maxDuration = 30;
 
@@ -72,9 +73,21 @@ export async function POST(req: Request) {
     workspaceId = personalWorkspaceId;
   }
 
-  const documentId = typeof body.documentId === 'string' && UUID.test(body.documentId)
+  let documentId = typeof body.documentId === 'string' && UUID.test(body.documentId)
     ? body.documentId
     : crypto.randomUUID();
+  // Idempotency key: (workspace_id, upload_request_id, source_hash). The same key always maps to the
+  // same document, so a retried preparation reuses the committed record and its single quota reservation.
+  if (body.uploadRequestId !== undefined || body.sourceHash !== undefined) {
+    if (!validUploadRequestId(body.uploadRequestId) || !validSourceHash(body.sourceHash)) {
+      return NextResponse.json({ error: 'Invalid upload identity.', code: 'upload_identity_invalid' }, { status: 400 });
+    }
+    const derived = await deriveUploadDocumentId(workspaceId, body.uploadRequestId, body.sourceHash);
+    if (typeof body.documentId === 'string' && body.documentId.toLowerCase() !== derived) {
+      return NextResponse.json({ error: 'Choose the same original file to resume this upload.', code: 'upload_identity_mismatch' }, { status: 409 });
+    }
+    documentId = derived;
+  }
 
   if (!(await processingReadiness(mimeType)).ready) {
     return NextResponse.json(

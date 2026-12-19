@@ -7,6 +7,19 @@ export function uploadMime(filename: string): string | null {
   return ({pdf: 'application/pdf', csv: 'text/csv', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', ofx:'application/x-ofx', qfx:'application/x-qfx', xml:'application/xml', mt940:'application/x-mt940', sta:'application/x-mt940', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls:'application/vnd.ms-excel'} as Record<string, string>)[filename.split('.').pop()?.toLowerCase() || ''] || null;
 }
 
+/** Cheap identity for preparation: size plus the first and last 64 KiB. It keys the idempotent
+ * preparation transaction so the transfer can start before the whole file has been hashed. */
+export async function quickSourceFingerprint(file: Blob): Promise<string> {
+  const edge = 64 * 1024;
+  const head = new Uint8Array(await file.slice(0, edge).arrayBuffer());
+  const tail = new Uint8Array(await file.slice(Math.max(edge, file.size - edge), file.size).arrayBuffer());
+  const prefix = new TextEncoder().encode(`bankverto-quick-v1|${file.size}|`);
+  const joined = new Uint8Array(prefix.length + head.length + tail.length);
+  joined.set(prefix, 0); joined.set(head, prefix.length); joined.set(tail, prefix.length + head.length);
+  const digest = await crypto.subtle.digest('SHA-256', joined);
+  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+}
+
 export async function sourceChecksum(file: File,signal?:AbortSignal): Promise<string> {
   signal?.throwIfAborted();
   const content=signal?await withUploadSignal(file.arrayBuffer(),signal):await file.arrayBuffer();

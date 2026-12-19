@@ -52,7 +52,12 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const canEditTransactions=!ca||globalAdmin===true||['owner','admin'].includes(role);const canProcess=doc.uploaded_by===user.id||canEditTransactions;
  const canCheckSemantic=doc.uploaded_by===user.id&&unifiedSemanticEnabled();
  const [{data:job},{data:transactions,error,count},{data:accounts},{data:markdown},initialReviewStateResult,semanticResult,allowanceResult]=await Promise.all([
-  s.from('processing_jobs').select('id,status,stage,progress,attempts,continuations,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows').eq('document_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
+  // Telemetry columns arrive with the Phase 2 migration; fall back to the original columns until it is applied.
+  (async()=>{
+   const latest=(columns:string)=>s.from('processing_jobs').select(columns).eq('document_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle() as unknown as PromiseLike<{data:any;error:unknown}>;
+   const withTelemetry=await latest('id,status,stage,progress,attempts,continuations,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows,completed_pages,total_pages,current_page,last_checkpoint_at,last_worker_heartbeat,lease_until,blocked_reason');
+   return withTelemetry.error?latest('id,status,stage,progress,attempts,continuations,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows'):withTelemetry;
+  })(),
   s.from('transactions').select('id,transaction_date,value_date,transaction_time,bank_reference,running_balance::text,statement_sequence,source_page,source_row,source_serial,source_bbox,extraction_evidence,financial_confidence,narration_confidence,review_fields,merchant_name,merchant_name_source,merchant_name_confidence,merchant_name_incomplete,merchant_raw,description,manual_description,amount::text,currency,direction,confidence,review_required,category_id,category_source,category_confidence,category_review_required,category_rationale,transaction_label,semantic_model,semantic_counterparty,transaction_type,payment_rail,identity_type',{count:'exact'}).eq('document_id',id).order('transaction_date',{ascending:false}).order('statement_sequence',{ascending:false}).order('id',{ascending:false}).range((page-1)*size,page*size-1),
   ca?Promise.resolve({data:[] as any[]}):s.from('financial_accounts').select('id,name,institution,currency,last4,active').eq('workspace_id',doc.workspace_id).order('active',{ascending:false}).order('created_at'),
   s.from('document_markdown').select('expires_at').eq('document_id',id).maybeSingle(),

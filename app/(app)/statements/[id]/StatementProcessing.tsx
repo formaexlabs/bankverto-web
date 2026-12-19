@@ -12,6 +12,7 @@ import ProcessingStatus from '../../../components/ProcessingStatus';
 import { isRecoverableAIProviderError,sourceNeedsReplacement as needsReplacementSource } from '@/lib/processing-errors';
 import { startVisiblePolling } from '@/lib/visible-polling';
 import { createTimeoutSignal } from '@/lib/abort-signal';
+import { manualRecoveryAvailable } from '@/lib/processing-telemetry';
 import { useBrowserClock } from '@/lib/browser-clock';
 
 type Job = {
@@ -27,6 +28,14 @@ type Job = {
   updated_at: string | null;
   error_code: string | null;
   error_message: string | null;
+  // Real worker telemetry (processing_jobs). Absent on rows read before the Phase 2 migration.
+  completed_pages?: number | null;
+  total_pages?: number | null;
+  current_page?: number | null;
+  last_checkpoint_at?: string | null;
+  last_worker_heartbeat?: string | null;
+  lease_until?: string | null;
+  blocked_reason?: string | null;
 };
 
 type Props = {
@@ -108,8 +117,10 @@ export default function StatementProcessing({
   // resume when the job has not moved for longer than a queue delivery should take.
   const jobId = job?.id;
   const clock = useBrowserClock();
-  const stalled = active && !waitingForUpload && canProcess && Boolean(jobId) && clock !== null &&
-    Boolean(job?.updated_at) && clock - Date.parse(job?.updated_at || '') > (status === 'processing' ? 6 * 60_000 : 2 * 60_000);
+  // Recovery is offered only when the server's own lease_until deadline has passed. Elapsed time since
+  // the last write proves nothing: a worker reading a long statement holds a live lease.
+  const stalled = active && !waitingForUpload && canProcess && Boolean(jobId) &&
+    manualRecoveryAvailable({status, leaseUntil: job?.lease_until}, clock);
 
   const startProcessing = useCallback(() => {
     if (!jobId || requestInFlight.current) return;
@@ -244,6 +255,8 @@ export default function StatementProcessing({
         totalRows={job?.enrichment_total_rows}
         pageCount={pageCount}
         expiredFromErrorCode={expiredFromErrorCode}
+        telemetry={job?{completedPages:job.completed_pages,totalPages:job.total_pages,currentPage:job.current_page,
+          lastCheckpointAt:job.last_checkpoint_at,lastWorkerHeartbeat:job.last_worker_heartbeat,leaseUntil:job.lease_until,blockedReason:job.blocked_reason}:null}
       />}
       {waitingForUpload && (
         <div className="card">
@@ -269,7 +282,7 @@ export default function StatementProcessing({
       )}
       {stalled && !error && (
         <form onSubmit={resume} className="status warn" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <span>This statement has not moved for a while. Saved pages are kept.</span>
+          <span>The worker's lease has expired. Saved pages are kept and processing continues from them.</span>
           <button className="btn" disabled={pending}>{pending ? 'Resuming…' : 'Resume processing'}</button>
         </form>
       )}

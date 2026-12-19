@@ -6,8 +6,10 @@ import {workspaceCookieValue} from '@/lib/ca-workspace-request';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
-import {sourceChecksum,uploadMime,uploadToSignedStorageUrl} from '@/lib/upload-source';
-import {prepareStatementUpload,uploadFailureMessage} from '@/lib/upload-preparation';
+import {sourceChecksum,quickSourceFingerprint,uploadMime,uploadToSignedStorageUrl} from '@/lib/upload-source';
+import {inspectPdfMetadata} from '@/lib/pdf-bounded-scan';
+import {deriveUploadDocumentId} from '@/lib/upload-idempotency';
+import {prepareStatementUpload,uploadFailureMessage,fetchUploadState,uploadStateLabel,type UploadPreparationState} from '@/lib/upload-preparation';
 import {uploadRequest,withUploadSignal} from '@/lib/upload-request';
 import {UPLOAD_SESSION_ENDED,uploadResumeReference,rememberUploadResume,forgetUploadResume} from '@/lib/upload-resume';
 import {createClient} from '@/lib/supabase/browser';
@@ -26,17 +28,9 @@ async function fetchAllowance(url:string,signal?:AbortSignal):Promise<UploadAllo
  if(!response.ok||!allowance)throw Error('Your upload allowance could not be loaded. Retry shortly.');
  return allowance;
 }
+// Bounded: encryption from the header/trailer windows, page count from a 1 MiB-at-a-time scan.
 async function inspectPdfClientMetadata(file:File):Promise<{pageCount:number|null;passwordRequired:boolean}>{
- try{
-  const buf=new Uint8Array(await file.arrayBuffer());
-  const text=new TextDecoder('latin1').decode(buf);
-  const passwordRequired=/\/Encrypt\b/.test(text);
-  const pageMatches=text.match(/\/Type\s*\/Page\b(?!s)/g);
-  const pageCount=pageMatches&&pageMatches.length>=1&&pageMatches.length<=1000?pageMatches.length:null;
-  return {pageCount,passwordRequired};
- }catch{
-  return {pageCount:null,passwordRequired:false};
- }
+ return inspectPdfMetadata(file);
 }
 export default function Upload({caContext,embedded=false,defaultAccountId,onBusyChange}:{caContext?:{workspaceId:string;clientId:string};embedded?:boolean;defaultAccountId?:string;onBusyChange?:(busy:boolean)=>void}){
  const router=useRouter();
@@ -157,7 +151,8 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
     const file=entry.file,mime=uploadMime(file.name)!;let key='';let savedId=entry.id;let sourceUploaded=false;
     try{
      patch(entry.key,{stage:'preparing',error:undefined});
-     const sha256=await sourceChecksum(file,signal);
+     // A cheap identity (size + first/last 64 KiB) keys preparation, so the transfer starts without hashing the whole file first.
+     const sourceHash=await quickSourceFingerprint(file);
      const headerSlice=new Uint8Array(await file.slice(0,16).arrayBuffer());
      let headerBinary='';
      for(let i=0;i<headerSlice.length;i++)headerBinary+=String.fromCharCode(headerSlice[i]);
@@ -177,11 +172,17 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
      const selectedPageCount=hasMultiPagePdf
       ?(selectedPageEnd-selectedPageStart+1)
       :pdfMeta.pageCount;
-     const reference=await withUploadSignal(uploadResumeReference({userId:user.id,workspaceId:workspace.id,clientId:isCA?clientId:null,checksum:sha256,filename:file.name}),signal);
+     const reference=await withUploadSignal(uploadResumeReference({userId:user.id,workspaceId:workspace.id,clientId:isCA?clientId:null,checksum:sourceHash,filename:file.name}),signal);
      key=reference.key;
      const requestedId=embedded?null:params.get('resumeId');
-     let id=entries.length===1&&requestedId&&!expiredResumeIds.current.has(requestedId)?requestedId:entry.id||reference.id;
+     const resumesExisting=Boolean(entries.length===1&&requestedId&&!expiredResumeIds.current.has(requestedId))||Boolean(entry.id);
+     // Keyed uploads: (workspace_id, upload_request_id, source_hash) always yields the same document.
+     const uploadRequestId=reference.id;
+     let id=resumesExisting?(entries.length===1&&requestedId&&!expiredResumeIds.current.has(requestedId)?requestedId:entry.id!):await deriveUploadDocumentId(workspace.id,uploadRequestId,sourceHash);
      if(!/^[0-9a-f-]{36}$/i.test(id))id=crypto.randomUUID();
+     const idempotencyKey=resumesExisting?{}:{uploadRequestId,sourceHash};
+     const probe=resumesExisting?undefined:(probeSignal?:AbortSignal)=>fetchUploadState({workspaceId:workspace.id,uploadRequestId,sourceHash},probeSignal??signal);
+     const onUploadState=(state:UploadPreparationState)=>patch(entry.key,{stage:state==='preparation_pending'||state==='transfer_in_progress'||state==='finalization_pending'?state:'preparing_retry'});
      signal.throwIfAborted();rememberUploadResume(key,id);
      savedId=id;
      if(mime==='application/pdf'&&pdfMeta.passwordRequired&&!entry.password.trim()){
@@ -190,7 +191,7 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
       patch(entry.key,{id:undefined,stage:'password_required',passwordRequired:true,error:undefined});
       continue;
      }
-     const signedPrepare=await uploadRequest('/api/upload/prepare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId:id,workspaceId:workspace.id,fileName:file.name,mimeType:mime,fileSize:file.size,resuming:Boolean(entry.id||resuming),...(selectedPageCount?{pageCount:selectedPageCount}:{}),...(hasMultiPagePdf&&entry.pageRangeMode==='custom'?{pageStart:selectedPageStart,pageEnd:selectedPageEnd}:{})})},signal,30000);
+     const signedPrepare=await prepareStatementUpload(JSON.stringify({documentId:id,...idempotencyKey,workspaceId:workspace.id,fileName:file.name,mimeType:mime,fileSize:file.size,resuming:Boolean(entry.id||resuming),...(selectedPageCount?{pageCount:selectedPageCount}:{}),...(hasMultiPagePdf&&entry.pageRangeMode==='custom'?{pageStart:selectedPageStart,pageEnd:selectedPageEnd}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal,{url:'/api/upload/prepare',timeoutMs:30000,probe,onState:onUploadState});
      const signedPayload=await signedPrepare.json().catch(()=>({}));
      if(!signedPrepare.ok){
       if(signedPrepare.status===429){
@@ -203,13 +204,16 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
       throw Error(signedPayload.error||'The upload could not be prepared.');
      }
      const storagePath=typeof signedPayload.storagePath==='string'?signedPayload.storagePath:undefined;
+     // The full SHA-256 is computed while the file transfers, not before it begins.
+     const checksumPromise=sourceChecksum(file,signal);checksumPromise.catch(()=>undefined);
      if(signedPayload.signedUrl){
       patch(entry.key,{id,stage:'uploading',percent:0});
       await uploadToSignedStorageUrl(signedPayload.signedUrl,file,mime,percent=>patch(entry.key,{percent}),{signal});
       sourceUploaded=true;
      }
      patch(entry.key,{stage:'preparing'});
-     const response=await prepareStatementUpload(JSON.stringify({documentId:id,workspaceId:workspace.id,clientId:isCA?clientId:null,...(storagePath?{storagePath}:{}),fileName:file.name,filename:file.name,mimeType:mime,fileSize:file.size,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(!isCA&&entry.accountId?{accountId:entry.accountId}:{}),...(magicBytes?{magicBytes}:{}),...(selectedPageCount?{pageCount:selectedPageCount}:{}),...(hasMultiPagePdf&&entry.pageRangeMode==='custom'?{pageStart:selectedPageStart,pageEnd:selectedPageEnd}:{}),...(mime==='application/pdf'&&pdfMeta.passwordRequired?{passwordRequired:true,passwordProvided:Boolean(entry.password.trim())}:{}),...(mime==='application/pdf'&&entry.password.trim()?{pdfPassword:entry.password}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal);
+     const sha256=await checksumPromise;
+     const response=await prepareStatementUpload(JSON.stringify({documentId:id,...idempotencyKey,workspaceId:workspace.id,clientId:isCA?clientId:null,...(storagePath?{storagePath}:{}),fileName:file.name,filename:file.name,mimeType:mime,fileSize:file.size,byteSize:file.size,sha256,processingAcknowledged:true,processingNoticeVersion:isGenericTableMime(mime)?GRID_PROCESSING_NOTICE_VERSION:PROCESSING_NOTICE_VERSION,...(!isCA&&entry.accountId?{accountId:entry.accountId}:{}),...(magicBytes?{magicBytes}:{}),...(selectedPageCount?{pageCount:selectedPageCount}:{}),...(hasMultiPagePdf&&entry.pageRangeMode==='custom'?{pageStart:selectedPageStart,pageEnd:selectedPageEnd}:{}),...(mime==='application/pdf'&&pdfMeta.passwordRequired?{passwordRequired:true,passwordProvided:Boolean(entry.password.trim())}:{}),...(mime==='application/pdf'&&entry.password.trim()?{pdfPassword:entry.password}:{})}),()=>patch(entry.key,{stage:'preparing_retry'}),signal,{probe,onState:onUploadState});
      const prepared=await response.json();
      if(!response.ok){
       if(prepared.code==='PDF_PASSWORD_REQUIRED'){
@@ -289,9 +293,9 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   {entries.length>0&&<ol className='batch-files'>{entries.map(entry=>{
    const mime=uploadMime(entry.file.name)||'';
    const EntryIcon=mime==='application/pdf'?FileText:mime.startsWith('image/')?ImageIcon:isGenericTableMime(mime)?FileSpreadsheet:Code2;
-   const statusLabel=entry.stage==='queued'?'Saved · Processing in background':entry.stage==='password_required'?'Password required':entry.stage==='cancelled'?'Transfer stopped':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing…':entry.stage==='preparing_retry'?'Reconnecting…':entry.stage==='preparing'?'Preparing…':'Ready';
+   const statusLabel=entry.stage==='queued'?'Saved · Processing in background':entry.stage==='password_required'?'Password required':entry.stage==='cancelled'?'Transfer stopped':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing…':entry.stage==='preparing_retry'?'Reconnecting…':['preparation_pending','transfer_in_progress','finalization_pending'].includes(entry.stage)?uploadStateLabel(entry.stage as UploadPreparationState):entry.stage==='preparing'?'Preparing…':'Ready';
    const pillClass=entry.stage==='queued'?'workspace-pill green':entry.stage==='error'||entry.stage==='cancelled'||entry.stage==='password_required'?'workspace-pill':'workspace-pill grey';
-   const pillStyle=entry.stage==='error'||entry.stage==='cancelled'||entry.stage==='password_required'?{background:'rgba(234,88,12,0.12)',color:'var(--color-orange)'}:['uploading','starting','preparing','preparing_retry'].includes(entry.stage)?{background:'rgba(249,115,22,0.12)',color:'var(--color-orange)'}:undefined;
+   const pillStyle=entry.stage==='error'||entry.stage==='cancelled'||entry.stage==='password_required'?{background:'rgba(234,88,12,0.12)',color:'var(--color-orange)'}:['uploading','starting','preparing','preparing_retry','preparation_pending','transfer_in_progress','finalization_pending'].includes(entry.stage)?{background:'rgba(249,115,22,0.12)',color:'var(--color-orange)'}:undefined;
    return <li key={entry.key} data-stage={entry.stage}>
     <div className='batch-file-heading'>
      <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}>

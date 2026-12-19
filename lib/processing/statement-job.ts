@@ -6,6 +6,7 @@ import {isNativeStatementMime,isVisualStatementMime,isGenericTableMime,isStructu
 import {hasStatementVisionConsent,hasStatementGridConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
 import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
+import {pendingPageNumbers,carryoverSourcePage} from './page-slice.mjs';
 import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './page-checkpoint-coverage.mjs';
 import type * as NativeReader from './native-import';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
@@ -144,7 +145,7 @@ async function descriptionCues(
   return labels;
 }
 
-import {hasUnifiedSemanticConsent, enqueueUnifiedSemantics} from './semantic-job';
+import {enqueueUnifiedSemantics} from './semantic-job';
 import {autoBindDocumentBankAccount} from '../ca-bank-accounts';
 import {autoLinkPersonalFinancialAccount} from '../personal-accounts';
 import {scanAndFlagWorkspaceCrossAccountTransfers} from '../cross-account-transfers';
@@ -235,7 +236,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   // Time model: B (no new page attempt after) + T (one provider call) + checkpoint
   // write < D (job deadline) < M (function maxDuration, 300 s on Vercel Hobby/Fluid).
   const wallClockBudgetMs = PROCESSING_CONFIG.workerWallClockBudgetMs ?? 150_000;
-  const visionCallCapMs = PROCESSING_CONFIG.visionCallCapMs ?? 65_000;
+  const visionCallCapMs = PROCESSING_CONFIG.visionCallCapMs ?? 45_000;
   const jobDeadlineMs = PROCESSING_CONFIG.jobDeadlineMs ?? 270_000;
   const maxPagesPerInvocation = PROCESSING_CONFIG.maxPagesPerInvocation ?? 1000;
   const deadline = AbortSignal.timeout(jobDeadlineMs);
@@ -259,12 +260,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   if (['failed', 'awaiting_input', 'cancelled'].includes(job.status)) return 'terminal';
   if (job.status !== 'processing' || job.worker_id !== worker) return 'deferred';
 
-  async function update(status: string, stage: string, progress: number, errorCode: string | null, message: string | null, lastErrorDetail: Record<string, unknown> | null = null) {
+  async function update(status: string, stage: string, progress: number, errorCode: string | null, message: string | null, lastErrorDetail: Record<string, unknown> | null = null, telemetry: Record<string, unknown> = {}) {
     // A provider deadline must leave time to record the reason or stop for manual recovery.
     const finish = createServiceAdmin(AbortSignal.timeout(8000));
     const result = await finish.rpc('update_processing_job', {...lease, p_patch: {
       status, stage, progress, error_code: errorCode, error_message: message,
       ...(lastErrorDetail ? {last_error_detail: lastErrorDetail} : {}),
+      ...telemetry,
     }});
     if (result.error) throw new Error('processing_status_unavailable');
     return result.data === true;
@@ -313,8 +315,33 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       'ca_page_quota_reached',
       'page_checkpoint_incomplete',
       'source_checksum_mismatch',
+      'ledger_row_count_mismatch',
     ].find((code) => errMsg.includes(code));
     throw new Error(knownCode ?? 'ledger_write_failed');
+  }
+
+  // Optional enrichment. It starts only after the ledger is written, counted and the job is
+  // completed, so nothing here can fail, delay or undo a finished statement. Semantic work is
+  // queued; account matching and cross-account scans are best-effort and time-boxed.
+  async function afterLedgerCompleted(input: {filename: string|null; headerText?: string; narrations: string[]; currency: string|null}) {
+    const remainingMs = jobDeadlineMs - (Date.now() - startedAt) - 15_000;
+    if (remainingMs < 8_000) return; // The semantic recovery route and later review pick it up.
+    const optional = AbortSignal.any([deadline, AbortSignal.timeout(remainingMs)]);
+    try {
+      await autoBindDocumentBankAccount(db, job.workspace_id, job.document_id, {narrationSample: input.narrations.slice(0, 10)});
+    } catch { /* Best-effort. */ }
+    try {
+      await autoLinkPersonalFinancialAccount(db, job.workspace_id, job.document_id, {
+        filename: input.filename, ...(input.headerText ? {headerText: input.headerText} : {}),
+        narrationSample: input.narrations.slice(0, 15), currency: input.currency,
+      });
+    } catch { /* Best-effort. */ }
+    try {
+      if (!optional.aborted) await scanAndFlagWorkspaceCrossAccountTransfers(db, job.workspace_id, job.document_id);
+    } catch { /* Cross-account candidate scan is best-effort. */ }
+    try {
+      if (!optional.aborted) await enrichUnknownMerchantCategories(db, job.document_id, optional);
+    } catch { console.warn('statement_enrichment_diagnostic',{stage:'category',code:'category_enrichment_failed'}); }
   }
 
   let paidReadingStarted = job.progress >= 30;
@@ -373,19 +400,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (finalized.error || finalized.data !== native.rows.length) {
         throwLedgerWriteFailure('finalize_native', finalized, native.rows.length);
       }
-      try {
-        await autoLinkPersonalFinancialAccount(db, job.workspace_id, job.document_id, {
-          filename: source.original_filename,
-          narrationSample: native.rows.slice(0, 15).map((r) => r.description ?? '').filter(Boolean),
-          currency: native.balances?.currency ?? null,
-        });
-      } catch { /* Account auto-linking is best-effort. */ }
-      try {
-        await scanAndFlagWorkspaceCrossAccountTransfers(db, job.workspace_id, job.document_id);
-      } catch { /* Cross-account candidate scan is best-effort. */ }
-      try {
-        await enrichUnknownMerchantCategories(db, job.document_id, deadline);
-      } catch { /* Native financial result is authoritative; AI is optional. */ }
+      await afterLedgerCompleted({
+        filename: source.original_filename,
+        narrations: native.rows.map((r) => r.description ?? '').filter(Boolean).slice(0, 15),
+        currency: native.balances?.currency ?? null,
+      });
       return 'completed';
     }
 
@@ -425,7 +444,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       chunk.checkpoint = (result.data as {checkpoint:unknown}).checkpoint;
       return chunk.checkpoint;
     }
+    let telemetryTotalPages: number | null = null;
     let chunks = await loadChunks();
+    if (chunks.length) telemetryTotalPages = chunks.length;
     if (!isSafeContinuation(job,chunks)) {
       return await update('failed','failed',job.progress,'processing_failed',
         'Processing stopped after reading started. Start processing to retry manually.') ? 'terminal' : 'deferred';
@@ -442,7 +463,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         const {gridPages}=await import('./grid-pages.mjs');
         return gridPages(await activeTableReader.decodeStatementGrid(bytes,source.original_filename,source.mime_type,deadline),maxPages);
       }
-      if(source.mime_type==='application/pdf')return readStatementPdf(bytes,manifest,maxPages,password,page=>completed.has(page),pageRange);
+      // Only this delivery's pending pages are rendered, one at a time. Sealed pages are never touched.
+      if(source.mime_type==='application/pdf')return readStatementPdf(bytes,manifest,maxPages,password,page=>completed.has(page),pageRange,
+        chunks.length?new Set(pendingPageNumbers(chunks)):null);
       return [await readStatementImage(bytes,manifest,source.mime_type)];
     };
     const pause = (ms:number) => new Promise<void>(resolve=>setTimeout(resolve,ms));
@@ -458,7 +481,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           let failure: {code?:string;message?:string;details?:string}|null = null;
           try {
             const result = await createServiceAdmin(AbortSignal.timeout(20000)).rpc('update_processing_job',{
-              ...lease,p_patch:{status:'processing',stage:'cloudflare_vision',progress,error_code:null,error_message:null},
+              ...lease,p_patch:{status:'processing',stage:'cloudflare_vision',progress,error_code:null,error_message:null,
+                // Real telemetry. The database recounts saved pages from the chunks themselves.
+                current_page:chunk.page_start,total_pages:telemetryTotalPages,
+                blocked_reason:patch.status==='completed'?null:(typeof patch.error_code==='string'?patch.error_code.slice(0,80):null)},
               p_chunk_id:chunk.id,p_chunk_patch:patch,
             });
             if (!result.error && result.data === true) return;
@@ -732,6 +758,39 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       trailingNarration: string;
     } | null = null;
     let pagesPreparedOrExtracted = 0;
+    // Pages before the first pending page are not re-read. The one saved page that feeds it supplies
+    // the closing-balance carryover, and page 1 supplies the column layout, so a delivery reads two
+    // checkpoints instead of every saved page.
+    {
+      const pendingNow = pendingPageNumbers(chunks);
+      const sourcePage = carryoverSourcePage(pendingNow);
+      const readSaved = async (pageNumber: number) => {
+        const savedChunk = chunks[pageNumber - 1];
+        if (!savedChunk || savedChunk.status !== 'completed') return null;
+        const binding = {workspaceId:job.workspace_id,documentId:job.document_id,jobId:job.id,
+          sha256:source.source_sha256,model:provider.model,page:pageNumber,pageCount:chunks.length};
+        return openPageCheckpoint(binding, await ensureCheckpoint(savedChunk));
+      };
+      if (chunks.length && pendingNow.length) {
+        const first = await readSaved(1);
+        if (first) {
+          const hint = formatColumnLayoutHintText((first as { columnLayout?: unknown }).columnLayout);
+          if (hint) page1ColumnLayoutHint = hint;
+        }
+        if (sourcePage) {
+          const saved = sourcePage === 1 ? first : await readSaved(sourcePage);
+          if (saved) {
+            const lastBalRow = [...saved.rows].reverse().find((r: unknown[]) => r[3] !== null && r[3] !== undefined);
+            priorPageCarryover = {pageNumber: sourcePage, closingBalance: (lastBalRow?.[3] as string | null) ?? saved.closingBalance ?? null,
+              columnLayoutHint: page1ColumnLayoutHint, trailingNarration: ''};
+          }
+        }
+        // Heartbeat: this delivery owns the lease and is about to read pages.
+        await createServiceAdmin(AbortSignal.timeout(8000)).rpc('update_processing_job',{...lease,p_patch:{
+          status:'processing',stage:'cloudflare_vision',progress:Math.max(latestProgress,30),error_code:null,error_message:null,
+          current_page:pendingNow[0],total_pages:chunks.length,blocked_reason:null}}).then(()=>undefined,()=>undefined);
+      }
+    }
     const allChunksCompletedAtStart = chunks.length > 0 && chunks.every((c) => c.status === 'completed');
     if (allChunksCompletedAtStart) {
       pageCount = chunks.length;
@@ -829,10 +888,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       }
       { const outcome = await flush(); if (outcome) return outcome; }
     }
-    const durableChunks=await loadChunks(true);
-    if (durableChunks.some(c => c.status !== 'completed')) {
+    // Cheap status check first: saved ciphertext is read in full only once, when every page is sealed.
+    if ((await loadChunks()).some(c => c.status !== 'completed')) {
       return await yieldJob();
     }
+    const durableChunks=await loadChunks(true);
     if (deadline.aborted) return await yieldJob();
     assertPagePlan(pageCount,durableChunks as Array<Chunk & {checkpoint:unknown}>,true);
     rows.length = 0;
@@ -915,19 +975,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         summaryOrder=summary.order;
       }catch{/* Optional summary failure cannot reject the extracted transactions. */}
     }
-    // Narrow-consent descriptions are optional and must not consume the
-    // summary or atomic persistence window. Expanded enrichment is queued
-    // after the ledger commits.
-    let labels = new Map<number, string>();
-    try {
-      if(Date.now()-startedAt<optionalWorkCutoffMs){
-        const unified=await hasUnifiedSemanticConsent(db,job.document_id,source.uploaded_by).catch(()=>false);
-        const cues = unified?new Map<number,string>():await descriptionCues(rows, createStatementWorkersAi(), deadline);
-        labels = new Map([...cues].map(([index,cue])=>[index,narrationLabels[cue][1]]));
-      }
-    } catch {
-      // Description credentials are optional for statement extraction.
-    }
+    // Merchant descriptions and category suggestions are optional AI. They run after the ledger is
+    // written and the job is completed (afterLedgerCompleted), never on the finalize path.
+    const labels = new Map<number, string>();
     // O(N) reconciliation-guided deduplication, anti-bleed scrubbing & balance verification
     const reconciliationInput = rows.map((row) => ({
       ...row,
@@ -1198,9 +1248,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       );
     });
 
-    // One transaction saves every row and completes the job together, so a statement is never
-    // shown as completed with a partial ledger. The function carries its own statement_timeout.
-    // Outlasts the function's 120s statement_timeout; the default client gives up after 30s.
+    // One transaction saves every row, checks the saved count and completes the job together, so a
+    // statement is never shown as completed with a partial ledger. The function carries its own
+    // statement_timeout (120s); the default client gives up after 30s, so allow 125s.
     const finalized = await createServiceAdmin(deadline, 125_000).rpc('finalize_cloudflare_statement_checkpoints', {
       ...lease, p_source_sha256: source.source_sha256, p_page_count: pageCount,
       p_rows: pRowsPayload,
@@ -1213,27 +1263,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     if (finalized.error || typeof finalized.data !== 'number' || finalized.data < 0) {
       throwLedgerWriteFailure('finalize_cloudflare', finalized, pRowsPayload.length);
     }
-    try {
-      await autoBindDocumentBankAccount(db, job.workspace_id, job.document_id, {
-        narrationSample: finalizedSourceRows.slice(0, 10).map((r) => r.description ?? '').filter(Boolean),
-      });
-      await autoLinkPersonalFinancialAccount(db, job.workspace_id, job.document_id, {
-        filename: source.original_filename,
-        headerText: statementHeaderText,
-        narrationSample: finalizedSourceRows.slice(0, 15).map((r) => r.description ?? '').filter(Boolean),
-        currency: safeCurrency,
-      });
-    } catch {
-      // Bank account auto-binding is best-effort and must not fail statement extraction.
-    }
-    try {
-      await scanAndFlagWorkspaceCrossAccountTransfers(db, job.workspace_id, job.document_id);
-    } catch { /* Cross-account candidate scan is best-effort. */ }
-    try {
-      const enrichmentSignal = AbortSignal.any([deadline, AbortSignal.timeout(Math.max(5_000, jobDeadlineMs - 25_000 - (Date.now() - startedAt)))]);
-      await enrichUnknownMerchantCategories(db,job.document_id,enrichmentSignal);
-    }
-    catch { console.warn('statement_enrichment_diagnostic',{stage:'category',code:'category_enrichment_failed'}); /* Never fail a financial import due to category suggestions. */ }
+    // From here the ledger is verified and the job is completed. Optional AI cannot change that.
+    await afterLedgerCompleted({
+      filename: source.original_filename, headerText: statementHeaderText, currency: safeCurrency,
+      narrations: finalizedSourceRows.slice(0, 15).map((r) => r.description ?? '').filter(Boolean),
+    });
     return 'completed';
   } catch (failure) {
     const error = failure instanceof Error ? failure : null;
@@ -1297,6 +1331,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ['region_ownership_unverified', 'Overlapping page regions disagree about transaction ownership. Review is required.'],
       ['page_coverage_unverified', 'The reader could not independently establish that an empty page contains no transactions. Review is required.'],
       ['ledger_write_failed', 'Processing could not confirm that the ledger was saved.'],
+      ['ledger_row_count_mismatch', 'Saved transactions did not match the extracted pages, so the statement was not completed. Retry to rebuild it from saved pages.'],
       ['monthly_page_limit_reached', 'Your monthly page allowance is reached. Upgrade your plan to finish saving this statement.'],
       ['ca_page_quota_reached', 'Your CA workspace page allowance is reached. Upgrade or add PAYG pages to finish saving this statement.'],
       ['statement_pdf_image_unreadable', 'A PDF page contains an embedded image that could not be safely decoded. Review the original statement before retrying.'],

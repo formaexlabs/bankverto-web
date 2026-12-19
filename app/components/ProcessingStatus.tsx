@@ -4,6 +4,7 @@ import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '@/lib/enrichme
 import {useEffect,useMemo,useState} from 'react';
 import {extractionErrorHint,isRecoverableAIProviderError,isExtractionFailure,isLegacyLayoutProviderError} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
+import {ageLabel,savedPagesLabel,workerStateLabel,type JobTelemetry} from '@/lib/processing-telemetry';
 import styles from './WorkspaceTasks.module.css';
 
 const PIPELINE=[
@@ -125,8 +126,20 @@ function formatEta(seconds:number){
 
 type Sample={progress:number;at:number};
 
+// Ticks once a second only while real telemetry is shown, so "Last checkpoint 8s ago" stays honest.
+function useSecondClock(enabled:boolean){
+ const [now,setNow]=useState<number|null>(null);
+ useEffect(()=>{
+  if(!enabled){setNow(null);return;}
+  setNow(Date.now());
+  const timer=setInterval(()=>setNow(Date.now()),1000);
+  return ()=>clearInterval(timer);
+ },[enabled]);
+ return now;
+}
+
 export default function ProcessingStatus({
- stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,expiredFromErrorCode,pageCount,
+ stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,expiredFromErrorCode,pageCount,telemetry,
 }:{
  stage?:string|null;
  status?:string|null;
@@ -141,6 +154,8 @@ export default function ProcessingStatus({
  totalRows?:number|null;
  expiredFromErrorCode?:string|null;
  pageCount?:number|null;
+ /** Real page and lease telemetry from processing_jobs. */
+ telemetry?:Omit<JobTelemetry,'status'>|null;
 }){
  const rawProgress=Number(progress||0);
  const safeProgress=Number.isFinite(rawProgress)?Math.max(0,Math.min(100,rawProgress)):0;
@@ -157,12 +172,16 @@ export default function ProcessingStatus({
  const attemptCount=Math.max(1,Number(attempts||1));
  const continuationCount=Math.max(0,Number(continuations||0));
  const showAttempt=attemptCount>1&&(Boolean(errorCode)||status==='failed');
- const totalPages=pageCount&&pageCount>0?pageCount:null;
- // The worker reports progress = 30 + floor(29 * pagesSaved / totalPages) while reading, so
- // invert exactly that formula. (The old (progress-20)/62 mapping showed "page 6 of 38" for page 1.)
- const currentPage=current==='extracting'&&totalPages&&safeProgress>=30&&safeProgress<=59
-  ?Math.min(totalPages,Math.floor(((safeProgress-30)/29)*totalPages)+1)
+ // Page numbers come from the worker's own telemetry. Nothing is inferred from the progress percentage.
+ const totalPages=telemetry?.totalPages&&telemetry.totalPages>0?telemetry.totalPages:(pageCount&&pageCount>0?pageCount:null);
+ const currentPage=current==='extracting'&&telemetry?.currentPage&&telemetry.currentPage>0&&totalPages
+  ?Math.min(totalPages,telemetry.currentPage)
   :null;
+ const tickNow=useSecondClock(!compact&&Boolean(telemetry)&&!terminal);
+ const jobTelemetry:JobTelemetry={...telemetry,status};
+ const pagesSavedLabel=telemetry?savedPagesLabel(jobTelemetry):null;
+ const checkpointAgeLabel=telemetry?ageLabel(telemetry.lastCheckpointAt,tickNow,'Last checkpoint'):null;
+ const workerLabel=telemetry&&!terminal?workerStateLabel(jobTelemetry,tickNow):null;
  const queuedLabel=isRecoverableAIProviderError(errorCode)
   ?'Waiting for processing capacity'
   :(attemptCount>1||continuationCount>0)?'Waiting to resume processing':'Queued for AI extraction';
@@ -229,6 +248,7 @@ export default function ProcessingStatus({
      <strong>{label}</strong>
      {!compact&&<small>{queued?(attemptCount>1||continuationCount>0||isRecoverableAIProviderError(errorCode)?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.':'Your statement is queued for AI extraction. Progress updates automatically as each page completes.'):resuming?'Pages already read are saved. The next batch starts automatically in a few seconds. You can leave this page.':supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode)}</small>}
      {coverageLabel&&<small>{coverageLabel}</small>}
+     {!compact&&!terminal&&(pagesSavedLabel||checkpointAgeLabel||workerLabel)&&<small className='processing-telemetry' data-testid='processing-telemetry'>{[pagesSavedLabel,checkpointAgeLabel,workerLabel].filter(Boolean).join(' · ')}</small>}
     </div>
     <div className='processing-meta'>
      {determinate&&<b>{Math.round(percent)}%</b>}
