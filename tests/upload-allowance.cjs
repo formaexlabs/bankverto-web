@@ -17,12 +17,18 @@ const caFree={...sample,planName:'CA Free Trial',planCode:'ca_free',uploadLimit:
 assert.equal(limits.isSingleFilePlan(caFree),true);
 assert.equal(limits.newUploadBatchLimit(caFree),1);
 assert.match(limits.uploadAllowanceLabel(caFree),/1 statement at a time/);
+const caSolo={...caFree,planName:'Solo',planCode:'ca_solo'};
+assert.equal(limits.isSingleFilePlan(caSolo),true,'a paid CA plan is single-file until the server grants ca_bulk_upload');
+assert.equal(limits.isSingleFilePlan({...caSolo,bulkUpload:true}),false);
+assert.equal(limits.newUploadBatchLimit({...caSolo,bulkUpload:true}),30);
+assert.equal(limits.isSingleFilePlan({...sample,bulkUpload:undefined}),false,'personal plans are unaffected');
+assert.equal(limits.parseUploadAllowance({...sample,bulkUpload:'true'}).bulkUpload,undefined,'only a boolean true is honoured');
 assert.equal(limits.newUploadBatchLimit({...caFree,uploadLimit:2,uploadsUsed:2,uploadsRemaining:0}),0);
 (async()=>{
  let user={id:'owner'},payload=sample,rpcError=null,lookupError=null;
  const calls=[];
  const db={auth:{getUser:async()=>({data:{user}})},rpc:async(name,args)=>{if(name==='ensure_personal_workspace')return {data:workspaceId,error:lookupError};calls.push([name,args]);return {data:payload,error:rpcError}}};
- const api=compile('app/api/upload/allowance/route.ts',{'@/lib/supabase/server':{createClient:async()=>db},'@/lib/upload-allowance':limits,'next/server':{NextResponse:{json:(body,init)=>({body,...init})}}});
+ const api=compile('app/api/upload/allowance/route.ts',{'@/lib/supabase/server':{createClient:async()=>db},'@/lib/upload-allowance':limits,'@/lib/ca-plan-catalog':compile('lib/ca-plan-catalog.ts'),'next/server':{NextResponse:{json:(body,init)=>({body,...init})}}});
  const get=query=>api.GET(new Request('https://bankverto.test/api/upload/allowance'+query));
  let result=await get('');assert.equal(result.status,200);assert.deepEqual(result.body,sample);assert.match(result.headers['Cache-Control'],/no-store/);
  assert.deepEqual(calls[0],['get_statement_upload_allowance',{p_workspace_id:workspaceId}]);

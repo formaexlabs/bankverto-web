@@ -1,3 +1,4 @@
+import { checkCABulkIntake, declaredBatchSize } from '@/lib/ca-bulk-upload';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceAdmin } from '@/lib/supabase/service-admin';
@@ -161,6 +162,12 @@ export async function POST(req: Request) {
       { status: 429 },
     );
   }
+
+  // CA bulk intake is an explicit entitlement (ca_bulk_upload), enforced here and not by plan name.
+  const denial = await checkCABulkIntake(supabase, {
+    userId: user.id, workspaceId, planCode: allowance.planCode, batchSize: declaredBatchSize(body.batchSize), documentId, resuming: resumingExisting,
+  });
+  if (denial) return NextResponse.json(denial.body, { status: denial.status });
 
   const storagePath = `${workspaceId}/${documentId}/${sanitizeStorageFilename(fileName)}`;
 

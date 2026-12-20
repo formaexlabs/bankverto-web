@@ -12,6 +12,8 @@ export type UploadAllowance = {
   pagesUsed?: number;
   pagesRemaining?: number | null;
   paygBalance?: number;
+  /** Server-resolved ca_bulk_upload entitlement. Absent or false means one statement at a time on CA plans. */
+  bulkUpload?: boolean;
 };
 
 /** Missing or malformed entitlement data must never become an unlimited allowance. */
@@ -36,11 +38,13 @@ export function parseUploadAllowance(value: unknown): UploadAllowance | null {
   if ('pagesUsed' in v && count(v.pagesUsed)) result.pagesUsed = v.pagesUsed as number;
   if ('pagesRemaining' in v && (v.pagesRemaining === null || count(v.pagesRemaining))) result.pagesRemaining = v.pagesRemaining as number | null;
   if ('paygBalance' in v && count(v.paygBalance)) result.paygBalance = v.paygBalance as number;
+  if (v.bulkUpload === true) result.bulkUpload = true;
   return result;
 }
 
-export function isSingleFilePlan(allowance: Pick<UploadAllowance, 'planCode'>): boolean {
-  return allowance.planCode === 'ca_free';
+/** CA workspaces upload one statement at a time unless the server granted the ca_bulk_upload entitlement. */
+export function isSingleFilePlan(allowance: Pick<UploadAllowance, 'planCode' | 'bulkUpload'>): boolean {
+  return allowance.planCode.startsWith('ca_') && allowance.bulkUpload !== true;
 }
 
 export function uploadAllowanceLabel(allowance: UploadAllowance): string {
@@ -49,7 +53,7 @@ export function uploadAllowanceLabel(allowance: UploadAllowance): string {
     : '';
   if (isSingleFilePlan(allowance)) {
     if (allowance.uploadsRemaining === null) {
-      return `${allowance.planName} · 1 statement at a time (Bulk Upload on paid plans) · 25 MB per file${pageSuffix}`;
+      return `${allowance.planName} · 1 statement at a time (bulk upload needs a plan that includes it) · 25 MB per file${pageSuffix}`;
     }
     const left = allowance.uploadsRemaining;
     return `${allowance.planName} · ${left} upload${left === 1 ? '' : 's'} remaining this month · 1 statement at a time · 25 MB per file${pageSuffix}`;

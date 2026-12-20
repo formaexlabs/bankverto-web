@@ -12,7 +12,7 @@ import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Rule={id:string;name:string;pattern:string;merchant_name:string|null;category_id:string|null;enabled:boolean;ledger_account?:string|null;voucher_type_override?:string|null};
 type Category={id:string;name:string};
-type Preview={checked:number;matched:number;conflicts:number;sample:{id:string;date:string;source:string;merchant:string|null;conflict:boolean}[]};
+type Preview={label?:string;sampled?:boolean;sampleSize?:number;checked:number;matched:number;conflicts:number;sample:{id:string;date:string;source:string;merchant:string|null;conflict:boolean}[]};
 export default function CARules(){const query=useSearchParams().toString();return <RuleLibrary key={query} query={query}/>;}
 function RuleLibrary({query}:{query:string}){
  const suffix=query?'?'+query:'';
@@ -50,7 +50,7 @@ setCats(categories.categories||[]);
    const response=await fetch(ruleApi+suffix,{method:editing?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft()),signal:AbortSignal.timeout(30000)});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not save rule.');
    setItems(current=>editing?current.map(rule=>rule.id===editing?data.rule:rule):[data.rule,...current]);
-   setMessage(editing?data.rule.enabled?'Rule updated. Future processing will use the new match.':'Rule updated. Enable it to use it for future processing.':'Rule created. Future matching statements will use it.');reset();
+   setMessage((editing?data.rule.enabled?'Rule updated. Future processing will use the new match.':'Rule updated. Enable it to use it for future processing.':'Rule created. Future matching statements will use it.')+applyCounts(data.swept,data.matched,data.conflicts));reset();
   }catch(e){setError(e instanceof Error?e.message:'Could not save rule.')}finally{setBusy('')}
  }
  async function previewDraft(){
@@ -68,12 +68,16 @@ setCats(categories.categories||[]);
    setItems(current=>current.map(item=>item.id===rule.id?data.rule:item));setMessage(rule.enabled?'Rule disabled.':'Rule enabled.');
   }catch(e){setError(e instanceof Error?e.message:'Could not update rule.')}finally{setBusy('')}
  }
+function applyCounts(updated:number|null,matched:number|null,conflicts:number|null){
+  const parts=[typeof updated==='number'&&updated>0?`${updated} existing unreviewed transactions updated.`:'',typeof matched==='number'?`${matched} matched in total.`:'',typeof conflicts==='number'&&conflicts>0?`${conflicts} skipped because another enabled rule also matches.`:''].filter(Boolean);
+  return parts.length?' '+parts.join(' '):'';
+ }
  async function apply(rule:Rule){
   if(busy||!ready||!rule.enabled)return false;setBusy(rule.id);setError('');setMessage('');
   try{
    const r=await fetch(ruleApi+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'apply',id:rule.id}),signal:AbortSignal.timeout(30000)});
    const result=await r.json();if(!r.ok)throw Error(result.error||'Could not apply rule.');
-   setMessage(`${result.updated} existing unreviewed transactions updated. Review them before exporting.`);return true;
+   setMessage(`${result.updated} existing unreviewed transactions updated.${applyCounts(null,result.matched,result.conflicts)} Review them before exporting.`);return true;
   }catch(e){setError(e instanceof Error?e.message:'Could not apply rule.');return false}finally{setBusy('')}
  }
  async function remove(rule:Rule){
@@ -112,7 +116,7 @@ setCats(categories.categories||[]);
     <p className={rulesStyles.prerequisite}>Enter a rule name and at least 3 match characters, then choose a correction or Tally mapping to enable preview and saving.</p>
     <div className={"rule-editor-actions "+rulesStyles.editorActions}><button type="button" className="btn" disabled={Boolean(busy)||previewBusy||!name.trim()||pattern.trim().length<3||!merchant.trim()&&!category&&!ledger.trim()&&!voucherType} onClick={()=>void previewDraft()}>{previewBusy?'Checking matches…':'Preview matches'}</button><button className="btn primary" disabled={Boolean(busy)||previewBusy||!merchant.trim()&&!category&&!ledger.trim()&&!voucherType}>{busy==='save'?'Saving…':editing?'Save changes':'Create rule'}</button>{editing&&<button type="button" className="btn quiet" disabled={Boolean(busy)} onClick={reset}>Cancel edit</button>}</div>
    </form>
-   {preview&&<div className="rule-preview" role="status"><h3>{preview.matched} matches in {preview.checked} recent transactions</h3><p>This sample checks up to 200 recent transactions in this workspace. It does not change records. {preview.conflicts>0?`${preview.conflicts} matches conflict with enabled rules and will need review.`:'No conflicting rules in the matched sample.'}</p>{preview.sample.length>0&&<ol>{preview.sample.map(row=><li key={row.id}><code>{row.source}</code><span>{row.merchant||'Keep extracted name'}{row.conflict?' · Conflicting rule':''}</span></li>)}</ol>}</div>}
+   {preview&&<div className="rule-preview" role="status"><h3>{preview.label||'Sample preview (200 recent transactions)'}</h3><p><strong>{preview.matched} of {preview.checked} sampled transactions match.</strong> This is a sample, not a count of every matching transaction. Applying the rule reports the exact numbers. Nothing is changed by the preview. {preview.conflicts>0?`${preview.conflicts} matches conflict with enabled rules and will need review.`:'No conflicting rules in the matched sample.'}</p>{preview.sample.length>0&&<ol>{preview.sample.map(row=><li key={row.id}><code>{row.source}</code><span>{row.merchant||'Keep extracted name'}{row.conflict?' · Conflicting rule':''}</span></li>)}</ol>}</div>}
   </section>
   <section className="card rule-list"><div className="section-head"><div><h2>Saved rules</h2><p className="muted">{enabledCount} enabled · {items.length} total</p></div></div>{items.length>0&&<div className="rule-library-filters"><label>Find a rule<input type="search" value={ruleSearch} onChange={event=>setRuleSearch(event.target.value)} placeholder="Name, match text or category"/></label><div className="record-filterbar"><div className="record-filters" role="group" aria-label="Rule status">{(['all','enabled','disabled'] as const).map(value=><button key={value} type="button" aria-pressed={ruleFilter===value} onClick={()=>setRuleFilter(value)}>{value==='all'?'All rules':value==='enabled'?'Enabled':'Disabled'}</button>)}</div><span role="status">{visibleRules.length} of {items.length} shown</span></div></div>}{items.length===0?<div className="empty-state"><h3>Your first reusable correction.</h3><p className="muted">Create a rule for a recurring description you recognise. Preview its matches before saving.</p></div>:visibleRules.length===0?<div className="empty-state"><h3>No rules match these filters</h3><button type="button" className="btn small" onClick={()=>{setRuleSearch('');setRuleFilter('all')}}>Clear filters</button></div>:<ul className="saved-rule-list">{visibleRules.map(rule=><li key={rule.id}><article className={rulesStyles.savedRecord}><div className="saved-rule-title"><strong>{rule.name}</strong><span className={`status ${rule.enabled?'ok':''}`}>{rule.enabled?'Enabled':'Disabled'}</span></div><dl className={rulesStyles.ruleFacts}><div><dt>Match</dt><dd><code>{rule.pattern}</code></dd></div><div><dt>Correction</dt><dd>{rule.merchant_name||'Keep extracted name'}<span aria-hidden="true"> · </span>{cats.find(item=>item.id===rule.category_id)?.name||'Keep extracted category'}</dd></div><div><dt>Tally mapping</dt><dd><span>Ledger: {rule.ledger_account||'No exact ledger'}</span><span>Voucher: {rule.voucher_type_override||'Automatic'}</span></dd></div></dl><div className={"row-actions "+rulesStyles.savedActions}><button type="button" className="btn small" disabled={Boolean(busy)} onClick={()=>edit(rule)}>Edit</button><RowActions>{rule.enabled&&<ConfirmAction label="Apply to unreviewed" title="Apply the saved rule?" description="Update matching unlocked rows in the selected client, or across this practice if no client is selected. Manual corrections are retained; rows still require review." confirmLabel="Apply rule" busy={busy===rule.id} disabled={Boolean(busy&&busy!==rule.id)} error={error} onConfirm={()=>apply(rule)}/>}<button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={()=>void toggle(rule)}>{busy===rule.id?'Saving…':rule.enabled?'Disable':'Enable'}</button><ConfirmAction label="Delete" title="Delete this rule?" description="Future processing will stop using this rule. Existing transactions and their source evidence keep their saved values." confirmLabel="Delete rule" busy={busy===rule.id} disabled={Boolean(busy&&busy!==rule.id)} error={error} onConfirm={()=>remove(rule)}/></RowActions></div></article></li>)}</ul>}</section>
  </div></>}

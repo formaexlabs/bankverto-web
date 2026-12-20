@@ -29,6 +29,7 @@ export const PROCESSING_CONFIG = {
   finalizeReservePer500RowsMs: 5000,  // ... plus this much per 500 saved rows
   maxTransientRetries: 3,             // Retries ONLY for HTTP 429/5xx or fence lease expiration
   maxActiveJobs: 2,                   // Global active processing job gate
+  workspaceActiveCap: 1,              // Active jobs one workspace may hold while another workspace waits
   visionConcurrency: envInt('BANKVERTO_VISION_CONCURRENCY', 3, 1, 16), // Pages extracted concurrently per slice
   visionRetryBaseMs: 1500,            // Base backoff for transient provider retries
   maxPdfPages: 1000,                  // Upper page cap aligned with 1,000-page scale

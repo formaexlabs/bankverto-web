@@ -185,7 +185,7 @@ assert(p.includes('styles.settingsDesk')&&c.includes('styles.settingsDesk'));
 assert(read('app/(app)/billing/BillingView.tsx').includes('Payment records unavailable')&&read('app/(app)/billing/BillingView.tsx').includes('Subscription records unavailable'));
 assert(read('app/(app)/ca/billing/BillingView.tsx').includes('styles.billingSummary')&&read('app/(app)/ca/billing/BillingView.tsx').includes('data?.workspace?.is_owner===true'));
 assert(read('app/components/WorkspaceUpgrade.tsx').includes('styles.planContext')&&read('app/components/WorkspaceUpgrade.tsx').includes('canPurchase={canPurchase}'));
-assert(invoicePage.includes('visibleInvoices.find(x=>x.id===selectedId)')&&invoicePage.includes('invoiceSearch.trim().toLowerCase()'));
+assert(invoicePage.includes('visibleInvoices.find(x=>x.id===selectedId)')&&invoicePage.includes("params.set('counterparty',appliedSearch)"));
 assert(invoicePage.includes("'/api/ca/invoices/match'+suffix")&&invoicePage.includes('if(!current||busy||!ready)return'));
 assert(invoicePage.includes('styles.invoiceFilterPanel')&&invoicePage.includes('styles.invoiceDesk')&&invoicePage.includes('Matching evidence'));
 assert(deskCss.includes('grid-template-areas:"library editor"')&&deskCss.includes('.desk .invoiceDesk'));

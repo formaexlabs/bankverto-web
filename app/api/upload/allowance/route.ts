@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {parseUploadAllowance} from '@/lib/upload-allowance';
+import {hasCABulkUpload} from '@/lib/ca-plan-catalog';
 
 const PLATFORM_ADMIN_USER_ID = '9b49101c-ec61-4f40-ace2-601c1342130b';
 
@@ -26,6 +27,8 @@ export async function GET(request: Request) {
   const allowance = parseUploadAllowance(data);
   if (error || !allowance) return reply({error: 'Your upload allowance could not be loaded. Retry shortly.'}, 503);
   if (ca !== allowance.planCode.startsWith('ca_')) return reply({error: 'You cannot upload to this workspace.'}, 403);
+  // Entitlement is resolved here, from the canonical catalog, and never from the plan name.
+  if (ca) allowance.bulkUpload = await hasCABulkUpload(s, user.id, allowance.workspaceId);
   if (user.id === PLATFORM_ADMIN_USER_ID) {
     return reply({
       ...allowance,

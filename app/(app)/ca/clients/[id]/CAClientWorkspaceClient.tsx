@@ -60,6 +60,18 @@ export default function CAClientWorkspaceClient({
   }, [data.bankAccounts, data.tallyProfile?.bank_ledger, tallyBank]);
 
   const ledgerStats = useMemo(() => {
+    // Whole-year totals come from SQL aggregates, not from whichever rows are loaded.
+    const sql = data.ledger;
+    if (sql && typeof sql.total === "number" && Array.isArray(sql.by_currency)) {
+      const main = [...sql.by_currency].sort((a: any, b: any) => Number(b.count) - Number(a.count))[0];
+      const currency = main?.currency || "INR";
+      return {
+        totalCredits: formatCurrencyDecimal(String(main?.credits ?? "0"), currency),
+        totalDebits: formatCurrencyDecimal(String(main?.debits ?? "0"), currency),
+        mapped: Number(sql.mapped) || 0,
+        pct: sql.total ? Math.round((Number(sql.mapped) / sql.total) * 100) : 0,
+      };
+    }
     const credits = transactions.filter((t) => t.direction === "credit").map((t) => String(t.amount ?? "0"));
     const debits = transactions.filter((t) => t.direction !== "credit").map((t) => String(t.amount ?? "0"));
     const mapped = transactions.filter((t) => Boolean(t.ledger_account)).length;
@@ -71,7 +83,39 @@ export default function CAClientWorkspaceClient({
       mapped,
       pct,
     };
-  }, [transactions]);
+  }, [transactions, data.ledger]);
+
+  const [loadingMore, setLoadingMore] = useState<string | null>(null);
+  const loadMore = useCallback(
+    async (section: "transactions" | "rules" | "invoices") => {
+      if (loadingMore) return;
+      setLoadingMore(section);
+      setActionError("");
+      try {
+        const nextPage = ((data.pages?.[section] as number) || 1) + 1;
+        const res = await fetch(
+          `/api/ca/clients/${clientId}/workspace?section=${section}&page=${nextPage}&fy=${fy}&workspaceId=${encodeURIComponent(data.workspaceId)}`,
+          { cache: "no-store" },
+        );
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !Array.isArray(body.items) || body.workspaceId !== data.workspaceId) throw new Error(body?.error || "Could not load more records.");
+        setData((prev: any) => {
+          const seen = new Set((prev[section] || []).map((row: any) => row.id));
+          return {
+            ...prev,
+            [section]: [...(prev[section] || []), ...body.items.filter((row: any) => !seen.has(row.id))],
+            pages: { ...(prev.pages || {}), [section]: nextPage },
+            counts: { ...(prev.counts || {}), [section]: body.total },
+          };
+        });
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Could not load more records.");
+      } finally {
+        setLoadingMore(null);
+      }
+    },
+    [clientId, data.pages, data.workspaceId, fy, loadingMore],
+  );
 
   const reloadFy = useCallback(
     async (nextFy: number) => {
@@ -442,11 +486,11 @@ export default function CAClientWorkspaceClient({
       <CAClientKpiStrip
         pct={ledgerStats.pct}
         mapped={ledgerStats.mapped}
-        totalTx={transactions.length}
+        totalTx={typeof data.counts?.transactions === "number" ? data.counts.transactions : transactions.length}
         totalCredits={ledgerStats.totalCredits}
         totalDebits={ledgerStats.totalDebits}
         completedDocsCount={completedDocs.length}
-        rulesCount={(data.rules || []).length}
+        rulesCount={typeof data.counts?.rules === "number" ? data.counts.rules : (data.rules || []).length}
       />
 
       <CAClientFyStrip
@@ -459,6 +503,23 @@ export default function CAClientWorkspaceClient({
         onToggleBreakMonth={handleToggleBreakMonth}
         onStatementDeleted={handleStatementDeleted}
       />
+
+      {([
+        ["transactions", "transactions", transactions.length],
+        ["rules", "rules", (data.rules || []).length],
+        ["invoices", "invoices", (data.invoices || []).length],
+      ] as const).map(([section, label, loaded]) => {
+        const total = data.counts?.[section];
+        if (typeof total !== "number" || loaded >= total) return null;
+        return (
+          <div key={section} className="status" role="status" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <span>Showing {loaded.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")} {label}{section === "transactions" ? " this financial year" : ""}. Search and filters apply to the loaded rows.</span>
+            <button type="button" className="capsule-btn capsule-outline capsule-sm" disabled={loadingMore !== null} onClick={() => void loadMore(section)}>
+              {loadingMore === section ? "Loading…" : `Load more ${label}`}
+            </button>
+          </div>
+        );
+      })}
 
       <CAClientLedgerSection
         clientId={clientId}

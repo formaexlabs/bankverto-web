@@ -55,7 +55,7 @@ async function scenario({accounts=[],counts={},countErrors={},accountError=null,
  const requireOriginal=mod.require.bind(mod);
  mod.require=(name)=>Object.hasOwn(mocks,name)?mocks[name]:requireOriginal(name);
  mod._compile(ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
- const response=await mod.exports.GET(includeHealth?new Request("https://example.invalid/api/accounts?include=statement-health"):undefined);
+ const response=await mod.exports.GET(includeHealth?new Request("https://example.invalid/api/accounts?include=statement-health"):new Request("https://example.invalid/api/accounts"));
  return {status:response.status,body:await response.json(),queries,peak,workspaceId,healthCalls};
 }
 

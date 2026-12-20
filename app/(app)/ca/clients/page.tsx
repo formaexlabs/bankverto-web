@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasCABulkUpload } from "@/lib/ca-plan-catalog";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getPracticeStatus } from "@/lib/ca-practice-status";
@@ -98,7 +99,7 @@ export default async function CAWorkspaceClientsPage({
       pagesUsed={Number(usage?.pages_used ?? 0)}
       pageLimit={Number(usage?.page_limit ?? 25)}
       paygBalance={paygBalance}
-      isPaidPlan={Boolean(usage?.plan_code && usage.plan_code !== "ca_free")}
+      canBulkUpload={await hasCABulkUpload(supabase, user.id, workspaceId)}
       initialClients={rows}
     />
   );

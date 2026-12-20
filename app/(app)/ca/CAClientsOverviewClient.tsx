@@ -24,7 +24,7 @@ export default function CAClientsOverviewClient({
   pagesUsed,
   pageLimit,
   paygBalance,
-  isPaidPlan = false,
+  canBulkUpload = false,
   initialClients,
 }: {
   workspaceId: string;
@@ -33,7 +33,8 @@ export default function CAClientsOverviewClient({
   pagesUsed: number;
   pageLimit: number | null;
   paygBalance: number;
-  isPaidPlan?: boolean;
+  /** Server-resolved ca_bulk_upload entitlement. */
+  canBulkUpload?: boolean;
   initialClients: CAClientRow[];
 }) {
   const router = useRouter();
@@ -136,13 +137,13 @@ export default function CAClientsOverviewClient({
           <h1 className="caldera-compact-heading">Clients Overview</h1>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {isPaidPlan ? (
+          {canBulkUpload ? (
             <CapsuleButton href={`/ca/upload?workspaceId=${encodeURIComponent(workspaceId)}`} variant="outline">
               Bulk Upload
             </CapsuleButton>
           ) : (
             <CapsuleButton href={`/ca/upgrade`} variant="outline">
-              Bulk Upload (Paid Plan)
+              Bulk Upload (plan upgrade)
             </CapsuleButton>
           )}
           <button type="button" onClick={() => setModalOpen(true)} className="capsule-btn capsule-primary">

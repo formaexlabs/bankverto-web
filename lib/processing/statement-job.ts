@@ -251,7 +251,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   // jobs may use every slot; standard jobs leave one free. A waiting job is
   // redelivered by the queue and starts as soon as a slot frees up.
   const maxActive = PROCESSING_CONFIG.maxActiveJobs;
-  const claim = await db.rpc('claim_processing_job_gated', {...lease, p_priority: priority, p_max_active: maxActive});
+  // The stored, server-resolved class orders the claim (standard 0, plus/practice 10, pro/firm 20, admin 30).
+  // `priority` only names the delivery lane and is the class of a job that has none stored yet.
+  let claim = await db.rpc('claim_processing_job_gated', {...lease, p_fallback_class: priority ? 10 : 0, p_max_active: maxActive, p_workspace_cap: PROCESSING_CONFIG.workspaceActiveCap ?? 1});
+  if (claim.error && ['PGRST202', '42883'].includes(String(claim.error.code))) {
+    // Code deployed before the scheduler migration: use the original two-lane gate.
+    claim = await db.rpc('claim_processing_job_gated', {...lease, p_priority: priority, p_max_active: maxActive});
+  }
   if (claim.error) throw new Error('processing_claim_unavailable');
   if (claim.data && typeof claim.data === 'object' && 'busy' in claim.data) return 'deferred';
   const job = Array.isArray(claim.data) ? claim.data[0] : claim.data;

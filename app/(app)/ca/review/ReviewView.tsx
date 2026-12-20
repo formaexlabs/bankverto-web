@@ -19,7 +19,7 @@ type Item={tallyOverride?:{ledger_account:string;voucher_type_override:string|nu
 function confidence(value:number|null){if(value==null||!Number.isFinite(Number(value)))return '—';return Math.round(Math.max(0,Math.min(1,Number(value)))*100)+'%'}
 
 export default function CAReview(){
- const [items,setItems]=useState<Item[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [items,setItems]=useState<Item[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[total,setTotal]=useState(0),[nextCursor,setNextCursor]=useState<string|null>(null),[loadingMore,setLoadingMore]=useState(false);
  const [workspaceId,setWorkspaceId]=useState<string|undefined>(undefined);
  const [ledgerChoices,setLedgerChoices]=useState<string[]>([]),[clientScope,setClientScope]=useState(''),[ledgerBusy,setLedgerBusy]=useState(''),[ledgerMessage,setLedgerMessage]=useState('');
  const [queueReady,setQueueReady]=useState(false);
@@ -34,13 +34,26 @@ export default function CAReview(){
  const data=await response.json().catch(()=>({}));
  if(controller.signal.aborted)return;
  if(!response.ok)throw Error(data?.error||"Could not load review queue.");
- if(typeof data?.workspace?.workspace_id!=="string"||!data.workspace.workspace_id||selected&&selected!==data.workspace.workspace_id||!Array.isArray(data.transactions)||!data.transactions.every((row:Item)=>row&&typeof row.id==="string"&&typeof row.document_id==="string"))throw Error("The selected practice’s review queue could not be verified.");
- setItems(data.transactions);setWorkspaceId(data.workspace.workspace_id);setQueueReady(true);
+ if(typeof data?.workspace?.workspace_id!=="string"||!data.workspace.workspace_id||selected&&selected!==data.workspace.workspace_id||!Array.isArray(data.items)||typeof data.total!=="number"||!(data.nextCursor===null||typeof data.nextCursor==="string")||!data.items.every((row:Item)=>row&&typeof row.id==="string"&&typeof row.document_id==="string")||!Array.isArray(data.transactions)||!data.transactions.every((row:Item)=>row&&typeof row.id==="string"&&typeof row.document_id==="string"))throw Error("The selected practice’s review queue could not be verified.");
+ setItems(data.items);setTotal(data.total);setNextCursor(data.nextCursor);setWorkspaceId(data.workspace.workspace_id);setQueueReady(true);
  const client=new URLSearchParams(window.location.search).get('clientId')||'';setClientScope(client);setLedgerChoices([]);
  if(client){const profile=await fetch('/api/ca/tally-profile?'+new URLSearchParams({workspaceId:data.workspace.workspace_id,clientId:client}),{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
  if(!controller.signal.aborted&&profile?.profile?.ledgers)setLedgerChoices(profile.profile.ledgers.filter((l:{name:string})=>l.name!==profile.profile.bank_ledger).map((l:{name:string})=>l.name));}
  }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Could not connect. Please retry.")}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[]);
- const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");setQueueReady(false);setSourceRowId(null);setSourceHidden(false);setItems([]);setWorkspaceId(undefined);setFilter("all");return loadData(...args)};
+ const load=(...args:Parameters<typeof loadData>)=>{setLoading(true);setError("");setQueueReady(false);setSourceRowId(null);setSourceHidden(false);setItems([]);setTotal(0);setNextCursor(null);setWorkspaceId(undefined);setFilter("all");return loadData(...args)};
+ async function loadMore(){
+  if(!nextCursor||loadingMore||!workspaceId)return;
+  setLoadingMore(true);setError("");
+  try{
+   const params=new URLSearchParams(window.location.search);params.set("cursor",nextCursor);
+   const response=await fetch("/api/ca/review?"+params.toString(),{cache:"no-store",signal:AbortSignal.timeout(15000)});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw Error(data?.error||"Could not load more records.");
+   if(data?.workspace?.workspace_id!==workspaceId||!Array.isArray(data.items)||typeof data.total!=="number")throw Error("The next page of the review queue could not be verified.");
+   setItems(rows=>{const seen=new Set(rows.map(row=>row.id));return [...rows,...(data.items as Item[]).filter(row=>!seen.has(row.id))]});
+   setTotal(data.total);setNextCursor(data.nextCursor);
+  }catch(e){setError(e instanceof Error?e.message:"Could not load more records.")}finally{setLoadingMore(false)}
+ }
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
  async function mapLedger(x:Item,ledger:string){
@@ -66,7 +79,7 @@ export default function CAReview(){
   <PageHeader iconKey="review" className={styles.header}><div><h1>Transactions to review</h1><p className="muted">Check flagged names, amounts and possible duplicates against your original statement.</p></div><div className="section-actions"><CAWorkspaceSwitcher/><Link className="btn" href="/ca/documents">Documents</Link><Link className="btn" href="/ca/books?tab=reconciliation">Reconciliation</Link></div></PageHeader>
   {ledgerMessage&&<p role="status">{ledgerMessage}</p>}
   {error&&<div role="alert" className="status warn">{error} <button type="button" className="btn small" onClick={()=>void load()}>Retry</button></div>}
-  {queueReady&&!loading&&<section className={styles.queueToolbar} aria-label="Loaded review queue"><div><strong>{items.length} loaded for review</strong><small>Showing up to 200 flagged records, not the practice total.</small></div><div className="record-filters" role="group" aria-label="Review filters">{(["all","duplicates","financial"] as const).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setSourceRowId(null)}}>{key==="all"?"All loaded":key==="duplicates"?"Possible duplicates":"Financial evidence"}</button>)}</div><span role="status">{visible.length} shown</span></section>}
+  {queueReady&&!loading&&<section className={styles.queueToolbar} aria-label="Loaded review queue"><div><strong>Items {items.length?1:0}–{items.length} of {total}</strong><small>{items.length<total?"The rest of the queue loads on request; filters below apply to the loaded items.":"The whole review queue is loaded."}</small>{nextCursor&&<button type="button" className="btn small" disabled={loadingMore} onClick={()=>void loadMore()}>{loadingMore?"Loading…":`Load next ${Math.min(100,total-items.length)}`}</button>}</div><div className="record-filters" role="group" aria-label="Review filters">{(["all","duplicates","financial"] as const).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setSourceRowId(null)}}>{key==="all"?"All loaded":key==="duplicates"?"Possible duplicates":"Financial evidence"}</button>)}</div><span role="status">{visible.length} shown</span></section>}
   {queueReady&&!loading&&visible.length>0&&<p className={reviewStyles.instructions}>Focus a review row and use ↑ / ↓ to move through the source evidence. Enter opens the evidence; Tab reaches the ledger and statement actions. {sourceHidden&&<button type="button" className="btn small" onClick={()=>setSourceHidden(false)}>Show source pane</button>}</p>}
   <div className={sourceReview?"source-review-layout "+reviewStyles.layout:""}>
   {sourceReview&&<SourceReview documentId={sourceReview.documentId} workspaceId={workspaceId} selection={sourceReview.selection} focusOnOpen={false} onClose={()=>setSourceHidden(true)}/>}

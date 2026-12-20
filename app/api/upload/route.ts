@@ -2,6 +2,7 @@ import {uploadMime} from '@/lib/upload-source';
 import {decodeBase64MagicBytes, hasValidFileMagicBytes, requiresMagicByteValidation} from '@/lib/upload-magic';
 import {PREVIOUS_PROCESSING_NOTICE_VERSION,PROCESSING_NOTICE_VERSION,GRID_PROCESSING_NOTICE_VERSION,unifiedSemanticScopeConfigured} from '@/lib/legal-policy';
 import {processingReadiness} from '@/lib/processing-readiness';
+import {checkCABulkIntake,declaredBatchSize} from '@/lib/ca-bulk-upload';
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {MAX_UPLOAD_FILE_BYTES} from '@/lib/upload-allowance';
@@ -194,6 +195,18 @@ export async function POST(req: Request) {
         {status: 429},
       );
     }
+  }
+
+  // CA bulk intake is the explicit ca_bulk_upload entitlement. Without it, a workspace runs one statement at a time.
+  if (String(body.workspaceId)) {
+    const planRes = await s.rpc('get_statement_upload_allowance', {p_workspace_id: body.workspaceId});
+    const planCode = typeof (planRes.data as {planCode?: unknown} | null)?.planCode === 'string' ? (planRes.data as {planCode: string}).planCode : undefined;
+    if (planRes.error || !planCode) return NextResponse.json({error: 'Could not verify upload allowance.'}, {status: 503});
+    const denial = await checkCABulkIntake(s, {
+      userId: user.id, workspaceId: String(body.workspaceId), planCode, batchSize: declaredBatchSize(body.batchSize),
+      documentId: String(body.documentId).toLowerCase(), resuming: false,
+    });
+    if (denial) return NextResponse.json(denial.body, {status: denial.status});
   }
 
   // Quota, ownership, the document and its job are committed atomically under workspace FOR UPDATE lock.

@@ -19,7 +19,8 @@ type Invoice={
 type Transaction={transaction_date:string;merchant_name:string|null;description:string|null;amount:string;currency:string;direction:string};
 type Match={invoice_id:string;transaction_id:string;matched_at:string;allocation_amount:string;transactions:Transaction|Transaction[]|null};
 type Candidate={transaction_id:string;transaction_date:string;amount:string;available_amount:string;invoice_outstanding:string;currency:string;direction:string;counterparty:string;document_id:string};
-type InvoicePayload={invoices?:Invoice[];clients?:Client[];matches?:Match[];error?:string};
+type Summary={registered:number;matched:number;overdue:number;due_soon:number;unmatched:number;outstanding?:Array<{currency:string;direction:string;count:number;amount:string}>};
+type InvoicePayload={invoices?:Invoice[];clients?:Client[];matches?:Match[];total?:number;page_size?:number;summary?:Summary;error?:string};
 const note='Manually entered invoice details only. Allocations confirm a manager-reviewed share of a payment for the same client, currency and direction. It does not verify an invoice PDF, taxes or settlement authenticity.';
 const amount=(value:string,currency:string)=>currency+' '+formatDecimal(value);
 const initial={clientId:'',invoiceNumber:'',counterparty:'',invoiceDate:'',dueDate:'',amount:'',currency:'INR',direction:'receivable' as 'receivable'|'payable'};
@@ -41,11 +42,21 @@ function CAInvoiceRegister({query}:{query:string}){
  const [form,setForm]=useState({...initial,clientId:new URLSearchParams(query).get("clientId")||""});
  const [showCreate,setShowCreate]=useState(false),[deleteId,setDeleteId]=useState('');
  const [agingFilter,setAgingFilter]=useState<'all'|InvoiceAgingStatus>('all');
- const [invoiceSearch,setInvoiceSearch]=useState('');
+ const [invoiceSearch,setInvoiceSearch]=useState(''),[appliedSearch,setAppliedSearch]=useState('');
+ const [dateFrom,setDateFrom]=useState(''),[dateTo,setDateTo]=useState(''),[page,setPage]=useState(1);
+ const [serverTotal,setServerTotal]=useState(0),[pageSize,setPageSize]=useState(50),[summary,setSummary]=useState<Summary>({registered:0,matched:0,overdue:0,due_soon:0,unmatched:0});
+ const changeFilter=(patch:{status?:'all'|InvoiceAgingStatus;search?:string;from?:string;to?:string;page?:number})=>{
+  setLoading(true);setDeleteId('');
+  if(patch.status!==undefined)setAgingFilter(patch.status);
+  if(patch.search!==undefined)setAppliedSearch(patch.search);
+  if(patch.from!==undefined)setDateFrom(patch.from);
+  if(patch.to!==undefined)setDateTo(patch.to);
+  setPage(patch.page??1);
+ };
  const today=localCalendarDay(new Date());
  const matchedIds=new Set(invoices.filter(i=>sumDecimals([i.outstanding_amount])==='0').map(i=>i.id));
  const statusOf=(invoice:Invoice)=>invoiceAgingStatus(invoice,matchedIds,today);
- const visibleInvoices=invoices.filter(i=>(agingFilter==='all'||statusOf(i)===agingFilter)&&[i.invoice_number,i.counterparty,i.currency,clients.find(c=>c.id===i.client_id)?.name||''].some(value=>value.toLowerCase().includes(invoiceSearch.trim().toLowerCase())));
+ const visibleInvoices=invoices;
  const current=visibleInvoices.find(x=>x.id===selectedId)||null;
  const linked=matches.filter(x=>x.invoice_id===selectedId);
  const hasMatch=matchedIds.has(selectedId);
@@ -53,18 +64,19 @@ function CAInvoiceRegister({query}:{query:string}){
 
  const loadData=useCallback(()=>{
 const controller=new AbortController();request.current?.abort();request.current=controller;
-return fetch('/api/ca/invoices'+suffix,{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])}).then(async (res)=>{
+const params=new URLSearchParams(query);params.set('page',String(page));params.set('today',localCalendarDay(new Date()));if(agingFilter!=='all')params.set('status',agingFilter);if(appliedSearch)params.set('counterparty',appliedSearch);if(dateFrom)params.set('from',dateFrom);if(dateTo)params.set('to',dateTo);
+return fetch('/api/ca/invoices?'+params.toString(),{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])}).then(async (res)=>{
 const data=await res.json().catch(()=>({})) as InvoicePayload;
 if(controller.signal.aborted)return;
 if(!res.ok)throw Error(data.error||'Invoice register is unavailable.');
-if(!Array.isArray(data.invoices)||!Array.isArray(data.clients)||!Array.isArray(data.matches))throw Error('Invoice register response is incomplete. Retry.');
+if(!Array.isArray(data.invoices)||!Array.isArray(data.clients)||!Array.isArray(data.matches)||typeof data.total!=='number'||!data.summary)throw Error('Invoice register response is incomplete. Retry.');
 const next=data.invoices;
 setReady(true);
 setInvoices(next);
 setClients(data.clients||[]);
-setMatches(data.matches||[]);
+setMatches(data.matches||[]);setServerTotal(data.total);setPageSize(data.page_size||50);setSummary(data.summary);
 setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
-}).catch(e=>{if(!controller.signal.aborted){setReady(false);setError(e instanceof Error?e.message:'Could not load invoice register.')}}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[suffix]);
+}).catch(e=>{if(!controller.signal.aborted){setReady(false);setError(e instanceof Error?e.message:'Could not load invoice register.')}}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});},[query,page,agingFilter,appliedSearch,dateFrom,dateTo]);
  const load=(...args:Parameters<typeof loadData>)=>{setReady(false);setLoading(true);setError('');return loadData(...args)};
  useEffect(()=>{void loadData();return()=>request.current?.abort()},[loadData]);
 
@@ -133,9 +145,11 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
   finally{setBusy(false)}
  }
  if(!ready)return <main className={"page ca-page ca-invoices-page "+styles.desk}><PageHeader iconKey="invoices" className={styles.header}><div><h1>Invoice matching</h1><p className="muted">Review manually registered invoices and available statement payments.</p></div><CAWorkspaceSwitcher/></PageHeader>{loading?<section className="card" role="status">Loading practice invoices…</section>:<section className="card" role="alert"><h2>Invoice register unavailable</h2><p className="muted">{error||'The practice invoice list, client directory and matches could not be verified.'} Your saved invoices have not been changed.</p><button className="btn" type="button" onClick={()=>void load()}>Retry loading invoices</button></section>}</main>;
- const total=invoices.length, matched=matchedIds.size;
- const overdue=invoices.filter(i=>statusOf(i)==='overdue').length;
- const dueSoon=invoices.filter(i=>statusOf(i)==='due_soon').length;
+ const total=summary.registered, matched=summary.matched;
+ const overdue=summary.overdue;
+ const dueSoon=summary.due_soon;
+ const firstShown=serverTotal===0?0:(page-1)*pageSize+1,lastShown=Math.min(serverTotal,(page-1)*pageSize+invoices.length);
+ const lastPage=Math.max(1,Math.ceil(serverTotal/pageSize));
  return <main className={"page ca-page ca-invoices-page "+styles.desk}>
   
   <PageHeader iconKey="invoices" className={styles.header}>
@@ -149,11 +163,13 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
    <div><span>Registered</span><strong>{total}</strong><small>Entered invoices</small></div>
    <div><span>Matched</span><strong>{matched}</strong><small>Fully allocated</small></div>
    <div><span>Overdue</span><strong>{overdue}</strong><small>Unmatched past due date</small></div>
+   <div><span>Due in 7 days</span><strong>{dueSoon}</strong><small>Unmatched, due soon</small></div>
+   {(summary.outstanding||[]).length>0&&<div><span>Outstanding</span><strong>{(summary.outstanding||[]).slice(0,3).map(o=>o.currency+' '+formatDecimal(o.amount)+' '+(o.direction==='receivable'?'to receive':'to pay')).join(' · ')}</strong><small>Across the whole register</small></div>}
   </section>
-  <div className="ca-invoices-toolbar"><div><h2>Invoice register</h2><p className="muted">Up to 250 invoices per practice.</p></div><button className="btn primary" type="button" onClick={()=>setShowCreate(v=>!v)} aria-expanded={showCreate} aria-controls="invoice-create-form">{showCreate?'Close form':'Add invoice'}</button></div>
+  <div className="ca-invoices-toolbar"><div><h2>Invoice register</h2><p className="muted">Counts and totals are calculated for the whole register. Invoices load {pageSize} at a time.</p></div><button className="btn primary" type="button" onClick={()=>setShowCreate(v=>!v)} aria-expanded={showCreate} aria-controls="invoice-create-form">{showCreate?'Close form':'Add invoice'}</button></div>
   <div className={styles.invoiceFilterPanel}><div className="ca-invoices-aging-filters" role="group" aria-label="Invoice follow-up queues">
-   {([['all','All invoices',total],['overdue','Overdue',overdue],['due_soon','Due in 7 days',dueSoon],['unmatched','Other unmatched',Math.max(0,total-matched-overdue-dueSoon)],['matched','Matched',matched]] as const).map(([key,label,count])=>
-    <button key={key} type="button" aria-pressed={agingFilter===key} disabled={busy} className={agingFilter===key?'active':''} onClick={()=>{setAgingFilter(key);setInvoiceSearch('');setDeleteId('');setSelectedId((key==='all'?invoices:invoices.filter(i=>statusOf(i)===key))[0]?.id||'')}}>{label}<span>{count}</span></button>)}
+   {([['all','All invoices',total],['overdue','Overdue',overdue],['due_soon','Due in 7 days',dueSoon],['unmatched','Other unmatched',summary.unmatched],['matched','Matched',matched]] as const).map(([key,label,count])=>
+    <button key={key} type="button" aria-pressed={agingFilter===key} disabled={busy} className={agingFilter===key?'active':''} onClick={()=>changeFilter({status:key})}>{label}<span>{count}</span></button>)}
   </div>
   <p className="muted ca-invoices-aging-note">Follow-up status is based on due dates and confirmed matches. No client messages are sent.</p></div>
   {showCreate&&<form id="invoice-create-form" className="card ca-invoices-create" onSubmit={createInvoice} aria-busy={busy}>
@@ -169,14 +185,15 @@ setSelectedId(previous=>next.some(x=>x.id===previous)?previous:next[0]?.id||'');
     <label>Statement direction<select value={form.direction} onChange={e=>setForm(p=>({...p,direction:e.target.value as 'receivable'|'payable'}))}><option value="receivable">Receivable — incoming credit</option><option value="payable">Payable — outgoing debit</option></select></label>
    </div><div className="section-actions"><button className="btn primary" disabled={busy||loading||clients.length===0}>{busy?'Saving…':'Register invoice'}</button><button className="btn" type="button" onClick={()=>setShowCreate(false)}>Cancel</button></div>
   </form>}
-  <div className="invoice-register-search"><label>Find an invoice<input type="search" value={invoiceSearch} disabled={busy||loading} onChange={e=>{setInvoiceSearch(e.target.value);setDeleteId('')}} placeholder="Invoice number, client, counterparty or currency"/></label><p role="status">{visibleInvoices.length} of {total} invoices shown</p></div>
+  <form className="invoice-register-search" onSubmit={e=>{e.preventDefault();changeFilter({search:invoiceSearch.trim()})}}><label>Counterparty or invoice number<input type="search" value={invoiceSearch} disabled={busy} onChange={e=>setInvoiceSearch(e.target.value)} placeholder="Search the whole register" maxLength={120}/></label><label>From<input type="date" value={dateFrom} disabled={busy} onChange={e=>changeFilter({from:e.target.value})}/></label><label>To<input type="date" value={dateTo} disabled={busy} onChange={e=>changeFilter({to:e.target.value})}/></label><button className="btn small" type="submit" disabled={busy}>Search</button>{(appliedSearch||dateFrom||dateTo)&&<button className="btn small" type="button" onClick={()=>{setInvoiceSearch('');changeFilter({search:'',from:'',to:''})}}>Clear</button>}<p role="status">Invoices {firstShown}–{lastShown} of {serverTotal}</p></form>
   <section className={"ca-invoices-workspace "+styles.invoiceDesk} aria-busy={loading}>
    <aside className="ca-invoices-list" aria-label="Registered invoices"><div className={styles.registerHeading}><h3>Invoices</h3><span>{visibleInvoices.length} shown</span></div>
     {loading?<p className="muted" role="status">Loading invoices…</p>:invoices.length===0?
      <div className="empty-state"><h3>No invoices registered</h3><p>Register an invoice to begin manual matching.</p></div>:
-     visibleInvoices.length===0?<div className="empty-state"><h3>{invoiceSearch?'No matching invoices':'Queue is clear'}</h3><p>{invoiceSearch?'Try another search or clear the search.':'No invoices match this follow-up filter.'}</p>{invoiceSearch&&<button type="button" className="btn small" onClick={()=>setInvoiceSearch('')}>Clear search</button>}</div>:
+     visibleInvoices.length===0?<div className="empty-state"><h3>{appliedSearch?'No matching invoices':'Queue is clear'}</h3><p>{appliedSearch?'Try another search or clear the search.':'No invoices match this follow-up filter.'}</p>{appliedSearch&&<button type="button" className="btn small" onClick={()=>{setInvoiceSearch('');changeFilter({search:''})}}>Clear search</button>}</div>:
      visibleInvoices.map(item=><button type="button" key={item.id} className={selectedId===item.id?'active':''} aria-pressed={selectedId===item.id} disabled={busy} onClick={()=>{setSelectedId(item.id);setDeleteId('');setError('')}}><span><strong>{item.invoice_number}</strong><small>{clientName(item.client_id)} · {item.counterparty}</small><small>{formatDate(item.invoice_date)} · {statusOf(item)==='overdue'?'Overdue':statusOf(item)==='due_soon'?'Due soon':statusOf(item)==='matched'?'Matched':'Unmatched'}</small></span><span className="ca-invoices-list-money"><strong>{amount(item.amount,item.currency)}</strong><small>{matchedIds.has(item.id)?'Fully allocated':matches.some(m=>m.invoice_id===item.id)?'Partially allocated':'To review'}</small></span></button>)
     }
+    {serverTotal>pageSize&&<nav className="ca-invoices-pager" aria-label="Invoice pages"><button type="button" className="btn small" disabled={busy||loading||page<=1} onClick={()=>changeFilter({page:page-1})}>Previous</button><span>Page {page} of {lastPage}</span><button type="button" className="btn small" disabled={busy||loading||page>=lastPage} onClick={()=>changeFilter({page:page+1})}>Next</button></nav>}
    </aside>
    <article className="card ca-invoices-detail"><div className={styles.registerHeading}><h3>Matching evidence</h3><span>Manual confirmation</span></div>
     {!current?<div className="empty-state"><h3>Select an invoice</h3><p>Choose a registered invoice to view matching statement candidates.</p></div>:<>

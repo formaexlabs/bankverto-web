@@ -281,7 +281,7 @@ export async function POST(req: Request) {
 
   // Server-computed priority only. The client cannot choose a queue or tier.
   // The same lease / Cloudflare limits still apply to both queues.
-  const topic=await processingTopic(supabase,user.id,job.workspace_id,nativeSource||genericTable);
+  const topic=await processingTopic(supabase,user.id,job.workspace_id,nativeSource||genericTable,job.id);
   try {
     const { send } = await import("@vercel/queue");
     // The time bucket collapses double clicks but still lets a later manual resume
