@@ -171,8 +171,8 @@ assert(overviewCss.includes('.ca-reports-page .summary-strip'),
 
 
 // Personal and CA records: filters are presentation-only, totals remain authoritative.
-const accountsPage=read('app/(app)/accounts/page.tsx'),subscriptionsPage=read('app/(app)/subscriptions/SubscriptionsView.tsx'),invoicePage=read('app/(app)/ca/invoices/InvoicesView.tsx'),reconciliationPage=read('app/(app)/ca/reconciliation/ReconciliationView.tsx');
-for(const path of ['app/(app)/accounts/page.tsx','app/(app)/subscriptions/SubscriptionsView.tsx','app/(app)/ca/invoices/InvoicesView.tsx','app/(app)/ca/reconciliation/ReconciliationView.tsx'])tsx(path);
+const accountsPage=read('app/(app)/accounts/AccountsClient.tsx'),subscriptionsPage=read('app/(app)/subscriptions/SubscriptionsView.tsx'),invoicePage=read('app/(app)/ca/invoices/InvoicesView.tsx'),reconciliationPage=read('app/(app)/ca/reconciliation/ReconciliationView.tsx');
+for(const path of ['app/(app)/accounts/AccountsClient.tsx','app/(app)/subscriptions/SubscriptionsView.tsx','app/(app)/ca/invoices/InvoicesView.tsx','app/(app)/ca/reconciliation/ReconciliationView.tsx'])tsx(path);
 assert(accountsPage.includes("accountFilter==='all'||account.active===(accountFilter==='active')"));
 assert(accountsPage.includes('saving||loading||!accountsReady||!capacityReady||atCapacity'));
 assert(subscriptionsPage.includes('id="subscription-calendar"')&&subscriptionsPage.includes('id="recurring-activity"'));

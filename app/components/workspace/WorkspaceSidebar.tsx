@@ -55,8 +55,11 @@ export default function WorkspaceSidebar() {
     : PERSONAL_NAV;
 
   async function signOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    try {
+      await createClient().auth.signOut();
+    } catch {
+      // A network failure must not strand the user; the login route re-checks the session.
+    }
     router.push("/login");
     router.refresh();
   }
@@ -64,7 +67,7 @@ export default function WorkspaceSidebar() {
   return (
     <aside className="workspace-sidebar" aria-label={isCA ? "CA Workspace navigation" : "Personal Finance navigation"}>
       <div className="workspace-sidebar-brand-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px" }}>
-        <Link href={isCA ? "/ca/clients" : "/dashboard"} className="brand-lockup" aria-label="Bankverto">
+        <Link href={isCA ? "/ca/clients" : "/dashboard"} prefetch={true} className="brand-lockup" aria-label="Bankverto">
           <BrandMark />
           <span className="brand-word">Bankverto</span>
         </Link>
@@ -93,6 +96,7 @@ export default function WorkspaceSidebar() {
       >
         <Link
           href="/dashboard"
+          prefetch={true}
           onClick={() => {
             if (isCA || pathname !== "/dashboard") {
               setPendingWorkspaceMode("personal");

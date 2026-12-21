@@ -92,7 +92,7 @@ assert.match(refinements,/\.mobile-card-table\s+td(?:\[data-label\])?::before\s*
 assert.match(read('app/components/WorkspaceCommand.module.css'),/env\(safe-area-inset-bottom\)/);
 
 const mobileTables=[
- 'app/(app)/accounts/page.tsx',
+ 'app/(app)/accounts/AccountsClient.tsx',
  'app/(app)/billing/BillingView.tsx',
  'app/(app)/ca/audit/AuditView.tsx',
  'app/(app)/ca/billing/BillingView.tsx',

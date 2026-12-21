@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=path=>fs.readFileSync(path,'utf8');
 const accounts=read('app/api/accounts/route.ts');
-const accountsPage=read('app/(app)/accounts/page.tsx');
+const accountsPage=read('app/(app)/accounts/AccountsClient.tsx');
 const caApi=read('app/api/ca/billing/route.ts');
 const caPage=read('app/(app)/ca/billing/BillingView.tsx');
 const pricing=read('app/(public)/pricing/PricingCheckout.tsx');

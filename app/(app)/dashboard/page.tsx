@@ -15,15 +15,37 @@ function nextMonthlyResetLabel(now=new Date()){
  return reset.toLocaleDateString('en-IN',{month:'short',day:'numeric',timeZone:'Asia/Kolkata'})+' at 05:30 IST';
 }
 
+/** Upper bound for each server-side data stage; a stalled backend must not hold the view open. */
+const LOAD_TIMEOUT_MS=8000;
+type Finance=Awaited<ReturnType<typeof loadPersonalOverview>>;
+const UNAVAILABLE_FINANCE:Finance={cashFlow:null,budgetsOver:null,projectedOver:null,commitmentsStatus:'unavailable',renewals:[],accounts:null};
+
+/** Resolves to null on timeout or rejection so callers render an inline unavailable state instead of throwing to error.tsx. */
+async function bounded<T>(work:PromiseLike<T>):Promise<T|null>{
+ let timer:ReturnType<typeof setTimeout>|undefined;
+ try{
+  return await Promise.race([Promise.resolve(work),new Promise<null>(resolve=>{timer=setTimeout(()=>resolve(null),LOAD_TIMEOUT_MS)})]);
+ }catch{
+  return null;
+ }finally{
+  if(timer)clearTimeout(timer);
+ }
+}
+
+function OverviewRetry({title,body}:{title:string;body:string}){
+ return <main className='shell dashboard'><div className='card' role='alert' style={{marginTop:48}}><h1>{title}</h1><p className='muted'>{body}</p><div className='row-actions'><Link className='btn primary' href='/dashboard' prefetch={false}>Retry</Link><Link className='btn' href='/workspaces?choose=1'>View workspaces</Link></div></div></main>;
+}
+
 export default async function Dashboard(){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return <main className='shell'><h1>Sign in required</h1><Link href='/login'>Sign in</Link></main>;
 
- const {data:personalId}=await supabase.rpc('ensure_personal_workspace');
- if(!personalId)return <main className='shell dashboard'><div className='card' style={{marginTop:48}}><h1>Personal workspace unavailable</h1><p className='muted'>We could not open your workspace. Please refresh and try again.</p><Link className='btn' href='/workspaces?choose=1'>View workspaces</Link></div></main>;
+ const workspace=await bounded(supabase.rpc('ensure_personal_workspace'));
+ const personalId=workspace?.data;
+ if(!personalId)return <OverviewRetry title='Personal workspace unavailable' body='We could not open your workspace. Retry, or choose a workspace.'/>;
 
- const [{data:docs,error:documentsError,count:documentCount},{data:adminAllowed},{data:entitlements,error:planError},{data:usage,error:usageError},{count:reviewCount,error:reviewError},{count:processingCount,error:processingError},{count:issueCount,error:issueError}]=await Promise.all([
+ const loaded=await bounded(Promise.all([
   supabase.from('documents').select('id,original_filename,status,created_at',{count:'exact'}).eq('workspace_id',personalId).order('created_at',{ascending:false}).limit(10),
   supabase.rpc('is_admin'),
   supabase.rpc('get_effective_personal_entitlements',{p_user_id:user.id}),
@@ -31,11 +53,16 @@ export default async function Dashboard(){
   supabase.from('transactions').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).eq('review_required',true).not('duplicate_candidate','is',true),
   supabase.from('documents').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).in('status',['uploaded','queued','processing']),
   supabase.from('documents').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).in('status',['failed','awaiting_input','partial'])
- ]);
- const finance=await loadPersonalOverview(supabase,user.id,personalId,indiaCalendarDate());
+ ]));
+ if(!loaded)return <OverviewRetry title='Overview is taking too long to load' body='Your statements and records are safe. The request did not finish in time. Retry to load this view again.'/>;
+ const [{data:docs,error:documentsError,count:documentCount},{data:adminAllowed},{data:entitlements,error:planError},{data:usage,error:usageError},{count:reviewCount,error:reviewError},{count:processingCount,error:processingError},{count:issueCount,error:issueError}]=loaded;
+ const financeResult=await bounded(loadPersonalOverview(supabase,user.id,personalId,indiaCalendarDate()));
+ const finance=financeResult??UNAVAILABLE_FINANCE;
  const recent=docs||[];
  const recentIds=recent.map(doc=>doc.id);
- const {data:jobs}=recentIds.length?await supabase.from('processing_jobs').select('id,document_id,status,progress,stage,attempts,continuations,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows').in('document_id',recentIds):{data:[]};
+ const jobsResult=recentIds.length?await bounded(supabase.from('processing_jobs').select('id,document_id,status,progress,stage,attempts,continuations,started_at,updated_at,error_code,error_message,enrichment_completed_rows,enrichment_total_rows').in('document_id',recentIds)):{data:[]};
+ const jobs=jobsResult?.data;
+ const secondaryUnavailable=financeResult===null||(recentIds.length>0&&(jobsResult===null||Boolean((jobsResult as {error?:unknown}).error)));
 
  const plan=entitlements?.[0];
  const uploadLimit=plan?.upload_limit;
@@ -68,6 +95,7 @@ export default async function Dashboard(){
    </dl></section>
   {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}
   {(processingError||issueError||reviewError||planError||usageError)&&<p role='status' className='status warn'>Some workspace or plan counts are unavailable. Refresh to try again; missing counts are shown as a dash.</p>}
+  {secondaryUnavailable&&<p role='status' className='status warn'>Part of this overview did not load in time. <Link className='btn small' href='/dashboard' prefetch={false}>Retry</Link></p>}
   <div className={styles.workArea}>
    <div className={styles.records}><DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/></div>
    <aside className={styles.taskRail} aria-label="Workspace tasks">

@@ -14,7 +14,7 @@ assert(dbTest.includes('CA Free cannot use the paid ledger feature'));
 const route=read('app/api/transactions/[id]/accounting/route.ts');
 assert(route.includes('ledger_mapping_plan_required')&&route.includes("code:'plan_required'"),
  'crafted requests receive a plan-denied response without internal details');
-const accounts=read('app/(app)/accounts/page.tsx');
+const accounts=read('app/(app)/accounts/AccountsClient.tsx');
 assert(accounts.includes('Client bookkeeping belongs in a CA workspace'));
 const pricing=read('app/(public)/pricing/PricingCheckout.tsx');
 assert(pricing.includes('Personal plans organise your own financial accounts'));

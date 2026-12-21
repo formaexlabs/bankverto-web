@@ -16,7 +16,7 @@ assert(signup.includes('acceptTerms')&&signup.includes('confirmAdult'),'signup s
 assert(signupApi.includes('validPolicyAcceptance'),'signup enforces consent on the server');
 const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
 assert(nav.includes('accessResolved&&!clientAccess?practiceMore.map')&&nav.includes('personalMore.map')&&nav.includes('Books & matching')&&nav.includes('Tally & rules'),'secondary destinations remain directly accessible with CA role gating');
-const accounts=fs.readFileSync('app/(app)/accounts/page.tsx','utf8');
+const accounts=fs.readFileSync('app/(app)/accounts/AccountsClient.tsx','utf8');
 assert(accounts.includes('Rename')&&accounts.includes('Delete')&&accounts.includes('Overview'),'account management controls');
 const accountApi=fs.readFileSync('app/api/accounts/[id]/route.ts','utf8');
 assert(accountApi.includes('delete_personal_financial_account')&&accountApi.includes('personal_financial_account_analytics'));
