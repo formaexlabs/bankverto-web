@@ -13,7 +13,7 @@ assert.equal(limits.newUploadBatchLimit({...sample,uploadsRemaining:40}),30);
 for(const value of [null,{}, {...sample,uploadsRemaining:null},{...sample,uploadLimit:undefined},{...sample,uploadsUsed:-1},{...sample,uploadsRemaining:20}])assert.equal(limits.parseUploadAllowance(value),null);
 assert(limits.parseUploadAllowance({...sample,uploadLimit:null,uploadsRemaining:null}));
 assert.match(limits.uploadAllowanceLabel({...sample,uploadLimit:null,uploadsRemaining:null}),/30 files per batch/);
-const caFree={...sample,planName:'CA Free Trial',planCode:'ca_free',uploadLimit:null,uploadsRemaining:null};
+const caFree={...sample,planName:'CA Free',planCode:'ca_free',uploadLimit:null,uploadsRemaining:null};
 assert.equal(limits.isSingleFilePlan(caFree),true);
 assert.equal(limits.newUploadBatchLimit(caFree),1);
 assert.match(limits.uploadAllowanceLabel(caFree),/1 statement at a time/);

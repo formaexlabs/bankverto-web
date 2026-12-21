@@ -5,7 +5,7 @@ import {readStatementImage, readStatementPdf, renderPageDetailViews, renderPdfPa
 import {isNativeStatementMime,isVisualStatementMime,isGenericTableMime,isStructuredFinancialMime} from '../statement-processing-formats';
 import {hasStatementVisionConsent,hasStatementGridConsent} from './vision-consent';
 import {createStatementWorkersAi, createStatementVision} from './workers-ai.mjs';
-import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation} from './page-checkpoint.mjs';
+import {sealPageCheckpoint,openPageCheckpoint,isSafeContinuation,attachStatementHeader,restoreStatementHeader as restoreHeaderText} from './page-checkpoint.mjs';
 import {pendingPageNumbers,carryoverSourcePage} from './page-slice.mjs';
 import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './page-checkpoint-coverage.mjs';
 import type * as NativeReader from './native-import';
@@ -326,6 +326,49 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     throw new Error(knownCode ?? 'ledger_write_failed');
   }
 
+  // Deterministic and workspace-rule naming, rails and categories. Pure rules and saved memory, no AI call,
+  // so it is safe to run before a statement is marked completed. Any failure returns no labels, never an error.
+  async function tier1ForRows(input: {description: string | null; direction: string | null; amount: unknown; date: string | null}[]) {
+    let tier1Results: ReturnType<typeof classifyStatementRowsTier1> = [];
+    let validCategoryIds = new Set<string>();
+    try {
+      const [wsRes, ensuredCats, memRes] = await Promise.all([
+        db.from('workspaces').select('workspace_type').eq('id', job.workspace_id).maybeSingle(),
+        ensureDefaultCategories(db, job.workspace_id).catch(() => [] as WorkspaceCategory[]),
+        db.from('merchant_memory').select('id,merchant_key,canonical_name,category_id').eq('workspace_id', job.workspace_id).limit(1000),
+      ]);
+      validCategoryIds = new Set(ensuredCats.map((c) => c.id));
+      const wsType: 'personal' | 'ca' = wsRes?.data?.workspace_type === 'ca' ? 'ca' : 'personal';
+      let caRulesData: Tier1RuleRow[] = [];
+      if (wsType === 'ca') {
+        const rulesRes = await db
+          .from('ca_rules')
+          .select('id,name,pattern,merchant_name,category_id,enabled')
+          .eq('workspace_id', job.workspace_id)
+          .eq('enabled', true)
+          .limit(500)
+          .then((r: any) => r, () => ({data: []}));
+        caRulesData = (rulesRes?.data ?? []) as Tier1RuleRow[];
+      }
+      tier1Results = classifyStatementRowsTier1({
+        rows: input.map((r) => ({
+          merchant_raw: r.description,
+          description: r.description,
+          direction: r.direction === 'credit' ? 'credit' : 'debit',
+          amount: r.amount as never,
+          transaction_date: r.date,
+        })),
+        workspaceType: wsType,
+        categories: ensuredCats,
+        merchantMemory: (memRes?.data ?? []) as Tier1MemoryRow[],
+        caRules: caRulesData,
+      });
+    } catch {
+      tier1Results = [];
+    }
+    return {tier1Results, validCategoryIds};
+  }
+
   // Optional enrichment. It starts only after the ledger is written, counted and the job is
   // completed, so nothing here can fail, delay or undo a finished statement. Semantic work is
   // queued; account matching and cross-account scans are best-effort and time-boxed.
@@ -401,9 +444,37 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       paidReadingStarted = true;
       const activeTableReader = tableReader ?? await import('./native-import');
       const native = await activeTableReader.parseNativeStatement(bytes, source.original_filename, source.mime_type, inputs, deadline);
-      const finalized = await db.rpc('finalize_native_statement_with_balances',{
-        ...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,p_balances:native.balances,
-      });
+      // Deterministic labels are written by the same transaction that completes the statement. Only the
+      // optional AI enrichment that follows is asynchronous.
+      const {tier1Results: nativeTier1, validCategoryIds: nativeCategoryIds} = await tier1ForRows(native.rows.map((r) => ({
+        description: r.description, direction: r.direction, amount: (r as {amount?: unknown}).amount ?? null, date: r.transaction_date,
+      })));
+      const rowLabels = native.rows.map((r, index) => {
+        const t1 = nativeTier1[index];
+        if (!t1) return null;
+        const categoryId = t1.categoryId && nativeCategoryIds.has(t1.categoryId) ? t1.categoryId : null;
+        return {
+          statement_sequence: r.statement_sequence,
+          merchant_name: t1.merchantName ?? null,
+          merchant_name_source: t1.merchantName ? (t1.categorySource === 'rule' ? 'workspace_rule' : 'deterministic') : null,
+          transaction_label: t1.transactionLabel || null,
+          payment_rail: t1.paymentRail ?? null,
+          category_id: categoryId,
+          category_source: categoryId ? t1.categorySource : null,
+          category_confidence: categoryId ? t1.categoryConfidence : null,
+          category_review_required: categoryId ? t1.categoryReviewRequired : null,
+          category_rationale: categoryId ? t1.categoryRationale : null,
+        };
+      }).filter((label) => label !== null);
+      const nativeArgs = {...lease,p_source_sha256:source.source_sha256,p_format:native.kind,p_rows:native.rows,p_balances:native.balances};
+      let finalized = rowLabels.length
+        ? await db.rpc('finalize_native_statement_with_labels',{...nativeArgs,p_row_labels:rowLabels})
+        : null;
+      // Until the labels migration is applied the function does not exist; the plain finalizer keeps native
+      // statements working, and their labels then arrive with the asynchronous enrichment as before.
+      const labelsRpcMissing = finalized?.error && (finalized.error.code === 'PGRST202' || finalized.error.code === '42883' ||
+        /could not find the function|does not exist/i.test(String(finalized.error.message ?? '')));
+      if (!finalized || labelsRpcMissing) finalized = await db.rpc('finalize_native_statement_with_balances',nativeArgs);
       if (finalized.error || finalized.data !== native.rows.length) {
         throwLedgerWriteFailure('finalize_native', finalized, native.rows.length);
       }
@@ -693,7 +764,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
               } catch { /* Keep first-pass extracted rows; CA review flags any remaining break. */ }
             }
           }
-          const checkpoint = sealPageCheckpoint(binding as any,extracted);
+          // Page 1 carries the statement header text so continuation deliveries and finalize can restore it
+          // from the sealed checkpoint instead of depending on page 1 being re-read.
+          const checkpoint = sealPageCheckpoint(binding as any,
+            page.pageNumber===1 ? attachStatementHeader(extracted,statementHeaderText) : extracted);
           completedCount++;
           try {
             await persistChunk(chunk,{status:'completed',attempts:chunk.attempts+1,progress:100,
@@ -792,6 +866,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
 
     let statementHeaderText = '';
+    // Restores the header persisted on page 1's checkpoint. A non-empty header is never replaced by an empty one.
+    const restoreStatementHeader = (saved: unknown) => { statementHeaderText = restoreHeaderText(statementHeaderText, saved); };
     let page1ColumnLayoutHint = '';
     let priorPageCarryover: {
       pageNumber: number;
@@ -813,9 +889,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           sha256:source.source_sha256,model:provider.model,page:pageNumber,pageCount:totalChunks};
         return openPageCheckpoint(binding, await ensureCheckpoint(savedChunk));
       };
-      if (totalChunks && pendingNow.length) {
+      if (totalChunks) {
         const first = await readSaved(1);
         if (first) {
+          restoreStatementHeader(first);
           const hint = formatColumnLayoutHintText((first as { columnLayout?: unknown }).columnLayout);
           if (hint) page1ColumnLayoutHint = hint;
         }
@@ -828,7 +905,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           }
         }
         // Heartbeat: this delivery owns the lease and is about to read pages.
-        await createServiceAdmin(AbortSignal.timeout(8000)).rpc('update_processing_job',{...lease,p_patch:{
+        if (pendingNow.length) await createServiceAdmin(AbortSignal.timeout(8000)).rpc('update_processing_job',{...lease,p_patch:{
           status:'processing',stage:'cloudflare_vision',progress:Math.max(latestProgress,30),error_code:null,error_message:null,
           current_page:pendingNow[0],total_pages:totalChunks,blocked_reason:null}}).then(()=>undefined,()=>undefined);
       }
@@ -857,7 +934,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
             headerLines.push(line);
             if (headerLines.join('\n').length >= 800) break;
           }
-          statementHeaderText = headerLines.join('\n').slice(0, 800);
+          const extractedHeader = headerLines.join('\n').slice(0, 800);
+          if (extractedHeader.trim()) statementHeaderText = extractedHeader;
         }
         if (pageCount === 0 && pageEvidence.length === 0 && batch.length === 0) {
           if (!paidReadingStarted) {
@@ -918,6 +996,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           if (page.pageNumber === 1 || nextIsPending) {
             const saved = openPageCheckpoint(binding, await ensureCheckpoint(chunk));
             if (page.pageNumber === 1) {
+              restoreStatementHeader(saved);
               const visionLayoutHint = formatColumnLayoutHintText((saved as { columnLayout?: unknown }).columnLayout);
               if (visionLayoutHint) page1ColumnLayoutHint = visionLayoutHint;
             }
@@ -967,6 +1046,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         sha256:source.source_sha256,model:provider.model,page:chunk.page_start,pageCount};
       const saved=openPageCheckpoint(binding,chunk.checkpoint);
       firstPage??=saved;lastPage=saved;
+      if (chunk.page_start === 1) restoreStatementHeader(saved);
       if (chunk.page_start === 1 && !page1ColumnLayoutHint) {
         const visionLayoutHint = formatColumnLayoutHintText((saved as { columnLayout?: unknown }).columnLayout);
         if (visionLayoutHint) page1ColumnLayoutHint = visionLayoutHint;
@@ -1154,7 +1234,8 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
                   page: targetPage,
                   pageCount,
                 };
-                const escalatedCheckpoint = sealPageCheckpoint(binding as any, escalated);
+                const escalatedCheckpoint = sealPageCheckpoint(binding as any,
+                  targetPage === 1 ? attachStatementHeader(escalated, statementHeaderText) : escalated);
                 await persistChunk(
                   targetChunk,
                   {
@@ -1220,43 +1301,9 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     }
 
     // Tier 1 synchronous deterministic naming, directional labeling & categorization
-    let tier1Results: ReturnType<typeof classifyStatementRowsTier1> = [];
-    let validCategoryIds = new Set<string>();
-    try {
-      const [wsRes, ensuredCats, memRes] = await Promise.all([
-        db.from('workspaces').select('workspace_type').eq('id', job.workspace_id).maybeSingle(),
-        ensureDefaultCategories(db, job.workspace_id).catch(() => [] as WorkspaceCategory[]),
-        db.from('merchant_memory').select('id,merchant_key,canonical_name,category_id').eq('workspace_id', job.workspace_id).limit(1000),
-      ]);
-      validCategoryIds = new Set(ensuredCats.map((c) => c.id));
-      const wsType: 'personal' | 'ca' = wsRes?.data?.workspace_type === 'ca' ? 'ca' : 'personal';
-      let caRulesData: Tier1RuleRow[] = [];
-      if (wsType === 'ca') {
-        const rulesRes = await db
-          .from('ca_rules')
-          .select('id,name,pattern,merchant_name,category_id,enabled')
-          .eq('workspace_id', job.workspace_id)
-          .eq('enabled', true)
-          .limit(500)
-          .then((r: any) => r, () => ({data: []}));
-        caRulesData = (rulesRes?.data ?? []) as Tier1RuleRow[];
-      }
-      tier1Results = classifyStatementRowsTier1({
-        rows: finalizedSourceRows.map((r) => ({
-          merchant_raw: r.description,
-          description: r.description,
-          direction: r.direction === 'credit' ? 'credit' : 'debit',
-          amount: r.amount,
-          transaction_date: r.date,
-        })),
-        workspaceType: wsType,
-        categories: ensuredCats,
-        merchantMemory: (memRes?.data ?? []) as Tier1MemoryRow[],
-        caRules: caRulesData,
-      });
-    } catch {
-      tier1Results = [];
-    }
+    const {tier1Results, validCategoryIds} = await tier1ForRows(finalizedSourceRows.map((r) => ({
+      description: r.description, direction: r.direction, amount: r.amount, date: r.date,
+    })));
 
     const safeCurrency = normalizeCurrencyCode(currency);
     const safeOpeningBalance = sanitizeSignedDecimalString(statementLabels.opening_balance);

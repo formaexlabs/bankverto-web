@@ -525,6 +525,8 @@ export default function CAClientWorkspaceClient({
         clientId={clientId}
         transactions={transactions}
         invoices={data.invoices || []}
+        totalTransactions={typeof data.counts?.transactions === "number" ? data.counts.transactions : null}
+        totalInvoices={typeof data.counts?.invoices === "number" ? data.counts.invoices : null}
         tallyLedgers={tallyLedgers}
         breakDateFilter={breakDateFilter}
         clearBreakDateFilter={() => setBreakDateFilter(null)}

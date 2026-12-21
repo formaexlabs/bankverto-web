@@ -20,5 +20,16 @@ assert.match(familyIsolation,/wu\.workspace_type='personal'/i,'Personal Free upl
 assert.match(familyIsolation,/wu\.workspace_type='ca'/i,'CA Free upload quota must be scoped to CA workspaces');
 assert.doesNotMatch(familyIsolation,/bp\.code in \('personal_free','ca_free'\)/i,'free plan families must never share one upload counter');
 
+// CA Free is a permanent recurring free tier like Personal Free, not a one-time trial.
+const resetMigration=fs.readFileSync('database/supabase/migrations/20261005060718_audited_monthly_quota_reset.sql','utf8');
+assert.match(resetMigration,/v_plan\.code in \('personal_free','ca_free'\)/i,'CA Free and Personal Free share the same monthly reset');
+const permanentFree=fs.readFileSync('database/supabase/migrations/20261220170000_ca_solo_rename_and_permanent_ca_free.sql','utf8');
+assert.match(permanentFree,/name = 'CA Free'/,'ca_free is displayed as CA Free');
+assert.doesNotMatch(permanentFree.replace(/^--.*$/gm,''),/expires|one-time|trial_ends/i,'ca_free must not carry an expiry or one-time cap');
+for(const file of ['app/(public)/pricing/PricingGrid.tsx','app/(public)/ca/page.tsx','app/(public)/page.tsx','app/(public)/pricing/PricingCheckout.tsx','lib/seo.ts']){
+  const text=fs.readFileSync(file,'utf8');
+  assert.doesNotMatch(text,/CA Free Trial|Evaluate With 25 Trial Pages|trial pages|before subscribing|CA Starter/i,`${file} must describe a permanent CA Free tier and CA Solo`);
+}
+
 console.log('monthly quota retention contract OK');
 

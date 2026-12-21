@@ -34,7 +34,7 @@ const HOME_FAQS: readonly FaqItem[] = [
   {
     question: "Can I try Bankverto for free?",
     answer:
-      "Yes. Personal accounts start free with 50 pages per month, and Chartered Accountant workspaces include a 25-page free trial with no overlap between Personal and CA quotas.",
+      "Yes. Personal accounts start free with 50 pages per month, and Chartered Accountant workspaces have a permanent free tier with 25 pages per month on up to 2 clients, with no overlap between Personal and CA quotas.",
   },
 ];
 

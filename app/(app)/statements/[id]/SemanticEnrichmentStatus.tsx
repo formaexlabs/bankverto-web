@@ -48,7 +48,7 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
       ? { cls: 'workspace-pill green', label: 'Ready' }
       : status.state === 'interrupted'
         ? { cls: 'workspace-pill lemon', label: 'Paused' }
-        : { cls: 'workspace-pill lemon', label: 'Categorising…' };
+        : { cls: 'workspace-pill lemon', label: 'AI refining…' };
 
   return (
     <section
@@ -64,10 +64,10 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
         {!status.consented
           ? 'Automatic categorisation is paused because AI processing consent is off.'
           : status.state === 'interrupted'
-            ? 'Background categorisation paused partway through. Your extracted transactions are intact.'
+            ? 'AI refinement paused partway through. Your extracted transactions and their rule-based names are intact.'
             : status.state === 'done'
-              ? 'Descriptions and categories are ready. Review suggested labels before exporting.'
-              : 'Categorising transactions and cleaning up descriptions — your extracted rows are ready to view below.'}
+              ? 'AI refinement finished. Review suggested labels before exporting.'
+              : 'Names and categories from your rules and saved merchants are already applied below. AI is still refining the remaining descriptions in the background, so some labels may change. You can review and export now.'}
       </p>
       {status.skipped > 0 && (
         <p

@@ -363,6 +363,8 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
   clientId,
   transactions,
   invoices,
+  totalTransactions,
+  totalInvoices,
   tallyLedgers,
   breakDateFilter,
   clearBreakDateFilter,
@@ -379,6 +381,9 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
   clientId: string;
   transactions: any[];
   invoices: any[];
+  /** Exact server-side totals (the same figures as the page banners); null when the server did not report one. */
+  totalTransactions: number | null;
+  totalInvoices: number | null;
   tallyLedgers: TallyLedger[];
   breakDateFilter: string | null;
   clearBreakDateFilter: () => void;
@@ -402,10 +407,15 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
   const [bulkBusy, setBulkBusy] = useState(false);
   const [rulePrompt, setRulePrompt] = useState<{ pattern: string; ledger: string } | null>(null);
 
-  const flaggedCount = useMemo(
+  const flaggedLoaded = useMemo(
     () => transactions.filter((t) => t.ca_flagged_for_query).length,
     [transactions],
   );
+  // Badges show server totals, never the length of whichever rows happen to be loaded.
+  const allCount = totalTransactions ?? transactions.length;
+  const invoiceCount = totalInvoices ?? invoices.length;
+  // No server aggregate exists for flagged rows, so it is only exact once every row is loaded.
+  const flaggedLabel = allCount > transactions.length ? `${flaggedLoaded}+` : String(flaggedLoaded);
 
   const filteredTx = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -461,9 +471,9 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
           {(
             [
               ["needs_review", `Needs Review`],
-              ["all", `All (${transactions.length})`],
-              ["flagged", `Flagged (${flaggedCount})`],
-              ["invoices", `Invoices (${invoices.length})`],
+              ["all", `All (${allCount.toLocaleString("en-IN")})`],
+              ["flagged", `Flagged (${flaggedLabel})`],
+              ["invoices", `Invoices (${invoiceCount.toLocaleString("en-IN")})`],
             ] as const
           ).map(([id, label]) => (
             <button

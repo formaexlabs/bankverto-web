@@ -70,7 +70,7 @@ const PERSONAL_PLANS: PlanItem[] = [
 const CA_PLANS: PlanItem[] = [
   {
     code: "ca_solo",
-    name: "CA Starter",
+    name: "CA Solo",
     inrMonthly: 699,
     inrYearly: 6990,
     usdMonthly: 19,
@@ -388,7 +388,7 @@ export default function PricingGrid() {
         })}
       </div>
 
-      {/* CA Free Trial + 3 PAYG Packs Strip */}
+      {/* 3 PAYG Packs Strip */}
       {family === "ca" && (
         <div
           className="caldera-panel-cream"
@@ -400,22 +400,6 @@ export default function PricingGrid() {
             gap: 20,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
-            <div>
-              <span className="caldera-chip-lemon" style={{ marginBottom: 10 }}>
-                CA Free Trial · ₹0
-              </span>
-              <h3 className="caldera-compact-heading" style={{ marginBottom: 8 }}>
-                Evaluate With 25 Trial Pages
-              </h3>
-              <p style={{ margin: 0, fontSize: 15, color: "var(--color-muted)", maxWidth: "56ch" }}>
-                Test 12 month Apr to Mar continuity, split-screen PDF proof, and TallyPrime XML on up to 2 clients before subscribing.
-              </p>
-            </div>
-          </div>
-
-          <hr className="dotted-rule" />
-
           <div>
             <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: "var(--color-muted)" }}>
               Seasonal audit and ITR PAYG page packs (12-month validity for paid CA tiers)

@@ -123,7 +123,7 @@ export default async function CAShowcasePage({
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
             <CapsuleButton href="/signup" variant="primary" size="lg">
-              Start CA Free Trial (25 Pages)
+              Start CA Free (25 Pages / Month)
             </CapsuleButton>
             <CapsuleButton href="/security" variant="outline" size="lg">
               Inspect CA DPA &amp; RLS

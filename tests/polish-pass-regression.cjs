@@ -9,20 +9,37 @@ const { randomUUID } = require('node:crypto');
 
 const path = require('node:path');
 
+const repoRoot = path.resolve(__dirname, '..');
+
+// Same resolution rules as tests/processing-dispatch.cjs: "@/" aliases, relative paths, and
+// .ts/.tsx/.mjs/.js/.json or index files, so route imports never fail with MODULE_NOT_FOUND.
+function resolveTsModule(specifier, fromFile) {
+  const base = specifier.startsWith('@/')
+    ? path.resolve(repoRoot, specifier.slice(2))
+    : specifier.startsWith('./') || specifier.startsWith('../')
+      ? path.resolve(path.dirname(fromFile), specifier)
+      : null;
+  if (!base) return null;
+  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.mjs`, `${base}.js`, `${base}.json`,
+    path.join(base, 'index.ts'), path.join(base, 'index.tsx'), path.join(base, 'index.js')]) {
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+  }
+  return null;
+}
+
 function compile(filePath, overrides = {}, cache = new Map()) {
   const filename = path.resolve(filePath);
   if (cache.has(filename)) return cache.get(filename);
   const mod = new Module(filename, module);
   mod.filename = filename;
-  mod.paths = module.paths;
+  mod.paths = Module._nodeModulePaths(path.dirname(filename));
   const originalRequire = mod.require.bind(mod);
   mod.require = (name) => {
     if (Object.hasOwn(overrides, name)) return overrides[name];
-    if (name.startsWith('.')) {
-      const base = path.resolve(path.dirname(filename), name);
-      if (name.endsWith('.mjs') || name.endsWith('.cjs') || name.endsWith('.js')) return originalRequire(base);
-      const tsFile = fs.existsSync(base) ? base : `${base}.ts`;
-      if (fs.existsSync(tsFile)) return compile(tsFile, overrides, cache);
+    const resolved = resolveTsModule(name, filename);
+    if (resolved) {
+      if (resolved.endsWith('.ts') || resolved.endsWith('.tsx')) return compile(resolved, overrides, cache);
+      return originalRequire(resolved);
     }
     return originalRequire(name);
   };
@@ -377,7 +394,7 @@ async function run() {
           rpcCalls.push({ name, args });
           if (name === 'get_user_ca_workspaces') return { data: [{ workspace_id: 'ws-1', role: 'owner' }], error: null };
           if (name === 'has_plan_feature') return { data: true, error: null };
-          if (name === 'apply_ca_rule_to_unreviewed') return { data: 3, error: null };
+          if (name === 'apply_ca_rule_to_unreviewed_counts') return { data: { updated: 3, matched: 5, conflicts: 1 }, error: null };
           return { data: null, error: null };
         },
         from: () => ({
@@ -440,7 +457,9 @@ async function run() {
   assert.equal(createRuleRes.status, 200);
   const createRuleBody = await createRuleRes.json();
   assert.equal(createRuleBody.swept, 3);
-  assert(rpcCalls.some((c) => c.name === 'apply_ca_rule_to_unreviewed' && c.args.p_client_id === '00000000-0000-4000-8000-000000000010'));
+  assert.equal(createRuleBody.matched, 5);
+  assert.equal(createRuleBody.conflicts, 1);
+  assert(rpcCalls.some((c) => c.name === 'apply_ca_rule_to_unreviewed_counts' && c.args.p_client_id === '00000000-0000-4000-8000-000000000010'));
   console.log('PASS CA rules retroactively apply to unreviewed transactions on create');
 
   // 7. ProcessingStatus render & checkpointLabel >= 24h & password expired copy

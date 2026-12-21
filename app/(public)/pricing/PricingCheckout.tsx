@@ -38,7 +38,7 @@ function publicHighlights(plan:Plan){
 }
 const planAudience:Record<string,string>={
  personal_free:'Personal essentials',personal_plus:'Everyday money management',
- personal_pro:'More history and analysis',ca_free:'Evaluate with one client',
+ personal_pro:'More history and analysis',ca_free:'Free every month for up to 2 clients',
  ca_solo:'Independent CA or bookkeeper',ca_practice:'Growing practice',
  ca_firm:'Growing CA firm',
 };

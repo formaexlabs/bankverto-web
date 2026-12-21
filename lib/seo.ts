@@ -187,7 +187,7 @@ const PLAN_OFFERS = [
   { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
   { "@type": "Offer", name: "Personal Plus", price: "199", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
   { "@type": "Offer", name: "Personal Pro", price: "349", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
-  { "@type": "Offer", name: "CA Starter", price: "699", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
+  { "@type": "Offer", name: "CA Solo", price: "699", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
   { "@type": "Offer", name: "CA Practice", price: "1799", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
   { "@type": "Offer", name: "CA Firm", price: "3999", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
 ];
@@ -354,7 +354,7 @@ export const pricingPageSchema = {
       featureList: [
         "Free bank statement converter (50 pages/month) and structured spreadsheet converter",
         "Personal Plus and Personal Pro plans with AI expense categorization and subscription tracking",
-        "CA Starter, CA Practice, and CA Firm plans with bulk processing and Tally Prime XML export",
+        "CA Solo, CA Practice, and CA Firm plans with bulk processing and Tally Prime XML export",
       ],
       offers: {
         "@type": "AggregateOffer",
