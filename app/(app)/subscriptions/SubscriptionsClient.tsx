@@ -257,7 +257,7 @@ export default function SubscriptionsClient({
                     <strong>{item.display_name}</strong>{" "}
                     <span className="workspace-pill grey">Hidden</span>
                   </div>
-                  {item.id && (
+                  {item.id && !isFree && (
                     <button
                       type="button"
                       onClick={() => void restoreItem(item)}

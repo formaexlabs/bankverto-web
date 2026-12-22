@@ -16,7 +16,7 @@ function planBullets(plan:Plan){
   personal_plus:['Everything in Personal Free','Up to 3 personal bank, card or wallet accounts','Advanced budgets and subscription tracking','Extended analytics and Money Assistant: up to 2 years per question'],
   personal_pro:['Everything in Personal Plus','Up to 6 personal financial accounts','Cash-flow summaries and financial reports','Scheduled exports, JSON and Money Assistant: up to 10 years per question'],
   ca_free:['One client record','PDF, CSV and image imports with transaction and narration review','Basic reconciliation, CSV and Excel','Manual invoice register and exact one-to-one matching','No Tally ledger-mapping exports on Free'],
-  ca_solo:['Everything in CA Free','20 client records','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
+  ca_solo:['Everything in CA Free','25 client records','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
   ca_practice:['Everything in Solo','75 client records','Client-scoped review, invoice matching and reports','Larger statement-processing allowance'],
   ca_firm:['Everything in Practice','250 client records','Scheduled exports and practice review workflows','Higher monthly capacity for busy firms'],
  };

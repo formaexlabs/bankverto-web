@@ -49,9 +49,25 @@ export async function GET() {
   });
 }
 
+// Writes require the same workspace-scoped entitlement that GET reports. Fails closed.
+async function subscriptionWriteDenial(ctx: Exclude<Awaited<ReturnType<typeof personalWorkspaceContext>>, { error: unknown }>) {
+  const { data, error } = await ctx.s.rpc("has_plan_feature", {
+    p_user_id: ctx.user.id,
+    p_workspace_id: ctx.workspaceId,
+    p_feature_key: "subscription_calendar",
+  });
+  if (error) return NextResponse.json({ error: "Could not check your plan. Please retry." }, { status: 503 });
+  if (data !== true) {
+    return NextResponse.json({ error: "Managing subscription tracking requires a paid plan.", code: "plan_required" }, { status: 403 });
+  }
+  return null;
+}
+
 export async function POST(request: Request) {
   const ctx = await personalWorkspaceContext();
   if ("error" in ctx) return ctx.error;
+  const denied = await subscriptionWriteDenial(ctx);
+  if (denied) return denied;
 
   const body = (await request.json().catch(() => null)) as {
     subscriptionId?: string;
@@ -112,6 +128,8 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const ctx = await personalWorkspaceContext();
   if ("error" in ctx) return ctx.error;
+  const denied = await subscriptionWriteDenial(ctx);
+  if (denied) return denied;
 
   const body = (await request.json().catch(() => null)) as { subscriptionId?: string } | null;
   if (!body?.subscriptionId) {

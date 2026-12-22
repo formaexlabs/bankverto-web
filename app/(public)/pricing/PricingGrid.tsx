@@ -74,10 +74,10 @@ const CA_PLANS: PlanItem[] = [
     inrMonthly: 699,
     inrYearly: 6990,
     usdMonthly: 19,
-    summary: "Solo CA or tax consultant managing up to 20 active clients.",
+    summary: "Solo CA or tax consultant managing up to 25 active clients.",
     features: [
-      "Up to 20 active clients",
-      "800 pages / month",
+      "Up to 25 active clients",
+      "600 pages / month",
       "50 uploads / month",
       "Multi-bank / OD account registry & Tally Chart of Accounts validation",
       "TallyPrime XML & Excel exports + Client narration rules",
