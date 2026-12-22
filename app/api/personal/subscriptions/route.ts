@@ -12,7 +12,7 @@ export async function GET() {
   if ("error" in ctx) return ctx.error;
 
   const today = indiaCalendarDate();
-  const [{ data: tracked, error: trackedErr }, { data: insights, error: insightsErr }, { data: entitlements }] =
+  const [{ data: tracked, error: trackedErr }, { data: insights, error: insightsErr }, { data: paidAccess, error: accessError }] =
     await Promise.all([
       ctx.s
         .from("recurring_subscriptions")
@@ -20,14 +20,19 @@ export async function GET() {
         .eq("user_id", ctx.user.id)
         .order("last_charged_at", { ascending: false }),
       ctx.s.rpc("get_personal_recurring_insights", { p_from: null, p_to: today }),
-      ctx.s.rpc("get_effective_personal_entitlements", { p_user_id: ctx.user.id }),
+      // Entitlement is evaluated for the active Personal workspace ID resolved by personalWorkspaceContext().
+      ctx.s.rpc("has_plan_feature", {
+        p_user_id: ctx.user.id,
+        p_workspace_id: ctx.workspaceId,
+        p_feature_key: "subscription_calendar",
+      }),
     ]);
 
   if (trackedErr && insightsErr) {
     return NextResponse.json({ error: "Could not load subscriptions." }, { status: 503 });
   }
 
-  const planCode = Array.isArray(entitlements) ? entitlements[0]?.plan_code ?? "personal_free" : "personal_free";
+  const planStatus = accessError ? "unverified" : paidAccess === true ? "paid" : "free";
   const suppressedKeys = new Set<string>();
   for (const row of tracked ?? []) {
     if (row.status === "revoked" || row.status === "cancelled") {
@@ -39,7 +44,8 @@ export async function GET() {
   return NextResponse.json({
     tracked: tracked ?? [],
     insights: normalizedInsights,
-    planCode,
+    workspaceId: ctx.workspaceId,
+    planStatus,
   });
 }
 
@@ -73,7 +79,9 @@ export async function POST(request: Request) {
           average_amount: Number(body.amount ?? 0),
           currency: body.currency ?? "INR",
           last_charged_at: body.lastChargedAt ?? indiaCalendarDate(),
-          payment_rail: body.paymentRail ?? "UPI AutoPay",
+          // Never invent a rail: an unspecified rail is stored as unknown rather than as a mandate.
+          payment_rail:
+            typeof body.paymentRail === "string" && body.paymentRail.trim() ? body.paymentRail.trim().slice(0, 60) : null,
           status: "active",
         },
         { onConflict: "user_id,merchant_pattern_key" },
@@ -81,7 +89,7 @@ export async function POST(request: Request) {
       .select("id")
       .single();
     if (upsertErr || !upserted) {
-      return NextResponse.json({ error: "Could not prepare subscription for revocation." }, { status: 500 });
+      return NextResponse.json({ error: "Could not prepare this subscription to stop tracking." }, { status: 500 });
     }
     subscriptionId = upserted.id;
   }
@@ -96,7 +104,7 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    return NextResponse.json({ error: "Could not revoke subscription." }, { status: 500 });
+    return NextResponse.json({ error: "Could not stop tracking this subscription." }, { status: 500 });
   }
   return NextResponse.json({ ok: true, revoked: true });
 }

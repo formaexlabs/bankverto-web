@@ -6,7 +6,7 @@ import PageHeader from '@/app/components/PageHeader';
 import styles from '@/app/components/WorkspaceDesk.module.css';
 import Link from "next/link";
 import {createClient} from "@/lib/supabase/server";
-import {equalDecimals,formatCurrencyDecimal} from "@/lib/decimal-format";
+import {equalDecimals} from "@/lib/decimal-format";
 
 type Insight={
  merchant_name:string;currency:string;is_subscription:boolean;is_recurring:boolean;transaction_count:number;
@@ -14,7 +14,13 @@ type Insight={
  latest_date:string;previous_date:string|null;interval_days:string|null;
 };
 
-const money=(value:string,code:string)=>formatCurrencyDecimal(value,code);
+const money=(value:string,code:string)=>{
+ const currency=/^[A-Za-z]{3}$/.test(code||"")?code.toUpperCase():"INR";
+ const numeric=Number(value);
+ if(!Number.isFinite(numeric))return String(value);
+ // Decimal strings are passed through so long values are not rounded by binary floats.
+ return new Intl.NumberFormat("en-IN",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(value as unknown as number);
+};
 const cadence=(days:string|null)=>{const n=Number(days);if(!Number.isFinite(n)||n<=0)return "Cadence not established";if(n<10)return `About every ${Math.round(n)} days`;if(n<22)return "About every two weeks";if(n<45)return "About monthly";if(n<75)return "About every two months";if(n<120)return "About quarterly";if(n<220)return "About twice a year";return "About yearly"};
 
 export default async function SubscriptionsPage(){

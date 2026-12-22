@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { formatCurrencyDecimal } from "@/lib/decimal-format";
 
 export type SubscriptionItem = {
   id: string | null;
   display_name: string;
+  /** Original counterparty name; used for matching/suppression so it stays stable when display_name is expanded. */
+  match_name: string;
   billing_cycle: string;
   average_amount: string;
   currency: string;
@@ -15,7 +16,32 @@ export type SubscriptionItem = {
   status: "active" | "revoked" | "cancelled";
 };
 
+export type PlanStatus = "paid" | "free" | "unverified";
+
+export type SubscriptionCounts = {
+  totalActive: number;
+  visibleActive: number;
+  lockedActive: number;
+};
+
+function formatMoney(value: string | number, currency: string): string {
+  const code = /^[A-Za-z]{3}$/.test(currency || "") ? currency.toUpperCase() : "INR";
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return String(value);
+  const formatter = new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: code,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  // Pass decimal strings through untouched so long values are not rounded by binary floats.
+  return formatter.format((typeof value === "string" ? value : numeric) as number);
+}
+
 function railInstructions(rail: string) {
+  if (/brokerage/i.test(rail)) {
+    return "This looks like money sent to a brokerage account, not a mandate, so there is nothing to cancel with your bank. Stopping tracking only hides it here.";
+  }
   if (/upi/i.test(rail)) {
     return "Open GPay / PhonePe / Paytm → Autopay / Mandates → Select this merchant → Tap Revoke Autopay Mandate.";
   }
@@ -27,10 +53,12 @@ function railInstructions(rail: string) {
 
 export default function SubscriptionsClient({
   initialItems,
-  planCode,
+  planStatus,
+  counts,
 }: {
   initialItems: SubscriptionItem[];
-  planCode: string;
+  planStatus: PlanStatus;
+  counts: SubscriptionCounts;
 }) {
   const [items, setItems] = useState<SubscriptionItem[]>(initialItems);
   const [modalTarget, setModalTarget] = useState<SubscriptionItem | null>(null);
@@ -39,10 +67,11 @@ export default function SubscriptionsClient({
   const [showRevoked, setShowRevoked] = useState(false);
   const [error, setError] = useState("");
 
-  const isFree = planCode === "personal_free";
-  const activeItems = items.filter((i) => i.status === "active");
-  const visibleActive = isFree ? activeItems.slice(0, 3) : activeItems;
+  const isFree = planStatus === "free";
+  const unverified = planStatus === "unverified";
+  const visibleActive = items.filter((i) => i.status === "active");
   const revokedItems = items.filter((i) => i.status === "revoked" || i.status === "cancelled");
+  const locked = counts.lockedActive;
 
   async function confirmRevoke() {
     if (!modalTarget || busy) return;
@@ -54,7 +83,7 @@ export default function SubscriptionsClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           subscriptionId: modalTarget.id,
-          merchantName: modalTarget.display_name,
+          merchantName: modalTarget.match_name,
           amount: Number(modalTarget.average_amount),
           currency: modalTarget.currency,
           lastChargedAt: modalTarget.last_charged_at,
@@ -62,7 +91,7 @@ export default function SubscriptionsClient({
           reason: reason.trim() || null,
         }),
       });
-      if (!res.ok) throw new Error("Could not revoke subscription.");
+      if (!res.ok) throw new Error("Could not stop tracking this subscription.");
       setItems((prev) =>
         prev.map((item) =>
           item.display_name === modalTarget.display_name ? { ...item, status: "revoked" } : item,
@@ -71,7 +100,7 @@ export default function SubscriptionsClient({
       setModalTarget(null);
       setReason("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not revoke subscription.");
+      setError(e instanceof Error ? e.message : "Could not stop tracking this subscription.");
     } finally {
       setBusy(false);
     }
@@ -102,18 +131,30 @@ export default function SubscriptionsClient({
       >
         <div>
           <span className="caldera-chip-lemon" style={{ marginBottom: 6 }}>
-            Recurring Detection &amp; 1-Click Revoke
+            Recurring detection &amp; tracking controls
           </span>
           <h1 className="caldera-compact-heading">Subscriptions</h1>
+          {counts.totalActive > 0 && (
+            <p className="tabular-nums" style={{ margin: "6px 0 0", fontSize: 13, color: "var(--color-muted)" }}>
+              {locked > 0
+                ? `Showing ${counts.visibleActive} of ${counts.totalActive} detected · ${locked} locked`
+                : `${counts.totalActive} detected`}
+            </p>
+          )}
         </div>
-        {isFree && activeItems.length > 3 && (
+        {isFree && locked > 0 && (
           <Link href="/upgrade" className="capsule-btn capsule-primary">
-            Unlock All {activeItems.length} + 1-Click Revoke
+            Unlock {locked} more {locked === 1 ? "subscription" : "subscriptions"}
           </Link>
         )}
       </div>
 
       {error && <div className="status-banner error">{error}</div>}
+      {unverified && (
+        <div className="status-banner" role="status">
+          Your plan could not be verified, so the free limit is applied for now. Refresh to retry.
+        </div>
+      )}
 
       {visibleActive.length === 0 ? (
         <div className="workspace-card">
@@ -143,14 +184,14 @@ export default function SubscriptionsClient({
                     <span className="workspace-pill lemon">{sub.payment_rail}</span>
                   </div>
                   <div className="display-font tabular-nums" style={{ fontSize: 36, lineHeight: 1, marginBottom: 6 }}>
-                    {formatCurrencyDecimal(sub.average_amount, sub.currency)}
+                    {formatMoney(sub.average_amount, sub.currency)}
                     <span style={{ fontSize: 14, fontFamily: "var(--font-sans)", fontWeight: 500, color: "var(--color-muted)" }}>
                       {" "}
                       / {sub.billing_cycle}
                     </span>
                   </div>
                   <div className="tabular-nums" style={{ fontSize: 13, color: "var(--color-muted)" }}>
-                    Annualized: {formatCurrencyDecimal(annual.toFixed(2), sub.currency)} · Last charged: {sub.last_charged_at}
+                    Annualized: {formatMoney(annual.toFixed(2), sub.currency)} · Last charged: {sub.last_charged_at}
                   </div>
                 </div>
 
@@ -158,16 +199,17 @@ export default function SubscriptionsClient({
                   <hr className="dotted-rule" style={{ marginBottom: 12 }} />
                   {isFree ? (
                     <Link href="/upgrade" className="capsule-btn capsule-outline" style={{ width: "100%", height: 40, fontSize: 13 }}>
-                      Upgrade to Revoke &amp; Suppress
+                      Upgrade to manage tracking
                     </Link>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setModalTarget(sub)}
+                      disabled={unverified}
                       className="capsule-btn capsule-outline"
                       style={{ width: "100%", height: 40, fontSize: 13 }}
                     >
-                      Revoke / Stop Tracking
+                      Stop tracking
                     </button>
                   )}
                 </div>
@@ -177,7 +219,7 @@ export default function SubscriptionsClient({
         </div>
       )}
 
-      {/* Revoked / Ignored Drawer */}
+      {/* Stopped-tracking drawer */}
       {revokedItems.length > 0 && (
         <div className="workspace-card">
           <button
@@ -195,7 +237,7 @@ export default function SubscriptionsClient({
               gap: 8,
             }}
           >
-            <span>Revoked / Ignored ({revokedItems.length})</span>
+            <span>Stopped tracking ({revokedItems.length})</span>
             <span>{showRevoked ? "▾" : "▸"}</span>
           </button>
           {showRevoked && (
@@ -213,7 +255,7 @@ export default function SubscriptionsClient({
                 >
                   <div>
                     <strong>{item.display_name}</strong>{" "}
-                    <span className="workspace-pill grey">Suppressed</span>
+                    <span className="workspace-pill grey">Hidden</span>
                   </div>
                   {item.id && (
                     <button
@@ -231,19 +273,21 @@ export default function SubscriptionsClient({
         </div>
       )}
 
-      {/* Revoke / Cancel Confirmation Modal */}
+      {/* Stop-tracking confirmation modal */}
       {modalTarget && (
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="stop-tracking-title"
           className="workspace-modal-backdrop"
         >
           <div className="caldera-panel-cream" style={{ maxWidth: 500, width: "100%", padding: 32 }}>
-            <h2 className="caldera-compact-heading" style={{ marginBottom: 10 }}>
-              Revoke {modalTarget.display_name}?
+            <h2 id="stop-tracking-title" className="caldera-compact-heading" style={{ marginBottom: 10 }}>
+              Stop tracking {modalTarget.display_name}?
             </h2>
             <p style={{ fontSize: 14, marginBottom: 14 }}>
-              This moves <strong>{modalTarget.display_name}</strong> to Revoked / Ignored and suppresses it from re-triggering on future statement uploads.
+              This hides <strong>{modalTarget.display_name}</strong> from your active list and keeps it from reappearing when you upload future statements.{" "}
+              <strong>It does not cancel anything with your bank, UPI app or the merchant.</strong> You can restore it later.
             </p>
             <div
               style={{
@@ -254,18 +298,18 @@ export default function SubscriptionsClient({
                 marginBottom: 16,
               }}
             >
-              <strong>Cancel Mandate Checklist ({modalTarget.payment_rail}):</strong>
+              <strong>To cancel the mandate yourself ({modalTarget.payment_rail}):</strong>
               <br />
               {railInstructions(modalTarget.payment_rail)}
             </div>
             <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 16 }}>
-              Optional reason
+              Optional note
               <input
                 className="workspace-input"
                 style={{ marginTop: 6 }}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g. Cancelled UPI Autopay mandate"
+                placeholder="e.g. Cancelled the mandate in my UPI app"
               />
             </label>
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
@@ -273,7 +317,7 @@ export default function SubscriptionsClient({
                 Cancel
               </button>
               <button type="button" className="capsule-btn capsule-primary" onClick={() => void confirmRevoke()} disabled={busy}>
-                {busy ? "Revoking…" : "Revoke & Stop Tracking"}
+                {busy ? "Saving…" : "Stop tracking"}
               </button>
             </div>
           </div>
