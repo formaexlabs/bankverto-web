@@ -58,9 +58,20 @@ async function subscriptionWriteDenial(ctx: Exclude<Awaited<ReturnType<typeof pe
   });
   if (error) return NextResponse.json({ error: "Could not check your plan. Please retry." }, { status: 503 });
   if (data !== true) {
-    return NextResponse.json({ error: "Managing subscription tracking requires a paid plan.", code: "plan_required" }, { status: 403 });
+    return NextResponse.json(PLAN_REQUIRED, { status: 403 });
   }
   return null;
+}
+
+const PLAN_REQUIRED = { error: "Managing subscription tracking requires a paid plan.", code: "plan_required" };
+
+function subscriptionWriteError(error: { code?: string; message?: string }, fallback: string) {
+  if (error.message?.includes("plan_required")) return NextResponse.json(PLAN_REQUIRED, { status: 403 });
+  if (error.code === "42501") return NextResponse.json({ error: fallback }, { status: 403 });
+  if (error.code === "P0002") return NextResponse.json({ error: "Subscription not found." }, { status: 404 });
+  if (error.code === "22023") return NextResponse.json({ error: "Invalid subscription details." }, { status: 400 });
+  // PGRST202: the database function has not been deployed yet.
+  return NextResponse.json({ error: fallback }, { status: error.code === "PGRST202" ? 503 : 500 });
 }
 
 export async function POST(request: Request) {
@@ -79,50 +90,27 @@ export async function POST(request: Request) {
     reason?: string;
   } | null;
 
-  let subscriptionId = body?.subscriptionId;
-
-  if (!subscriptionId && body?.merchantName) {
-    const normalized = normalizeSubscriptionCounterparty(body.merchantName);
-    const { data: upserted, error: upsertErr } = await ctx.s
-      .from("recurring_subscriptions")
-      .upsert(
-        {
-          user_id: ctx.user.id,
-          workspace_id: ctx.workspaceId,
-          merchant_pattern_key: normalized.canonicalKey,
-          display_name: normalized.displayName,
-          billing_cycle: "monthly",
-          average_amount: Number(body.amount ?? 0),
-          currency: body.currency ?? "INR",
-          last_charged_at: body.lastChargedAt ?? indiaCalendarDate(),
-          // Never invent a rail: an unspecified rail is stored as unknown rather than as a mandate.
-          payment_rail:
-            typeof body.paymentRail === "string" && body.paymentRail.trim() ? body.paymentRail.trim().slice(0, 60) : null,
-          status: "active",
-        },
-        { onConflict: "user_id,merchant_pattern_key" },
-      )
-      .select("id")
-      .single();
-    if (upsertErr || !upserted) {
-      return NextResponse.json({ error: "Could not prepare this subscription to stop tracking." }, { status: 500 });
-    }
-    subscriptionId = upserted.id;
-  }
-
-  if (!subscriptionId) {
+  const subscriptionId = body?.subscriptionId || null;
+  const merchant = body?.merchantName ? normalizeSubscriptionCounterparty(body.merchantName) : null;
+  if (!subscriptionId && !merchant) {
     return NextResponse.json({ error: "Subscription ID is required." }, { status: 400 });
   }
 
-  const { error } = await ctx.s.rpc("revoke_personal_subscription", {
+  // The database function repeats the ownership and plan checks; users cannot write the tables directly.
+  const { data, error } = await ctx.s.rpc("stop_personal_subscription", {
+    p_workspace_id: ctx.workspaceId,
     p_subscription_id: subscriptionId,
+    p_merchant_key: merchant?.canonicalKey ?? null,
+    p_display_name: merchant?.displayName ?? null,
+    p_amount: Number(body?.amount ?? 0),
+    p_currency: body?.currency ?? "INR",
+    p_last_charged_at: body?.lastChargedAt ?? indiaCalendarDate(),
+    // Never invent a rail: an unspecified rail is stored as unknown rather than as a mandate.
+    p_payment_rail: typeof body?.paymentRail === "string" ? body.paymentRail : null,
     p_reason: body?.reason ?? null,
   });
-
-  if (error) {
-    return NextResponse.json({ error: "Could not stop tracking this subscription." }, { status: 500 });
-  }
-  return NextResponse.json({ ok: true, revoked: true });
+  if (error) return subscriptionWriteError(error, "Could not stop tracking this subscription.");
+  return NextResponse.json({ ok: true, revoked: true, subscriptionId: data });
 }
 
 export async function PATCH(request: Request) {
@@ -136,11 +124,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Subscription ID is required." }, { status: 400 });
   }
 
-  const { error } = await ctx.s.rpc("restore_personal_subscription", {
+  const { error } = await ctx.s.rpc("resume_personal_subscription", {
+    p_workspace_id: ctx.workspaceId,
     p_subscription_id: body.subscriptionId,
   });
-  if (error) {
-    return NextResponse.json({ error: "Could not restore subscription." }, { status: 500 });
-  }
+  if (error) return subscriptionWriteError(error, "Could not restore subscription.");
   return NextResponse.json({ ok: true, restored: true });
 }

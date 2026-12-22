@@ -10,7 +10,7 @@ function compile(file,overrides){
 let entitlement={data:false,error:null},calls=[],writes=0;
 const s={
  rpc:async(name,args)=>{calls.push({name,args});return name==='has_plan_feature'?entitlement:{data:true,error:null}},
- from:()=>{writes++;return {upsert:()=>({select:()=>({single:async()=>({data:{id:'new'},error:null})})})}},
+ from:()=>{writes++;throw Error('direct table writes are not allowed')},
 };
 const route=compile('app/api/personal/subscriptions/route.ts',{
  'next/server':{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}},
@@ -19,6 +19,7 @@ const route=compile('app/api/personal/subscriptions/route.ts',{
  '@/lib/subscription-normalization':{mergeSubscriptionInsights:()=>[],normalizeSubscriptionCounterparty:name=>({canonicalKey:name.toUpperCase(),displayName:name})},
 });
 const request=(method,body)=>new Request('https://example.test/api/personal/subscriptions',{method,body:JSON.stringify(body)});
+const rpcNames=()=>calls.map(c=>c.name);
 const attempts=[['POST',{subscriptionId:'row'}],['POST',{merchantName:'Netflix'}],['PATCH',{subscriptionId:'row'}]];
 (async()=>{
  for(const [method,body] of attempts){
@@ -33,6 +34,9 @@ const attempts=[['POST',{subscriptionId:'row'}],['POST',{merchantName:'Netflix'}
  for(const [method,body] of attempts)assert.equal((await route[method](request(method,body))).status,503,'unverified plan fails closed');
  assert.equal(writes,0);
  entitlement={data:true,error:null};
+ calls=[];
  for(const [method,body] of attempts)assert.equal((await route[method](request(method,body))).status,200,`paid workspace ${method} proceeds`);
+ assert.deepEqual(rpcNames().filter(n=>n!=='has_plan_feature'),['stop_personal_subscription','stop_personal_subscription','resume_personal_subscription']);
+ assert.equal(writes,0,'no direct table write even for a paid workspace');
  console.log('PASS subscription writes require the workspace entitlement');
 })().catch(error=>{console.error(error);process.exitCode=1});

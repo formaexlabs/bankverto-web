@@ -92,9 +92,11 @@ export default function SubscriptionsClient({
         }),
       });
       if (!res.ok) throw new Error("Could not stop tracking this subscription.");
+      // A newly stored row needs its ID so that Restore works without a reload.
+      const { subscriptionId } = (await res.json()) as { subscriptionId?: string };
       setItems((prev) =>
         prev.map((item) =>
-          item.display_name === modalTarget.display_name ? { ...item, status: "revoked" } : item,
+          item.display_name === modalTarget.display_name ? { ...item, id: subscriptionId ?? item.id, status: "revoked" } : item,
         ),
       );
       setModalTarget(null);
