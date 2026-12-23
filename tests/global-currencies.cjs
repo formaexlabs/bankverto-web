@@ -113,6 +113,7 @@ function compile(file,mocks={}){
  }};
  const api=compile('app/api/billing/create-subscription/route.ts',{
   'next/server':{NextResponse:{json:(body,options={})=>({body,status:options.status||200})}},
+  '@/lib/checkout-state':compile('lib/checkout-state.ts'),
   '@/lib/supabase/server':{createClient:async()=>db},
   '@/lib/billing-readiness':{liveBillingReadiness:()=>({ready:true})},
   '@/lib/billing-bridge':{billingBridgeConfigured:()=>true,billingBridge:async payload=>{if(payload.action==='resolve_price')return usd;reserved.push(payload);return {subscription_id:'local_sub'}}},

@@ -7,6 +7,7 @@ import {formatDate} from "@/lib/display-date";
 import {useCallback,useEffect,useState} from "react";
 import Link from "../CAWorkspaceLink";
 import SubscriptionActions from '../../billing/SubscriptionActions';
+import PendingCheckoutActions from '../../billing/PendingCheckoutActions';
 import CAWorkspaceSwitcher from "../CAWorkspaceSwitcher";
 
 type Usage={
@@ -61,6 +62,7 @@ setData(payload);
    </section>
 
    <nav className={styles.billingLinks} aria-label="Practice billing sections"><a href="#page-balance">Extra page balance</a><a href="#payments">Payment history</a></nav>
+   {data?.workspace?.is_owner===true&&data.subscription?.status==='created'&&<section className="card"><h2>Unfinished checkout</h2><p className="muted">This practice has a checkout that was not paid. Resume it, or cancel it to choose another plan.</p><PendingCheckoutActions id={data.subscription.id} resumeHref={"/ca/billing/upgrade?workspaceId="+encodeURIComponent(data.workspace.workspace_id)} onCancelled={()=>void load()}/></section>}
    {data?.workspace?.is_owner===true&&data.subscription&&['active','authenticated','pending'].includes(data.subscription.status)&&<section className="card"><h2>Manage subscription</h2><SubscriptionActions currency={data.subscription.billing_currency||'INR'} id={data.subscription.id} cancelled={data.subscription.cancel_at_period_end} currentCode={planCode} plans={(data.plans||[]).map(p=>({code:p.code,name:p.name+' ('+p.billing_interval+')'}))}/></section>}
    <section id="page-balance" className="card section-space">
     <div className="section-head"><div><h2>Extra page balance</h2><p className="muted">Extra page credits are used after your plan&apos;s page allowance runs out.</p></div><Link className="btn" href={"/ca/billing/upgrade"+(data?.workspace?.workspace_id?`?workspaceId=${encodeURIComponent(data.workspace.workspace_id)}`:"")}>Buy pages</Link></div>

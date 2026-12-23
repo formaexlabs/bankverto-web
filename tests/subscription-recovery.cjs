@@ -9,6 +9,11 @@ function compile(mocks){
  mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
  return mod.exports;
 }
+function checkoutStateModule(){
+ const mod=new Module('lib/checkout-state.ts',module);
+ mod._compile(ts.transpileModule(fs.readFileSync('lib/checkout-state.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,'lib/checkout-state.ts');
+ return mod.exports;
+}
 (async()=>{
  const plan={id:'local_plan',code:'personal_plus',name:'Plus',family:'personal',billing_interval:'monthly',active:true,razorpay_plan_id:'plan_live'};
  const saved={id:'local_sub',status:'created',plan_id:plan.id,razorpay_subscription_id:'sub_unpaid',metadata:{checkout_key:'original-checkout-key'}};
@@ -20,6 +25,7 @@ function compile(mocks){
  const api=compile({
   'next/server':{NextResponse:{json:(body,options={})=>({body,status:options.status||200})}},
   '@/lib/supabase/server':{createClient:async()=>db},
+  '@/lib/checkout-state':checkoutStateModule(),
   '@/lib/billing-readiness':{liveBillingReadiness:()=>({ready:true})},
   '@/lib/billing-bridge':{billingBridgeConfigured:()=>true,billingBridge:async body=>{bridge.push(body);return {subscription_id:'new'}}},
   '@/lib/razorpay':{razorpayKeyId:()=> 'rzp_live_synthetic',razorpaySubscriptionTotalCount:()=>120,

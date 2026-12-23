@@ -165,10 +165,10 @@ export async function razorpayUpdateSubscription(subscriptionId:string,input:{pl
  return razorpayFetch(`/subscriptions/${encodeURIComponent(subscriptionId)}`,{method:"PATCH",body:JSON.stringify({plan_id:input.planId,quantity:input.quantity??1,remaining_count:input.remainingCount,schedule_change_at:input.scheduleChangeAt??"now",customer_notify:input.customerNotify??true})});
 }
 
-export async function razorpayCancelSubscription(subscriptionId:string) {
+export async function razorpayCancelSubscription(subscriptionId:string,{atCycleEnd=true}={}) {
   return razorpayFetch(`/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, {
     method:"POST",
-    body:JSON.stringify({cancel_at_cycle_end:1}),
+    body:JSON.stringify({cancel_at_cycle_end:atCycleEnd?1:0}),
   });
 }
 

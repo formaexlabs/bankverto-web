@@ -2,6 +2,7 @@ import type {BillingPrice} from '@/lib/currencies';
 import {liveBillingReadiness} from '@/lib/billing-readiness';
 import {billingBridge,billingBridgeConfigured} from '@/lib/billing-bridge';
 import {NextResponse} from "next/server";
+import {OPEN_SUBSCRIPTION_STATUSES,blockedCheckoutMessage,checkoutState,isExpiredGrant} from "@/lib/checkout-state";
 import {createClient} from "@/lib/supabase/server";
 import {
  createRazorpaySubscription,
@@ -41,11 +42,13 @@ export async function POST(request:Request){
 
  let price:BillingPrice&{product_code?:string;product_id?:string}={currency:'INR',amount_minor:plan.amount_inr_paise,provider_plan_id:plan.razorpay_plan_id};
  let existingQuery=supabase.from("subscriptions")
-  .select("id,status,razorpay_subscription_id,plan_id,metadata,created_at")
+  .select("id,status,razorpay_subscription_id,plan_id,metadata,created_at,current_period_end,cancel_at_period_end,billing_plans(name)")
   .eq("user_id",user.id)
-  .in("status",["created","authenticated","active","pending","halted","paused"]);
+  .in("status",OPEN_SUBSCRIPTION_STATUSES);
  existingQuery=workspaceId?existingQuery.eq("workspace_id",workspaceId):existingQuery.is("workspace_id",null);
- const {data:existing}=await existingQuery.order("created_at",{ascending:false}).limit(1).maybeSingle();
+ const {data:openRow}=await existingQuery.order("created_at",{ascending:false}).limit(1).maybeSingle();
+ // An expired complimentary grant is closed by reserve_subscription below.
+ const existing=openRow&&!isExpiredGrant(openRow)?openRow:null;
 
  if(existing){
   const savedPrice=existing.metadata?.billing_price;
@@ -56,7 +59,11 @@ export async function POST(request:Request){
   // A refreshed tab has a new browser key. Reuse an unpaid checkout owned by
   // this account for the same plan instead of stranding it or creating another.
   const resumable=existing.status==='created'&&existing.plan_id===plan.id;
-  if(existingKey!==idempotencyKey&&!resumable)return NextResponse.json({error:"Manage the existing subscription in Billing before starting another."},{status:409});
+  if(existingKey!==idempotencyKey&&!resumable){
+   const state=checkoutState(existing);
+   const held=(Array.isArray(existing.billing_plans)?existing.billing_plans[0]:existing.billing_plans) as {name?:string}|null|undefined;
+   return NextResponse.json({error:blockedCheckoutMessage(state,held?.name||'another plan',existing.current_period_end),code:'existing_subscription',state},{status:409});
+  }
   if(existing.plan_id!==plan.id)return NextResponse.json({error:"This checkout key belongs to a different plan."},{status:409});
   if(existing.razorpay_subscription_id){
    try{return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(existing.razorpay_subscription_id),localSubscriptionId:existing.id,plan:{code:plan.code,name:plan.name,family:plan.family},billingPrice:{currency:price.currency,amount_minor:price.amount_minor},idempotent:true});}

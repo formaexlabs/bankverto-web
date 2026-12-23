@@ -46,7 +46,7 @@ const PERSONAL_PLANS: PlanItem[] = [
       "350 pages / month",
       "20 uploads / month",
       "Up to 3 bank accounts",
-      "Unlimited subscriptions + 1-click Revoke & Cancel Guide",
+      "Unlimited subscriptions, with Stop tracking and cancellation steps",
       "CSV + Formatted Excel (.xlsx)",
     ],
   },
