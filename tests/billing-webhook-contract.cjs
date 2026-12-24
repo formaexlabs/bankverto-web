@@ -59,6 +59,7 @@ const route = compile('app/api/billing/webhook/route.ts', {
   '@/lib/transactional-mail': {scheduleTransactionalMail:()=>notificationDrains++},
   '@/lib/supabase/service-admin': {serviceAdminConfigured:()=>directConfigured},
   '@/lib/billing/webhook-reconciliation': reconciler,
+  '@/lib/billing/superseded-subscriptions': {releaseSupersededSubscriptions:async()=>{}},
   '@/lib/razorpay': {
     verifyRazorpayWebhook: (raw, signature) => {
       verified.push(raw);

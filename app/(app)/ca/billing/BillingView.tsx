@@ -18,7 +18,7 @@ type Usage={
 type Subscription={billing_currency?:string;id:string;status:string;cancel_at_period_end:boolean;razorpay_subscription_id:string|null};
 type LedgerEntry={id:string;pages_delta:number;reason:string;expires_at:string|null;created_at:string;payment_transaction_id:string|null};
 type Payment={id:string;kind:string;status:string;amount_inr_paise:number;currency:string;created_at:string;metadata?:Record<string,unknown>|null};
-type Payload={plans?:{code:string;name:string;billing_interval:string}[];workspace?:{workspace_id:string;workspace_name:string;role:string;is_owner:boolean};usage?:Usage|null;subscription?:Subscription|null;ledger?:LedgerEntry[];payments?:Payment[];error?:string};
+type Payload={plans?:{code:string;name:string;billing_interval:string}[];workspace?:{workspace_id:string;workspace_name:string;role:string;is_owner:boolean};usage?:Usage|null;subscription?:Subscription|null;pending_checkout?:{id:string}|null;ledger?:LedgerEntry[];payments?:Payment[];error?:string};
 
 const number=(value:number|null|undefined)=>value==null?"Unlimited":Number(value).toLocaleString();
 const money=(paise:number,currency="INR")=>formatMinor(Number(paise||0),currency||'INR');
@@ -62,7 +62,7 @@ setData(payload);
    </section>
 
    <nav className={styles.billingLinks} aria-label="Practice billing sections"><a href="#page-balance">Extra page balance</a><a href="#payments">Payment history</a></nav>
-   {data?.workspace?.is_owner===true&&data.subscription?.status==='created'&&<section className="card"><h2>Unfinished checkout</h2><p className="muted">This practice has a checkout that was not paid. Resume it, or cancel it to choose another plan.</p><PendingCheckoutActions id={data.subscription.id} resumeHref={"/ca/billing/upgrade?workspaceId="+encodeURIComponent(data.workspace.workspace_id)} onCancelled={()=>void load()}/></section>}
+   {data?.workspace?.is_owner===true&&data.pending_checkout&&<section className="card"><h2>Unfinished checkout</h2><p className="muted">This practice has a checkout that was not paid. Resume it, cancel it, or choose another plan to replace it.</p><PendingCheckoutActions id={data.pending_checkout.id} resumeHref={"/ca/billing/upgrade?workspaceId="+encodeURIComponent(data.workspace.workspace_id)} onCancelled={()=>void load()}/></section>}
    {data?.workspace?.is_owner===true&&data.subscription&&['active','authenticated','pending'].includes(data.subscription.status)&&<section className="card"><h2>Manage subscription</h2><SubscriptionActions currency={data.subscription.billing_currency||'INR'} id={data.subscription.id} cancelled={data.subscription.cancel_at_period_end} currentCode={planCode} plans={(data.plans||[]).map(p=>({code:p.code,name:p.name+' ('+p.billing_interval+')'}))}/></section>}
    <section id="page-balance" className="card section-space">
     <div className="section-head"><div><h2>Extra page balance</h2><p className="muted">Extra page credits are used after your plan&apos;s page allowance runs out.</p></div><Link className="btn" href={"/ca/billing/upgrade"+(data?.workspace?.workspace_id?`?workspaceId=${encodeURIComponent(data.workspace.workspace_id)}`:"")}>Buy pages</Link></div>

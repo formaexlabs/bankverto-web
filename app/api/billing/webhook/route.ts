@@ -4,6 +4,7 @@ import { verifyRazorpayWebhook } from '@/lib/razorpay';
 import { isRecord } from '@/lib/request-validation';
 import {serviceAdminConfigured} from '@/lib/supabase/service-admin';
 import {reconcileVerifiedBillingWebhook} from '@/lib/billing/webhook-reconciliation';
+import {releaseSupersededSubscriptions} from '@/lib/billing/superseded-subscriptions';
 import {
   readBoundedRequestBody,
   RequestBodyTooLarge,
@@ -102,6 +103,8 @@ export async function POST(request: Request) {
       event_payload: reconciliationPayload(event.payload),
     };
     const result = await reconcileVerifiedBillingWebhook(verified);
+    const subscriptionId = verified.event_payload.subscription?.entity.id;
+    if (typeof subscriptionId === 'string') await releaseSupersededSubscriptions(subscriptionId);
     scheduleTransactionalMail();
     return NextResponse.json(result);
   } catch {

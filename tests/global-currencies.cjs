@@ -109,7 +109,8 @@ function compile(file,mocks={}){
  const usd={currency:'USD',amount_minor:200,provider_plan_id:'plan_usd',product_id:plan.id,product_code:plan.code};
  let saved=null,created=0,reserved=[],providerPriceCalls=0,providerMismatch=false;
  const db={auth:{getUser:async()=>({data:{user:{id:'user_one'}}})},from:()=>{
-  const q={select:()=>q,eq:()=>q,in:()=>q,is:()=>q,order:()=>q,limit:()=>q,single:async()=>({data:plan}),maybeSingle:async()=>({data:saved})};return q;
+  const q={select:()=>q,eq:()=>q,in:()=>q,is:()=>q,order:()=>q,limit:()=>q,single:async()=>({data:plan}),maybeSingle:async()=>({data:saved}),
+   then:(done,fail)=>Promise.resolve({data:saved?[saved]:[]}).then(done,fail)};return q;
  }};
  const api=compile('app/api/billing/create-subscription/route.ts',{
   'next/server':{NextResponse:{json:(body,options={})=>({body,status:options.status||200})}},

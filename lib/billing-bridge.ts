@@ -6,7 +6,7 @@ import {createServiceAdmin, serviceAdminConfigured} from './supabase/service-adm
 export type BillingBridgeAction =
   | 'catalog_status' | 'sync_plan' | 'activate_catalog' | 'currency_catalog' | 'resolve_price'
   | 'reserve_subscription' | 'set_subscription_provider' | 'change_subscription'
-  | 'cancel_subscription' | 'cancel_pending_checkout' | 'reserve_payg' | 'set_payg_order' | 'authorize_payment';
+  | 'cancel_subscription' | 'cancel_pending_checkout' | 'supersede_checkout' | 'reserve_payg' | 'set_payg_order' | 'authorize_payment';
 
 export type BillingBridgePayload = {
   action: BillingBridgeAction;
@@ -259,13 +259,13 @@ async function runBillingOperation(db: Database, body: BillingBridgePayload) {
           .from('subscriptions')
           .select('id,plan_id,status,razorpay_subscription_id,metadata')
           .eq('user_id', actor)
-          .in('status', ['created', 'authenticated', 'active', 'pending', 'halted', 'paused'])
+          .eq('status', 'created')
           .order('created_at', { ascending: false })
           .limit(1);
         q = workspaceId ? q.eq('workspace_id', workspaceId) : q.is('workspace_id', null);
         return q.maybeSingle();
       };
-      // Grants keep status 'active' after their term; close them so they release the one-open-row index.
+      // Grants keep status 'active' after their term; close them so they release the one-paid-row index.
       if (!workspaceId) checked(await db.from('subscriptions').update({status: 'expired'})
         .eq('user_id', actor).is('workspace_id', null).eq('status', 'active').is('razorpay_subscription_id', null)
         .eq('metadata->>grant_type', 'admin_complimentary').lte('current_period_end', new Date().toISOString()));
@@ -376,6 +376,19 @@ async function runBillingOperation(db: Database, body: BillingBridgePayload) {
         .eq('user_id', actor).eq('status', 'created').select('id').maybeSingle(), 'Subscription state changed');
       if (item.workspace_id) checked(await db.from('audit_logs').insert({
         workspace_id: item.workspace_id, actor_id: actor, action: 'subscription_checkout_cancelled',
+        entity_type: 'subscription', entity_id: item.id, metadata: {},
+      }));
+      return {ok: true};
+    }
+    case 'supersede_checkout': {
+      const item = await ownedSubscription(db, actor, body.subscription_id);
+      // Guarded on unpaid statuses so a webhook that activated the row in between wins.
+      changed(await db.from('subscriptions')
+        .update({status: 'cancelled', metadata: {...item.metadata, ...metadata, superseded_by: 'new_checkout'}})
+        .eq('id', item.id).eq('user_id', actor).in('status', ['created', 'authenticated', 'pending'])
+        .select('id').maybeSingle(), 'Subscription state changed');
+      if (item.workspace_id) checked(await db.from('audit_logs').insert({
+        workspace_id: item.workspace_id, actor_id: actor, action: 'subscription_checkout_superseded',
         entity_type: 'subscription', entity_id: item.id, metadata: {},
       }));
       return {ok: true};

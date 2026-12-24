@@ -9,7 +9,17 @@ function compile(file,mocks={}){
  return mod.exports;
 }
 (async()=>{
- const {checkoutState,isExpiredGrant}=compile('lib/checkout-state.ts');
+ const {checkoutState,isExpiredGrant,isUncompletedCheckout,upgradeBlockedMessage}=compile('lib/checkout-state.ts');
+ const paidRow=code=>[{status:'active',razorpay_subscription_id:'sub_a'},{code,name:code}];
+ const target=code=>({code,name:code});
+ for(const [held,next] of [['personal_plus','personal_pro'],['personal_plus_annual','personal_pro'],['ca_solo','ca_practice'],['ca_practice','ca_firm_annual']])
+  assert.equal(upgradeBlockedMessage(...paidRow(held),target(next)),null,held+' can upgrade to '+next);
+ for(const [held,next] of [['personal_pro','personal_plus'],['ca_firm','ca_solo'],['personal_plus','personal_plus'],['personal_plus','personal_plus_annual']])
+  assert.ok(upgradeBlockedMessage(...paidRow(held),target(next)),held+' cannot buy '+next);
+ assert.ok(upgradeBlockedMessage({status:'active'},null,target('personal_pro')),'an unknown held plan is never replaced');
+ assert.equal(isUncompletedCheckout({status:'authenticated'}),true);
+ assert.equal(isUncompletedCheckout({status:'pending'}),true);
+ assert.equal(isUncompletedCheckout({status:'pending',current_period_start:'2026-01-01T00:00:00Z'}),false,'a failed renewal is a paid plan');
  const grant={status:'active',razorpay_subscription_id:null,cancel_at_period_end:true,metadata:{grant_type:'admin_complimentary'},current_period_end:'2000-01-01T00:00:00Z'};
  assert.equal(checkoutState({status:'created'}),'pending_checkout');
  assert.equal(checkoutState(grant),'granted');

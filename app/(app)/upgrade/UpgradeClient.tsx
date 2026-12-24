@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { priceFor, type CurrencyCatalog } from "@/lib/currencies";
-import { blockedCheckoutMessage, type CheckoutState } from "@/lib/checkout-state";
+import { blockedCheckoutMessage, planTier, UPGRADE_TERMS, type CheckoutState } from "@/lib/checkout-state";
 
 const BILLING_HREF = "/settings?tab=billing#subscriptions";
 
@@ -44,7 +44,9 @@ const PERSONAL_TIERS = [
 
 export type HeldSubscription = { state: CheckoutState; planCode: string; planName: string; periodEnd: string | null };
 
-export default function UpgradeClient({ currentCode, held }: { currentCode: string | null; held: HeldSubscription | null }) {
+type Props = { currentCode: string | null; held: HeldSubscription | null; resumeCode: string | null };
+
+export default function UpgradeClient({ currentCode, held, resumeCode }: Props) {
   const router = useRouter();
   const [interval, setInterval] = useState<"monthly" | "yearly">((held?.planCode || currentCode || "").endsWith("_annual") ? "yearly" : "monthly");
   const [busyCode, setBusyCode] = useState<string | null>(null);
@@ -190,7 +192,8 @@ export default function UpgradeClient({ currentCode, held }: { currentCode: stri
       )}
       {held && (
         <div className="status-banner warn" role="status">
-          {blockedCheckoutMessage(held.state, held.planName, held.periodEnd)}{" "}
+          {held.state === "active" ? `You subscribe to ${held.planName}.` : blockedCheckoutMessage(held.state, held.planName, held.periodEnd)}{" "}
+          {planTier(held.planCode) < planTier("personal_pro") && `${UPGRADE_TERMS} `}
           <Link href={BILLING_HREF} style={{ fontWeight: 700, textDecoration: "underline" }}>Open Billing</Link>
         </div>
       )}
@@ -245,7 +248,7 @@ export default function UpgradeClient({ currentCode, held }: { currentCode: stri
             {(() => {
               const isCurrent = currentCode === planCode;
               const currentOtherInterval = !isCurrent && (currentCode === tier.code || currentCode === tier.annualCode);
-              const resume = held?.state === "pending_checkout" && held.planCode === planCode;
+              const resume = resumeCode === planCode;
               if (isCurrent || currentOtherInterval) {
                 return (
                   <span className="workspace-pill grey" style={{ alignSelf: "flex-start" }}>
@@ -256,21 +259,22 @@ export default function UpgradeClient({ currentCode, held }: { currentCode: stri
               if (tier.code === "personal_free") {
                 return <span className="workspace-pill grey" style={{ alignSelf: "flex-start" }}>Free tier</span>;
               }
-              const locked = held !== null && !resume;
+              // Only a paid plan limits the choice; an unfinished checkout never does.
+              if (held && planTier(planCode) <= planTier(held.planCode)) {
+                return (
+                  <Link href={BILLING_HREF} className="capsule-btn capsule-secondary">
+                    Manage in Billing
+                  </Link>
+                );
+              }
               return (
                 <button
                   type="button"
-                  disabled={locked || busyCode !== null || !readinessReady}
+                  disabled={busyCode !== null || !readinessReady}
                   onClick={() => void startCheckout(tier)}
                   className={`capsule-btn ${tier.featured ? "capsule-paper" : "capsule-primary"}`}
                 >
-                  {busyCode === planCode
-                    ? "Starting Checkout…"
-                    : resume
-                      ? `Resume ${tier.name} checkout`
-                      : locked
-                        ? held.state === "pending_checkout" ? "Finish or cancel pending checkout" : "Manage in Billing"
-                        : `Upgrade to ${tier.name}`}
+                  {busyCode === planCode ? "Starting Checkout…" : resume ? `Resume ${tier.name} checkout` : `Upgrade to ${tier.name}`}
                 </button>
               );
             })()}

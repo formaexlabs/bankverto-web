@@ -2,10 +2,11 @@ import type {BillingPrice} from '@/lib/currencies';
 import {liveBillingReadiness} from '@/lib/billing-readiness';
 import {billingBridge,billingBridgeConfigured} from '@/lib/billing-bridge';
 import {NextResponse} from "next/server";
-import {OPEN_SUBSCRIPTION_STATUSES,blockedCheckoutMessage,checkoutState,isExpiredGrant} from "@/lib/checkout-state";
+import {OPEN_SUBSCRIPTION_STATUSES,checkoutState,isExpiredGrant,isUncompletedCheckout,upgradeBlockedMessage} from "@/lib/checkout-state";
 import {createClient} from "@/lib/supabase/server";
 import {
  createRazorpaySubscription,
+ fetchRazorpaySubscription,
  findRazorpaySubscriptionByCheckout,
  razorpayCancelSubscription,
  razorpayKeyId,
@@ -42,29 +43,35 @@ export async function POST(request:Request){
 
  let price:BillingPrice&{product_code?:string;product_id?:string}={currency:'INR',amount_minor:plan.amount_inr_paise,provider_plan_id:plan.razorpay_plan_id};
  let existingQuery=supabase.from("subscriptions")
-  .select("id,status,razorpay_subscription_id,plan_id,metadata,created_at,current_period_end,cancel_at_period_end,billing_plans(name)")
+  .select("id,status,razorpay_subscription_id,plan_id,metadata,created_at,current_period_start,current_period_end,cancel_at_period_end,billing_plans(code,name)")
   .eq("user_id",user.id)
   .in("status",OPEN_SUBSCRIPTION_STATUSES);
  existingQuery=workspaceId?existingQuery.eq("workspace_id",workspaceId):existingQuery.is("workspace_id",null);
- const {data:openRow}=await existingQuery.order("created_at",{ascending:false}).limit(1).maybeSingle();
+ const {data:openRows}=await existingQuery.order("created_at",{ascending:false});
  // An expired complimentary grant is closed by reserve_subscription below.
- const existing=openRow&&!isExpiredGrant(openRow)?openRow:null;
+ const open=(openRows||[]).filter(row=>!isExpiredGrant(row));
+ const keyOf=(row:{metadata?:Record<string,unknown>|null})=>typeof row.metadata?.checkout_key==="string"?row.metadata.checkout_key:"";
+ const unfinished=open.filter(isUncompletedCheckout);
+ const committed=open.find(row=>!isUncompletedCheckout(row));
+ const sameKey=open.find(row=>keyOf(row)===idempotencyKey);
+ if(sameKey&&sameKey.plan_id!==plan.id)return NextResponse.json({error:"This checkout key belongs to a different plan."},{status:409});
+ if(!sameKey&&committed){
+  const held=(Array.isArray(committed.billing_plans)?committed.billing_plans[0]:committed.billing_plans) as {code?:string;name?:string}|null|undefined;
+  const blocked=upgradeBlockedMessage(committed,held,plan);
+  if(blocked)return NextResponse.json({error:blocked,code:'existing_subscription',state:checkoutState(committed)},{status:409});
+ }
+ // A refreshed tab has a new browser key. Reuse an unpaid checkout owned by
+ // this account for the same plan and price instead of replacing it.
+ const existing=sameKey??unfinished.find(row=>row.status==='created'&&row.plan_id===plan.id
+  &&(row.metadata?.billing_price?.currency||'INR')===currency
+  &&(body.expectedAmountMinor===undefined||body.expectedAmountMinor===(row.metadata?.billing_price?.amount_minor??plan.amount_inr_paise)));
 
  if(existing){
   const savedPrice=existing.metadata?.billing_price;
   if((savedPrice?.currency||'INR')!==currency)return NextResponse.json({error:'This saved checkout uses another currency. Manage it in Billing before starting again.'},{status:409});
   if(savedPrice)price=savedPrice;
   if(body.expectedAmountMinor!==undefined&&body.expectedAmountMinor!==price.amount_minor)return NextResponse.json({error:'The saved checkout has a different price. Check Billing before continuing.'},{status:409});
-  const existingKey=typeof existing.metadata?.checkout_key==="string"?existing.metadata.checkout_key:"";
-  // A refreshed tab has a new browser key. Reuse an unpaid checkout owned by
-  // this account for the same plan instead of stranding it or creating another.
-  const resumable=existing.status==='created'&&existing.plan_id===plan.id;
-  if(existingKey!==idempotencyKey&&!resumable){
-   const state=checkoutState(existing);
-   const held=(Array.isArray(existing.billing_plans)?existing.billing_plans[0]:existing.billing_plans) as {name?:string}|null|undefined;
-   return NextResponse.json({error:blockedCheckoutMessage(state,held?.name||'another plan',existing.current_period_end),code:'existing_subscription',state},{status:409});
-  }
-  if(existing.plan_id!==plan.id)return NextResponse.json({error:"This checkout key belongs to a different plan."},{status:409});
+  const existingKey=keyOf(existing);
   if(existing.razorpay_subscription_id){
    try{return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(existing.razorpay_subscription_id),localSubscriptionId:existing.id,plan:{code:plan.code,name:plan.name,family:plan.family},billingPrice:{currency:price.currency,amount_minor:price.amount_minor},idempotent:true});}
    catch{return NextResponse.json({error:"Payment provider configuration is incomplete."},{status:503});}
@@ -104,6 +111,27 @@ export async function POST(request:Request){
  try{totalCount=razorpaySubscriptionTotalCount(plan.billing_interval);}
  catch{return NextResponse.json({error:"Recurring billing duration is not configured for this billing interval."},{status:503});}
 
+ // Replace abandoned checkouts only once the new one is known to be valid.
+ for(const stale of unfinished){
+  const providerId=stale.razorpay_subscription_id;
+  let released=!providerId;
+  if(providerId){
+   try{
+    const remote=await fetchRazorpaySubscription(String(providerId));
+    if(Number(remote?.paid_count)>0||['active','completed'].includes(remote?.status)){
+     return NextResponse.json({error:"Your earlier payment already went through. Open Billing and use Sync recent payment.",code:"payment_confirming"},{status:409});
+    }
+    if(!['cancelled','expired'].includes(remote?.status))await razorpayCancelSubscription(String(providerId),{atCycleEnd:false});
+    released=true;
+   }catch{}
+  }
+  try{
+   await billingBridge({action:"supersede_checkout",actor_id:user.id,subscription_id:stale.id,...(released?{}:{metadata:{provider_cancel:"required"}})});
+  }catch{
+   return NextResponse.json({error:"Your earlier checkout just changed. Refresh the page and try again."},{status:409});
+  }
+ }
+
  const metadata={source:"checkout",checkout_key:idempotencyKey,provider_setup:"creating",total_count:totalCount,...(currency!=='INR'?{billing_price:price}:{})};
  let localId:string;
  try{
@@ -136,7 +164,9 @@ export async function POST(request:Request){
    return NextResponse.json({error:"We are checking your earlier checkout. Return to the same checkout later to avoid a second payment request.",code:"checkout_reconciliation_pending"},{status:409});
   }
  }catch{
-  return NextResponse.json({error:"A subscription checkout was created concurrently. Retry the same checkout before starting another."},{status:409});
+  return NextResponse.json({error:committed
+   ?"We couldn't start the upgrade checkout. Your current plan is unchanged; try again shortly."
+   :"A subscription checkout was created concurrently. Retry the same checkout before starting another."},{status:409});
  }
 
  const notes={
