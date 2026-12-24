@@ -50,6 +50,8 @@ const reconciler = compile('lib/billing/webhook-reconciliation.ts', {
     }),
   },
 });
+const released = [];
+let releaseFails = false;
 const route = compile('app/api/billing/webhook/route.ts', {
   'next/server': {
     NextResponse: {
@@ -59,7 +61,7 @@ const route = compile('app/api/billing/webhook/route.ts', {
   '@/lib/transactional-mail': {scheduleTransactionalMail:()=>notificationDrains++},
   '@/lib/supabase/service-admin': {serviceAdminConfigured:()=>directConfigured},
   '@/lib/billing/webhook-reconciliation': reconciler,
-  '@/lib/billing/superseded-subscriptions': {releaseSupersededSubscriptions:async()=>{}},
+  '@/lib/billing/superseded-subscriptions': {releaseSupersededSubscriptions:async id=>{released.push(id);if(releaseFails)throw new Error('cancel_failed');}},
   '@/lib/razorpay': {
     verifyRazorpayWebhook: (raw, signature) => {
       verified.push(raw);
@@ -110,6 +112,15 @@ const valid = {
   }});
   assert.deepEqual(verified[0], Buffer.from(JSON.stringify(valid)),
     'signature must cover unmodified raw body');
+
+  // A failed provider cancellation returns 500; the redelivery (a database duplicate) drains it again.
+  releaseFails = true;
+  assert.equal((await route.POST(request(valid))).status, 500);
+  releaseFails = false;
+  assert.equal((await route.POST(request(valid))).status, 200);
+  assert.deepEqual(released, ['sub_fixture','sub_fixture','sub_fixture']);
+  directMutations.length = 1;
+  notificationDrains = 1;
 
   for (const malformed of [
     null, [], 'a primitive', 42, false, {},
