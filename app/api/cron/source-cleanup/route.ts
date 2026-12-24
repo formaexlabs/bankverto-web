@@ -1,3 +1,4 @@
+import {drainProviderCancellations} from '@/lib/billing/superseded-subscriptions';
 import {createServiceAdmin, serviceAdminConfigured} from '@/lib/supabase/service-admin';
 import {scheduleTransactionalMail} from '@/lib/transactional-mail';
 import {timingSafeEqual} from 'node:crypto';
@@ -138,6 +139,12 @@ export async function GET(request: Request) {
     if (cleanupHealth.backlog_alert) console.warn('source_cleanup_backlog', cleanupHealth);
   } catch {
     queueErrors++;
+  }
+  // Retry provider cancellations that no webhook has cleared. Failures are logged by the drain.
+  try {
+    await drainProviderCancellations();
+  } catch (error) {
+    console.error('provider_cancel_drain_failed', error instanceof Error ? error.message : 'unknown');
   }
   return Response.json({
     ok: !failed && !queueErrors, removed: statements.removed, expiredExportsRemoved: exports.removed,

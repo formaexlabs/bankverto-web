@@ -12,6 +12,7 @@ function load(file,client){
  const native=m.require.bind(m);
  m.require=name=>name==='@/lib/billing-readiness'?bridge.exports:
  name==='@/lib/transactional-mail'?{scheduleTransactionalMail:()=>{}}:
+ name==='@/lib/billing/superseded-subscriptions'?{drainProviderCancellations:async()=>{}}:
  name==='@/lib/supabase/service-admin'?{serviceAdminConfigured:()=>true,createServiceAdmin:()=>client}:
  name==='@/lib/supabase/server'?{createClient:async()=>client}:
   name==='@/lib/delete-statement'?{deleteStatement:async()=>({ok:true})}:

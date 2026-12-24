@@ -4,7 +4,7 @@ import { verifyRazorpayWebhook } from '@/lib/razorpay';
 import { isRecord } from '@/lib/request-validation';
 import {serviceAdminConfigured} from '@/lib/supabase/service-admin';
 import {reconcileVerifiedBillingWebhook} from '@/lib/billing/webhook-reconciliation';
-import {releaseSupersededSubscriptions} from '@/lib/billing/superseded-subscriptions';
+import {releaseSupersededSubscriptions,scheduleProviderCancelDrain} from '@/lib/billing/superseded-subscriptions';
 import {
   readBoundedRequestBody,
   RequestBodyTooLarge,
@@ -104,7 +104,12 @@ export async function POST(request: Request) {
     };
     const result = await reconcileVerifiedBillingWebhook(verified);
     const subscriptionId = verified.event_payload.subscription?.entity.id;
-    if (typeof subscriptionId === 'string') await releaseSupersededSubscriptions(subscriptionId);
+    try {
+      if (typeof subscriptionId === 'string') await releaseSupersededSubscriptions(subscriptionId);
+    } finally {
+      // Cancellations owed in other scopes run after the response and never fail this event.
+      scheduleProviderCancelDrain();
+    }
     scheduleTransactionalMail();
     return NextResponse.json(result);
   } catch {

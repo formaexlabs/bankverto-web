@@ -22,6 +22,7 @@ try{
  await db.exec(migration('20261018125628_prevent_subscription_auth_regression.sql'));
  await db.exec(migration('20261223123414_tiered_checkout_supersede.sql'));
  await db.exec(migration('20261223123414_tiered_checkout_supersede.sql')); // safe to re-run
+ await db.exec(migration('20261224103500_keep_superseded_checkouts_closed.sql'));
 
  const plan=async code=>(await db.query(`insert into billing_plans(id,code,family,billing_interval,razorpay_plan_id)
   values(gen_random_uuid(),$1,'personal','monthly',$2) returning id`,[code,'plan_'+code])).rows[0].id;
@@ -59,13 +60,25 @@ try{
  assert.equal((await row(higher)).status,'active');
  console.log('PASS late charge on a replaced subscription is contained');
 
- const other='33333333-3333-4333-8333-333333333333';
- const abandoned=await open(other,plus,'sub_old');
- await db.query(`update subscriptions set status='cancelled',metadata='{"superseded_by":"new_checkout","provider_cancel":"required"}' where id=$1`,[abandoned]);
- await open(other,pro,'sub_new');
- await hook('sub_old','personal_plus','subscription.activated',400);
- const paid=await row(abandoned);
- assert.equal(paid.status,'active','a paid abandoned checkout still grants access when nothing else is paid');
- assert.equal(paid.metadata.provider_cancel,undefined);
- console.log('PASS abandoned checkout that was actually paid is honoured');
+ // No paid plan anywhere in the scope: a replaced checkout must still never reopen.
+ let n=0;
+ for(const event of ['pending','halted','paused','activated','charged','resumed']){
+  const solo=`33333333-3333-4333-8333-3333333333${String(++n).padStart(2,'0')}`;
+  const ref='sub_old_'+event;
+  const abandoned=await open(solo,plus,ref);
+  await db.query(`update subscriptions set status='cancelled',metadata='{"superseded_by":"new_checkout"}' where id=$1`,[abandoned]);
+  await hook(ref,'personal_plus','subscription.'+event,400+n);
+  const closed=await row(abandoned);
+  assert.equal(closed.status,'cancelled',event+' cannot revive a replaced checkout');
+  assert.equal(closed.metadata.superseded_by,'new_checkout',event);
+  assert.equal(closed.metadata.provider_cancel,'required',event);
+ }
+ console.log('PASS late pending, halted, paused and active events keep a replaced checkout closed');
+
+ const self='44444444-4444-4444-8444-444444444444';
+ const dismissed=await open(self,plus,'sub_dismissed');
+ await db.query("update subscriptions set status='cancelled' where id=$1",[dismissed]);
+ await hook('sub_dismissed','personal_plus','subscription.activated',500);
+ assert.equal((await row(dismissed)).status,'active','a cancelled but not replaced checkout that was paid is still honoured');
+ console.log('PASS a paid checkout that was never replaced is honoured');
 }finally{await db.close();}

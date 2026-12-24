@@ -52,6 +52,7 @@ const reconciler = compile('lib/billing/webhook-reconciliation.ts', {
 });
 const released = [];
 let releaseFails = false;
+let drains = 0;
 const route = compile('app/api/billing/webhook/route.ts', {
   'next/server': {
     NextResponse: {
@@ -61,7 +62,7 @@ const route = compile('app/api/billing/webhook/route.ts', {
   '@/lib/transactional-mail': {scheduleTransactionalMail:()=>notificationDrains++},
   '@/lib/supabase/service-admin': {serviceAdminConfigured:()=>directConfigured},
   '@/lib/billing/webhook-reconciliation': reconciler,
-  '@/lib/billing/superseded-subscriptions': {releaseSupersededSubscriptions:async id=>{released.push(id);if(releaseFails)throw new Error('cancel_failed');}},
+  '@/lib/billing/superseded-subscriptions': {releaseSupersededSubscriptions:async id=>{released.push(id);if(releaseFails)throw new Error('cancel_failed');},scheduleProviderCancelDrain:()=>drains++},
   '@/lib/razorpay': {
     verifyRazorpayWebhook: (raw, signature) => {
       verified.push(raw);
@@ -119,6 +120,7 @@ const valid = {
   releaseFails = false;
   assert.equal((await route.POST(request(valid))).status, 200);
   assert.deepEqual(released, ['sub_fixture','sub_fixture','sub_fixture']);
+  assert.equal(drains, 3, 'every applied event schedules the cross-scope drain, even when the scoped release fails');
   directMutations.length = 1;
   notificationDrains = 1;
 
