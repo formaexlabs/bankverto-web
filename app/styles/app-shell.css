@@ -3045,14 +3045,6 @@
 .source-pdf-mobile-hint { margin: 0; font-size: 13px; }
 .source-pdf-mobile-cta { width: 100%; text-align: center; }
 
-.ws-error-panel { border-radius: var(--radius-app-panel); background: var(--color-surface-1); border: var(--border-hairline); padding: 28px; }
-.ws-error-code { border-radius: 8px; display: inline-block; }
-.ws-error-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.ws-error-actions :is(a, button) { border-radius: 12px; min-height: 44px; }
-.ws-error-details { margin-top: 18px; font-size: 13px; color: var(--color-muted); }
-.ws-error-details summary { cursor: pointer; font-weight: 600; }
-.ws-error-details-box { margin-top: 8px; padding: 12px; border-radius: 8px; background: var(--surface-subtle); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
-
 .ws-setup-page { width: 100%; max-width: 680px; margin: 0 auto; padding: 32px 20px; display: flex; flex-direction: column; gap: 20px; }
 .ws-setup-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: var(--color-panel); border: var(--border-hairline); border-radius: var(--radius-app-panel); padding: 16px 20px; }
 .ws-setup-back { min-height: 44px; padding: 8px 16px; font-size: 13px; }
