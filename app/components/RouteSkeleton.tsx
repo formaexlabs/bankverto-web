@@ -1,4 +1,3 @@
-import AppNav from "./AppNav";
 import LoadingSignal from "./LoadingSignal";
 
 type Variant = "dashboard" | "table" | "analytics" | "statement" | "ca" | "generic";
@@ -23,10 +22,8 @@ const SKELETON_CSS = `
 
 export default function RouteSkeleton({
   variant = "generic",
-  withNav = false,
 }: {
   variant?: Variant;
-  withNav?: boolean;
 }) {
   return (
     <div
@@ -36,7 +33,6 @@ export default function RouteSkeleton({
     >
       <style>{SKELETON_CSS}</style>
       <LoadingSignal />
-      {withNav && <AppNav />}
       <div className="caldera-skeleton-wrap rs-pulse" aria-hidden="true">
         <div className="caldera-skeleton-panel">
           <div className="rs-block rs-kicker" />

@@ -42,6 +42,22 @@
   --duration-base: 240ms;
   --ease-entrance: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /* iOS Material & Surface Tokens */
+  --material-regular: rgba(247, 246, 242, 0.78);
+  --material-thick: rgba(247, 246, 242, 0.92);
+  --blur-regular: blur(18px) saturate(1.4);
+  --edge-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --shadow-float: 0 8px 28px -8px rgba(7, 6, 7, 0.14), 0 2px 6px rgba(7, 6, 7, 0.05);
+  --ease-ios-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
   --font-display: var(--font-barlow-condensed), "Barlow Condensed", sans-serif;
   --font-sans: var(--font-dm-sans), "DM Sans", sans-serif;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --material-regular: #f7f6f2;
+    --material-thick: #f7f6f2;
+    --blur-regular: none;
+  }
 }

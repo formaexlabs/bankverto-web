@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m, motion } from "framer-motion";
 import { CheckCircle2, AlertTriangle, Trash2, Lock, FileSpreadsheet, RotateCcw } from "lucide-react";
 import { MECHANICAL_EASE, TACTILE_SPRING } from "@/lib/motion";
 
 export function BalanceMathVisual() {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
@@ -62,7 +62,7 @@ export function BalanceMathVisual() {
           <strong className="tabular-nums" style={{ color: "var(--color-label-lemon)" }}>0 bytes</strong>
         </div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -173,7 +173,7 @@ export function SubscriptionRevokeVisual() {
   const [revoked, setRevoked] = useState(false);
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
@@ -209,7 +209,7 @@ export function SubscriptionRevokeVisual() {
             </div>
             <div style={{ fontSize: 12, color: "var(--color-muted)" }}>UPI AutoPay · ₹649 / month</div>
           </div>
-          <motion.button
+          <m.button
             type="button"
             onClick={() => setRevoked((v) => !v)}
             whileTap={{ scale: 0.95 }}
@@ -229,7 +229,7 @@ export function SubscriptionRevokeVisual() {
             }}
           >
             {revoked ? <><RotateCcw size={12} /> Restore</> : "1-Click Revoke"}
-          </motion.button>
+          </m.button>
         </div>
         <div style={{ fontSize: 12, fontWeight: 600, color: revoked ? "#15803d" : "var(--color-muted)" }}>
           {revoked
@@ -237,7 +237,7 @@ export function SubscriptionRevokeVisual() {
             : "Click Revoke to test instant suppression."}
         </div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -258,7 +258,7 @@ const FY_MONTHS = [
 
 export function FyContinuityVisual() {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
@@ -315,6 +315,6 @@ export function FyContinuityVisual() {
           <span>Nov missing · 1-click WhatsApp reminder ready</span>
         </div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }

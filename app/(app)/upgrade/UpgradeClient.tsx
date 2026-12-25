@@ -38,7 +38,7 @@ const PERSONAL_TIERS = [
     yearlyPaise: 349000,
     monthly: "₹349/mo",
     yearly: "₹3,490/yr",
-    features: ["500 pages / month", "40 uploads / month", "Unlimited bank accounts", "Unlimited subscriptions + leakage summary", "CSV + Multi-Tab Excel + ITR Pack"],
+    features: ["500 pages / month", "40 uploads / month", "Unlimited bank accounts", "Unlimited subscriptions, with Stop tracking and cancellation steps", "CSV + Formatted Excel (.xlsx)"],
   },
 ];
 

@@ -1,9 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { TACTILE_SPRING } from "@/lib/motion";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
-import type { CurrencyCatalog } from "@/lib/currencies";
 
 type PlanItem = {
   code: string;
@@ -61,8 +60,8 @@ const PERSONAL_PLANS: PlanItem[] = [
       "500 pages / month",
       "40 uploads / month",
       "Unlimited bank accounts",
-      "Unlimited subscriptions + renewal & spend leakage summary",
-      "CSV + Multi-Tab Excel + ITR Summary Pack",
+      "Unlimited subscriptions, with Stop tracking and cancellation steps",
+      "CSV + Formatted Excel (.xlsx)",
     ],
   },
 ];
@@ -112,7 +111,7 @@ const CA_PLANS: PlanItem[] = [
       "5,000 pages / month",
       "600 uploads / month",
       "Invoice matching & Tally <BILLALLOCATIONS.LIST> export",
-      "Maker / Reviewer (Staff vs. Partner) gating + Scheduled exports & PAYG top-ups",
+      "Practice review workflows, scheduled exports & PAYG top-ups",
     ],
   },
 ];
@@ -123,32 +122,18 @@ const PAYG_PACKS = [
   { code: "pages_5000", pages: "5,000 Pages", price: "₹4,500", rate: "₹0.90 / page · Save 40%" },
 ];
 
-export default function PricingGrid() {
+export default function PricingGrid({
+  initialUsdAvailable = false,
+  initialReadinessReady = true,
+}: {
+  initialUsdAvailable?: boolean;
+  initialReadinessReady?: boolean;
+}) {
   const [family, setFamily] = useState<"personal" | "ca">("personal");
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const [currency, setCurrency] = useState<"INR" | "USD">("INR");
-  const [usdAvailable, setUsdAvailable] = useState(false);
-  const [readinessReady, setReadinessReady] = useState(true);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/billing/currencies", { signal: controller.signal, cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d || controller.signal.aborted) return;
-        const catalog = d.catalog as CurrencyCatalog | undefined;
-        const hasUsd = Boolean(
-          catalog?.plans && Object.values(catalog.plans).some((entry) => Boolean(entry?.USD)),
-        );
-        setUsdAvailable(hasUsd);
-        if (!hasUsd) setCurrency("INR");
-        if (d.readiness && typeof d.readiness.ready === "boolean") {
-          setReadinessReady(d.readiness.ready);
-        }
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
+  const usdAvailable = initialUsdAvailable;
+  const readinessReady = initialReadinessReady;
 
   const plans = family === "personal" ? PERSONAL_PLANS : CA_PLANS;
 

@@ -261,7 +261,7 @@ input[type="radio"] {
 
 /* Auth Shell (/login, /signup, /forgot-password) */
 .auth-shell.auth-rebuilt {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--color-canvas);
   display: grid;
   grid-template-columns: minmax(320px, 0.95fr) minmax(360px, 1.05fr);

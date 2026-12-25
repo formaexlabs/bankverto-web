@@ -48,7 +48,7 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
     -webkit-font-smoothing: antialiased;
   }
   .confirm-shell {
-    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;

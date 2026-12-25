@@ -51,7 +51,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#e2e2df",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#e2e2df" },
+    { media: "(prefers-color-scheme: dark)", color: "#151317" },
+  ],
 };
 
 export const dynamic = "force-dynamic";

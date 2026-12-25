@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Mail } from "lucide-react";
 import GrayHalftoneField from "@/app/components/caldera/GrayHalftoneField";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
@@ -61,7 +61,7 @@ export default function PublicFooter() {
         {/* Right: 3 Evenly Spaced Utility Discs + Cream 3-Column Utility Card */}
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div className="caldera-footer-discs">
-            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
+            <m.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
               <a
                 href="https://www.instagram.com/bankverto/"
                 target="_blank"
@@ -72,9 +72,9 @@ export default function PublicFooter() {
               >
                 <InstagramBrandIcon />
               </a>
-            </motion.div>
+            </m.div>
 
-            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
+            <m.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
               <a
                 href="https://x.com/formaexlabs"
                 target="_blank"
@@ -85,9 +85,9 @@ export default function PublicFooter() {
               >
                 <XBrandIcon />
               </a>
-            </motion.div>
+            </m.div>
 
-            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
+            <m.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
               <a
                 href="mailto:support.bankverto@gmail.com"
                 aria-label="Email support"
@@ -96,7 +96,7 @@ export default function PublicFooter() {
               >
                 <Mail size={22} strokeWidth={1.85} aria-hidden="true" />
               </a>
-            </motion.div>
+            </m.div>
           </div>
 
           <div
