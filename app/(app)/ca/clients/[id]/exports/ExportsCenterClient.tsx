@@ -136,43 +136,43 @@ export default function ExportsCenterClient({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <h2 style={{ fontSize: 18, margin: 0 }}>Pre-Flight Validation Checklist</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10 }}>
+    <div className="ca-stack">
+      <section className="workspace-card ca-card-stack-sm">
+        <h2 className="ca-card-title">Pre-Flight Validation Checklist</h2>
+        <div className="ca-kpi-grid-preflight">
           <div className="workspace-subcard">
-            <div style={{ fontSize: 12, color: "var(--color-muted)" }}>Unmapped Statements</div>
-            <div className="tabular-nums" style={{ fontSize: 20, fontWeight: 700, color: counters.unmappedDocCount ? "var(--color-danger)" : "var(--color-verified)" }}>
+            <div className="ca-kpi-label-plain">Unmapped Statements</div>
+            <div className={`ca-kpi-value-md ${counters.unmappedDocCount ? "is-danger" : "is-verified"}`}>
               {counters.unmappedDocCount}
             </div>
             {counters.unmappedDocCount > 0 && (
-              <Link href={`/ca/clients/${clientId}`} style={{ fontSize: 12, textDecoration: "underline" }}>Bind Bank Account →</Link>
+              <Link href={`/ca/clients/${clientId}`} className="ca-table-link-sm">Bind Bank Account →</Link>
             )}
           </div>
           <div className="workspace-subcard">
-            <div style={{ fontSize: 12, color: "var(--color-muted)" }}>Open Suspense A/c Rows</div>
-            <div className="tabular-nums" style={{ fontSize: 20, fontWeight: 700 }}>{counters.suspenseCount}</div>
+            <div className="ca-kpi-label-plain">Open Suspense A/c Rows</div>
+            <div className="ca-kpi-value-md">{counters.suspenseCount}</div>
             {counters.suspenseCount > 0 && (
-              <Link href={`/ca/clients/${clientId}/clarifications`} style={{ fontSize: 12, textDecoration: "underline" }}>Resolve Suspense →</Link>
+              <Link href={`/ca/clients/${clientId}/clarifications`} className="ca-table-link-sm">Resolve Suspense →</Link>
             )}
           </div>
           <div className="workspace-subcard">
-            <div style={{ fontSize: 12, color: "var(--color-muted)" }}>Chart of Accounts</div>
-            <div className="tabular-nums" style={{ fontSize: 20, fontWeight: 700 }}>{(tallyProfile?.ledgers || []).length} ledgers</div>
-            <Link href={`/ca/clients/${clientId}/tally-setup`} style={{ fontSize: 12, textDecoration: "underline" }}>Manage Masters →</Link>
+            <div className="ca-kpi-label-plain">Chart of Accounts</div>
+            <div className="ca-kpi-value-md">{(tallyProfile?.ledgers || []).length} ledgers</div>
+            <Link href={`/ca/clients/${clientId}/tally-setup`} className="ca-table-link-sm">Manage Masters →</Link>
           </div>
           <div className="workspace-subcard">
-            <div style={{ fontSize: 12, color: "var(--color-muted)" }}>Balance Continuity Gaps</div>
-            <div className="tabular-nums" style={{ fontSize: 20, fontWeight: 700, color: (accountHealth || []).some((a) => a.continuityGaps?.length) ? "var(--color-danger)" : "var(--color-verified)" }}>
+            <div className="ca-kpi-label-plain">Balance Continuity Gaps</div>
+            <div className={`ca-kpi-value-md ${(accountHealth || []).some((a) => a.continuityGaps?.length) ? "is-danger" : "is-verified"}`}>
               {(accountHealth || []).reduce((sum, a) => sum + (a.continuityGaps?.length ?? 0), 0)}
             </div>
-            <Link href={`/ca/clients/${clientId}/reconciliation`} style={{ fontSize: 12, textDecoration: "underline" }}>Inspect Continuity →</Link>
+            <Link href={`/ca/clients/${clientId}/reconciliation`} className="ca-table-link-sm">Inspect Continuity →</Link>
           </div>
         </div>
       </section>
 
-      <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <h2 style={{ fontSize: 18, margin: 0 }}>Generate TallyPrime XML / Excel</h2>
+      <section className="workspace-card ca-card-stack">
+        <h2 className="ca-card-title">Generate TallyPrime XML / Excel</h2>
         {exportBlockedByRole && (
           <div className="status warn">
             Staff (Maker) accounts can prepare and review vouchers, while final Tally XML/Excel export requires Partner (Reviewer) approval.
@@ -181,43 +181,43 @@ export default function ExportsCenterClient({
         {status && <div className="status-banner ok">{status}</div>}
         {error && <div className="status warn" role="alert">{error}</div>}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-          <label style={{ fontSize: 13, fontWeight: 600 }}>
+        <div className="ca-form-grid">
+          <label className="ca-field">
             Statement
-            <select className="workspace-input" style={{ marginTop: 6 }} value={documentId} onChange={(e) => { setDocumentId(e.target.value); setPreview(null); }}>
+            <select className="workspace-input" value={documentId} onChange={(e) => { setDocumentId(e.target.value); setPreview(null); }}>
               <option value="">Choose completed statement…</option>
               {completedDocs.map((d) => (
                 <option key={d.id} value={d.id}>{d.original_filename}</option>
               ))}
             </select>
           </label>
-          <label style={{ fontSize: 13, fontWeight: 600 }}>
+          <label className="ca-field">
             Export Format
-            <select className="workspace-input" style={{ marginTop: 6 }} value={format} onChange={(e) => setFormat(e.target.value as any)}>
+            <select className="workspace-input" value={format} onChange={(e) => setFormat(e.target.value as any)}>
               <option value="tally_xml">TallyPrime XML</option>
               <option value="tally_xlsx">TallyPrime Excel (.xlsx)</option>
             </select>
           </label>
-          <div style={{ fontSize: 13 }}>
-            <div style={{ fontWeight: 600 }}>Resolved Tally Bank Ledger</div>
-            <div style={{ marginTop: 8 }}>{effectiveBankLedger || "Not mapped — configure on Overview"}</div>
+          <div className="ca-text-13">
+            <div className="ca-text-13-strong">Resolved Tally Bank Ledger</div>
+            <div className="ca-mt-8">{effectiveBankLedger || "Not mapped — configure on Overview"}</div>
           </div>
         </div>
 
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+        <label className="ca-check-row">
           <input type="checkbox" checked={enforceCompanyName} onChange={(e) => setEnforceCompanyName(e.target.checked)} />
           Enforce exact Tally Company Name match during XML import ({effectiveCompany || "none set"})
         </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+        <label className="ca-check-row">
           <input type="checkbox" checked={includeInlineMasters} onChange={(e) => setIncludeInlineMasters(e.target.checked)} />
           Include newly added ledgers as Tally Masters in XML
         </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+        <label className="ca-check-row">
           <input type="checkbox" checked={allowUnreviewed} onChange={(e) => setAllowUnreviewed(e.target.checked)} />
           Route unmapped entries to {effectiveSuspense}
         </label>
 
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <div className="ca-actions">
           <button type="button" onClick={() => void runExport(false)} disabled={busy} className="capsule-btn capsule-outline">
             Check Vouchers
           </button>
@@ -227,16 +227,16 @@ export default function ExportsCenterClient({
         </div>
 
         {preview && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div className="workspace-well tabular-nums" style={{ fontSize: 13 }}>
+          <div className="ca-card-stack-sm">
+            <div className="workspace-well tabular-nums ca-helper-banner">
               <strong>{preview.ready}</strong> of <strong>{preview.count}</strong> transactions ready ·{" "}
               <strong>{preview.issueCount}</strong> issue(s)
             </div>
             {(preview.unmappedCount ?? 0) > 0 && (
-              <div className="status-banner warn" style={{ fontSize: 12 }}>
+              <div className="status-banner warn ca-helper-banner-sm">
                 <strong>{preview.unmappedCount}</strong> transaction(s) have unmapped category/counterparty ledgers (routing to {effectiveSuspense}).
                 {Array.isArray(preview.unmappedLedgers) && preview.unmappedLedgers.length > 0 && (
-                  <div style={{ marginTop: 4 }}>
+                  <div className="ca-banner-mt">
                     Unmapped ledgers: {preview.unmappedLedgers.slice(0, 8).map((u: any) => u.name).join(", ")}
                     {preview.unmappedLedgers.length > 8 ? ` (+${preview.unmappedLedgers.length - 8} more)` : ""}
                   </div>
@@ -244,15 +244,14 @@ export default function ExportsCenterClient({
               </div>
             )}
             {preview.masterOptions?.names?.length > 0 && preview.masterOptions?.groups?.length > 0 && (
-              <div className="workspace-subcard" style={{ fontSize: 13, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="workspace-subcard ca-stack-xs ca-text-13">
                 <strong>Companion Tally Ledger Masters ({preview.masterOptions.names.length} missing from Chart of Accounts)</strong>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 180, overflowY: "auto" }}>
+                <div className="ca-masters-list">
                   {(preview.masterOptions.names as string[]).slice(0, 30).map((name) => (
-                    <div key={name} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                    <div key={name} className="ca-masters-row">
                       <span>{name}</span>
                       <select
-                        className="workspace-input"
-                        style={{ width: "min(220px, 100%)", padding: "4px 8px", fontSize: 12 }}
+                        className="workspace-input ca-masters-select-wide"
                         value={masterGroups[name] || preview.masterOptions.groups[0]}
                         onChange={(e) => setMasterGroups((prev) => ({ ...prev, [name]: e.target.value }))}
                       >
@@ -267,8 +266,7 @@ export default function ExportsCenterClient({
                   type="button"
                   disabled={mastersBusy}
                   onClick={() => void downloadMasterXml()}
-                  className="capsule-btn capsule-outline"
-                  style={{ alignSelf: "flex-start" }}
+                  className="capsule-btn capsule-outline ca-btn-start"
                 >
                   {mastersBusy ? "Generating Masters XML…" : "Export Tally Ledger Masters (.xml)"}
                 </button>
@@ -278,12 +276,12 @@ export default function ExportsCenterClient({
         )}
       </section>
 
-      <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <h2 style={{ fontSize: 18, margin: 0 }}>Export Batch History</h2>
+      <section className="workspace-card ca-card-stack-sm">
+        <h2 className="ca-card-title">Export Batch History</h2>
         {jobs.length === 0 ? (
-          <p className="muted" style={{ margin: 0 }}>No Tally exports queued for this client yet.</p>
+          <p className="muted ca-mb-0">No Tally exports queued for this client yet.</p>
         ) : (
-          <table className="mobile-card-table" style={{ width: "100%" }}>
+          <table className="mobile-card-table ca-table-full">
             <thead>
               <tr>
                 <th scope="col">Format</th>

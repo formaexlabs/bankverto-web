@@ -34,10 +34,10 @@ export default async function CAWorkspaceClientsPage({
   if (!membership) {
     return (
       <div className="workspace-card">
-        <h1 className="caldera-compact-heading" style={{ marginBottom: 12 }}>
+        <h1 className="caldera-compact-heading ca-mb-12">
           No CA Practice Workspace Yet
         </h1>
-        <p style={{ marginBottom: 20 }}>Create a CA workspace to manage clients, 12-month FY strips, and TallyPrime exports.</p>
+        <p className="ca-mb-20">Create a CA workspace to manage clients, 12-month FY strips, and TallyPrime exports.</p>
         <Link href="/workspaces/new" className="capsule-btn capsule-primary">
           Create CA Workspace
         </Link>

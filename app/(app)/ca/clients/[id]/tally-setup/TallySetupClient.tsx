@@ -168,8 +168,8 @@ export default function TallySetupClient({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+    <div className="ca-stack">
+      <div className="ca-actions-sm">
         <button type="button" onClick={() => setTab("coa")} className={`capsule-btn ${tab === "coa" ? "capsule-primary" : "capsule-outline"}`}>
           1. Chart of Accounts ({ledgers.length})
         </button>
@@ -185,11 +185,11 @@ export default function TallySetupClient({
       {error && <div className="status warn" role="alert">{error}</div>}
 
       {tab === "coa" && (
-        <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+        <section className="workspace-card ca-card-stack-lg">
+          <div className="ca-card-row-tight">
             <div>
-              <h2 style={{ fontSize: 18, margin: 0 }}>TallyPrime Chart of Accounts</h2>
-              <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>
+              <h2 className="ca-card-title">TallyPrime Chart of Accounts</h2>
+              <p className="ca-card-subtitle">
                 Upload Master XML or Excel (.xlsx). Parent groups (`Bank Accounts`, `Sundry Debtors`, `Indirect Expenses`, `Duties &amp; Taxes`) are parsed automatically.
               </p>
             </div>
@@ -198,16 +198,15 @@ export default function TallySetupClient({
             </button>
           </div>
 
-          <div className="workspace-well" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-            <input type="file" accept=".xml,.xlsx" style={{ maxWidth: "100%" }} onChange={(e) => void handleFileImport(e.target.files?.[0] || null)} />
+          <div className="workspace-well ca-card-row-tight">
+            <input type="file" accept=".xml,.xlsx" className="ca-file-input" onChange={(e) => void handleFileImport(e.target.files?.[0] || null)} />
             <input
-              className="workspace-input"
-              style={{ flex: "1 1 180px" }}
+              className="workspace-input ca-flex-input-180"
               placeholder="Add ledger manually…"
               value={newLedgerName}
               onChange={(e) => setNewLedgerName(e.target.value)}
             />
-            <select className="workspace-input" style={{ width: "min(180px, 100%)" }} value={newLedgerGroup} onChange={(e) => setNewLedgerGroup(e.target.value)}>
+            <select className="workspace-input ca-filter-select-lg" value={newLedgerGroup} onChange={(e) => setNewLedgerGroup(e.target.value)}>
               {STANDARD_TALLY_GROUPS.map((g) => (
                 <option key={g} value={g}>{g}</option>
               ))}
@@ -217,15 +216,14 @@ export default function TallySetupClient({
             </button>
           </div>
 
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div className="ca-actions">
             <input
-              className="workspace-input"
-              style={{ flex: "1 1 220px" }}
+              className="workspace-input ca-flex-input-md"
               placeholder="Search ledgers…"
               value={ledgerSearch}
               onChange={(e) => { setLedgerSearch(e.target.value); setLedgerPage(0); }}
             />
-            <select className="workspace-input" style={{ width: "min(220px, 100%)" }} value={groupFilter} onChange={(e) => { setGroupFilter(e.target.value); setLedgerPage(0); }}>
+            <select className="workspace-input ca-filter-select-md" value={groupFilter} onChange={(e) => { setGroupFilter(e.target.value); setLedgerPage(0); }}>
               <option value="all">All Tally Groups ({ledgers.length})</option>
               {availableGroups.map((g) => (
                 <option key={g} value={g}>{g}</option>
@@ -233,8 +231,8 @@ export default function TallySetupClient({
             </select>
           </div>
 
-          <div style={{ maxHeight: 420, overflowY: "auto", border: "var(--border-hairline)", borderRadius: "var(--radius-input)" }}>
-            <table className="mobile-card-table" style={{ width: "100%" }}>
+          <div className="ca-table-scroll-box">
+            <table className="mobile-card-table ca-table-full">
               <thead>
                 <tr>
                   <th scope="col">Ledger Name</th>
@@ -250,7 +248,7 @@ export default function TallySetupClient({
                 ))}
                 {filteredLedgers.length === 0 && (
                   <tr>
-                    <td colSpan={2} style={{ textAlign: "center", color: "var(--color-muted)" }}>
+                    <td colSpan={2} className="ca-table-empty-sm">
                       No ledgers loaded yet. Import your TallyPrime Chart of Accounts XML or Excel above.
                     </td>
                   </tr>
@@ -277,9 +275,9 @@ export default function TallySetupClient({
       )}
 
       {tab === "rules" && (
-        <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <h2 style={{ fontSize: 18, margin: 0 }}>Client Narration Rules &amp; Live Preview</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
+        <section className="workspace-card ca-card-stack-lg">
+          <h2 className="ca-card-title">Client Narration Rules &amp; Live Preview</h2>
+          <div className="ca-form-grid-sm">
             <input className="workspace-input" placeholder="Rule label (optional)" value={ruleName} onChange={(e) => setRuleName(e.target.value)} />
             <input className="workspace-input" placeholder="Narration pattern (min 3 chars)" value={rulePattern} onChange={(e) => setRulePattern(e.target.value)} />
             <input className="workspace-input" list="setup-all-ledgers" placeholder="Target Tally Ledger" value={ruleLedger} onChange={(e) => setRuleLedger(e.target.value)} />
@@ -290,13 +288,13 @@ export default function TallySetupClient({
               Save &amp; Apply ({liveMatchCount} matches)
             </button>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="ca-stack-xs">
             {rules.map((r) => (
-              <div key={r.id} className="workspace-subcard" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+              <div key={r.id} className="workspace-subcard ca-card-row-sm">
                 <div>
                   <strong>{r.pattern}</strong> → <span>{r.ledger_account || r.merchant_name || "Rule"}</span>
                 </div>
-                <button type="button" onClick={() => void deleteRule(r.id)} className="capsule-btn capsule-outline capsule-xs" style={{ color: "var(--color-danger)" }}>
+                <button type="button" onClick={() => void deleteRule(r.id)} className="capsule-btn capsule-outline capsule-xs ca-btn-danger-text">
                   Delete
                 </button>
               </div>
@@ -306,28 +304,28 @@ export default function TallySetupClient({
       )}
 
       {tab === "defaults" && (
-        <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 14, maxWidth: 640 }}>
-          <h2 style={{ fontSize: 18, margin: 0 }}>Voucher &amp; Tax Defaults</h2>
-          <label style={{ fontSize: 13, fontWeight: 600 }}>
+        <section className="workspace-card ca-defaults-card">
+          <h2 className="ca-card-title">Voucher &amp; Tax Defaults</h2>
+          <label className="ca-field">
             Tally Company Name (optional metadata)
-            <input className="workspace-input" style={{ marginTop: 6 }} value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Sharma Logistics Pvt Ltd" />
+            <input className="workspace-input" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Sharma Logistics Pvt Ltd" />
           </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+          <label className="ca-check-row">
             <input type="checkbox" checked={enforceCompanyName} onChange={(e) => setEnforceCompanyName(e.target.checked)} />
             Enforce exact Tally Company Name match during XML import (&lt;SVCURRENTCOMPANY&gt;)
           </label>
-          <label style={{ fontSize: 13, fontWeight: 600 }}>
+          <label className="ca-field">
             Fallback Primary Bank Ledger (for unmapped statements)
-            <input className="workspace-input" style={{ marginTop: 6 }} list="setup-bank-ledgers" value={bankLedger} onChange={(e) => setBankLedger(e.target.value)} placeholder="e.g. HDFC Bank - 0423" />
+            <input className="workspace-input" list="setup-bank-ledgers" value={bankLedger} onChange={(e) => setBankLedger(e.target.value)} placeholder="e.g. HDFC Bank - 0423" />
             <datalist id="setup-bank-ledgers">
               {filterBankLedgers(ledgers).map((l) => <option key={l.name} value={l.name}>{l.group || "Bank Accounts"}</option>)}
             </datalist>
           </label>
-          <label style={{ fontSize: 13, fontWeight: 600 }}>
+          <label className="ca-field">
             Default Suspense Ledger
-            <input className="workspace-input" style={{ marginTop: 6 }} value={suspenseLedger} onChange={(e) => setSuspenseLedger(e.target.value)} placeholder="Suspense A/c" />
+            <input className="workspace-input" value={suspenseLedger} onChange={(e) => setSuspenseLedger(e.target.value)} placeholder="Suspense A/c" />
           </label>
-          <button type="button" onClick={() => void saveProfile()} disabled={busy} className="capsule-btn capsule-primary" style={{ alignSelf: "flex-start" }}>
+          <button type="button" onClick={() => void saveProfile()} disabled={busy} className="capsule-btn capsule-primary ca-btn-start">
             {busy ? "Saving…" : "Save Defaults"}
           </button>
         </section>

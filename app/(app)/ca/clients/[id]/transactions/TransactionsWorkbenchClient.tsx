@@ -228,17 +228,16 @@ export default function TransactionsWorkbenchClient({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "center" }}>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", flex: "1 1 min(320px, 100%)", minWidth: 0 }}>
+    <div className="ca-stack-sm">
+      <div className="ca-card-row-sm">
+        <div className="ca-filter-bar-grow">
           <input
-            className="workspace-input"
-            style={{ flex: "1 1 200px", minWidth: 0 }}
+            className="workspace-input ca-flex-input"
             placeholder="Search narration, party, or ledger…"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(0); }}
           />
-          <select className="workspace-input" style={{ width: "min(170px, 100%)" }} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as any); setPage(0); }}>
+          <select className="workspace-input ca-filter-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as any); setPage(0); }}>
             <option value="all">All ({rows.length})</option>
             <option value="unreviewed">Unreviewed</option>
             <option value="categorized">Categorized</option>
@@ -248,7 +247,7 @@ export default function TransactionsWorkbenchClient({
           </select>
         </div>
 
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div className="ca-actions-sm">
           {canContraPair ? (
             <button type="button" onClick={() => void runContraPairing()} disabled={busy || isPending} className="capsule-btn capsule-outline">
               {busy || isPending ? "Updating…" : "Run Cross-Bank Contra Pairing"}
@@ -270,14 +269,14 @@ export default function TransactionsWorkbenchClient({
         ))}
       </datalist>
 
-      <div className="workspace-card" style={{ padding: 0, overflowX: "auto" }}>
-        <table className="mobile-card-table" style={{ width: "100%" }}>
+      <div className="workspace-card ca-table-card">
+        <table className="mobile-card-table ca-table-full">
           <thead>
             <tr>
               <th scope="col">Date</th>
               <th scope="col">Bank Account</th>
               <th scope="col">Narration</th>
-              <th scope="col" className="numeric" style={{ textAlign: "right" }}>Amount</th>
+              <th scope="col" className="numeric ca-table-num">Amount</th>
               <th scope="col">Voucher</th>
               <th scope="col">Tally Ledger</th>
               <th scope="col">Status</th>
@@ -289,34 +288,33 @@ export default function TransactionsWorkbenchClient({
               const bankAcc = tx.bank_account_id ? bankAccMap.get(tx.bank_account_id) : null;
               return (
                 <tr key={tx.id}>
-                  <td data-label="Date" className="tabular-nums" style={{ whiteSpace: "nowrap" }}>{tx.transaction_date}</td>
-                  <td data-label="Bank Account" style={{ fontSize: 12 }}>{bankAcc ? bankAcc.bank_name : "Unmapped"}</td>
-                  <td data-label="Narration" style={{ maxWidth: 320 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                  <td data-label="Date" className="ca-table-date">{tx.transaction_date}</td>
+                  <td data-label="Bank Account" className="ca-text-12">{bankAcc ? bankAcc.bank_name : "Unmapped"}</td>
+                  <td data-label="Narration" className="ca-table-narration">
+                    <div className="ca-table-narration-title">
                       <span>{tx.transaction_label || tx.humanized_description}</span>
                       {tx.category_review_required && (
-                        <span className="pill-tag" style={{ fontSize: 11, fontWeight: 500 }}>
+                        <span className="pill-tag ca-table-tag-muted">
                           Needs review
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: 11, color: "var(--color-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div className="ca-table-narration-raw">
                       {tx.raw_narration}
                     </div>
                   </td>
-                  <td data-label="Amount" className="numeric tabular-nums" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  <td data-label="Amount" className="numeric ca-table-num">
                     {tx.direction === "debit" ? "-" : "+"}{formatCurrencyDecimal(tx.amount, tx.currency || "INR")}
                   </td>
                   <td data-label="Voucher">
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
+                    <div className="ca-actions-xs">
                       <span className="pill-tag">{tx.voucher_type}</span>
                       {tx.is_contra_secondary && <span className="pill-tag">Paired Leg</span>}
                     </div>
                   </td>
                   <td data-label="Tally Ledger">
                     <input
-                      className="workspace-input"
-                      style={{ minWidth: 160, padding: "4px 8px", fontSize: 13 }}
+                      className="workspace-input ca-table-input-xs"
                       list="workbench-ledgers"
                       defaultValue={tx.ledger_account || ""}
                       placeholder={tx.suggested_ledger || "Select ledger…"}
@@ -338,7 +336,7 @@ export default function TransactionsWorkbenchClient({
                           Split / GST
                         </button>
                       ) : (
-                        <Link href={billingDestination("ca", workspaceId, "plans")} style={{ fontSize: 12, textDecoration: "underline" }}>
+                        <Link href={billingDestination("ca", workspaceId, "plans")} className="ca-table-link-sm">
                           Pro Split
                         </Link>
                       )}
@@ -355,7 +353,7 @@ export default function TransactionsWorkbenchClient({
           </tbody>
         </table>
         {filtered.length > PAGE_SIZE && (
-          <div className="pagination" style={{ padding: "12px 16px", borderTop: "var(--border-hairline)" }}>
+          <div className="pagination ca-table-pagination-sm">
             <span className="tabular-nums">
               Showing {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filtered.length)} of {filtered.length} rows
             </span>
@@ -381,15 +379,15 @@ export default function TransactionsWorkbenchClient({
           }}
           className="workspace-drawer-backdrop"
         >
-          <div className="caldera-panel-cream" style={{ maxWidth: 520, width: "100%", padding: 24, overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <h2 className="caldera-compact-heading" style={{ margin: 0 }}>Split Voucher / GST / TDS</h2>
+          <div className="ca-drawer-panel-wide">
+            <div className="ca-card-row-tight">
+              <h2 className="caldera-compact-heading ca-mb-0">Split Voucher / GST / TDS</h2>
               <button ref={splitCloseRef} type="button" className="capsule-btn capsule-outline" onClick={() => setSplitTx(null)}>Close</button>
             </div>
-            <p className="tabular-nums" style={{ margin: 0, fontSize: 13, color: "var(--color-muted)" }}>
+            <p className="tabular-nums ca-helper-sm">
               {splitTx.transaction_date} · {splitTx.direction.toUpperCase()} INR {splitTx.amount}
             </p>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <div className="ca-actions-xs">
               <button type="button" onClick={() => applyPreset("bank_charges_gst")} className="capsule-btn capsule-outline capsule-xs">
                 Bank Charges + GST (18%)
               </button>
@@ -400,7 +398,7 @@ export default function TransactionsWorkbenchClient({
                 Loan EMI Split
               </button>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div className="ca-stack-xs">
               {splitLines.map((line, idx) => (
                 <div key={idx} className="ca-split-line-row">
                   <input
@@ -435,8 +433,7 @@ export default function TransactionsWorkbenchClient({
               <button
                 type="button"
                 onClick={() => setSplitLines((prev) => [...prev, { label: "", amount: "", ledger_account: "", dr_cr: splitTx.direction === "debit" ? "Dr" : "Cr" }])}
-                className="capsule-btn capsule-outline capsule-xs"
-                style={{ alignSelf: "flex-start" }}
+                className="capsule-btn capsule-outline capsule-xs ca-btn-start"
               >
                 + Add Line
               </button>

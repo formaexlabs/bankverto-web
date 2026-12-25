@@ -390,7 +390,7 @@ export default function CAClientWorkspaceClient({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div className="ca-stack">
       <nav aria-label="CA client workspace sections" className="ca-subnav-tabs">
         <Link href={`/ca/clients/${clientId}`} className="capsule-btn capsule-primary capsule-sm">
           Overview &amp; Bank Accounts
@@ -412,14 +412,10 @@ export default function CAClientWorkspaceClient({
         </Link>
       </nav>
 
-      <div
-        className="workspace-card"
-        style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}
-      >
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+      <div className="workspace-card ca-card-row-tight">
+        <div className="ca-actions-tight ca-card-row-tight">
           <select
-            className="workspace-input"
-            style={{ width: "min(220px, 100%)", fontWeight: 700 }}
+            className="workspace-input ca-client-select"
             value={clientId}
             onChange={(e) => router.push(`/ca/clients/${e.target.value}`)}
           >
@@ -431,8 +427,7 @@ export default function CAClientWorkspaceClient({
           </select>
 
           <select
-            className="workspace-input"
-            style={{ width: "min(160px, 100%)", fontWeight: 600 }}
+            className="workspace-input ca-fy-select"
             value={fy}
             onChange={(e) => void reloadFy(Number(e.target.value))}
           >
@@ -441,7 +436,7 @@ export default function CAClientWorkspaceClient({
           </select>
         </div>
 
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <div className="ca-actions">
           <Link href={`/ca/upload?clientId=${encodeURIComponent(clientId)}`} className="capsule-btn capsule-outline">
             + Upload Statement
           </Link>
@@ -469,11 +464,7 @@ export default function CAClientWorkspaceClient({
       </div>
 
       {!hasMappedBankLedger && (
-        <div
-          className="status-banner warn"
-          role="status"
-          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}
-        >
+        <div className="status-banner warn ca-banner-row" role="status">
           <span>No Tally bank ledger is mapped for this client yet. Configure a bank ledger before exporting TallyPrime XML.</span>
           <Link href={`/ca/clients/${clientId}/tally-setup`} className="capsule-btn capsule-outline capsule-sm">
             Open Tally Setup
@@ -512,7 +503,7 @@ export default function CAClientWorkspaceClient({
         const total = data.counts?.[section];
         if (typeof total !== "number" || loaded >= total) return null;
         return (
-          <div key={section} className="status" role="status" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <div key={section} className="status ca-banner-row" role="status">
             <span>Showing {loaded.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")} {label}{section === "transactions" ? " this financial year" : ""}. Search and filters apply to the loaded rows.</span>
             <button type="button" className="capsule-btn capsule-outline capsule-sm" disabled={loadingMore !== null} onClick={() => void loadMore(section)}>
               {loadingMore === section ? "Loading…" : `Load more ${label}`}

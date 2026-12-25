@@ -23,12 +23,12 @@ export default function ReconciliationHubClient({
   const safePage = Math.min(page, totalPages - 1);
   const pagedInvoices = invoices.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+    <div className="ca-stack">
+      <section className="workspace-card ca-card-stack">
+        <div className="ca-card-row-sm">
           <div>
-            <h2 style={{ fontSize: 18, margin: 0 }}>Bank Balance Continuity &amp; Statement Health</h2>
-            <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>
+            <h2 className="ca-card-title">Bank Balance Continuity &amp; Statement Health</h2>
+            <p className="ca-card-subtitle">
               Per-account FY statement coverage, closing balance continuity, and missing month detection.
             </p>
           </div>
@@ -38,20 +38,20 @@ export default function ReconciliationHubClient({
         </div>
 
         {accountHealth.length === 0 ? (
-          <p className="muted" style={{ margin: 0 }}>No bank accounts registered yet. Add client bank accounts on the Overview tab.</p>
+          <p className="muted ca-mb-0">No bank accounts registered yet. Add client bank accounts on the Overview tab.</p>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+          <div className="ca-form-grid-recon">
             {accountHealth.map((item) => (
               <div key={item.account.id} className="workspace-subcard">
-                <div style={{ fontWeight: 700, fontSize: 14 }}>{item.account.bank_name}</div>
-                <div style={{ fontSize: 12, color: "var(--color-muted)" }}>
+                <div className="ca-recon-title">{item.account.bank_name}</div>
+                <div className="ca-recon-ledger">
                   Tally Ledger: {item.account.tally_ledger_name}
                 </div>
-                <div className="tabular-nums" style={{ marginTop: 8, fontSize: 13 }}>
+                <div className="ca-recon-bal">
                   Latest Balance:{" "}
                   <strong>{item.health.balance ? formatCurrencyDecimal(item.health.balance, item.account.currency || "INR") : "Not verified"}</strong>
                 </div>
-                <div className="tabular-nums" style={{ fontSize: 12, marginTop: 4, color: item.continuityGaps.length ? "var(--color-danger)" : "var(--color-muted)" }}>
+                <div className={`ca-recon-gap ${item.continuityGaps.length ? "is-danger" : ""}`}>
                   {item.continuityGaps.length
                     ? `${item.continuityGaps.length} opening/closing balance gap(s) detected`
                     : `${item.statementCount} statement(s) · ${item.missingMonths.length} missing month(s)`}
@@ -62,11 +62,11 @@ export default function ReconciliationHubClient({
         )}
       </section>
 
-      <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+      <section className="workspace-card ca-card-stack">
+        <div className="ca-card-row-sm">
           <div>
-            <h2 style={{ fontSize: 18, margin: 0 }}>Debtor / Creditor Bills &amp; Tally &lt;BILLALLOCATIONS.LIST&gt;</h2>
-            <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>
+            <h2 className="ca-card-title">Debtor / Creditor Bills &amp; Tally &lt;BILLALLOCATIONS.LIST&gt;</h2>
+            <p className="ca-card-subtitle">
               Match bank receipts and payments against open invoices for bill-by-bill TallyPrime reconciliation.
             </p>
           </div>
@@ -77,14 +77,14 @@ export default function ReconciliationHubClient({
           )}
         </div>
 
-        <table className="mobile-card-table" style={{ width: "100%" }}>
+        <table className="mobile-card-table ca-table-full">
           <thead>
             <tr>
               <th scope="col">Invoice #</th>
               <th scope="col">Party</th>
               <th scope="col">Date</th>
               <th scope="col">Due Date</th>
-              <th scope="col" className="numeric" style={{ textAlign: "right" }}>Amount</th>
+              <th scope="col" className="numeric ca-table-num">Amount</th>
               <th scope="col">Direction</th>
             </tr>
           </thead>
@@ -95,13 +95,13 @@ export default function ReconciliationHubClient({
                 <td data-label="Party">{inv.counterparty || inv.counterparty_name || "—"}</td>
                 <td data-label="Date" className="tabular-nums">{inv.invoice_date}</td>
                 <td data-label="Due Date" className="tabular-nums">{inv.due_date || "—"}</td>
-                <td data-label="Amount" className="numeric tabular-nums" style={{ textAlign: "right" }}>{formatCurrencyDecimal(String(inv.amount), inv.currency || "INR")}</td>
+                <td data-label="Amount" className="numeric ca-table-num">{formatCurrencyDecimal(String(inv.amount), inv.currency || "INR")}</td>
                 <td data-label="Direction"><span className="pill-tag">{inv.direction || inv.status || "—"}</span></td>
               </tr>
             ))}
             {invoices.length === 0 && (
               <tr>
-                <td colSpan={6} style={{ textAlign: "center", color: "var(--color-muted)" }}>
+                <td colSpan={6} className="ca-table-empty-sm">
                   No invoices uploaded for this client yet.
                 </td>
               </tr>

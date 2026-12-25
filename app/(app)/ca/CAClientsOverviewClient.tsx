@@ -124,19 +124,16 @@ export default function CAClientsOverviewClient({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div className="ca-stack">
       {/* CA Quota + Practice Header */}
-      <div
-        className="workspace-card"
-        style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 16 }}
-      >
+      <div className="workspace-card ca-card-row">
         <div>
-          <span className="caldera-chip-violet" style={{ marginBottom: 8 }}>
+          <span className="caldera-chip-violet ca-chip-mb">
             CA Practice · {workspaceName}
           </span>
           <h1 className="caldera-compact-heading">Clients Overview</h1>
         </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <div className="ca-actions">
           {canBulkUpload ? (
             <CapsuleButton href={`/ca/upload?workspaceId=${encodeURIComponent(workspaceId)}`} variant="outline">
               Bulk Upload
@@ -153,47 +150,46 @@ export default function CAClientsOverviewClient({
       </div>
 
       {/* Quota & PAYG Strip */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+      <div className="ca-kpi-grid">
         <div className="workspace-card">
-          <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>
+          <div className="ca-kpi-label">
             Monthly Page Quota ({planName})
           </div>
-          <div className="display-font tabular-nums" style={{ fontSize: 36, lineHeight: 1.1, marginTop: 6 }}>
+          <div className="display-font ca-kpi-value">
             {pagesUsed} / {pageLimit ?? "∞"}
           </div>
         </div>
         <div className="workspace-card">
-          <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>
+          <div className="ca-kpi-label">
             PAYG Page Balance
           </div>
-          <div className="display-font tabular-nums" style={{ fontSize: 36, lineHeight: 1.1, marginTop: 6, color: "var(--color-violet)" }}>
+          <div className="display-font ca-kpi-value is-violet">
             {paygBalance.toLocaleString("en-IN")} pages
           </div>
-          <Link href={`/ca/upgrade?workspaceId=${encodeURIComponent(workspaceId)}`} style={{ fontSize: 13, fontWeight: 700, color: "var(--color-orange)" }}>
+          <Link href={`/ca/upgrade?workspaceId=${encodeURIComponent(workspaceId)}`} className="ca-kpi-link">
             Buy PAYG pack or upgrade →
           </Link>
         </div>
         <div className="workspace-card">
-          <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>
+          <div className="ca-kpi-label">
             Active Clients
           </div>
-          <div className="display-font tabular-nums" style={{ fontSize: 36, lineHeight: 1.1, marginTop: 6 }}>
+          <div className="display-font ca-kpi-value">
             {clients.length}
           </div>
         </div>
       </div>
 
       {/* Searchable Roster */}
-      <div className="workspace-card" style={{ padding: 0, overflowX: "auto" }}>
-        <div style={{ padding: "18px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <strong style={{ fontSize: 16 }}>Client Roster</strong>
+      <div className="workspace-card ca-table-card">
+        <div className="ca-table-toolbar">
+          <strong className="ca-card-title-sm">Client Roster</strong>
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search client name or PAN/GSTIN"
-            className="workspace-input"
-            style={{ width: 280 }}
+            className="workspace-input ca-search-input"
           />
         </div>
         <table className="workspace-ledger-table">
@@ -212,7 +208,7 @@ export default function CAClientsOverviewClient({
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ textAlign: "center", padding: 32, color: "var(--color-muted)" }}>
+                <td colSpan={8} className="ca-table-empty">
                   No clients found. Click &ldquo;+ Add Client&rdquo; to create your first client workspace.
                 </td>
               </tr>
@@ -220,11 +216,11 @@ export default function CAClientsOverviewClient({
               visible.map((c) => (
                 <tr key={c.id}>
                   <td>
-                    <Link href={`/ca/clients/${c.id}`} style={{ fontWeight: 700, textDecoration: "underline" }}>
+                    <Link href={`/ca/clients/${c.id}`} className="ca-table-link">
                       {c.name}
                     </Link>
                   </td>
-                  <td className="tabular-nums" style={{ color: "var(--color-muted)" }}>
+                  <td className="tabular-nums ca-table-muted">
                     {c.pan_gstin || "—"}
                   </td>
                   <td>
@@ -247,15 +243,14 @@ export default function CAClientsOverviewClient({
                       {c.balanceHealth === "ok" ? "Verified" : c.balanceHealth === "gaps" ? "Check Gaps" : "No Statements"}
                     </span>
                   </td>
-                  <td style={{ fontSize: 13, color: "var(--color-muted)" }}>
+                  <td className="ca-table-muted-sm tabular-nums">
                     {c.lastExportedAt ? c.lastExportedAt.slice(0, 10) : "Never"}
                   </td>
                   <td>
-                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <div className="ca-actions-sm">
                       <Link
                         href={`/ca/clients/${c.id}`}
-                        className="capsule-btn capsule-outline"
-                        style={{ height: 34, padding: "4px 14px", fontSize: 13 }}
+                        className="capsule-btn capsule-outline ca-btn-compact"
                       >
                         Open Workspace
                       </Link>
@@ -283,43 +278,33 @@ export default function CAClientsOverviewClient({
         <div
           role="dialog"
           aria-modal="true"
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(7,6,7,0.52)",
-            backdropFilter: "blur(4px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-            zIndex: 60,
-          }}
+          className="ca-modal-backdrop"
         >
-          <form onSubmit={createClient} className="caldera-panel-cream" style={{ maxWidth: 460, width: "100%", padding: 32, display: "flex", flexDirection: "column", gap: 14 }}>
+          <form onSubmit={createClient} className="ca-modal-card">
             <div>
-              <span className="caldera-chip-violet" style={{ marginBottom: 8 }}>CA Client Workspace</span>
-              <h2 className="caldera-compact-heading" style={{ margin: 0 }}>Add Client</h2>
-              <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--color-muted)" }}>
+              <span className="caldera-chip-violet ca-chip-mb">CA Client Workspace</span>
+              <h2 className="caldera-compact-heading ca-mb-0">Add Client</h2>
+              <p className="ca-card-subtitle">
                 Isolated ledger, 12-month FY strip, and TallyPrime profile.
               </p>
             </div>
             {error && <div className="status-banner error">{error}</div>}
-            <label style={{ fontSize: 13, fontWeight: 600 }}>
+            <label className="ca-field">
               Client Name
-              <input className="workspace-input" style={{ marginTop: 6 }} required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sharma Logistics Pvt Ltd" />
+              <input className="workspace-input" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sharma Logistics Pvt Ltd" />
             </label>
-            <label style={{ fontSize: 13, fontWeight: 600 }}>
+            <label className="ca-field">
               PAN / GSTIN (Optional)
-              <input className="workspace-input" style={{ marginTop: 6 }} value={panGstin} onChange={(e) => setPanGstin(e.target.value)} placeholder="27AABCS1429B1ZS" maxLength={15} />
+              <input className="workspace-input" value={panGstin} onChange={(e) => setPanGstin(e.target.value)} placeholder="27AABCS1429B1ZS" maxLength={15} />
             </label>
-            <label style={{ fontSize: 13, fontWeight: 600 }}>
+            <label className="ca-field">
               Default Financial Year
-              <select className="workspace-input" style={{ marginTop: 6 }} value={fyStart} onChange={(e) => setFyStart(Number(e.target.value))}>
+              <select className="workspace-input" value={fyStart} onChange={(e) => setFyStart(Number(e.target.value))}>
                 <option value={2025}>FY 2025-26 (Apr 2025 – Mar 2026)</option>
                 <option value={2026}>FY 2026-27 (Apr 2026 – Mar 2027)</option>
               </select>
             </label>
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 8 }}>
+            <div className="ca-actions-end">
               <button type="button" className="capsule-btn capsule-outline" onClick={() => setModalOpen(false)}>
                 Cancel
               </button>

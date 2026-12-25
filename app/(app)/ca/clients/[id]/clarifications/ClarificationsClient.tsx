@@ -129,23 +129,23 @@ export default function ClarificationsClient({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <section className="workspace-card" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+    <div className="ca-stack">
+      <section className="workspace-card ca-card-row-tight">
         <div>
-          <h2 style={{ fontSize: 18, margin: 0 }}>Suspense &amp; Client Query Loop ({suspenseRows.length} open)</h2>
-          <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>
+          <h2 className="ca-card-title">Suspense &amp; Client Query Loop ({suspenseRows.length} open)</h2>
+          <p className="ca-card-subtitle">
             Export unresolved Suspense A/c rows to Excel for client clarification, then re-import their replies to auto-map ledgers and create rules.
           </p>
         </div>
         {canRoundtrip ? (
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <div className="ca-actions">
             <a
               href={`/api/ca/clients/${clientId}/suspense-roundtrip?workspaceId=${encodeURIComponent(workspaceId)}`}
               className="capsule-btn capsule-primary"
             >
               Download Client Query Excel
             </a>
-            <label className="capsule-btn capsule-outline" style={{ cursor: "pointer" }}>
+            <label className="capsule-btn capsule-outline ca-btn-file">
               Upload Client Reply Excel
               <input type="file" accept=".xlsx" hidden disabled={busy} onChange={(e) => void handleReplyUpload(e.target.files?.[0] || null)} />
             </label>
@@ -161,9 +161,9 @@ export default function ClarificationsClient({
       {error && <div className="status warn" role="alert">{error}</div>}
 
       {proposals.length > 0 && (
-        <section className="workspace-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 style={{ margin: 0, fontSize: 16 }}>Proposed Ledger Updates from Client Reply</h3>
+        <section className="workspace-card ca-card-stack">
+          <div className="ca-card-row-tight">
+            <h3 className="ca-card-title-sm">Proposed Ledger Updates from Client Reply</h3>
             <button type="button" onClick={() => void applyAll()} disabled={busy} className="capsule-btn capsule-primary">
               Apply Updates &amp; Save Permanent Rules
             </button>
@@ -171,7 +171,7 @@ export default function ClarificationsClient({
           <datalist id="suspense-ledgers">
             {ledgers.map((l) => <option key={l.name} value={l.name}>{l.group || ""}</option>)}
           </datalist>
-          <table className="mobile-card-table" style={{ width: "100%" }}>
+          <table className="mobile-card-table ca-table-full">
             <thead>
               <tr>
                 <th scope="col">Client Explanation</th>
@@ -207,14 +207,14 @@ export default function ClarificationsClient({
         </section>
       )}
 
-      <section className="workspace-card" style={{ padding: 0, overflowX: "auto" }}>
-        <table className="mobile-card-table" style={{ width: "100%" }}>
+      <section className="workspace-card ca-table-card">
+        <table className="mobile-card-table ca-table-full">
           <thead>
             <tr>
               <th scope="col">Date</th>
               <th scope="col">Narration</th>
               <th scope="col">Direction</th>
-              <th scope="col" className="numeric" style={{ textAlign: "right" }}>Amount (INR)</th>
+              <th scope="col" className="numeric ca-table-num">Amount (INR)</th>
             </tr>
           </thead>
           <tbody>
@@ -223,12 +223,12 @@ export default function ClarificationsClient({
                 <td data-label="Date" className="tabular-nums">{r.transaction_date}</td>
                 <td data-label="Narration">{r.raw_narration || r.humanized_description}</td>
                 <td data-label="Direction">{r.direction}</td>
-                <td data-label="Amount" className="numeric tabular-nums" style={{ textAlign: "right" }}>{r.amount}</td>
+                <td data-label="Amount" className="numeric ca-table-num">{r.amount}</td>
               </tr>
             ))}
             {suspenseRows.length === 0 && (
               <tr>
-                <td colSpan={4} style={{ textAlign: "center", color: "var(--color-muted)" }}>
+                <td colSpan={4} className="ca-table-empty-sm">
                   Zero open Suspense A/c rows for this financial year.
                 </td>
               </tr>
@@ -236,7 +236,7 @@ export default function ClarificationsClient({
           </tbody>
         </table>
         {suspenseRows.length > PAGE_SIZE && (
-          <div className="pagination" style={{ padding: "12px 16px", borderTop: "var(--border-hairline)" }}>
+          <div className="pagination ca-table-pagination-sm">
             <span className="tabular-nums">
               Showing {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, suspenseRows.length)} of {suspenseRows.length} rows
             </span>

@@ -156,41 +156,27 @@ export default function UpgradeClient({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div className="ca-stack">
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
-      <div className="workspace-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+      <div className="workspace-card ca-card-row-tight">
         <div>
-          <span className="caldera-chip-violet" style={{ marginBottom: 6 }}>
+          <span className="caldera-chip-violet ca-chip-mb-sm">
             CA Practice Plans &amp; PAYG Packs
           </span>
           <h1 className="caldera-compact-heading">Upgrade CA Workspace</h1>
         </div>
-        <div style={{ display: "inline-flex", background: "var(--color-canvas)", borderRadius: 800, padding: 4 }}>
+        <div className="ca-upgrade-toggle">
           <button
             type="button"
             onClick={() => setInterval("monthly")}
-            className="capsule-btn"
-            style={{
-              height: 36,
-              padding: "4px 16px",
-              fontSize: 13,
-              background: interval === "monthly" ? "var(--color-ink)" : "transparent",
-              color: interval === "monthly" ? "var(--color-paper)" : "var(--color-ink)",
-            }}
+            className={`capsule-btn ca-upgrade-toggle-btn ${interval === "monthly" ? "is-monthly" : ""}`}
           >
             Monthly
           </button>
           <button
             type="button"
             onClick={() => setInterval("yearly")}
-            className="capsule-btn"
-            style={{
-              height: 36,
-              padding: "4px 16px",
-              fontSize: 13,
-              background: interval === "yearly" ? "var(--color-violet)" : "transparent",
-              color: interval === "yearly" ? "var(--color-paper)" : "var(--color-ink)",
-            }}
+            className={`capsule-btn ca-upgrade-toggle-btn ${interval === "yearly" ? "is-yearly" : ""}`}
           >
             Annual (2 Months Free)
           </button>
@@ -198,9 +184,9 @@ export default function UpgradeClient({
       </div>
 
       {message && (
-        <div className="status-banner ok" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+        <div className="status-banner ok ca-card-row-tight">
           <span>{message}</span>
-          <Link href="/ca/clients" className="capsule-btn capsule-secondary" style={{ height: 34, padding: "0 14px", fontSize: 13 }}>
+          <Link href="/ca/clients" className="capsule-btn capsule-secondary ca-btn-return">
             Return to statements →
           </Link>
         </div>
@@ -212,24 +198,23 @@ export default function UpgradeClient({
       )}
       {error && <div className="status-banner error">{error}</div>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+      <div className="ca-upgrade-grid">
         {tiers.length === 0 && <div className="status-banner error">Plans are temporarily unavailable. Retry shortly.</div>}
         {tiers.map((tier) => (
           <div
             key={tier.code}
-            className={tier.featured ? "caldera-panel-violet" : "workspace-card"}
-            style={{ borderRadius: 24, padding: 28, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}
+            className={`${tier.featured ? "caldera-panel-violet" : "workspace-card"} ca-upgrade-card`}
           >
             <div>
-              <h2 className="display-font" style={{ fontSize: 32, margin: "0 0 8px" }}>
+              <h2 className="display-font ca-upgrade-title">
                 {tier.name}
               </h2>
-              <div className="display-font tabular-nums" style={{ fontSize: 44, lineHeight: 1, marginBottom: 16 }}>
+              <div className="display-font ca-upgrade-price">
                 {(interval === "yearly" ? tier.yearly : tier.monthly) ?? "Contact us"}
               </div>
-              <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+              <ul className="ca-upgrade-features">
                 {tier.features.map((f) => (
-                  <li key={f} style={{ padding: "8px 0", borderTop: "1.5px dotted rgba(7,6,7,0.2)", fontSize: 14 }}>
+                  <li key={f}>
                     {f}
                   </li>
                 ))}
@@ -249,18 +234,18 @@ export default function UpgradeClient({
 
       {/* 3 PAYG Page Packs */}
       <div className="workspace-card">
-        <h2 className="display-font" style={{ fontSize: 28, margin: "0 0 12px" }}>
+        <h2 className="display-font ca-card-title-28">
           Pay-As-You-Go Page Packs (12-Month Validity)
         </h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+        <div className="ca-payg-grid">
           {PAYG_PACKS.map((pack) => (
-            <div key={pack.code} style={{ background: "var(--color-canvas)", borderRadius: 18, padding: 18, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+            <div key={pack.code} className="ca-payg-card">
               <div>
-                <div style={{ fontWeight: 700 }}>{pack.label}</div>
-                <div className="display-font tabular-nums" style={{ fontSize: 32, color: "var(--color-orange)" }}>
+                <div className="ca-payg-title">{pack.label}</div>
+                <div className="display-font ca-payg-price">
                   {pack.price}
                 </div>
-                <div style={{ fontSize: 13, color: "var(--color-muted)" }}>{pack.rate}</div>
+                <div className="ca-payg-rate">{pack.rate}</div>
               </div>
               <button
                 type="button"

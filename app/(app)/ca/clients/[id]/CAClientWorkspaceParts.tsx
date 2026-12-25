@@ -27,29 +27,29 @@ export const CAClientKpiStrip = memo(function CAClientKpiStrip({
   rulesCount: number;
 }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
-      <div className="workspace-card" style={{ padding: "14px 18px" }}>
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>Tally Mapped</div>
-        <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>
-          {pct}% <span style={{ fontSize: 13, fontWeight: 600, color: "var(--color-muted)" }}>({mapped}/{totalTx})</span>
+    <div className="ca-kpi-grid-compact">
+      <div className="workspace-card ca-kpi-card-compact">
+        <div className="ca-kpi-label-sm">Tally Mapped</div>
+        <div className="ca-kpi-value-sm">
+          {pct}% <span className="ca-kpi-sub">({mapped}/{totalTx})</span>
         </div>
       </div>
-      <div className="workspace-card" style={{ padding: "14px 18px" }}>
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>Total Credits</div>
-        <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 800, marginTop: 4, color: "var(--color-verified)" }}>
+      <div className="workspace-card ca-kpi-card-compact">
+        <div className="ca-kpi-label-sm">Total Credits</div>
+        <div className="ca-kpi-value-sm is-verified">
           {totalCredits}
         </div>
       </div>
-      <div className="workspace-card" style={{ padding: "14px 18px" }}>
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>Total Debits</div>
-        <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>
+      <div className="workspace-card ca-kpi-card-compact">
+        <div className="ca-kpi-label-sm">Total Debits</div>
+        <div className="ca-kpi-value-sm">
           {totalDebits}
         </div>
       </div>
-      <div className="workspace-card" style={{ padding: "14px 18px" }}>
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>Statements &amp; Rules</div>
-        <div className="tabular-nums" style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>
-          {completedDocsCount} <span style={{ fontSize: 13, fontWeight: 600, color: "var(--color-muted)" }}>docs · {rulesCount} rules</span>
+      <div className="workspace-card ca-kpi-card-compact">
+        <div className="ca-kpi-label-sm">Statements &amp; Rules</div>
+        <div className="ca-kpi-value-sm">
+          {completedDocsCount} <span className="ca-kpi-sub">docs · {rulesCount} rules</span>
         </div>
       </div>
     </div>
@@ -111,24 +111,17 @@ export const CAClientFyStrip = memo(function CAClientFyStrip({
 
   return (
     <div className="workspace-card">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 14 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px" }}>
-          <strong style={{ fontSize: 15 }}>12-Month FY Coverage Strip (Apr–Mar)</strong>
-          <span style={{ fontSize: 13, color: "var(--color-muted)" }}>
+      <div className="ca-fy-head">
+        <div className="ca-fy-title-row">
+          <strong className="ca-fy-title">12-Month FY Coverage Strip (Apr–Mar)</strong>
+          <span className="ca-fy-legend">
             Green = Verified · Red = Balance Break · Grey = Missing Month
           </span>
         </div>
         <button
           type="button"
           onClick={copyWhatsAppReminder}
-          className="capsule-btn"
-          style={{
-            height: 36,
-            padding: "6px 16px",
-            fontSize: 13,
-            background: copiedReminder ? "var(--color-verified)" : "var(--color-ink)",
-            color: "var(--color-paper)",
-          }}
+          className={`capsule-btn ca-btn-reminder ${copiedReminder ? "is-copied" : ""}`}
         >
           <AnimatePresence mode="wait">
             <motion.span key={copiedReminder ? "copied" : "copy"} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -145,8 +138,7 @@ export const CAClientFyStrip = memo(function CAClientFyStrip({
               <Link
                 key={ym}
                 href={`/ca/upload?clientId=${encodeURIComponent(clientId)}&month=${ym}`}
-                className="workspace-pill grey"
-                style={{ justifyContent: "center", padding: "8px 4px" }}
+                className="workspace-pill grey ca-fy-cell"
                 title={`Missing ${label} ${yearNum} — click to upload`}
               >
                 {label}
@@ -159,8 +151,7 @@ export const CAClientFyStrip = memo(function CAClientFyStrip({
                 key={ym}
                 type="button"
                 onClick={() => onToggleBreakMonth(ym)}
-                className="workspace-pill red"
-                style={{ justifyContent: "center", padding: "8px 4px", border: "none", cursor: "pointer" }}
+                className="workspace-pill red ca-fy-cell-btn"
                 title="Balance break detected between adjacent statements — click to filter"
               >
                 {label}
@@ -168,7 +159,7 @@ export const CAClientFyStrip = memo(function CAClientFyStrip({
             );
           }
           return (
-            <span key={ym} className="workspace-pill green" style={{ justifyContent: "center", padding: "8px 4px" }}>
+            <span key={ym} className="workspace-pill green ca-fy-cell">
               {label}
             </span>
           );
@@ -176,13 +167,12 @@ export const CAClientFyStrip = memo(function CAClientFyStrip({
       </div>
 
       {documents.length > 0 && (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12, paddingTop: 12, borderTop: "var(--border-hairline)" }}>
+        <div className="ca-fy-docs">
           {documents.map((doc: any) => (
-            <div key={doc.id} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <div key={doc.id} className="ca-fy-doc-item">
               <Link
                 href={`/ca/documents/${doc.id}?workspaceId=${encodeURIComponent(workspaceId)}`}
-                className={`workspace-pill ${doc.status === "completed" ? "green" : "lemon"}`}
-                style={{ fontSize: 13, fontWeight: 700, padding: "6px 14px", textDecoration: "none" }}
+                className={`workspace-pill ca-fy-doc-link ${doc.status === "completed" ? "green" : "lemon"}`}
               >
                 {doc.original_filename} ({doc.page_count ?? "?"}p · {doc.status})
               </Link>
@@ -233,8 +223,7 @@ const CAClientTxRow = memo(function CAClientTxRow({
   return (
     <tr
       onClick={() => onSelectTx(tx)}
-      className={isFlashed ? "workspace-ledger-row-flash" : undefined}
-      style={{ cursor: "pointer" }}
+      className={isFlashed ? "workspace-ledger-row-flash ca-table-row-click" : "ca-table-row-click"}
     >
       <td onClick={(e) => e.stopPropagation()}>
         <input
@@ -244,10 +233,10 @@ const CAClientTxRow = memo(function CAClientTxRow({
           onChange={(e) => onToggleSelected(tx.id, e.target.checked)}
         />
       </td>
-      <td className="tabular-nums" style={{ whiteSpace: "nowrap" }}>
+      <td className="ca-table-date">
         {tx.transaction_date}
       </td>
-      <td style={{ minWidth: 280 }} onClick={(e) => e.stopPropagation()}>
+      <td className="ca-table-col-desc" onClick={(e) => e.stopPropagation()}>
         {editing ? (
           <input
             autoFocus
@@ -267,7 +256,7 @@ const CAClientTxRow = memo(function CAClientTxRow({
               setDraftDesc(tx.humanized_description);
             }}
             title={`Raw narration: ${tx.raw_narration}`}
-            style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}
+            className="ca-table-desc-row"
           >
             <span>{tx.humanized_description}</span>
             {tx.humanized_source === "manual_override" && (
@@ -276,9 +265,9 @@ const CAClientTxRow = memo(function CAClientTxRow({
               </span>
             )}
             {Array.isArray(tx.compliance_tags) && tx.compliance_tags.length > 0 && (
-              <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }}>
+              <span className="ca-table-tag-row">
                 {tx.compliance_tags.map((tag: string) => (
-                  <span key={tag} className="workspace-pill red" style={{ fontSize: 11, padding: "2px 8px" }}>
+                  <span key={tag} className="workspace-pill red ca-table-tag">
                     {tag.replace(/_/g, " ")}
                   </span>
                 ))}
@@ -291,8 +280,7 @@ const CAClientTxRow = memo(function CAClientTxRow({
         <input
           key={`${tx.id}-${tx.ledger_account ?? ""}`}
           list={`ledgers-${clientId}`}
-          className="workspace-input"
-          style={{ padding: "5px 10px", fontSize: 13, minWidth: 160 }}
+          className="workspace-input ca-table-input"
           defaultValue={tx.ledger_account || ""}
           placeholder={tx.suggested_ledger ? `AI: ${tx.suggested_ledger}` : "Select Tally Ledger"}
           title={tx.tally_primary_group ? `Tally Group: ${tx.tally_primary_group}` : undefined}
@@ -309,8 +297,7 @@ const CAClientTxRow = memo(function CAClientTxRow({
           <button
             type="button"
             onClick={() => void onSaveTallyOverride(tx, tx.suggested_ledger, tx.voucher_type)}
-            className="workspace-pill"
-            style={{ marginTop: 4, fontSize: 11, padding: "2px 8px", border: "1px solid rgba(7,6,7,0.18)", cursor: "pointer", background: "var(--color-canvas)" }}
+            className="workspace-pill ca-table-suggest-btn"
             title={tx.tally_primary_group ? `Accept AI suggestion (${tx.tally_primary_group})` : "Accept AI ledger suggestion"}
           >
             Use {tx.suggested_ledger}
@@ -319,8 +306,7 @@ const CAClientTxRow = memo(function CAClientTxRow({
       </td>
       <td onClick={(e) => e.stopPropagation()}>
         <select
-          className="workspace-input"
-          style={{ padding: "5px 8px", fontSize: 13 }}
+          className="workspace-input ca-table-select"
           value={tx.voucher_type}
           onChange={(e) => void onSaveTallyOverride(tx, tx.ledger_account, e.target.value)}
         >
@@ -330,19 +316,13 @@ const CAClientTxRow = memo(function CAClientTxRow({
         </select>
       </td>
       <td
-        className="tabular-nums"
-        style={{
-          textAlign: "right",
-          fontWeight: 700,
-          color: tx.direction === "credit" ? "var(--color-verified)" : "var(--color-ink)",
-          whiteSpace: "nowrap",
-        }}
+        className={`ca-table-num-bold ${tx.direction === "credit" ? "is-credit" : ""}`}
       >
         {tx.direction === "credit" ? "+" : "-"}
         {formatCurrencyDecimal(String(tx.amount), tx.currency || "INR")}
       </td>
       <td>
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <div className="ca-actions-xs">
           {tx.ca_flagged_for_query && (
             <motion.span initial={{ scale: 0.7 }} animate={{ scale: 1 }} transition={STAMP_SPRING} className="workspace-pill red">
               FLAGGED
@@ -465,9 +445,9 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
   }
 
   return (
-    <div className="workspace-card" style={{ padding: 0, overflowX: "auto" }}>
-      <div style={{ padding: "14px 20px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", borderBottom: "var(--border-hairline)" }}>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+    <div className="workspace-card ca-table-card">
+      <div className="ca-table-toolbar-compact">
+        <div className="ca-actions-sm">
           {(
             [
               ["needs_review", `Needs Review`],
@@ -480,38 +460,29 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
               key={id}
               type="button"
               onClick={() => { setTab(id); setPage(0); }}
-              className="capsule-btn"
-              style={{
-                height: 36,
-                padding: "4px 16px",
-                fontSize: 13,
-                background: tab === id ? "var(--color-violet)" : "var(--color-canvas)",
-                color: tab === id ? "var(--color-paper)" : "var(--color-ink)",
-              }}
+              className={`capsule-btn ca-btn-tab ${tab === id ? "is-active" : ""}`}
             >
               {label}
             </button>
           ))}
           {breakDateFilter && (
-            <button type="button" onClick={() => { clearBreakDateFilter(); setPage(0); }} className="workspace-pill red" style={{ border: "none", cursor: "pointer" }}>
+            <button type="button" onClick={() => { clearBreakDateFilter(); setPage(0); }} className="workspace-pill red ca-break-pill">
               Break Filter: {breakDateFilter} ×
             </button>
           )}
         </div>
 
         {tab !== "invoices" && (
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <div className="ca-actions-sm">
             <input
               type="search"
-              className="workspace-input"
-              style={{ width: "min(200px, 100%)", padding: "6px 12px", fontSize: 13 }}
+              className="workspace-input ca-search-input-sm"
               placeholder="Search narration or ledger…"
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setPage(0); }}
             />
             <select
-              className="workspace-input"
-              style={{ width: "min(130px, 100%)", padding: "6px 10px", fontSize: 13 }}
+              className="workspace-input ca-filter-select-sm"
               value={voucherFilter}
               onChange={(e) => { setVoucherFilter(e.target.value as any); setPage(0); }}
             >
@@ -525,8 +496,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
                 type="button"
                 disabled={applyingAi}
                 onClick={() => void onApplyAllAiSuggestions()}
-                className="capsule-btn capsule-primary"
-                style={{ height: 34, padding: "4px 14px", fontSize: 12 }}
+                className="capsule-btn capsule-primary ca-btn-ai"
               >
                 {applyingAi ? "Applying AI…" : `Apply AI Ledgers (${aiMappableCount})`}
               </button>
@@ -537,10 +507,10 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
 
       {rulePrompt && (
         <div className="workspace-rule-banner">
-          <span style={{ fontSize: 13 }}>
+          <span className="ca-text-13">
             Save as Client Rule: If narration contains <strong>{rulePrompt.pattern}</strong> → <strong>{rulePrompt.ledger}</strong>
           </span>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="ca-actions-sm">
             <button
               type="button"
               onClick={() => {
@@ -561,11 +531,10 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
 
       {selectedIds.length > 0 && tab !== "invoices" && (
         <div className="workspace-bulk-bar">
-          <strong style={{ fontSize: 13 }}>{selectedIds.length} selected</strong>
+          <strong className="ca-text-13">{selectedIds.length} selected</strong>
           <input
             list={`ledgers-${clientId}`}
-            className="workspace-input"
-            style={{ width: 220, padding: "5px 10px", fontSize: 13 }}
+            className="workspace-input ca-bulk-input"
             placeholder="Assign Tally Ledger…"
             value={bulkLedger}
             onChange={(e) => setBulkLedger(e.target.value)}
@@ -580,9 +549,9 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
       )}
 
       {tab === "invoices" ? (
-        <div style={{ padding: 20 }}>
+        <div className="ca-table-pad">
           {invoices.length === 0 ? (
-            <p style={{ margin: 0, color: "var(--color-muted)" }}>No client sales/purchase/GSTR-2B invoices uploaded yet.</p>
+            <p className="ca-helper-sm">No client sales/purchase/GSTR-2B invoices uploaded yet.</p>
           ) : (
             <table className="workspace-ledger-table">
               <thead>
@@ -591,7 +560,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
                   <th>Counterparty</th>
                   <th>Date</th>
                   <th>Due Date</th>
-                  <th style={{ textAlign: "right" }}>Amount</th>
+                  <th className="ca-table-num">Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -601,7 +570,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
                     <td>{inv.counterparty}</td>
                     <td className="tabular-nums">{inv.invoice_date}</td>
                     <td className="tabular-nums">{inv.due_date ?? "—"}</td>
-                    <td className="tabular-nums" style={{ textAlign: "right", fontWeight: 700 }}>
+                    <td className="ca-table-num-bold">
                       {formatCurrencyDecimal(String(inv.amount), inv.currency || "INR")}
                     </td>
                   </tr>
@@ -614,7 +583,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
         <table className="workspace-ledger-table">
           <thead>
             <tr>
-              <th style={{ width: 32 }}>
+              <th className="ca-table-col-check">
                 <input
                   type="checkbox"
                   aria-label="Select all visible rows"
@@ -632,14 +601,14 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
               <th>Description (Click to Edit · Q to Flag)</th>
               <th>Tally Ledger</th>
               <th>Voucher</th>
-              <th style={{ textAlign: "right" }}>Amount</th>
+              <th className="ca-table-num">Amount</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {pagedTx.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ textAlign: "center", padding: 32, color: "var(--color-muted)" }}>
+                <td colSpan={7} className="ca-table-empty">
                   No rows in this view.
                 </td>
               </tr>
@@ -664,15 +633,14 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
       )}
 
       {tab !== "invoices" && filteredTx.length > PAGE_SIZE && (
-        <div className="pagination" style={{ padding: "12px 20px", borderTop: "1px dotted rgba(7,6,7,0.16)" }}>
+        <div className="pagination ca-table-pagination">
           <span className="tabular-nums">
             Showing {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filteredTx.length)} of {filteredTx.length} rows
           </span>
           <div>
             <button
               type="button"
-              className="capsule-btn capsule-outline"
-              style={{ height: 32, padding: "4px 12px", fontSize: 12 }}
+              className="capsule-btn capsule-outline ca-btn-page"
               disabled={safePage <= 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
             >
@@ -680,8 +648,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
             </button>
             <button
               type="button"
-              className="capsule-btn capsule-outline"
-              style={{ height: 32, padding: "4px 12px", fontSize: 12 }}
+              className="capsule-btn capsule-outline ca-btn-page"
               disabled={safePage >= totalPages - 1}
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
             >
@@ -759,65 +726,49 @@ export const CAClientEvidenceDrawer = memo(function CAClientEvidenceDrawer({
           exit={{ x: "100%" }}
           transition={{ duration: 0.26, ease: MECHANICAL_EASE }}
           aria-label="PDF Evidence Drawer"
-          style={{
-            position: "fixed",
-            top: 16,
-            right: 16,
-            bottom: 16,
-            width: "min(440px, calc(100vw - 32px))",
-            background: "var(--color-panel)",
-            borderRadius: 24,
-            border: "1.5px solid var(--color-ink)",
-            padding: 24,
-            zIndex: 55,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            gap: 16,
-            overflowY: "auto",
-          }}
+          className="ca-evidence-drawer"
         >
           <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <strong className="display-font" style={{ fontSize: 26 }}>
+            <div className="ca-evidence-head">
+              <strong className="display-font ca-evidence-title">
                 Source Statement Proof
               </strong>
-              <button ref={closeBtnRef} type="button" onClick={onClose} className="capsule-btn capsule-outline" style={{ height: 34, padding: "4px 12px" }}>
+              <button ref={closeBtnRef} type="button" onClick={onClose} className="capsule-btn capsule-outline ca-btn-close-sm">
                 Close
               </button>
             </div>
 
             {selectedTx.source_deleted_at ? (
-              <div className="status-banner" style={{ marginBottom: 14 }}>
+              <div className="status-banner ca-evidence-banner">
                 Raw PDF purged post-extraction (Zero Raw Files Retained). Source page {selectedTx.source_page ?? "—"}, row {selectedTx.source_row ?? "—"} verified.
               </div>
             ) : selectedTx.source_bbox ? (
               <img
                 src={`/api/documents/${selectedTx.document_id}/source-crop?transactionId=${selectedTx.id}&workspaceId=${encodeURIComponent(workspaceId)}`}
                 alt="Statement source snippet"
-                style={{ width: "100%", borderRadius: 12, border: "1.5px dotted var(--color-ink)", marginBottom: 14 }}
+                className="ca-evidence-crop"
               />
             ) : (
-              <div className="status-banner warn" style={{ marginBottom: 14 }}>
+              <div className="status-banner warn ca-evidence-banner">
                 Page {selectedTx.source_page ?? "—"}, Row {selectedTx.source_row ?? "—"} · {selectedTx.document_filename}
               </div>
             )}
 
-            <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>
+            <div className="ca-evidence-label">
               Immutable Raw Narration
             </div>
-            <p className="workspace-subcard" style={{ fontSize: 13, fontFamily: "monospace" }}>
+            <p className="workspace-subcard ca-evidence-raw">
               {selectedTx.raw_narration}
             </p>
 
-            <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--color-muted)" }}>
+            <div className="ca-evidence-label">
               Humanized Description
             </div>
-            <p style={{ fontSize: 14, fontWeight: 600 }}>{selectedTx.humanized_description}</p>
+            <p className="ca-evidence-desc">{selectedTx.humanized_description}</p>
           </div>
 
-          <div style={{ display: "flex", gap: 10 }}>
-            <button type="button" onClick={() => void onToggleFlag(selectedTx)} className="capsule-btn capsule-primary" style={{ flex: 1 }}>
+          <div className="ca-actions">
+            <button type="button" onClick={() => void onToggleFlag(selectedTx)} className="capsule-btn capsule-primary ca-btn-flex">
               {selectedTx.ca_flagged_for_query ? "Unflag Query (Q)" : "Flag for Client Query (Q)"}
             </button>
           </div>
@@ -976,8 +927,8 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
       }}
       className="workspace-drawer-backdrop"
     >
-      <div className="caldera-panel-cream" style={{ maxWidth: 500, width: "100%", padding: 28, overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+      <div className="ca-drawer-panel">
+        <div className="ca-card-row-tight">
           <h2 className="caldera-compact-heading">Tally Setup &amp; Rules</h2>
           <button ref={closeBtnRef} type="button" className="capsule-btn capsule-outline" onClick={onClose}>
             Close
@@ -985,47 +936,45 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
         </div>
         {tallyStatus && <div className="status-banner ok">{tallyStatus}</div>}
         {tallyError && <div className="status warn" role="alert">{tallyError}</div>}
-        <label style={{ fontSize: 13, fontWeight: 600 }}>
+        <label className="ca-field">
           Tally Company Name (optional metadata)
-          <input className="workspace-input" style={{ marginTop: 6 }} value={tallyCompany} onChange={(e) => setTallyCompany(e.target.value)} placeholder="e.g. Sharma Logistics Pvt Ltd" />
+          <input className="workspace-input" value={tallyCompany} onChange={(e) => setTallyCompany(e.target.value)} placeholder="e.g. Sharma Logistics Pvt Ltd" />
         </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--color-muted)" }}>
+        <label className="ca-check-row-muted">
           <input type="checkbox" checked={enforceCompanyName} onChange={(e) => setEnforceCompanyName(e.target.checked)} />
           Enforce exact Tally Company Name match during XML import
         </label>
-        <label style={{ fontSize: 13, fontWeight: 600 }}>
+        <label className="ca-field">
           Primary Bank Ledger
-          <input className="workspace-input" style={{ marginTop: 6 }} list="ca-bank-ledgers" value={tallyBank} onChange={(e) => setTallyBank(e.target.value)} placeholder="e.g. HDFC Bank - 0423" />
+          <input className="workspace-input" list="ca-bank-ledgers" value={tallyBank} onChange={(e) => setTallyBank(e.target.value)} placeholder="e.g. HDFC Bank - 0423" />
           <datalist id="ca-bank-ledgers">
             {filterBankLedgers(tallyLedgers).map((l) => (
               <option key={l.name} value={l.name}>{l.group || "Bank Accounts"}</option>
             ))}
           </datalist>
         </label>
-        <label style={{ fontSize: 13, fontWeight: 600 }}>
+        <label className="ca-field">
           Default Suspense Ledger
-          <input className="workspace-input" style={{ marginTop: 6 }} value={tallySuspense} onChange={(e) => setTallySuspense(e.target.value)} />
+          <input className="workspace-input" value={tallySuspense} onChange={(e) => setTallySuspense(e.target.value)} />
         </label>
 
-        <div className="workspace-well" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <strong style={{ fontSize: 13 }}>Import Tally Chart of Accounts (.xml or .xlsx)</strong>
+        <div className="workspace-well ca-card-stack-sm">
+          <strong className="ca-text-13">Import Tally Chart of Accounts (.xml or .xlsx)</strong>
           <input
             type="file"
             accept=".xml,.xlsx"
             onChange={(e) => void importTallyMastersFile(e.target.files?.[0] || null)}
-            style={{ fontSize: 12 }}
+            className="ca-file-input"
           />
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <div className="ca-actions-xs">
             <input
-              className="workspace-input"
-              style={{ flex: "1 1 160px", padding: "6px 10px", fontSize: 13 }}
+              className="workspace-input ca-flex-input-sm"
               placeholder="Add ledger manually…"
               value={newLedgerName}
               onChange={(e) => setNewLedgerName(e.target.value)}
             />
             <select
-              className="workspace-input"
-              style={{ width: "min(160px, 100%)", padding: "6px 10px", fontSize: 13 }}
+              className="workspace-input ca-filter-select-sm"
               value={newLedgerGroup}
               onChange={(e) => setNewLedgerGroup(e.target.value)}
             >
@@ -1037,7 +986,7 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
               Add
             </button>
           </div>
-          <p style={{ fontSize: 12, color: "var(--color-muted)", margin: 0 }}>
+          <p className="ca-helper-xs">
             Loaded Ledgers: <strong>{tallyLedgers.length}</strong> (powers autocomplete &amp; strict Tally validation)
           </p>
         </div>
@@ -1046,24 +995,24 @@ export const CAClientTallyDrawer = memo(function CAClientTallyDrawer({
           Save Tally Masters Profile
         </button>
 
-        <div style={{ borderTop: "var(--border-hairline)", paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-          <strong style={{ fontSize: 13 }}>Active Client Rules ({rules.length})</strong>
+        <div className="ca-form-section">
+          <strong className="ca-text-13">Active Client Rules ({rules.length})</strong>
           {rules.length === 0 ? (
-            <p style={{ fontSize: 12, color: "var(--color-muted)", margin: 0 }}>
+            <p className="ca-helper-xs">
               Edit any Tally Ledger in the table to create a reusable auto-mapping rule.
             </p>
           ) : (
             rules.map((rule: any) => (
-              <div key={rule.id} className="workspace-subcard" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "8px 10px", fontSize: 12 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis" }}>{rule.pattern}</div>
-                  <div style={{ color: "var(--color-muted)" }}>→ {rule.ledger_account || rule.merchant_name || "Rule"}</div>
+              <div key={rule.id} className="workspace-subcard ca-rule-card">
+                <div className="ca-rule-copy">
+                  <div className="ca-rule-pattern">{rule.pattern}</div>
+                  <div className="ca-rule-target">→ {rule.ledger_account || rule.merchant_name || "Rule"}</div>
                 </div>
-                <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                <div className="ca-rule-actions">
                   <button type="button" onClick={() => void onToggleRule(rule)} className="capsule-btn capsule-outline capsule-xs">
                     {rule.enabled ? "Enabled" : "Paused"}
                   </button>
-                  <button type="button" onClick={() => void onDeleteRule(rule.id)} className="capsule-btn capsule-outline capsule-xs" style={{ color: "var(--color-danger)" }}>
+                  <button type="button" onClick={() => void onDeleteRule(rule.id)} className="capsule-btn capsule-outline capsule-xs ca-btn-danger-text">
                     Delete
                   </button>
                 </div>
@@ -1316,19 +1265,18 @@ export const CAClientExportModal = memo(function CAClientExportModal({
       }}
       className="workspace-modal-backdrop"
     >
-      <div className="caldera-panel-cream" style={{ maxWidth: 520, width: "100%", maxHeight: "90dvh", overflowY: "auto", padding: 28 }}>
-        <h2 className="caldera-compact-heading" style={{ marginBottom: 10 }}>
+      <div className="ca-modal-card-wide">
+        <h2 className="caldera-compact-heading ca-mb-10">
           1-Click Export
         </h2>
-        <p style={{ fontSize: 14, color: "var(--color-muted)", marginBottom: 14 }}>
+        <p className="ca-card-subtitle ca-mb-14">
           Choose statement &amp; format for FY {fy}-{String(fy + 1).slice(-2)}.
         </p>
         {completedDocs.length > 0 && (
-          <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
+          <label className="ca-field ca-field-mb">
             Statement to Export
             <select
               className="workspace-input"
-              style={{ marginTop: 6 }}
               value={selectedDocId || completedDocs[0]?.id || ""}
               onChange={(e) => {
                 setSelectedDocId(e.target.value);
@@ -1344,18 +1292,18 @@ export const CAClientExportModal = memo(function CAClientExportModal({
           </label>
         )}
         {previewLoading ? (
-          <div className="status-banner" style={{ marginBottom: 12 }}>Checking Tally voucher readiness…</div>
+          <div className="status-banner ca-banner-mb">Checking Tally voucher readiness…</div>
         ) : exportPreview && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
-            <div className={`status-banner ${exportPreview.issueCount > 0 ? "warn" : "ok"}`} style={{ fontSize: 13 }}>
+          <div className="ca-stack-xs ca-banner-mb">
+            <div className={`status-banner ca-helper-banner ${exportPreview.issueCount > 0 ? "warn" : "ok"}`}>
               <strong>{exportPreview.ready}</strong> of <strong>{exportPreview.count}</strong> vouchers ready for TallyPrime
               {exportPreview.issueCount > 0 ? ` · ${exportPreview.issueCount} ledger issue(s)` : " · All ledgers verified"}
             </div>
             {(exportPreview.unmappedCount ?? 0) > 0 && (
-              <div className="status-banner warn" style={{ fontSize: 12 }}>
+              <div className="status-banner warn ca-helper-banner-sm">
                 <strong>{exportPreview.unmappedCount}</strong> transaction(s) have no category/counterparty ledger mapped (routing to {tallySuspense || "Suspense A/c"}).
                 {exportPreview.unmappedLedgers && exportPreview.unmappedLedgers.length > 0 && (
-                  <div style={{ marginTop: 4 }}>
+                  <div className="ca-banner-mt">
                     Unmapped: {exportPreview.unmappedLedgers.slice(0, 6).map((u) => u.name).join(", ")}
                     {exportPreview.unmappedLedgers.length > 6 ? ` (+${exportPreview.unmappedLedgers.length - 6} more)` : ""}
                   </div>
@@ -1363,15 +1311,14 @@ export const CAClientExportModal = memo(function CAClientExportModal({
               </div>
             )}
             {exportPreview.masterOptions && exportPreview.masterOptions.names.length > 0 && exportPreview.masterOptions.groups.length > 0 && (
-              <div className="workspace-well" style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="workspace-well ca-stack-xs ca-text-12">
                 <strong>{exportPreview.masterOptions.names.length} ledger(s) missing from Chart of Accounts</strong>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 140, overflowY: "auto" }}>
+                <div className="ca-masters-list ca-masters-list-sm">
                   {exportPreview.masterOptions.names.slice(0, 20).map((name) => (
-                    <div key={name} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>
+                    <div key={name} className="ca-masters-row">
+                      <span className="ca-masters-name">{name}</span>
                       <select
-                        className="workspace-input"
-                        style={{ width: "min(170px, 55%)", padding: "3px 8px", fontSize: 12 }}
+                        className="workspace-input ca-masters-select"
                         value={masterGroups[name] || exportPreview.masterOptions!.groups[0]}
                         onChange={(e) => setMasterGroups((prev) => ({ ...prev, [name]: e.target.value }))}
                       >
@@ -1386,8 +1333,7 @@ export const CAClientExportModal = memo(function CAClientExportModal({
                   type="button"
                   disabled={mastersExporting}
                   onClick={() => void downloadMasterXml()}
-                  className="capsule-btn capsule-outline"
-                  style={{ height: 34, fontSize: 12 }}
+                  className="capsule-btn capsule-outline ca-btn-compact"
                 >
                   {mastersExporting ? "Generating Masters XML…" : "Export Companion Tally Ledger Masters (.xml)"}
                 </button>
@@ -1396,11 +1342,11 @@ export const CAClientExportModal = memo(function CAClientExportModal({
           </div>
         )}
         {actionError && (
-          <div className="status warn" role="alert" style={{ marginBottom: 12 }}>
+          <div className="status warn ca-banner-mb" role="alert">
             {actionError}
           </div>
         )}
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 18 }}>
+        <div className="ca-card-stack-sm ca-mb-18">
           <button
             type="button"
             disabled={tallyExporting !== null}
@@ -1430,7 +1376,7 @@ export const CAClientExportModal = memo(function CAClientExportModal({
             Download Client Query Sheet (.xlsx)
           </a>
         </div>
-        <button ref={closeBtnRef} type="button" onClick={onClose} className="capsule-btn capsule-outline" style={{ width: "100%" }}>
+        <button ref={closeBtnRef} type="button" onClick={onClose} className="capsule-btn capsule-outline ca-btn-full">
           Close
         </button>
       </div>

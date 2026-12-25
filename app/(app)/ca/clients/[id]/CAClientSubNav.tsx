@@ -32,20 +32,20 @@ export default function CAClientSubNav({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 20 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+    <div className="ca-subnav-wrap">
+      <div className="ca-card-row-tight">
         <div>
-          <div style={{ fontSize: 12, color: "var(--color-muted)" }}>
-            <Link href="/ca/clients" style={{ color: "inherit", textDecoration: "underline" }}>
+          <div className="ca-subnav-breadcrumb">
+            <Link href="/ca/clients">
               Practice Command Center
             </Link>{" "}
             / {clientName}
           </div>
-          <h1 className="caldera-compact-heading" style={{ margin: "4px 0 0" }}>
+          <h1 className="caldera-compact-heading ca-subnav-heading">
             {clientName}
           </h1>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <div className="ca-actions-sm">
           <span className="pill-tag tabular-nums">FY {fyStart}–{String((fyStart + 1) % 100).padStart(2, "0")}</span>
           <span className="pill-tag">{caRole === "partner" ? "Partner (Reviewer)" : "Staff (Maker)"}</span>
           <Link href={`/ca/upload?clientId=${encodeURIComponent(clientId)}`} className="capsule-btn capsule-primary capsule-sm">
@@ -65,7 +65,7 @@ export default function CAClientSubNav({
             >
               <span>{tab.label}</span>
               {typeof tab.badge === "number" && tab.badge > 0 && (
-                <span className="tabular-nums" style={{ fontSize: 11, fontWeight: 700, opacity: active ? 0.95 : 0.75 }}>({tab.badge})</span>
+                <span className={`tabular-nums ca-subnav-badge ${active ? "is-active" : ""}`}>({tab.badge})</span>
               )}
             </Link>
           );
