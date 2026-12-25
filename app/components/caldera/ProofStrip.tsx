@@ -1,5 +1,5 @@
 "use client";
-import { m } from "framer-motion";
+import { motion } from "framer-motion";
 import { Layers, CalendarRange, FileSpreadsheet, ShieldCheck } from "lucide-react";
 import { MECHANICAL_EASE, TACTILE_SPRING } from "@/lib/motion";
 
@@ -26,7 +26,7 @@ export default function ProofStrip() {
     <div>
       <div className="caldera-proof-grid">
         {PROOF_ITEMS.map(({ label, value, Icon, tone }, idx) => (
-          <m.div
+          <motion.div
             key={label}
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -58,12 +58,12 @@ export default function ProofStrip() {
               </span>
             </div>
             <div style={{ fontSize: 15, lineHeight: 1.35, fontWeight: 600, color: "var(--color-ink)" }}>{label}</div>
-          </m.div>
+          </motion.div>
         ))}
       </div>
 
       {/* Format capability strip (no specific bank names) */}
-      <m.div
+      <motion.div
         initial={{ opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
@@ -94,7 +94,7 @@ export default function ProofStrip() {
             {item}
           </span>
         ))}
-      </m.div>
+      </motion.div>
     </div>
   );
 }

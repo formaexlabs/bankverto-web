@@ -28,7 +28,7 @@ Defined in `app/styles/tokens.css`:
 - `--edge-highlight`: `inset 0 1px 0 rgba(255, 255, 255, 0.65)`
 - `--shadow-low`, `--shadow-med`, `--shadow-float`: restrained elevation for floating surfaces and overlays only; static ledger tables and work surfaces stay flat.
 - `--duration-fast` (`150ms`), `--duration-base` (`240ms`), `--ease-entrance` (`cubic-bezier(0.22, 1, 0.36, 1)`), `--ease-ios-sheet` (`cubic-bezier(0.32, 0.72, 0, 1)`).
-- **Motion runtime:** `app/components/MotionProvider.tsx` wraps the app with `<MotionConfig reducedMotion="user">` and `<LazyMotion features={domAnimation}>`. Marketing components without `layout`/`layoutId`/`drag` use `m.*`; interactive segmented controls using `layoutId` retain `motion.*`.
+- **Motion runtime:** `app/components/MotionProvider.tsx` wraps the app with `<MotionConfig reducedMotion="user">`. Components use `motion.*` directly (single shared bundle; avoiding mixed `LazyMotion` + `motion.*` prevents duplicate feature code).
 
 ## Interaction & Confirmation Pattern
 

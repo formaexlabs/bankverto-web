@@ -1,5 +1,5 @@
 "use client";
-import { m } from "framer-motion";
+import { motion } from "framer-motion";
 import { MECHANICAL_EASE } from "@/lib/motion";
 
 export function RevealBlock({
@@ -16,7 +16,7 @@ export function RevealBlock({
   style?: React.CSSProperties;
 }) {
   return (
-    <m.div
+    <motion.div
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.05 }}
@@ -25,7 +25,7 @@ export function RevealBlock({
       style={style}
     >
       {children}
-    </m.div>
+    </motion.div>
   );
 }
 
@@ -39,7 +39,7 @@ export function StaggerGrid({
   style?: React.CSSProperties;
 }) {
   return (
-    <m.div
+    <motion.div
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, amount: 0.04 }}
@@ -53,7 +53,7 @@ export function StaggerGrid({
       style={style}
     >
       {children}
-    </m.div>
+    </motion.div>
   );
 }
 
@@ -68,7 +68,7 @@ export function StaggerItem({
   hoverLift?: boolean;
 }) {
   return (
-    <m.div
+    <motion.div
       variants={{
         hidden: { opacity: 0, y: 8 },
         visible: { opacity: 1, y: 0, transition: { duration: 0.2, ease: MECHANICAL_EASE } },
@@ -77,7 +77,7 @@ export function StaggerItem({
       style={style}
     >
       {children}
-    </m.div>
+    </motion.div>
   );
 }
 

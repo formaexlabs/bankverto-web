@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
-import { AnimatePresence, m, motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, AlertTriangle, Trash2, Lock, FileSpreadsheet, RotateCcw } from "lucide-react";
 import { MECHANICAL_EASE, TACTILE_SPRING } from "@/lib/motion";
 
 export function BalanceMathVisual() {
   return (
-    <m.div
+    <motion.div
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
@@ -62,7 +62,7 @@ export function BalanceMathVisual() {
           <strong className="tabular-nums" style={{ color: "var(--color-label-lemon)" }}>0 bytes</strong>
         </div>
       </div>
-    </m.div>
+    </motion.div>
   );
 }
 
@@ -104,13 +104,13 @@ export function TallyExportVisual() {
         }}
       >
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {EXPORT_MODES.map((m) => {
-            const active = m.id === selected;
+          {EXPORT_MODES.map((mode) => {
+            const active = mode.id === selected;
             return (
               <button
-                key={m.id}
+                key={mode.id}
                 type="button"
-                onClick={() => setSelected(m.id)}
+                onClick={() => setSelected(mode.id)}
                 style={{
                   position: "relative",
                   border: "var(--border-hairline)",
@@ -130,7 +130,7 @@ export function TallyExportVisual() {
                     style={{ position: "absolute", inset: 0, borderRadius: 9999, background: "var(--color-ink)", zIndex: 0 }}
                   />
                 )}
-                <span style={{ position: "relative", zIndex: 1 }}>{m.label}</span>
+                <span style={{ position: "relative", zIndex: 1 }}>{mode.label}</span>
               </button>
             );
           })}
@@ -173,7 +173,7 @@ export function SubscriptionRevokeVisual() {
   const [revoked, setRevoked] = useState(false);
 
   return (
-    <m.div
+    <motion.div
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
@@ -209,7 +209,7 @@ export function SubscriptionRevokeVisual() {
             </div>
             <div style={{ fontSize: 12, color: "var(--color-muted)" }}>UPI AutoPay · ₹649 / month</div>
           </div>
-          <m.button
+          <motion.button
             type="button"
             onClick={() => setRevoked((v) => !v)}
             whileTap={{ scale: 0.95 }}
@@ -229,7 +229,7 @@ export function SubscriptionRevokeVisual() {
             }}
           >
             {revoked ? <><RotateCcw size={12} /> Restore</> : "1-Click Revoke"}
-          </m.button>
+          </motion.button>
         </div>
         <div style={{ fontSize: 12, fontWeight: 600, color: revoked ? "#15803d" : "var(--color-muted)" }}>
           {revoked
@@ -237,7 +237,7 @@ export function SubscriptionRevokeVisual() {
             : "Click Revoke to test instant suppression."}
         </div>
       </div>
-    </m.div>
+    </motion.div>
   );
 }
 
@@ -258,7 +258,7 @@ const FY_MONTHS = [
 
 export function FyContinuityVisual() {
   return (
-    <m.div
+    <motion.div
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
@@ -315,6 +315,6 @@ export function FyContinuityVisual() {
           <span>Nov missing · 1-click WhatsApp reminder ready</span>
         </div>
       </div>
-    </m.div>
+    </motion.div>
   );
 }
