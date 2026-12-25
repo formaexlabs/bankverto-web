@@ -1,4 +1,4 @@
-import {createServiceAdmin,serviceAdminConfigured} from '@/lib/supabase/service-admin';
+import {serviceAdminConfigured} from '@/lib/supabase/service-admin';
 import {indiaCalendarDate} from '@/lib/india';
 import crypto from 'node:crypto';
 import {send} from '@vercel/queue';
@@ -6,6 +6,25 @@ import {send} from '@vercel/queue';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
 const NO_CACHE={'Cache-Control':'no-store, max-age=0'};
+// Leaves headroom inside maxDuration for the export send and the response.
+const SEMANTIC_BUDGET_MS=30_000;
+
+/** Best-effort semantic dispatch cleanup. Resolves to null on error or timeout; never rejects. */
+async function reconcileSemanticWithinBudget(){
+ let timer:ReturnType<typeof setTimeout>|undefined;
+ try{
+  // Loaded lazily so that a failure to load the semantic pipeline is contained here too.
+  const {reconcileSemanticDispatches}=await import('@/lib/processing/semantic-job');
+  return await Promise.race([
+   reconcileSemanticDispatches(),
+   new Promise<null>(resolve=>{timer=setTimeout(()=>resolve(null),SEMANTIC_BUDGET_MS);}),
+  ]);
+ }catch{
+  return null;
+ }finally{
+  clearTimeout(timer);
+ }
+}
 
 /** Vercel Cron once daily at 04:00 UTC. No interactive session. */
 export async function GET(request:Request){
@@ -21,38 +40,14 @@ export async function GET(request:Request){
  try{
   const day=indiaCalendarDate();
   await send('bankverto-export-schedules',{version:1},{idempotencyKey:'export-sweep:root:'+day});
-  let semanticRecovered=0;
-  try{
-   const db=createServiceAdmin(AbortSignal.timeout(8000));
-   if(typeof db.from==='function'){
-    const cutoffIso=new Date(Date.now()-5*60*1000).toISOString();
-    const {data:stalled}=await db
-     .from('statement_semantic_dispatch')
-     .select('document_id,dispatch_id,state')
-     .in('state',['pending','leased','running'])
-     .lt('updated_at',cutoffIso)
-     .limit(20);
-    if(Array.isArray(stalled)){
-     for(const job of stalled){
-      if(!job?.document_id)continue;
-      if(job.dispatch_id){
-       await send('bankverto-semantic-enrichment',{documentId:job.document_id,dispatchId:job.dispatch_id},{idempotencyKey:`semantic:recover:${job.dispatch_id}:${day}`});
-       semanticRecovered++;
-      }else if(job.state==='pending'){
-       const leased=await db.rpc('lease_statement_semantic_dispatch',{p_document_id:job.document_id});
-       const dispatch=leased.data as {status?:string;documentId?:string;dispatchId?:string}|null;
-       if(dispatch?.status==='ready'&&dispatch.documentId&&dispatch.dispatchId){
-        await send('bankverto-semantic-enrichment',{documentId:dispatch.documentId,dispatchId:dispatch.dispatchId},{idempotencyKey:`semantic:recover:${dispatch.dispatchId}:${day}`});
-        semanticRecovered++;
-       }
-      }
-     }
-    }
-   }
-  }catch{
-   // Non-fatal: scheduled export sweep still succeeds if semantic recovery fails.
-  }
-  console.info('bankverto_export_cron_sweep',JSON.stringify({outcome:'queued',semanticRecovered}));
+  // Runs only after the export sweep is queued, so it cannot block export scheduling.
+  const semantic=await reconcileSemanticWithinBudget();
+  const semanticRecovered=semantic?.sent??0;
+  console.info('bankverto_export_cron_sweep',JSON.stringify({
+   outcome:'queued',semanticRecovered,
+   semanticInterrupted:semantic?.interrupted??0,semanticFailed:semantic?.failed??0,
+   semanticUnavailable:semantic===null,
+  }));
   return Response.json({ok:true,queued:true,semanticRecovered},{headers:NO_CACHE});
  }catch{
   console.warn('bankverto_export_cron_sweep',JSON.stringify({outcome:'retry_required'}));

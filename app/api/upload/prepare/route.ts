@@ -7,7 +7,7 @@ import { uploadMime } from '@/lib/upload-source';
 import { processingReadiness } from '@/lib/processing-readiness';
 import { deriveUploadDocumentId, validSourceHash, validUploadRequestId } from '@/lib/upload-idempotency';
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_SIGNED_UPLOAD_BYTES = 50 * 1024 * 1024;

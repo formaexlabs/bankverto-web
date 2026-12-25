@@ -1,6 +1,7 @@
 {
   "framework": "nextjs",
   "trailingSlash": false,
+  "regions": ["bom1"],
   "functions": {
     "app/api/queues/process/route.ts": {
       "maxDuration": 300,

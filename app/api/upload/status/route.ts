@@ -2,7 +2,7 @@ import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {classifyUploadState, deriveUploadDocumentId, validSourceHash, validUploadRequestId} from '@/lib/upload-idempotency';
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Read-only: where an upload stands, looked up by its idempotency key. Never creates or changes anything. */
