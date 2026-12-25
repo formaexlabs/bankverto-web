@@ -47,28 +47,39 @@ async function scenario({timeout=false,unmount=false,expired=false,remaining=2}=
  const nodes=()=>{const out=[];function visit(node){if(!node||typeof node!=='object')return;if(Array.isArray(node)){node.forEach(visit);return}out.push(node);visit(node.props?.children)}visit(tree);return out};
  const find=predicate=>{const node=nodes().find(predicate);assert(node,'expected control is rendered');return node};
  const turn=()=>new Promise(setImmediate);
- render();const cleanups=effects.map(effect=>effect());mounted=true;await turn();render();
- assert(nodes().some(n=>n.props?.id==='upload-allowance'&&n.props.children.includes(`${remaining} uploads remaining`)));
- if(!expired){
-  find(n=>n.type==='input'&&n.props.type==='file').props.onChange({target:{files:[new File(['a'],'a.pdf'),new File(['b'],'b.pdf'),new File(['c'],'c.pdf')],value:''}});render();
-  assert.equal(states[0].length,0,'selection cannot exceed the current remaining allowance');
+ const waitFor=async(predicate,label,timeoutMs=2000)=>{
+  const deadline=Date.now()+timeoutMs;
+  while(!predicate()){
+   if(Date.now()>=deadline)throw new assert.AssertionError({message:label});
+   await turn();
+  }
+ };
+ render();const cleanups=effects.map(effect=>effect());mounted=true;
+ try{
+  await turn();render();
+  assert(nodes().some(n=>n.props?.id==='upload-allowance'&&n.props.children.includes(`${remaining} uploads remaining`)));
+  if(!expired){
+   find(n=>n.type==='input'&&n.props.type==='file').props.onChange({target:{files:[new File(['a'],'a.pdf'),new File(['b'],'b.pdf'),new File(['c'],'c.pdf')],value:''}});render();
+   assert.equal(states[0].length,0,'selection cannot exceed the current remaining allowance');
+  }
+  find(n=>n.type==='input'&&n.props.type==='file').props.onChange({target:{files:[new File(['synthetic'],'private.pdf')],value:''}});render();
+  find(n=>n.type==='select').props.onChange({target:{value:'account'}});
+  find(n=>n.type==='input'&&n.props.type==='password').props.onChange({target:{value:'private-password'}});render();
+  const submit=()=>find(n=>n.type==='button'&&n.props.className==='btn primary').props.onClick();
+  submit();await turn();
+  if(expired){await waitFor(()=>!states[1],'expired resume attempt finishes');render();assert.equal(states[0][0].id,undefined);submit()}
+  await waitFor(()=>Boolean(assignmentSignal),'reaches account assignment');render();
+  if(unmount)cleanups.forEach(cleanup=>cleanup?.());
+  else if(!timeout)find(n=>n.type==='button'&&n.props.children==='Stop transfer').props.onClick();
+  if(timeout)await new Promise(resolve=>setTimeout(resolve,15));
+  await waitFor(()=>!states[1],'upload stops cleanly');render();
+  assert(assignmentSignal.aborted);assert.equal(dispatches,0);assert.equal(states[1],false);
+  assert.equal(states[0][0].id,documentId,'uncertain account assignment preserves the saved statement ID');
+  assert.equal(states[0][0].password,'');assert.equal(states[0][0].stage,timeout?'error':'cancelled');
+  assert(nodes().some(n=>n.props?.href==='/statements/'+documentId),'saved statement remains available');
+ }finally{
+  if(!unmount)cleanups.forEach(cleanup=>cleanup?.());
  }
- find(n=>n.type==='input'&&n.props.type==='file').props.onChange({target:{files:[new File(['synthetic'],'private.pdf')],value:''}});render();
- find(n=>n.type==='select').props.onChange({target:{value:'account'}});
- find(n=>n.type==='input'&&n.props.type==='password').props.onChange({target:{value:'private-password'}});render();
- const submit=()=>find(n=>n.type==='button'&&n.props.className==='btn primary').props.onClick();
- submit();await turn();
- if(expired){for(let i=0;i<50&&states[1];i++)await turn();render();assert.equal(states[0][0].id,undefined);submit()}
- for(let i=0;i<50&&!assignmentSignal;i++)await turn();assert(assignmentSignal,'reaches account assignment');render();
- if(unmount)cleanups.forEach(cleanup=>cleanup?.());
- else if(!timeout)find(n=>n.type==='button'&&n.props.children==='Stop transfer').props.onClick();
- if(timeout)await new Promise(resolve=>setTimeout(resolve,15));
- for(let i=0;i<10&&states[1];i++)await turn();render();
- assert(assignmentSignal.aborted);assert.equal(dispatches,0);assert.equal(states[1],false);
- assert.equal(states[0][0].id,documentId,'uncertain account assignment preserves the saved statement ID');
- assert.equal(states[0][0].password,'');assert.equal(states[0][0].stage,timeout?'error':'cancelled');
- assert(nodes().some(n=>n.props?.href==='/statements/'+documentId),'saved statement remains available');
- if(!unmount)cleanups.forEach(cleanup=>cleanup?.());
 }
 (async()=>{
  await scenario();await scenario({timeout:true});await scenario({unmount:true});await scenario({expired:true});await scenario({remaining:0});
