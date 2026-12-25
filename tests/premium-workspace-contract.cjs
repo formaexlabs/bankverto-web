@@ -37,7 +37,7 @@ assert(p.includes('globalSignOutPending'),'global signout must require confirmat
 assert(c.includes("canManageBilling&&<section id="),'CA billing section stays role-gated');
 assert(c.includes('isOwner&&<section id="delete-workspace"'),'destructive CA settings remain owner-only');
 assert(c.includes('confirmation!==savedName'),'CA deletion confirmation remains exact');
-assert(c.includes('<ConfirmAction'),'workspace deletion confirmation remains an explicit dialog');
+assert(c.includes('<InlineConfirm'),'workspace deletion keeps an explicit second confirmation step');
 assert(c.includes('workspaceCookieValue(document.cookie)'),'workspace deletion clears the matching scoped cookie');
 assert(settingsCss.includes('.settings-panel-grid')&&settingsCss.includes('grid-template-columns'),'settings use a structured grid');
 assert(settingsCss.includes('.settings-jump-nav')&&settingsCss.includes('position: sticky'),'desktop navigation follows the document');

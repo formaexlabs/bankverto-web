@@ -14,7 +14,7 @@ export async function GET(request:Request){
  const {data:owned}=await s.from('workspaces').select('id').eq('id',workspace.workspace_id).eq('owner_id',user.id).maybeSingle();
  const usage=await s.rpc('get_ca_workspace_usage',{p_workspace_id:workspace.workspace_id});
  if(usage.error) return NextResponse.json({error:'Could not load CA billing usage'},{status:500});
- const subscriptions=await s.from('subscriptions').select('id,status,cancel_at_period_end,razorpay_subscription_id,metadata,current_period_start').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(20);
+ const subscriptions=await s.from('subscriptions').select('id,status,cancel_at_period_end,razorpay_subscription_id,metadata,current_period_start,current_period_end,billing_plans(code)').eq('workspace_id',workspace.workspace_id).order('created_at',{ascending:false}).limit(20);
  // An upgrade checkout can sit beside the paid plan; keep managing the paid one.
  const rows=subscriptions.data||[];
  const subscription={data:rows.find(row=>OPEN_SUBSCRIPTION_STATUSES.includes(row.status)&&!isUncompletedCheckout(row))??rows[0]??null};
@@ -27,7 +27,7 @@ export async function GET(request:Request){
  if(currentUsage&&(!planLimit||planLimit.error||!planLimit.data))
   return NextResponse.json({error:'Could not verify the current workspace plan capacity. Retry shortly.'},{status:503});
  const billingCurrency=subscription.data?.metadata?.billing_price?.currency||'INR';
- const subscriptionInfo=subscription.data?{id:subscription.data.id,status:subscription.data.status,cancel_at_period_end:subscription.data.cancel_at_period_end,razorpay_subscription_id:subscription.data.razorpay_subscription_id}:null;
+ const subscriptionInfo=subscription.data?{id:subscription.data.id,status:subscription.data.status,cancel_at_period_end:subscription.data.cancel_at_period_end,razorpay_subscription_id:subscription.data.razorpay_subscription_id,current_period_end:subscription.data.current_period_end??null,plan_code:(Array.isArray(subscription.data.billing_plans)?subscription.data.billing_plans[0]:subscription.data.billing_plans as any)?.code??null}:null;
  return NextResponse.json({workspace:{...workspace,is_owner:Boolean(owned)},plans:plans.data||[],
   usage:currentUsage?{...currentUsage,upload_limit:planLimit?.data?.upload_limit??null}:null,
   subscription:subscription.data?{...subscriptionInfo,billing_currency:billingCurrency}:null,

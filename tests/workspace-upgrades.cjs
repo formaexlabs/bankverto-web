@@ -61,7 +61,7 @@ console.log('PASS generic CA navigation resolves the right membership and unavai
 const Settings=compile('app/(app)/settings/SettingsClient.tsx',{'@/lib/upload-resume':compile('lib/upload-resume.ts'),'@/lib/supabase/browser':{createClient:()=>{throw Error('unexpected auth mutation')}},'@/app/components/PolicyAcceptance':compile('app/components/PolicyAcceptance.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts'),'@/lib/display-date':compile('lib/display-date.ts')}),'@/app/components/SemanticPrivacyPreference':compile('app/components/SemanticPrivacyPreference.tsx',{'@/lib/legal-policy':compile('lib/legal-policy.ts'),'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)}})}).default;
 const account={email:'test@example.com',emailConfirmed:true,createdAt:'2026-10-05T00:00:00Z'};
 const PracticeSettings=compile('app/(app)/ca/settings/CASettingsClient.tsx',{
- '@/app/components/ConfirmAction':compile('app/components/ConfirmAction.tsx'),
+ '@/app/components/InlineConfirm':compile('app/components/InlineConfirm.tsx'),
  '@/lib/ca-workspace-request':compile('lib/ca-workspace-request.ts'),
 }).default;
 const caSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:true,canManageBilling:true}));
