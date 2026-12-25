@@ -143,27 +143,16 @@ export default function OptionalAnalytics() {
   }
 
   if (choice !== null && !editing) return null;
-  return <aside aria-label="Optional analytics choice" role="region" style={{
-    position: "fixed", bottom: 16, left: 16, right: 16, width: "min(430px, calc(100% - 32px))",
-    zIndex: 1200, background: "#fffdf8", color: "#171717", border: "1px solid #dedbd5",
-    borderRadius: 16, padding: 18, boxShadow: "0 8px 24px rgba(0,0,0,.12)",
-    fontSize: 14, lineHeight: 1.5,
-  }}>
-    <strong style={{display: "block", marginBottom: 6}}>Help improve Bankverto?</strong>
-    <p style={{margin: "0 0 12px"}}>
+  return <aside aria-label="Optional analytics choice" role="region" className="oa-banner">
+    <strong className="oa-title">Help improve Bankverto?</strong>
+    <p className="oa-body">
       With your permission, we use PostHog to measure page visits and workspace usage.
       No statements, balances, transaction descriptions or form inputs are sent.
       See our <Link href="/privacy#cookies">Cookie Policy</Link>.
     </p>
-    <div style={{display: "flex", gap: 8, flexWrap: "wrap"}}>
-      <button type="button" onClick={() => setConsent("granted")} style={{
-        background: "#171717", color: "#fff", border: 0, padding: "9px 14px",
-        borderRadius: 9, cursor: "pointer",
-      }}>Allow analytics</button>
-      <button type="button" onClick={() => setConsent("denied")} style={{
-        background: "#f0ede7", color: "#171717", border: "1px solid #d6d2cb",
-        padding: "9px 14px", borderRadius: 9, cursor: "pointer",
-      }}>No thanks</button>
+    <div className="oa-actions">
+      <button type="button" onClick={() => setConsent("granted")} className="oa-btn-allow">Allow analytics</button>
+      <button type="button" onClick={() => setConsent("denied")} className="oa-btn-deny">No thanks</button>
     </div>
   </aside>;
 }

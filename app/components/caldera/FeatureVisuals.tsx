@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, AlertTriangle, Trash2, Lock, FileSpreadsheet, RotateCcw } from "lucide-react";
-import { MECHANICAL_EASE, TACTILE_SPRING } from "@/lib/motion";
+import { SPRING_DEFAULT, SPRING_MICRO } from "@/lib/motion";
 
 export function BalanceMathVisual() {
   return (
@@ -10,56 +10,36 @@ export function BalanceMathVisual() {
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.45, ease: MECHANICAL_EASE }}
-      style={{
-        background: "var(--color-orange)",
-        borderRadius: "var(--radius-major)",
-        padding: 24,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
+      transition={SPRING_DEFAULT}
+      className="fv-frame fv-frame--orange"
     >
-      <div
-        style={{
-          width: "100%",
-          background: "#ffffff",
-          borderRadius: 18,
-          padding: 22,
-          boxShadow: "var(--shadow-med)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 14,
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-muted)" }}>
-            Row Math &amp; Purge Check
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 700, color: "#15803d", background: "#dcfce7", padding: "4px 10px", borderRadius: 9999 }}>
+      <div className="fv-card">
+        <div className="fv-head">
+          <span className="fv-eyebrow">Row Math &amp; Purge Check</span>
+          <span className="fv-verified-pill">
             <CheckCircle2 size={13} aria-hidden="true" /> Verified
           </span>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+        <div className="fv-metrics-grid">
           {[
             { label: "Opening", val: "₹1,42,810" },
             { label: "Net Flow", val: "+₹21,550" },
             { label: "Closing", val: "₹1,64,360" },
           ].map((item) => (
-            <div key={item.label} style={{ background: "var(--color-panel)", border: "var(--border-hairline)", borderRadius: 12, padding: "10px 12px" }}>
-              <div style={{ fontSize: 11, color: "var(--color-muted)", fontWeight: 600 }}>{item.label}</div>
-              <div className="tabular-nums" style={{ fontSize: 15, fontWeight: 800, marginTop: 2 }}>{item.val}</div>
+            <div key={item.label} className="fv-metric-tile">
+              <div className="fv-metric-label">{item.label}</div>
+              <div className="tabular-nums fv-metric-value">{item.val}</div>
             </div>
           ))}
         </div>
 
-        <div style={{ background: "var(--color-ink)", color: "var(--color-paper)", borderRadius: 12, padding: "12px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, fontSize: 13 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <Trash2 size={15} style={{ color: "var(--color-orange)" }} aria-hidden="true" />
+        <div className="fv-purge-row">
+          <span className="fv-purge-label">
+            <Trash2 size={15} className="fv-purge-icon" aria-hidden="true" />
             <span>Raw PDF purged after commit</span>
           </span>
-          <strong className="tabular-nums" style={{ color: "var(--color-label-lemon)" }}>0 bytes</strong>
+          <strong className="tabular-nums fv-purge-bytes">0 bytes</strong>
         </div>
       </div>
     </motion.div>
@@ -81,56 +61,30 @@ export function TallyExportVisual() {
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.45, ease: MECHANICAL_EASE }}
-      style={{
-        background: "var(--color-violet)",
-        borderRadius: "var(--radius-major)",
-        padding: 24,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
+      transition={SPRING_DEFAULT}
+      className="fv-frame fv-frame--violet"
     >
-      <div
-        style={{
-          width: "100%",
-          background: "#ffffff",
-          borderRadius: 18,
-          padding: 22,
-          boxShadow: "var(--shadow-med)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 14,
-        }}
-      >
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      <div className="fv-card">
+        <div className="fv-tabs" role="tablist" aria-label="Export format preview">
           {EXPORT_MODES.map((mode) => {
             const active = mode.id === selected;
             return (
               <button
                 key={mode.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setSelected(mode.id)}
-                style={{
-                  position: "relative",
-                  border: "var(--border-hairline)",
-                  background: "transparent",
-                  borderRadius: 9999,
-                  padding: "6px 12px",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  color: active ? "var(--color-paper)" : "var(--color-ink)",
-                }}
+                className={`fv-tab${active ? " is-active" : ""}`}
               >
                 {active && (
                   <motion.span
                     layoutId="export-visual-pill"
-                    transition={TACTILE_SPRING}
-                    style={{ position: "absolute", inset: 0, borderRadius: 9999, background: "var(--color-ink)", zIndex: 0 }}
+                    transition={SPRING_MICRO}
+                    className="fv-tab-pill"
                   />
                 )}
-                <span style={{ position: "relative", zIndex: 1 }}>{mode.label}</span>
+                <span className="fv-tab-label">{mode.label}</span>
               </button>
             );
           })}
@@ -142,25 +96,23 @@ export function TallyExportVisual() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2, ease: MECHANICAL_EASE }}
-            style={{ background: "var(--color-panel)", border: "var(--border-hairline)", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}
+            transition={SPRING_MICRO}
+            className="fv-export-row"
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div className="fv-export-main">
               <span className="caldera-icon-badge violet">
                 <FileSpreadsheet size={18} aria-hidden="true" />
               </span>
               <div>
-                <div style={{ fontWeight: 700, fontSize: 14 }}>{current.label}</div>
-                <div style={{ fontSize: 12, color: "var(--color-muted)" }}>{current.sub}</div>
+                <div className="fv-export-title">{current.label}</div>
+                <div className="fv-export-sub">{current.sub}</div>
               </div>
             </div>
-            <span style={{ fontSize: 12, fontWeight: 800, padding: "4px 10px", borderRadius: 9999, background: "var(--color-label-lemon)" }}>
-              {current.ext}
-            </span>
+            <span className="fv-ext-badge">{current.ext}</span>
           </motion.div>
         </AnimatePresence>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--color-muted)", fontWeight: 600 }}>
+        <div className="fv-lock-note">
           <Lock size={13} aria-hidden="true" />
           <span>Manual edits stay locked against AI overwrites</span>
         </div>
@@ -177,61 +129,29 @@ export function SubscriptionRevokeVisual() {
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.45, ease: MECHANICAL_EASE }}
-      style={{
-        background: "var(--color-orange)",
-        borderRadius: "var(--radius-major)",
-        padding: 24,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
+      transition={SPRING_DEFAULT}
+      className="fv-frame fv-frame--orange"
     >
-      <div
-        style={{
-          width: "100%",
-          background: "#ffffff",
-          borderRadius: 18,
-          padding: 22,
-          boxShadow: "var(--shadow-med)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 12,
-        }}
-      >
-        <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-muted)" }}>
-          Interactive Mandate Preview
-        </div>
-        <div style={{ border: "var(--border-hairline)", borderRadius: 12, padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+      <div className="fv-card fv-card--tight">
+        <div className="fv-eyebrow">Interactive Mandate Preview</div>
+        <div className="fv-mandate-box">
           <div>
-            <div style={{ fontWeight: 700, fontSize: 15, textDecoration: revoked ? "line-through" : "none", opacity: revoked ? 0.6 : 1 }}>
+            <div className={`fv-mandate-title${revoked ? " is-revoked" : ""}`}>
               Cloud Storage Pro
             </div>
-            <div style={{ fontSize: 12, color: "var(--color-muted)" }}>UPI AutoPay · ₹649 / month</div>
+            <div className="fv-mandate-sub">UPI AutoPay · ₹649 / month</div>
           </div>
           <motion.button
             type="button"
             onClick={() => setRevoked((v) => !v)}
-            whileTap={{ scale: 0.95 }}
-            transition={TACTILE_SPRING}
-            style={{
-              border: "none",
-              borderRadius: 9999,
-              padding: "7px 14px",
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              background: revoked ? "var(--color-canvas)" : "var(--color-ink)",
-              color: revoked ? "var(--color-ink)" : "var(--color-paper)",
-            }}
+            whileTap={{ scale: 0.96 }}
+            transition={SPRING_MICRO}
+            className={`fv-revoke-btn${revoked ? " is-revoked" : ""}`}
           >
-            {revoked ? <><RotateCcw size={12} /> Restore</> : "1-Click Revoke"}
+            {revoked ? <><RotateCcw size={12} aria-hidden="true" /> Restore</> : "1-Click Revoke"}
           </motion.button>
         </div>
-        <div style={{ fontSize: 12, fontWeight: 600, color: revoked ? "#15803d" : "var(--color-muted)" }}>
+        <div className={`fv-revoke-status${revoked ? " is-revoked" : ""}`}>
           {revoked
             ? "Suppressed from active recurring spend & cancel guide ready."
             : "Click Revoke to test instant suppression."}
@@ -262,55 +182,27 @@ export function FyContinuityVisual() {
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.45, ease: MECHANICAL_EASE }}
-      style={{
-        background: "var(--color-violet)",
-        borderRadius: "var(--radius-major)",
-        padding: 24,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
+      transition={SPRING_DEFAULT}
+      className="fv-frame fv-frame--violet"
     >
-      <div
-        style={{
-          width: "100%",
-          background: "#ffffff",
-          borderRadius: 18,
-          padding: 22,
-          boxShadow: "var(--shadow-med)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 14,
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-muted)" }}>
-            FY 2025-26 Continuity Strip
-          </span>
-          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--color-violet)" }}>11 / 12 Months</span>
+      <div className="fv-card">
+        <div className="fv-head">
+          <span className="fv-eyebrow">FY 2025-26 Continuity Strip</span>
+          <span className="fv-fy-count tabular-nums">11 / 12 Months</span>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6 }}>
+        <div className="fv-fy-grid">
           {FY_MONTHS.map((item) => (
             <div
               key={item.m}
-              style={{
-                borderRadius: 10,
-                padding: "8px 4px",
-                textAlign: "center",
-                fontSize: 12,
-                fontWeight: 700,
-                background: item.ok ? "#dcfce7" : "#fee2e2",
-                color: item.ok ? "#166534" : "#991b1b",
-              }}
+              className={`fv-fy-month ${item.ok ? "is-ok" : "is-missing"}`}
             >
               {item.m}
             </div>
           ))}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 600, color: "#991b1b", background: "#fef2f2", borderRadius: 10, padding: "10px 12px" }}>
+        <div className="fv-fy-alert">
           <AlertTriangle size={14} aria-hidden="true" />
           <span>Nov missing · 1-click WhatsApp reminder ready</span>
         </div>

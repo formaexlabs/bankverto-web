@@ -129,7 +129,7 @@ export default async function PersonalShowcasePage() {
           {STEPS.map((s) => (
             <StaggerItem key={s.num} className="caldera-panel-cream" style={{ borderRadius: 20, padding: 24, display: "flex", flexDirection: "column", gap: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span className="tabular-nums" style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 9999, background: "rgba(252, 80, 0, 0.12)", color: "var(--color-orange)" }}>
+                <span className="tabular-nums" style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 9999, background: "rgba(252, 80, 0, 0.12)", color: "var(--color-orange-text)" }}>
                   {s.num}
                 </span>
                 <h3 className="display-font" style={{ fontSize: 24, lineHeight: 1, margin: 0 }}>

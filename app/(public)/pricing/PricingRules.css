@@ -136,3 +136,109 @@
 }@media(prefers-reduced-motion:reduce){
  :where(html:has(.public-root)) .pricing-system[data-pricing-context="public"] .pricing-family-option{transition:none}
 }
+/* Public /pricing PricingGrid (scoped to .pricing-system, Light/Dark tokens) */
+:where(html:has(.public-root)) .pricing-system .pg-controls{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;margin-bottom:44px;
+}
+:where(html:has(.public-root)) .pricing-system .pg-segment{
+  background:var(--color-panel);border-radius:var(--radius-chip);padding:5px;
+  display:inline-flex;flex-wrap:wrap;justify-content:center;gap:4px;
+  border:var(--border-hairline);box-shadow:var(--shadow-low);
+}
+:where(html:has(.public-root)) .pricing-system .pg-seg-btn{
+  position:relative;border:none;background:transparent;padding:10px 18px;min-height:44px;
+  border-radius:var(--radius-chip);font-weight:600;font-size:14px;cursor:pointer;
+  color:var(--color-ink);white-space:nowrap;
+}
+:where(html:has(.public-root)) .pricing-system .pg-seg-btn.is-active{
+  color:var(--color-paper);
+}
+:where(html:has(.public-root)) .pricing-system .pg-seg-btn.is-active-orange{
+  color:var(--color-on-accent);
+}
+:where(html:has(.public-root)) .pricing-system .pg-seg-pill{
+  position:absolute;inset:0;border-radius:var(--radius-chip);background:var(--color-ink);z-index:0;
+}
+:where(html:has(.public-root)) .pricing-system .pg-seg-pill--orange{
+  background:var(--color-orange);
+}
+:where(html:has(.public-root)) .pricing-system .pg-seg-label{
+  position:relative;z-index:1;
+}
+:where(html:has(.public-root)) .pricing-system .pg-currency-btn{
+  height:44px;min-height:44px;padding:8px 18px;font-size:14px;
+}
+:where(html:has(.public-root)) .pricing-system .pg-currency-btn:disabled{
+  opacity:0.6;
+}
+:where(html:has(.public-root)) .pricing-system .pg-readiness-note{
+  margin-bottom:24px;text-align:center;
+  padding:12px 16px;border-radius:var(--radius-input);
+  background:var(--color-warn-bg);color:var(--color-warn-text);
+  border:var(--border-hairline);font-size:14px;font-weight:600;line-height:1.45;
+}
+:where(html:has(.public-root)) .pricing-system .pg-upi-notice{
+  margin:0 0 20px;text-align:center;font-size:14px;line-height:1.55;color:var(--color-muted);
+}
+:where(html:has(.public-root)) .pricing-system .pg-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;align-items:stretch;
+}
+:where(html:has(.public-root)) .pricing-system .pg-card{
+  padding:36px;display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-width:0;
+}
+:where(html:has(.public-root)) .pricing-system .pg-card-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;
+}
+:where(html:has(.public-root)) .pricing-system .pg-card-title{
+  font-size:36px;line-height:1;letter-spacing:-0.02em;margin:0;
+}
+:where(html:has(.public-root)) .pricing-system .pg-card-featured .caldera-chip-lemon{
+  background:var(--color-label-lemon);color:#070607;
+}
+:where(html:has(.public-root)) .pricing-system .pg-price-row{
+  display:flex;align-items:baseline;gap:6px;margin-bottom:12px;flex-wrap:wrap;
+}
+:where(html:has(.public-root)) .pricing-system .pg-price-unit{
+  font-size:15px;opacity:0.88;
+}
+:where(html:has(.public-root)) .pricing-system .pg-summary{
+  margin:0 0 24px;font-size:15px;line-height:1.5;opacity:0.85;
+}
+:where(html:has(.public-root)) .pricing-system .pg-card-featured .pg-summary{
+  opacity:0.94;
+}
+:where(html:has(.public-root)) .pricing-system .pg-features{
+  list-style:none;padding:0;margin:0;
+}
+:where(html:has(.public-root)) .pricing-system .pg-feature{
+  padding:10px 0;border-top:var(--border-hairline);font-size:15px;line-height:1.45;
+}
+:where(html:has(.public-root)) .pricing-system .pg-card-featured .pg-feature{
+  border-top-color:rgba(247,246,242,0.35);
+}
+:where(html:has(.public-root)) .pricing-system .pg-payg{
+  margin-top:24px;padding:28px;display:flex;flex-direction:column;gap:20px;
+}
+:where(html:has(.public-root)) .pricing-system .pg-payg-label{
+  font-size:13px;font-weight:600;margin-bottom:12px;color:var(--color-muted);
+}
+:where(html:has(.public-root)) .pricing-system .pg-payg-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;
+}
+:where(html:has(.public-root)) .pricing-system .pg-payg-card{
+  background:var(--color-control-bg);color:var(--color-ink);border-radius:16px;padding:16px;border:var(--border-hairline);
+}
+:where(html:has(.public-root)) .pricing-system .pg-payg-pages{
+  font-weight:700;font-size:15px;color:var(--color-ink);
+}
+:where(html:has(.public-root)) .pricing-system .pg-payg-price{
+  font-size:32px;line-height:1.1;letter-spacing:-0.02em;color:var(--color-orange-text);margin-top:4px;
+}
+:where(html:has(.public-root)) .pricing-system .pg-payg-rate{
+  font-size:13px;color:var(--color-muted);margin-top:2px;
+}
+@media(max-width:640px){
+  :where(html:has(.public-root)) .pricing-system .pg-card{padding:24px 20px;gap:22px}
+  :where(html:has(.public-root)) .pricing-system .pg-payg{padding:20px 18px}
+  :where(html:has(.public-root)) .pricing-system .pg-seg-btn{padding:10px 14px;font-size:13px}
+}

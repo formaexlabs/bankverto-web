@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, FileSpreadsheet } from "lucide-react";
-import { MECHANICAL_EASE, TACTILE_SPRING } from "@/lib/motion";
+import { SPRING_DEFAULT, SPRING_MICRO } from "@/lib/motion";
 import CapsuleButton from "./CapsuleButton";
 
 const LIVE_SAMPLES = [
@@ -56,49 +56,32 @@ export default function HalftonePoster() {
       className="caldera-hero-stage"
     >
       {/* Lightweight static dot matrix */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          inset: 0,
-          pointerEvents: "none",
-          backgroundImage: "radial-gradient(rgba(7, 6, 7, 0.065) 1px, transparent 1px)",
-          backgroundSize: "22px 22px",
-        }}
-      />
+      <div aria-hidden="true" className="hp-dots" />
 
       <div className="caldera-hero-grid">
         {/* Left: Crisp Value & Primary Actions */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: MECHANICAL_EASE }}
-          style={{ display: "flex", flexDirection: "column", gap: 18 }}
+          transition={SPRING_DEFAULT}
+          className="hp-copy"
         >
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, alignSelf: "flex-start", padding: "6px 12px", borderRadius: 12, background: "rgba(252,80,0,0.09)", color: "var(--color-ink)", fontSize: 13, fontWeight: 600 }}>
-            <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 9999, background: "var(--color-orange)", flexShrink: 0 }} />
+          <div className="hp-eyebrow">
+            <span aria-hidden="true" className="hp-eyebrow-dot" />
             <span>Zero raw files retained · Verified row math</span>
           </div>
 
-          <h1
-            className="display-font"
-            style={{
-              fontSize: "clamp(40px, 5.6vw, 82px)",
-              lineHeight: 0.96,
-              margin: 0,
-              color: "var(--color-ink)",
-            }}
-          >
+          <h1 className="display-font hp-title">
             Bank statements,
             <br />
             turned into clean books
           </h1>
 
-          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: "var(--color-muted)", maxWidth: "48ch" }}>
+          <p className="hp-lead">
             Convert PDF, scanned image, CSV, Excel, OFX, or MT940 statements into clean Excel, CSV, JSON, OFX, or Tally XML—with row-by-row balance verification.
           </p>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, paddingTop: 4 }}>
+          <div className="hp-actions">
             <CapsuleButton href="/signup" variant="primary" size="lg">
               <span>Start Free</span>
               <ArrowRight size={17} aria-hidden="true" />
@@ -114,54 +97,35 @@ export default function HalftonePoster() {
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.08, ease: MECHANICAL_EASE }}
-          style={{
-            background: "#ffffff",
-            borderRadius: 20,
-            border: "var(--border-hairline)",
-            boxShadow: "var(--shadow-low)",
-            padding: 22,
-          }}
+          transition={{ ...SPRING_DEFAULT, delay: 0.06 }}
+          className="hp-card"
         >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "var(--color-ink)" }}>
-              Sample ledger conversion
-            </span>
+          <div className="hp-card-head">
+            <span className="hp-card-title">Sample ledger conversion</span>
 
-            <div style={{ display: "inline-flex", gap: 4, background: "var(--color-canvas)", borderRadius: 9999, padding: 3 }}>
-              {LIVE_SAMPLES.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSampleIdx(idx)}
-                  style={{
-                    position: "relative",
-                    border: "none",
-                    background: "transparent",
-                    borderRadius: 9999,
-                    padding: "4px 10px",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    color: idx === sampleIdx ? "var(--color-paper)" : "var(--color-muted)",
-                  }}
-                >
-                  {idx === sampleIdx && (
-                    <motion.span
-                      layoutId="hero-sample-pill"
-                      transition={TACTILE_SPRING}
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        borderRadius: 9999,
-                        background: "var(--color-ink)",
-                        zIndex: 0,
-                      }}
-                    />
-                  )}
-                  <span style={{ position: "relative", zIndex: 1 }}>{s.rail}</span>
-                </button>
-              ))}
+            <div className="hp-tabs" role="tablist" aria-label="Sample statement rail">
+              {LIVE_SAMPLES.map((s, idx) => {
+                const active = idx === sampleIdx;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSampleIdx(idx)}
+                    className={`hp-tab${active ? " is-active" : ""}`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="hero-sample-pill"
+                        transition={SPRING_MICRO}
+                        className="hp-tab-pill"
+                      />
+                    )}
+                    <span className="hp-tab-label">{s.rail}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -171,31 +135,31 @@ export default function HalftonePoster() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: MECHANICAL_EASE }}
-              style={{ display: "flex", flexDirection: "column", gap: 12 }}
+              transition={SPRING_MICRO}
+              className="hp-sample-body"
             >
-              <div style={{ background: "var(--color-panel)", border: "var(--border-hairline)", borderRadius: 12, padding: "12px 14px" }}>
-                <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-muted)", marginBottom: 4 }}>
+              <div className="hp-raw-box">
+                <div className="hp-raw-label">
                   Raw narration ({sample.workspace})
                 </div>
-                <code style={{ fontSize: 13, wordBreak: "break-all" }}>{sample.raw}</code>
+                <code className="hp-raw-code">{sample.raw}</code>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "var(--color-violet)", paddingLeft: 4 }}>
+              <div className="hp-arrow-row">
                 <ArrowRight size={13} aria-hidden="true" />
                 <span>Plain-English ledger and balance math check</span>
               </div>
 
-              <div style={{ background: "var(--color-ink)", color: "var(--color-paper)", borderRadius: 14, padding: "16px 18px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", marginBottom: 8 }}>
-                  <strong style={{ fontSize: 15, lineHeight: 1.35 }}>{sample.humanized}</strong>
-                  <span className="tabular-nums" style={{ fontWeight: 800, fontSize: 16, whiteSpace: "nowrap", color: "var(--color-label-lemon)" }}>
+              <div className="hp-result-card">
+                <div className="hp-result-top">
+                  <strong className="hp-result-title">{sample.humanized}</strong>
+                  <span className="tabular-nums hp-result-amount">
                     {sample.amount}
                   </span>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, opacity: 0.88, flexWrap: "wrap", gap: 8 }}>
+                <div className="hp-result-meta">
                   <span>{sample.tag}</span>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "#4ade80", fontWeight: 700 }}>
+                  <span className="hp-result-bal tabular-nums">
                     <CheckCircle2 size={13} aria-hidden="true" /> Bal: {sample.balance}
                   </span>
                 </div>

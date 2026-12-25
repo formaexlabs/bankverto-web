@@ -89,6 +89,7 @@ export default async function HomePage() {
               style={{
                 fontSize: "clamp(44px, 8vw, 124px)",
                 lineHeight: 0.94,
+                letterSpacing: "-0.02em",
                 marginBottom: 48,
                 textAlign: "center",
               }}

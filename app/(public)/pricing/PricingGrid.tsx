@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { TACTILE_SPRING } from "@/lib/motion";
+import { SPRING_MICRO } from "@/lib/motion";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 
 type PlanItem = {
@@ -148,30 +148,11 @@ export default function PricingGrid({
   };
 
   return (
-    <div>
+    <div className="pricing-system">
       {/* Controls */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          alignItems: "center",
-          gap: 16,
-          marginBottom: 48,
-        }}
-      >
+      <div className="pg-controls">
         {/* Workspace Toggle */}
-        <div
-          style={{
-            background: "var(--color-panel)",
-            borderRadius: 9999,
-            padding: 5,
-            display: "inline-flex",
-            gap: 4,
-            border: "var(--border-hairline)",
-            boxShadow: "var(--shadow-low)",
-          }}
-        >
+        <div className="pg-segment" role="group" aria-label="Workspace type">
           {(
             [
               ["personal", "For Individuals"],
@@ -183,50 +164,25 @@ export default function PricingGrid({
               <button
                 key={id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setFamily(id)}
-                style={{
-                  position: "relative",
-                  border: "none",
-                  background: "transparent",
-                  padding: "10px 20px",
-                  borderRadius: 800,
-                  fontWeight: 600,
-                  fontSize: 15,
-                  cursor: "pointer",
-                  color: active ? "var(--color-paper)" : "var(--color-ink)",
-                }}
+                className={`pg-seg-btn${active ? " is-active" : ""}`}
               >
                 {active && (
                   <motion.span
                     layoutId="pricing-workspace-pill"
-                    transition={TACTILE_SPRING}
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      borderRadius: 800,
-                      background: "var(--color-ink)",
-                      zIndex: 0,
-                    }}
+                    transition={SPRING_MICRO}
+                    className="pg-seg-pill"
                   />
                 )}
-                <span style={{ position: "relative", zIndex: 1 }}>{label}</span>
+                <span className="pg-seg-label">{label}</span>
               </button>
             );
           })}
         </div>
 
         {/* Interval Toggle */}
-        <div
-          style={{
-            background: "var(--color-panel)",
-            borderRadius: 9999,
-            padding: 5,
-            display: "inline-flex",
-            gap: 4,
-            border: "var(--border-hairline)",
-            boxShadow: "var(--shadow-low)",
-          }}
-        >
+        <div className="pg-segment" role="group" aria-label="Billing interval">
           {(
             [
               ["monthly", "Monthly"],
@@ -238,33 +194,18 @@ export default function PricingGrid({
               <button
                 key={id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setInterval(id)}
-                style={{
-                  position: "relative",
-                  border: "none",
-                  background: "transparent",
-                  padding: "10px 18px",
-                  borderRadius: 800,
-                  fontWeight: 600,
-                  fontSize: 14,
-                  cursor: "pointer",
-                  color: active ? "var(--color-paper)" : "var(--color-ink)",
-                }}
+                className={`pg-seg-btn${active ? " is-active-orange" : ""}`}
               >
                 {active && (
                   <motion.span
                     layoutId="pricing-interval-pill"
-                    transition={TACTILE_SPRING}
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      borderRadius: 800,
-                      background: "var(--color-orange)",
-                      zIndex: 0,
-                    }}
+                    transition={SPRING_MICRO}
+                    className="pg-seg-pill pg-seg-pill--orange"
                   />
                 )}
-                <span style={{ position: "relative", zIndex: 1 }}>{label}</span>
+                <span className="pg-seg-label">{label}</span>
               </button>
             );
           })}
@@ -276,88 +217,62 @@ export default function PricingGrid({
           disabled={!usdAvailable}
           title={usdAvailable ? "Switch billing currency" : "USD pricing is currently unavailable"}
           onClick={() => usdAvailable && setCurrency((c) => (c === "INR" ? "USD" : "INR"))}
-          className="capsule-btn capsule-outline"
-          style={{ height: 44, padding: "8px 18px", fontSize: 14, opacity: usdAvailable ? 1 : 0.6 }}
+          className="capsule-btn capsule-outline pg-currency-btn"
         >
           Currency: {currency}
         </button>
       </div>
 
       {!readinessReady && (
-        <div className="status warn" role="status" style={{ marginBottom: 24, textAlign: "center" }}>
+        <div className="status warn pg-readiness-note" role="status">
           Live checkout is temporarily unavailable while billing configuration completes.
         </div>
       )}
 
       {/* 3 Plan Cards */}
       {family === "ca" && interval === "yearly" && currency === "INR" && (
-        <p style={{ margin: "0 0 20px", textAlign: "center", fontSize: 14, color: "var(--color-muted)" }}>
+        <p className="pg-upi-notice">
           Annual plans above ₹15,000 (CA Practice at ₹17,990/yr and CA Firm at ₹39,990/yr) are not eligible for UPI AutoPay; use a card or other supported mandate at checkout.
         </p>
       )}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-          gap: 16,
-          alignItems: "stretch",
-        }}
-      >
+      <div className="pg-grid">
         {plans.map((plan) => {
           const isOrange = plan.featured === "orange";
           const isViolet = plan.featured === "violet";
           const panelClass = isOrange
-            ? "caldera-panel-orange"
+            ? "caldera-panel-orange pg-card pg-card-featured"
             : isViolet
-              ? "caldera-panel-violet"
-              : "caldera-panel-cream";
+              ? "caldera-panel-violet pg-card pg-card-featured"
+              : "caldera-panel-cream pg-card";
           const isReversed = isOrange || isViolet;
 
           return (
             <motion.div
               key={plan.code}
               whileHover={{ y: -2 }}
-              transition={TACTILE_SPRING}
+              transition={SPRING_MICRO}
               className={panelClass}
-              style={{
-                padding: 36,
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                gap: 28,
-              }}
             >
               <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                  <h2 className="display-font" style={{ fontSize: 36, lineHeight: 1, margin: 0 }}>
-                    {plan.name}
-                  </h2>
+                <div className="pg-card-head">
+                  <h2 className="display-font pg-card-title">{plan.name}</h2>
                   {plan.badge && (
                     <span className="caldera-chip-lemon">{plan.badge}</span>
                   )}
                 </div>
 
-                <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 12 }}>
+                <div className="pg-price-row">
                   <span className="caldera-proof-number tabular-nums">{formatPrice(plan)}</span>
-                  <span style={{ fontSize: 15, opacity: 0.85 }}>
+                  <span className="pg-price-unit">
                     {plan.inrMonthly === 0 ? "/ forever" : interval === "yearly" ? "/ year" : "/ month"}
                   </span>
                 </div>
 
-                <p style={{ margin: "0 0 24px", fontSize: 15, opacity: isReversed ? 0.92 : 0.8 }}>
-                  {plan.summary}
-                </p>
+                <p className="pg-summary">{plan.summary}</p>
 
-                <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                <ul className="pg-features">
                   {plan.features.map((feat) => (
-                    <li
-                      key={feat}
-                      style={{
-                        padding: "10px 0",
-                        borderTop: `1.5px dotted ${isReversed ? "rgba(247,246,242,0.45)" : "rgba(7,6,7,0.25)"}`,
-                        fontSize: 15,
-                      }}
-                    >
+                    <li key={feat} className="pg-feature">
                       {feat}
                     </li>
                   ))}
@@ -366,7 +281,7 @@ export default function PricingGrid({
 
               <div>
                 <CapsuleButton
-                  href={family === "ca" ? `/signup?plan=${plan.code}` : `/signup?plan=${plan.code}`}
+                  href={`/signup?plan=${plan.code}`}
                   variant={isReversed ? "paper" : "primary"}
                   className="w-full"
                 >
@@ -380,42 +295,19 @@ export default function PricingGrid({
 
       {/* 3 PAYG Packs Strip */}
       {family === "ca" && (
-        <div
-          className="caldera-panel-cream"
-          style={{
-            marginTop: 24,
-            padding: 28,
-            display: "flex",
-            flexDirection: "column",
-            gap: 20,
-          }}
-        >
+        <div className="caldera-panel-cream pg-payg">
           <div>
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: "var(--color-muted)" }}>
+            <div className="pg-payg-label">
               Seasonal audit and ITR PAYG page packs (12-month validity for paid CA tiers)
             </div>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-                gap: 12,
-              }}
-            >
+            <div className="pg-payg-grid">
               {PAYG_PACKS.map((pack) => (
-                <div
-                  key={pack.code}
-                  style={{
-                    background: "#ffffff",
-                    borderRadius: 16,
-                    padding: 16,
-                    border: "var(--border-hairline)",
-                  }}
-                >
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>{pack.pages}</div>
-                  <div className="display-font" style={{ fontSize: 32, lineHeight: 1.1, color: "var(--color-orange)", marginTop: 4 }}>
+                <div key={pack.code} className="pg-payg-card">
+                  <div className="pg-payg-pages">{pack.pages}</div>
+                  <div className="display-font tabular-nums pg-payg-price">
                     {pack.price}
                   </div>
-                  <div style={{ fontSize: 13, color: "var(--color-muted)" }}>{pack.rate}</div>
+                  <div className="pg-payg-rate tabular-nums">{pack.rate}</div>
                 </div>
               ))}
             </div>

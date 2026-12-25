@@ -57,14 +57,7 @@ const SECTIONS: LegalSection[] = [
     plainEnglish:
       "This embedded DPA governs all CA Workspace processing between your CA Firm (Data Fiduciary) and Formaexlabs (Data Processor) under the DPDP Act 2023.",
     content: (
-      <div
-        style={{
-          border: "1.5px dotted var(--color-ink)",
-          borderRadius: 20,
-          padding: 24,
-          background: "#ffffff",
-        }}
-      >
+      <div className="legal-dpa-card">
         <h3 style={{ marginTop: 0 }}>CA Data Processing Addendum (DPDP Act 2023)</h3>
         <p>
           <strong>Parties:</strong> The subscribing CA / Firm (&ldquo;Data Fiduciary&rdquo;) and <strong>Formaexlabs</strong>, Mumbai, Maharashtra, India (&ldquo;Data Processor&rdquo;).
