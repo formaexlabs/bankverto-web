@@ -6,6 +6,13 @@ import {
   normalizeSubscriptionCounterparty,
   type RecurringInsightRow,
 } from "@/lib/subscription-normalization";
+import {
+  classifyRecurringItem,
+  expandBrokerName,
+  resolveRecurringRail,
+  type RecurringClassification,
+  type SubscriptionStatus,
+} from "@/lib/subscriptions/cancel-guides";
 import SubscriptionsClient, {
   type PlanStatus,
   type SubscriptionCounts,
@@ -15,30 +22,21 @@ import SubscriptionsClient, {
 /** Free workspaces see this many active subscriptions; the rest are counted but not sent to the browser. */
 const FREE_VISIBLE_LIMIT = 3;
 
-/**
- * Brokerage funding (UPI/IMPS transfers into a trading account) is a one-off transfer, not a mandate.
- * Matching is anchored to the start of the counterparty name so "Dhanlaxmi Bank" is not a match.
- */
-const BROKERAGE_RE = /^(?:fyers|raise|zerodha|groww|upstox|dhan|angel(?:\s+(?:one|broking))?)\b/i;
-/** A rail is only reported as a mandate when the narration itself carries one of these tokens. */
-const MANDATE_TOKEN_RE = /\b(?:mandate|e-?mandate|auto\s?-?pay|nach|ecs|standing\s+instruction|umrn)\b/i;
-const NACH_TOKEN_RE = /\b(?:nach|ecs)\b/i;
+const MANDATE_TOKEN_RE = /\b(?:mandate|e-?mandate|auto\s?-?pay|nach|ecs|standing\s+instruction|umrn|upi)\b/i;
 
-const DEFAULT_RAIL = "UPI AutoPay";
-const BROKERAGE_RAIL = "Brokerage funding";
+const VALID_CLASSIFICATIONS = new Set<RecurringClassification>([
+  "subscription",
+  "loan_emi",
+  "brokerage_transfer",
+  "unknown_recurring",
+]);
 
-function expandBrokerName(name: string): string {
-  // Statement narrations truncate "... Securities" to "... Se"; only expand when the broker is unambiguous.
-  if (BROKERAGE_RE.test(name) && /\sSe$/i.test(name)) return name.replace(/\sSe$/i, " Securities");
-  return name;
+function isStoppedStatus(status: string): boolean {
+  return status === "revoked" || status === "cancelled" || status === "stopped_tracking";
 }
 
-function resolveRail(name: string, storedRail: string | null | undefined, evidence: string): string {
-  const explicitStored = storedRail && storedRail !== DEFAULT_RAIL ? storedRail : null;
-  if (!BROKERAGE_RE.test(name)) return storedRail || DEFAULT_RAIL;
-  if (explicitStored) return explicitStored;
-  if (MANDATE_TOKEN_RE.test(evidence)) return NACH_TOKEN_RE.test(evidence) ? "NACH / e-mandate" : DEFAULT_RAIL;
-  return BROKERAGE_RAIL;
+function isPrimaryVisibleStatus(status: string): boolean {
+  return status === "active" || status === "cancel_requested" || status === "charged_again";
 }
 
 export default async function SubscriptionsPage() {
@@ -61,6 +59,11 @@ export default async function SubscriptionsPage() {
     );
   }
 
+  // Best-effort reconciliation before reading; safely skipped if the new migration is not applied yet.
+  await supabase
+    .rpc("reconcile_personal_subscription_statuses", { p_workspace_id: workspaceId })
+    .then(() => null, () => null);
+
   const today = indiaCalendarDate();
   const [{ data: tracked }, { data: insights }, { data: paidAccess, error: accessError }] = await Promise.all([
     supabase.from("recurring_subscriptions").select("*").eq("user_id", user.id).order("last_charged_at", { ascending: false }),
@@ -78,58 +81,85 @@ export default async function SubscriptionsPage() {
   const suppressedKeys = new Set<string>();
 
   for (const t of tracked || []) {
-    const norm = normalizeSubscriptionCounterparty(String(t.display_name || ""));
-    // The stored pattern key was derived from the original narration; it is the stable identity.
+    const rawName = String(t.display_name || "");
+    const norm = normalizeSubscriptionCounterparty(rawName);
     const patternKey = t.merchant_pattern_key ? String(t.merchant_pattern_key).toUpperCase() : norm.canonicalKey;
-    if (t.status === "revoked" || t.status === "cancelled") {
+    const status = String(t.status || "active") as SubscriptionStatus;
+    if (isStoppedStatus(status)) {
       suppressedKeys.add(patternKey);
       suppressedKeys.add(norm.canonicalKey);
     }
+    const evidence = `${rawName} ${t.merchant_pattern_key || ""}`;
+    const storedClass =
+      typeof t.classification === "string" && VALID_CLASSIFICATIONS.has(t.classification as RecurringClassification)
+        ? (t.classification as RecurringClassification)
+        : null;
+    const classification = storedClass ?? classifyRecurringItem(rawName, { evidence, storedRail: t.payment_rail });
     byName.set(`${patternKey}::${String(t.currency || "INR").toUpperCase()}`, {
       id: t.id,
-      display_name: expandBrokerName(String(t.display_name || "")),
-      match_name: String(t.display_name || ""),
+      display_name: expandBrokerName(rawName),
+      match_name: rawName,
       billing_cycle: t.billing_cycle,
       average_amount: String(t.average_amount),
       currency: t.currency,
-      payment_rail: resolveRail(String(t.display_name || ""), t.payment_rail, `${t.display_name || ""} ${t.merchant_pattern_key || ""}`),
+      payment_rail: resolveRecurringRail(rawName, classification, t.payment_rail, evidence),
+      classification,
       last_charged_at: t.last_charged_at,
       next_expected_at: t.next_expected_at,
-      status: t.status,
+      status,
+      cancel_requested_at: t.cancel_requested_at ?? null,
+      expected_end_date: t.expected_end_date ?? null,
+      verified_stopped_at: t.verified_stopped_at ?? null,
+      charged_again_at: t.charged_again_at ?? null,
     });
   }
 
   // Normalization strips rail prefixes such as "UPI Mandate", so record mandate evidence from the raw names first.
-  const mandateKeys = new Set<string>();
+  const rawEvidenceByKey = new Map<string, string>();
   for (const row of (insights ?? []) as RecurringInsightRow[]) {
     const raw = String(row.merchant_name || "");
-    if (MANDATE_TOKEN_RE.test(raw)) mandateKeys.add(normalizeSubscriptionCounterparty(raw).canonicalKey);
+    const key = normalizeSubscriptionCounterparty(raw).canonicalKey;
+    if (MANDATE_TOKEN_RE.test(raw)) {
+      const prev = rawEvidenceByKey.get(key) ?? "";
+      rawEvidenceByKey.set(key, `${prev} ${raw}`.trim());
+    }
   }
 
   const normalizedInsights = mergeSubscriptionInsights((insights ?? []) as RecurringInsightRow[], suppressedKeys);
   for (const ins of normalizedInsights) {
-    const norm = normalizeSubscriptionCounterparty(String(ins.merchant_name || ""));
+    const rawName = String(ins.merchant_name || "");
+    const norm = normalizeSubscriptionCounterparty(rawName);
     const mapKey = `${norm.canonicalKey}::${String(ins.currency || "INR").toUpperCase()}`;
     if (!norm.canonicalKey || byName.has(mapKey)) continue;
     const days = Number(ins.interval_days || 30);
     const cycle = days > 300 ? "yearly" : days > 75 ? "quarterly" : "monthly";
+    const evidence = rawEvidenceByKey.get(norm.canonicalKey) ?? "";
+    const classification = classifyRecurringItem(rawName, {
+      evidence,
+      isSubscriptionHint: Boolean(ins.is_subscription),
+    });
     byName.set(mapKey, {
       id: null,
-      display_name: expandBrokerName(String(ins.merchant_name || "")),
-      match_name: String(ins.merchant_name || ""),
+      display_name: expandBrokerName(rawName),
+      match_name: rawName,
       billing_cycle: cycle,
       average_amount: String(ins.average_amount),
       currency: ins.currency || "INR",
-      payment_rail: resolveRail(String(ins.merchant_name || ""), null, mandateKeys.has(norm.canonicalKey) ? "mandate" : ""),
+      payment_rail: resolveRecurringRail(rawName, classification, null, evidence),
+      classification,
       last_charged_at: ins.latest_date,
       next_expected_at: null,
       status: "active",
+      cancel_requested_at: null,
+      expected_end_date: null,
+      verified_stopped_at: null,
+      charged_again_at: null,
     });
   }
 
   const all = [...byName.values()];
-  const activeAll = all.filter((i) => i.status === "active");
-  const inactive = all.filter((i) => i.status !== "active");
+  const activeAll = all.filter((i) => isPrimaryVisibleStatus(i.status));
+  const inactive = all.filter((i) => !isPrimaryVisibleStatus(i.status));
   // Anything that is not verified as paid is limited, so a failed check can never widen access.
   const limited = planStatus !== "paid";
   const visibleActive = limited ? activeAll.slice(0, FREE_VISIBLE_LIMIT) : activeAll;

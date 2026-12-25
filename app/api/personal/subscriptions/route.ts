@@ -6,10 +6,34 @@ import {
   normalizeSubscriptionCounterparty,
   type RecurringInsightRow,
 } from "@/lib/subscription-normalization";
+import {
+  classifyRecurringItem,
+  computeExpectedEndDate,
+  type RecurringClassification,
+} from "@/lib/subscriptions/cancel-guides";
+
+const VALID_CLASSIFICATIONS = new Set<RecurringClassification>([
+  "subscription",
+  "loan_emi",
+  "brokerage_transfer",
+  "unknown_recurring",
+]);
+
+function normalizeClassification(raw: unknown, merchantName: string): RecurringClassification {
+  if (typeof raw === "string" && VALID_CLASSIFICATIONS.has(raw as RecurringClassification)) {
+    return raw as RecurringClassification;
+  }
+  return classifyRecurringItem(merchantName);
+}
 
 export async function GET() {
   const ctx = await personalWorkspaceContext();
   if ("error" in ctx) return ctx.error;
+
+  // Best-effort server reconciliation before reading; safely skipped if the migration is not deployed yet.
+  await ctx.s.rpc("reconcile_personal_subscription_statuses", {
+    p_workspace_id: ctx.workspaceId,
+  }).then(() => null, () => null);
 
   const today = indiaCalendarDate();
   const [{ data: tracked, error: trackedErr }, { data: insights, error: insightsErr }, { data: paidAccess, error: accessError }] =
@@ -34,16 +58,25 @@ export async function GET() {
 
   const planStatus = accessError ? "unverified" : paidAccess === true ? "paid" : "free";
   const suppressedKeys = new Set<string>();
+  const chargedAgainAlerts: Array<{ id: string; displayName: string; chargedAgainAt: string | null }> = [];
   for (const row of tracked ?? []) {
-    if (row.status === "revoked" || row.status === "cancelled") {
+    if (row.status === "revoked" || row.status === "cancelled" || row.status === "stopped_tracking") {
       if (row.merchant_pattern_key) suppressedKeys.add(String(row.merchant_pattern_key).toUpperCase());
       if (row.display_name) suppressedKeys.add(normalizeSubscriptionCounterparty(String(row.display_name)).canonicalKey);
+    }
+    if (row.status === "charged_again") {
+      chargedAgainAlerts.push({
+        id: String(row.id),
+        displayName: String(row.display_name || ""),
+        chargedAgainAt: row.charged_again_at ? String(row.charged_again_at) : null,
+      });
     }
   }
   const normalizedInsights = mergeSubscriptionInsights((insights ?? []) as RecurringInsightRow[], suppressedKeys);
   return NextResponse.json({
     tracked: tracked ?? [],
     insights: normalizedInsights,
+    chargedAgainAlerts,
     workspaceId: ctx.workspaceId,
     planStatus,
   });
@@ -81,12 +114,16 @@ export async function POST(request: Request) {
   if (denied) return denied;
 
   const body = (await request.json().catch(() => null)) as {
+    action?: "stop_tracking" | "cancel_requested";
     subscriptionId?: string;
     merchantName?: string;
+    billingCycle?: string;
     amount?: number;
     currency?: string;
     lastChargedAt?: string;
     paymentRail?: string;
+    expectedEndDate?: string;
+    classification?: RecurringClassification;
     reason?: string;
   } | null;
 
@@ -94,6 +131,35 @@ export async function POST(request: Request) {
   const merchant = body?.merchantName ? normalizeSubscriptionCounterparty(body.merchantName) : null;
   if (!subscriptionId && !merchant) {
     return NextResponse.json({ error: "Subscription ID is required." }, { status: 400 });
+  }
+
+  if (body?.action === "cancel_requested") {
+    const lastChargedAt = body?.lastChargedAt ?? indiaCalendarDate();
+    const billingCycle = typeof body?.billingCycle === "string" ? body.billingCycle : "monthly";
+    const expectedEndDate = body?.expectedEndDate ?? computeExpectedEndDate(lastChargedAt, billingCycle);
+    const classification = normalizeClassification(body?.classification, body?.merchantName || "");
+
+    const { data, error } = await ctx.s.rpc("mark_personal_subscription_cancel_started", {
+      p_workspace_id: ctx.workspaceId,
+      p_subscription_id: subscriptionId,
+      p_merchant_key: merchant?.canonicalKey ?? null,
+      p_display_name: merchant?.displayName ?? null,
+      p_billing_cycle: billingCycle,
+      p_amount: Number(body?.amount ?? 0),
+      p_currency: body?.currency ?? "INR",
+      p_last_charged_at: lastChargedAt,
+      p_payment_rail: typeof body?.paymentRail === "string" ? body.paymentRail : null,
+      p_expected_end_date: expectedEndDate,
+      p_classification: classification,
+      p_reason: body?.reason ?? null,
+    });
+    if (error) return subscriptionWriteError(error, "Could not mark cancellation started.");
+    return NextResponse.json({
+      ok: true,
+      status: "cancel_requested",
+      subscriptionId: data,
+      expectedEndDate,
+    });
   }
 
   // The database function repeats the ownership and plan checks; users cannot write the tables directly.

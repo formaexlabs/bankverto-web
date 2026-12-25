@@ -17,10 +17,11 @@ const route=compile('app/api/personal/subscriptions/route.ts',{
  '@/lib/personal-workspace-context':{personalWorkspaceContext:async()=>({s,user:{id:'user'},workspaceId:'workspace'})},
  '@/lib/india':{indiaCalendarDate:()=>'2026-01-01'},
  '@/lib/subscription-normalization':{mergeSubscriptionInsights:()=>[],normalizeSubscriptionCounterparty:name=>({canonicalKey:name.toUpperCase(),displayName:name})},
+ '@/lib/subscriptions/cancel-guides':{classifyRecurringItem:()=> 'subscription',computeExpectedEndDate:()=> '2026-01-31'},
 });
 const request=(method,body)=>new Request('https://example.test/api/personal/subscriptions',{method,body:JSON.stringify(body)});
 const rpcNames=()=>calls.map(c=>c.name);
-const attempts=[['POST',{subscriptionId:'row'}],['POST',{merchantName:'Netflix'}],['PATCH',{subscriptionId:'row'}]];
+const attempts=[['POST',{subscriptionId:'row'}],['POST',{merchantName:'Netflix'}],['POST',{action:'cancel_requested',merchantName:'Netflix'}],['PATCH',{subscriptionId:'row'}]];
 (async()=>{
  for(const [method,body] of attempts){
   calls=[];
@@ -36,7 +37,7 @@ const attempts=[['POST',{subscriptionId:'row'}],['POST',{merchantName:'Netflix'}
  entitlement={data:true,error:null};
  calls=[];
  for(const [method,body] of attempts)assert.equal((await route[method](request(method,body))).status,200,`paid workspace ${method} proceeds`);
- assert.deepEqual(rpcNames().filter(n=>n!=='has_plan_feature'),['stop_personal_subscription','stop_personal_subscription','resume_personal_subscription']);
+ assert.deepEqual(rpcNames().filter(n=>n!=='has_plan_feature'),['stop_personal_subscription','stop_personal_subscription','mark_personal_subscription_cancel_started','resume_personal_subscription']);
  assert.equal(writes,0,'no direct table write even for a paid workspace');
  console.log('PASS subscription writes require the workspace entitlement');
 })().catch(error=>{console.error(error);process.exitCode=1});
