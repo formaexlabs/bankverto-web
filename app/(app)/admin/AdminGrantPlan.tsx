@@ -26,10 +26,10 @@ type GrantResponse = {
 };
 
 const PLAN_OPTIONS = [
-  {value: 'personal_pro', label: 'Personal Pro (Monthly · 40 uploads / 800 pages)'},
-  {value: 'personal_plus', label: 'Personal Plus (Monthly · 20 uploads / 350 pages)'},
-  {value: 'personal_pro_annual', label: 'Personal Pro Annual (40 uploads / 800 pages per mo)'},
-  {value: 'personal_plus_annual', label: 'Personal Plus Annual (20 uploads / 350 pages per mo)'},
+  {value: 'personal_pro', label: 'Personal Pro (Monthly · 40 uploads / 500 pages)'},
+  {value: 'personal_plus', label: 'Personal Plus (Monthly · 20 uploads / 150 pages)'},
+  {value: 'personal_pro_annual', label: 'Personal Pro Annual (40 uploads / 500 pages per mo)'},
+  {value: 'personal_plus_annual', label: 'Personal Plus Annual (20 uploads / 150 pages per mo)'},
 ];
 
 export default function AdminGrantPlan() {

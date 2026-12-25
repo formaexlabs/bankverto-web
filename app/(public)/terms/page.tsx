@@ -48,6 +48,9 @@ const SECTIONS: LegalSection[] = [
           <strong>Subscriptions:</strong> Personal and CA subscriptions are billed monthly or annually via Razorpay. Cancelling stops future renewals while preserving access through the end of the current billing period.
         </li>
         <li>
+          <strong>Plan Changes (Upgrades &amp; Downgrades):</strong> Upgrading to a higher tier takes effect immediately and charges the new plan price with <strong>no proration</strong> or credit for unused time on the previous period; the prior subscription is cancelled once the new one activates. When switching to a lower tier in place, the downgrade and its lower limits apply immediately.
+        </li>
+        <li>
           <strong>PAYG Page Packs:</strong> CA PAYG packs (<code>500</code>, <code>2,000</code>, <code>5,000</code> pages) remain valid for 12 months from purchase.
         </li>
         <li>

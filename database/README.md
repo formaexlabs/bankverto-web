@@ -13,6 +13,14 @@ The old top-level `supabase/migrations` directories in both repositories are
 immutable historical source files. Do not deploy, rename, delete or extend them.
 Existing regression tests still refer to those historical paths.
 
+> **Production guardrail:** Do **not** run `supabase db push` against production
+> while `20261128130500_unified_semantic_object_authority.sql` and
+> `20261204000000_unified_v3_humanization_and_subscriptions.sql` remain in
+> `database/supabase/migrations/` as historical references. Apply new reviewed
+> migrations via the Supabase MCP `apply_migration` tool or the SQL Editor, and
+> name each committed migration file using the exact recorded
+> `supabase_migrations.schema_migrations` version timestamp.
+
 ## Recovered production history
 
 On 2026-10-22, all 175 applied migrations were recovered from the production

@@ -17,7 +17,7 @@ const PERSONAL_TIERS = [
     yearlyPaise: 0,
     monthly: "₹0",
     yearly: "₹0",
-    features: ["50 pages / month", "2 uploads / month", "1 bank account", "Top 3 subscriptions", "Clean CSV & Excel export"],
+    features: ["15 pages / month", "2 uploads / month", "1 bank account", "Top 3 subscriptions", "Clean CSV & Excel export"],
   },
   {
     code: "personal_plus",
@@ -28,7 +28,7 @@ const PERSONAL_TIERS = [
     monthly: "₹199/mo",
     yearly: "₹1,990/yr",
     featured: true,
-    features: ["350 pages / month", "20 uploads / month", "Up to 3 bank accounts", "Unlimited subscriptions, with Stop tracking and cancellation steps", "CSV + Excel (.xlsx)"],
+    features: ["150 pages / month", "20 uploads / month", "Up to 4 bank accounts", "Unlimited subscriptions, with Stop tracking and cancellation steps", "CSV + Excel (.xlsx)"],
   },
   {
     code: "personal_pro",
@@ -38,7 +38,7 @@ const PERSONAL_TIERS = [
     yearlyPaise: 349000,
     monthly: "₹349/mo",
     yearly: "₹3,490/yr",
-    features: ["800 pages / month", "40 uploads / month", "Up to 6 bank accounts", "Unlimited subscriptions + leakage summary", "CSV + Multi-Tab Excel + ITR Pack"],
+    features: ["500 pages / month", "40 uploads / month", "Unlimited bank accounts", "Unlimited subscriptions + leakage summary", "CSV + Multi-Tab Excel + ITR Pack"],
   },
 ];
 

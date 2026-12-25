@@ -51,7 +51,7 @@ const STEPS = [
   { num: "03", title: "Accounts", desc: "Track every bank and credit card account separately with closing balances and statement counts." },
   { num: "04", title: "Transactions", desc: "Latest-on-top ledger with raw narration tooltips, inline edits, and CSV or Excel exports." },
   { num: "05", title: "Subscriptions", desc: "Detect recurring charges by rail (UPI AutoPay, Card SI, NACH) and stop unwanted tracking in 1 click." },
-  { num: "06", title: "Upgrade", desc: "Start Free (50 pages/mo) or scale to Personal Plus (₹199/mo) and Personal Pro (₹349/mo)." },
+  { num: "06", title: "Upgrade", desc: "Start Free (15 pages/mo) or scale to Personal Plus (₹199/mo) and Personal Pro (₹349/mo)." },
 ];
 
 export default async function PersonalShowcasePage() {

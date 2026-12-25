@@ -13,12 +13,12 @@ function planBullets(plan:Plan){
  const code=plan.code.replace('_annual','');
  const features:Record<string,string[]>={
   personal_free:['PDF, CSV and image statement imports, including password-protected PDFs','One personal financial account','Transaction review, basic spending insights and 3 active budgets','CSV and Excel downloads','Money Assistant: up to 90 days per question'],
-  personal_plus:['Everything in Personal Free','Up to 3 personal bank, card or wallet accounts','Advanced budgets and subscription tracking','Extended analytics and Money Assistant: up to 2 years per question'],
-  personal_pro:['Everything in Personal Plus','Up to 6 personal financial accounts','Cash-flow summaries and financial reports','Scheduled exports, JSON and Money Assistant: up to 10 years per question'],
-  ca_free:['One client record','PDF, CSV and image imports with transaction and narration review','Basic reconciliation, CSV and Excel','Manual invoice register and exact one-to-one matching','No Tally ledger-mapping exports on Free'],
+  personal_plus:['Everything in Personal Free','Up to 4 personal bank, card or wallet accounts','Advanced budgets and subscription tracking','Extended analytics and Money Assistant: up to 2 years per question'],
+  personal_pro:['Everything in Personal Plus','Unlimited personal financial accounts','Cash-flow summaries and financial reports','Scheduled exports, JSON and Money Assistant: up to 10 years per question'],
+  ca_free:['2 client records','PDF, CSV and image imports with transaction and narration review','Basic reconciliation, CSV and Excel','Manual invoice register and exact one-to-one matching','No Tally ledger-mapping exports on Free'],
   ca_solo:['Everything in CA Free','25 client records','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
-  ca_practice:['Everything in Solo','75 client records','Client-scoped review, invoice matching and reports','Larger statement-processing allowance'],
-  ca_firm:['Everything in Practice','250 client records','Scheduled exports and practice review workflows','Higher monthly capacity for busy firms'],
+  ca_practice:['Everything in Solo','100 client records','Client-scoped review, invoice matching and reports','Larger statement-processing allowance'],
+  ca_firm:['Everything in Practice','Unlimited client records','Scheduled exports and practice review workflows','Higher monthly capacity for busy firms'],
  };
  return features[code]||['Extract and review transactions','Export verified records'];
 }
@@ -239,7 +239,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    </article>})}</div>
   </section>}
   {family==='ca'&&!lockedFamily&&packs.some(p=>p.active)&&paymentReady&&<p className="pricing-public-pack-note">Need more pages? Extra credits are available with an active paid CA workspace.</p>}
-  <p className="muted plan-terms-footnote">{lockedFamily?'Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.':'Monthly allowances reset each UTC month, including on yearly plans. Unused pages do not roll over.'}</p>
+  <p className="muted plan-terms-footnote">{lockedFamily?'Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.':'Monthly allowances reset each UTC month, including on yearly plans. Unused pages do not roll over.'}{family==='ca'&&annual&&currency==='INR'?' Annual plans above ₹15,000 (CA Practice at ₹17,990/yr and CA Firm at ₹39,990/yr) are not eligible for UPI AutoPay; use a card or other supported mandate at checkout.':''}</p>
   <nav className="plan-policy-links" aria-label="Purchase policies"><Link href="/terms">Plan terms</Link><Link href="/refunds">Refunds &amp; cancellation</Link></nav>
  </section>;
 }

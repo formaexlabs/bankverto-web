@@ -205,6 +205,11 @@ export default function UpgradeClient({
           </Link>
         </div>
       )}
+      {interval === "yearly" && (
+        <div className="status warn" role="status">
+          Annual plans above ₹15,000 are not eligible for UPI AutoPay; use a card or other supported mandate at checkout.
+        </div>
+      )}
       {error && <div className="status-banner error">{error}</div>}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>

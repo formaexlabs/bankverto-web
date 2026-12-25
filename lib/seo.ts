@@ -179,7 +179,7 @@ export const pricingMetadata = publicPageMetadata({
   path: "/pricing",
   title: "Bankverto | Free & Paid Bank Statement Converter Plans",
   description:
-    "Start with our free bank statement converter (50 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices.",
+    "Start with our free bank statement converter (15 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices.",
   keywords: PRICING_KEYWORDS,
 });
 
@@ -349,10 +349,10 @@ export const pricingPageSchema = {
       operatingSystem: "Web",
       isAccessibleForFree: true,
       description:
-        "Start with our free bank statement converter (50 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices supporting Excel, CSV, JSON, OFX, QFX, and Tally XML.",
+        "Start with our free bank statement converter (15 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices supporting Excel, CSV, JSON, OFX, QFX, and Tally XML.",
       keywords: PRICING_KEYWORDS.join(", "),
       featureList: [
-        "Free bank statement converter (50 pages/month) and structured spreadsheet converter",
+        "Free bank statement converter (15 pages/month) and structured spreadsheet converter",
         "Personal Plus and Personal Pro plans with AI expense categorization and subscription tracking",
         "CA Solo, CA Practice, and CA Firm plans with bulk processing and Tally Prime XML export",
       ],

@@ -26,7 +26,7 @@ const PERSONAL_PLANS: PlanItem[] = [
     usdMonthly: 0,
     summary: "Trying Bankverto on 1–2 recent statements.",
     features: [
-      "50 pages / month",
+      "15 pages / month",
       "2 uploads / month",
       "1 bank account tracked",
       "View top 3 detected subscriptions",
@@ -43,9 +43,9 @@ const PERSONAL_PLANS: PlanItem[] = [
     summary: "Salaried professionals tracking monthly spend & subscriptions.",
     featured: "orange",
     features: [
-      "350 pages / month",
+      "150 pages / month",
       "20 uploads / month",
-      "Up to 3 bank accounts",
+      "Up to 4 bank accounts",
       "Unlimited subscriptions, with Stop tracking and cancellation steps",
       "CSV + Formatted Excel (.xlsx)",
     ],
@@ -58,9 +58,9 @@ const PERSONAL_PLANS: PlanItem[] = [
     usdMonthly: 12,
     summary: "Freelancers, founders & multi-account households needing yearly packs.",
     features: [
-      "800 pages / month",
+      "500 pages / month",
       "40 uploads / month",
-      "Up to 6 bank accounts",
+      "Unlimited bank accounts",
       "Unlimited subscriptions + renewal & spend leakage summary",
       "CSV + Multi-Tab Excel + ITR Summary Pack",
     ],
@@ -93,8 +93,8 @@ const CA_PLANS: PlanItem[] = [
     summary: "Growing CA practice handling full-year books & GST/ITR audits.",
     featured: "violet",
     features: [
-      "Up to 75 active clients",
-      "3,000 pages / month",
+      "Up to 100 active clients",
+      "2,000 pages / month",
       "200 uploads / month",
       "Multi-line Split Vouchers (GST, TDS, Loan EMIs) + Cross-bank Contra auto-pairing",
       "Client Suspense Excel Query & Reply Round-Trip",
@@ -108,8 +108,8 @@ const CA_PLANS: PlanItem[] = [
     usdMonthly: 99,
     summary: "High-volume CA firm converting multi-bank yearly statements.",
     features: [
-      "Up to 250 active clients",
-      "8,000 pages / month",
+      "Unlimited active clients",
+      "5,000 pages / month",
       "600 uploads / month",
       "Invoice matching & Tally <BILLALLOCATIONS.LIST> export",
       "Maker / Reviewer (Staff vs. Partner) gating + Scheduled exports & PAYG top-ups",
@@ -305,6 +305,11 @@ export default function PricingGrid() {
       )}
 
       {/* 3 Plan Cards */}
+      {family === "ca" && interval === "yearly" && currency === "INR" && (
+        <p style={{ margin: "0 0 20px", textAlign: "center", fontSize: 14, color: "var(--color-muted)" }}>
+          Annual plans above ₹15,000 (CA Practice at ₹17,990/yr and CA Firm at ₹39,990/yr) are not eligible for UPI AutoPay; use a card or other supported mandate at checkout.
+        </p>
+      )}
       <div
         style={{
           display: "grid",
