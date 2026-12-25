@@ -11,10 +11,11 @@ body {
   max-width: 100%;
   background-color: var(--color-canvas);
   color: var(--color-ink);
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-weight: 500;
   font-size: 16px;
   line-height: 1.55;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
@@ -44,6 +45,16 @@ input[type="radio"] {
   touch-action: manipulation;
 }
 
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
+}
+
 .skip-link {
   position: absolute;
   left: -9999px;
@@ -66,14 +77,14 @@ input[type="radio"] {
 
 .dotted-rule {
   border: 0;
-  border-top: 1px solid rgba(7, 6, 7, 0.1);
+  border-top: var(--border-hairline);
   margin: 0;
 }
 
 .display-font {
   font-family: var(--font-display);
   font-weight: 800;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .capsule-btn {
@@ -82,10 +93,11 @@ input[type="radio"] {
   justify-content: center;
   gap: 8px;
   border-radius: var(--radius-capsule);
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-weight: 600;
   font-size: 15px;
   line-height: 1.25;
+  letter-spacing: 0;
   cursor: pointer;
   border: 1px solid transparent;
   text-decoration: none;
@@ -105,7 +117,7 @@ input[type="radio"] {
 
 .capsule-primary {
   background: var(--color-orange);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   height: 44px;
   padding: 10px 20px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px -2px rgba(252, 80, 0, 0.35);
@@ -118,12 +130,12 @@ input[type="radio"] {
 }
 
 .capsule-primary:hover:not(:disabled) {
-  background: #e64900;
+  background: var(--color-orange-hover);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px -4px rgba(252, 80, 0, 0.45);
 }
 
 .capsule-outline {
-  background: rgba(247, 246, 243, 0.85);
+  background: var(--surface-outline-btn);
   color: var(--color-ink);
   border: var(--border-strong);
   height: 44px;
@@ -143,7 +155,7 @@ input[type="radio"] {
 
 .capsule-charcoal {
   background: var(--color-charcoal);
-  color: var(--color-paper);
+  color: var(--color-on-accent);
   height: 44px;
   padding: 10px 20px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
@@ -156,19 +168,20 @@ input[type="radio"] {
 }
 
 .capsule-charcoal:hover:not(:disabled) {
-  background: #232026;
+  background: var(--color-charcoal-hover);
 }
 
 .capsule-paper {
   background: var(--color-paper);
   color: var(--color-ink);
+  border: var(--border-hairline);
   height: 44px;
   padding: 10px 20px;
   box-shadow: var(--shadow-low);
 }
 
 .capsule-paper:hover:not(:disabled) {
-  background: #ffffff;
+  background: var(--color-control-hover);
 }
 
 .capsule-sm {
@@ -183,6 +196,14 @@ input[type="radio"] {
   font-size: 12px;
 }
 
+@media (max-width: 768px) {
+  .capsule-btn,
+  .capsule-sm,
+  .capsule-xs {
+    min-height: 44px;
+  }
+}
+
 .status-banner {
   padding: 14px 20px;
   border-radius: var(--radius-badge);
@@ -193,19 +214,20 @@ input[type="radio"] {
 }
 
 .status-banner.warn {
-  background: var(--color-label-lemon);
+  background: var(--color-warn-bg);
+  color: var(--color-warn-text);
 }
 
 .status-banner.error {
-  background: #fee2e2;
+  background: var(--color-danger-bg);
   border-color: var(--color-danger);
-  color: #991b1b;
+  color: var(--color-danger-text);
 }
 
 .status-banner.ok {
-  background: #dcfce7;
+  background: var(--color-verified-bg);
   border-color: var(--color-verified);
-  color: #14532d;
+  color: var(--color-verified-text);
 }
 
 /* Original Bankverto BrandMark & Lockup */
@@ -444,8 +466,8 @@ input[type="radio"] {
   height: 46px;
   padding: 10px 16px;
   border-radius: 16px;
-  border: 1.5px solid rgba(7, 6, 7, 0.2);
-  background: #ffffff;
+  border: var(--border-strong);
+  background: var(--color-control-bg);
   font-size: 15px;
   font-weight: 500;
   color: var(--color-ink);
@@ -473,8 +495,9 @@ input[type="radio"] {
   height: 32px;
   padding: 0 12px;
   border-radius: var(--radius-capsule);
-  border: 1px dotted rgba(7, 6, 7, 0.28);
+  border: var(--border-strong);
   background: var(--color-panel);
+  color: var(--color-ink);
   font-size: 12px;
   font-weight: 600;
   display: inline-flex;
@@ -519,7 +542,7 @@ input[type="radio"] {
   align-self: flex-end;
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-violet);
+  color: var(--color-violet-text);
 }
 
 .auth-card .btn {
@@ -563,15 +586,15 @@ input[type="radio"] {
 }
 
 .auth-card .status.warn {
-  background: #fee2e2;
+  background: var(--color-danger-bg);
   border-color: var(--color-danger);
-  color: #991b1b;
+  color: var(--color-danger-text);
 }
 
 .auth-card .status.ok {
-  background: #dcfce7;
+  background: var(--color-verified-bg);
   border-color: var(--color-verified);
-  color: #14532d;
+  color: var(--color-verified-text);
 }
 
 .auth-legal {
@@ -579,7 +602,7 @@ input[type="radio"] {
   flex-wrap: wrap;
   gap: 16px;
   padding-top: 16px;
-  border-top: 1.5px dotted rgba(7, 6, 7, 0.25);
+  border-top: var(--border-strong);
   font-size: 13px;
   font-weight: 600;
   color: var(--color-muted);
@@ -742,7 +765,7 @@ input[type="radio"] {
 
 .caldera-skeleton-kpi {
   min-height: 92px;
-  background: linear-gradient(90deg, var(--color-panel) 25%, rgba(7, 6, 7, 0.045) 50%, var(--color-panel) 75%);
+  background: linear-gradient(90deg, var(--color-panel) 25%, var(--color-skeleton-a) 50%, var(--color-panel) 75%);
   background-size: 200% 100%;
   animation: calderaShimmer 1.3s ease-in-out infinite;
 }
@@ -755,7 +778,7 @@ input[type="radio"] {
 .caldera-skeleton-line {
   height: 14px;
   border-radius: 8px;
-  background: linear-gradient(90deg, rgba(7, 6, 7, 0.06) 25%, rgba(7, 6, 7, 0.11) 50%, rgba(7, 6, 7, 0.06) 75%);
+  background: linear-gradient(90deg, var(--color-skeleton-a) 25%, var(--color-skeleton-b) 50%, var(--color-skeleton-a) 75%);
   background-size: 200% 100%;
   animation: calderaShimmer 1.3s ease-in-out infinite;
 }
@@ -804,6 +827,6 @@ input[type="radio"] {
   background: var(--color-panel);
   color: var(--color-ink);
   border-radius: var(--radius-major);
-  border: 1px solid rgba(7, 6, 7, 0.14);
-  box-shadow: 0 24px 60px -12px rgba(7, 6, 7, 0.28), 0 4px 16px rgba(7, 6, 7, 0.08);
+  border: var(--border-hairline);
+  box-shadow: var(--shadow-med);
 }

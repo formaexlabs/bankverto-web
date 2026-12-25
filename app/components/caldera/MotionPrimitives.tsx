@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { MECHANICAL_EASE } from "@/lib/motion";
+import { SPRING_DEFAULT, SPRING_MICRO } from "@/lib/motion";
 
 export function RevealBlock({
   children,
@@ -20,7 +20,7 @@ export function RevealBlock({
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.05 }}
-      transition={{ duration: 0.22, delay: Math.min(delay, 0.08), ease: MECHANICAL_EASE }}
+      transition={{ ...SPRING_DEFAULT, delay: Math.min(delay, 0.08) }}
       className={className}
       style={style}
     >
@@ -71,7 +71,7 @@ export function StaggerItem({
     <motion.div
       variants={{
         hidden: { opacity: 0, y: 8 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.2, ease: MECHANICAL_EASE } },
+        visible: { opacity: 1, y: 0, transition: SPRING_MICRO },
       }}
       className={className}
       style={style}

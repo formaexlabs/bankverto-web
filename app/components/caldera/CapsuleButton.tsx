@@ -1,5 +1,9 @@
 "use client";
 import Link from "next/link";
+import { motion } from "framer-motion";
+import { SPRING_MICRO } from "@/lib/motion";
+
+const MotionLink = motion.create(Link);
 
 type Variant = "primary" | "outline" | "charcoal" | "paper";
 
@@ -31,22 +35,31 @@ export default function CapsuleButton(props: ButtonProps | LinkProps) {
 
   if ("href" in props && props.href) {
     return (
-      <Link href={props.href} className={cls} onClick={props.onClick} aria-label={props.ariaLabel}>
+      <MotionLink
+        href={props.href}
+        className={cls}
+        onClick={props.onClick}
+        aria-label={props.ariaLabel}
+        whileTap={{ scale: 0.97 }}
+        transition={SPRING_MICRO}
+      >
         {props.children}
-      </Link>
+      </MotionLink>
     );
   }
 
   const buttonProps = props as ButtonProps;
   return (
-    <button
+    <motion.button
       type={buttonProps.type ?? "button"}
       disabled={buttonProps.disabled}
       onClick={buttonProps.onClick}
       aria-label={buttonProps.ariaLabel}
       className={cls}
+      whileTap={buttonProps.disabled ? undefined : { scale: 0.97 }}
+      transition={SPRING_MICRO}
     >
       {props.children}
-    </button>
+    </motion.button>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, DM_Sans } from "next/font/google";
+import { Barlow_Condensed } from "next/font/google";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import OptionalAnalytics from "./components/OptionalAnalytics";
@@ -11,13 +11,6 @@ const barlowCondensed = Barlow_Condensed({
   weight: ["800", "900"],
   display: "swap",
   variable: "--font-barlow-condensed",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-  variable: "--font-dm-sans",
 });
 
 const googleVerification =
@@ -61,7 +54,7 @@ export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${barlowCondensed.variable} ${dmSans.variable}`}>
+    <html lang="en-IN" className={barlowCondensed.variable}>
       <body>
         <MotionProvider>
           {children}
