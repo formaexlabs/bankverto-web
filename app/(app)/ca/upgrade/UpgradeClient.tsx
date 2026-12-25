@@ -11,12 +11,36 @@ const PAYG_PACKS = [
   { code: "pages_5000", label: "5,000 Page Pack", price: "₹4,500", rate: "₹0.90 / page (Save 40%)" },
 ];
 
-export default function UpgradeClient({ tiers }: { tiers: CAUpgradeTier[] }) {
+export default function UpgradeClient({
+  tiers,
+  initialWorkspaceId,
+}: {
+  tiers: CAUpgradeTier[];
+  initialWorkspaceId?: string;
+}) {
   const router = useRouter();
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  async function resolveWorkspaceId(): Promise<string> {
+    const requested =
+      (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("workspaceId") : null) ||
+      initialWorkspaceId ||
+      "";
+    const wsRes = await fetch("/api/ca/workspaces", { cache: "no-store" });
+    const wsData = await wsRes.json().catch(() => ({}));
+    const list: { workspace_id: string }[] = Array.isArray(wsData.workspaces) ? wsData.workspaces : [];
+    if (requested) {
+      const match = list.find((w) => w.workspace_id === requested);
+      if (!match) throw new Error("Selected CA workspace could not be verified. Open Upgrade from that practice.");
+      return match.workspace_id;
+    }
+    const first = list[0]?.workspace_id;
+    if (!first) throw new Error("Create a CA workspace first.");
+    return first;
+  }
 
   async function subscribe(tier: CAUpgradeTier) {
     if (busy) return;
@@ -25,10 +49,7 @@ export default function UpgradeClient({ tiers }: { tiers: CAUpgradeTier[] }) {
     setError("");
     setMessage("");
     try {
-      const wsRes = await fetch("/api/ca/workspaces", { cache: "no-store" });
-      const wsData = await wsRes.json().catch(() => ({}));
-      const workspaceId = wsData.workspaces?.[0]?.workspace_id;
-      if (!workspaceId) throw new Error("Create a CA workspace first.");
+      const workspaceId = await resolveWorkspaceId();
 
       const res = await fetch("/api/billing/create-subscription", {
         method: "POST",
@@ -84,10 +105,7 @@ export default function UpgradeClient({ tiers }: { tiers: CAUpgradeTier[] }) {
     setError("");
     setMessage("");
     try {
-      const wsRes = await fetch("/api/ca/workspaces", { cache: "no-store" });
-      const wsData = await wsRes.json().catch(() => ({}));
-      const workspaceId = wsData.workspaces?.[0]?.workspace_id;
-      if (!workspaceId) throw new Error("Create a CA workspace first.");
+      const workspaceId = await resolveWorkspaceId();
 
       const res = await fetch(`/api/billing/create-payg-order?workspaceId=${encodeURIComponent(workspaceId)}`, {
         method: "POST",

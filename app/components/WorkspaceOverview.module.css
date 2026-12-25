@@ -15,6 +15,7 @@
 .panelHeading>span{font-size:12px;color:var(--steel);text-align:right}
 .panelHeading>svg{flex:none;color:var(--orange-deep)}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0}
+.metrics[data-columns="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 .metrics>div{padding:20px;min-width:0;border-left:1px solid var(--line)}
 .metrics>div:first-child{border-left:0}
 .metrics dt{font-size:13px;line-height:1.4;color:var(--steel);font-weight:600}
@@ -47,9 +48,9 @@
 .records :global(.statement-overview-empty p){max-width:48ch;margin:0 0 16px}
 .overview :is(.primaryAction,.taskLink):focus-visible,.metrics a:focus-visible{outline:2px solid var(--orange-deep);outline-offset:-3px}
 @media(min-width:1500px){.workArea{grid-template-columns:minmax(0,1fr) minmax(245px,290px);grid-template-areas:"records tasks"}.records{grid-area:records}.taskRail{grid-area:tasks;grid-template-columns:minmax(0,1fr)}}
-@media(max-width:1180px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics>div:nth-child(odd){border-left:0}.metrics>div:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:1180px){.metrics,.metrics[data-columns="3"]{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics>div:nth-child(odd){border-left:0}.metrics>div:nth-child(n+3){border-top:1px solid var(--line)}.metrics[data-columns="3"]>div:last-child{grid-column:1 / -1}}
 @media(max-width:660px){.overview .header{align-items:stretch;flex-direction:column;gap:14px;padding-bottom:18px;margin-bottom:18px}.overview .header>div:first-child{grid-template-columns:46px minmax(0,1fr);column-gap:12px}.headerActions{width:100%}.primaryAction{flex:1}.summary{margin-bottom:16px}.panelHeading{padding:14px}.panelHeading>span{font-size:11px}.metrics>div{padding:14px}.metrics dd{font-size:28px}.taskRail{grid-template-columns:minmax(0,1fr);gap:12px}.workArea{gap:12px}.records :global(.statements-card),.records :global(.practice-recent){padding:14px}}
-@media(max-width:359px){.metrics{grid-template-columns:minmax(0,1fr)}.metrics>div{border-left:0}.metrics>div+div{border-top:1px solid var(--line)}}
+@media(max-width:359px){.metrics,.metrics[data-columns="3"]{grid-template-columns:minmax(0,1fr)}.metrics>div{border-left:0}.metrics>div+div{border-top:1px solid var(--line)}}
 @media(prefers-reduced-motion:reduce){.primaryAction,.taskLink{transition:none}.overview .primaryAction:active{transform:none}}
 
 /* Keep the record panel and task links reachable without text overflow. */

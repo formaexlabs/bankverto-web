@@ -11,8 +11,8 @@ const preparation=compile('lib/upload-preparation.ts',{'./upload-request':reques
 const documentId='00000000-0000-4000-8000-000000000001';
 async function scenario({timeout=false,unmount=false,expired=false,remaining=2}={}){
  const states=[],refs=[],effects=[];let index=0,refIndex=0,mounted=false,assignmentSignal,dispatches=0,preparations=0;
- const react={...require('react'),useState(initial){const n=index++;if(!(n in states))states[n]=initial;return [states[n],value=>{states[n]=typeof value==='function'?value(states[n]):value}]},useRef(initial){const n=refIndex++;return refs[n]??=( {current:initial})},useEffect(effect){if(!mounted)effects.push(effect)}};
- global.window=new EventTarget();window.location={search:expired?'?resumeId=00000000-0000-4000-8000-000000000099':''};
+ const react={...require('react'),useState(initial){const n=index++;if(!(n in states))states[n]=initial;return [states[n],value=>{states[n]=typeof value==='function'?value(states[n]):value}]},useRef(initial){const n=refIndex++;return refs[n]??=( {current:initial})},useEffect(effect){if(!mounted)effects.push(effect)},useSyncExternalStore(_sub,getSnapshot){return getSnapshot()},useMemo(fn){return fn()}};
+ global.window=new EventTarget();window.location={search:expired?'?resumeId=00000000-0000-4000-8000-000000000099':''};global.document={cookie:''};
  global.fetch=async(url,init={})=>{
   if(url==='/api/processing-readiness')return Response.json({ready:true});
   if(url==='/api/accounts')return Response.json({accounts:[{id:'account',name:'Everyday',active:true}]});
@@ -35,9 +35,11 @@ async function scenario({timeout=false,unmount=false,expired=false,remaining=2}=
   '@/app/components/PageHeader':{default:'header',__esModule:true},'@/lib/legal-policy':{PROCESSING_NOTICE_VERSION:'test',GRID_PROCESSING_NOTICE_VERSION:'grid-test'},'@/lib/statement-processing-formats':compile('lib/statement-processing-formats.ts'),
   '@/lib/ca-workspace-request':{workspaceCookieValue:()=>''},'lucide-react':icons,
   '@/lib/supabase/browser':{createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'owner'}}})},rpc:()=>rpc})},
-  '@/lib/upload-source':{sourceChecksum:async()=> 'a'.repeat(64),uploadMime:()=> 'application/pdf',transferSource:async()=>{throw Error('Existing saved source should be reused')},uploadToSignedStorageUrl:async()=>{}},
+  '@/lib/upload-source':{sourceChecksum:async()=> 'a'.repeat(64),quickSourceFingerprint:async()=> 'b'.repeat(64),uploadMime:()=> 'application/pdf',transferSource:async()=>{throw Error('Existing saved source should be reused')},uploadToSignedStorageUrl:async()=>{}},
+  '@/lib/upload-idempotency':{deriveUploadDocumentId:async()=>documentId},
   '@/lib/upload-resume':{UPLOAD_SESSION_ENDED:'session-ended',uploadResumeReference:async()=>({key:'opaque-key',id:documentId}),rememberUploadResume(){},forgetUploadResume(){}},
   '@/lib/upload-preparation':preparation,
+  '@/lib/pdf-bounded-scan':compile('lib/pdf-bounded-scan.ts'),
   '@/lib/upload-allowance':compile('lib/upload-allowance.ts'),
   '@/lib/upload-request':{...request,uploadRequest:(url,init,signal,ms)=>request.uploadRequest(url,init,signal,timeout&&url.startsWith('/api/documents/')?5:ms)},
  }).default;
@@ -56,7 +58,7 @@ async function scenario({timeout=false,unmount=false,expired=false,remaining=2}=
  find(n=>n.type==='input'&&n.props.type==='password').props.onChange({target:{value:'private-password'}});render();
  const submit=()=>find(n=>n.type==='button'&&n.props.className==='btn primary').props.onClick();
  submit();await turn();
- if(expired){await turn();render();assert.equal(states[0][0].id,undefined);submit()}
+ if(expired){for(let i=0;i<50&&states[1];i++)await turn();render();assert.equal(states[0][0].id,undefined);submit()}
  for(let i=0;i<50&&!assignmentSignal;i++)await turn();assert(assignmentSignal,'reaches account assignment');render();
  if(unmount)cleanups.forEach(cleanup=>cleanup?.());
  else if(!timeout)find(n=>n.type==='button'&&n.props.children==='Stop transfer').props.onClick();

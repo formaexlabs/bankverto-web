@@ -10,8 +10,7 @@ const caps=read('supabase/migrations/20261013115000_commercial_pricing_v2.sql');
 const clients=read('supabase/migrations/20260927166000_scope_and_capacity.sql');
 assert(accounts.includes('get_effective_personal_entitlements')&&accounts.includes('is_admin'),
  'Account-cap presentation must derive from authenticated effective entitlements');
-assert(accounts.includes("plan.plan_code==='personal_pro_annual'?6")||
- (accounts.includes("plan.plan_code==='personal_pro_annual'?6")&&accounts.includes("personal_plus_annual'?3")),
+assert(accounts.includes("plan.plan_code==='personal_pro'||plan.plan_code==='personal_pro_annual'?null")&&accounts.includes("plan.plan_code==='personal_plus'||plan.plan_code==='personal_plus_annual'?4:1"),
  'Annual Personal entitlements must count the same active accounts as monthly');
 assert(accounts.includes('plan.plan_code===\'personal_pro_annual\'')&&accounts.includes('personal_plus_annual'), 'Annual plan lookup');
 assert(!accounts.includes('Your current plan supports one financial account. Upgrade to Plus'),

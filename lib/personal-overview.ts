@@ -1,6 +1,6 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {validCalendarDate} from './transaction-filters';
-import {personalCommitments,budgetCommitment} from './personal-commitments';
+import {personalCommitments} from './personal-commitments';
 
 export type AccountBalance={id:string;name:string;accountType:string;currency:string;balance:string|null;date:string|null;verified:boolean;missingPeriods:number|null;unknownPeriods:number|null};
 const decimal=/^-?\d{1,16}(?:\.\d{1,4})?$/;
@@ -20,12 +20,10 @@ export async function latestAccountBalances(s:SupabaseClient,workspaceId:string)
  return balances;
 }
 
-type Budget={currency:string;category_id:string|null;remaining:string};
 export async function loadPersonalOverview(s:SupabaseClient,userId:string,workspaceId:string,today:string){
  const month=today.slice(0,7),range={p_from:month+'-01',p_to:today};
- const [cash,planning,commitments,accounts]=await Promise.all([
+ const [cash,commitments,accounts]=await Promise.all([
   s.rpc('personal_analytics',range),
-  s.rpc('personal_budget_planning',{p_month:month+'-01'}),
   personalCommitments(s,userId,workspaceId,today),
   latestAccountBalances(s,workspaceId)
  ]);
@@ -36,9 +34,6 @@ export async function loadPersonalOverview(s:SupabaseClient,userId:string,worksp
   const summaries=[cash,...more];
   if(summaries.every(r=>!r.error&&typeof r.data?.currency==='string'&&typeof r.data?.net_movement==='string'&&/^-?\d+(?:\.\d+)?$/.test(r.data.net_movement)))cashFlow=summaries.filter(r=>currencies.includes(r.data.currency)).map(r=>({currency:r.data.currency,net_movement:r.data.net_movement}));
  }
- const budgets=!planning.error&&Array.isArray(planning.data)&&planning.data.every((b:Budget)=>typeof b.remaining==='string'&&/^-?\d+(?:\.\d+)?$/.test(b.remaining))?planning.data as Budget[]:null;
- const over=budgets?.filter(b=>Number(b.remaining)<0).length??null;
- const projectedOver=budgets&&commitments.status==='available'?budgets.filter(b=>Number(budgetCommitment(commitments.rows,month,b).discretionary)<0).length:null;
  const renewals=commitments.rows.filter(x=>x.estimated_date.slice(0,7)===month).sort((a,b)=>a.estimated_date.localeCompare(b.estimated_date));
- return {cashFlow,budgetsOver:over,projectedOver,commitmentsStatus:commitments.status,renewals,accounts};
+ return {cashFlow,commitmentsStatus:commitments.status,renewals,accounts};
 }

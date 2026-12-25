@@ -142,7 +142,7 @@ export default function CAClientsOverviewClient({
               Bulk Upload
             </CapsuleButton>
           ) : (
-            <CapsuleButton href={`/ca/upgrade`} variant="outline">
+            <CapsuleButton href={`/ca/upgrade?workspaceId=${encodeURIComponent(workspaceId)}`} variant="outline">
               Bulk Upload (plan upgrade)
             </CapsuleButton>
           )}
@@ -169,7 +169,7 @@ export default function CAClientsOverviewClient({
           <div className="display-font tabular-nums" style={{ fontSize: 36, lineHeight: 1.1, marginTop: 6, color: "var(--color-violet)" }}>
             {paygBalance.toLocaleString("en-IN")} pages
           </div>
-          <Link href="/ca/upgrade" style={{ fontSize: 13, fontWeight: 700, color: "var(--color-orange)" }}>
+          <Link href={`/ca/upgrade?workspaceId=${encodeURIComponent(workspaceId)}`} style={{ fontSize: 13, fontWeight: 700, color: "var(--color-orange)" }}>
             Buy PAYG pack or upgrade →
           </Link>
         </div>

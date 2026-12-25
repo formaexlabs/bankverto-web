@@ -7,7 +7,7 @@ import ChangePlan from './ChangePlan';
 import InlineConfirm from '../../components/InlineConfirm';
 import {formatDate} from '@/lib/display-date';
 
-export default function SubscriptionActions({id,cancelled,currentCode,plans,currency="INR",periodEnd=null,changeable=true,onChanged}:{id:string;cancelled:boolean;currentCode:string;currency?:string;periodEnd?:string|null;changeable?:boolean;plans:{code:string;name:string}[];onChanged?:()=>void}){
+export default function SubscriptionActions({id,cancelled,currentCode,plans,currency="INR",periodEnd=null,changeable=true,upgradeHref="/upgrade",onChanged}:{id:string;cancelled:boolean;currentCode:string;currency?:string;periodEnd?:string|null;changeable?:boolean;upgradeHref?:string;plans:{code:string;name:string}[];onChanged?:()=>void}){
  const router=useRouter();
  const [renewalCancelled,setRenewalCancelled]=useState(false);
  const ended=cancelled||renewalCancelled;
@@ -23,7 +23,7 @@ export default function SubscriptionActions({id,cancelled,currentCode,plans,curr
  }
  return <div className="subscription-actions">
   {ended?<p role="status">Subscription cancelled. It will not renew, and your access continues {until}.</p>:<>
-   {changeable&&currency==='INR'&&<ChangePlan subscriptionId={id} currentCode={currentCode} plans={plans} onChanged={refresh}/>}
+   {changeable&&currency==='INR'&&<ChangePlan subscriptionId={id} currentCode={currentCode} plans={plans} upgradeHref={upgradeHref} onChanged={refresh}/>}
    {currency!=='INR'&&<p className="muted">To choose a different international plan or currency, cancel and start the new plan after your paid term ends.</p>}
    <InlineConfirm label="Cancel subscription" title="Cancel this subscription?" description={`Your access does not end today. It continues ${until}. No further renewal is charged. Cancelling does not refund the current period.`} keepLabel="Keep subscription" confirmLabel="Cancel at period end" className="btn" onConfirm={cancel}/>
    <p className="muted"><Link href="/terms">Cancellation and refund terms</Link></p>

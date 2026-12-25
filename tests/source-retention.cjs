@@ -20,10 +20,10 @@ function load(file,client){
  m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,file);
  return m.exports;
 }
-function client(user,document){
+function client(user,document,workspaceOwnerId=user?.id){
  const s={auth:{getUser:async()=>({data:{user}})},
   storage:{from:()=>{throw Error('completed sources must never reach storage')}}};
- s.from=()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:document})});
+ s.from=table=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:table==='workspaces'?(document?{workspace_type:'personal',owner_id:workspaceOwnerId}:null):document})});
  return s;
 }
 (async()=>{
@@ -36,6 +36,7 @@ function client(user,document){
   assert.equal(response.status,410,file+' disables deleted originals before storage access');
   assert.equal((await response.json()).code,'source_removed');
  }
+ assert.equal((await load('app/api/documents/[id]/source/route.ts',client({id:'other'},{id:'doc',status:'completed'},'owner')).GET(new Request('https://bankverto.test/api/documents/x'),params)).status,403,'non-owner cannot probe source status');
  const download='app/api/export/jobs/[id]/download/route.ts';
  const exportRequest=new Request('https://bankverto.test/api/export/jobs/x/download');
  assert.equal((await load(download,client(null,null)).GET(exportRequest,params)).status,401);

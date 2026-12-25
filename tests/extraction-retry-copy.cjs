@@ -9,6 +9,8 @@ const component=compile('app/(app)/statements/[id]/StatementProcessing.tsx',{
  '../../../components/ProcessingStatus':{default:()=>null},
  '../../../components/PartialDateCompletion':{__esModule:true,default:()=>null},'../../../components/FormatSupportUpload':{default:()=>null},
  '@/lib/processing-errors':compile('lib/processing-errors.ts'),
+ '@/lib/processing-telemetry':compile('lib/processing-telemetry.ts'),
+ '@/lib/browser-clock':{useBrowserClock:()=>null},
  '@/lib/visible-polling':{startVisiblePolling:()=>()=>{}},
  '@/lib/abort-signal':compile('lib/abort-signal.ts'),
 }).default;

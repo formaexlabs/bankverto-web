@@ -65,7 +65,7 @@ const client={auth:{getUser:async()=>({data:{user:{id:'u1',email:'user@example.t
  // Cancel and change plan are offered, confirmed inline, with no dialog.
  const router={useRouter:()=>({refresh(){}})};
  const InlineConfirm=compile('app/components/InlineConfirm.tsx');
- const ChangePlan=compile('app/(app)/billing/ChangePlan.tsx',{'../../components/InlineConfirm':InlineConfirm});
+ const ChangePlan=compile('app/(app)/billing/ChangePlan.tsx',{'next/link':link,'../../components/InlineConfirm':InlineConfirm});
  const Actions=compile('app/(app)/billing/SubscriptionActions.tsx',{'next/navigation':router,'next/link':link,'./ChangePlan':ChangePlan,'../../components/InlineConfirm':InlineConfirm,'@/lib/display-date':compile('lib/display-date.ts')}).default;
  const plans=[{code:'personal_plus',name:'Plus (monthly)'},{code:'personal_plus_annual',name:'Plus (yearly)'}];
  const html=props=>renderToStaticMarkup(React.createElement(Actions,{id:'s1',cancelled:false,currentCode:'personal_plus',plans,periodEnd:'2027-01-15T00:00:00Z',...props}));

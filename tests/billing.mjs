@@ -127,7 +127,7 @@ assert.match(statusRoute,/readyForSync:provider\.apiConfigured&&provider\.webhoo
 assert.doesNotMatch(statusRoute,/RAZORPAY_KEY_SECRET[^\n]*json/i,'secret values must never be returned');
 assert.match(activationPanel,/\/api\/billing\/sync-plans/,'admin activation panel must use the hardened sync route');
 assert.match(activationPanel,/serverDatabaseConfigured/,'admin activation panel must surface server billing database readiness');
-assert.match(activationPanel,/disabled=\{busy\|\|!status\?\.readyForSync\|\|status\?\.activated\}/,'activation must remain unavailable until all server-side billing config is ready');
+assert.match(activationPanel,/disabled=\{busy\s*\|\|\s*!status\?\.readyForSync\s*\|\|\s*status\?\.activated\}/,'activation must remain unavailable until all server-side billing config is ready');
 
 const cancelRoute=fs.readFileSync('app/api/billing/cancel-subscription/route.ts','utf8');
 const changePlanRoute=fs.readFileSync('app/api/billing/change-plan/route.ts','utf8');
@@ -156,14 +156,13 @@ assert.equal(fs.existsSync('lib/retired-feature-response.ts'),false,'obsolete re
 
 const featureTierMigration=fs.readFileSync('supabase/migrations/20261003133000_feature_tier_enforcement.sql','utf8');
 const pricingSource=fs.readFileSync('app/(public)/pricing/PricingCheckout.tsx','utf8');
-const budgetApi=fs.readFileSync('app/api/budgets/route.ts','utf8');
+assert.equal(fs.existsSync('app/api/budgets/route.ts'),false,'retired budgets API stays removed');
 const moneyAssistant=fs.readFileSync('app/api/assistant/route.ts','utf8');
 assert.match(featureTierMigration,/features=coalesce\(features,'\[\]'::jsonb\)-'api_access'/,'API access must be removed from the canonical plan catalog');
 assert.match(featureTierMigration,/delete from public\.plan_feature_entitlements where feature_key='api_access'/,'API access must be removed from entitlement mirrors');
 assert.doesNotMatch(pricingSource,/API access/i,'pricing must not advertise API access');
 assert.match(featureTierMigration,/basic_budget_limit_reached/,'Free budgeting must have a hard database limit');
 assert.match(featureTierMigration,/limit case when v_advanced then 8 else 3 end/,'analytics depth must be plan-aware in the database');
-assert.match(budgetApi,/Free includes up to 3 active budgets/,'budget API must explain the Free limit');
 assert.match(moneyAssistant,/assistant_pro[\s\S]*assistant_advanced[\s\S]*assistant_basic/,'Money Assistant rate capacity must be tier-aware');
 assert.match(moneyAssistant,/historyDays=longRange===true\?3650:advanced===true\?730:90/,'Money Assistant history must expand by tier');
 

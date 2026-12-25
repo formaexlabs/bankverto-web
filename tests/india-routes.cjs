@@ -83,13 +83,6 @@ const request=(path,body)=>new Request('https://example.test'+path,{method:'POST
   assert.equal((await savePreference({enabled:false,noticeVersion:policy.ACCOUNT_SEMANTIC_NOTICE_VERSION})).status,200);
   prefReadError=true;assert.equal((await preferences.GET()).status,503);
  }finally{for(const [i,k] of ['BANKVERTO_UNIFIED_SEMANTIC_ENRICHMENT','BANKVERTO_UNIFIED_SEMANTIC_NOTICE_VERSION'].entries())if(before[i]===undefined)delete process.env[k];else process.env[k]=before[i];}
- const planning=compile('app/api/planning/route.ts',{
-  'next/server':response,
- });
- assert.equal((await planning.POST()).status,410,'retired planning endpoint returns 410 Gone');
- assert.equal((await planning.GET()).status,410,'retired planning endpoint returns 410 Gone');
- const budget=compile('app/api/budgets/route.ts',{'next/server':response});
- assert.equal((await budget.GET()).status,410,'retired budgets endpoint returns 410 Gone');
  let externalCalls=0;
  const external=async()=>{externalCalls++;throw Error('must not reach payment provider or billing mutation while live billing configuration is incomplete')};
  db.from=table=>{
