@@ -45,10 +45,14 @@ export default async function WorkspacesPage({
         width: "100%",
         maxWidth: 920,
         margin: "0 auto",
-        padding: "32px 20px",
+        paddingTop: "calc(32px + var(--safe-top))",
+        paddingRight: "max(20px, var(--safe-right))",
+        paddingBottom: "calc(32px + var(--safe-bottom))",
+        paddingLeft: "max(20px, var(--safe-left))",
         display: "flex",
         flexDirection: "column",
         gap: 20,
+        fontFamily: "var(--font-ui)",
       }}
     >
       <header
@@ -125,15 +129,16 @@ export default async function WorkspacesPage({
         {personalId ? (
           <Link
             className="workspace-choice workspace-card personal-choice"
-            href="/overview"
+            href="/dashboard"
             style={{
-              background: "var(--color-panel)",
+              background: "var(--color-surface-1)",
               border: "var(--border-hairline)",
               borderRadius: "var(--radius-app-panel)",
               padding: 24,
               display: "flex",
               flexDirection: "column",
               gap: 12,
+              color: "var(--color-ink)",
             }}
           >
             <span className="workspace-pill lemon" style={{ alignSelf: "flex-start" }}>

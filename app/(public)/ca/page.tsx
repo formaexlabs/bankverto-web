@@ -1,5 +1,5 @@
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { Briefcase } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { caMetadata, caWorkspaceSchema, safeJsonLd } from "@/lib/seo";
 import { FyContinuityVisual } from "@/app/components/caldera/FeatureVisuals";
@@ -52,7 +52,6 @@ export default async function CAShowcasePage({
   searchParams: Promise<{ workspaceId?: string }>;
 }) {
   let activeWorkspaceId: string | null = null;
-  let shouldRedirectToWorkspaces = false;
   try {
     const supabase = await createClient();
     const {
@@ -71,19 +70,10 @@ export default async function CAShowcasePage({
         : list.find((w) => ["owner", "admin"].includes(w.role)) || list[0];
       if (active) {
         activeWorkspaceId = active.workspace_id;
-      } else {
-        shouldRedirectToWorkspaces = true;
       }
     }
   } catch {
     // Public preview / unconfigured environment falls through to marketing view
-  }
-
-  if (activeWorkspaceId) {
-    redirect(`/ca/clients?workspaceId=${encodeURIComponent(activeWorkspaceId)}`);
-  }
-  if (shouldRedirectToWorkspaces) {
-    redirect("/workspaces");
   }
 
   const nonce = (await headers()).get("x-nonce") ?? undefined;
@@ -94,6 +84,20 @@ export default async function CAShowcasePage({
         nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(caWorkspaceSchema) }}
       />
+      {activeWorkspaceId ? (
+        <aside className="ca-member-banner" aria-label="Active CA workspace shortcut">
+          <span className="ca-member-banner-text">
+            <Briefcase size={15} strokeWidth={1.9} aria-hidden="true" />
+            You have an active CA workspace ready.
+          </span>
+          <CapsuleButton
+            href={`/ca/clients?workspaceId=${encodeURIComponent(activeWorkspaceId)}`}
+            variant="primary"
+          >
+            Open your CA workspace
+          </CapsuleButton>
+        </aside>
+      ) : null}
       {/* Split Opening: Copy Left, Interactive FY Continuity Visual Right */}
       <section className="caldera-split-hero" style={{ marginBottom: 56 }}>
         <div
@@ -148,7 +152,7 @@ export default async function CAShowcasePage({
           {CA_STEPS.map((s) => (
             <StaggerItem key={s.num} className="caldera-panel-cream" style={{ borderRadius: 20, padding: 24, display: "flex", flexDirection: "column", gap: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span className="tabular-nums" style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 9999, background: "rgba(109, 40, 217, 0.1)", color: "var(--color-violet)" }}>
+                <span className="tabular-nums" style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 9999, background: "var(--surface-accent-tint)", color: "var(--color-violet-text)" }}>
                   {s.num}
                 </span>
                 <h3 className="display-font" style={{ fontSize: 24, lineHeight: 1, margin: 0 }}>
@@ -167,10 +171,10 @@ export default async function CAShowcasePage({
           Manual spreadsheets vs. Bankverto CA
         </h2>
         <div className="caldera-panel-cream" style={{ padding: 28, borderRadius: 20 }}>
-          <div className="caldera-matrix-row caldera-matrix-head" style={{ paddingBottom: 14, borderBottom: "1.5px dotted var(--color-ink)", fontWeight: 600, fontSize: 13 }}>
+          <div className="caldera-matrix-row caldera-matrix-head" style={{ paddingBottom: 14, borderBottom: "var(--border-strong)", fontWeight: 600, fontSize: 13 }}>
             <span>Workflow</span>
             <span>Manual Process</span>
-            <span style={{ color: "var(--color-orange)" }}>Bankverto CA</span>
+            <span style={{ color: "var(--color-orange-text)" }}>Bankverto CA</span>
           </div>
           {MATRIX.map((row, idx) => (
             <div
@@ -178,7 +182,7 @@ export default async function CAShowcasePage({
               className="caldera-matrix-row"
               style={{
                 padding: "16px 0",
-                borderBottom: idx === MATRIX.length - 1 ? "none" : "1.5px dotted rgba(7,6,7,0.22)",
+                borderBottom: idx === MATRIX.length - 1 ? "none" : "var(--border-hairline)",
                 fontSize: 15,
               }}
             >

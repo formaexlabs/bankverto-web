@@ -4,7 +4,7 @@ export function isProtectedPage(pathname: string): boolean {
   return privatePage.test(pathname);
 }
 
-export function safeReturnTo(value: unknown, fallback = "/overview"): string {
+export function safeReturnTo(value: unknown, fallback = "/dashboard"): string {
   if (
     typeof value !== "string" ||
     value.length > 4096 ||

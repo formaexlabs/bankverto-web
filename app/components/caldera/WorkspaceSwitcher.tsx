@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { User, Briefcase } from "lucide-react";
-import { MECHANICAL_EASE } from "@/lib/motion";
+import { SPRING_MICRO } from "@/lib/motion";
 import CapsuleButton from "./CapsuleButton";
 
 const WORKSPACES = [
@@ -44,37 +44,46 @@ export default function WorkspaceSwitcher() {
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+        gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
         gap: 16,
         alignItems: "stretch",
+        fontFamily: "var(--font-ui)",
       }}
     >
-      {/* Left selector column — equal height cards */}
+      {/* Left selector column — frosted surface cards */}
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {WORKSPACES.map((item) => {
           const isSelected = item.id === active;
           const Icon = item.id === "personal" ? User : Briefcase;
-          const accentColor = item.id === "personal" ? "var(--color-orange)" : "var(--color-violet)";
+          const accentBorder = item.id === "personal" ? "var(--color-orange)" : "var(--color-violet)";
+          const accentText = item.id === "personal" ? "var(--color-orange-text)" : "var(--color-violet-text)";
+          const accentBg =
+            item.id === "personal" ? "rgba(252, 80, 0, 0.12)" : "var(--surface-accent-tint)";
           return (
-            <button
+            <motion.button
               key={item.id}
               type="button"
               aria-pressed={isSelected}
               onClick={() => setActive(item.id)}
+              whileTap={{ scale: 0.97 }}
+              transition={SPRING_MICRO}
               style={{
                 flex: 1,
                 textAlign: "left",
                 padding: 24,
-                borderRadius: 20,
-                background: isSelected ? "var(--color-panel)" : "rgba(255, 255, 255, 0.45)",
-                border: isSelected ? `1.5px solid ${accentColor}` : "var(--border-hairline)",
-                boxShadow: isSelected ? "var(--shadow-low)" : "none",
+                borderRadius: "var(--radius-compact)",
+                background: isSelected ? "var(--material-thick)" : "var(--surface-subtle)",
+                WebkitBackdropFilter: isSelected ? "var(--blur-regular)" : "none",
+                backdropFilter: isSelected ? "var(--blur-regular)" : "none",
+                border: isSelected ? `1.5px solid ${accentBorder}` : "var(--border-hairline)",
+                boxShadow: isSelected ? "var(--edge-highlight), var(--shadow-float)" : "none",
                 cursor: "pointer",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "center",
                 gap: 10,
-                transition: "background-color 160ms ease, border-color 160ms ease",
+                color: "var(--color-ink)",
+                fontFamily: "var(--font-ui)",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
@@ -82,7 +91,10 @@ export default function WorkspaceSwitcher() {
                   <span className={`caldera-icon-badge ${item.id === "personal" ? "orange" : "violet"}`}>
                     <Icon size={20} strokeWidth={1.85} aria-hidden="true" />
                   </span>
-                  <span className="display-font" style={{ fontSize: 26, lineHeight: 1 }}>
+                  <span
+                    className="display-font"
+                    style={{ fontSize: 26, lineHeight: 1, letterSpacing: "-0.02em" }}
+                  >
                     {item.title}
                   </span>
                 </div>
@@ -92,9 +104,9 @@ export default function WorkspaceSwitcher() {
                       fontSize: 11,
                       fontWeight: 700,
                       padding: "4px 10px",
-                      borderRadius: 9999,
-                      background: item.id === "personal" ? "rgba(252, 80, 0, 0.12)" : "rgba(82, 74, 233, 0.12)",
-                      color: accentColor,
+                      borderRadius: "var(--radius-chip)",
+                      background: accentBg,
+                      color: accentText,
                     }}
                   >
                     Active
@@ -104,7 +116,7 @@ export default function WorkspaceSwitcher() {
               <p style={{ margin: 0, fontSize: 14, color: "var(--color-muted)", lineHeight: 1.55 }}>
                 {item.summary}
               </p>
-            </button>
+            </motion.button>
           );
         })}
       </div>
@@ -114,13 +126,14 @@ export default function WorkspaceSwitcher() {
         className={active === "personal" ? "caldera-panel-orange" : "caldera-panel-violet"}
         style={{
           padding: 28,
-          borderRadius: 20,
+          borderRadius: "var(--radius-compact)",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
           gap: 20,
           overflow: "hidden",
-          transition: "background-color 200ms ease",
+          boxShadow: "var(--shadow-low)",
+          transition: "background-color var(--duration-base) var(--ease-entrance)",
         }}
       >
         <AnimatePresence mode="wait">
@@ -129,17 +142,25 @@ export default function WorkspaceSwitcher() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.16, ease: MECHANICAL_EASE }}
+            transition={SPRING_MICRO}
           >
-            <div style={{ fontSize: 13, fontWeight: 600, opacity: 0.9, marginBottom: 12 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, opacity: 0.92, marginBottom: 12 }}>
               {current.previewTitle}
             </div>
-            <div style={{ background: "var(--color-panel)", color: "var(--color-ink)", borderRadius: 16, padding: "4px 18px" }}>
+            <div
+              style={{
+                background: "var(--color-surface-1)",
+                color: "var(--color-ink)",
+                border: "var(--border-hairline)",
+                borderRadius: 16,
+                padding: "4px 18px",
+              }}
+            >
               {current.rows.map((row, idx) => (
                 <div
                   key={row.label}
                   style={{
-                    borderTop: idx === 0 ? "none" : "1px solid rgba(7,6,7,0.09)",
+                    borderTop: idx === 0 ? "none" : "var(--border-hairline)",
                     padding: "13px 0",
                     display: "flex",
                     justifyContent: "space-between",

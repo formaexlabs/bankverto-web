@@ -8,14 +8,14 @@ for(const path of ['/accounts','/budgets','/reports','/subscriptions','/ca/invit
  assert.equal(isProtectedPage(path),true,path);
 }
 for(const value of ['https://evil.example/ca','//evil.example/ca','/\\evil.example/ca','/api/upload','/login?next=/ca','/auth/callback','/ca\n']){
- assert.equal(safeReturnTo(value),'/overview',value);
+ assert.equal(safeReturnTo(value),'/dashboard',value);
 }
 assert.equal(safeReturnTo('/ca/invite/accept?token=abcd'),'/ca/invite/accept?token=abcd');
 assert.equal(safeReturnTo('/transactions?page=3#review'),'/transactions?page=3#review');
 assert.equal(isProtectedPage('/privacy'),false);
 assert.equal(isProtectedPage('/support'),false);
 assert.equal(isProtectedPage('/ca/support'),true);
-assert.equal(safeReturnTo('/support'),'/overview');
+assert.equal(safeReturnTo('/support'),'/dashboard');
 assert.equal(isProtectedPage('/ca-not-a-route'),false);
 assert.equal(caWorkspaceHref('/ca/documents','workspace-a'),'/ca/documents?workspaceId=workspace-a');
 assert.equal(caWorkspaceHref('/pricing?family=ca#plans','workspace-a'),'/pricing?family=ca&workspaceId=workspace-a#plans');
@@ -39,7 +39,7 @@ assert.equal(settingsHref('ca','practice-a'),'/ca/settings?workspaceId=practice-
 assert.equal(settingsHref('personal'),'/settings');
 console.log('PASS isolated statement and settings destinations');
 
-assert.equal(safeReturnTo('/policies'),'/overview');
+assert.equal(safeReturnTo('/policies'),'/dashboard');
 assert.equal(isProtectedPage('/policies'),false);
 
 const {workspaceResumeDestination}=await import('../lib/workspace-resume.ts');

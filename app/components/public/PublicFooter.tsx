@@ -5,7 +5,7 @@ import { Mail } from "lucide-react";
 import GrayHalftoneField from "@/app/components/caldera/GrayHalftoneField";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import { BrandMark } from "@/app/components/Brand";
-import { TACTILE_SPRING } from "@/lib/motion";
+import { SPRING_MICRO } from "@/lib/motion";
 
 function InstagramBrandIcon() {
   return (
@@ -27,7 +27,7 @@ function XBrandIcon() {
 
 export default function PublicFooter() {
   return (
-    <footer style={{ position: "relative", overflow: "hidden", paddingTop: 72, paddingBottom: 48 }}>
+    <footer className="public-footer-shell">
       <GrayHalftoneField />
       <div className="caldera-container caldera-footer-grid">
         {/* Left: Near-Black Closing Statement Card */}
@@ -40,14 +40,17 @@ export default function PublicFooter() {
             justifyContent: "space-between",
             gap: 32,
             minHeight: 285,
+            background: "var(--color-charcoal)",
+            color: "var(--color-on-accent)",
+            border: "var(--border-hairline)",
           }}
         >
-          <div className="brand-lockup" style={{ color: "var(--color-paper)" }}>
+          <div className="brand-lockup" style={{ color: "var(--color-on-accent)" }}>
             <BrandMark />
             <span className="brand-word">Bankverto</span>
           </div>
 
-          <h2 className="caldera-compact-heading" style={{ color: "var(--color-paper)", maxWidth: 460 }}>
+          <h2 className="caldera-compact-heading" style={{ color: "var(--color-on-accent)", maxWidth: 460 }}>
             Clean books from raw statements without manual spreadsheets
           </h2>
 
@@ -61,7 +64,7 @@ export default function PublicFooter() {
         {/* Right: 3 Evenly Spaced Utility Discs + Cream 3-Column Utility Card */}
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div className="caldera-footer-discs">
-            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
+            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} transition={SPRING_MICRO}>
               <a
                 href="https://www.instagram.com/bankverto/"
                 target="_blank"
@@ -74,7 +77,7 @@ export default function PublicFooter() {
               </a>
             </motion.div>
 
-            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
+            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} transition={SPRING_MICRO}>
               <a
                 href="https://x.com/formaexlabs"
                 target="_blank"
@@ -87,7 +90,7 @@ export default function PublicFooter() {
               </a>
             </motion.div>
 
-            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
+            <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} transition={SPRING_MICRO}>
               <a
                 href="mailto:support.bankverto@gmail.com"
                 aria-label="Email support"
@@ -108,15 +111,10 @@ export default function PublicFooter() {
               flexDirection: "column",
               justifyContent: "space-between",
               gap: 24,
+              fontFamily: "var(--font-ui)",
             }}
           >
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                gap: 16,
-              }}
-            >
+            <div className="public-footer-links">
               <nav aria-label="Product links" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-muted)" }}>
                   Product
