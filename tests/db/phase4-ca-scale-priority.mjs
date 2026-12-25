@@ -4,7 +4,7 @@ import {PGlite} from '@electric-sql/pglite';
 
 // Runs the Phase 4 migration against stub tables and the real has_plan_feature implementation.
 const db = new PGlite();
-const migration = readFileSync('database/supabase/migrations/20261220070000_phase4_ca_scale_and_priority_classes.sql', 'utf8');
+const migration = readFileSync('database/supabase/migrations/20261220162835_phase4_ca_scale_and_priority_classes.sql', 'utf8');
 const entitlements = readFileSync('database/supabase/migrations/20260928185655_durable_usage_and_access.sql', 'utf8');
 const hasPlanFeature = entitlements.slice(
   entitlements.indexOf('create or replace function public.has_plan_feature'),
@@ -66,7 +66,7 @@ try {
   `);
   await db.exec(hasPlanFeature);
   await db.exec('grant execute on all functions in schema public to authenticated, service_role');
-  await db.exec(readFileSync('database/supabase/migrations/20261130100000_processing_concurrency_gate.sql', 'utf8'));
+  await db.exec(readFileSync('database/supabase/migrations/20261130050939_processing_concurrency_gate.sql', 'utf8'));
   await db.exec(migration);
   await db.exec('grant execute on function public.claim_processing_job_gated(uuid,text,integer,integer,integer) to service_role');
 

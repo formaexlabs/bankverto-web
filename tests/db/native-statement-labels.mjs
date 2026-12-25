@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 
 const db = new PGlite();
-const migration = readFileSync('database/supabase/migrations/20261220171000_native_statement_tier1_labels.sql', 'utf8');
+const migration = readFileSync('database/supabase/migrations/20261221043832_native_statement_tier1_labels.sql', 'utf8');
 const W = '11111111-1111-4111-8111-111111111111', OTHER = '22222222-2222-4222-8222-222222222222';
 const JOB = '33333333-3333-4333-8333-333333333333', DOC = '44444444-4444-4444-8444-444444444444';
 const CAT_OWN = '55555555-5555-4555-8555-555555555555', CAT_SHARED = '66666666-6666-4666-8666-666666666666', CAT_FOREIGN = '77777777-7777-4777-8777-777777777777';

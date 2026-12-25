@@ -65,7 +65,7 @@ const {processingTopic,resolveProcessingPriorityClass,classUsesPriorityLane,norm
  const worker=fs.readFileSync('lib/processing/statement-job.ts','utf8');
  assert(worker.includes('p_fallback_class')&&worker.includes('p_workspace_cap')&&worker.includes('p_max_active'),'worker uses the weighted scheduler gate');
  assert(worker.includes("'PGRST202', '42883'"),'worker falls back to the legacy gate until the migration is applied');
- const sql=fs.readFileSync('database/supabase/migrations/20261220070000_phase4_ca_scale_and_priority_classes.sql','utf8');
+ const sql=fs.readFileSync('database/supabase/migrations/20261220162835_phase4_ca_scale_and_priority_classes.sql','utf8');
  assert(/set_processing_job_priority_class\(p_job_id uuid\)/.test(sql),'class setter takes no class argument');
  assert(/higher_processing_priority/.test(sql)&&/priority_processing/.test(sql),'class resolution consumes both entitlements');
  console.log('PASS priority classes for every tier, anti-spoofing, scheduler wiring and rolling-deploy fallback');

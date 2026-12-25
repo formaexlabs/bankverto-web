@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const job = fs.readFileSync('lib/processing/statement-job.ts', 'utf8');
-const sql = fs.readFileSync('database/supabase/migrations/20261220171000_native_statement_tier1_labels.sql', 'utf8');
+const sql = fs.readFileSync('database/supabase/migrations/20261221043832_native_statement_tier1_labels.sql', 'utf8');
 const ui = fs.readFileSync('app/(app)/statements/[id]/SemanticEnrichmentStatus.tsx', 'utf8');
 
 // Deterministic labels are applied before completion on both finalize paths.

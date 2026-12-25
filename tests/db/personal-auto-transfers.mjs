@@ -161,7 +161,7 @@ try {
   const m0 = fs.readFileSync('database/supabase/migrations/20261104165715_account_scoped_analytics.sql', 'utf8');
   await db.exec(m0);
 
-  const m1 = fs.readFileSync('database/supabase/migrations/20261213114500_polish_account_duplicates_subscriptions_ca_rules.sql', 'utf8');
+  const m1 = fs.readFileSync('database/supabase/migrations/20261213120031_polish_account_duplicates_subscriptions_ca_rules.sql', 'utf8');
   await db.exec(m1.slice(m1.indexOf('CREATE OR REPLACE VIEW public.personal_spending_events'), m1.indexOf('CREATE OR REPLACE FUNCTION public.personal_analytics_for_account')));
 
   const m2 = fs.readFileSync('database/supabase/migrations/20261213145354_personal_auto_transfers_and_ist_exports.sql', 'utf8');

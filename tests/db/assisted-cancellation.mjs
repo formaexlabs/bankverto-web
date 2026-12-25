@@ -20,8 +20,8 @@ const hasPlanFeature = between(
   "create or replace function public.has_plan_feature",
   "create or replace function public.get_monthly_personal_usage",
 );
-const writeGate = read("20261222131713_tally_export_entitlement_and_subscription_write_gate.sql");
-const assisted = read("20261225123000_assisted_subscription_cancellation.sql");
+const writeGate = read("20261223040421_tally_export_entitlement_and_subscription_write_gate.sql");
+const assisted = read("20261225130252_assisted_subscription_cancellation.sql");
 
 const U = {
   paid: "11111111-1111-4111-8111-111111111111",

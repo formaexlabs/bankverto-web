@@ -13,7 +13,7 @@ const tables = between(read('20261204000000_unified_v3_humanization_and_subscrip
   'CREATE TABLE IF NOT EXISTS public.recurring_subscriptions', 'CREATE OR REPLACE FUNCTION public.get_personal_recurring_insights');
 const hasPlanFeature = between(read('20260928185655_durable_usage_and_access.sql'),
   'create or replace function public.has_plan_feature', 'create or replace function public.get_monthly_personal_usage');
-const migration = read('20261222131713_tally_export_entitlement_and_subscription_write_gate.sql');
+const migration = read('20261223040421_tally_export_entitlement_and_subscription_write_gate.sql');
 
 const U = {paid: '11111111-1111-4111-8111-111111111111', free: '22222222-2222-4222-8222-222222222222', admin: '33333333-3333-4333-8333-333333333333'};
 const W = {paid: 'aaaaaaaa-1111-4111-8111-111111111111', free: 'aaaaaaaa-2222-4222-8222-222222222222', admin: 'aaaaaaaa-3333-4333-8333-333333333333'};

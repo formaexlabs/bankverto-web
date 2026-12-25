@@ -34,7 +34,7 @@ assert(strategy.includes('Paid checkout remains disabled'));
  const db=new PGlite();
  const entitlements=read('database/supabase/migrations/20260928185655_durable_usage_and_access.sql');
  const hasPlanFeature=entitlements.slice(entitlements.indexOf('create or replace function public.has_plan_feature'),entitlements.indexOf('create or replace function public.get_monthly_personal_usage'));
- const gate=read('database/supabase/migrations/20261222131713_tally_export_entitlement_and_subscription_write_gate.sql');
+ const gate=read('database/supabase/migrations/20261223040421_tally_export_entitlement_and_subscription_write_gate.sql');
  const update=gate.slice(gate.indexOf('UPDATE public.billing_plans'),gate.indexOf('-- 2. Personal subscription writes.'));
  const user='11111111-1111-4111-8111-111111111111';
  await db.exec(`

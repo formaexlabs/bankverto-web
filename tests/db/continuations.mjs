@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 
 export async function run(db, assert) {
-  await db.exec(fs.readFileSync('database/supabase/migrations/20261130090000_large_statement_budgeted_yield.sql','utf8'));
-  await db.exec(fs.readFileSync('database/supabase/migrations/20261130100000_processing_concurrency_gate.sql','utf8'));
+  await db.exec(fs.readFileSync('database/supabase/migrations/20261130050605_large_statement_budgeted_yield.sql','utf8'));
+  await db.exec(fs.readFileSync('database/supabase/migrations/20261130050939_processing_concurrency_gate.sql','utf8'));
   const job = '55555555-5555-4555-8555-555555555555';
   const signature = 'a'.repeat(64);
   async function reject(sql, args, message, description) {

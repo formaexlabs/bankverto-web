@@ -16,5 +16,5 @@ Gemma is the only document-reading authority for PDF and image inputs in both wo
 - Pages are read by a concurrent pool (`BANKVERTO_VISION_CONCURRENCY`, default 4, max 8). Each page is sealed and checkpointed as soon as it finishes; rows are assembled in page order afterwards.
 - Transient provider errors (timeout, 429, unreachable, malformed output) are retried up to 3 times per page with backoff (`BANKVERTO_VISION_RETRY_BASE_MS`, default 1500).
 - When the ~250s invocation budget is spent, unfinished pages return to the queue and the job yields (`continuing`) and is redelivered after 5s; completed pages are never re-read. Consecutive yields with no progress are capped at 6 by `processing_jobs.stalled_yields`.
-- Apply migration `20261130090000_large_statement_budgeted_yield.sql` BEFORE deploying this worker.
+- Apply migration `20261130050605_large_statement_budgeted_yield.sql` BEFORE deploying this worker.
 - Lower concurrency if Cloudflare Workers AI returns frequent 429s. Vercel Pro (800s functions) increases pages per invocation but is not required.

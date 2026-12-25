@@ -331,7 +331,7 @@ test('5. PGlite atomic lock + (document_id, row_fingerprint) idempotency prevent
     `);
 
     const sql = fs.readFileSync(
-      'database/supabase/migrations/20261213125500_atomic_statement_finalizer_and_row_fingerprint.sql',
+      'database/supabase/migrations/20261213130130_atomic_statement_finalizer_and_row_fingerprint.sql',
       'utf8',
     );
     await db.exec(sql);

@@ -184,7 +184,7 @@ test('Large 500-row statements partition cleanly on page boundaries into bounded
 });
 
 test('Database migration includes expanded constraints, trigger, and resilient RPCs', () => {
-  const sql = readFileSync('database/supabase/migrations/20261213111000_transaction_schema_safety_net.sql', 'utf8');
+  const sql = readFileSync('database/supabase/migrations/20261213110559_transaction_schema_safety_net.sql', 'utf8');
   assert.match(sql, /transactions_category_source_check/);
   assert.match(sql, /cloudflare_workers_ai/);
   assert.match(sql, /normalize_transaction_row_before_write/);

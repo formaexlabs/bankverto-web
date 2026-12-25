@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 
 const db = new PGlite();
-const migration = readFileSync('database/supabase/migrations/20261213050000_backend_pipeline_hardening.sql', 'utf8');
+const migration = readFileSync('database/supabase/migrations/20261213101826_backend_pipeline_hardening.sql', 'utf8');
 
 const u1 = '11111111-1111-4111-8111-000000000001';
 const wsPersonal = '11111111-1111-4111-8111-000000000011';

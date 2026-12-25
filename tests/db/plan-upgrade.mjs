@@ -20,9 +20,9 @@ try{
  `);
  const migration=name=>fs.readFileSync(new URL('../../database/supabase/migrations/'+name,import.meta.url),'utf8');
  await db.exec(migration('20261018125628_prevent_subscription_auth_regression.sql'));
- await db.exec(migration('20261223123414_tiered_checkout_supersede.sql'));
- await db.exec(migration('20261223123414_tiered_checkout_supersede.sql')); // safe to re-run
- await db.exec(migration('20261224103500_keep_superseded_checkouts_closed.sql'));
+ await db.exec(migration('20261224041534_tiered_checkout_supersede.sql'));
+ await db.exec(migration('20261224041534_tiered_checkout_supersede.sql')); // safe to re-run
+ await db.exec(migration('20261224104620_keep_superseded_checkouts_closed.sql'));
 
  const plan=async code=>(await db.query(`insert into billing_plans(id,code,family,billing_interval,razorpay_plan_id)
   values(gen_random_uuid(),$1,'personal','monthly',$2) returning id`,[code,'plan_'+code])).rows[0].id;

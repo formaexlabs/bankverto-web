@@ -24,7 +24,7 @@ try{
  create table financial_accounts(id uuid primary key,workspace_id uuid,name text,account_type text default 'bank',currency text default 'INR',active boolean default true);
  create table documents(id uuid primary key default gen_random_uuid(),workspace_id uuid,financial_account_id uuid,status text,review_period_start date,review_period_end date,statement_metadata jsonb,created_at timestamptz default now());
  create function public.is_workspace_member(ws uuid) returns boolean language sql stable as $$select exists(select 1 from public.workspaces where id=ws and owner_id=auth.uid())$$;`);
- const migration=fs.readFileSync('database/supabase/migrations/20261219150000_personal_account_balance_overview.sql','utf8');
+ const migration=fs.readFileSync('database/supabase/migrations/20261220012002_personal_account_balance_overview.sql','utf8');
  await db.exec(migration);
 
  const owner=randomUUID(),other=randomUUID(),ws=randomUUID(),foreignWs=randomUUID(),caWs=randomUUID();

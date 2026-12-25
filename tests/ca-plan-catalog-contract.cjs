@@ -71,7 +71,7 @@ const base={userId:'u',workspaceId:'w',planCode:'ca_solo',batchSize:1,documentId
  assert(prepare.indexOf('checkCABulkIntake(')<prepare.indexOf('createSignedUploadUrl'),'checked before a signed URL is issued');
  const legacy=fs.readFileSync('app/api/upload/route.ts','utf8');
  assert(legacy.indexOf('checkCABulkIntake(')<legacy.indexOf("rpc('prepare_account_consented_statement_upload'"),'checked before the quota is reserved');
- const migration=fs.readFileSync('database/supabase/migrations/20261220070000_phase4_ca_scale_and_priority_classes.sql','utf8');
+ const migration=fs.readFileSync('database/supabase/migrations/20261220162835_phase4_ca_scale_and_priority_classes.sql','utf8');
  assert(/ca_bulk_upload/.test(migration)&&/ca_solo/.test(migration),'the entitlement is defined in the catalog migration');
  console.log('PASS CA plan catalog contract: no retired plan labels, catalog-derived tiers and fail-closed ca_bulk_upload enforcement');
 })().catch(e=>{console.error(e);process.exitCode=1});

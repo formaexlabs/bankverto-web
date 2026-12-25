@@ -5,7 +5,7 @@ import {PGlite} from '@electric-sql/pglite';
 const directory = 'database/supabase/migrations/';
 const file = readdirSync(directory).find(name => name.endsWith('_atomic_ledger_and_review_direction.sql'));
 assert.ok(file, 'atomic ledger migration exists');
-const hardening = readFileSync(directory + '20261213125500_atomic_statement_finalizer_and_row_fingerprint.sql', 'utf8');
+const hardening = readFileSync(directory + '20261213130130_atomic_statement_finalizer_and_row_fingerprint.sql', 'utf8');
 const finalizer = hardening.match(/create or replace function public\.finalize_cloudflare_statement_checkpoints\([\s\S]*?\n(\$\w*\$);/i)?.[0];
 assert.ok(finalizer, 'finalizer definition found');
 

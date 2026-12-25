@@ -509,7 +509,7 @@ async function run() {
   assert(confirmHtml.includes('Verifying\\u2026'));
   console.log('PASS /auth/confirm GET Bankverto styled card and double-tap protection');
 
-  // 9. PGlite integration check for 20261213114500_polish_account_duplicates_subscriptions_ca_rules.sql
+  // 9. PGlite integration check for 20261213120031_polish_account_duplicates_subscriptions_ca_rules.sql
   const { PGlite } = await import('@electric-sql/pglite');
   const db = new PGlite();
   try {
@@ -546,7 +546,7 @@ async function run() {
       create or replace function public.personal_analytics(p_from date default null, p_to date default null, p_currency text default null) returns jsonb language sql stable as $$select '{}'::jsonb$$;
     `);
     const sql = fs.readFileSync(
-      'database/supabase/migrations/20261213114500_polish_account_duplicates_subscriptions_ca_rules.sql',
+      'database/supabase/migrations/20261213120031_polish_account_duplicates_subscriptions_ca_rules.sql',
       'utf8',
     );
     await db.exec(sql);

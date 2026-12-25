@@ -119,7 +119,7 @@ test('workers-ai passes Page 1 column header layout without transaction rows to 
 
 test('SQL migration enforces multi-chunk rollback, pending page quota lock, and manual edit/deleted doc protection', async () => {
   const db = new PGlite();
-  const baseSql = readFileSync('database/supabase/migrations/20261213050000_backend_pipeline_hardening.sql', 'utf8');
+  const baseSql = readFileSync('database/supabase/migrations/20261213101826_backend_pipeline_hardening.sql', 'utf8');
   const newSql = readFileSync('database/supabase/migrations/20261213151234_pipeline_atomicity_quota_lock_and_semantic_protection.sql', 'utf8');
 
   const u1 = '11111111-1111-4111-8111-000000000001';
