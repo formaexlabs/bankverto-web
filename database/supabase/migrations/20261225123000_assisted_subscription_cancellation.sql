@@ -83,7 +83,7 @@ DECLARE
   END;
   v_class text := CASE
     WHEN p_classification IN ('subscription', 'loan_emi', 'brokerage_transfer', 'unknown_recurring') THEN p_classification
-    ELSE 'subscription'
+    ELSE NULL
   END;
   v_cycle_days integer := CASE
     WHEN v_cycle = 'yearly' THEN 365
@@ -123,11 +123,12 @@ BEGIN
 
     UPDATE public.recurring_subscriptions
     SET status = 'cancel_requested',
+        revoked_at = NULL,
         cancel_requested_at = now(),
         expected_end_date = v_expected,
         verified_stopped_at = NULL,
         charged_again_at = NULL,
-        classification = coalesce(v_class, classification),
+        classification = coalesce(v_class, classification, 'subscription'),
         revoke_reason = coalesce(v_reason, revoke_reason),
         updated_at = now()
     WHERE id = v_sub.id
@@ -147,15 +148,16 @@ BEGIN
     ) VALUES (
       v_user, p_workspace_id, v_key, v_name, v_cycle, p_amount,
       p_currency, p_last_charged_at, left(nullif(btrim(coalesce(p_payment_rail, '')), ''), 60),
-      'cancel_requested', now(), v_expected, NULL, NULL, v_class, v_reason
+      'cancel_requested', now(), v_expected, NULL, NULL, coalesce(v_class, 'subscription'), v_reason
     )
     ON CONFLICT (user_id, merchant_pattern_key) DO UPDATE
       SET status = 'cancel_requested',
+          revoked_at = NULL,
           cancel_requested_at = now(),
           expected_end_date = excluded.expected_end_date,
           verified_stopped_at = NULL,
           charged_again_at = NULL,
-          classification = excluded.classification,
+          classification = coalesce(v_class, r.classification, 'subscription'),
           revoke_reason = coalesce(excluded.revoke_reason, r.revoke_reason),
           updated_at = now()
       WHERE r.workspace_id = excluded.workspace_id
@@ -235,7 +237,9 @@ AS $function$
 DECLARE
   v_user uuid := auth.uid();
   v_latest_period_end date;
+  v_active_accounts integer := 0;
   v_sub public.recurring_subscriptions%rowtype;
+  v_norm_key text;
   v_latest_debit date;
   v_cycle_days integer;
   v_updated integer := 0;
@@ -248,12 +252,11 @@ BEGIN
     RAISE EXCEPTION 'workspace_access_denied' USING errcode = '42501';
   END IF;
 
-  SELECT max(d.review_period_end)
-  INTO v_latest_period_end
-  FROM public.documents d
-  WHERE d.workspace_id = p_workspace_id
-    AND d.status::text = 'completed'
-    AND d.review_period_end IS NOT NULL;
+  SELECT count(*)::integer
+  INTO v_active_accounts
+  FROM public.financial_accounts fa
+  WHERE fa.workspace_id = p_workspace_id
+    AND coalesce(fa.active, true) = true;
 
   FOR v_sub IN
     SELECT *
@@ -264,25 +267,37 @@ BEGIN
       AND r.cancel_requested_at IS NOT NULL
     FOR UPDATE
   LOOP
-    SELECT max(t.transaction_date)
-    INTO v_latest_debit
-    FROM public.transactions t
-    WHERE t.workspace_id = p_workspace_id
-      AND t.direction = 'debit'
-      AND t.amount > 0
-      AND t.currency::text = v_sub.currency
-      AND t.transaction_date > (v_sub.cancel_requested_at AT TIME ZONE 'Asia/Kolkata')::date
-      AND (
-        position(
-          v_sub.merchant_pattern_key IN regexp_replace(
-            upper(coalesce(nullif(btrim(t.counterparty_name), ''), nullif(btrim(t.merchant_name), ''), nullif(btrim(t.description), ''), nullif(btrim(t.merchant_raw), ''), '')),
-            '[^A-Z0-9]+',
-            '_',
-            'g'
+    v_norm_key := btrim(regexp_replace(upper(btrim(coalesce(v_sub.merchant_pattern_key, ''))), '[^A-Z0-9]+', '_', 'g'), '_');
+    v_latest_debit := NULL;
+
+    -- Require at least 3 normalized characters so empty/short keys cannot trigger false positives.
+    IF length(v_norm_key) >= 3 THEN
+      SELECT max(t.transaction_date)
+      INTO v_latest_debit
+      FROM public.transactions t
+      WHERE t.workspace_id = p_workspace_id
+        AND t.direction = 'debit'
+        AND t.amount > 0
+        AND t.currency::text = v_sub.currency
+        AND t.transaction_date > (v_sub.cancel_requested_at AT TIME ZONE 'Asia/Kolkata')::date
+        AND (
+          position(
+            '_' || v_norm_key || '_' IN '_' || btrim(
+              regexp_replace(
+                upper(concat_ws(' ', t.counterparty_name, t.merchant_name, t.description, t.merchant_raw)),
+                '[^A-Z0-9]+',
+                '_',
+                'g'
+              ),
+              '_'
+            ) || '_'
+          ) > 0
+          OR (
+            length(btrim(coalesce(v_sub.display_name, ''))) >= 3
+            AND upper(btrim(coalesce(t.counterparty_name, ''))) = upper(btrim(v_sub.display_name))
           )
-        ) > 0
-        OR upper(coalesce(nullif(btrim(t.counterparty_name), ''), nullif(btrim(t.merchant_name), ''), '')) = upper(v_sub.display_name)
-      );
+        );
+    END IF;
 
     IF v_latest_debit IS NOT NULL THEN
       UPDATE public.recurring_subscriptions
@@ -300,6 +315,26 @@ BEGIN
       WHEN v_sub.billing_cycle = 'quarterly' THEN 90
       ELSE 30
     END;
+
+    -- Scope verified_stopped statement coverage to the subscription's linked account when present.
+    -- If unlinked and the workspace has multiple active accounts, skip auto-promotion to avoid false stops.
+    v_latest_period_end := NULL;
+    IF v_sub.account_id IS NOT NULL THEN
+      SELECT max(d.review_period_end)
+      INTO v_latest_period_end
+      FROM public.documents d
+      WHERE d.workspace_id = p_workspace_id
+        AND d.status::text = 'completed'
+        AND d.financial_account_id = v_sub.account_id
+        AND d.review_period_end IS NOT NULL;
+    ELSIF v_active_accounts <= 1 THEN
+      SELECT max(d.review_period_end)
+      INTO v_latest_period_end
+      FROM public.documents d
+      WHERE d.workspace_id = p_workspace_id
+        AND d.status::text = 'completed'
+        AND d.review_period_end IS NOT NULL;
+    END IF;
 
     IF v_latest_period_end IS NOT NULL
       AND v_sub.expected_end_date IS NOT NULL
