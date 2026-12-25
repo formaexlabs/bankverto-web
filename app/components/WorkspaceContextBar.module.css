@@ -1,3 +1,0 @@
-@media(min-width:1024px) {
-  .detail:global(.workspace-context-bar):global(.detail-breadcrumb) { display:flex; }
-}

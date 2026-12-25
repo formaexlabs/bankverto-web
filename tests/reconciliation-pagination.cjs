@@ -4,22 +4,10 @@ const Module=require('node:module');
 const ts=require('typescript');
 
 const routeFile='app/api/ca/reconciliation/route.ts';
-const pageFile='app/(app)/ca/reconciliation/ReconciliationView.tsx';
-for(const path of [routeFile,pageFile]){
- const source=ts.createSourceFile(path,fs.readFileSync(path,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
- assert.equal(source.parseDiagnostics.length,0,
-  path+' TSX parser errors: '+source.parseDiagnostics.map(item=>item.messageText).join('; '));
-}
-const page=fs.readFileSync(pageFile,'utf8');
-assert(page.includes('params.set("page",String(page))'),'The CA review UI must request its selected page');
-assert(page.includes('RECON_PAGE_SIZE=100'),'The page size must be shared by navigation and server results');
-assert(page.includes('data.total')&&page.includes('data.page!==page')&&page.includes('data.pageSize!==RECON_PAGE_SIZE')&&page.includes('data.items.length!==Math.min(RECON_PAGE_SIZE,Math.max(0,data.total-(page-1)*RECON_PAGE_SIZE))'),
- 'Do not mark a partial or malformed queue response as verified');
-assert(page.includes('Page {page} of {maxPage}'),'The review UI must show the total number of pages');
-assert(page.includes('aria-label="Reconciliation pages"'),'Pagination must have a navigable landmark');
-assert(page.includes('setPage(1);setFilter(value)'),'Switching a status filter resets pagination');
-assert(page.includes('queueReady?total??"—"'),'The queue count must report the full total, not only visible items');
-assert(!page.includes('queueReady?items.length'),'Visible subset must never be shown as complete queue total');
+const source=ts.createSourceFile(routeFile,fs.readFileSync(routeFile,'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+assert.equal(source.parseDiagnostics.length,0,
+ routeFile+' TSX parser errors: '+source.parseDiagnostics.map(item=>item.messageText).join('; '));
+assert.equal(fs.existsSync('app/(app)/ca/reconciliation/ReconciliationView.tsx'),false,'retired ReconciliationView remains deleted');
 
 const route=fs.readFileSync(routeFile,'utf8');
 assert(!route.includes('.limit(500)'),'A fixed first-page cap must not conceal older exceptions');

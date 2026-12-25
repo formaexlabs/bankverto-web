@@ -51,14 +51,8 @@ assert(!footer.includes('footer-callouts')&&!footer.includes('footer-wordmark'),
 assert(!footerCss.includes('.reference-footer .footer-callout{'),'delete superseded footer styles rather than hiding old cards');
 assert(!footerCss.includes('.reference-footer .footer-wordmark{'));
 assert(!footerCss.includes('footer-intro'),'remove unused banner CSS including responsive overrides');
-const homeCss=read('app/components/HomeExperience.module.css');
-const home=read('app/components/HomeExperience.tsx');
-assert(home.includes('<h2>Before you start.</h2><div className={styles.faq}>'));
-assert(homeCss.includes('.questions>h2{font-size:36px;align-self:center;justify-self:center;text-align:center;margin:0}'),'center FAQ heading within its desktop column');
-assert(homeCss.includes('.questions{grid-template-columns:1fr;gap:24px}'),'preserve stacked FAQ layout at narrow widths');
-assert.equal((home.match(/<details><summary>/g)||[]).length,5,'keep the five FAQ entries intact');
-assert(home.includes('href="/upload"')&&home.includes('href="/signup"'),'preserve actual upload and signup actions elsewhere');
 assert(footer.includes('href="/privacy"')&&footer.includes('href="/terms"')&&footer.includes('href="/security"'));
+assert.equal(fs.existsSync('app/components/HomeExperience.tsx'),false,'retired HomeExperience remains deleted');
 
 
 console.log('PASS public funnel syntax, protected checkout boundaries, flat auth and quiet footer navigation');

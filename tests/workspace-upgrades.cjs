@@ -104,12 +104,4 @@ assert(authSource.includes("'We could not sign you in. Check your email and pass
 assert.match(signinMarkup,/next=%2Fprivacy%23privacy-preferences/);
 console.log('PASS signup legal/adult gates, privacy-only AI preference, gated verification resend, and privacy sign-in return');
 console.log('PASS settings billing isolation and client permission handling');
-const ScopedLink=({href,children,...props})=>React.createElement('a',{...props,href:href+(href.includes('?')?'&':'?')+'workspaceId=practice-1'},children);
-const AccessPanel=compile('app/components/AccessPanel.tsx',{'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)}}).default;
-const FeatureAccess=compile('app/components/FeatureAccess.tsx',{'../(app)/ca/CAWorkspaceLink':{default:ScopedLink},'./AccessPanel':{default:AccessPanel}}).default;
-const feature={feature:'Ledger mapping',plan:'CA Solo',description:'Map categories to ledger accounts.'};
-const paidGate=renderToStaticMarkup(React.createElement(FeatureAccess,feature));
-assert.match(paidGate,/Plan &amp; usage/);assert.match(paidGate,/\/ca\/settings\?tab=billing&amp;workspaceId=practice-1/);assert.doesNotMatch(paidGate,/Switch workspace|Access required/);
-const roleGate=renderToStaticMarkup(React.createElement(FeatureAccess,{...feature,planRequired:false}));
-assert.match(roleGate,/Practice manager access required/);assert.doesNotMatch(roleGate,/Plan &amp; usage|billing\/upgrade/);
-console.log('PASS inactive plan gates show plan status without misleading checkout controls');
+assert.equal(fs.existsSync('app/components/FeatureAccess.tsx'),false,'retired FeatureAccess remains deleted');
