@@ -125,20 +125,9 @@ export default function SourceReview({
   return (
     <aside className="source-review" aria-labelledby={headingId}>
       <div className="section-head">
-        <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8}}>
+        <div className="source-review-title-row">
           <h3 id={headingId} ref={heading} tabIndex={-1}>Source evidence</h3>
-          <span
-            style={{
-              display:"inline-flex",
-              alignItems:"center",
-              padding:"3px 10px",
-              borderRadius:999,
-              fontSize:12,
-              background:"rgba(40,35,31,0.06)",
-              color:"var(--color-ink-muted, #61594f)",
-              border:"1px solid rgba(40,35,31,0.1)",
-            }}
-          >
+          <span className="source-retention-pill">
             {retentionLabel}
           </span>
         </div>
@@ -232,23 +221,9 @@ export default function SourceReview({
       {reviewFields.length > 0 && (
         <div className="source-review-fields">
           <strong>Fields to verify</strong>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+          <div className="source-review-pills">
             {reviewFields.map((field) => (
-              <span
-                key={field}
-                className="source-review-pill"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  padding: "3px 10px",
-                  borderRadius: 999,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  background: "#fef3c7",
-                  color: "#92400e",
-                  border: "1px solid #fde68a",
-                }}
-              >
+              <span key={field} className="source-review-pill">
                 {fieldLabel(field)}
               </span>
             ))}
@@ -284,28 +259,16 @@ export default function SourceReview({
                       referrerPolicy="no-referrer"
                     />
                   </div>
-                  <div
-                    className="source-pdf-mobile-card"
-                    style={{
-                      padding: "12px 14px",
-                      borderRadius: 12,
-                      background: "#ffffff",
-                      border: "1px solid rgba(40,35,31,0.12)",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 10,
-                    }}
-                  >
-                    <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                  <div className="source-pdf-mobile-card">
+                    <p className="muted source-pdf-mobile-hint">
                       Page {selection.page || 1}{selection.row ? ` · Row ${selection.row}` : ""} · Open in your device PDF viewer for crisp zoom on iOS &amp; Android.
                     </p>
                     <a
-                      className="btn primary"
+                      className="btn primary source-pdf-mobile-cta"
                       href={source.url + "#page=" + (selection.page || 1)}
                       target="_blank"
                       rel="noopener noreferrer"
                       referrerPolicy="no-referrer"
-                      style={{ width: "100%", textAlign: "center" }}
                     >
                       Open PDF page {selection.page || 1}
                     </a>

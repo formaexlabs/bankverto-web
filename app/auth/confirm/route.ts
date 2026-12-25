@@ -37,14 +37,33 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
 <meta name="referrer" content="${referrerPolicy}">
 <title>Bankverto — Account confirmation</title>
 <style${nonceAttr}>
+  :root {
+    color-scheme: light dark;
+    --bg: #e2e2df;
+    --card: #f7f6f2;
+    --ink: #070607;
+    --muted: #575552;
+    --border: rgba(7, 6, 7, 0.1);
+    --btn-border: rgba(7, 6, 7, 0.2);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151317;
+      --card: #1e1c21;
+      --ink: #f4f3ef;
+      --muted: #a9a6a0;
+      --border: rgba(244, 243, 239, 0.12);
+      --btn-border: rgba(244, 243, 239, 0.22);
+    }
+  }
   *, *::before, *::after { box-sizing: border-box; }
   html, body {
     margin: 0;
     padding: 0;
     min-height: 100%;
-    background: #f6f4ef;
-    color: #28231f;
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   .confirm-shell {
@@ -57,9 +76,9 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
   .confirm-card {
     width: 100%;
     max-width: 420px;
-    background: #ffffff;
-    border: 1px solid #e5e0d8;
-    border-radius: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
     padding: 32px 28px;
   }
   .confirm-brand {
@@ -70,7 +89,7 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
     font-weight: 700;
     font-size: 20px;
     letter-spacing: -0.02em;
-    color: #28231f;
+    color: var(--ink);
     text-decoration: none;
   }
   h1 {
@@ -78,13 +97,13 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
     font-size: 24px;
     line-height: 1.25;
     letter-spacing: -0.02em;
-    color: #28231f;
+    color: var(--ink);
   }
   p {
     margin: 0 0 24px;
     font-size: 15px;
     line-height: 1.55;
-    color: #61594f;
+    color: var(--muted);
   }
   .confirm-btn {
     width: 100%;
@@ -93,7 +112,7 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
     border: 0;
     border-radius: 9999px;
     background: #fc5000;
-    color: #ffffff;
+    color: #f7f6f2;
     font-family: inherit;
     font-size: 15px;
     font-weight: 600;
@@ -102,7 +121,7 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
     transition: opacity 0.14s ease, transform 0.14s ease;
   }
   .confirm-btn:hover:not(:disabled) { opacity: 0.94; }
-  .confirm-btn:active:not(:disabled) { transform: scale(0.98); }
+  .confirm-btn:active:not(:disabled) { transform: scale(0.97); }
   .confirm-btn:disabled { opacity: 0.65; cursor: not-allowed; }
   .confirm-back {
     display: inline-flex;
@@ -112,8 +131,8 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
     min-height: 44px;
     padding: 10px 18px;
     border-radius: 9999px;
-    border: 1px solid #d9d3c9;
-    color: #28231f;
+    border: 1px solid var(--btn-border);
+    color: var(--ink);
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
@@ -121,7 +140,7 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
   .confirm-foot {
     margin: 18px 0 0;
     font-size: 12px;
-    color: #7c7369;
+    color: var(--muted);
   }
 </style>
 </head>

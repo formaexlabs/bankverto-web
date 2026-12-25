@@ -37,10 +37,7 @@ export type SubscriptionCounts = {
   lockedActive: number;
 };
 
-const PILL_STYLE: React.CSSProperties = {
-  whiteSpace: "nowrap",
-  flexShrink: 0,
-};
+// Pills use .sub-pill class (white-space: nowrap; flex-shrink: 0;)
 
 function itemKey(item: SubscriptionItem): string {
   return `${item.match_name}::${item.currency}`;
@@ -285,84 +282,64 @@ export default function SubscriptionsClient({
     const mailtoHref = guide && draft ? buildCancellationMailto(guide, draft) : null;
 
     return (
-      <article
-        key={key}
-        className="workspace-card"
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          gap: 14,
-          minWidth: 0,
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              flexWrap: "wrap",
-              gap: 8,
-              marginBottom: 8,
-            }}
-          >
-            <strong style={{ fontSize: 17, lineHeight: 1.25, minWidth: 0, overflowWrap: "anywhere" }}>
+      <article key={key} className="workspace-card sub-card">
+        <div className="sub-card-top">
+          <div className="sub-card-head">
+            <strong className="sub-card-name">
               {sub.display_name}
             </strong>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+            <div className="sub-card-pills">
               {statusMeta && (
-                <span className={statusMeta.className} style={PILL_STYLE}>
+                <span className={`${statusMeta.className} sub-pill`}>
                   {statusMeta.label}
                 </span>
               )}
-              <span className="workspace-pill lemon" style={PILL_STYLE}>
+              <span className="workspace-pill lemon sub-pill">
                 {sub.payment_rail}
               </span>
             </div>
           </div>
 
-          <div className="display-font tabular-nums" style={{ fontSize: "clamp(1.75rem, 6vw, 2.1rem)", lineHeight: 1.05, marginBottom: 6 }}>
+          <div className="display-font tabular-nums sub-amount">
             {formatMoney(sub.average_amount, sub.currency)}
-            <span style={{ fontSize: 13, fontFamily: "var(--font-sans)", fontWeight: 500, color: "var(--color-muted)" }}>
+            <span className="sub-cycle">
               {" "}
               / {sub.billing_cycle}
             </span>
           </div>
 
-          <div className="tabular-nums" style={{ fontSize: 13, color: "var(--color-muted)" }}>
+          <div className="tabular-nums sub-meta">
             Annualized: {formatMoney(annual.toFixed(2), sub.currency)} · Last charged: {sub.last_charged_at}
           </div>
 
           {sub.status === "cancel_requested" && sub.expected_end_date && (
-            <p style={{ margin: "8px 0 0", fontSize: 12, color: "var(--color-muted)" }}>
+            <p className="sub-note">
               Cancellation marked started. Watching statements past{" "}
               <span className="tabular-nums">{sub.expected_end_date}</span> to verify it stops.
             </p>
           )}
           {sub.status === "charged_again" && (
-            <p role="alert" style={{ margin: "8px 0 0", fontSize: 12, color: "#9a2a1e", fontWeight: 600 }}>
+            <p role="alert" className="sub-alert">
               A new debit appeared{sub.charged_again_at ? ` on ${sub.charged_again_at}` : ""} after cancellation started.
             </p>
           )}
         </div>
 
-        <div style={{ minWidth: 0 }}>
+        <div className="sub-card-top">
           <hr className="dotted-rule" style={{ marginBottom: 12 }} />
           {isFree ? (
-            <Link href="/upgrade" className="capsule-btn capsule-outline" style={{ width: "100%", minHeight: 44, fontSize: 13 }}>
+            <Link href="/upgrade" className="capsule-btn capsule-outline sub-btn-full">
               Upgrade to manage tracking
             </Link>
           ) : (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <div className="sub-card-actions">
               {allowCancelGuide && (
                 <button
                   type="button"
                   onClick={() => toggleGuide(key)}
                   aria-expanded={isGuideOpen}
                   disabled={unverified || isBusy}
-                  className={isGuideOpen ? "capsule-btn capsule-primary" : "capsule-btn capsule-outline"}
-                  style={{ flex: "1 1 130px", minHeight: 44, fontSize: 13, whiteSpace: "nowrap" }}
+                  className={isGuideOpen ? "capsule-btn capsule-primary sub-card-action" : "capsule-btn capsule-outline sub-card-action"}
                 >
                   {isGuideOpen ? "Hide guide" : "How to cancel"}
                 </button>
@@ -372,8 +349,7 @@ export default function SubscriptionsClient({
                 onClick={() => toggleStopConfirm(key)}
                 aria-expanded={isStopOpen}
                 disabled={unverified || isBusy}
-                className="capsule-btn capsule-outline"
-                style={{ flex: "1 1 120px", minHeight: 44, fontSize: 13, whiteSpace: "nowrap" }}
+                className="capsule-btn capsule-outline sub-card-action"
               >
                 Stop tracking
               </button>
@@ -381,81 +357,55 @@ export default function SubscriptionsClient({
           )}
 
           {isGuideOpen && guide && draft && mailtoHref && (
-            <div
-              className="workspace-well"
-              style={{
-                marginTop: 12,
-                padding: 14,
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
-                fontSize: 13,
-                minWidth: 0,
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+            <div className="workspace-well sub-panel">
+              <div className="sub-panel-head">
                 <strong>
                   {guide.isRailFallback ? `Fallback guide: ${guide.merchant}` : `${guide.merchant} cancellation steps`}
                 </strong>
-                <span className="workspace-pill grey" style={PILL_STYLE}>
+                <span className="workspace-pill grey sub-pill">
                   {methodLabel(guide.method)}
                 </span>
               </div>
 
-              <ol style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4 }}>
+              <ol className="sub-steps">
                 {guide.steps.map((step) => (
                   <li key={step}>{step}</li>
                 ))}
               </ol>
 
-              <p style={{ margin: 0, fontSize: 12, color: "var(--color-muted)" }}>
+              <p className="sub-note">
                 <strong>Important:</strong> Bankverto does not cancel mandates directly with banks, UPI apps, or merchants.
               </p>
 
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <div className="sub-btn-row">
                 {guide.billingUrl && (
                   <a
                     href={guide.billingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="capsule-btn capsule-outline capsule-sm"
-                    style={{ minHeight: 40, fontSize: 12 }}
+                    className="capsule-btn capsule-outline capsule-sm sub-btn-sm"
                   >
                     Open billing page
                   </a>
                 )}
                 <a
                   href={mailtoHref}
-                  className="capsule-btn capsule-outline capsule-sm"
-                  style={{ minHeight: 40, fontSize: 12 }}
+                  className="capsule-btn capsule-outline capsule-sm sub-btn-sm"
                 >
                   Open email draft
                 </a>
                 <button
                   type="button"
                   onClick={() => void copyDraft(key, draft.text)}
-                  className="capsule-btn capsule-outline capsule-sm"
-                  style={{ minHeight: 40, fontSize: 12 }}
+                  className="capsule-btn capsule-outline capsule-sm sub-btn-sm"
                 >
                   {copiedKey === key ? "Copied draft" : "Copy draft"}
                 </button>
               </div>
 
-              <details style={{ fontSize: 12 }}>
-                <summary style={{ cursor: "pointer", fontWeight: 600 }}>Preview cancellation email draft</summary>
-                <pre
-                  style={{
-                    margin: "8px 0 0",
-                    padding: 10,
-                    background: "#fff",
-                    border: "1px solid var(--color-border, rgba(40,35,31,0.12))",
-                    borderRadius: 8,
-                    whiteSpace: "pre-wrap",
-                    overflowWrap: "anywhere",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: 12,
-                  }}
-                >
+              <details className="sub-draft-preview">
+                <summary>Preview cancellation email draft</summary>
+                <pre className="sub-draft-pre">
                   {draft.text}
                 </pre>
               </details>
@@ -465,8 +415,7 @@ export default function SubscriptionsClient({
                   type="button"
                   onClick={() => void markCancelStarted(sub)}
                   disabled={isBusy || unverified}
-                  className="capsule-btn capsule-primary"
-                  style={{ width: "100%", minHeight: 44, fontSize: 13 }}
+                  className="capsule-btn capsule-primary sub-btn-full"
                 >
                   {isBusy ? "Saving…" : "Mark cancellation started"}
                 </button>
@@ -475,36 +424,24 @@ export default function SubscriptionsClient({
           )}
 
           {isStopOpen && (
-            <div
-              className="workspace-well"
-              style={{
-                marginTop: 12,
-                padding: 14,
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
-                fontSize: 13,
-              }}
-            >
-              <p style={{ margin: 0 }}>
+            <div className="workspace-well sub-panel">
+              <p className="sub-note">
                 Hide <strong>{sub.display_name}</strong> from your active list so it will not reappear on future uploads.{" "}
                 <strong>This does not cancel anything with your bank, UPI app, or merchant.</strong>
               </p>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 600 }}>
+              <label className="sub-label">
                 Optional note
                 <input
                   className="workspace-input"
-                  style={{ marginTop: 6, fontSize: 16 }}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="e.g. Cancelled in my UPI app"
                 />
               </label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <div className="sub-btn-row">
                 <button
                   type="button"
-                  className="capsule-btn capsule-outline capsule-sm"
-                  style={{ minHeight: 40, flex: "1 1 90px" }}
+                  className="capsule-btn capsule-outline capsule-sm sub-btn-half"
                   onClick={() => setConfirmStopKey(null)}
                   disabled={isBusy}
                 >
@@ -512,8 +449,7 @@ export default function SubscriptionsClient({
                 </button>
                 <button
                   type="button"
-                  className="capsule-btn capsule-primary capsule-sm"
-                  style={{ minHeight: 40, flex: "1 1 110px" }}
+                  className="capsule-btn capsule-primary capsule-sm sub-btn-half"
                   onClick={() => void confirmStopTracking(sub)}
                   disabled={isBusy}
                 >
@@ -528,18 +464,15 @@ export default function SubscriptionsClient({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-      <div
-        className="workspace-card"
-        style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}
-      >
+    <div className="sub-stack">
+      <div className="workspace-card sub-header">
         <div>
           <span className="caldera-chip-lemon" style={{ marginBottom: 6 }}>
             Recurring detection &amp; assisted cancellation
           </span>
           <h1 className="caldera-compact-heading">Subscriptions</h1>
           {counts.totalActive > 0 && (
-            <p className="tabular-nums" style={{ margin: "6px 0 0", fontSize: 13, color: "var(--color-muted)" }}>
+            <p className="tabular-nums sub-header-count">
               {locked > 0
                 ? `Showing ${counts.visibleActive} of ${counts.totalActive} detected · ${locked} locked`
                 : `${counts.totalActive} detected`}
@@ -575,34 +508,34 @@ export default function SubscriptionsClient({
         </div>
       )}
 
-      <section aria-labelledby="active-subscriptions-heading" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <h2 id="active-subscriptions-heading" style={{ margin: 0, fontSize: 18 }}>
+      <section aria-labelledby="active-subscriptions-heading" className="sub-section">
+        <h2 id="active-subscriptions-heading" className="sub-section-title">
           Subscriptions &amp; recurring bills ({subscriptionItems.length})
         </h2>
         {subscriptionItems.length === 0 ? (
           <div className="workspace-card">
-            <p style={{ margin: 0, color: "var(--color-muted)" }}>
+            <p className="sub-meta" style={{ margin: 0 }}>
               No active recurring subscriptions detected yet. Upload more monthly statements to detect mandates.
             </p>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: 16 }}>
+          <div className="sub-grid">
             {subscriptionItems.map((sub) => renderCard(sub, true))}
           </div>
         )}
       </section>
 
       {commitmentItems.length > 0 && (
-        <section aria-labelledby="commitments-heading" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <section aria-labelledby="commitments-heading" className="sub-section">
           <div>
-            <h2 id="commitments-heading" style={{ margin: 0, fontSize: 18 }}>
+            <h2 id="commitments-heading" className="sub-section-title">
               Commitments &amp; transfers ({commitmentItems.length})
             </h2>
-            <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--color-muted)" }}>
+            <p className="sub-section-desc">
               Loans, EMIs, and brokerage deposits are tracked separately so you are not prompted to cancel them.
             </p>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: 16 }}>
+          <div className="sub-grid">
             {commitmentItems.map((sub) => renderCard(sub, false))}
           </div>
         </section>
@@ -612,42 +545,21 @@ export default function SubscriptionsClient({
         <div className="workspace-card">
           <button
             type="button"
+            className="sub-archived-toggle"
             onClick={() => setShowArchived((v) => !v)}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontWeight: 700,
-              fontSize: 15,
-              padding: 0,
-              minHeight: 44,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-            }}
           >
             <span>Stopped tracking &amp; verified stopped ({archivedItems.length})</span>
             <span>{showArchived ? "▾" : "▸"}</span>
           </button>
           {showArchived && (
-            <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+            <div className="sub-archived-list">
               {archivedItems.map((item) => {
                 const meta = statusPillMeta(item.status) ?? { label: "Hidden", className: "workspace-pill grey" };
                 return (
-                  <div
-                    key={itemKey(item)}
-                    className="workspace-well"
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: 10,
-                    }}
-                  >
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, minWidth: 0 }}>
-                      <strong style={{ overflowWrap: "anywhere" }}>{item.display_name}</strong>
-                      <span className={meta.className} style={PILL_STYLE}>
+                  <div key={itemKey(item)} className="workspace-well sub-archived-row">
+                    <div className="sub-archived-info">
+                      <strong>{item.display_name}</strong>
+                      <span className={`${meta.className} sub-pill`}>
                         {meta.label}
                       </span>
                     </div>
@@ -656,8 +568,7 @@ export default function SubscriptionsClient({
                         type="button"
                         onClick={() => void restoreItem(item)}
                         disabled={busyKey === itemKey(item)}
-                        className="capsule-btn capsule-outline capsule-sm"
-                        style={{ minHeight: 40 }}
+                        className="capsule-btn capsule-outline capsule-sm sub-btn-sm"
                       >
                         Restore
                       </button>

@@ -7,7 +7,7 @@
 .overview .header p{margin:4px 0 0;line-height:1.55;max-width:60ch}
 .headerActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .overview .primaryAction{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:12px 18px;border:1px solid var(--orange);background:var(--orange);border-radius:var(--radius-control,8px);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;transition:background-color var(--motion-feedback),transform var(--motion-feedback)}
-.overview .primaryAction:hover{background:var(--orange-deep);border-color:var(--orange-deep);color:#fff}
+.overview .primaryAction:hover{background:var(--color-orange-hover);border-color:var(--color-orange-hover);color:var(--color-on-accent)}
 .overview .primaryAction:active{transform:scale(var(--press-scale))}
 .summary{border:1px solid var(--line);background:var(--paper);border-radius:12px;overflow:hidden;margin-bottom:24px;min-width:0}
 .panelHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:16px 20px;border-bottom:1px solid var(--line)}

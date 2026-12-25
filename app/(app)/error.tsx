@@ -16,52 +16,32 @@ export default function AppErrorPage({
 
   return (
     <main className="shell recovery-page">
-      <section
-        className="recovery-panel"
-        style={{
-          borderRadius: 16,
-          background: '#ffffff',
-          border: '1px solid rgba(40, 35, 31, 0.12)',
-          padding: 28,
-        }}
-      >
-        <div
-          className="recovery-code"
-          style={{ borderRadius: 8, display: 'inline-block' }}
-        >
+      <section className="recovery-panel ws-error-panel">
+        <div className="recovery-code ws-error-code">
           Workspace unavailable
         </div>
         <h1>We could not load this workspace view.</h1>
         <p className="muted">
           Your statements and ledger records remain safe. Try again or reach out to support if the issue continues.
         </p>
-        <div className="recovery-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        <div className="recovery-actions ws-error-actions">
           <button
             type="button"
             className="btn primary"
-            style={{ borderRadius: 12, minHeight: 44 }}
             onClick={reset}
           >
             Try again
           </button>
-          <Link
-            className="btn"
-            style={{ borderRadius: 12, minHeight: 44 }}
-            href="/overview"
-          >
+          <Link className="btn" href="/overview">
             Personal overview
           </Link>
-          <Link
-            className="btn quiet"
-            style={{ borderRadius: 12, minHeight: 44 }}
-            href="/support"
-          >
+          <Link className="btn quiet" href="/support">
             Contact support
           </Link>
         </div>
-        <details style={{ marginTop: 18, fontSize: 13, color: 'var(--color-muted, #61594f)' }}>
-          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Technical details</summary>
-          <div style={{ marginTop: 8, padding: 12, borderRadius: 8, background: 'rgba(40, 35, 31, 0.04)', fontFamily: 'monospace', fontSize: 12, overflowWrap: 'anywhere' }}>
+        <details className="ws-error-details">
+          <summary>Technical details</summary>
+          <div className="ws-error-details-box">
             <div>Digest: {error.digest || 'none'}</div>
             <div>Message: {error.message || 'Unknown workspace error'}</div>
           </div>

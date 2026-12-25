@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { Upload, LayoutDashboard, Landmark, ListOrdered, Repeat, Sparkles, Users, FolderKanban, Menu, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
 import { BrandMark } from "@/app/components/Brand";
-import { TACTILE_SPRING } from "@/lib/motion";
+import { SPRING_MICRO } from "@/lib/motion";
 import { useWorkspaceTransition } from "@/app/components/NavigationContext";
 
 const PERSONAL_NAV = [
@@ -66,7 +66,7 @@ export default function WorkspaceSidebar() {
 
   return (
     <aside className="workspace-sidebar" aria-label={isCA ? "CA Workspace navigation" : "Personal Finance navigation"}>
-      <div className="workspace-sidebar-brand-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 6px" }}>
+      <div className="workspace-sidebar-brand-row">
         <Link href={isCA ? "/ca/clients" : "/dashboard"} prefetch={true} className="brand-lockup" aria-label="Bankverto">
           <BrandMark />
           <span className="brand-word">Bankverto</span>
@@ -83,54 +83,28 @@ export default function WorkspaceSidebar() {
       </div>
 
       {/* Strict Workspace Switcher Pill */}
-      <div
-        className="workspace-sidebar-switcher"
-        style={{
-          background: "var(--color-canvas)",
-          borderRadius: 800,
-          padding: 4,
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 4,
-        }}
-      >
+      <div className="workspace-sidebar-switcher">
         <Link
           href="/dashboard"
           prefetch={true}
+          className={`workspace-sidebar-switcher-link${!isCA ? " is-personal-active" : ""}`}
           onClick={() => {
             if (isCA || pathname !== "/dashboard") {
               setPendingWorkspaceMode("personal");
               setPendingHref("/dashboard");
             }
           }}
-          style={{
-            textAlign: "center",
-            padding: "7px 8px",
-            borderRadius: 800,
-            fontSize: 13,
-            fontWeight: 600,
-            background: !isCA ? "var(--color-ink)" : "transparent",
-            color: !isCA ? "var(--color-paper)" : "var(--color-ink)",
-          }}
         >
           Personal
         </Link>
         <Link
           href="/ca/clients"
+          className={`workspace-sidebar-switcher-link${isCA ? " is-ca-active" : ""}`}
           onClick={() => {
             if (!isCA || pathname !== "/ca/clients") {
               setPendingWorkspaceMode("ca");
               setPendingHref("/ca/clients");
             }
-          }}
-          style={{
-            textAlign: "center",
-            padding: "7px 8px",
-            borderRadius: 800,
-            fontSize: 13,
-            fontWeight: 600,
-            background: isCA ? "var(--color-violet)" : "transparent",
-            color: isCA ? "var(--color-paper)" : "var(--color-ink)",
           }}
         >
           CA Practice
@@ -139,7 +113,7 @@ export default function WorkspaceSidebar() {
 
       <hr className="dotted-rule workspace-sidebar-divider" />
 
-      <nav className={`workspace-sidebar-desktop-nav ${mobileOpen ? "is-open" : ""}`} style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
+      <nav className={`workspace-sidebar-desktop-nav workspace-sidebar-nav ${mobileOpen ? "is-open" : ""}`}>
         {navItems.map(({ href, label, Icon }) => {
           const active =
             href === "/ca" || href === "/ca/clients"
@@ -155,59 +129,35 @@ export default function WorkspaceSidebar() {
                 if (pathname !== href) setPendingHref(href);
               }}
               aria-current={active ? "page" : undefined}
-              style={{
-                position: "relative",
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "10px 14px",
-                borderRadius: 800,
-                fontSize: 14,
-                fontWeight: active ? 700 : 500,
-                color: active ? "var(--color-paper)" : "var(--color-ink)",
-                overflow: "hidden",
-              }}
+              className={`workspace-sidebar-nav-link${active ? " is-active" : ""}`}
             >
               {active && (
                 <motion.span
                   layoutId="workspace-nav-active-pill"
-                  transition={TACTILE_SPRING}
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    borderRadius: 800,
-                    background: isCA ? "var(--color-violet)" : "var(--color-orange)",
-                    zIndex: 0,
-                  }}
+                  transition={SPRING_MICRO}
+                  className={`workspace-sidebar-nav-pill${isCA ? " is-ca" : ""}`}
                 />
               )}
-              <Icon size={17} aria-hidden="true" style={{ position: "relative", zIndex: 1 }} />
-              <span style={{ position: "relative", zIndex: 1 }}>{label}</span>
+              <Icon size={17} aria-hidden="true" className="workspace-sidebar-nav-content" />
+              <span className="workspace-sidebar-nav-content">{label}</span>
             </Link>
           );
         })}
       </nav>
 
-      <div className={`workspace-sidebar-desktop-nav ${mobileOpen ? "is-open" : ""}`} style={{ borderTop: "1.5px dotted rgba(7,6,7,0.25)", paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-        <Link href="/privacy" style={{ fontSize: 12, color: "var(--color-muted)", paddingLeft: 8 }}>
+      <div className={`workspace-sidebar-desktop-nav workspace-sidebar-footer ${mobileOpen ? "is-open" : ""}`}>
+        <Link href="/privacy" className="workspace-sidebar-privacy">
           Privacy &amp; Security
         </Link>
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.97 }}
+          transition={SPRING_MICRO}
           onClick={signOut}
-          style={{
-            textAlign: "left",
-            background: "transparent",
-            border: "1.5px dotted var(--color-ink)",
-            borderRadius: 800,
-            padding: "8px 14px",
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
+          className="workspace-sidebar-signout"
         >
           Sign out
-        </button>
+        </motion.button>
       </div>
     </aside>
   );

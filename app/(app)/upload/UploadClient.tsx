@@ -261,19 +261,19 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   }catch(reason){setError(reason instanceof Error?reason.message:'Could not start the batch.');}
   finally{running.current=false;setBusy(false);if(batchController.current===controller)batchController.current=null;setAllowanceVersion(version=>version+1);}
  }
- const form=<section className={'upload-surface bv-operate-journey '+styles.upload} style={{display:'flex',flexDirection:'column',gap:16}}>
-  {!caContext?<div className='workspace-card' style={{display:'flex',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:16}}>
+ const form=<section className={'upload-surface bv-operate-journey upload-stack '+styles.upload}>
+  {!caContext?<div className='workspace-card upload-header-card'>
    <div>
     <span className={isCA?'caldera-chip-violet':'caldera-chip-lemon'} style={{marginBottom:8}}>{isCA?'CA Practice':'Personal Finance'}</span>
     <h1 className='caldera-compact-heading'>{isCA?'Upload client statements':'Upload statements'}</h1>
-    <p className='muted' style={{margin:'6px 0 0',fontSize:14}}>Import statements, identify names and review transactions before exporting.</p>
+    <p className='muted upload-header-subtitle'>Import statements, identify names and review transactions before exporting.</p>
    </div>
-   <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
-    <Link className='capsule-btn capsule-outline' style={{height:42,padding:'8px 18px',fontSize:14}} href={isCA?'/ca/clients':'/accounts'}>{isCA?'Client Roster':'Manage Accounts'}</Link>
-    <Link className='capsule-btn capsule-outline' style={{height:42,padding:'8px 18px',fontSize:14}} href={isCA?'/ca/documents':'/transactions'}>View Ledger</Link>
+   <div className='upload-header-actions'>
+    <Link className='capsule-btn capsule-outline upload-header-link' href={isCA?'/ca/clients':'/accounts'}>{isCA?'Client Roster':'Manage Accounts'}</Link>
+    <Link className='capsule-btn capsule-outline upload-header-link' href={isCA?'/ca/documents':'/transactions'}>View Ledger</Link>
    </div>
   </div>:<p className='muted' style={{margin:0}}>Add statements for this client, then review the extracted records.</p>}
-  <div className='workspace-card' style={{display:'flex',flexDirection:'column',gap:14}}>
+  <div className='workspace-card upload-intake-card'>
   <div className={styles.intakeHeading} style={{margin:0}}><h2>Add statement files</h2><span className='workspace-pill grey'>Step 1 · Select files</span></div>
   <div className='upload-intake'>
   <label className='drop upload-drop' data-dragging={draggingFiles&&!busy&&!!allowance}
@@ -295,31 +295,30 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
   {error&&<p role='alert' className='status warn'>{error}</p>}
   <section className={styles.batchPanel} aria-labelledby='batch-heading' aria-busy={busy}><div className={styles.panelHead}><h2 id='batch-heading'>Files in this batch</h2><span>{busy?'Transfer in progress':entries.length?'Step 2 · Check files':'Step 2 · Add files first'}</span></div>
   {!entries.length&&<div className={styles.emptyBatch}><FileText size={24} aria-hidden='true'/><div><h3>No files selected</h3><p>Choose your statement files above. You can check the file names and optional account or password details before uploading.</p></div></div>}
-  {entries.length>0&&<p className='batch-summary' role='status' style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}><span className='workspace-pill grey'>{entries.length} selected</span><span className='workspace-pill green'>{entries.filter(entry=>entry.stage==='queued').length} saved</span>{entries.some(entry=>entry.stage==='error'||entry.stage==='password_required')&&<span className='workspace-pill' style={{background:'rgba(234,88,12,0.12)',color:'var(--color-orange)'}}>{entries.filter(entry=>entry.stage==='error'||entry.stage==='password_required').length} need attention</span>}</p>}
+  {entries.length>0&&<p className='batch-summary upload-batch-summary' role='status'><span className='workspace-pill grey'>{entries.length} selected</span><span className='workspace-pill green'>{entries.filter(entry=>entry.stage==='queued').length} saved</span>{entries.some(entry=>entry.stage==='error'||entry.stage==='password_required')&&<span className='workspace-pill upload-pill-warn'>{entries.filter(entry=>entry.stage==='error'||entry.stage==='password_required').length} need attention</span>}</p>}
   {entries.length>0&&<ol className='batch-files'>{entries.map(entry=>{
    const mime=uploadMime(entry.file.name)||'';
    const EntryIcon=mime==='application/pdf'?FileText:mime.startsWith('image/')?ImageIcon:isGenericTableMime(mime)?FileSpreadsheet:Code2;
    const statusLabel=entry.stage==='queued'?'Saved · Processing in background':entry.stage==='password_required'?'Password required':entry.stage==='cancelled'?'Transfer stopped':entry.stage==='error'?'Needs attention':entry.stage==='uploading'?`Uploading ${entry.percent}%`:entry.stage==='starting'?'Starting processing…':entry.stage==='preparing_retry'?'Reconnecting…':['preparation_pending','transfer_in_progress','finalization_pending'].includes(entry.stage)?uploadStateLabel(entry.stage as UploadPreparationState):entry.stage==='preparing'?'Preparing…':'Ready';
-   const pillClass=entry.stage==='queued'?'workspace-pill green':entry.stage==='error'||entry.stage==='cancelled'||entry.stage==='password_required'?'workspace-pill':'workspace-pill grey';
-   const pillStyle=entry.stage==='error'||entry.stage==='cancelled'||entry.stage==='password_required'?{background:'rgba(234,88,12,0.12)',color:'var(--color-orange)'}:['uploading','starting','preparing','preparing_retry','preparation_pending','transfer_in_progress','finalization_pending'].includes(entry.stage)?{background:'rgba(249,115,22,0.12)',color:'var(--color-orange)'}:undefined;
+   const pillClass=entry.stage==='queued'?'workspace-pill green':entry.stage==='error'||entry.stage==='cancelled'||entry.stage==='password_required'?'workspace-pill upload-pill-warn':['uploading','starting','preparing','preparing_retry','preparation_pending','transfer_in_progress','finalization_pending'].includes(entry.stage)?'workspace-pill upload-pill-active':'workspace-pill grey';
    return <li key={entry.key} data-stage={entry.stage}>
     <div className='batch-file-heading'>
-     <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}>
-      <span style={{width:34,height:34,borderRadius:10,background:'var(--color-canvas, #f7f6f2)',border:'1px solid rgba(7,6,7,0.08)',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:0}}><EntryIcon size={17} aria-hidden='true'/></span>
-      <div style={{minWidth:0}}>
-       <strong style={{display:'block',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{entry.file.name}</strong>
-       <small className='muted' style={{fontSize:12}}>{Math.max(1,Math.round(entry.file.size/1024)).toLocaleString('en-IN')} KB</small>
+     <div className='upload-entry-lead'>
+      <span className='upload-entry-icon'><EntryIcon size={17} aria-hidden='true'/></span>
+      <div className='upload-entry-copy'>
+       <strong className='upload-entry-name'>{entry.file.name}</strong>
+       <small className='muted upload-entry-size'>{Math.max(1,Math.round(entry.file.size/1024)).toLocaleString('en-IN')} KB</small>
       </div>
      </div>
-     <span role='status' className={pillClass} style={{flexShrink:0,...pillStyle}}>{statusLabel}</span>
+     <span role='status' className={pillClass} style={{flexShrink:0}}>{statusLabel}</span>
     </div>
     <div className='batch-file-controls'>
-     {entry.stage!=='queued'&&<div style={{display:'flex',flexWrap:'wrap',alignItems:'flex-end',gap:12}}>
+     {entry.stage!=='queued'&&<div className='upload-entry-controls'>
       {!isCA&&accounts.length>0&&<label>Account<select disabled={busy} value={entry.accountId} onChange={e=>patch(entry.key,{accountId:e.target.value})}><option value=''>Assign later</option>{accounts.filter(a=>a.active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
       {mime==='application/pdf'&&entry.stage!=='password_required'&&<label>PDF password (if needed)<input type='password' autoComplete='off' maxLength={512} disabled={busy} placeholder='Optional' value={entry.password} onChange={e=>patch(entry.key,{password:e.target.value})}/></label>}
       <button type='button' className='btn small quiet' disabled={busy} onClick={()=>setEntries(current=>current.filter(e=>e.key!==entry.key))}>Remove from batch</button>
      </div>}
-     {entry.id&&<Link className='btn small' style={{marginLeft:'auto',width:'fit-content'}} href={href(entry.id)}>{entry.stage==='queued'?'Track processing →':'Open saved statement →'}</Link>}
+     {entry.id&&<Link className='btn small upload-entry-link' href={href(entry.id)}>{entry.stage==='queued'?'Track processing →':'Open saved statement →'}</Link>}
     </div>
     {mime==='application/pdf'&&entry.stage!=='queued'&&typeof entry.totalPages==='number'&&entry.totalPages>1&&(()=>{
      const total=entry.totalPages!;
@@ -327,26 +326,26 @@ export default function Upload({caContext,embedded=false,defaultAccountId,onBusy
      const pStart=Math.max(1,Math.min(total,entry.pageStart??1));
      const pEnd=Math.max(pStart,Math.min(total,entry.pageEnd??total));
      const selectedPages=mode==='custom'?(pEnd-pStart+1):total;
-     return <div role='group' aria-label={'Page range for '+entry.file.name} style={{marginTop:10,padding:'8px 12px',borderRadius:10,border:'1px solid rgba(40,35,31,0.12)',background:'var(--color-canvas, #f7f6f2)',display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
-      <button type='button' className={mode==='all'?'btn small primary':'btn small'} style={{borderRadius:8,minHeight:36}} disabled={busy} aria-pressed={mode==='all'} onClick={()=>patch(entry.key,{pageRangeMode:'all',pageStart:1,pageEnd:total})}>All pages (1–{total})</button>
-      <button type='button' className={mode==='custom'?'btn small primary':'btn small'} style={{borderRadius:8,minHeight:36}} disabled={busy} aria-pressed={mode==='custom'} onClick={()=>patch(entry.key,{pageRangeMode:'custom',pageStart:pStart,pageEnd:pEnd})}>Custom range</button>
-      {mode==='custom'&&<div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
-       <label style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:13}}>From
-        <input type='number' aria-label={'Start page for '+entry.file.name} min={1} max={total} disabled={busy} value={pStart} onChange={e=>{const v=Math.max(1,Math.min(total,parseInt(e.target.value||'1',10)||1));patch(entry.key,{pageStart:v,pageEnd:Math.max(v,pEnd)})}} style={{width:68,minHeight:36,fontSize:16,borderRadius:8,padding:'4px 8px',border:'1px solid rgba(40,35,31,0.2)',background:'#fff'}}/>
+     return <div role='group' aria-label={'Page range for '+entry.file.name} className='upload-range-box'>
+      <button type='button' className={mode==='all'?'btn small primary upload-range-btn':'btn small upload-range-btn'} disabled={busy} aria-pressed={mode==='all'} onClick={()=>patch(entry.key,{pageRangeMode:'all',pageStart:1,pageEnd:total})}>All pages (1–{total})</button>
+      <button type='button' className={mode==='custom'?'btn small primary upload-range-btn':'btn small upload-range-btn'} disabled={busy} aria-pressed={mode==='custom'} onClick={()=>patch(entry.key,{pageRangeMode:'custom',pageStart:pStart,pageEnd:pEnd})}>Custom range</button>
+      {mode==='custom'&&<div className='upload-range-inputs'>
+       <label className='upload-range-label'>From
+        <input type='number' className='upload-range-input' aria-label={'Start page for '+entry.file.name} min={1} max={total} disabled={busy} value={pStart} onChange={e=>{const v=Math.max(1,Math.min(total,parseInt(e.target.value||'1',10)||1));patch(entry.key,{pageStart:v,pageEnd:Math.max(v,pEnd)})}}/>
        </label>
-       <label style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:13}}>To
-        <input type='number' aria-label={'End page for '+entry.file.name} min={pStart} max={total} disabled={busy} value={pEnd} onChange={e=>{const v=Math.max(pStart,Math.min(total,parseInt(e.target.value||String(total),10)||total));patch(entry.key,{pageEnd:v})}} style={{width:68,minHeight:36,fontSize:16,borderRadius:8,padding:'4px 8px',border:'1px solid rgba(40,35,31,0.2)',background:'#fff'}}/>
+       <label className='upload-range-label'>To
+        <input type='number' className='upload-range-input' aria-label={'End page for '+entry.file.name} min={pStart} max={total} disabled={busy} value={pEnd} onChange={e=>{const v=Math.max(pStart,Math.min(total,parseInt(e.target.value||String(total),10)||total));patch(entry.key,{pageEnd:v})}}/>
        </label>
       </div>}
-      <span className='workspace-pill grey' style={{marginLeft:'auto',fontSize:12}}>{selectedPages} {selectedPages===1?'page':'pages'} selected</span>
+      <span className='workspace-pill grey upload-range-count'>{selectedPages} {selectedPages===1?'page':'pages'} selected</span>
      </div>;
     })()}
-    {entry.stage==='password_required'&&<div role='region' aria-label={'Password required for '+entry.file.name} style={{marginTop:10,padding:12,borderRadius:12,border:'1px solid rgba(252,80,0,0.3)',background:'rgba(252,80,0,0.04)',display:'flex',flexDirection:'column',gap:8}}>
-     <strong style={{fontSize:14,color:'var(--color-ink, #28231f)'}}>This PDF is password-protected</strong>
+    {entry.stage==='password_required'&&<div role='region' aria-label={'Password required for '+entry.file.name} className='upload-password-box'>
+     <strong className='upload-password-title'>This PDF is password-protected</strong>
      <p className='field-hint' style={{margin:0}}>No page quota was used. Common Indian bank formats: <strong>First 4 letters of name + DDMM</strong> (e.g. RAVI0408), <strong>Customer ID / CRN</strong>, or <strong>PAN in UPPERCASE</strong>.</p>
-     <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
-      <input type='password' aria-label={'PDF password for '+entry.file.name} autoComplete='off' maxLength={512} disabled={busy} placeholder='Enter PDF password' value={entry.password} onChange={e=>patch(entry.key,{password:e.target.value})} style={{flex:'1 1 200px',minHeight:44,fontSize:16,borderRadius:8,padding:'8px 12px',border:'1px solid rgba(40,35,31,0.2)',background:'#fff'}}/>
-      <button type='button' className='btn small primary' disabled={busy||!entry.password.trim()} onClick={()=>void submit()} style={{minHeight:44,borderRadius:8,padding:'8px 16px'}}>Unlock &amp; retry</button>
+     <div className='upload-password-row'>
+      <input type='password' className='upload-password-input' aria-label={'PDF password for '+entry.file.name} autoComplete='off' maxLength={512} disabled={busy} placeholder='Enter PDF password' value={entry.password} onChange={e=>patch(entry.key,{password:e.target.value})}/>
+      <button type='button' className='btn small primary upload-password-btn' disabled={busy||!entry.password.trim()} onClick={()=>void submit()}>Unlock &amp; retry</button>
      </div>
     </div>}
     {entry.stage==='uploading'&&<progress className='batch-progress' aria-label={'Upload progress for '+entry.file.name} max={100} value={entry.percent}/>}

@@ -136,41 +136,27 @@ export default function UpgradeClient({ currentCode, held, resumeCode }: Props) 
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div className="upgrade-stack">
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
-      <div className="workspace-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+      <div className="workspace-card upgrade-header">
         <div>
           <span className="caldera-chip-lemon" style={{ marginBottom: 6 }}>
             Personal Finance Plans
           </span>
           <h1 className="caldera-compact-heading">Upgrade Personal Plan</h1>
         </div>
-        <div style={{ display: "inline-flex", background: "var(--color-canvas)", borderRadius: 800, padding: 4 }}>
+        <div className="upgrade-toggle">
           <button
             type="button"
             onClick={() => setInterval("monthly")}
-            className="capsule-btn"
-            style={{
-              height: 36,
-              padding: "4px 16px",
-              fontSize: 13,
-              background: interval === "monthly" ? "var(--color-ink)" : "transparent",
-              color: interval === "monthly" ? "var(--color-paper)" : "var(--color-ink)",
-            }}
+            className={`capsule-btn upgrade-toggle-btn${interval === "monthly" ? " is-monthly" : ""}`}
           >
             Monthly
           </button>
           <button
             type="button"
             onClick={() => setInterval("yearly")}
-            className="capsule-btn"
-            style={{
-              height: 36,
-              padding: "4px 16px",
-              fontSize: 13,
-              background: interval === "yearly" ? "var(--color-orange)" : "transparent",
-              color: interval === "yearly" ? "var(--color-paper)" : "var(--color-ink)",
-            }}
+            className={`capsule-btn upgrade-toggle-btn${interval === "yearly" ? " is-yearly" : ""}`}
           >
             Annual (2 Months Free)
           </button>
@@ -183,7 +169,7 @@ export default function UpgradeClient({ currentCode, held, resumeCode }: Props) 
         </div>
       )}
       {message && (
-        <div className="status-banner ok" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+        <div className="status-banner ok upgrade-banner-ok">
           <span>{message}</span>
           <Link href="/transactions?tab=statements" className="capsule-btn capsule-secondary" style={{ height: 34, padding: "0 14px", fontSize: 13 }}>
             Return to statements →
@@ -194,16 +180,16 @@ export default function UpgradeClient({ currentCode, held, resumeCode }: Props) 
         <div className="status-banner warn" role="status">
           {held.state === "active" ? `You subscribe to ${held.planName}.` : blockedCheckoutMessage(held.state, held.planName, held.periodEnd)}{" "}
           {planTier(held.planCode) < planTier("personal_pro") && `${UPGRADE_TERMS} `}
-          <Link href={BILLING_HREF} style={{ fontWeight: 700, textDecoration: "underline" }}>Open Billing</Link>
+          <Link href={BILLING_HREF} className="upgrade-banner-link">Open Billing</Link>
         </div>
       )}
       {error && (
         <div className="status-banner error" role="alert">
-          {error}{blocked && <>{" "}<Link href={BILLING_HREF} style={{ fontWeight: 700, textDecoration: "underline" }}>Open Billing</Link></>}
+          {error}{blocked && <>{" "}<Link href={BILLING_HREF} className="upgrade-banner-link">Open Billing</Link></>}
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+      <div className="upgrade-grid">
         {PERSONAL_TIERS.map((tier) => {
           const planCode = interval === "yearly" ? tier.annualCode : tier.code;
           const basePaise = interval === "yearly" ? tier.yearlyPaise : tier.monthlyPaise;
@@ -219,26 +205,18 @@ export default function UpgradeClient({ currentCode, held, resumeCode }: Props) 
           return (
           <div
             key={tier.code}
-            className={tier.featured ? "caldera-panel-orange" : "workspace-card"}
-            style={{
-              borderRadius: 24,
-              padding: 28,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: 20,
-            }}
+            className={`${tier.featured ? "caldera-panel-orange" : "workspace-card"} upgrade-card`}
           >
             <div>
-              <h2 className="display-font" style={{ fontSize: 32, margin: "0 0 8px" }}>
+              <h2 className="display-font upgrade-card-title">
                 {tier.name}
               </h2>
-              <div className="display-font tabular-nums" style={{ fontSize: 44, lineHeight: 1, marginBottom: 16 }}>
+              <div className="display-font tabular-nums upgrade-card-price">
                 {displayPrice}
               </div>
-              <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+              <ul className="upgrade-features">
                 {tier.features.map((f) => (
-                  <li key={f} style={{ padding: "8px 0", borderTop: "1.5px dotted rgba(7,6,7,0.2)", fontSize: 14 }}>
+                  <li key={f}>
                     {f}
                   </li>
                 ))}

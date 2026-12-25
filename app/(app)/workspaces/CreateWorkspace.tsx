@@ -67,14 +67,15 @@ export default function CreateWorkspace({
   }
 
   return (
-    <form className="workspace-create" onSubmit={create} noValidate style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <label htmlFor={fieldId} style={{ fontSize: 14, fontWeight: 600, color: "var(--color-ink)" }}>
+    <form className="workspace-create ws-create-form" onSubmit={create} noValidate>
+      <div className="ws-create-field">
+        <label htmlFor={fieldId}>
           Practice or firm name
         </label>
         <input
           id={fieldId}
           type="text"
+          className={`ws-create-input${visibleError ? " is-invalid" : ""}`}
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -88,39 +89,23 @@ export default function CreateWorkspace({
           aria-invalid={Boolean(visibleError)}
           aria-describedby={visibleError ? errorId : undefined}
           disabled={loading}
-          style={{
-            width: "100%",
-            minHeight: 44,
-            padding: "10px 14px",
-            fontSize: 16,
-            borderRadius: "var(--radius-input)",
-            border: visibleError ? "1.5px solid var(--color-danger)" : "var(--border-strong)",
-            background: "#ffffff",
-            color: "var(--color-ink)",
-          }}
         />
-        <span style={{ fontSize: 12, color: "var(--color-muted)" }}>
+        <span className="ws-create-hint">
           2–100 characters. You can rename your practice later in CA settings.
         </span>
       </div>
 
       {visibleError ? (
-        <p
-          id={errorId}
-          className="status warn"
-          role="alert"
-          style={{ margin: 0, fontSize: 13, color: "var(--color-danger)", fontWeight: 500 }}
-        >
+        <p id={errorId} className="status warn ws-create-error" role="alert">
           {visibleError}
         </p>
       ) : null}
 
       <button
-        className="capsule-btn capsule-primary"
+        className="capsule-btn capsule-primary ws-create-submit"
         disabled={loading}
         aria-disabled={loading}
         type="submit"
-        style={{ minHeight: 44, alignSelf: "flex-start", gap: 8 }}
       >
         {loading ? "Creating workspace…" : "Create CA workspace"}
         <ActionIcon name="external" />

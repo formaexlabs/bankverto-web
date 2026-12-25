@@ -288,15 +288,16 @@ textarea:focus-visible {
   display: grid;
   grid-template-columns: minmax(320px, 0.95fr) minmax(360px, 1.05fr);
   gap: 20px;
-  padding: 20px;
+  padding: max(20px, var(--safe-top)) max(20px, var(--safe-right)) max(20px, var(--safe-bottom)) max(20px, var(--safe-left));
   max-width: 1520px;
   margin: 0 auto;
   align-items: stretch;
 }
 
 .auth-aside {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: #151317;
+  color: #f7f6f2;
+  border: var(--border-hairline);
   border-radius: var(--radius-major);
   padding: 44px;
   display: flex;
@@ -305,12 +306,24 @@ textarea:focus-visible {
   gap: 32px;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .auth-aside {
+    background: var(--color-surface-1);
+    color: var(--color-ink);
+  }
+}
+
+:root[data-theme="dark"] .auth-aside {
+  background: var(--color-surface-1);
+  color: var(--color-ink);
+}
+
 .auth-aside .brand-symbol-frame {
-  fill: var(--color-paper);
+  fill: #f7f6f2;
 }
 
 .auth-aside .brand-word {
-  color: var(--color-paper);
+  color: #f7f6f2;
 }
 
 .auth-story-kicker {
@@ -319,7 +332,7 @@ textarea:focus-visible {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-orange);
+  color: #ff7a3d;
 }
 
 .auth-story h2 {
@@ -327,14 +340,15 @@ textarea:focus-visible {
   font-weight: 800;
   font-size: clamp(40px, 4.2vw, 64px);
   line-height: 0.96;
+  letter-spacing: -0.02em;
   margin: 0 0 16px;
-  color: var(--color-paper);
+  color: #f7f6f2;
 }
 
 .auth-story > p {
   margin: 0 0 28px;
   font-size: 16px;
-  color: rgba(247, 246, 242, 0.78);
+  color: rgba(247, 246, 242, 0.82);
   max-width: 44ch;
 }
 
@@ -349,13 +363,13 @@ textarea:focus-visible {
   align-items: center;
   gap: 12px;
   padding: 14px 18px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px dotted rgba(247, 246, 242, 0.22);
+  border-radius: 18px;
+  background: rgba(247, 246, 242, 0.06);
+  border: 1px solid rgba(247, 246, 242, 0.14);
 }
 
 .auth-ledger-art svg {
-  color: var(--color-orange);
+  color: #ff7a3d;
 }
 
 .auth-ledger-art span {
@@ -363,22 +377,22 @@ textarea:focus-visible {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-label-lemon);
+  color: #f2ef89;
 }
 
 .auth-ledger-art b {
   font-size: 14px;
   font-weight: 500;
-  color: var(--color-paper);
+  color: #f7f6f2;
   text-align: right;
 }
 
 .auth-aside-foot {
   margin: 0;
   font-size: 13px;
-  color: rgba(247, 246, 242, 0.6);
+  color: rgba(247, 246, 242, 0.72);
   padding-top: 16px;
-  border-top: 1.5px dotted rgba(247, 246, 242, 0.22);
+  border-top: 1px solid rgba(247, 246, 242, 0.14);
 }
 
 .auth-form {
@@ -393,6 +407,7 @@ textarea:focus-visible {
   max-width: 520px;
   min-width: 0;
   background: var(--color-panel);
+  border: var(--border-hairline);
   border-radius: var(--radius-major);
   padding: 40px;
   display: flex;
@@ -405,6 +420,7 @@ textarea:focus-visible {
   font-weight: 800;
   font-size: 44px;
   line-height: 1;
+  letter-spacing: -0.02em;
   margin: 4px 0 0;
 }
 
@@ -560,7 +576,7 @@ textarea:focus-visible {
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  border: 1.5px dotted var(--color-ink);
+  border: var(--border-strong);
   background: transparent;
   color: var(--color-ink);
 }
@@ -568,7 +584,11 @@ textarea:focus-visible {
 .auth-card .btn.primary {
   background: var(--color-orange);
   border: none;
-  color: var(--color-paper);
+  color: var(--color-on-accent);
+}
+
+.auth-card .btn.primary:hover:not(:disabled) {
+  background: var(--color-orange-hover);
 }
 
 .auth-card .btn.primary:disabled {
@@ -582,7 +602,7 @@ textarea:focus-visible {
   border-radius: 16px;
   font-size: 14px;
   font-weight: 600;
-  border: 1.5px dotted var(--color-ink);
+  border: var(--border-hairline);
 }
 
 .auth-card .status.warn {
@@ -623,6 +643,7 @@ textarea:focus-visible {
   height: 48px;
   border-radius: 50%;
   background: var(--color-label-lemon);
+  color: #070607;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -634,7 +655,18 @@ textarea:focus-visible {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-orange);
+  color: var(--color-orange-text);
+}
+
+.auth-confirmation-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.auth-confirmation-actions-stack .btn {
+  border-radius: 12px;
 }
 
 .auth-confirmation-steps {

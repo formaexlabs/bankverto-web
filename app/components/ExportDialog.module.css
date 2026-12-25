@@ -16,13 +16,13 @@
 .body :global(.status){display:block;white-space:normal;max-width:none;padding:12px 16px;line-height:1.6;border-radius:12px}
 .body :global(.export-date-basis){grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .body :global(.export-date-basis-label){font-size:13px;font-weight:500;color:var(--ink)}
-.body :global(.export-pill-toggle){display:inline-flex;align-items:center;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--cream-panel,#f3efe6);gap:4px}
-.body :global(.export-pill-toggle) button{min-height:40px;padding:6px 14px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:background-color var(--motion-feedback,140ms) var(--ease-out-cubic,ease),color var(--motion-feedback,140ms) var(--ease-out-cubic,ease)}
-.body :global(.export-pill-toggle) button:global(.is-active){background:var(--paper,#fff);color:var(--ink);font-weight:650;box-shadow:inset 0 0 0 1px var(--line)}
-.body :global(.caldera-warn-banner){display:grid;gap:10px;margin:12px 0;padding:14px 16px;border:1px solid color-mix(in srgb,var(--orange,#fc5000) 42%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--orange,#fc5000) 8%,var(--paper,#fff));color:var(--ink)}
+.body :global(.export-pill-toggle){display:inline-flex;align-items:center;padding:3px;border:var(--border-hairline);border-radius:999px;background:var(--color-surface-3);gap:4px}
+.body :global(.export-pill-toggle) button{min-height:40px;padding:6px 14px;border:0;border-radius:999px;background:transparent;color:var(--color-ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:background-color var(--duration-fast) var(--ease-entrance),color var(--duration-fast) var(--ease-entrance)}
+.body :global(.export-pill-toggle) button:global(.is-active){background:var(--color-surface-1);color:var(--color-ink);font-weight:650;box-shadow:inset 0 0 0 1px var(--color-white-rule)}
+.body :global(.caldera-warn-banner){display:grid;gap:10px;margin:12px 0;padding:14px 16px;border:1px solid color-mix(in srgb,var(--color-orange) 42%,transparent);border-radius:12px;background:color-mix(in srgb,var(--color-orange) 8%,var(--color-surface-1));color:var(--color-ink)}
 .body :global(.caldera-warn-actions){display:flex;flex-wrap:wrap;gap:8px}
-.body :global(.caldera-warn-actions) button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper,#fff);color:var(--ink);font:inherit;font-size:13px;font-weight:550;cursor:pointer}
-.body :global(.caldera-warn-actions) button:global(.is-active){border-color:var(--orange,#fc5000);background:var(--orange,#fc5000);color:var(--ink);font-weight:650}
+.body :global(.caldera-warn-actions) button{min-height:44px;padding:8px 14px;border:var(--border-hairline);border-radius:999px;background:var(--color-control-bg);color:var(--color-ink);font:inherit;font-size:13px;font-weight:550;cursor:pointer}
+.body :global(.caldera-warn-actions) button:global(.is-active){border-color:var(--color-orange);background:var(--color-orange);color:var(--color-on-accent);font-weight:650}
 .body :global(.status)::before{content:none}
 .body :global(.export-schedule-panel)>:last-child{margin-bottom:0}
 .body :global(.voucher-preview){margin-top:24px}
@@ -41,9 +41,9 @@
 /* V2: anchored dialog entrance; native showModal and focus restoration remain intact. */
 .dialog[open]{animation:bvDialogEnter 180ms var(--ease-out-quart,cubic-bezier(.165,.84,.44,1)) both}
 .dialog[open]::backdrop{animation:bvBackdropEnter 180ms linear both}
-.dialog .heading{background:#fbfcf8;border-color:rgba(32,37,31,.1)}
-.dialog .heading h2{font-weight:780;letter-spacing:-.035em}
-.dialog .body{background:#fffefa}
+.dialog .heading{background:var(--color-surface-2);border-bottom:var(--border-hairline)}
+.dialog .heading h2{font-weight:780;letter-spacing:-.02em}
+.dialog .body{background:var(--color-surface-1)}
 @keyframes bvDialogEnter{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes bvBackdropEnter{from{opacity:0}to{opacity:1}}
 @media(max-width:480px){.dialog[open]{animation:bvSheetEnter 260ms var(--ease-ios-sheet,cubic-bezier(.32,.72,0,1)) both}@keyframes bvSheetEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}}

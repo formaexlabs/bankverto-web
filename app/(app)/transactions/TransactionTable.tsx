@@ -375,12 +375,11 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     {crossAccountCandidateCount>0&&<div style={{marginBottom:12}}><CrossAccountTransferBanner count={crossAccountCandidateCount} mode={caWorkspaceId?'ca':'personal'} caClientId={caClientId}/></div>}
     {readOnly&&<p className='ledger-readonly-note'>This record is read-only. Review locks and workspace permissions control corrections.</p>}
 
-    {!hideFilters&&!noFinalizedRows&&<div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8,marginBottom:10}}>
+    {!hideFilters&&!noFinalizedRows&&<div className='tx-attention-row'>
       <button
         type='button'
         aria-pressed={needsAttentionOnly}
-        className={needsAttentionOnly?'capsule-btn capsule-primary':'capsule-btn capsule-outline'}
-        style={{borderRadius:999,height:36,padding:'6px 14px',fontSize:13}}
+        className={needsAttentionOnly?'capsule-btn capsule-primary tx-attention-btn':'capsule-btn capsule-outline tx-attention-btn'}
         onClick={()=>setNeedsAttentionOnly(current=>!current)}
       >
         Needs Attention ({attentionCount})
@@ -445,7 +444,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
             const refDetails=extractNarrationReferenceDetails(row.merchant_raw||row.description,row.bank_reference);
             const upiHint=relatedUpi.get(row.id);
             const hasBalanceDivergence=deltas.has(row.id)&&deltas.get(row.id)!=='0';
-            return <tr key={row.id} id={`tx-row-${row.id}`} style={hasBalanceDivergence?{background:'rgba(252,80,0,0.05)',outline:'1px solid rgba(252,80,0,0.28)'}:undefined}>
+            return <tr key={row.id} id={`tx-row-${row.id}`} className={hasBalanceDivergence?'tx-row-divergence':undefined}>
             {!readOnly&&<td headers={ledgerId+'-select'} data-label='Select'><label className='record-selection'><input type='checkbox' aria-label={'Select transaction '+row.transaction_date+' '+(row.merchant_name||row.merchant_raw||row.id)} checked={selected.includes(row.id)} disabled={bulkBusy||saving!==null||isPending||selected.length>=50&&!selected.includes(row.id)} onClick={e=>{shiftKeyPressedRef.current=e.shiftKey;}} onChange={e=>handleRowSelectionChange(row.id,e.target.checked)}/></label></td>}
             <td headers={ledgerId+'-date'} data-label='Date'>
               <div className='statement-date'>
