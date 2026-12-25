@@ -6,11 +6,9 @@ const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const registry=read('app/components/icons/iconRegistry.ts');
-const nav=read('app/components/AppNav.tsx');
 const header=read('app/components/PageHeader.tsx');
 const css=styleSection('icon-system.css');
 const layout=read('app/layout.tsx');
-const homepage=read('app/components/HomeExperience.tsx');
 const brand=read('app/components/Brand.tsx');
 
 for(const [route,icon] of [
@@ -22,8 +20,7 @@ for(const [route,icon] of [
 ]){
  assert(registry.includes("'"+route+"':'"+icon+"'"),'route/icon mismatch '+route);
 }
-assert(nav.includes('iconForRoute(href)'),'navigation must use the same registry as page headers');
-assert(!nav.includes('navigationIcons:Record'),'no competing route/icon registry');
+assert.equal(fs.existsSync(path.join(root,'app/components/AppNav.tsx')),false,'retired AppNav remains deleted');
 assert(header.includes('productIcons[iconKey]')&&!header.includes('pageIcon('),
  'page headers must use stable capability icons, not arbitrary heading text');
 const expectedFormats={
@@ -34,8 +31,7 @@ for(const [label,key] of Object.entries(expectedFormats)){
  assert(registry.includes((label.match(/^[A-Za-z_$][A-Za-z0-9_$]*$/)?label:"'"+label+"'")+':productIcons.'+key),
   'incorrect icon for '+label);
 }
-assert(homepage.includes('statementFormatIcons[format]'),
- 'formats must no longer display the same generic file icon');
+assert.equal(fs.existsSync(path.join(root,'app/components/HomeExperience.tsx')),false,'retired HomeExperience remains deleted');
 assert(!css.includes('svg:not(.lucide)'),
  'icon normalization must target the Lucide family cleanly');
 assert(read("app/(app)/layout.tsx").includes("app-shell.css")&&read("app/(public)/layout.tsx").includes("public.css"),

@@ -8,7 +8,6 @@ const browser=fs.readFileSync('lib/supabase/browser.ts','utf8');
 const server=fs.readFileSync('lib/supabase/server.ts','utf8');
 const cookieOptions=fs.readFileSync('lib/supabase/cookie-options.ts','utf8');
 const shell=fs.readFileSync('app/components/PersistentShell.tsx','utf8');
-const cookiePolicy=fs.readFileSync('app/(public)/privacy/CookiePolicy.tsx','utf8');
 const settings=fs.readFileSync('app/(app)/settings/SettingsClient.tsx','utf8');
 const settingsStyles=styleSection('workspace-clarity.css');
 
@@ -20,10 +19,9 @@ assert.match(proxy,/pendingCookies\.forEach\(\(\{\s*name,\s*value,\s*options\s*\
 assert.doesNotMatch(proxy,/previousCookies\.forEach\(/,'proxy must not downgrade durable cookies to session cookies');
 assert.match(server,/cookieOptions:AUTH_COOKIE_OPTIONS/,'server auth client must share durable cookie options');
 assert.doesNotMatch(shell,/CookieConsent/,'essential-only cookies do not require a misleading consent prompt');
-assert.match(cookiePolicy,/Only necessary cookies/,'the public cookie policy explains essential storage');
-assert.match(cookiePolicy,/Up to 30 days per refreshed cookie/,'cookie notice must match the actual session TTL');
+assert.equal(fs.existsSync('app/(public)/privacy/CookiePolicy.tsx'),false,'retired CookiePolicy remains deleted');
 assert.doesNotMatch(settings,/Review cookie choices|<PolicyAcceptance/,'settings no longer duplicates cookie consent or current-policy signup controls');
-assert.match(fs.readFileSync('app/components/Footer.tsx','utf8'),/href="\/privacy#cookies"/,'footer keeps the cookie policy accessible');
+assert.match(fs.readFileSync('app/components/public/PublicFooter.tsx','utf8'),/href="\/privacy"/,'footer keeps the privacy/cookie policy accessible');
 assert.match(fs.readFileSync('app/components/AuthForm.tsx','utf8'),/acceptTerms:accepted/,'signup records current policy acceptance');
 assert.match(settings,/Change password/,'account settings keep the password change action discoverable');
 assert.match(settings,/signOut\(\{scope\}\)/,'global sign-out scope is explicitly supported');
