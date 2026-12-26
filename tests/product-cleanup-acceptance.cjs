@@ -6,8 +6,9 @@ assert(!doc.includes('AccountingImportControls'),'CA documents must not show pro
 const footer=fs.readFileSync('app/components/public/PublicFooter.tsx','utf8');
 assert(!footer.includes('Business enquiries')&&!footer.includes('SUPPORT_EMAIL'),'screenshot requests two footer contacts removed');
 const settings=fs.readFileSync('app/(app)/settings/SettingsClient.tsx','utf8');
+const settingsPage=fs.readFileSync('app/(app)/settings/page.tsx','utf8');
 assert(!settings.includes('<PolicyAcceptance')&&!settings.includes('Privacy and cookies'),'privacy duplication removed from Settings');
-assert(settings.includes('href="/settings?tab=billing"'),'billing remains available after removing the sidebar shortcut');
+assert(settings.includes('href="/settings?tab=billing"')||(settingsPage.includes("['billing', 'Plans & billing']")&&settingsPage.includes('path="/settings"')&&settingsPage.includes('<SettingsTabs')),'billing remains available after removing the sidebar shortcut');
 const signup=fs.readFileSync('app/components/AuthForm.tsx','utf8');
 const signupApi=fs.readFileSync('app/api/auth/signup/route.ts','utf8');
 assert(signup.includes('acceptTerms')&&signup.includes('confirmAdult'),'signup still requires consent');
