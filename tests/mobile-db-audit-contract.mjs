@@ -57,7 +57,7 @@ assert.match(transactionPage,/search_personal_transactions/,'transaction filters
 assert.match(transactionPage,/Search covers all your transactions/);
 assert.match(transactionTable,/row\.review_required\|\|row\.category_review_required\|\|row\.merchant_name_incomplete/);
 assert.match(transactionTable,/readOnly\?:boolean/);
-assert.match(transactionTable,/Save & mark reviewed/,'review action must save edits and review state together');
+assert.match(transactionTable,/Mark reviewed/,'review action must save edits and review state together');
 assert.match(transactionTable,/merchant_name:name,review_required:false/,'review confirmation must include the current merchant draft atomically');
 assert.match(reviewAnalyticsMigration,/merchant_name_source=case when p_patch \? 'merchant_name' then 'manual'/i,'confirming an unchanged source name must clear incomplete-name review state');
 assert.doesNotMatch(reviewValidationMigration,/jsonb_object_length/i,'review patch validation must use functions available on production Postgres');

@@ -6,7 +6,7 @@
 .workbench .header p{margin:8px 0 0;max-width:65ch}
 .workbench .recordPanel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:0;min-width:0;overflow:visible}
 .toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line);min-width:0}
-.viewGroup{display:flex;align-items:center;gap:10px;flex:1 1 420px;min-width:0}
+.viewGroup{display:flex;align-items:center;gap:12px;flex:1 1 420px;min-width:0;flex-wrap:wrap}
 .viewLabel{flex:none;color:var(--steel);font-size:12px;font-weight:650}
 .toolbar>:global(.export-tools-group){flex:0 1 auto;width:auto;margin:0;min-width:0;max-width:100%}
 .views{display:flex;gap:4px;flex-wrap:wrap;min-width:0}
@@ -14,10 +14,10 @@
 .views a:hover{background:var(--cream);color:var(--ink)}
 .views a[aria-current=page]{background:var(--orange-soft);color:var(--orange-deep);font-weight:700}
 .views a:focus-visible,.filterTitle a:focus-visible{outline:2px solid var(--orange-deep);outline-offset:2px}
-.filterTitle{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 18px;font-size:13px;color:var(--steel)}
-.filterTitle>a{display:inline-flex;align-items:center;min-height:44px;color:var(--orange-deep);font-size:12px}
+.filterTitle{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 18px;font-size:13px;color:var(--color-muted)}
+.filterTitle>a{display:inline-flex;align-items:center;min-height:44px;color:var(--color-orange-text);font-size:12px;font-weight:600}
 .recordPanel>:global(.filter-panel){margin:0;padding:0 18px 16px}
-.recordPanel>:global(.ledger-result-line){margin:0;padding:12px 18px;border-block:1px solid var(--line);font-size:12px}
+.recordPanel>:global(.ledger-result-line){margin:0;padding:11px 18px;border-block:var(--border-hairline);font-size:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px}
 .recordPanel>:global(.table-wrap){margin:0;border-radius:0;border-inline:0}
 .statementList{padding:18px;min-width:0}
 .statementList :global(.section-head){margin:0 0 14px;padding:0;align-items:center}

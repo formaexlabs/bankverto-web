@@ -29,6 +29,8 @@ assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP'
 assert.equal(meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',description:'Historical text',direction:'debit'}).title,meaning.transactionMeaning({merchant_raw:'UPI/123456789012/DR/SHOP',direction:'debit'}).title);
 const Table=compile('app/(app)/transactions/TransactionTable.tsx',{
  './StatementReview.module.css':{default:{layout:'source-layout',instructions:'instructions',bulkCategory:'bulk-category'}},
+ './actions':{bulkMarkReviewedAction:async()=>({ok:true,updatedCount:0,failedCount:0,skippedCount:0,message:''}),bulkApplyCategoryAction:async()=>({ok:true,updatedCount:0,failedCount:0,skippedCount:0,message:''})},
+ '@/lib/motion':{SPRING_MICRO:{type:'spring',visualDuration:0.24,bounce:0}},
  '@/lib/statement-evidence':compile('lib/statement-evidence.ts'),
  '@/lib/abort-signal':compile('lib/abort-signal.ts'),
  'next/navigation':{useRouter:()=>({refresh:()=>{},push:()=>{},replace:()=>{}})},

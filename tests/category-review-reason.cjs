@@ -5,6 +5,6 @@ assert(table.includes("row.category_review_required&&row.category_rationale&&<de
 assert(table.includes('Why this category needs review'),'reason must be visible, not only title-hover');
 assert(table.includes("Confirm assigned category"),'users can confirm an assigned category in one click');
 assert(table.includes("caWorkspaceId?'Review evidence':'Payee and review details'"),'ledger must expose original statement evidence');
-assert(table.includes("Save & mark reviewed"),'users must explicitly confirm before removing flags');
+assert(table.includes("Mark reviewed"),'users must explicitly confirm before removing flags');
 assert(source.includes('source'),'source review remains accessible');
 console.log('PASS review rationale visible on mobile/desktop, original evidence and explicit confirmation preserved');

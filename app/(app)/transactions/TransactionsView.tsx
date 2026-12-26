@@ -5,6 +5,8 @@ import ExportControls from '../../components/ExportControls';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import TransactionTable from './TransactionTable';
+import TransactionsViewSegments, {type TransactionViewKey} from './TransactionsViewSegments';
+import BulkReviewBanner from './BulkReviewBanner';
 import {redirect} from 'next/navigation';
 import {filterRangeError} from '@/lib/transaction-filters';
 import styles from '@/app/components/RecordWorkbench.module.css';
@@ -75,13 +77,19 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
   if(view==='review')params.set('review','1');else if(view!=='all')params.set('flow',view);
   const query=params.toString();return '/transactions'+(query?'?'+query:'');
  };
- const selectedView=review?'review':flow||'all';
- const views=[['all','All'],['credit','Money in'],['debit','Money out'],['review','Needs review']] as const;
+ const selectedView=(review?'review':flow||'all') as TransactionViewKey;
+ const views:Array<{view:TransactionViewKey;label:string;href:string}>=[
+  {view:'all',label:'All',href:viewHref('all')},
+  {view:'credit',label:'Money in',href:viewHref('credit')},
+  {view:'debit',label:'Money out',href:viewHref('debit')},
+  {view:'review',label:'Needs review',href:viewHref('review')},
+ ];
  const resultLabel=count
   ?'Showing '+String((page-1)*size+1)+'–'+String(Math.min(page*size,count))+' of '+String(count)
   :'No matching records';
  const lastPage=Math.max(1,Math.ceil(count/size));
  if(validRange&&!result.error&&page>lastPage)redirect(href(lastPage));
+ const bulkFilters={q,review,flow:flow as 'credit'|'debit'|'',from,to,min,max};
 
  return <main className={'shell dashboard transactions-page '+styles.workbench}>
 
@@ -95,7 +103,13 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
 
   <>
    <section className={'ledger-shell '+styles.recordPanel} aria-label="Transaction records">
-    <div className={styles.toolbar}><div className={styles.viewGroup}><span className={styles.viewLabel}>View</span><nav className={styles.views} aria-label="Transaction views">{views.map(([view,label])=><Link key={view} href={viewHref(view)} aria-current={selectedView===view?'page':undefined}>{label}</Link>)}</nav></div><ExportControls/></div>
+    <div className={styles.toolbar}>
+     <div className={styles.viewGroup}>
+      <TransactionsViewSegments items={views} activeView={selectedView}/>
+      {review&&validRange&&!result.error&&count>0&&<BulkReviewBanner count={count} filters={bulkFilters}/>}
+     </div>
+     <ExportControls/>
+    </div>
     <div className={styles.filterTitle}><strong>{validRange&&!result.error?`${count} matching record${count===1?'':'s'}`:'Adjust filters'}</strong>{filtered&&<Link href='/transactions'>Reset all filters</Link>}</div>
     <FilterPanel active={Boolean(filtered)} invalid={Boolean(validationError)}><form className='ledger-filters ledger-server-filters' method='get'>
      <label className='ledger-search'><span>Search all records</span><span className='search-control'><input name='q' defaultValue={q} maxLength={200} placeholder='Counterparty or bank reference'/></span></label>
@@ -106,8 +120,8 @@ export default async function Transactions({searchParams}:{searchParams:Promise<
      <label className='review-filter'><span>Review</span><span><input type='checkbox' name='review' value='1' defaultChecked={review}/>Needs review</span></label>
      <div className='ledger-filter-actions'><button className='btn primary' type='submit'>Apply filters</button>{filtered&&<Link className='btn' href='/transactions'>Clear</Link>}</div>
     </form></FilterPanel>
-    {!result.error&&validRange&&<><div className='ledger-result-line'><span>{resultLabel}</span><span>Search covers all your transactions.</span></div>
-    <TransactionTable key={href(page)} initialRows={rows as any[]} hideFilters/></>}
+    {!result.error&&validRange&&<><div className='ledger-result-line'><span className='ledger-result-primary'>{resultLabel}</span><span className='ledger-result-secondary'>Search covers all your transactions.</span></div>
+    <TransactionTable key={href(page)} initialRows={rows as any[]} hideFilters totalCount={count} bulkFilters={bulkFilters}/></>}
    </section>
    {!result.error&&validRange&&<nav className='pagination' aria-label='Transaction pages'>
     <span>Page {page} of {Math.max(1,Math.ceil(count/size))}</span>
