@@ -30,6 +30,17 @@
   border-radius: var(--radius-major);
   border: var(--border-hairline);
   box-shadow: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+@media (hover: hover) {
+  .caldera-panel-cream:hover {
+    background: var(--color-surface-1);
+    border-color: rgba(7, 6, 7, 0.16);
+  }
+  :root[data-theme="dark"] .caldera-panel-cream:hover {
+    border-color: rgba(244, 243, 239, 0.2);
+  }
 }
 
 .caldera-panel-orange {

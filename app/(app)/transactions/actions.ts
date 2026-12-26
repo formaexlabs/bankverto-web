@@ -34,7 +34,8 @@ async function resolveWorkspaceContext(supabase:Awaited<ReturnType<typeof create
 
   if(caWorkspaceId){
     if(!UUID_RE.test(caWorkspaceId))return {error:'Invalid workspace.'} as const;
-    const {data:caWorkspaces}=await supabase.rpc('get_user_ca_workspaces');
+    const {data:caWorkspaces,error:caError}=await supabase.rpc('get_user_ca_workspaces');
+    if(caError)return {error:'Could not verify workspace access. Please retry.'} as const;
     const match=(Array.isArray(caWorkspaces)?caWorkspaces:[]).find(
       (w:{workspace_id?:string;role?:string})=>w.workspace_id===caWorkspaceId
     );
@@ -205,7 +206,7 @@ export async function bulkMarkReviewedAction(input:{
       .select('id');
 
     if(!error){
-      updatedCount+=Array.isArray(data)?data.length:chunk.length;
+      updatedCount+=Array.isArray(data)?data.length:0;
       continue;
     }
 
@@ -267,13 +268,13 @@ export async function bulkApplyCategoryAction(input:{
     return {ok:false,updatedCount:0,failedCount:0,skippedCount:0,error:'Choose a valid category.',message:'Choose a valid category.'};
   }
 
-  const {data:category}=await supabase
+  const {data:category,error:categoryError}=await supabase
     .from('categories')
     .select('id,workspace_id')
     .eq('id',input.categoryId)
     .or(`workspace_id.is.null,workspace_id.eq.${ctx.workspaceId}`)
     .maybeSingle();
-  if(!category){
+  if(categoryError||!category){
     const msg='Selected category is not available in this workspace.';
     return {ok:false,updatedCount:0,failedCount:0,skippedCount:0,error:msg,message:msg};
   }
@@ -316,7 +317,7 @@ export async function bulkApplyCategoryAction(input:{
       .select('id');
 
     if(!error){
-      updatedCount+=Array.isArray(data)?data.length:chunk.length;
+      updatedCount+=Array.isArray(data)?data.length:0;
       continue;
     }
 

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
+import { motion } from "framer-motion";
+import { SPRING_MICRO } from "@/lib/motion";
 import { priceFor, type CurrencyCatalog } from "@/lib/currencies";
 import { blockedCheckoutMessage, planTier, UPGRADE_TERMS, type CheckoutState } from "@/lib/checkout-state";
 
@@ -145,20 +147,38 @@ export default function UpgradeClient({ currentCode, held, resumeCode }: Props) 
           </span>
           <h1 className="caldera-compact-heading">Upgrade Personal Plan</h1>
         </div>
-        <div className="upgrade-toggle">
+        <div className="upgrade-toggle" role="group" aria-label="Billing interval">
           <button
             type="button"
+            aria-pressed={interval === "monthly"}
             onClick={() => setInterval("monthly")}
             className={`capsule-btn upgrade-toggle-btn${interval === "monthly" ? " is-monthly" : ""}`}
           >
-            Monthly
+            {interval === "monthly" && (
+              <motion.span
+                layoutId="personal-upgrade-interval-thumb"
+                className="upgrade-toggle-thumb is-monthly"
+                transition={SPRING_MICRO}
+                aria-hidden="true"
+              />
+            )}
+            <span className="upgrade-toggle-btn-label">Monthly</span>
           </button>
           <button
             type="button"
+            aria-pressed={interval === "yearly"}
             onClick={() => setInterval("yearly")}
             className={`capsule-btn upgrade-toggle-btn${interval === "yearly" ? " is-yearly" : ""}`}
           >
-            Annual (2 Months Free)
+            {interval === "yearly" && (
+              <motion.span
+                layoutId="personal-upgrade-interval-thumb"
+                className="upgrade-toggle-thumb is-yearly"
+                transition={SPRING_MICRO}
+                aria-hidden="true"
+              />
+            )}
+            <span className="upgrade-toggle-btn-label">Annual (2 Months Free)</span>
           </button>
         </div>
       </div>

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
+import { SPRING_MICRO } from "@/lib/motion";
 
 export default function CAClientSubNav({
   clientId,
@@ -61,12 +63,23 @@ export default function CAClientSubNav({
             <Link
               key={tab.href}
               href={tab.href}
-              className={`capsule-btn capsule-sm ${active ? "capsule-primary" : "capsule-outline"}`}
+              aria-current={active ? "page" : undefined}
+              className={`capsule-btn capsule-sm ca-subnav-tab ${active ? "is-active" : "capsule-outline"}`}
             >
-              <span>{tab.label}</span>
-              {typeof tab.badge === "number" && tab.badge > 0 && (
-                <span className={`tabular-nums ca-subnav-badge ${active ? "is-active" : ""}`}>({tab.badge})</span>
+              {active && (
+                <motion.span
+                  layoutId="ca-client-subnav-pill"
+                  className="ca-subnav-pill"
+                  transition={SPRING_MICRO}
+                  aria-hidden="true"
+                />
               )}
+              <span className="ca-subnav-tab-content">
+                <span>{tab.label}</span>
+                {typeof tab.badge === "number" && tab.badge > 0 && (
+                  <span className={`tabular-nums ca-subnav-badge ${active ? "is-active" : ""}`}>({tab.badge})</span>
+                )}
+              </span>
             </Link>
           );
         })}

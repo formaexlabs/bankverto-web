@@ -3,6 +3,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
+import { motion } from "framer-motion";
+import { SPRING_MICRO } from "@/lib/motion";
 import type { CAUpgradeTier } from "@/lib/ca-plan-catalog";
 
 const PAYG_PACKS = [
@@ -165,20 +167,38 @@ export default function UpgradeClient({
           </span>
           <h1 className="caldera-compact-heading">Upgrade CA Workspace</h1>
         </div>
-        <div className="ca-upgrade-toggle">
+        <div className="ca-upgrade-toggle" role="group" aria-label="Billing interval">
           <button
             type="button"
+            aria-pressed={interval === "monthly"}
             onClick={() => setInterval("monthly")}
             className={`capsule-btn ca-upgrade-toggle-btn ${interval === "monthly" ? "is-monthly" : ""}`}
           >
-            Monthly
+            {interval === "monthly" && (
+              <motion.span
+                layoutId="ca-upgrade-interval-thumb"
+                className="ca-upgrade-toggle-thumb is-monthly"
+                transition={SPRING_MICRO}
+                aria-hidden="true"
+              />
+            )}
+            <span className="ca-upgrade-toggle-btn-label">Monthly</span>
           </button>
           <button
             type="button"
+            aria-pressed={interval === "yearly"}
             onClick={() => setInterval("yearly")}
             className={`capsule-btn ca-upgrade-toggle-btn ${interval === "yearly" ? "is-yearly" : ""}`}
           >
-            Annual (2 Months Free)
+            {interval === "yearly" && (
+              <motion.span
+                layoutId="ca-upgrade-interval-thumb"
+                className="ca-upgrade-toggle-thumb is-yearly"
+                transition={SPRING_MICRO}
+                aria-hidden="true"
+              />
+            )}
+            <span className="ca-upgrade-toggle-btn-label">Annual (2 Months Free)</span>
           </button>
         </div>
       </div>

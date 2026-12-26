@@ -124,7 +124,7 @@ export default async function Dashboard(){
      {adminAllowed===true
       ?<span className={styles.tileMeta}>Unlimited uploads</span>
       :plan&&!usageError&&!planError
-       ?<span className={styles.tileMeta}>{monthlyPages}/{pageLimit??'∞'} pages · Resets {resetLabel}</span>
+       ?<span className={styles.tileMeta}>{`${monthlyPages}/${pageLimit??'∞'} pages · Resets ${resetLabel} at 05:30 IST`}</span>
        :<span className={styles.tileMeta}>Usage unavailable</span>}
      {adminAllowed!==true&&plan&&!usageError&&!planError&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className={'overview-metric-action '+styles.tileLink} href='/settings?tab=billing'>View usage</Link>}
     </div>

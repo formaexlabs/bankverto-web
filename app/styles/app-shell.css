@@ -371,6 +371,38 @@
   padding-bottom: 10px;
 }
 
+.ca-subnav-tab {
+  position: relative;
+  isolation: isolate;
+  transition: color 140ms ease, transform 100ms ease-out;
+}
+
+.ca-subnav-tab:active {
+  transform: scale(0.97);
+}
+
+.ca-subnav-tab-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ca-subnav-pill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: var(--radius-capsule);
+  background: var(--color-orange);
+}
+
+.ca-subnav-tab.is-active {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-on-accent);
+}
+
 @media (max-width: 768px) {
   .workspace-card {
     padding: 16px;
@@ -1130,6 +1162,18 @@
   font-weight: 600;
   cursor: pointer;
   color: var(--color-muted);
+  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease-out;
+}
+
+.record-filters button:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .record-filters button:not([aria-pressed="true"]):hover {
+    background: var(--surface-subtle);
+    color: var(--color-ink);
+  }
 }
 
 .record-filters button[aria-pressed="true"] {
@@ -3161,7 +3205,14 @@
 .sub-section-title { margin: 0; font-size: 18px; }
 .sub-section-desc { margin: 4px 0 0; font-size: 13px; color: var(--color-muted); }
 .sub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; }
-.sub-card { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-width: 0; }
+.sub-card { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-width: 0; transition: background-color 160ms ease, border-color 160ms ease; }
+@media (hover: hover) {
+  .sub-card:hover { background: var(--color-surface-2); border-color: rgba(7, 6, 7, 0.16); }
+  :root[data-theme="dark"] .sub-card:hover { border-color: rgba(244, 243, 239, 0.2); }
+}
+@media (prefers-color-scheme: dark) and (hover: hover) {
+  :root:not([data-theme="light"]) .sub-card:hover { border-color: rgba(244, 243, 239, 0.2); }
+}
 .sub-card-top { min-width: 0; }
 .sub-card-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .sub-card-name { font-size: 17px; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
@@ -3222,12 +3273,20 @@
 
 .upgrade-stack { display: flex; flex-direction: column; gap: 16px; }
 .upgrade-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-.upgrade-toggle { display: inline-flex; background: var(--color-canvas); border-radius: var(--radius-capsule); padding: 4px; gap: 4px; }
-.upgrade-toggle-btn { height: 36px; padding: 4px 16px; font-size: 13px; background: transparent; color: var(--color-ink); }
-.upgrade-toggle-btn.is-monthly { background: var(--color-ink); color: var(--color-paper); }
-.upgrade-toggle-btn.is-yearly { background: var(--color-orange); color: var(--color-on-accent); }
+.upgrade-toggle { position: relative; isolation: isolate; display: inline-flex; background: var(--color-canvas); border: var(--border-hairline); border-radius: var(--radius-capsule); padding: 4px; gap: 4px; }
+.upgrade-toggle-btn { position: relative; height: 36px; padding: 4px 16px; font-size: 13px; background: transparent; border: 0; color: var(--color-ink); transition: color 140ms ease, transform 100ms ease-out; }
+.upgrade-toggle-btn:active { transform: scale(0.97); }
+.upgrade-toggle-btn-label { position: relative; z-index: 1; }
+.upgrade-toggle-thumb { position: absolute; inset: 0; z-index: 0; border-radius: var(--radius-capsule); }
+.upgrade-toggle-thumb.is-monthly { background: var(--color-ink); }
+.upgrade-toggle-thumb.is-yearly { background: var(--color-orange); }
+.upgrade-toggle-btn.is-monthly { color: var(--color-paper); }
+.upgrade-toggle-btn.is-yearly { color: var(--color-on-accent); }
 .upgrade-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-.upgrade-card { border-radius: var(--radius-major); padding: 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
+.upgrade-card { border-radius: var(--radius-major); padding: 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease; }
+@media (hover: hover) {
+  .upgrade-card.workspace-card:hover { background: var(--color-surface-2); }
+}
 .upgrade-card-title { font-size: 32px; margin: 0 0 8px; letter-spacing: -0.02em; }
 .upgrade-card-price { font-size: 44px; line-height: 1; margin-bottom: 16px; letter-spacing: -0.02em; }
 .upgrade-features { list-style: none; padding: 0; margin: 0; }
@@ -3408,12 +3467,20 @@
 .ca-upgrade-features { list-style: none; padding: 0; margin: 0; }
 .ca-upgrade-features li { padding: 8px 0; border-top: var(--border-hairline); font-size: 14px; }
 .caldera-panel-violet .ca-upgrade-features li { border-top-color: rgba(247, 246, 242, 0.35); }
-.ca-upgrade-toggle { display: inline-flex; background: var(--color-canvas); border-radius: var(--radius-capsule); padding: 4px; gap: 4px; }
-.ca-upgrade-toggle-btn { height: 36px; padding: 4px 16px; font-size: 13px; background: transparent; color: var(--color-ink); }
-.ca-upgrade-toggle-btn.is-monthly { background: var(--color-ink); color: var(--color-paper); }
-.ca-upgrade-toggle-btn.is-yearly { background: var(--color-violet); color: var(--color-on-accent); }
+.ca-upgrade-toggle { position: relative; isolation: isolate; display: inline-flex; background: var(--color-canvas); border: var(--border-hairline); border-radius: var(--radius-capsule); padding: 4px; gap: 4px; }
+.ca-upgrade-toggle-btn { position: relative; height: 36px; padding: 4px 16px; font-size: 13px; background: transparent; border: 0; color: var(--color-ink); transition: color 140ms ease, transform 100ms ease-out; }
+.ca-upgrade-toggle-btn:active { transform: scale(0.97); }
+.ca-upgrade-toggle-btn-label { position: relative; z-index: 1; }
+.ca-upgrade-toggle-thumb { position: absolute; inset: 0; z-index: 0; border-radius: var(--radius-capsule); }
+.ca-upgrade-toggle-thumb.is-monthly { background: var(--color-ink); }
+.ca-upgrade-toggle-thumb.is-yearly { background: var(--color-violet); }
+.ca-upgrade-toggle-btn.is-monthly { color: var(--color-paper); }
+.ca-upgrade-toggle-btn.is-yearly { color: var(--color-on-accent); }
 .ca-payg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
-.ca-payg-card { background: var(--color-surface-1); border: var(--border-hairline); border-radius: var(--radius-app-panel); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.ca-payg-card { background: var(--color-surface-1); border: var(--border-hairline); border-radius: var(--radius-app-panel); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; transition: background-color 160ms ease, border-color 160ms ease; }
+@media (hover: hover) {
+  .ca-payg-card:hover { background: var(--color-surface-2); }
+}
 .ca-payg-title { font-weight: 700; }
 .ca-payg-price { font-size: 32px; color: var(--color-orange-text); font-variant-numeric: tabular-nums; }
 .ca-payg-rate { font-size: 13px; color: var(--color-muted); }
@@ -4044,7 +4111,14 @@
   .tx-confirm-all-btn,
   .tx-bulk-bar-btn,
   .tx-bulk-bar-confirm,
-  .tx-bulk-bar-clear {
+  .tx-bulk-bar-clear,
+  .ca-subnav-tab,
+  .record-filters button,
+  .sub-card,
+  .upgrade-toggle-btn,
+  .upgrade-card,
+  .ca-upgrade-toggle-btn,
+  .ca-payg-card {
     transition: none;
   }
 }
