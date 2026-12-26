@@ -7,8 +7,7 @@ export function caWorkspaceHref(href:string,workspaceId:string|null):string {
   return url.pathname+url.search+url.hash;
 }
 
-export function caNavigationMembership<T extends {workspace_id:string;role:string;client_id?:string|null}>(items:T[],requested:string,portal=false):T|undefined{
+export function caNavigationMembership<T extends {workspace_id:string;role:string;client_id?:string|null}>(items:T[],requested:string):T|undefined{
   if(requested)return items.find(item=>item.workspace_id===requested);
-  if(portal){const client=items.find(item=>Boolean(item.client_id));if(client)return client;}
   return items.find(item=>['owner','admin'].includes(item.role))||items[0];
 }

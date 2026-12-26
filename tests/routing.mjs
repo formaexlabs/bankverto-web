@@ -47,7 +47,7 @@ const scope='11111111-1111-4111-8111-111111111111';
 assert.equal(workspaceResumeDestination('personal','personal-id',undefined,[],false),'/dashboard');
 assert.equal(workspaceResumeDestination('personal',null,undefined,[],false),null);
 assert.equal(workspaceResumeDestination('ca','personal-id',scope,[{workspace_id:scope,role:'admin'}],false),'/ca?workspaceId='+scope);
-assert.equal(workspaceResumeDestination('ca','personal-id',scope,[{workspace_id:scope,role:'client'}],false),'/ca/portal?workspaceId='+scope);
+assert.equal(workspaceResumeDestination('ca','personal-id',scope,[{workspace_id:scope,role:'client'}],false),null);
 assert.equal(workspaceResumeDestination('ca','personal-id',scope,[{workspace_id:'other',role:'owner'}],false),null);
 assert.equal(workspaceResumeDestination('ca','personal-id',scope,[{workspace_id:scope,role:'admin'}],true),null);
 assert.equal(safeReturnTo('/ca/requests?workspaceId='+scope+'&token=secret'),'/ca/requests?workspaceId='+scope+'&token=secret');

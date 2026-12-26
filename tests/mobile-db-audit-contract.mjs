@@ -21,7 +21,6 @@ const reviewAnalyticsMigration=read('supabase/migrations/20261003121500_fix_anal
 const reviewValidationMigration=read('supabase/migrations/20261003122000_fix_transaction_review_patch_validation.sql');
 const featureTierMigration=read('supabase/migrations/20261003133000_feature_tier_enforcement.sql');
 const assistantRoute=read('app/api/assistant/route.ts');
-const portalPage=read('app/(app)/ca/portal/page.tsx');
 const pricingCheckout=read('app/(public)/pricing/PricingCheckout.tsx');
 
 assert.match(migration,/CREATE OR REPLACE FUNCTION public\.update_transaction_review/i);
@@ -72,7 +71,6 @@ assert.match(analytics,/annualizedSpending/,'Plus analytics must surface annuali
 assert.match(analytics,/Up to three most recent months with recorded transactions on Free/,'Free analytics must clearly expose reduced history depth');
 assert.match(assistantRoute,/historyDays=longRange===true\?3650:advanced===true\?730:90/,'assistant history must be tier scoped');
 assert.equal(fs.existsSync('app/api/budgets/route.ts'),false,'retired budget API stays removed');
-assert.match(portalPage,/p_feature_key:"client_portal"/,'client portal must be plan-gated server-side');
 assert.doesNotMatch(pricingCheckout,/API access/i,'product UI must not advertise API access');
 assert.match(statementPage,/readOnly=\{!canEditTransactions\|\|locked\}/,'CA client statement rows must render view-only');
 assert.match(upload,/identify names/i,'upload flow must describe transaction naming without provider branding');
@@ -94,7 +92,6 @@ const mobileTables=[
  'app/(app)/billing/BillingView.tsx',
  'app/(app)/ca/billing/BillingView.tsx',
  'app/(app)/ca/documents/page.tsx',
- 'app/(app)/ca/portal/page.tsx',
  'app/(app)/reports/ReportsView.tsx',
  'app/(app)/transactions/TransactionTable.tsx',
 ];

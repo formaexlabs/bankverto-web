@@ -5,6 +5,6 @@ export function workspaceResumeDestination(mode:string|undefined,personalId:stri
  if(mode!=='ca'||!selected)return null;
  const membership=memberships.find(item=>item.workspace_id===selected);
  if(!membership)return null;
- const path=['owner','admin'].includes(membership.role)?'/ca':'/ca/portal';
- return path+'?'+new URLSearchParams({workspaceId:membership.workspace_id});
+ if(!['owner','admin'].includes(membership.role))return null;
+ return '/ca?'+new URLSearchParams({workspaceId:membership.workspace_id});
 }

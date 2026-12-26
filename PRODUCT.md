@@ -23,7 +23,7 @@ Convert supported financial statements into source-traceable structured transact
 
 ### Operate — accessible, dense and fast
 - Conversion flow: `/upload`, `/statements`, `/statements/[id]`, `/transactions`, `/accounts`, `/accounts/[id]`, `/dashboard`, `/analytics`, `/budgets`, `/reports`, `/subscriptions`, `/merchant-memory`, `/assistant`.
-- CA practice: `/ca`, `/ca/clients`, `/ca/documents`, `/ca/documents/[id]`, `/ca/upload`, `/ca/review`, `/ca/reconciliation`, `/ca/ledger`, `/ca/invoices`, `/ca/rules`, `/ca/reports`, `/ca/audit`, `/ca/settings`, `/ca/billing`, `/ca/portal`, `/ca/support` and access/legacy route screens.
+- CA practice: `/ca`, `/ca/clients`, `/ca/documents`, `/ca/documents/[id]`, `/ca/upload`, `/ca/review`, `/ca/reconciliation`, `/ca/ledger`, `/ca/invoices`, `/ca/rules`, `/ca/reports`, `/ca/audit`, `/ca/settings`, `/ca/billing`, `/ca/support` and access/legacy route screens.
 - Auth/workspace/account: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/settings`, `/billing`, `/billing/upgrade`, `/ca/billing/upgrade`, `/workspaces`, `/workspaces/new`.
 - Owner-only `/admin` and diagnostic/coverage children retain server protections. Styling is not authorization.
 

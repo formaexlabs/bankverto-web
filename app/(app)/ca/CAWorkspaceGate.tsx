@@ -35,7 +35,7 @@ export default function CAWorkspaceGate({children}:{children:React.ReactNode}){
  useEffect(()=>{if(retired)return;const controller=new AbortController();void loadData(controller.signal);return()=>controller.abort()},[retired,loadData]);
  useEffect(()=>{
   if(retired||loading||error||query.get('workspaceId'))return;
-  const selected=caNavigationMembership(items,saved,path==='/ca/portal');
+  const selected=caNavigationMembership(items,saved);
   if(!selected)return;
   const next=new URLSearchParams(query.toString());next.set('workspaceId',selected.workspace_id);
   router.replace(path+'?'+next.toString(),{scroll:false});

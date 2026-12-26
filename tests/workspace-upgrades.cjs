@@ -52,7 +52,6 @@ console.log('PASS rendered product/workspace isolation, deferred catalog, purcha
 const {caNavigationMembership}=compile('lib/ca-navigation.ts');
 const memberships=[{workspace_id:'client-practice',role:'client',client_id:'client-1'},{workspace_id:'owned-practice',role:'admin'}];
 assert.equal(caNavigationMembership(memberships,'').workspace_id,'owned-practice');
-assert.equal(caNavigationMembership(memberships,'',true).workspace_id,'client-practice');
 assert.equal(caNavigationMembership(memberships,'client-practice').workspace_id,'client-practice');
 assert.equal(caNavigationMembership(memberships,'revoked-practice'),undefined);
 assert.equal(caNavigationMembership([],''),undefined);

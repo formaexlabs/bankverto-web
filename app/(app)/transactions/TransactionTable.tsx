@@ -326,15 +326,19 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         setError(result.message);
         return;
       }
-      if(!selectAllMatching){
-        const updatedSet=new Set(visibleSelected);
-        setRows(currentRows=>currentRows.map(row=>updatedSet.has(row.id)?{...row,review_required:false,category_review_required:false,merchant_name_incomplete:false}:row));
+      if(result.ok){
+        if(!selectAllMatching){
+          const updatedSet=new Set(visibleSelected);
+          setRows(currentRows=>currentRows.map(row=>updatedSet.has(row.id)?{...row,review_required:false,category_review_required:false,merchant_name_incomplete:false}:row));
+        }else{
+          setRows(currentRows=>currentRows.map(row=>({...row,review_required:false,category_review_required:false,merchant_name_incomplete:false})));
+        }
+        setBulkMessage(result.message);
       }else{
-        setRows(currentRows=>currentRows.map(row=>({...row,review_required:false,category_review_required:false,merchant_name_incomplete:false})));
+        setError(result.message);
       }
       setSelected([]);
       setSelectAllMatching(false);
-      setBulkMessage(result.message);
       startTransition(()=>{router.refresh();});
     }catch(reason){
       setError(reason instanceof Error?reason.message:'Could not mark selected transactions reviewed.');
@@ -354,13 +358,17 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
         setError(result.message);
         return;
       }
-      if(!selectAllMatching){
-        const updatedSet=new Set(visibleSelected);
-        setRows(currentRows=>currentRows.map(row=>updatedSet.has(row.id)?{...row,category_id:bulkCategory,category_source:'manual',category_review_required:false}:row));
+      if(result.ok){
+        if(!selectAllMatching){
+          const updatedSet=new Set(visibleSelected);
+          setRows(currentRows=>currentRows.map(row=>updatedSet.has(row.id)?{...row,category_id:bulkCategory,category_source:'manual',category_review_required:false}:row));
+        }else{
+          setRows(currentRows=>currentRows.map(row=>({...row,category_id:bulkCategory,category_source:'manual',category_review_required:false})));
+        }
+        setBulkMessage(result.message);
       }else{
-        setRows(currentRows=>currentRows.map(row=>({...row,category_id:bulkCategory,category_source:'manual',category_review_required:false})));
+        setError(result.message);
       }
-      setBulkMessage(result.message);
       setBulkCategory('');
       startTransition(()=>{router.refresh();});
     }catch(reason){

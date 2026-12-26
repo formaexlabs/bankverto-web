@@ -26,7 +26,7 @@ assert(caApi.includes("select('upload_limit')")&&caPage.includes('Monthly upload
  'CA workspace billing must disclose the real catalog upload cap');
 assert(caApi.includes("if(currentUsage&&(!planLimit||planLimit.error||!planLimit.data))")&&caApi.includes("status:503"),
  'Failed plan lookup must not be misreported as unlimited or custom processing');
-assert(caPage.includes('Client-portal members are separate from staff seats.'),
+assert(caPage.includes('Client-scoped members are separate from staff seats.'),
  'Existing CA members and client identities must not be conflated');
 assert(pricing.includes("client_limit")&&!pricing.includes('staff seats'),
  'Pricing must present client capacity without selling retired team-management controls');

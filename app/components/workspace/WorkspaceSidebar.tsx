@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Upload, LayoutDashboard, Landmark, ListOrdered, Repeat, Sparkles, Users, FolderKanban, Globe, Settings, Menu, X } from "lucide-react";
+import { Upload, LayoutDashboard, Landmark, ListOrdered, Repeat, Sparkles, Users, FolderKanban, Settings, Menu, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
 import { BrandMark } from "@/app/components/Brand";
 import { ThemeToggle } from "@/app/components/ThemeToggle";
@@ -23,7 +23,6 @@ const PERSONAL_NAV = [
 const CA_NAV = [
   { href: "/ca/upload", label: "Upload", Icon: Upload },
   { href: "/ca/clients", label: "Clients", Icon: Users },
-  { href: "/ca/portal", label: "Client Portal", Icon: Globe },
   { href: "/ca/upgrade", label: "Upgrade", Icon: Sparkles },
   { href: "/ca/settings", label: "Settings", Icon: Settings },
 ];
@@ -56,7 +55,6 @@ export default function WorkspaceSidebar() {
           : []),
         CA_NAV[2],
         CA_NAV[3],
-        CA_NAV[4],
       ]
     : PERSONAL_NAV;
 

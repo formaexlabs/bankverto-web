@@ -27,6 +27,25 @@ export type BulkActionResult={
 const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CHUNK_SIZE=150;
 const MAX_MATCHING_SCAN=5000;
+const FALLBACK_CONCURRENCY=8;
+
+function isMissingRpcError(error:{code?:string;message?:string}|null|undefined):boolean{
+  if(!error)return false;
+  const code=String(error.code||'');
+  const msg=String(error.message||'');
+  return code==='PGRST202'||code==='42883'||msg.includes('Could not find the function')||msg.includes('does not exist');
+}
+
+async function runWithConcurrency<T>(items:T[],limit:number,worker:(item:T)=>Promise<void>){
+  let index=0;
+  const runners=Array.from({length:Math.min(Math.max(limit,1),items.length)},async()=>{
+    while(index<items.length){
+      const current=index++;
+      await worker(items[current]);
+    }
+  });
+  await Promise.all(runners);
+}
 
 async function resolveWorkspaceContext(supabase:Awaited<ReturnType<typeof createClient>>,caWorkspaceId?:string|null){
   const {data:{user}}=await supabase.auth.getUser();
@@ -190,10 +209,30 @@ export async function bulkMarkReviewedAction(input:{
 
   let updatedCount=0;
   let failedCount=0;
+  let blockedByCategoryReview=false;
   let lastError='';
+  let bulkRpcAvailable=true;
 
   // Update in safe chunks; NEVER include category_id or merchant_name so user edits are untouched.
   for(const chunk of chunkArray(targetIds,CHUNK_SIZE)){
+    if(bulkRpcAvailable){
+      const bulkRpc=await supabase.rpc('bulk_mark_transactions_reviewed',{
+        p_workspace_id:ctx.workspaceId,
+        p_transaction_ids:chunk,
+      });
+      if(!bulkRpc.error&&bulkRpc.data&&typeof bulkRpc.data==='object'){
+        const payload=bulkRpc.data as {updated_count?:number;failed_count?:number};
+        updatedCount+=Number(payload.updated_count||0);
+        failedCount+=Number(payload.failed_count||0);
+        continue;
+      }
+      if(isMissingRpcError(bulkRpc.error)){
+        bulkRpcAvailable=false;
+      }else if(bulkRpc.error){
+        lastError=String(bulkRpc.error.message||'');
+      }
+    }
+
     const {data,error}=await supabase
       .from('transactions')
       .update({
@@ -206,20 +245,34 @@ export async function bulkMarkReviewedAction(input:{
       .select('id');
 
     if(!error){
-      updatedCount+=Array.isArray(data)?data.length:0;
+      const chunkUpdated=Array.isArray(data)?data.length:0;
+      updatedCount+=chunkUpdated;
+      failedCount+=Math.max(chunk.length-chunkUpdated,0);
       continue;
     }
 
-    // Fallback to per-row RPC when a chunk hits a locked period or RLS constraint so valid rows still succeed.
+    // Fallback to bounded-concurrent per-row RPC. Only count a row as updated if the returned row
+    // actually has review_required === false (DB trigger keeps review_required=true while
+    // category_review_required stays true).
     lastError=String(error.message||'');
-    for(const id of chunk){
+    await runWithConcurrency(chunk,FALLBACK_CONCURRENCY,async id=>{
       const rpc=await supabase.rpc('update_transaction_review',{
         p_transaction_id:id,
         p_patch:{review_required:false},
       });
-      if(!rpc.error)updatedCount+=1;
-      else failedCount+=1;
-    }
+      if(rpc.error){
+        failedCount+=1;
+        if(!lastError)lastError=String(rpc.error.message||'');
+        return;
+      }
+      const row=(rpc.data&&typeof rpc.data==='object'?rpc.data:{}) as {review_required?:boolean};
+      if(row.review_required===false){
+        updatedCount+=1;
+      }else{
+        failedCount+=1;
+        blockedByCategoryReview=true;
+      }
+    });
   }
 
   await recordAudit(supabase,{
@@ -231,16 +284,21 @@ export async function bulkMarkReviewedAction(input:{
   });
 
   revalidatePath('/transactions');
+  revalidatePath('/dashboard');
 
   if(updatedCount===0&&failedCount>0){
     const errMsg=lastError.includes('review_period_locked')
       ?'These transactions belong to a locked review period. Reopen the period before confirming.'
-      :'Could not mark the selected transactions reviewed. Check permissions and retry.';
+      :blockedByCategoryReview
+        ?'Could not clear review flags because these transactions still require category review. Assign categories first or apply the bulk review database migration.'
+        :'Could not mark the selected transactions reviewed. Check permissions and retry.';
     return {ok:false,updatedCount:0,failedCount,skippedCount:0,error:errMsg,message:errMsg};
   }
 
   const message=failedCount>0
-    ?`${updatedCount} transaction${updatedCount===1?'':'s'} marked reviewed. ${failedCount} could not be updated (may be locked or unavailable).`
+    ?blockedByCategoryReview
+      ?`${updatedCount} transaction${updatedCount===1?'':'s'} marked reviewed. ${failedCount} remain under review because category review is still required.`
+      :`${updatedCount} transaction${updatedCount===1?'':'s'} marked reviewed. ${failedCount} could not be updated (may be locked or unavailable).`
     :`${updatedCount} transaction${updatedCount===1?'':'s'} marked reviewed.`;
 
   return {ok:failedCount===0,updatedCount,failedCount,skippedCount:0,message};
@@ -301,8 +359,26 @@ export async function bulkApplyCategoryAction(input:{
 
   let updatedCount=0;
   let failedCount=0;
+  let bulkRpcAvailable=true;
 
   for(const chunk of chunkArray(targetIds,CHUNK_SIZE)){
+    if(bulkRpcAvailable){
+      const bulkRpc=await supabase.rpc('bulk_apply_transaction_category',{
+        p_workspace_id:ctx.workspaceId,
+        p_transaction_ids:chunk,
+        p_category_id:input.categoryId,
+      });
+      if(!bulkRpc.error&&bulkRpc.data&&typeof bulkRpc.data==='object'){
+        const payload=bulkRpc.data as {updated_count?:number;failed_count?:number};
+        updatedCount+=Number(payload.updated_count||0);
+        failedCount+=Number(payload.failed_count||0);
+        continue;
+      }
+      if(isMissingRpcError(bulkRpc.error)){
+        bulkRpcAvailable=false;
+      }
+    }
+
     const {data,error}=await supabase
       .from('transactions')
       .update({
@@ -317,18 +393,20 @@ export async function bulkApplyCategoryAction(input:{
       .select('id');
 
     if(!error){
-      updatedCount+=Array.isArray(data)?data.length:0;
+      const chunkUpdated=Array.isArray(data)?data.length:0;
+      updatedCount+=chunkUpdated;
+      failedCount+=Math.max(chunk.length-chunkUpdated,0);
       continue;
     }
 
-    for(const id of chunk){
+    await runWithConcurrency(chunk,FALLBACK_CONCURRENCY,async id=>{
       const rpc=await supabase.rpc('update_transaction_review',{
         p_transaction_id:id,
         p_patch:{category_id:input.categoryId},
       });
       if(!rpc.error)updatedCount+=1;
       else failedCount+=1;
-    }
+    });
   }
 
   await recordAudit(supabase,{
@@ -340,6 +418,7 @@ export async function bulkApplyCategoryAction(input:{
   });
 
   revalidatePath('/transactions');
+  revalidatePath('/dashboard');
 
   if(updatedCount===0&&failedCount>0){
     const errMsg='Could not apply the category. Some rows may be locked.';
