@@ -237,6 +237,9 @@
 }
 
 .row + .row,
+.row + .rowStacked,
+.rowStacked + .row,
+.rowStacked + .rowStacked,
 .row + .disclosure,
 .disclosure + .row {
   border-top: var(--border-hairline);
@@ -474,6 +477,72 @@
   outline: 2px solid var(--settings-accent);
   outline-offset: 3px;
   border-radius: 6px;
+}
+
+/* Scoped styling for SemanticPrivacyPreference inside a settings card row */
+.semanticPreference {
+  min-width: 0;
+}
+
+.semanticPreference :global(.policy-semantic-choice) {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.semanticPreference :global(.policy-semantic-choice p) {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-ink-secondary);
+}
+
+.semanticPreference :global(.policy-semantic-choice strong) {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.semanticPreference :global(.policy-semantic-choice .muted) {
+  color: var(--color-muted);
+}
+
+.semanticPreference :global(.policy-semantic-choice .btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--radius-capsule);
+  border: var(--border-hairline);
+  background: var(--color-surface-3);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease-out;
+}
+
+.semanticPreference :global(.policy-semantic-choice .btn:focus-visible) {
+  outline: 2px solid var(--settings-accent);
+  outline-offset: 2px;
+}
+
+.semanticPreference :global(.policy-semantic-choice .btn:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.semanticPreference :global(.policy-semantic-choice .status) {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 /* Styled expandable disclosure row for Change password */

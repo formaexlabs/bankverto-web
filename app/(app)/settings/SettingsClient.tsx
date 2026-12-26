@@ -7,6 +7,7 @@ import { ArrowRight, CheckCircle2, ChevronRight } from 'lucide-react';
 import { clearUploadResumeState } from '@/lib/upload-resume';
 import { createClient } from '@/lib/supabase/browser';
 import { ThemeSegmentedControl } from '@/app/components/ThemeToggle';
+import SemanticPrivacyPreference from '@/app/components/SemanticPrivacyPreference';
 import styles from '@/app/components/SettingsLayout.module.css';
 
 export default function SettingsClient({
@@ -301,6 +302,17 @@ export default function SettingsClient({
               Legal &amp; privacy
             </h2>
             <div className={styles.card}>
+              <div className={styles.rowStacked}>
+                <div className={styles.rowLabel}>
+                  <span className={styles.rowTitle}>Enhanced AI processing</span>
+                  <p className={styles.rowHelper}>
+                    Manage optional enhanced AI processing for future uploads.
+                  </p>
+                </div>
+                <div className={styles.semanticPreference}>
+                  <SemanticPrivacyPreference />
+                </div>
+              </div>
               <div className={styles.row}>
                 <span className={styles.rowTitle}>Policies</span>
                 <div className={styles.legalLinks}>
