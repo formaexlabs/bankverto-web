@@ -100,14 +100,14 @@ const statementProcessing=read('app/(app)/statements/[id]/StatementProcessing.ts
 // Queue time model.
 {
  const {PROCESSING_CONFIG}=await import('../lib/processing/config.ts');
- assert.equal(PROCESSING_CONFIG.pagesPerMicroBatch,3);
- assert.equal(PROCESSING_CONFIG.visionConcurrency,3);
+ assert.equal(PROCESSING_CONFIG.pagesPerMicroBatch,5);
+ assert.equal(PROCESSING_CONFIG.visionConcurrency,5);
  assert.equal(PROCESSING_CONFIG.workerWallClockBudgetMs,150000);
  assert.equal(PROCESSING_CONFIG.jobDeadlineMs,270000);
- assert.equal(PROCESSING_CONFIG.visionCallCapMs,45000);
+ assert.equal(PROCESSING_CONFIG.visionCallCapMs,22000);
  assert.ok(PROCESSING_CONFIG.workerWallClockBudgetMs+PROCESSING_CONFIG.visionCallCapMs+30000<PROCESSING_CONFIG.jobDeadlineMs,'B + T + checkpoint write fits inside D');
  assert.ok(PROCESSING_CONFIG.jobDeadlineMs<300000,'D is inside the 300 s function window');
- console.log('PASS 3-page slices fit the 300 s queue window with buffer for checkpoint, lease and next message');
+ console.log('PASS 5-page slices fit the 300 s queue window with buffer for checkpoint, lease and next message');
 }
 
 // Idempotent upload identity.

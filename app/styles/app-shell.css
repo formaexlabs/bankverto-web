@@ -1523,8 +1523,9 @@
   align-self: flex-start;
   padding: 3px 10px;
   border-radius: var(--radius-chip);
-  background: var(--color-label-lemon);
-  color: var(--color-ink);
+  background: var(--color-warn-bg);
+  color: var(--color-warn-text);
+  border: 1px solid color-mix(in srgb, var(--color-warn-text) 24%, transparent);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;

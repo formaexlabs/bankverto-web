@@ -11,6 +11,7 @@ import {assertPagePlan,assertPageCoverage,collectModelStatementLabels} from './p
 import type * as NativeReader from './native-import';
 import {merchantEvidenceForAi} from '../transaction-intelligence.mjs';
 import {PROCESSING_CONFIG} from './config';
+import {extractPdfPagesWithUnpdf,isTier1NativePdfEnabled} from './pdf-tier1-extract';
 import {ensureDefaultCategories,type WorkspaceCategory} from './category-resolver';
 import {classifyStatementRowsTier1,type Tier1MemoryRow,type Tier1RuleRow} from './tier1-classifier';
 import {reconcileAndAuditStatementRows} from './ledger-reconciliation';
@@ -569,18 +570,6 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const pageRange = rawPageRange && Number.isSafeInteger(rawPageRange.start) && Number.isSafeInteger(rawPageRange.end) && Number(rawPageRange.start) >= 1 && Number(rawPageRange.end) >= Number(rawPageRange.start)
       ? { start: Number(rawPageRange.start), end: Number(rawPageRange.end) }
       : null;
-    const readPages = async () => {
-      if(genericTable){
-        if(createHash('sha256').update(bytes).digest('hex')!==source.source_sha256)throw Error('source_checksum_mismatch');
-        const activeTableReader = tableReader ?? await import('./native-import');
-        const {gridPages}=await import('./grid-pages.mjs');
-        return gridPages(await activeTableReader.decodeStatementGrid(bytes,source.original_filename,source.mime_type,deadline),maxPages);
-      }
-      // Only this delivery's pending pages are rendered, one at a time. Sealed pages are never touched.
-      if(source.mime_type==='application/pdf')return readStatementPdf(bytes,manifest,maxPages,password,page=>totalChunks>0&&!windowPages().has(page),pageRange,
-        totalChunks?windowPages():null);
-      return [await readStatementImage(bytes,manifest,source.mime_type)];
-    };
     const pause = (ms:number) => new Promise<void>(resolve=>setTimeout(resolve,ms));
     // Postgres/PostgREST codes that retrying cannot fix: bad data, missing function, no permission.
     const terminalDbCodes = new Set(['22P02','23502','23505','42883','42501','PGRST202']);
@@ -648,6 +637,14 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     const transientProviderErrors = new Set(['provider_timeout','provider_unreachable','provider_failed','provider_rate_limited','provider_unavailable','provider_cancelled','invalid_output']);
     const recoverableReadErrors = ['output_truncated','unreadable_transaction_fields','page_row_count_disagreement','possible_missing_transaction_rows','page_coverage_unverified','region_ownership_unverified'];
     const hasBudget = () => !deadline.aborted && Date.now() - startedAt < wallClockBudgetMs;
+    const heartbeatLease = async () => {
+      try {
+        const refreshed = await createServiceAdmin(AbortSignal.timeout(8000)).rpc('refresh_processing_job_lease', lease);
+        if (!refreshed.error && refreshed.data === false) throw Error('processing_lease_lost');
+      } catch (err) {
+        if (err instanceof Error && err.message === 'processing_lease_lost') throw err;
+      }
+    };
     const uploadedBy = source.uploaded_by;
     const findPageBalanceBreak = (extracted: Awaited<ReturnType<typeof provider.extractPage>>): string | null => {
       const toCents = (val: string | null) => {
@@ -730,7 +727,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           const scale = Number(process.env.BANKVERTO_VISION_RETRY_BASE_MS) || PROCESSING_CONFIG.visionRetryBaseMs;
           const isBackoffPriority = lastTransient instanceof Error && (lastTransient.message==='provider_rate_limited' || lastTransient.message==='provider_unavailable' || lastTransient.message==='provider_failed');
           const base = isBackoffPriority ? scale*2 : scale;
-          const backoffMs = Math.min(8_000, base * (2 ** (attempt - 1)) + Math.floor(Math.random()*500));
+          const backoffMs = Math.min(5_000, base * (2 ** (attempt - 1)) + Math.floor(Math.random()*400));
           await pause(backoffMs);
           if (!hasBudget()) break;
         }
@@ -854,6 +851,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (!work.length) return undefined;
       const settled = await Promise.allSettled(work.map(async item =>
         item.chunk.status==='completed' ? openPageCheckpoint(item.binding as any,await ensureCheckpoint(item.chunk)) : await extractWithRetry(item)));
+      await heartbeatLease();
       const rejected = settled.filter(result=>result.status==='rejected') as PromiseRejectedResult[];
       if (rejected.some(result=>result.reason?.message==='processing_lease_lost')) throw Error('processing_lease_lost');
       const hardFailure = rejected.find(result=>!(result.reason instanceof PageDeferred) && result.reason?.message!=='checkpoint_write_deferred');
@@ -911,10 +909,144 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       }
     }
     const allChunksCompletedAtStart = totalChunks > 0 && win.done === totalChunks;
+    let tier2OnlyPages: Set<number> | null = null;
     if (allChunksCompletedAtStart) {
       pageCount = totalChunks;
     } else {
-      for await (const page of await readPages()) {
+      // Tier 1: deterministic in-memory PDF text extraction via `unpdf` BEFORE rendering JPEGs or invoking AI.
+      // Any page lacking usable text or failing format/balance validation is added to `tier2OnlyPages`
+      // so it falls through safely to parallel Tier 2 vision/OCR — no rows are ever silently dropped.
+      if (!genericTable && source.mime_type === 'application/pdf' && isTier1NativePdfEnabled()) {
+        try {
+          if (createHash('sha256').update(bytes).digest('hex') !== source.source_sha256) throw Error('source_checksum_mismatch');
+          if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') throw Error('invalid_pdf_source');
+          const pendingForTier1 = totalChunks ? windowPages() : null;
+          const tier1 = await extractPdfPagesWithUnpdf({
+            bytes,
+            maxPages,
+            password,
+            pageRange,
+            onlyPages: pendingForTier1,
+            priorColumnMap: null,
+            priorOpeningBalance: priorPageCarryover?.closingBalance ?? null,
+          });
+          if (tier1 && tier1.pageCount > 0) {
+            if (tier1.page1Header && !statementHeaderText.trim()) {
+              statementHeaderText = tier1.page1Header;
+            }
+            if (pageCount === 0 && pageEvidence.length === 0 && batch.length === 0) {
+              if (!paidReadingStarted) {
+                try {
+                  const quotaCheck = await db.rpc('check_document_page_quota', {
+                    p_document_id: job.document_id,
+                    p_page_count: tier1.pageCount,
+                  });
+                  const quotaMsg = quotaCheck?.error?.message ?? '';
+                  if (quotaMsg.includes('monthly_page_limit_reached') || quotaMsg.includes('ca_page_quota_reached')) {
+                    throw new Error(quotaMsg.includes('ca_page_quota_reached') ? 'ca_page_quota_reached' : 'monthly_page_limit_reached');
+                  }
+                } catch (quotaErr) {
+                  if (quotaErr instanceof Error && (quotaErr.message === 'monthly_page_limit_reached' || quotaErr.message === 'ca_page_quota_reached')) {
+                    throw quotaErr;
+                  }
+                }
+              }
+              if (totalChunks === 0) {
+                const prepared = await db.rpc('prepare_processing_chunks', {...lease, p_page_count: tier1.pageCount});
+                if (prepared.error) throw Error('checkpoint_setup_pending');
+                win = await loadWindow();
+                chunks = win.pending; totalChunks = win.total;
+                chunkByPage = new Map(chunks.map(c => [c.page_start, c]));
+                telemetryTotalPages = totalChunks;
+              }
+              if (totalChunks !== tier1.pageCount ||
+                  chunks.some(c => !c.id || c.page_start !== c.chunk_index + 1 || c.page_end !== c.page_start)) {
+                throw Error('page_checkpoint_incomplete');
+              }
+              pageCount = tier1.pageCount;
+            }
+            const fallbackPages = new Set<number>();
+            const sortedPageNums = [...tier1.pages.keys()].sort((a, b) => a - b);
+            for (const pNum of sortedPageNums) {
+              const chunk = chunkByPage.get(pNum);
+              if (!chunk || chunk.status === 'completed') continue;
+              const result = tier1.pages.get(pNum)!;
+              if (result.tier2Required || !result.extracted) {
+                fallbackPages.add(pNum);
+                continue;
+              }
+              if (!hasBudget() || pagesPreparedOrExtracted >= maxPagesPerInvocation) {
+                return await yieldJob();
+              }
+              const binding = {
+                workspaceId: job.workspace_id,
+                documentId: job.document_id,
+                jobId: job.id,
+                sha256: source.source_sha256,
+                model: provider.model,
+                page: pNum,
+                pageCount: tier1.pageCount,
+              };
+              const checkpoint = sealPageCheckpoint(
+                binding as any,
+                pNum === 1 ? attachStatementHeader(result.extracted, statementHeaderText) : result.extracted,
+              );
+              completedCount++;
+              try {
+                await persistChunk(
+                  chunk,
+                  {
+                    status: 'completed',
+                    attempts: chunk.attempts + 1,
+                    progress: 100,
+                    completed_at: new Date().toISOString(),
+                    checkpoint,
+                    error_code: null,
+                    error_message: null,
+                  },
+                  nextProgress(tier1.pageCount),
+                );
+              } catch (writeFailure) {
+                completedCount--;
+                throw writeFailure;
+              }
+              latestProgress = Math.max(latestProgress, nextProgress(tier1.pageCount));
+              chunk.status = 'completed';
+              chunk.checkpoint = checkpoint;
+              pagesPreparedOrExtracted++;
+              aggregate({pageNumber: pNum, pageCount: tier1.pageCount, text: result.rawText}, result.extracted as any);
+            }
+            tier2OnlyPages = fallbackPages;
+            await heartbeatLease();
+          }
+        } catch (tier1Err) {
+          // Rethrow password/quota/checksum/lease errors; fall back seamlessly to Tier 2 for anything else.
+          if (tier1Err instanceof Error && (
+            tier1Err.name === 'PasswordException' ||
+            ['source_checksum_mismatch', 'invalid_pdf_source', 'monthly_page_limit_reached', 'ca_page_quota_reached',
+             'checkpoint_setup_pending', 'page_checkpoint_incomplete', 'processing_lease_lost', 'checkpoint_schema_or_data_error',
+             'checkpoint_write_deferred'].includes(tier1Err.message)
+          )) {
+            throw tier1Err;
+          }
+          console.warn('tier1_unpdf_fallback', {jobId: job.id, message: tier1Err instanceof Error ? tier1Err.message : String(tier1Err)});
+          tier2OnlyPages = null;
+        }
+      }
+      const skipTier2Render = tier2OnlyPages !== null && tier2OnlyPages.size === 0;
+      if (!skipTier2Render) {
+      const tier2TargetPages = tier2OnlyPages !== null ? tier2OnlyPages : (totalChunks ? windowPages() : null);
+      const readPagesForTier2 = async () => {
+        if (genericTable) {
+          if (createHash('sha256').update(bytes).digest('hex') !== source.source_sha256) throw Error('source_checksum_mismatch');
+          const activeTableReader = tableReader ?? await import('./native-import');
+          const {gridPages} = await import('./grid-pages.mjs');
+          return gridPages(await activeTableReader.decodeStatementGrid(bytes, source.original_filename, source.mime_type, deadline), maxPages);
+        }
+        if (source.mime_type === 'application/pdf') return readStatementPdf(bytes, manifest, maxPages, password, page => totalChunks > 0 && !windowPages().has(page), pageRange, tier2TargetPages);
+        return [await readStatementImage(bytes, manifest, source.mime_type)];
+      };
+      for await (const page of await readPagesForTier2()) {
         if (page.pageNumber === 1 && 'text' in page && typeof page.text === 'string' && page.text.trim()) {
           // Keep only period/account metadata header lines; capture column-header layout separately without any transaction rows.
           const headerLines: string[] = [];
@@ -1025,6 +1157,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         }
       }
       { const outcome = await flush(); if (outcome) return outcome; }
+      }
     }
     // Cheap status check first: saved ciphertext is read in full only once, when every page is sealed.
     if ((await countChunks('completed')) < totalChunks) {

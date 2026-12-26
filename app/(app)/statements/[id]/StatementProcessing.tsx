@@ -284,12 +284,22 @@ export default function StatementProcessing({
           )}
         </div>
       )}
-      {stalled && !error && (
-        <form onSubmit={resume} className="status warn" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <span>{status === 'queued' ? 'No worker picked this up from the queue. Saved pages are kept and processing continues from them.' : 'The worker\u2019s lease has expired. Saved pages are kept and processing continues from them.'}</span>
-          <button className="btn" disabled={pending}>{pending ? 'Resuming…' : 'Resume processing'}</button>
-        </form>
-      )}
+      {stalled && !error && (() => {
+        const saved = typeof job?.completed_pages === 'number' && Number.isFinite(job.completed_pages) && job.completed_pages >= 0
+          ? job.completed_pages
+          : null;
+        const total = typeof job?.total_pages === 'number' && job.total_pages > 0 ? job.total_pages : null;
+        const resumePage = saved !== null ? Math.min(total ?? saved + 1, saved + 1) : null;
+        const stalledCopy = status === 'queued'
+          ? (resumePage ? `Waiting to resume from page ${resumePage} — your saved progress is safe.` : 'Waiting to resume — your saved progress is safe.')
+          : (resumePage ? `Resuming automatically from page ${resumePage} — your saved progress is safe.` : 'Resuming automatically — your saved progress is safe.');
+        return (
+          <form onSubmit={resume} className="status warn" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <span>{stalledCopy}</span>
+            <button className="btn" disabled={pending}>{pending ? 'Resuming…' : 'Resume processing'}</button>
+          </form>
+        );
+      })()}
       {terminalIssueCard && job && (
         <div className="card">
           {!ledgerWriteFailed && (

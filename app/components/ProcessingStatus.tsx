@@ -173,9 +173,19 @@ export default function ProcessingStatus({
  const continuationCount=Math.max(0,Number(continuations||0));
  const showAttempt=attemptCount>1&&(Boolean(errorCode)||status==='failed');
  // Page numbers come from the worker's own telemetry. Nothing is inferred from the progress percentage.
+ // When concurrent pages complete out of order, keep the headline page aligned with saved progress
+ // so it never contradicts "Saved Y of N pages" underneath (e.g. never "page 3 of 38" with 4 saved).
  const totalPages=telemetry?.totalPages&&telemetry.totalPages>0?telemetry.totalPages:(pageCount&&pageCount>0?pageCount:null);
- const currentPage=current==='extracting'&&telemetry?.currentPage&&telemetry.currentPage>0&&totalPages
+ const rawCurrentPage=current==='extracting'&&telemetry?.currentPage&&telemetry.currentPage>0&&totalPages
   ?Math.min(totalPages,telemetry.currentPage)
+  :null;
+ const completedPagesCount=typeof telemetry?.completedPages==='number'&&Number.isFinite(telemetry.completedPages)&&telemetry.completedPages>=0
+  ?telemetry.completedPages
+  :null;
+ const currentPage=current==='extracting'&&totalPages
+  ?(completedPagesCount!==null
+    ?(completedPagesCount>=totalPages?totalPages:Math.min(totalPages,Math.max(rawCurrentPage??0,completedPagesCount+1)))
+    :rawCurrentPage)
   :null;
  const tickNow=useSecondClock(!compact&&Boolean(telemetry)&&!terminal);
  const jobTelemetry:JobTelemetry={...telemetry,status};
