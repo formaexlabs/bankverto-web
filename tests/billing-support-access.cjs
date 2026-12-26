@@ -51,7 +51,7 @@ const client={auth:{getUser:async()=>({data:{user:{id:'u1',email:'user@example.t
  assert.equal(follow('/settings?tab=support').url.pathname,'/settings');
 
  // Both settings pages render the billing and support views for a signed-in user.
- const pageStubs={'next/navigation':{redirect:redirected},'next/link':link,'@/lib/supabase/server':{createClient:async()=>client},'@/app/components/WorkspaceUpgrade':stub('plans'),'@/app/components/BillingWorkbenchTabs':stub('billing-tabs'),'@/app/components/WorkbenchTabs':stub('tabs'),'../billing/BillingView':stub('billing'),'../support/SupportClient':stub('support'),'../../support/SupportClient':stub('support'),'./SettingsClient':stub('account')};
+ const pageStubs={'next/navigation':{redirect:redirected},'next/link':link,'@/lib/supabase/server':{createClient:async()=>client},'@/app/components/WorkspaceUpgrade':stub('plans'),'@/app/components/BillingWorkbenchTabs':stub('billing-tabs'),'@/app/components/SettingsTabs':stub('tabs'),'../billing/BillingView':stub('billing'),'../support/SupportClient':stub('support'),'../../support/SupportClient':stub('support'),'./SettingsClient':stub('account')};
  const Settings=compile('app/(app)/settings/page.tsx',pageStubs).default;
  const render=async(page,query)=>renderToStaticMarkup(await page({searchParams:Promise.resolve(query)}));
  assert.match(await render(Settings,{tab:'billing'}),/data-view="billing"/);

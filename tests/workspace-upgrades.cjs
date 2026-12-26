@@ -64,21 +64,35 @@ const PracticeSettings=compile('app/(app)/ca/settings/CASettingsClient.tsx',{
  '@/app/components/ThemeToggle':{ThemeSegmentedControl:()=>React.createElement('div',{'data-theme-control':'true'}),ThemeToggle:()=>React.createElement('button',{type:'button'})},
  '@/lib/ca-workspace-request':compile('lib/ca-workspace-request.ts'),
 }).default;
+const SettingsTabs=compile('app/components/SettingsTabs.tsx',{
+ 'framer-motion':{motion:{span:({layoutId,transition,...props})=>React.createElement('span',props)}},
+ '@/lib/motion':{SPRING_MICRO:{}},
+ 'next/link':{default:({href,children,...props})=>React.createElement('a',{...props,href},children)},
+}).default;
+const caTabBar=renderToStaticMarkup(React.createElement(SettingsTabs,{label:'Practice settings',path:'/ca/settings',tabs:[['general','General'],['billing','Plans & billing'],['security','Security'],['support','Support']],active:'general',query:{workspaceId:'practice-1'}}));
+assert.match(caTabBar,/href="\/ca\/settings\?workspaceId=practice-1&amp;tab=billing"/,'managers can open practice billing from practice settings tabs');
+assert.match(caTabBar,/href="\/ca\/settings\?workspaceId=practice-1&amp;tab=security"/,'CA settings tabs preserve workspaceId on Security');
+assert.match(caTabBar,/href="\/ca\/settings\?workspaceId=practice-1&amp;tab=support"/,'CA settings tabs preserve workspaceId on Support');
+const clientTabBar=renderToStaticMarkup(React.createElement(SettingsTabs,{label:'Practice settings',path:'/ca/settings',tabs:[['general','General'],['security','Security'],['support','Support']],active:'general',query:{workspaceId:'practice-1'}}));
+assert.doesNotMatch(clientTabBar,/tab=billing/,'client users cannot access practice billing tab');
 const caSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:true,canManageBilling:true}));
-assert.match(caSettings,/href="\/ca\/settings\?tab=billing&amp;workspaceId=practice-1"/,'managers can open practice billing from practice settings');
 assert.doesNotMatch(caSettings,/href="\/ca\/team\?workspaceId=practice-1"/);
 assert.doesNotMatch(caSettings,/href="\/(?:billing|dashboard)"|Invitations|Requests/);
-assert.match(caSettings,/href="\/ca\/settings\?tab=billing&amp;billingView=plans&amp;workspaceId=practice-1"/);
+assert.doesNotMatch(caSettings,/Plan and payments/,'General tab does not duplicate billing card');
 const clientSettings=renderToStaticMarkup(React.createElement(PracticeSettings,{workspaceId:'practice-1',workspaceName:'Test practice',isOwner:false,canManageBilling:false}));
 assert.doesNotMatch(clientSettings,/Upgrade practice|Practice administration|href="\/ca\/settings\?tab=billing/,'client users cannot access practice billing links');
-assert.doesNotMatch(clientSettings,/Save name|Delete CA workspace/,'non-owner cannot manage workspace lifecycle');
+assert.doesNotMatch(clientSettings,/Save name|Delete workspace/,'non-owner cannot manage workspace lifecycle');
 assert.doesNotMatch(caSettings,/Change password|Review cookie choices|Sign out/,'CA preferences are distinct from global account settings');
 assert.match(caSettings,/href="\/privacy#privacy-preferences"/,'CA settings links to account privacy choice');
 assert.doesNotMatch(caSettings,/Save privacy preference|Allow enhanced AI|Withdraw enhanced AI consent/);
+const personalTabBar=renderToStaticMarkup(React.createElement(SettingsTabs,{label:'Account settings',path:'/settings',tabs:[['general','General'],['billing','Plans & billing'],['security','Security'],['support','Support']],active:'general',query:{}}));
+assert.match(personalTabBar,/href="\/settings\?tab=billing"/,'personal billing is available through account settings tabs');
+assert.match(personalTabBar,/href="\/settings\?tab=security"/,'personal security is available through account settings tabs');
 const personalSettings=renderToStaticMarkup(React.createElement(Settings,account));
 assert.match(personalSettings,/href="\/privacy#privacy-preferences"/,'Personal settings links to account privacy choice');
 assert.doesNotMatch(personalSettings,/Save privacy preference|Allow enhanced AI|Withdraw enhanced AI consent/);
-assert.match(personalSettings,/href="\/settings\?tab=billing"/,'personal billing is available through account settings');assert.match(personalSettings,/href="\/settings\?tab=billing&amp;billingView=plans"/);assert.doesNotMatch(personalSettings,/href="\/ca\//);
+assert.doesNotMatch(personalSettings,/Plan and payments|Help and privacy/,'General tab does not duplicate billing or support cards');
+assert.doesNotMatch(personalSettings,/href="\/ca\//);
 const AuthForm=compile('app/components/AuthForm.tsx',{
  '@/lib/legal-policy':compile('lib/legal-policy.ts'),
  '@/lib/disposable-email':compile('lib/disposable-email.ts'),
