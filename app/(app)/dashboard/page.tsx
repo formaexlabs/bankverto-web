@@ -1,24 +1,30 @@
-
-import ActionIcon from '@/app/components/ActionIcon';
-import PageHeader from '@/app/components/PageHeader';
 import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import DashboardLive from './DashboardLive';
+import CapsuleButton from '@/app/components/caldera/CapsuleButton';
 import styles from '@/app/components/WorkspaceOverview.module.css';
 import {loadPersonalOverview} from '@/lib/personal-overview';
 import {indiaCalendarDate} from '@/lib/india';
 import {formatCurrencyDecimal} from '@/lib/decimal-format';
-import {FileUp,ArrowUpRight,Wallet,ChartNoAxesCombined,ListChecks,CalendarClock} from 'lucide-react';
+import {FileUp,ArrowUpRight,Wallet,ArrowLeftRight,CalendarClock,CircleHelp,AlertCircle,ChevronRight} from 'lucide-react';
 
 function nextMonthlyResetLabel(now=new Date()){
  const reset=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1));
- return reset.toLocaleDateString('en-IN',{month:'short',day:'numeric',timeZone:'Asia/Kolkata'})+' at 05:30 IST';
+ return reset.toLocaleDateString('en-IN',{month:'short',day:'numeric',timeZone:'Asia/Kolkata'});
 }
 
 /** Upper bound for each server-side data stage; a stalled backend must not hold the view open. */
 const LOAD_TIMEOUT_MS=8000;
 type Finance=Awaited<ReturnType<typeof loadPersonalOverview>>;
-const UNAVAILABLE_FINANCE:Finance={cashFlow:null,commitmentsStatus:'unavailable',renewals:[],accounts:null};
+const UNAVAILABLE_FINANCE:Finance={
+ cashFlow:null,
+ latestActivity:null,
+ currentMonthLabel:'this month',
+ currentMonthShort:'this month',
+ commitmentsStatus:'unavailable',
+ renewals:[],
+ accounts:null,
+};
 
 /** Resolves to null on timeout or rejection so callers render an inline unavailable state instead of throwing to error.tsx. */
 async function bounded<T>(work:PromiseLike<T>):Promise<T|null>{
@@ -52,7 +58,7 @@ export default async function Dashboard(){
   supabase.rpc('get_monthly_personal_usage',{p_user_id:user.id}),
   supabase.from('transactions').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).eq('review_required',true).not('duplicate_candidate','is',true),
   supabase.from('documents').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).in('status',['uploaded','queued','processing']),
-  supabase.from('documents').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).in('status',['failed','awaiting_input','partial'])
+  supabase.from('documents').select('id',{count:'exact',head:true}).eq('workspace_id',personalId).in('status',['failed','awaiting_input','partial']),
  ]));
  if(!loaded)return <OverviewRetry title='Overview is taking too long to load' body='Your statements and records are safe. The request did not finish in time. Retry to load this view again.'/>;
  const [{data:docs,error:documentsError,count:documentCount},{data:adminAllowed},{data:entitlements,error:planError},{data:usage,error:usageError},{count:reviewCount,error:reviewError},{count:processingCount,error:processingError},{count:issueCount,error:issueError}]=loaded;
@@ -72,44 +78,213 @@ export default async function Dashboard(){
  const monthlyUploads=Number(usage?.[0]?.upload_count||0);
  const monthlyPages=Number(usage?.[0]?.page_count||0);
  const processingIssues=issueError?null:(issueCount??0);
+ const needsReview=reviewError?null:(reviewCount??0);
  const attention=reviewError||issueError?null:(issueCount??0)+(reviewCount??0);
  const activeJobs=processingError?null:(processingCount??0);
  const resetLabel=nextMonthlyResetLabel();
+ const hasActionBanner=(needsReview??0)>0||(processingIssues??0)>0;
+ const accountsWithUnknownPeriod=Boolean(finance.accounts?.some(a=>(a.unknownPeriods??0)>0));
 
  return <main className={'shell dashboard '+styles.overview}>
-  <PageHeader iconKey="overview" className={styles.header}>
-   <div className='workbench-title'><span className='workbench-kicker'>Personal Finance</span><h1>Overview</h1><p className='muted'>Your statements, financial records and tasks that need attention.</p></div>
-   <div className={styles.headerActions}><Link className={styles.primaryAction} href='/upload'><FileUp size={18} aria-hidden="true"/>Upload statement <ArrowUpRight size={16} aria-hidden="true"/></Link></div>
-  </PageHeader>
-  <section className={styles.summary} aria-labelledby="overview-metrics"><div className={styles.panelHeading}><h2 id="overview-metrics">Statement activity</h2><span>All records in this workspace</span></div>
+  <header className={styles.header}>
+   <div className={styles.headerCopy}>
+    <h1>Overview</h1>
+    <p>Your statements, balances, and items that need review.</p>
+   </div>
+   <div className={styles.headerActions}>
+    <CapsuleButton href='/upload' variant='primary' className={styles.uploadCta}>
+     <FileUp size={17} strokeWidth={2} aria-hidden="true"/>
+     Upload statement
+    </CapsuleButton>
+   </div>
+  </header>
+
+  <section aria-label="Workspace metrics" className={styles.summary}>
    <dl className={styles.metrics}>
-    <div><dt>Statements</dt><dd>{documentsError?'—':documentCount??0}</dd><Link className='overview-metric-action' href='/transactions?tab=statements'>All statements <ActionIcon name="external"/></Link></div>
-    <div><dt>In pipeline</dt><dd>{activeJobs??'—'}</dd><Link className='overview-metric-action' href='/transactions?tab=statements'>View processing <ActionIcon name="external"/></Link></div>
-    <div data-attention={attention===null?'unknown':attention>0?'required':'clear'}><dt>Needs attention</dt><dd>{attention??'—'}</dd><p>{processingIssues===null?'Statement status unavailable':`${processingIssues} statement ${processingIssues===1?'issue':'issues'}`} · {reviewError?'Review status unavailable':`${reviewCount??0} ${(reviewCount??0)===1?'transaction':'transactions'} to review`}</p></div>
-    <div><dt>Monthly uploads</dt><dd>{adminAllowed===true?'∞':plan&&!usageError&&!planError?`${monthlyUploads}/${uploadLimit??'∞'}`:'—'}</dd><p>{adminAllowed===true?'Unlimited uploads':plan&&!usageError&&!planError?`${monthlyPages}/${pageLimit??'∞'} pages used · Resets ${resetLabel}`:'Usage information unavailable'}</p>{adminAllowed!==true&&plan&&!usageError&&!planError&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className='overview-metric-action' href='/settings?tab=billing'>View usage <ActionIcon name="external"/></Link>}</div>
+    <div className={styles.metricTile}>
+     <dt>Statements</dt>
+     <dd>{documentsError?'—':documentCount??0}</dd>
+     <Link className={'overview-metric-action '+styles.tileLink} href='/transactions?tab=statements'>View all</Link>
+    </div>
+    <div className={styles.metricTile}>
+     <dt>In pipeline</dt>
+     <dd>{activeJobs??'—'}</dd>
+     <span className={styles.tileMeta}>{activeJobs===0?'All caught up':activeJobs===null?'Status unavailable':'Processing now'}</span>
+    </div>
+    <div className={styles.metricTile} data-attention={attention===null?'unknown':attention>0?'required':'clear'}>
+     <dt>Needs attention</dt>
+     <dd>{attention??'—'}</dd>
+     <span className={styles.tileMeta}>
+      {processingIssues===null?'Issues unavailable':`${processingIssues} ${processingIssues===1?'issue':'issues'}`} · {needsReview===null?'Review unavailable':`${needsReview} to review`}
+     </span>
+    </div>
+    <div className={styles.metricTile}>
+     <dt>Monthly uploads</dt>
+     <dd>{adminAllowed===true?'∞':plan&&!usageError&&!planError?`${monthlyUploads}/${uploadLimit??'∞'}`:'—'}</dd>
+     {adminAllowed===true
+      ?<span className={styles.tileMeta}>Unlimited uploads</span>
+      :plan&&!usageError&&!planError
+       ?<span className={styles.tileMeta}>{monthlyPages}/{pageLimit??'∞'} pages · Resets {resetLabel}</span>
+       :<span className={styles.tileMeta}>Usage unavailable</span>}
+     {adminAllowed!==true&&plan&&!usageError&&!planError&&uploadLimit!=null&&monthlyUploads>=uploadLimit&&<Link className={'overview-metric-action '+styles.tileLink} href='/settings?tab=billing'>View usage</Link>}
+    </div>
    </dl>
   </section>
-  <section className={styles.summary} aria-labelledby="finance-overview"><div className={styles.panelHeading}><h2 id="finance-overview">Your financial overview</h2><span>This month · imported records</span></div><dl className={styles.metrics} data-columns="3">
-    <div><dt>Net account movement</dt><dd style={{fontSize:'1.15rem'}}>{finance.cashFlow===null?'—':finance.cashFlow.length?finance.cashFlow.map(v=><span key={v.currency} style={{display:'block'}}>{formatCurrencyDecimal(v.net_movement,v.currency)}</span>):'No activity'}</dd><Link className="overview-metric-action" href="/analytics">View cash flow <ArrowUpRight size={14}/></Link></div>
-    <div><dt>Estimated renewals this month</dt><dd>{finance.commitmentsStatus==='available'?finance.renewals.length:finance.commitmentsStatus==='plan'?'Plus':'—'}</dd>{finance.renewals.slice(0,2).map(v=><p key={v.merchant_name+v.currency}>{v.merchant_name}: {v.estimated_date} · {formatCurrencyDecimal(v.amount,v.currency)}</p>)}{finance.commitmentsStatus==='available'&&finance.renewals.length===0&&<p>No further charges are estimated this month from detected subscriptions.</p>}{finance.commitmentsStatus==='plan'&&<p>Renewal estimates are included from Personal Plus.</p>}{finance.commitmentsStatus==='unavailable'&&<p>Renewal estimates could not load. Refresh to retry.</p>}<Link className="overview-metric-action" href="/subscriptions">View subscriptions <ArrowUpRight size={14}/></Link></div>
-    <div><dt>Latest statement balances</dt><dd style={{fontSize:'1rem'}}>{finance.accounts===null?'—':finance.accounts.length?finance.accounts.slice(0,3).map(a=><span key={a.id} style={{display:'block',marginBottom:6}}><Link href={'/accounts/'+a.id}>{a.name}</Link>: {a.balance!==null?formatCurrencyDecimal(a.balance,a.currency):'Unavailable'}{a.balance!==null&&<small style={{display:'block',fontWeight:400}}>{a.date} · {a.verified?'Verified':'Extracted; check source'}</small>}{(a.missingPeriods||a.unknownPeriods)?<small style={{display:'block',fontWeight:400}}>{a.missingPeriods?`${a.missingPeriods} ${a.missingPeriods===1?'month':'months'} without a statement`:''}{a.missingPeriods&&a.unknownPeriods?' · ':''}{a.unknownPeriods?`${a.unknownPeriods} ${a.unknownPeriods===1?'statement':'statements'} with no stated period`:''}</small>:null}{a.balance===null&&<small style={{display:'block',fontWeight:400}}>Shown once the latest dated statement has a clear closing balance.</small>}{a.unknownPeriods?<small style={{display:'block',fontWeight:400}}>No stated period means usable start and end dates were not read, so it is left out of month coverage.</small>:null}</span>):'No accounts'}</dd><Link className="overview-metric-action" href="/accounts">All accounts <ArrowUpRight size={14}/></Link></div>
-   </dl></section>
-  {chargedAgain.length>0&&<p role='alert' className='status warn' style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8}}><span><strong>Charged again after cancellation started:</strong> {chargedAgain.map(row=>row.display_name).join(', ')}. Review the mandate in your bank or UPI app.</span><Link className='btn small' href='/subscriptions'>Review subscriptions</Link></p>}
-  {documentsError&&<p role='alert' className='status warn'>Statements could not load. Refresh to retry.</p>}
-  {(processingError||issueError||reviewError||planError||usageError)&&<p role='status' className='status warn'>Some workspace or plan counts are unavailable. Refresh to try again; missing counts are shown as a dash.</p>}
-  {secondaryUnavailable&&<p role='status' className='status warn'>Part of this overview did not load in time. <Link className='btn small' href='/dashboard' prefetch={false}>Retry</Link></p>}
+
+  {hasActionBanner&&<section className={styles.actionBanner} aria-label="Items waiting for review">
+   <div className={styles.actionBannerCopy}>
+    <span className={styles.actionBannerDot} aria-hidden="true"/>
+    <p>
+     {(needsReview??0)>0&&<><strong>{needsReview!.toLocaleString('en-IN')}</strong> {(needsReview??0)===1?'transaction':'transactions'} waiting for review</>}
+     {(needsReview??0)>0&&(processingIssues??0)>0&&<span className={styles.actionBannerSep} aria-hidden="true">·</span>}
+     {(processingIssues??0)>0&&<><strong>{processingIssues}</strong> statement {(processingIssues??0)===1?'issue':'issues'}</>}
+    </p>
+   </div>
+   <div className={styles.actionBannerActions}>
+    {(processingIssues??0)>0&&<Link className={styles.subtleLink} href='/transactions?tab=statements'>Review statement issues</Link>}
+    {(needsReview??0)>0&&<CapsuleButton href='/transactions?review=1' variant='outline' className={styles.bannerCta}>
+     Review transactions <ChevronRight size={15} strokeWidth={2} aria-hidden="true"/>
+    </CapsuleButton>}
+   </div>
+  </section>}
+
+  {chargedAgain.length>0&&<p role='alert' className={styles.inlineAlert}>
+   <AlertCircle size={17} aria-hidden="true"/>
+   <span><strong>Charged again after cancellation started:</strong> {chargedAgain.map(row=>row.display_name).join(', ')}. Review the mandate in your bank or UPI app.</span>
+   <Link className={styles.subtleLink} href='/subscriptions'>Review subscriptions</Link>
+  </p>}
+  {documentsError&&<p role='alert' className={styles.inlineAlert}><AlertCircle size={17} aria-hidden="true"/><span>Statements could not load. Refresh to retry.</span></p>}
+  {(processingError||issueError||reviewError||planError||usageError)&&<p role='status' className={styles.inlineAlert}><AlertCircle size={17} aria-hidden="true"/><span>Some workspace or plan counts are unavailable. Refresh to try again; missing counts appear as a dash.</span></p>}
+  {secondaryUnavailable&&<p role='status' className={styles.inlineAlert}><AlertCircle size={17} aria-hidden="true"/><span>Part of this overview did not load in time.</span><Link className={styles.subtleLink} href='/dashboard' prefetch={false}>Retry</Link></p>}
+
   <div className={styles.workArea}>
-   <div className={styles.records}><DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/></div>
-   <aside className={styles.taskRail} aria-label="Workspace tasks">
-    <section className={styles.taskPanel}><div className={styles.panelHeading}><h2>Review queue</h2><ListChecks size={18} aria-hidden="true"/></div>
-     {attention===null?<p className={styles.note}>Review counts unavailable. Refresh to check current status.</p>:attention===0?<p className={styles.note}>No statements or transactions currently waiting for review.</p>:null}
-     {!reviewError&&(reviewCount??0)>0&&<Link className={styles.taskLink} href='/transactions?review=1'><span><strong>Review transactions</strong><small>{reviewCount} flagged for review</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>}
-     {!issueError&&(issueCount??0)>0&&<Link className={styles.taskLink} href='/transactions?tab=statements'><span><strong>Review statement issues</strong><small>{issueCount} statement issues</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>}
+   <div className={styles.records}>
+    <section className={styles.snapshotGrid} aria-label="Financial summary">
+     <article className={styles.snapshotCard}>
+      <div className={styles.snapshotHead}>
+       <h2>Net account movement</h2>
+       <span className={styles.periodTag}>{finance.currentMonthLabel}</span>
+      </div>
+      {finance.cashFlow===null?(
+       <div className={styles.snapshotBody}>
+        <p className={styles.snapshotValue}>—</p>
+        <p className={styles.snapshotNote}>Movement data unavailable right now.</p>
+       </div>
+      ):finance.cashFlow.length>0?(
+       <div className={styles.snapshotBody}>
+        <div className={styles.snapshotValues}>
+         {finance.cashFlow.map(v=><p key={v.currency} className={styles.snapshotValue}>{formatCurrencyDecimal(v.net_movement,v.currency)}</p>)}
+        </div>
+        <p className={styles.snapshotNote}>Net change from imported {finance.currentMonthShort} records.</p>
+       </div>
+      ):finance.latestActivity?(
+       <div className={styles.snapshotBody}>
+        <p className={styles.snapshotFallbackLabel}>No {finance.currentMonthShort} activity · Latest data: {finance.latestActivity.label}</p>
+        <div className={styles.snapshotValues}>
+         {finance.latestActivity.rows.map(v=><p key={v.currency} className={styles.snapshotValue}>{formatCurrencyDecimal(v.net_movement,v.currency)}</p>)}
+        </div>
+        <p className={styles.snapshotNote}>Showing net movement for your latest imported month.</p>
+       </div>
+      ):(
+       <div className={styles.snapshotBody}>
+        <p className={styles.snapshotValue}>No activity</p>
+        <p className={styles.snapshotNote}>No imported transactions found yet.</p>
+       </div>
+      )}
+      <Link className={'overview-metric-action '+styles.cardFooterLink} href='/transactions'>Explore transactions <ArrowUpRight size={14} aria-hidden="true"/></Link>
+     </article>
+
+     <article className={styles.snapshotCard}>
+      <div className={styles.snapshotHead}>
+       <h2>Renewals this month</h2>
+       <span className={styles.periodTag}>{finance.currentMonthShort}</span>
+      </div>
+      <div className={styles.snapshotBody}>
+       <p className={styles.snapshotValue}>{finance.commitmentsStatus==='available'?finance.renewals.length:finance.commitmentsStatus==='plan'?'Plus':'—'}</p>
+       {finance.commitmentsStatus==='available'&&finance.renewals.length>0&&(
+        <ul className={styles.renewalMiniList}>
+         {finance.renewals.slice(0,2).map(v=><li key={v.merchant_name+v.currency}>
+          <span className={styles.renewalName}>{v.merchant_name}</span>
+          <span className={styles.renewalMeta}>{v.estimated_date} · {formatCurrencyDecimal(v.amount,v.currency)}</span>
+         </li>)}
+        </ul>
+       )}
+       {finance.commitmentsStatus==='available'&&finance.renewals.length===0&&<p className={styles.snapshotNote}>No further renewals estimated from detected subscriptions.</p>}
+       {finance.commitmentsStatus==='plan'&&<p className={styles.snapshotNote}>Renewal estimates are included from Personal Plus.</p>}
+       {finance.commitmentsStatus==='unavailable'&&<p className={styles.snapshotNote}>Renewal estimates could not load. Refresh to retry.</p>}
+      </div>
+      <Link className={'overview-metric-action '+styles.cardFooterLink} href='/subscriptions'>View subscriptions <ArrowUpRight size={14} aria-hidden="true"/></Link>
+     </article>
     </section>
-    <section className={styles.taskPanel}><div className={styles.panelHeading}><h2>Manage your finances</h2></div>
-     <Link className={styles.taskLink} href='/accounts'><Wallet size={18} aria-hidden="true"/><span><strong>Accounts</strong><small>Organise your financial records</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
-     <Link className={styles.taskLink} href='/analytics'><ChartNoAxesCombined size={18} aria-hidden="true"/><span><strong>Cash flow &amp; spending</strong><small>Explore your imported transactions</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
-     <Link className={styles.taskLink} href='/subscriptions'><CalendarClock size={18} aria-hidden="true"/><span><strong>Subscriptions</strong><small>Recurring charges and renewals</small></span><ArrowUpRight size={16} aria-hidden="true"/></Link>
+
+    <section className={styles.sectionCard} aria-labelledby="latest-balances-heading">
+     <div className={styles.sectionHead}>
+      <div>
+       <h2 id="latest-balances-heading">Latest statement balances</h2>
+       <p>Closing balances from your most recent dated statements.</p>
+      </div>
+      <Link className={styles.subtleLink} href='/accounts'>All accounts <ArrowUpRight size={14} aria-hidden="true"/></Link>
+     </div>
+     {finance.accounts===null?(
+      <p className={styles.listNote}>Account balances unavailable right now. Refresh to retry.</p>
+     ):finance.accounts.length===0?(
+      <p className={styles.listNote}>No accounts added yet. Add an account to track closing balances.</p>
+     ):(
+      <>
+       <ul className={styles.accountList}>
+        {finance.accounts.slice(0,5).map(a=>{
+         const hasBalance=a.balance!==null;
+         const statusText=hasBalance
+          ?formatCurrencyDecimal(a.balance!,a.currency)
+          :(a.unknownPeriods??0)>0?'No dated statement':'Balance pending';
+         return <li key={a.id} className={styles.accountRow}>
+          <Link href={'/accounts/'+a.id} className={styles.accountLink}>
+           <span className={styles.accountInfo}>
+            <span className={styles.accountName}>{a.name}</span>
+            {hasBalance&&a.date&&<span className={styles.accountSub}>{a.date}{a.verified?' · Verified':' · Extracted'}</span>}
+            {!hasBalance&&(a.missingPeriods??0)>0&&<span className={styles.accountSub}>{a.missingPeriods} {a.missingPeriods===1?'month':'months'} missing</span>}
+           </span>
+           <span className={styles.accountRight}>
+            {hasBalance
+             ?<span className={styles.accountBalance}>{statusText}</span>
+             :<span className={styles.statusPill} data-tone='neutral'>{statusText}</span>}
+            <ChevronRight size={15} className={styles.rowChevron} aria-hidden="true"/>
+           </span>
+          </Link>
+         </li>;
+        })}
+       </ul>
+       <details className={styles.footnoteDisclosure}>
+        <summary><CircleHelp size={13} aria-hidden="true"/> About statement balances</summary>
+        <p>Closing balances appear once the latest dated statement has a clearly extracted closing balance.{accountsWithUnknownPeriod?' “No dated statement” means usable start and end dates were not read, so the file is excluded from month coverage.':''}</p>
+       </details>
+      </>
+     )}
+    </section>
+
+    <DashboardLive initialDocs={recent} initialJobs={jobs||[]} workspaceId={personalId}/>
+   </div>
+
+   <aside className={styles.taskRail} aria-label="Manage your finances">
+    <section className={styles.railCard}>
+     <h2 className={styles.railTitle}>Manage your finances</h2>
+     <nav className={styles.railList} aria-label="Finance shortcuts">
+      <Link className={styles.taskLink} href='/accounts'>
+       <span className={styles.railIcon} aria-hidden="true"><Wallet size={17} strokeWidth={1.8}/></span>
+       <span className={styles.railCopy}><strong>Accounts</strong><small>Banks, cards &amp; balances</small></span>
+       <ArrowUpRight size={15} className={styles.railArrow} aria-hidden="true"/>
+      </Link>
+      <Link className={styles.taskLink} href='/transactions'>
+       <span className={styles.railIcon} aria-hidden="true"><ArrowLeftRight size={17} strokeWidth={1.8}/></span>
+       <span className={styles.railCopy}><strong>Cash flow &amp; spending</strong><small>Browse imported transactions</small></span>
+       <ArrowUpRight size={15} className={styles.railArrow} aria-hidden="true"/>
+      </Link>
+      <Link className={styles.taskLink} href='/subscriptions'>
+       <span className={styles.railIcon} aria-hidden="true"><CalendarClock size={17} strokeWidth={1.8}/></span>
+       <span className={styles.railCopy}><strong>Subscriptions</strong><small>Recurring charges &amp; renewals</small></span>
+       <ArrowUpRight size={15} className={styles.railArrow} aria-hidden="true"/>
+      </Link>
+     </nav>
     </section>
    </aside>
   </div>

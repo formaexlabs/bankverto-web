@@ -1,10 +1,11 @@
 'use client';
 
-import {useEffect,useId,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 
 /** Two-step confirmation that expands in place. No dialog, overlay or focus trap. */
 export default function InlineConfirm({
  label,
+ ariaLabel,
  title,
  description,
  confirmLabel='Confirm',
@@ -15,7 +16,8 @@ export default function InlineConfirm({
  onConfirm,
  error:externalError,
 }:{
- label:string;
+ label:ReactNode;
+ ariaLabel?:string;
  title:string;
  description:string;
  confirmLabel?:string;
@@ -55,7 +57,7 @@ export default function InlineConfirm({
   }
  }
 
- if(!open)return <button ref={triggerRef} type="button" className={className} disabled={locked} aria-expanded={false} onClick={()=>{setError('');setOpen(true)}}>{busy?confirmLabel+'…':label}</button>;
+ if(!open)return <button ref={triggerRef} type="button" className={className} disabled={locked} aria-expanded={false} aria-label={ariaLabel} onClick={()=>{setError('');setOpen(true)}}>{busy?confirmLabel+'…':label}</button>;
 
  return <div className="inline-confirm" role="group" aria-labelledby={titleId} aria-describedby={descriptionId} onKeyDown={event=>{if(event.key==='Escape'&&!locked)setOpen(false)}}>
   <strong id={titleId}>{title}</strong>
