@@ -152,7 +152,7 @@ export function parseIndianStatementDate(raw: string): string | null {
   return null;
 }
 
-const AMOUNT_TOKEN_RE = /^([+-]?)\s*(?:₹|INR|Rs\.?|\$|€|£)?\s*([+-]?)\s*(\d{1,3}(?:,\d{2,3})*(?:\.\d{1,4})?|\d+(?:\.\d{1,4})?)\s*(DR|CR|\(DR\)|\(CR\))?\.?$/i;
+const AMOUNT_TOKEN_RE = /^([+-]?)\s*(?:₹|INR|Rs\.?|\$|€|£)?\s*([+-]?)\s*(\d{1,3}(?:,\d{2,3})*(?:\.\d{1,4})?|\d+(?:\.\d{1,4})?|\.\d{1,4})\s*(DR|CR|\(DR\)|\(CR\))?\.?$/i;
 
 /** Parses a decimal monetary token into a normalized signed decimal string (no commas). */
 export function parseMoneyToken(raw: string): { decimal: string; explicitMarker: 'dr' | 'cr' | null } | null {
@@ -162,7 +162,8 @@ export function parseMoneyToken(raw: string): { decimal: string; explicitMarker:
   const match = AMOUNT_TOKEN_RE.exec(cleaned);
   if (!match) return null;
   const sign = match[1] === '-' || match[2] === '-' ? '-' : '';
-  const numPart = match[3].replaceAll(',', '');
+  const rawNum = match[3].replaceAll(',', '');
+  const numPart = rawNum.startsWith('.') ? `0${rawNum}` : rawNum;
   if (!/^\d+(?:\.\d{1,4})?$/.test(numPart)) return null;
   // Must have a decimal point (e.g. 123.45 or 0.00) or explicit DR/CR marker
   const markerRaw = match[4]?.replace(/[()]/g, '').toLowerCase() ?? '';
@@ -240,17 +241,15 @@ function classifyHeaderText(text: string): ColumnRole | null {
   return null;
 }
 
-/** Detects a statement table header row and computes column X boundaries. */
-export function detectColumnHeader(lines: PositionedLine[]): { lineIndex: number; columnMap: DetectedColumnMap } | null {
-  for (let i = 0; i < Math.min(lines.length, 45); i++) {
-    const line = lines[i];
-    // Combine adjacent items if a header label was split into two PDF text runs (e.g. "Transaction" + "Date").
+/** Detects a 1-line or 2-line wrapped statement table header row and computes column X boundaries. */
+export function detectColumnHeader(lines: PositionedLine[]): { lineIndex: number; topLineIndex: number; columnMap: DetectedColumnMap } | null {
+  const buildMergedFromLine = (line: PositionedLine) => {
     const merged: Array<{ text: string; x: number; xEnd: number; role: ColumnRole | null }> = [];
     for (const item of line.items) {
       const prev = merged[merged.length - 1];
       const gap = prev ? item.x - prev.xEnd : Infinity;
       const singleRole = classifyHeaderText(item.str);
-      if (prev && gap >= -1 && gap <= 8 && (!prev.role || !singleRole)) {
+      if (prev && gap >= -1 && gap <= 8 && !prev.role && !singleRole) {
         const combinedText = `${prev.text} ${item.str}`;
         const combinedRole = classifyHeaderText(combinedText);
         if (combinedRole) {
@@ -267,13 +266,20 @@ export function detectColumnHeader(lines: PositionedLine[]): { lineIndex: number
         role: singleRole,
       });
     }
+    return merged;
+  };
 
+  const finalizeColumnMap = (
+    merged: Array<{ text: string; x: number; xEnd: number; role: ColumnRole | null }>,
+    topLineIndex: number,
+    bottomLineIndex: number,
+  ): { lineIndex: number; topLineIndex: number; columnMap: DetectedColumnMap } | null => {
     const matched = merged.filter((m): m is typeof m & { role: ColumnRole } => m.role !== null);
     const roles = new Set(matched.map((m) => m.role));
     const hasDate = roles.has('date');
     const hasNarration = roles.has('narration');
     const hasMoney = roles.has('debit') || roles.has('credit') || roles.has('amount');
-    if (!hasDate || !hasNarration || !hasMoney) continue;
+    if (!hasDate || !hasNarration || !hasMoney) return null;
 
     // Deduplicate identical roles by keeping the first occurrence (prefer txn date over value date).
     const deduped: Array<{ text: string; x: number; xEnd: number; role: ColumnRole }> = [];
@@ -284,12 +290,27 @@ export function detectColumnHeader(lines: PositionedLine[]): { lineIndex: number
       deduped.push(col);
     }
 
-    // Build contiguous X bounds between column midpoints.
+    // Build contiguous X bounds between neighboring column edges.
+    // Centered/indented narration headers (e.g. "Particulars" at x=200) often sit right of
+    // left-aligned narration text (x=152), so narration expands leftward toward the preceding
+    // date/value-date right edge instead of clipping at the header midpoint.
     const columns: ColumnSpec[] = deduped.map((col, idx) => {
       const prev = deduped[idx - 1];
       const next = deduped[idx + 1];
-      const xStart = prev ? (prev.xEnd + col.x) / 2 : 0;
-      const xEnd = next ? (col.xEnd + next.x) / 2 : Number.POSITIVE_INFINITY;
+      let xStart = prev ? (prev.xEnd + col.x) / 2 : 0;
+      let xEnd = next ? (col.xEnd + next.x) / 2 : Number.POSITIVE_INFINITY;
+      if (col.role === 'narration' && prev && col.x - prev.xEnd > 24) {
+        xStart = prev.xEnd + 6;
+      }
+      if (next?.role === 'narration' && next.x - col.xEnd > 24) {
+        xEnd = col.xEnd + 6;
+      }
+      if (col.role === 'narration' && next && next.x - col.xEnd > 24) {
+        xEnd = next.x - 6;
+      }
+      if (prev?.role === 'narration' && col.x - prev.xEnd > 24) {
+        xStart = col.x - 6;
+      }
       return {
         role: col.role,
         header: col.text.trim(),
@@ -300,13 +321,67 @@ export function detectColumnHeader(lines: PositionedLine[]): { lineIndex: number
     });
 
     return {
-      lineIndex: i,
+      topLineIndex,
+      lineIndex: bottomLineIndex,
       columnMap: {
         headers: deduped.map((c) => c.text.trim()),
         columns,
         hasSplitDebitCredit: roles.has('debit') && roles.has('credit'),
       },
     };
+  };
+
+  for (let i = 0; i < Math.min(lines.length, 45); i++) {
+    const line = lines[i];
+    const baseMerged = buildMergedFromLine(line);
+    const single = finalizeColumnMap(baseMerged, i, i);
+    if (single) return single;
+
+    // Try merging with the immediately following line when vertically adjacent (2-line wrapped headers
+    // like "Transaction" / "Date", "Cheque" / "No", "Withdrawal" / "Amt", "Closing" / "Balance").
+    const next = lines[i + 1];
+    if (!next) continue;
+    const baseHeight = Math.max(...line.items.map((it) => it.height || 10), 8);
+    const maxVerticalGap = Math.max(14, Math.min(20, baseHeight * 1.8));
+    if (Math.abs(line.y - next.y) > maxVerticalGap) continue;
+    // Never merge a data row (containing a date or decimal amount) into a header.
+    if (next.items.some((it) => parseIndianStatementDate(it.str) || parseMoneyToken(it.str))) continue;
+    if (next.items.length > 6) continue;
+
+    const twoLine = baseMerged.map((m) => ({ ...m }));
+    let mergedAny = false;
+    for (const sub of next.items) {
+      // Find the closest column header on the top line whose X span overlaps or is within 25 pts.
+      let bestIdx = -1;
+      let bestDist = Infinity;
+      const subCenter = sub.x + sub.width / 2;
+      for (let j = 0; j < twoLine.length; j++) {
+        const top = twoLine[j];
+        const topCenter = (top.x + top.xEnd) / 2;
+        const overlaps = sub.x <= top.xEnd + 18 && sub.x + sub.width >= top.x - 18;
+        const dist = Math.abs(subCenter - topCenter);
+        if (overlaps && dist < bestDist && dist <= 40) {
+          bestDist = dist;
+          bestIdx = j;
+        }
+      }
+      if (bestIdx >= 0) {
+        const target = twoLine[bestIdx];
+        const combinedText = `${target.text} ${sub.str}`.replace(/\s+/g, ' ').trim();
+        const combinedRole = classifyHeaderText(combinedText);
+        if (combinedRole) {
+          target.text = combinedText;
+          target.x = Math.min(target.x, sub.x);
+          target.xEnd = Math.max(target.xEnd, sub.x + sub.width);
+          target.role = combinedRole;
+          mergedAny = true;
+        }
+      }
+    }
+    if (mergedAny) {
+      const wrapped = finalizeColumnMap(twoLine, i, i + 1);
+      if (wrapped) return wrapped;
+    }
   }
   return null;
 }
@@ -468,11 +543,12 @@ export function parseTier1PdfPage(params: {
   const detected = detectColumnHeader(lines);
   const columnMap = detected?.columnMap ?? priorColumnMap;
   const headerLineIdx = detected ? detected.lineIndex : -1;
+  const headerTopLineIdx = detected ? detected.topLineIndex : -1;
 
   const statementHeader =
     pageNumber === 1
       ? lines
-          .slice(0, headerLineIdx > 0 ? headerLineIdx : Math.min(lines.length, 12))
+          .slice(0, headerTopLineIdx > 0 ? headerTopLineIdx : Math.min(lines.length, 12))
           .map((l) => l.text)
           .join('\n')
           .slice(0, 800)
@@ -525,9 +601,12 @@ export function parseTier1PdfPage(params: {
     }
     if (stopReached) continue;
 
-    // Skip repeated header lines on continuation pages.
-    const repeatedHeader = detectColumnHeader([line]);
-    if (repeatedHeader) continue;
+    // Skip repeated 1-line or 2-line header lines on continuation pages.
+    const repeatedHeader = detectColumnHeader(lines.slice(i, i + 2));
+    if (repeatedHeader && repeatedHeader.topLineIndex === 0) {
+      i += repeatedHeader.lineIndex;
+      continue;
+    }
 
     // Bucket items on this line into column roles.
     const buckets: Record<ColumnRole, string[]> = {
@@ -543,7 +622,12 @@ export function parseTier1PdfPage(params: {
     };
     for (const item of line.items) {
       const col = assignColumn(item, columnMap);
-      if (col) buckets[col.role].push(item.str);
+      if (!col) continue;
+      if (col.role === 'value_date' && !parseIndianStatementDate(item.str)) {
+        buckets.narration.push(item.str);
+      } else {
+        buckets[col.role].push(item.str);
+      }
     }
 
     const dateText = buckets.date.join(' ').trim();
@@ -832,9 +916,12 @@ export async function extractPdfPagesWithUnpdf(params: {
         if (parsed.extracted?.currency) activeCurrency = parsed.extracted.currency;
         if (parsed.extracted?.rows.length) {
           const lastBal = [...parsed.extracted.rows].reverse().find((r) => r[3] !== null);
-          if (lastBal?.[3]) activeOpeningBalance = lastBal[3];
+          activeOpeningBalance = lastBal?.[3] ?? parsed.extracted?.closingBalance ?? null;
         } else if (parsed.extracted?.closingBalance) {
           activeOpeningBalance = parsed.extracted.closingBalance;
+        } else {
+          // Do not carry a stale opening balance across a page that fell back to Tier 2.
+          activeOpeningBalance = null;
         }
         if (!onlyPages || onlyPages.has(logicalPageNumber)) {
           pages.set(logicalPageNumber, parsed);

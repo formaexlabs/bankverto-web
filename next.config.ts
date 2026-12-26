@@ -15,7 +15,7 @@ const statementWorkerAssets = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas", "pyodide"],
+  serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas", "pyodide", "unpdf"],
   outputFileTracingIncludes: {
     "/api/queues/process": pdfAssets,
     "/api/queues/process-priority": pdfAssets,

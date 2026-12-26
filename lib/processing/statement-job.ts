@@ -741,11 +741,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
             const detailImages = (recoverTruncation||recoverBoundary) ? await renderPageDetailViews(page.jpeg) : [];
             const activeColumnLayoutHint = page.pageNumber > 1 ? page1ColumnLayoutHint : '';
             const forceVisionOcr = 'textQuality' in page && page.textQuality === 'vision_required';
-            const carryoverContext = page.pageNumber > 1 && priorPageCarryover
+            const prevCarryover = page.pageNumber > 1 ? (carryoverByPage.get(page.pageNumber - 1) ?? null) : null;
+            const carryoverContext = prevCarryover
               ? [
-                  `Prior page (${priorPageCarryover.pageNumber}) closing/last running balance: ${priorPageCarryover.closingBalance ?? 'unknown'}`,
-                  priorPageCarryover.columnLayoutHint ? `Detected column structure: ${priorPageCarryover.columnLayoutHint}` : '',
-                  priorPageCarryover.trailingNarration ? `Trailing unclosed narration lines from prior page: ${priorPageCarryover.trailingNarration}` : '',
+                  `Prior page (${prevCarryover.pageNumber}) closing/last running balance: ${prevCarryover.closingBalance ?? 'unknown'}`,
+                  prevCarryover.columnLayoutHint ? `Detected column structure: ${prevCarryover.columnLayoutHint}` : '',
+                  prevCarryover.trailingNarration ? `Trailing unclosed narration lines from prior page: ${prevCarryover.trailingNarration}` : '',
                   'Stitch any continuation narration at the top of this page or DR/CR suffix format accurately without duplicating prior-page rows.',
                 ].filter(Boolean).join('\n')
               : '';
@@ -837,12 +838,14 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         }
         trailingNarration = tailLines.join(' ').slice(0, 240);
       }
-      priorPageCarryover = {
+      const entry = {
         pageNumber: page.pageNumber,
         closingBalance: lastRunningBal,
         columnLayoutHint: page1ColumnLayoutHint,
         trailingNarration,
       };
+      carryoverByPage.set(page.pageNumber, entry);
+      priorPageCarryover = entry;
     }
 
     // Returns 'continued' or 'deferred' when the budget ran out, otherwise undefined.
@@ -867,6 +870,12 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     // Restores the header persisted on page 1's checkpoint. A non-empty header is never replaced by an empty one.
     const restoreStatementHeader = (saved: unknown) => { statementHeaderText = restoreHeaderText(statementHeaderText, saved); };
     let page1ColumnLayoutHint = '';
+    const carryoverByPage = new Map<number, {
+      pageNumber: number;
+      closingBalance: string | null;
+      columnLayoutHint: string;
+      trailingNarration: string;
+    }>();
     let priorPageCarryover: {
       pageNumber: number;
       closingBalance: string | null;
@@ -898,8 +907,10 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
           const saved = sourcePage === 1 ? first : await readSaved(sourcePage);
           if (saved) {
             const lastBalRow = [...saved.rows].reverse().find((r: unknown[]) => r[3] !== null && r[3] !== undefined);
-            priorPageCarryover = {pageNumber: sourcePage, closingBalance: (lastBalRow?.[3] as string | null) ?? saved.closingBalance ?? null,
+            const savedEntry = {pageNumber: sourcePage, closingBalance: (lastBalRow?.[3] as string | null) ?? saved.closingBalance ?? null,
               columnLayoutHint: page1ColumnLayoutHint, trailingNarration: ''};
+            carryoverByPage.set(sourcePage, savedEntry);
+            priorPageCarryover = savedEntry;
           }
         }
         // Heartbeat: this delivery owns the lease and is about to read pages.

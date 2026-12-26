@@ -28,6 +28,7 @@ assert.equal(parseIndianStatementDate('31/02/2026'), null);
 assert.deepEqual(parseMoneyToken('1,23,456.78'), { decimal: '123456.78', explicitMarker: null });
 assert.deepEqual(parseMoneyToken('₹ 500.00 DR'), { decimal: '-500.00', explicitMarker: 'dr' });
 assert.deepEqual(parseMoneyToken('2500.50 CR'), { decimal: '2500.50', explicitMarker: 'cr' });
+assert.deepEqual(parseMoneyToken('.50'), { decimal: '0.50', explicitMarker: null });
 assert.equal(parseMoneyToken('12345678'), null);
 assert.equal(parseMoneyToken('-'), null);
 
@@ -165,4 +166,64 @@ const mojibakePage = parseTier1PdfPage({
 assert.equal(mojibakePage.tier2Required, true);
 assert.equal(mojibakePage.reason, 'text_sanity_mojibake_chars');
 
-console.log('PASS pdf-tier1-extract: dates, Indian amounts, split D/C, multi-line narration, continuation pages, balance check, and Tier 2 fallback');
+// 9. 2-line wrapped header ("Transaction"/"Date", "Cheque"/"No") + left-aligned narration
+//    starting left of centered "Particulars" header + optional blank Cheque No column.
+const wrappedHeader = [
+  item('BANK STATEMENT', 25, 480, 140),
+  item('Transaction', 25, 395, 57),
+  item('Value Date', 90, 395, 51),
+  item('Particulars', 200, 395, 52),
+  item('Cheque', 305, 395, 37),
+  item('Debit', 370, 395, 25),
+  item('Credit', 440, 395, 29),
+  item('Balance', 515, 395, 38),
+  item('Date', 28, 385, 22),
+  item('No', 305, 385, 13),
+];
+const wrappedRows = [
+  item('Opening Balance', 200, 370, 65),
+  item('25,000.00', 515, 370, 42),
+  item('02-Dec-2026', 25, 340, 46),
+  item('02-Dec-2026', 90, 340, 46),
+  item('EMI DEBIT 154716943', 152, 340, 82), // starts left of header x=200!
+  item('5,000.00', 370, 340, 36),
+  item('20,000.00', 515, 340, 42),
+  item('03-Dec-2026', 25, 320, 46),
+  item('03-Dec-2026', 90, 320, 46),
+  item('SALARY CREDIT ACME', 152, 320, 90),
+  item('10,000.00', 440, 320, 40),
+  item('30,000.00', 515, 320, 42),
+];
+const wrappedPage = parseTier1PdfPage({
+  pageNumber: 1,
+  pdfPageNumber: 1,
+  pageCount: 2,
+  items: [...wrappedHeader, ...wrappedRows],
+});
+assert.equal(wrappedPage.tier2Required, false);
+assert.equal(wrappedPage.reason, 'ok');
+assert.equal(wrappedPage.extracted?.rows.length, 2);
+assert.deepEqual(wrappedPage.extracted?.rows[0], ['2026-12-02', 'EMI DEBIT 154716943', '-5000.00', '20000.00']);
+assert.deepEqual(wrappedPage.extracted?.rows[1], ['2026-12-03', 'SALARY CREDIT ACME', '10000.00', '30000.00']);
+assert.ok(!wrappedPage.statementHeader.includes('Transaction'));
+
+// Continuation page reusing the 2-line wrapped header columnMap.
+const wrappedPage2 = parseTier1PdfPage({
+  pageNumber: 2,
+  pdfPageNumber: 2,
+  pageCount: 2,
+  items: [
+    item('04-Dec-2026', 25, 400, 46),
+    item('04-Dec-2026', 90, 400, 46),
+    item('UPI/DR/GROCERY', 152, 400, 75),
+    item('1,200.50', 370, 400, 36),
+    item('28,799.50', 515, 400, 42),
+  ],
+  priorColumnMap: wrappedPage.columnMap,
+  priorOpeningBalance: '30000.00',
+  priorCurrency: 'INR',
+});
+assert.equal(wrappedPage2.tier2Required, false);
+assert.deepEqual(wrappedPage2.extracted?.rows[0], ['2026-12-04', 'UPI/DR/GROCERY', '-1200.50', '28799.50']);
+
+console.log('PASS pdf-tier1-extract: dates, Indian amounts, split D/C, multi-line narration, 2-line wrapped headers, left-aligned narration, continuation pages, balance check, and Tier 2 fallback');
