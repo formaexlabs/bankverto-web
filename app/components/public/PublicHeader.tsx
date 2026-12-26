@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import { BrandMark } from "@/app/components/Brand";
+import { ThemeToggle } from "@/app/components/ThemeToggle";
 import { SPRING_MICRO } from "@/lib/motion";
 
 export type PublicHeaderSession =
@@ -89,10 +90,6 @@ export default function PublicHeader({
   }, []);
 
   const hasOpenOverlay = featuresOpen || mobileOpen;
-  const caHref =
-    session.signedIn && session.caWorkspaceId
-      ? `/ca/clients?workspaceId=${encodeURIComponent(session.caWorkspaceId)}`
-      : null;
 
   const headerClass = [
     "ph-bar",
@@ -148,28 +145,18 @@ export default function PublicHeader({
         </nav>
 
         <div className="ph-actions">
+          <ThemeToggle variant="public" />
           {session.signedIn ? (
-            caHref ? (
-              <>
-                <Link href="/workspaces?choose=1" className="hidden-mobile ph-login-link">
-                  Workspaces
-                </Link>
-                <CapsuleButton href={caHref} variant="primary" className="hidden-mobile">
-                  Open CA
-                </CapsuleButton>
-              </>
-            ) : (
-              <CapsuleButton href="/dashboard" variant="primary" className="hidden-mobile">
-                Open Personal
-              </CapsuleButton>
-            )
+            <CapsuleButton href="/workspaces?choose=1" variant="primary" className="hidden-mobile">
+              Workspaces
+            </CapsuleButton>
           ) : (
             <>
               <Link href="/login" className="hidden-mobile ph-login-link">
-                Log in
+                Sign in
               </Link>
               <CapsuleButton href="/signup" variant="primary" className="hidden-mobile">
-                Get Started
+                Sign up
               </CapsuleButton>
             </>
           )}
@@ -227,7 +214,7 @@ export default function PublicHeader({
               <div className="ph-feature-cta">
                 <CapsuleButton
                   href="/personal"
-                  variant="charcoal"
+                  variant="primary"
                   onClick={() => setFeaturesOpen(false)}
                 >
                   Explore Personal
@@ -317,33 +304,14 @@ export default function PublicHeader({
 
             <div className="ph-mobile-actions">
               {session.signedIn ? (
-                caHref ? (
-                  <>
-                    <Link
-                      href="/workspaces?choose=1"
-                      className="ph-mobile-secondary"
-                      onClick={() => setMobileOpen(false)}
-                    >
-                      Workspaces
-                    </Link>
-                    <CapsuleButton
-                      href={caHref}
-                      variant="primary"
-                      onClick={() => setMobileOpen(false)}
-                    >
-                      Open CA
-                    </CapsuleButton>
-                  </>
-                ) : (
-                  <CapsuleButton
-                    href="/dashboard"
-                    variant="primary"
-                    className="ph-mobile-full"
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    Open Personal
-                  </CapsuleButton>
-                )
+                <CapsuleButton
+                  href="/workspaces?choose=1"
+                  variant="primary"
+                  className="ph-mobile-full"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Workspaces
+                </CapsuleButton>
               ) : (
                 <>
                   <Link
@@ -351,14 +319,14 @@ export default function PublicHeader({
                     className="ph-mobile-secondary"
                     onClick={() => setMobileOpen(false)}
                   >
-                    Log in
+                    Sign in
                   </Link>
                   <CapsuleButton
                     href="/signup"
                     variant="primary"
                     onClick={() => setMobileOpen(false)}
                   >
-                    Get Started
+                    Sign up
                   </CapsuleButton>
                 </>
               )}

@@ -619,6 +619,14 @@
   justify-content: space-between;
   gap: 16px;
   min-width: 0;
+  transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .ph-feature-card:hover {
+    border-color: var(--color-ink-secondary);
+    background: var(--color-panel);
+  }
 }
 
 .ph-feature-head {
