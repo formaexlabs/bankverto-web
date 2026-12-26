@@ -65,7 +65,7 @@ const location=response=>new URL(response.headers.get('location'));
   assert.equal(calls.length,0);
   const response=await post(link);
   assert.equal(response.status,303);
-  assert.equal(location(response).pathname,type==='recovery'?'/reset-password':'/overview');
+  assert.equal(location(response).pathname,type==='recovery'?'/reset-password':'/dashboard');
   assert.deepEqual(calls,[{token_hash:hash,type}]);
   assert.match(response.headers.get('set-cookie'),/session=test/);
   assert.equal(location(response).search,'');

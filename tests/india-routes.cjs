@@ -11,8 +11,8 @@ function compile(file,overrides={}){
 const policy=compile('lib/legal-policy.ts');
 const {safeReturnTo}=compile('lib/navigation.ts');
 assert.equal(safeReturnTo('/privacy#privacy-preferences'),'/privacy#privacy-preferences');
-assert.equal(safeReturnTo('//external.example/privacy#privacy-preferences'),'/overview');
-assert.equal(safeReturnTo('/api/legal/semantic-preference'),'/overview');
+assert.equal(safeReturnTo('//external.example/privacy#privacy-preferences'),'/dashboard');
+assert.equal(safeReturnTo('/api/legal/semantic-preference'),'/dashboard');
 const billingReadiness=compile('lib/billing-readiness.ts');
 const india=compile('lib/india.ts');
 const response={NextResponse:{json:(body,init={})=>({body,status:init.status||200})}};
