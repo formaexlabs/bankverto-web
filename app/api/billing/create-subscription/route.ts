@@ -123,7 +123,16 @@ export async function POST(request:Request){
     }
     if(!['cancelled','expired'].includes(remote?.status))await razorpayCancelSubscription(String(providerId),{atCycleEnd:false});
     released=true;
-   }catch{}
+   }catch(err){
+    console.error("billing_stale_checkout_cancel_failed",{
+     stage:"supersede_remote_cancel",
+     subscriptionId:stale.id,
+     providerId:String(providerId),
+     userId:user.id,
+     workspaceId,
+     error:err instanceof Error?err.message.slice(0,160):"unknown_error",
+    });
+   }
   }
   try{
    await billingBridge({action:"supersede_checkout",actor_id:user.id,subscription_id:stale.id,...(released?{}:{metadata:{provider_cancel:"required"}})});
@@ -160,7 +169,15 @@ export async function POST(request:Request){
      });
      return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(recovered.id),localSubscriptionId:localId,plan:{code:plan.code,name:plan.name,family:plan.family},billingPrice:{currency:price.currency,amount_minor:price.amount_minor},idempotent:true,recovered:true});
     }
-   }catch{}
+   }catch(err){
+    console.error("billing_idempotent_recovery_failed",{
+     stage:"idempotent_provider_recovery",
+     localSubscriptionId:localId,
+     userId:user.id,
+     workspaceId,
+     error:err instanceof Error?err.message.slice(0,160):"unknown_error",
+    });
+   }
    return NextResponse.json({error:"We are checking your earlier checkout. Return to the same checkout later to avoid a second payment request.",code:"checkout_reconciliation_pending"},{status:409});
   }
  }catch{
@@ -182,15 +199,39 @@ export async function POST(request:Request){
  }catch{
   try{
    payload=await findRazorpaySubscriptionByCheckout({planId:price.provider_plan_id!,checkoutKey:idempotencyKey,userId:user.id,workspaceId});
-  }catch{}
+  }catch(err){
+   console.error("billing_checkout_recovery_lookup_failed",{
+    stage:"create_recovery_lookup",
+    localSubscriptionId:localId,
+    userId:user.id,
+    workspaceId,
+    error:err instanceof Error?err.message.slice(0,160):"unknown_error",
+   });
+  }
   if(!payload?.id){
-   try{await billingBridge({action:"set_subscription_provider",actor_id:user.id,subscription_id:localId,metadata:{provider_setup:"reconciliation_pending"}})}catch{}
+   try{await billingBridge({action:"set_subscription_provider",actor_id:user.id,subscription_id:localId,metadata:{provider_setup:"reconciliation_pending"}})}catch(bridgeErr){
+    console.error("billing_reconciliation_state_update_failed",{
+     stage:"mark_reconciliation_pending_after_create_error",
+     localSubscriptionId:localId,
+     userId:user.id,
+     workspaceId,
+     error:bridgeErr instanceof Error?bridgeErr.message.slice(0,160):"unknown_error",
+    });
+   }
    return NextResponse.json({error:"Payment setup did not finish. Your checkout is saved; try the same checkout again later.",code:"checkout_reconciliation_pending"},{status:502});
   }
  }
 
  if(!payload?.id){
-  try{await billingBridge({action:"set_subscription_provider",actor_id:user.id,subscription_id:localId,metadata:{provider_setup:"reconciliation_pending"}})}catch{}
+  try{await billingBridge({action:"set_subscription_provider",actor_id:user.id,subscription_id:localId,metadata:{provider_setup:"reconciliation_pending"}})}catch(bridgeErr){
+   console.error("billing_reconciliation_state_update_failed",{
+    stage:"mark_reconciliation_pending_incomplete_payload",
+    localSubscriptionId:localId,
+    userId:user.id,
+    workspaceId,
+    error:bridgeErr instanceof Error?bridgeErr.message.slice(0,160):"unknown_error",
+   });
+  }
   return NextResponse.json({error:"Payment-provider setup returned an incomplete response. Retry the same checkout later.",code:"checkout_reconciliation_pending"},{status:502});
  }
 
@@ -206,7 +247,16 @@ export async function POST(request:Request){
  try{
   return NextResponse.json({keyId:razorpayKeyId(),subscriptionId:String(payload.id),localSubscriptionId:localId,plan:{code:plan.code,name:plan.name,family:plan.family},billingPrice:{currency:price.currency,amount_minor:price.amount_minor}});
  }catch{
-  try{await razorpayCancelSubscription(String(payload.id));}catch{}
+  try{await razorpayCancelSubscription(String(payload.id));}catch(cancelErr){
+   console.error("CRITICAL billing_subscription_rollback_failed",{
+    stage:"rollback_cancel_after_key_error",
+    localSubscriptionId:localId,
+    providerId:String(payload.id),
+    userId:user.id,
+    workspaceId,
+    error:cancelErr instanceof Error?cancelErr.message.slice(0,160):"unknown_error",
+   });
+  }
   return NextResponse.json({error:"Payment provider configuration is incomplete."},{status:503});
  }
 }

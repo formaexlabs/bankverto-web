@@ -17,11 +17,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Select a valid CA client." }, { status: 400 });
   }
 
-  const { data: allowed } = await ctx.s.rpc("has_plan_feature", {
+  const { data: allowed, error: featureError } = await ctx.s.rpc("has_plan_feature", {
     p_user_id: ctx.user.id,
     p_workspace_id: ctx.workspaceId,
     p_feature_key: "ca_split_vouchers",
   });
+  if (featureError) {
+    console.error("plan_feature_check_failed", {
+      route: "ca_split_voucher",
+      workspaceId: ctx.workspaceId,
+      featureKey: "ca_split_vouchers",
+      code: featureError.code ?? null,
+    });
+    return NextResponse.json(
+      { error: "Unable to verify plan access right now. Please try again.", code: "feature_check_unavailable" },
+      { status: 503 },
+    );
+  }
   if (allowed !== true) {
     return NextResponse.json(
       { error: "Multi-line split vouchers require CA Practice (Pro) or higher.", code: "plan_required" },

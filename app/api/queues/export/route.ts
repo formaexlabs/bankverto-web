@@ -92,7 +92,15 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
  }catch(error){
   // A lost completion response must not undo a completed job. The worker only
   // changes jobs that still have this worker's active lease.
-  try{const result=await exportWorkerOperation(message.exportId,workerId,'fail');if(result.terminal)return}catch{}
+  try{const result=await exportWorkerOperation(message.exportId,workerId,'fail');if(result.terminal)return}catch(failErr){
+   console.error("export_worker_fail_transition_failed",{
+    stage:"queue_export_fail",
+    exportId:message.exportId,
+    workerId,
+    jobFormat:job.format,
+    error:failErr instanceof Error?failErr.message.slice(0,160):"unknown_error",
+   });
+  }
   throw error;
  }
 },{

@@ -78,14 +78,19 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
       .ilike('pattern',merchantKey)
       .limit(1)
       .maybeSingle();
-     if(existingRule.data?.id){
-      await supabase
+     if(existingRule.error){
+      console.error('ca_rule_lookup_failed',{transactionId:id,workspaceId:before.workspace_id,code:existingRule.error.code});
+     }else if(existingRule.data?.id){
+      const updatedRule=await supabase
        .from('ca_rules')
        .update({merchant_name:canonicalName||null,category_id:categoryId,enabled:true})
        .eq('id',existingRule.data.id)
        .eq('workspace_id',before.workspace_id);
+      if(updatedRule.error){
+       console.error('ca_rule_update_failed',{transactionId:id,workspaceId:before.workspace_id,ruleId:existingRule.data.id,code:updatedRule.error.code});
+      }
      }else{
-      await supabase.from('ca_rules').insert({
+      const insertedRule=await supabase.from('ca_rules').insert({
        workspace_id:before.workspace_id,
        name:(canonicalName||merchantKey).slice(0,80),
        pattern:merchantKey.slice(0,120),
@@ -93,6 +98,9 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
        category_id:categoryId,
        enabled:true,
       });
+      if(insertedRule.error){
+       console.error('ca_rule_insert_failed',{transactionId:id,workspaceId:before.workspace_id,code:insertedRule.error.code});
+      }
      }
     }
    }

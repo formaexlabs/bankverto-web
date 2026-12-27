@@ -11,11 +11,25 @@ async function gate(request: Request, clientId: string) {
   if (!ctx.ca || !UUID.test(clientId)) {
     return { error: NextResponse.json({ error: "Select a valid CA client." }, { status: 400 }) } as const;
   }
-  const { data: allowed } = await ctx.s.rpc("has_plan_feature", {
+  const { data: allowed, error: featureError } = await ctx.s.rpc("has_plan_feature", {
     p_user_id: ctx.user.id,
     p_workspace_id: ctx.workspaceId,
     p_feature_key: "ca_suspense_roundtrip",
   });
+  if (featureError) {
+    console.error("plan_feature_check_failed", {
+      route: "ca_suspense_roundtrip",
+      workspaceId: ctx.workspaceId,
+      featureKey: "ca_suspense_roundtrip",
+      code: featureError.code ?? null,
+    });
+    return {
+      error: NextResponse.json(
+        { error: "Unable to verify plan access right now. Please try again.", code: "feature_check_unavailable" },
+        { status: 503 },
+      ),
+    } as const;
+  }
   if (allowed !== true) {
     return {
       error: NextResponse.json(
@@ -108,9 +122,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         .eq("workspace_id", ctx.workspaceId)
         .eq("client_id", clientId),
     ]);
+    const MAX_SCAN_ROWS = 10000;
     const allTxs: any[] = [];
-    for (let offset = 0; offset < 10000; offset += 1000) {
-      const { data: batch } = await ctx.s
+    for (let offset = 0; offset < MAX_SCAN_ROWS; offset += 1000) {
+      const { data: batch, error: batchError } = await ctx.s
         .from("transactions")
         .select("id, document_id, transaction_date, merchant_raw, description, direction, amount")
         .eq("workspace_id", ctx.workspaceId)
@@ -118,9 +133,54 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         .order("transaction_date", { ascending: false })
         .order("id", { ascending: false })
         .range(offset, offset + 999);
+      if (batchError) {
+        console.error("suspense_roundtrip_scan_failed", {
+          route: "ca_suspense_roundtrip",
+          workspaceId: ctx.workspaceId,
+          clientId,
+          offset,
+          code: batchError.code ?? null,
+        });
+        return NextResponse.json(
+          { error: "Could not load transactions for the suspense workbook. Please try again." },
+          { status: 503 },
+        );
+      }
       if (!batch?.length) break;
       allTxs.push(...batch);
       if (batch.length < 1000) break;
+    }
+    if (allTxs.length >= MAX_SCAN_ROWS) {
+      const { data: overflow, error: overflowError } = await ctx.s
+        .from("transactions")
+        .select("id")
+        .eq("workspace_id", ctx.workspaceId)
+        .in("document_id", docIds)
+        .order("transaction_date", { ascending: false })
+        .order("id", { ascending: false })
+        .range(MAX_SCAN_ROWS, MAX_SCAN_ROWS);
+      if (overflowError) {
+        console.error("suspense_roundtrip_overflow_check_failed", {
+          route: "ca_suspense_roundtrip",
+          workspaceId: ctx.workspaceId,
+          clientId,
+          code: overflowError.code ?? null,
+        });
+        return NextResponse.json(
+          { error: "Could not verify transaction count for the suspense workbook. Please try again." },
+          { status: 503 },
+        );
+      }
+      if (overflow?.length) {
+        return NextResponse.json(
+          {
+            error: "This client has more than 10,000 transactions. Filter or export in smaller batches before generating a Suspense Excel Round-Trip workbook.",
+            code: "suspense_scan_limit_exceeded",
+            limit: MAX_SCAN_ROWS,
+          },
+          { status: 422 },
+        );
+      }
     }
     const ovMap = new Map((ovs || []).map((o: any) => [o.transaction_id, o.ledger_account]));
     suspenseRows = allTxs
