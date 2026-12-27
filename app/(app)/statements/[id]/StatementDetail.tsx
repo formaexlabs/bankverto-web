@@ -4,6 +4,7 @@ import ActionIcon from '@/app/components/ActionIcon';
 import {statementHref} from '@/lib/workspace-routes';
 import {formatDateTime} from "@/lib/display-date";
 import Link from 'next/link';
+import {Info,ShieldCheck} from 'lucide-react';
 import {notFound,redirect} from 'next/navigation';
 import {Suspense} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -97,6 +98,16 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const pagesNeeded=Math.max(1,Number(doc.page_count||1));
  const quotaAvailableNow=allowance!==null&&((allowance.pagesRemaining===null||Number(allowance.pagesRemaining??0)>=pagesNeeded)||Number(allowance.paygBalance??0)>=pagesNeeded);
  const statementCurrency=(evidence.currency&&evidence.currency!=='XXX')?String(evidence.currency):(transactions?.find((t:{currency?:string})=>t.currency&&t.currency!=='XXX')?.currency||'XXX');
+ const retentionNotice=doc.status==='completed'&&pendingRows.length===0
+  ?doc.source_deleted_at
+   ?'Original files are removed after successful processing. Keep your own copy for review; extracted transactions and their source references remain available.'
+   :doc.storage_path
+    ?'Original file is scheduled for automatic removal after processing. Extracted transactions and their source references remain available.'
+    :null
+  :null;
+ const extractionNotice=doc.status==='completed'&&evidence.verification==='model_extracted'
+  ?'Conversion is complete — compare key figures with your original statement before relying on them.'
+  :null;
  return <main className="shell dashboard statement-detail-shell" style={{display:"flex",flexDirection:"column",gap:16}}>
   <header className="workspace-card statement-topline" style={{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",gap:16}}>
    <div className="statement-heading">
@@ -112,11 +123,15 @@ export default async function StatementDetail({params,searchParams,expectedFamil
     {(ca?canEditTransactions:(doc.uploaded_by===user.id&&!locked))&&<DeleteStatementButton buttonClassName="capsule-btn capsule-outline delete-statement-btn" documentId={doc.id} filename={doc.original_filename} workspaceId={ca?doc.workspace_id:undefined} redirectTo={ca?'/ca/documents?'+new URLSearchParams({workspaceId:doc.workspace_id,...(doc.client_documents?.[0]?.client_id?{clientId:doc.client_documents[0].client_id}:{})}):'/dashboard'}/>}
    </div>
   </header>
- {doc.status==='completed'&&pendingRows.length===0&&doc.source_deleted_at&&<p className='field-hint'>Original files are removed after successful processing. Keep your own copy for review; extracted transactions and their source references remain available.</p>}
- {doc.status==='completed'&&pendingRows.length===0&&!doc.source_deleted_at&&doc.storage_path&&<p className='field-hint'>Original file is scheduled for automatic removal after processing. Extracted transactions and their source references remain available.</p>}
+ {(retentionNotice||extractionNotice)&&<aside className="statement-footnotes" aria-label="Processing and retention notes">
+  {retentionNotice?<ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" className="statement-footnotes-icon"/>:<Info size={14} strokeWidth={1.75} aria-hidden="true" className="statement-footnotes-icon"/>}
+  <div className="statement-footnotes-body">
+   {retentionNotice&&<p>{retentionNotice}</p>}
+   {extractionNotice&&<p>{extractionNotice}</p>}
+  </div>
+ </aside>}
  {doc.status==='completed'&&pendingRows.length>0&&<><StatementEvidenceReview documentId={doc.id} rows={visiblePending} suggestions={suggestions} total={pendingRows.length} verified={count||0} canComplete={canProcess&&!locked} checks={missingChecks} modelExtracted={evidence.verification==='model_extracted'} isGrid={doc.statement_metadata?.source_unit==='grid_chunk'} expiresAt={evidence.review_source_expires_at} missingBalanceDelta={typeof doc.statement_metadata?.missing_balance_delta==='string'?doc.statement_metadata.missing_balance_delta:null}/>{pendingRows.length>50&&<nav className="pagination" aria-label="Source review pages"><span>Review page {reviewPage} of {Math.ceil(pendingRows.length/50)}</span>{reviewPage>1&&<Link className="btn" href={reviewHref(reviewPage-1)}>Previous</Link>}{reviewPage*50<pendingRows.length&&<Link className="btn" href={reviewHref(reviewPage+1)}>Next</Link>}</nav>}</>}
  {doc.status==='completed'&&pendingRows.length===0&&missingChecks.length>0&&<section className="card"><h2>Unavailable source checks</h2><ul>{missingChecks.map(check=><li key={check}>{check}</li>)}</ul></section>}
- {doc.status==='completed'&&evidence.verification==='model_extracted'&&<p className="field-hint">AI extracted these transactions. Conversion is complete; compare key figures with your original statement before relying on them.</p>}
  {doc.status==='completed'&&<Suspense fallback={null}><DeferredBalanceCard supabase={s} documentId={doc.id} workspaceId={doc.workspace_id} metadata={doc.statement_metadata||null} evidence={evidence} pendingCount={pendingRows.length} count={count} transactions={transactions} ledgerError={!!error} statementCurrency={statementCurrency}/></Suspense>}
  {doc.status==='completed'&&pendingRows.length===0&&canEditTransactions&&!reviewStateError&&<StatementReviewActions documentId={doc.id} workspaceId={ca?doc.workspace_id:undefined} signedAt={signedAt} periodLocked={periodLocked} accountLabel={doc.review_account_label||''} start={doc.review_period_start||evidence.period_start||''} end={doc.review_period_end||evidence.period_end||''}/>}
  {doc.status==='completed'&&reviewStateError&&<p role='alert' className='status warn'>Could not check review locks. Refresh before making corrections.</p>}

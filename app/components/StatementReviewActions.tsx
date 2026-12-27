@@ -1,6 +1,7 @@
 'use client';
 import {useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
+import {ChevronRight} from 'lucide-react';
 import {createTimeoutSignal} from '@/lib/abort-signal';
 import ConfirmAction from './ConfirmAction';
 
@@ -25,7 +26,7 @@ export default function StatementReviewActions({documentId,workspaceId,signedAt,
     catch(e){setError(e instanceof Error?e.message:'Statement details could not be saved.');}finally{timeout.cleanup();setBusy(false);}
   }
   const locked=!!signedAt||periodLocked;
-  return <details className='statement-review-actions'><summary>Statement period and sign-off{locked?' · Locked':''}</summary>
+  return <details className='statement-review-actions'><summary className='statement-review-summary'><ChevronRight size={16} strokeWidth={2} aria-hidden='true' className='statement-review-chevron'/><span>Statement period and sign-off{locked?' · Locked':''}</span></summary>
     {error&&<p role='alert' className='status warn'>{error}</p>}{message&&<p role='status'>{message}</p>}
     <form className='workflow-form' onSubmit={e=>{e.preventDefault();void scope()}}>
       {workspaceId&&<label>Account label<input maxLength={120} value={label} onChange={e=>setLabel(e.target.value)} disabled={locked||pending} placeholder='Bank name and account suffix'/></label>}

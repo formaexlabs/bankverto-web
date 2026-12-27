@@ -69,13 +69,13 @@ export default function AccountAssignment({documentId,value,accounts,detectedBan
 
  return <section className="card statement-account">
   <div><h2>Source account</h2><p className="muted">Group this statement with an account. Its transactions stay unchanged.</p></div>
-  {!selected&&detectedLabel&&<div role="region" aria-label="Detected account suggestion" style={{gridColumn:"1 / -1",display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 14px",borderRadius:12,background:"var(--cream-panel, #f5efe4)",border:"1px solid var(--border-subtle, rgba(40,35,31,0.14))"}}>
-   <span style={{fontSize:14,fontWeight:500}}>Detected <strong>{detectedLabel}</strong> — {suggestedAccount?"Link existing account or create a new one":"Link existing account or Create & link in 1 click"}</span>
-   <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+  {!selected&&detectedLabel&&<div role="region" aria-label="Detected account suggestion" className="detected-account-banner">
+   <span className="detected-account-copy">Detected <strong>{detectedLabel}</strong> — {suggestedAccount?"Link existing account or create a new one":"Link existing account or Create & link in 1 click"}</span>
+   <div className="detected-account-actions">
     {suggestedAccount
-     ?<button type="button" className="capsule-btn capsule-outline" style={{height:36,padding:"6px 14px",fontSize:13,borderRadius:999}} disabled={busy} onClick={()=>void change(suggestedAccount.id)}>Link {suggestedAccount.name}</button>
-     :(activeAccounts.length>0&&<button type="button" className="capsule-btn capsule-outline" style={{height:36,padding:"6px 14px",fontSize:13,borderRadius:999}} disabled={busy} onClick={()=>selectRef.current?.focus()}>Link existing account</button>)}
-    <button type="button" className="capsule-btn capsule-primary" style={{height:36,padding:"6px 14px",fontSize:13,borderRadius:999}} disabled={busy} onClick={()=>void createAndLink()}>Create &amp; link in 1 click</button>
+     ?<button type="button" className="capsule-btn capsule-outline detected-account-btn" disabled={busy} onClick={()=>void change(suggestedAccount.id)}>Link {suggestedAccount.name}</button>
+     :(activeAccounts.length>0&&<button type="button" className="capsule-btn capsule-outline detected-account-btn" disabled={busy} onClick={()=>selectRef.current?.focus()}>Link existing account</button>)}
+    <button type="button" className="capsule-btn capsule-primary detected-account-btn" disabled={busy} onClick={()=>void createAndLink()}>Create &amp; link in 1 click</button>
    </div>
   </div>}
   <label>Account<select ref={selectRef} disabled={busy} value={selected} onChange={e=>void change(e.target.value)}><option value="">Unassigned</option>{accounts.filter(a=>a.active||a.id===value).map(a=><option key={a.id} value={a.id}>{a.name}{a.institution?" · "+a.institution:""} · {a.currency}</option>)}</select></label>
