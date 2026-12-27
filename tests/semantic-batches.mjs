@@ -115,6 +115,24 @@ test('provider and save failures emit safe structured diagnostics without narrat
   assert.equal(saveEvents[0].subStage,'save');
   assert.equal(saveEvents[0].errorCode,'23514');
   assert.doesNotMatch(JSON.stringify(saveEvents[0]),/secretperson|998877665544|SecretMemo/i);
+
+  // Safe cause detail is passed through; narration-like cause text is dropped.
+  const detailEvents=[];
+  const z=fixture(20);
+  z.options.claim=x.options.claim;
+  z.options.diagnostic=e=>detailEvents.push(e);
+  z.options.classify=async()=>{throw new WorkersAiError('invalid_output',{cause:'invalid_semantic_wrapper',model:'@cf/meta/llama-3.3-70b-instruct-fp8-fast',subStage:'parse'});};
+  assert.equal(await runSemanticBatches(z.options),'interrupted');
+  assert.equal(detailEvents[0].errorDetail,'invalid_semantic_wrapper');
+
+  const leakEvents=[];
+  const w=fixture(20);
+  w.options.claim=x.options.claim;
+  w.options.diagnostic=e=>leakEvents.push(e);
+  w.options.classify=async()=>{throw new WorkersAiError('invalid_output',{cause:'UPI/998877665544/secretperson@okaxis',subStage:'parse'});};
+  assert.equal(await runSemanticBatches(w.options),'interrupted');
+  assert.equal(leakEvents[0].errorDetail,undefined);
+  assert.doesNotMatch(JSON.stringify(leakEvents[0]),/secretperson|998877665544|okaxis/i);
 });
 
 test('description primary and fallback models are distinct active Workers AI models',()=>{

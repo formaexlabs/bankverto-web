@@ -120,6 +120,14 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
     if(!catalogue.length)throw Error('semantic_catalogue_unavailable');
     return catalogue;
   }
+  type SemanticFailure = {
+    errorCode?: string | null;
+    errorStage?: string | null;
+    httpStatus?: number | null;
+    model?: string | null;
+    errorDetail?: string | null;
+  };
+  const failureState: { current: SemanticFailure | null } = { current: null };
   const outcome=await runSemanticBatches({
     signal:budget,
     maxBatches:10,
@@ -146,10 +154,42 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
       if(spread.error)console.warn('semantic_propagation_failed');
       return r.data;
     },
-    diagnostic:event=>console.info('statement_enrichment_diagnostic',event),
-  }).catch(()=> 'interrupted' as const);
+    diagnostic:event=>{
+      if(event&&typeof event==='object'&&(event as {outcome?:unknown}).outcome==='claimed_batch_interrupted'){
+        const e=event as {errorCode?:unknown;subStage?:unknown;httpStatus?:unknown;model?:unknown;errorDetail?:unknown};
+        failureState.current={
+          errorCode:typeof e.errorCode==='string'?e.errorCode:null,
+          errorStage:typeof e.subStage==='string'?e.subStage:null,
+          httpStatus:typeof e.httpStatus==='number'&&Number.isInteger(e.httpStatus)?e.httpStatus:null,
+          model:typeof e.model==='string'?e.model:null,
+          errorDetail:typeof e.errorDetail==='string'?e.errorDetail:null,
+        };
+      }
+      console.info('statement_enrichment_diagnostic',event);
+    },
+  }).catch((err)=> {
+    if(!failureState.current){
+      const code=err instanceof Error&&/^[a-z0-9_:-]{1,64}$/i.test(err.message)?err.message:'semantic_delivery_error';
+      failureState.current={errorCode:code,errorStage:'dispatch',httpStatus:null,model:null,errorDetail:null};
+    }
+    return 'interrupted' as const;
+  });
   // The batch budget may already have expired; use a fresh bounded control client.
-  const finished=await createServiceAdmin(AbortSignal.timeout(10_000)).rpc('finish_statement_semantic_dispatch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_outcome:outcome});
+  const controlFinish=createServiceAdmin(AbortSignal.timeout(10_000));
+  const lastFailure=failureState.current;
+  let finished=await controlFinish.rpc('finish_statement_semantic_dispatch_with_telemetry',{
+    p_document_id:documentId,
+    p_dispatch_id:dispatchId,
+    p_outcome:outcome,
+    p_error_code:outcome==='interrupted'?lastFailure?.errorCode??null:null,
+    p_error_stage:outcome==='interrupted'?lastFailure?.errorStage??null:null,
+    p_http_status:outcome==='interrupted'?lastFailure?.httpStatus??null:null,
+    p_model:outcome==='interrupted'?lastFailure?.model??null:null,
+    p_error_detail:outcome==='interrupted'?lastFailure?.errorDetail??null:null,
+  });
+  if(finished.error&&(finished.error.code==='PGRST202'||String(finished.error.message||'').includes('finish_statement_semantic_dispatch_with_telemetry'))){
+    finished=await controlFinish.rpc('finish_statement_semantic_dispatch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_outcome:outcome});
+  }
   if(finished.error)throw Error('semantic_dispatch_finish_failed');
   if (outcome === 'complete') {
     await assignRemainingFallbackCategories(db, documentId).catch(() => undefined);
@@ -179,7 +219,7 @@ export async function assignRemainingFallbackCategories(
       .eq('document_id', documentId)
       .eq('workspace_id', doc.workspace_id)
       .is('category_id', null)
-      .is('reviewed_at', null)
+      .or('reviewed_at.is.null,and(category_source.is.null,review_status.eq.unreviewed)')
       .or('category_source.is.null,category_source.not.in.(manual,user,workspace_rule,merchant_memory)')
       .limit(2000),
   ]);
@@ -251,7 +291,7 @@ export async function assignRemainingFallbackCategories(
       .update(safePatch)
       .eq('id', row.id)
       .is('category_id', null)
-      .is('reviewed_at', null);
+      .or('reviewed_at.is.null,and(category_source.is.null,review_status.eq.unreviewed)');
     if (!error) updated++;
   }
   return updated;

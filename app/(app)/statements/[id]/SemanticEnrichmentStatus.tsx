@@ -5,7 +5,18 @@ import {useRouter} from 'next/navigation';
 import {startVisiblePolling} from '@/lib/visible-polling';
 import {createClient} from '@/lib/supabase/browser';
 
-export type SemanticStatus={state:'pending'|'leased'|'running'|'done'|'interrupted';version:string;consented:boolean;uncertain:number;skipped:number;remaining?:number};
+export type SemanticStatus={
+  state:'pending'|'leased'|'running'|'done'|'interrupted';
+  version:string;
+  consented:boolean;
+  uncertain:number;
+  skipped:number;
+  remaining?:number;
+  lastErrorCode?:string|null;
+  lastErrorStage?:string|null;
+  lastHttpStatus?:number|null;
+  resumeCount?:number;
+};
 
 export default function SemanticEnrichmentStatus({documentId,status,locked}:{documentId:string;status:SemanticStatus;locked:boolean}){
   const router=useRouter();
@@ -33,6 +44,14 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
     }catch(cause){setError(cause instanceof Error?cause.message:'Could not resume enrichment.');}finally{setBusy(false);}
   }
   const remainingRows=typeof status.remaining==='number'&&status.remaining>0?status.remaining:null;
+  const retriesExhausted=status.state==='interrupted'&&(status.resumeCount??0)>=5;
+  const temporaryServiceIssue=status.state==='interrupted'&&(
+    status.lastHttpStatus===429||
+    status.lastHttpStatus===503||
+    status.lastErrorCode==='provider_rate_limited'||
+    status.lastErrorCode==='provider_timeout'||
+    status.lastErrorCode==='provider_unavailable'
+  );
   const badge = !status.consented
     ? { cls: 'workspace-pill grey', label: 'Paused' }
     : status.state === 'done'
@@ -55,9 +74,13 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
         {!status.consented
           ? 'Automatic categorisation is paused because AI processing consent is off.'
           : status.state === 'interrupted'
-            ? remainingRows
-              ? `AI refinement paused partway through (${remainingRows} ${remainingRows === 1 ? 'row' : 'rows'} remaining). Your extracted transactions and their rule-based names are intact.`
-              : 'AI refinement paused partway through. Your extracted transactions and their rule-based names are intact.'
+            ? retriesExhausted
+              ? 'Automatic AI categorisation paused after repeated attempts. Your extracted transactions and rule-based names are intact and ready for manual review or export.'
+              : temporaryServiceIssue
+                ? 'AI categorisation paused briefly because the service was busy. Your extracted transactions and rule-based names are intact — try continuing in a moment.'
+                : remainingRows
+                  ? `AI refinement paused partway through (${remainingRows} ${remainingRows === 1 ? 'row' : 'rows'} remaining). Your extracted transactions and their rule-based names are intact.`
+                  : 'AI refinement paused partway through. Your extracted transactions and their rule-based names are intact.'
             : status.state === 'done'
               ? 'AI refinement finished. Review suggested labels before exporting.'
               : 'Names and categories from your rules and saved merchants are already applied below. AI is still refining the remaining descriptions in the background, so some labels may change. You can review and export now.'}
@@ -76,7 +99,7 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
           {status.skipped} {status.skipped === 1 ? 'row needs' : 'rows need'} manual review — left untouched to keep your figures accurate.
         </p>
       )}
-      {status.state === 'interrupted' && status.consented && !locked && (
+      {status.state === 'interrupted' && status.consented && !locked && !retriesExhausted && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 2 }}>
           <button type="button" className="capsule-btn capsule-outline" onClick={resume} disabled={pending}>
             {busy ? 'Resuming…' : isPending ? 'Updating…' : 'Continue categorising'}
