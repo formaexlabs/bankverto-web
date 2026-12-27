@@ -215,14 +215,14 @@ test('an exhausted job deadline or caller cancellation never sends a paid reques
   assert.equal(fetch.mock.callCount(),0);
 });
 
-test('vision timeout uses fixed 60s budget without changing 50s enrichment timeout', async context => {
+test('vision timeout uses fixed 55s budget without changing 50s enrichment timeout', async context => {
   const observed = [];
   const original = AbortSignal.timeout;
   context.mock.method(AbortSignal, 'timeout', ms => { observed.push(ms); return original(ms); });
   context.mock.method(globalThis, 'fetch', async url => url.includes('/accounts/'+environment.BANKVERTO_VISION_CLOUDFLARE_ACCOUNT_ID+'/') ? result({rows:[]}) : result([[0,'upi_in']]));
   await createStatementVision(environment).extractPage(image);
   await createStatementWorkersAi(environment).suggestDescriptionCues([row]);
-  assert.deepEqual(observed,[60000,50000]);
+  assert.deepEqual(observed,[55000,50000]);
 });
 
 test('classifies interrupted response bodies instead of reporting malformed provider output', async context => {

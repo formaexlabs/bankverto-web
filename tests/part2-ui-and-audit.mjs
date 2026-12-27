@@ -97,7 +97,7 @@ test('StatementEvidenceReview renders calm singular/plural header, missing pills
   assert.match(html, /Date missing/);
   assert.match(html, /Debit\/Credit missing/);
   assert.match(html, /Amount missing/);
-  assert.match(html, /e\.g\. Verified against page 4 of original PDF/);
+  assert.match(html, /placeholder="Verified against original PDF"/);
   assert.match(html, /Confirm row/);
   assert.doesNotMatch(html, /Amount not established|Reason for source confirmation/);
 });
