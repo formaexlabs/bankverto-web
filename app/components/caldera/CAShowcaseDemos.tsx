@@ -22,7 +22,7 @@ const CA_WORKFLOW_STEPS = [
     description:
       "Add a client inside your CA workspace and map each current, savings, and overdraft account to its exact Tally Bank Ledger name so vouchers land in the right book.",
     bullets: [
-      "Scoped strictly to (workspace_id, client_id) under PostgreSQL RLS",
+      "Firm & client-level separation restricted to authorised members",
       "Supports multiple current, savings, and OD accounts per client",
       "Exact Tally Bank Ledger binding (e.g., HDFC Bank - 0423)",
     ],

@@ -32,7 +32,7 @@ const CA_FAQS: readonly FaqItem[] = [
   {
     question: "Are client records isolated across the practice?",
     answer:
-      "Yes. Every CA client's accounts, statements, ledgers, invoices, and exports are scoped to (workspace_id, client_id) under PostgreSQL Row-Level Security, separate from Personal Finance tables and storage.",
+      "Yes. Each client's records, bank accounts, statements, and exports are strictly isolated inside that firm's workspace and that specific client profile, accessible only to authorised firm members and kept separate from Personal Finance accounts.",
   },
   {
     question: "How long are uploaded source statement files retained?",
@@ -268,7 +268,7 @@ export default async function CAShowcasePage({
           <div className={styles.trustCard}>
             <h3>Per-client isolation</h3>
             <p>
-              Every client&apos;s accounts, statements, ledgers, and exports are scoped to your workspace and client ID under PostgreSQL Row-Level Security.
+              Each client&apos;s records, bank accounts, statements, and exports stay strictly isolated inside that firm&apos;s workspace and client profile, accessible only to authorised firm members.
             </p>
           </div>
           <div className={styles.trustCard}>
@@ -280,7 +280,7 @@ export default async function CAShowcasePage({
           <div className={styles.trustCard}>
             <h3>Separate from Personal</h3>
             <p>
-              CA Workspaces never share tables, storage buckets, or page quotas with Personal Finance accounts.
+              CA Workspaces never share space, files, or page allowances with Personal Finance accounts.
             </p>
           </div>
         </div>

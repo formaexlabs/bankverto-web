@@ -37,7 +37,7 @@ const PERSONAL_FAQS: readonly FaqItem[] = [
   {
     question: "Do Personal Finance and CA Workspaces share any data?",
     answer:
-      "No. Personal Finance records are strictly isolated by your user ID under PostgreSQL Row-Level Security and never share tables, storage buckets, or page quotas with any CA Workspace.",
+      "No. Your Personal statements, transactions, and files stay strictly separated from CA firm workspaces and are only accessible to you. They never share space or page allowances with any CA Workspace.",
   },
 ];
 
