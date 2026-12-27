@@ -306,6 +306,7 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
       return consent;
     }};
     if (name === '../processing-priority') return {statementTopic:(native,priority)=>(native?'bankverto-native-statements':'bankverto-ocr-standalone')+(priority?'-priority':'')};
+    if (name === './pdf-tier1-extract') return {isTier1NativePdfEnabled:()=>false,extractPdfPagesWithUnpdf:async()=>null};
     if (name === '@vercel/queue') return {send:async(topic,message,options)=>relays.push({topic,message,options})};
     if (name === '../transaction-intelligence.mjs') return {merchantEvidenceForAi:()=>null};
     if (name === './workers-ai.mjs') return {

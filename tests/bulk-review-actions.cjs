@@ -200,7 +200,7 @@ function makeSupabase({ rpcHandler, updateHandler, categoryHandler }) {
   }
 
   // 6. Draft migration clears all three review flags and enforces auth/grants
-  const mig = fs.readFileSync('database/supabase/migrations/20261226144500_bulk_transaction_review_rpcs.sql', 'utf8');
+  const mig = fs.readFileSync('database/supabase/migrations/20261226123625_bulk_transaction_review_rpcs.sql', 'utf8');
   assert.match(mig, /CREATE OR REPLACE FUNCTION public\.bulk_mark_transactions_reviewed/i);
   assert.match(mig, /category_review_required = false/i);
   assert.match(mig, /merchant_name_incomplete = false/i);
