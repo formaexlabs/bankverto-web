@@ -2,6 +2,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import StatementBalanceCard from './StatementBalanceCard';
 import SemanticEnrichmentStatus,{type SemanticStatus} from './SemanticEnrichmentStatus';
 import AccountAssignment from './AccountAssignment';
+import {resolveStatementDetectedAccount} from '@/lib/bank-account-detection';
 import {calculatedStatementBalances} from '@/lib/statement-evidence';
 import {balanceDeltas} from '@/lib/balance-deltas';
 
@@ -64,7 +65,8 @@ export async function DeferredMarkdownLink({supabase:s,documentId}:{supabase:Sup
  return data?<a className="capsule-btn capsule-outline" style={{height:40,padding:"8px 16px",fontSize:13}} href={'/api/documents/'+documentId+'/markdown'}>Download Markdown</a>:null;
 }
 
-export async function DeferredAccountAssignment({supabase:s,workspaceId,documentId,value,metadata,statementCurrency}:{supabase:SupabaseClient;workspaceId:string;documentId:string;value:string|null;metadata:Record<string,any>|null;statementCurrency:string}){
+export async function DeferredAccountAssignment({supabase:s,workspaceId,documentId,value,metadata,originalFilename=null,statementCurrency}:{supabase:SupabaseClient;workspaceId:string;documentId:string;value:string|null;metadata:Record<string,any>|null;originalFilename?:string|null;statementCurrency:string}){
  const {data:accounts}=await s.from('financial_accounts').select('id,name,institution,currency,last4,active').eq('workspace_id',workspaceId).order('active',{ascending:false}).order('created_at');
- return <AccountAssignment documentId={documentId} value={value} accounts={(accounts||[]) as any[]} detectedBankName={typeof metadata?.detected_bank_name==='string'?metadata.detected_bank_name:null} detectedLast4={typeof metadata?.detected_account_last4==='string'?metadata.detected_account_last4:null} detectedCurrency={statementCurrency!=='XXX'?statementCurrency:'INR'}/>;
+ const detected=resolveStatementDetectedAccount({filename:originalFilename,metadata});
+ return <AccountAssignment documentId={documentId} value={value} accounts={(accounts||[]) as any[]} detectedBankName={detected.bankName} detectedLast4={detected.last4} detectedCurrency={statementCurrency!=='XXX'?statementCurrency:'INR'}/>;
 }

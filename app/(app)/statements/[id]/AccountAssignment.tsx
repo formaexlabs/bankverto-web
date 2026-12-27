@@ -1,6 +1,7 @@
 "use client";
 import {useRef,useState,useTransition} from "react";
 import {useRouter} from "next/navigation";
+import {findSuggestedFinancialAccount} from "@/lib/bank-account-detection";
 
 type Account={id:string;name:string;institution:string|null;currency:string;last4?:string|null;active:boolean};
 
@@ -15,10 +16,7 @@ export default function AccountAssignment({documentId,value,accounts,detectedBan
  const busy=saving||isPending;
  const activeAccounts=accounts.filter(a=>a.active);
  const detectedLabel=[detectedBankName,detectedLast4?`••••${detectedLast4}`:null].filter(Boolean).join(" ");
- const suggestedAccount=detectedLast4
-  ?activeAccounts.find(a=>(a.last4||"").replace(/\D/g,"").slice(-4)===detectedLast4)
-   || (detectedBankName?activeAccounts.find(a=>(a.institution||a.name).toUpperCase().includes(detectedBankName.toUpperCase())):undefined)
-  :(detectedBankName?activeAccounts.find(a=>(a.institution||a.name).toUpperCase().includes(detectedBankName.toUpperCase())):undefined);
+ const suggestedAccount=findSuggestedFinancialAccount(activeAccounts,detectedBankName,detectedLast4);
 
  async function change(next:string){
   if(busy)return;
