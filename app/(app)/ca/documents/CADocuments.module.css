@@ -1,7 +1,7 @@
 .page {
   min-width: 0;
   max-width: 100%;
-  color: var(--ink);
+  color: var(--color-ink);
   overflow-wrap: anywhere;
 }
 
@@ -10,7 +10,7 @@
   gap: 24px;
   margin: 0 0 22px;
   padding: 0 0 20px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--border-hairline);
 }
 
 .header :global(.page-header-copy) {
@@ -27,15 +27,15 @@
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 1px solid var(--line);
+  border: var(--border-hairline);
   border-radius: 10px;
-  background: var(--paper);
-  color: var(--orange-deep);
+  background: var(--color-paper);
+  color: var(--color-orange-text);
 }
 
 .header h1 {
   margin: 1px 0 0;
-  font-family: var(--display);
+  font-family: var(--font-display);
   font-size: clamp(28px, 3vw, 36px);
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -46,7 +46,7 @@
 .header p {
   max-width: 62ch;
   margin: 6px 0 0;
-  color: var(--steel);
+  color: var(--color-muted);
   font-size: 14px;
   line-height: 1.55;
 }
@@ -72,9 +72,9 @@
 }
 
 .header :global(.section-actions > .btn.primary) {
-  border-color: var(--orange);
-  background: var(--orange);
-  color: var(--ink);
+  border-color: var(--color-orange);
+  background: var(--color-orange);
+  color: var(--color-ink);
   font-weight: 700;
 }
 
@@ -86,9 +86,9 @@
   min-width: 0;
   margin: 0 0 18px;
   padding: 18px;
-  border: 1px solid var(--line);
+  border: var(--border-hairline);
   border-radius: var(--radius-panel, 12px);
-  background: var(--cream-panel);
+  background: var(--color-surface-2);
   box-shadow: none;
 }
 
@@ -96,7 +96,7 @@
   display: grid;
   gap: 7px;
   min-width: 0;
-  color: var(--steel);
+  color: var(--color-muted);
   font-size: 13px;
   font-weight: 650;
   line-height: 1.4;
@@ -124,11 +124,11 @@
   max-width: 100%;
   min-height: 44px;
   padding: 9px 34px 9px 11px;
-  border: 1px solid var(--control-border);
+  border: var(--border-strong);
   border-radius: var(--radius-control, 8px);
-  background-color: var(--paper);
-  color: var(--ink);
-  font-family: var(--sans);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.4;
 }
@@ -141,9 +141,9 @@
   min-width: 0;
   margin: 0;
   padding: 20px;
-  border: 1px solid var(--line);
+  border: var(--border-hairline);
   border-radius: var(--radius-panel, 12px);
-  background: var(--paper);
+  background: var(--color-paper);
   box-shadow: none;
 }
 
@@ -165,9 +165,9 @@
 
 .documentsTable :global(thead th) {
   padding: 12px 13px;
-  border-bottom: 1px solid var(--line);
-  background: var(--cream);
-  color: var(--steel);
+  border-bottom: var(--border-hairline);
+  background: var(--color-surface-3);
+  color: var(--color-muted);
   font-size: 12px;
   font-weight: 650;
   line-height: 1.45;
@@ -203,8 +203,8 @@
 .documentsTable :global(tbody td) {
   min-width: 0;
   padding: 13px;
-  border-bottom: 1px solid var(--line-soft);
-  color: var(--ink);
+  border-bottom: var(--border-hairline);
+  color: var(--color-ink);
   font-size: 14px;
   line-height: 1.5;
   vertical-align: middle;
@@ -220,16 +220,16 @@
   align-items: center;
   min-height: 44px;
   max-width: 100%;
-  color: var(--ink);
+  color: var(--color-ink);
   font-weight: 700;
   line-height: 1.4;
-  text-decoration-color: var(--line);
+  text-decoration-color: var(--color-muted);
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
 
 .documentsTable :global(td[data-label='Statement'] a:hover) {
-  color: var(--orange-deep);
+  color: var(--color-orange-text);
   text-decoration-color: currentColor;
 }
 
@@ -239,10 +239,10 @@
   min-height: 28px;
   max-width: 100%;
   padding: 3px 8px;
-  border: 1px solid var(--line);
+  border: var(--border-hairline);
   border-radius: 6px;
-  background: var(--cream);
-  color: var(--ink);
+  background: var(--color-surface-3);
+  color: var(--color-ink);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
@@ -262,7 +262,7 @@
   flex-wrap: wrap;
   gap: 4px 8px;
   min-width: 0;
-  color: var(--steel);
+  color: var(--color-muted);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -275,11 +275,11 @@
 .errorState {
   min-width: 0;
   padding: 20px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--orange-deep);
+  border: var(--border-hairline);
+  border-left: 3px solid var(--color-orange-text);
   border-radius: 8px;
-  background: var(--cream);
-  color: var(--ink);
+  background: var(--color-surface-3);
+  color: var(--color-ink);
 }
 
 .errorState h2 {
@@ -291,7 +291,7 @@
 .errorState p {
   max-width: 68ch;
   margin: 6px 0 0;
-  color: var(--steel);
+  color: var(--color-muted);
   font-size: 14px;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -310,7 +310,7 @@
 .page :global(select:focus-visible),
 .page :global(input:focus-visible),
 .page :global(textarea:focus-visible) {
-  outline: 3px solid var(--orange-deep);
+  outline: 3px solid var(--color-orange-text);
   outline-offset: 3px;
 }
 
@@ -453,9 +453,9 @@
     min-width: 0;
     margin: 0;
     padding: 15px;
-    border: 1px solid var(--line);
+    border: var(--border-hairline);
     border-radius: 10px;
-    background: var(--paper);
+    background: var(--color-paper);
     box-shadow: none;
   }
 
@@ -474,7 +474,7 @@
 
   .documentsTable :global(tbody td::before) {
     content: attr(data-label);
-    color: var(--steel);
+    color: var(--color-muted);
     font-size: 11px;
     font-weight: 600;
     line-height: 1.4;
@@ -515,7 +515,7 @@
     display: flex;
     justify-content: flex-start;
     padding-top: 10px;
-    border-top: 1px solid var(--line-soft);
+    border-top: var(--border-hairline);
   }
 
   .documentsTable :global(td[data-label='Shared with'] select) {

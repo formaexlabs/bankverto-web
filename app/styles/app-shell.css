@@ -2794,7 +2794,7 @@
 
 .inflow-bar {
   height: var(--inflow, 0%);
-  background: var(--green-ink);
+  background: var(--color-verified);
 }
 
 .outflow-bar {

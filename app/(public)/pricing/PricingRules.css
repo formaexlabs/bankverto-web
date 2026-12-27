@@ -96,7 +96,7 @@
 }:where(html:has(.public-root)) .pricing-system[data-pricing-context="public"] .pricing-family-option strong{
  font-size:13px;line-height:1.3;letter-spacing:-.01em;font-weight:740;
 }:where(html:has(.public-root)) .pricing-system[data-pricing-context="public"] .pricing-family-option.selected{
- border-color:transparent;background:transparent;box-shadow:none;color:var(--orange-deep);
+ border-color:transparent;background:transparent;box-shadow:none;color:var(--color-orange-text);
 }:where(html:has(.public-root)) .pricing-system[data-pricing-context="public"] .pricing-period{
  width:220px;min-height:53px;
 }:where(html:has(.public-root)) .pricing-system[data-pricing-context="public"] .pricing-period-option{

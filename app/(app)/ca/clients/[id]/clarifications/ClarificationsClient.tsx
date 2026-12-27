@@ -97,6 +97,38 @@ export default function ClarificationsClient({
     }
   }
 
+  async function handleDownload(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const url = `/api/ca/clients/${clientId}/suspense-roundtrip?workspaceId=${encodeURIComponent(workspaceId)}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error || "Could not download the suspense workbook. Please try again.");
+        return;
+      }
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="?([^";]+)"?/i);
+      const filename = match?.[1] || "Suspense_Query.xlsx";
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      setError("Could not download the suspense workbook. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function applyAll() {
     setBusy(true);
     setError("");
@@ -142,6 +174,8 @@ export default function ClarificationsClient({
             <a
               href={`/api/ca/clients/${clientId}/suspense-roundtrip?workspaceId=${encodeURIComponent(workspaceId)}`}
               className="capsule-btn capsule-primary"
+              aria-disabled={busy || undefined}
+              onClick={(e) => void handleDownload(e)}
             >
               Download Client Query Excel
             </a>
