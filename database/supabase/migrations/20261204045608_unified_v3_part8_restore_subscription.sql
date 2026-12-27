@@ -1,0 +1,4 @@
+-- Historical split migration applied directly on production (efauuvcfhevoqwzuwhvo) via MCP.
+-- Its DDL is bundled in 20261204000000_unified_v3_humanization_and_subscriptions.sql and already live.
+-- Kept as a comment-only stub strictly for supabase_migrations.schema_migrations CLI parity.
+-- Zero executable DDL.

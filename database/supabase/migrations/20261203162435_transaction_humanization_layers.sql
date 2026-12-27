@@ -1,0 +1,3 @@
+-- Historical migration applied directly on production (efauuvcfhevoqwzuwhvo) via MCP.
+-- Kept as a comment-only stub strictly for supabase_migrations.schema_migrations CLI parity.
+-- Zero executable DDL.
