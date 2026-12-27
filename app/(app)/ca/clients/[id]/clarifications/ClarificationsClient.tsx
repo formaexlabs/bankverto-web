@@ -102,6 +102,7 @@ export default function ClarificationsClient({
     if (busy) return;
     setBusy(true);
     setError("");
+    setStatus("");
     try {
       const url = `/api/ca/clients/${clientId}/suspense-roundtrip?workspaceId=${encodeURIComponent(workspaceId)}`;
       const res = await fetch(url);
