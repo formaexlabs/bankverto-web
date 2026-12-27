@@ -1,11 +1,11 @@
 'use client';
 
-import {useState,useEffect,useRef,useTransition} from 'react';
+import {useState,useEffect,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {startVisiblePolling} from '@/lib/visible-polling';
 import {createClient} from '@/lib/supabase/browser';
 
-export type SemanticStatus={state:'pending'|'leased'|'running'|'done'|'interrupted';version:string;consented:boolean;uncertain:number;skipped:number};
+export type SemanticStatus={state:'pending'|'leased'|'running'|'done'|'interrupted';version:string;consented:boolean;uncertain:number;skipped:number;remaining?:number};
 
 export default function SemanticEnrichmentStatus({documentId,status,locked}:{documentId:string;status:SemanticStatus;locked:boolean}){
   const router=useRouter();
@@ -13,7 +13,6 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const pending=busy||isPending;
-  const autoResumes=useRef(0);
   const active=['pending','leased','running'].includes(status.state)&&status.consented&&!locked;
   // Ask only for the status while categorising; re-render the whole statement once it ends.
   useEffect(()=>{
@@ -33,15 +32,7 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
       startTransition(()=>{router.refresh();});
     }catch(cause){setError(cause instanceof Error?cause.message:'Could not resume enrichment.');}finally{setBusy(false);}
   }
-  // A timed-out background run is released server-side; continue it automatically (at most twice
-  // per visit) so the user does not have to click for categorisation to finish.
-  useEffect(()=>{
-    if(status.state==='interrupted'&&status.consented&&!locked&&autoResumes.current<2&&!pending){
-      autoResumes.current+=1;
-      void resume();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[status.state,status.version,status.consented,locked]);
+  const remainingRows=typeof status.remaining==='number'&&status.remaining>0?status.remaining:null;
   const badge = !status.consented
     ? { cls: 'workspace-pill grey', label: 'Paused' }
     : status.state === 'done'
@@ -64,7 +55,9 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
         {!status.consented
           ? 'Automatic categorisation is paused because AI processing consent is off.'
           : status.state === 'interrupted'
-            ? 'AI refinement paused partway through. Your extracted transactions and their rule-based names are intact.'
+            ? remainingRows
+              ? `AI refinement paused partway through (${remainingRows} ${remainingRows === 1 ? 'row' : 'rows'} remaining). Your extracted transactions and their rule-based names are intact.`
+              : 'AI refinement paused partway through. Your extracted transactions and their rule-based names are intact.'
             : status.state === 'done'
               ? 'AI refinement finished. Review suggested labels before exporting.'
               : 'Names and categories from your rules and saved merchants are already applied below. AI is still refining the remaining descriptions in the background, so some labels may change. You can review and export now.'}

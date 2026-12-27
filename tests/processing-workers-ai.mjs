@@ -320,12 +320,12 @@ test('compact classification deduplicates and validates direction, with redacted
 });
 test('fallback on malformed JSON and 429; authorization rechecked before fallback',async context=>{
   let n=0; const fetch=context.mock.method(globalThis,'fetch',async(url)=>{
-    assert.match(url,/(?:gpt-oss-120b|llama-3\.3-70b-instruct-fp8-fast)$/);
+    assert.match(url,/(?:llama-3\.3-70b-instruct-fp8-fast|llama-3\.1-8b-instruct-fp8-fast)$/);
     if(++n%2===1){return n===1?new Response('',{status:429}):result({wrong:[]});}
     return result({r:[[0,1,'Food order','Swiggy',0,96]]});
   });
   const client=createStatementWorkersAi(environment),rows=[{direction:'debit',rawNarration:'SWIGGY'}];
-  const a=await client.classifyTransactions(rows);assert.equal(a[0].model,'@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+  const a=await client.classifyTransactions(rows);assert.equal(a[0].model,'@cf/meta/llama-3.1-8b-instruct-fp8-fast');
   const b=await client.classifyTransactions(rows);assert.equal(b[0].category,'Food & Dining');
   let authorizations=0;await assert.rejects(client.classifyTransactions(rows,undefined,{authorize:async()=>++authorizations===1}),/consent_required/);
   assert.equal(fetch.mock.callCount(),5);

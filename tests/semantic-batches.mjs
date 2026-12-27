@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {runSemanticBatches} from '../lib/processing/semantic-batches.mjs';
+import {runSemanticBatches, normalizeTransactionIntent} from '../lib/processing/semantic-batches.mjs';
+import {PROCESSING_CONFIG} from '../lib/processing/config.ts';
+import {createStatementWorkersAi, WorkersAiError} from '../lib/processing/workers-ai.mjs';
 function fixture(count){
   let cursor=0,calls=0,consented=true;const attempted=new Set(),saved=new Set();
   const controller=new AbortController();
@@ -49,4 +51,107 @@ test('insufficient remaining inference window does not claim another batch',asyn
   const x=fixture(40);x.options.mayClaim=()=>x.calls()===0;
   assert.equal(await runSemanticBatches(x.options),'continue');
   assert.equal(x.attempted.size,20);assert.equal(x.saved.size,20);
+});
+
+test('normalizeTransactionIntent maps prompt labels to DB CHECK enum values',()=>{
+  const allowed=new Set(['purchase','transfer_in','transfer_out','salary','refund','emi','subscription','cash','fee','tax','investment','other']);
+  const cases=[
+    ['Merchant Purchase','debit','purchase'],
+    ['P2P Transfer','debit','transfer_out'],
+    ['P2P Transfer','credit','transfer_in'],
+    ['Bank Transfer','credit','transfer_in'],
+    ['EMI / Mandate','debit','emi'],
+    ['Tax / Statutory','debit','tax'],
+    ['Cheque','debit','transfer_out'],
+    ['ATM / Cash','debit','cash'],
+    ['Self-Transfer','debit','transfer_out'],
+    ['Credit Card Bill','debit','transfer_out'],
+    ['Bank Fee / Interest','debit','fee'],
+    ['Forex / International','debit','purchase'],
+    ['Refund / Reversal','credit','refund'],
+    ['Salary / Payroll','credit','salary'],
+    ['Investment / Brokerage','debit','investment'],
+    ['Unknown','debit','other'],
+  ];
+  for(const [label,dir,expected] of cases){
+    const mapped=normalizeTransactionIntent(label,dir);
+    assert.equal(mapped,expected,label+' ('+dir+')');
+    assert.ok(allowed.has(mapped));
+  }
+});
+
+test('provider and save failures emit safe structured diagnostics without narrations or PII',async()=>{
+  const events=[];
+  const secretNarration='UPI/998877665544/secretperson@okaxis/SecretMemo';
+  const x=fixture(20);
+  x.options.claim=async()=>({
+    batch_id:'22222222-2222-2222-2222-222222222222',
+    source_sha256:'b'.repeat(64),
+    rows:[{statement_sequence:1,direction:'debit',narration:secretNarration}],
+  });
+  x.options.diagnostic=e=>events.push(e);
+  x.options.classify=async()=>{throw new WorkersAiError('provider_rate_limited',{httpStatus:429,model:'@cf/meta/llama-3.3-70b-instruct-fp8-fast',subStage:'provider'});};
+  assert.equal(await runSemanticBatches(x.options),'interrupted');
+  assert.equal(events.length,1);
+  assert.equal(events[0].outcome,'claimed_batch_interrupted');
+  assert.equal(events[0].subStage,'provider');
+  assert.equal(events[0].errorCode,'provider_rate_limited');
+  assert.equal(events[0].httpStatus,429);
+  assert.equal(events[0].model,'@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+  assert.equal(events[0].batchSize,1);
+  assert.equal(typeof events[0].latencyMs,'number');
+  assert.doesNotMatch(JSON.stringify(events[0]),/secretperson|998877665544|SecretMemo/i);
+
+  const saveEvents=[];
+  const y=fixture(20);
+  y.options.claim=x.options.claim;
+  y.options.diagnostic=e=>saveEvents.push(e);
+  y.options.classify=async rows=>rows.map((_,index)=>({index,category:'Groceries',title:'Grocery purchase',transactionIntent:'Merchant Purchase',kind:'merchant_purchase',isP2p:false,confidence:.9}));
+  y.options.save=async(_payload,proposals)=>{
+    assert.equal(proposals[0].transaction_intent,'purchase');
+    throw Object.assign(Error('semantic_save_failed'),{code:'23514',subStage:'save'});
+  };
+  assert.equal(await runSemanticBatches(y.options),'interrupted');
+  assert.equal(saveEvents[0].subStage,'save');
+  assert.equal(saveEvents[0].errorCode,'23514');
+  assert.doesNotMatch(JSON.stringify(saveEvents[0]),/secretperson|998877665544|SecretMemo/i);
+});
+
+test('description primary and fallback models are distinct active Workers AI models',()=>{
+  assert.notEqual(PROCESSING_CONFIG.descriptionPrimaryModel,PROCESSING_CONFIG.descriptionFallbackModel);
+  assert.notEqual(PROCESSING_CONFIG.descriptionPrimaryModel,'@cf/meta/llama-3.1-8b-instruct-fast');
+  assert.notEqual(PROCESSING_CONFIG.descriptionFallbackModel,'@cf/meta/llama-3.1-8b-instruct-fast');
+  assert.equal(PROCESSING_CONFIG.descriptionFallbackModel,'@cf/meta/llama-3.1-8b-instruct-fp8-fast');
+});
+
+test('contextual classifyTransactions passes explicit max_completion_tokens headroom and 15-item chunks',async context=>{
+  const seen=[];
+  context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const body=JSON.parse(init.body);
+    const items=JSON.parse(body.messages[1].content);
+    seen.push({count:items.length,maxCompletionTokens:body.max_completion_tokens});
+    return Response.json({
+      success:true,
+      result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:items.map(()=>({
+        clean_description:'Card Payment To Acme',
+        merchant_name:'Acme',
+        category_slug:'groceries',
+        payment_rail:'card',
+        purpose_context:'Store purchase',
+        transaction_intent:'Merchant Purchase',
+        confidence:0.9,
+        needs_review:false,
+        review_reason:null,
+      }))})}}]},
+    });
+  });
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  const rows=Array.from({length:20},(_,i)=>({direction:'debit',rawNarration:`CARD ACME STORE ${i}`,amount:'10.00',currency:'INR',workspaceType:'personal'}));
+  await provider.classifyTransactions(rows,undefined,{contextual:true,workspaceType:'personal'});
+  assert.deepEqual(seen.map(s=>s.count),[15,5]);
+  assert.ok(seen[0].maxCompletionTokens>=15*320);
+  assert.ok(seen[1].maxCompletionTokens>=1200);
 });

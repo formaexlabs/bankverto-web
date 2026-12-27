@@ -134,7 +134,13 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
     classify:async rows=>provider.classifyTransactions(rows,budget,{contextual:true,catalogue:await systemCatalogue(),authorize:()=>hasSemanticConsent(db,documentId),diagnostic:event=>console.info('semantic_model_diagnostic',event)}),
     save:async(payload,proposals)=>{
       const r=await db.rpc('save_statement_semantic_batch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_source_sha256:payload.source_sha256,p_batch_id:payload.batch_id,p_proposals:proposals});
-      if(r.error)throw Error('semantic_save_failed');
+      if(r.error){
+        const err=Object.assign(Error('semantic_save_failed'),{
+          code:typeof r.error.code==='string'&&/^[a-z0-9_:-]{1,64}$/i.test(r.error.code)?r.error.code:'semantic_save_failed',
+          subStage:'save',
+        });
+        throw err;
+      }
       // One AI answer per counterparty: copy it to every other row of that counterparty.
       const spread=await db.rpc('propagate_semantic_group_categories',{p_document_id:documentId,p_dispatch_id:dispatchId});
       if(spread.error)console.warn('semantic_propagation_failed');
