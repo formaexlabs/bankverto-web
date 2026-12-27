@@ -246,7 +246,7 @@ export default function PublicHeader({
               <div className="ph-feature-cta">
                 <CapsuleButton
                   href="/ca"
-                  variant="primary"
+                  variant="violet"
                   onClick={() => setFeaturesOpen(false)}
                 >
                   Explore CA

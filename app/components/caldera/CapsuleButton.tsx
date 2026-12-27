@@ -5,7 +5,7 @@ import { SPRING_MICRO } from "@/lib/motion";
 
 const MotionLink = motion.create(Link);
 
-type Variant = "primary" | "outline" | "charcoal" | "paper";
+type Variant = "primary" | "violet" | "outline" | "charcoal" | "paper";
 
 type BaseProps = {
   variant?: Variant;

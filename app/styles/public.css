@@ -666,12 +666,9 @@
   margin: 0;
   font-family: var(--font-ui);
   font-size: 14px;
-  line-height: 1.48;
+  line-height: 1.5;
   color: var(--color-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: break-word;
 }
 
 .ph-feature-list {

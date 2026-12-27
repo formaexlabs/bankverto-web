@@ -273,6 +273,30 @@ textarea:focus-visible {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px -4px rgba(252, 80, 0, 0.45);
 }
 
+.capsule-violet {
+  background: var(--color-violet);
+  color: var(--color-on-accent);
+  height: 44px;
+  padding: 10px 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px -2px rgba(82, 74, 233, 0.35);
+}
+
+.capsule-violet.capsule-lg {
+  height: 50px;
+  padding: 12px 24px;
+  font-size: 16px;
+}
+
+.capsule-violet:hover:not(:disabled) {
+  background: var(--color-violet-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px -4px rgba(82, 74, 233, 0.45);
+}
+
+.capsule-violet:focus-visible {
+  outline: 2px solid var(--color-violet);
+  outline-offset: 2px;
+}
+
 .capsule-outline {
   background: var(--surface-outline-btn);
   color: var(--color-ink);
