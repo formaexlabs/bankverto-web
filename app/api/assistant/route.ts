@@ -34,7 +34,8 @@ export async function POST(request:Request){
   s.rpc('has_plan_feature',{p_user_id:user.id,p_workspace_id:w.id,p_feature_key:'long_range_money_assistant'}),
   s.from('transactions').select('transaction_date').eq('workspace_id',w.id).order('transaction_date',{ascending:false}).limit(1).maybeSingle(),
  ]);
- if(accessError||basic!==true)return NextResponse.json({error:'Money Assistant is unavailable for this workspace.'},{status:403});
+ if(accessError)return NextResponse.json({error:'Unable to verify plan access right now. Please try again.',code:'feature_check_unavailable'},{status:503});
+ if(basic!==true)return NextResponse.json({error:'Money Assistant is unavailable for this workspace.',code:'plan_required'},{status:403});
  const historyDays=longRange===true?3650:advanced===true?730:90;
  const tier=longRange===true?'pro':advanced===true?'advanced':'basic';
  const anchor=to||latest?.transaction_date||indiaCalendarDate();

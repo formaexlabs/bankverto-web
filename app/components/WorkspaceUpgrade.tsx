@@ -30,7 +30,7 @@ export default async function WorkspaceUpgrade({family,requestedWorkspace}:{fami
  }
  const [plans,packs]=await Promise.all([
   s.from('billing_plans').select('code,name,family,billing_interval,amount_inr_paise,page_limit,upload_limit,seat_limit,client_limit,active,razorpay_plan_id').eq('family',family).neq('code','ca_enterprise').order('sort_order'),
-  family==='ca'?s.from('payg_packs').select('code,name,pages,amount_inr_paise,active').eq('active',true).order('sort_order'):Promise.resolve({data:[],error:null}),
+  s.from('payg_packs').select('code,name,pages,amount_inr_paise,workspace_type,active').eq('active',true).eq('workspace_type',family).order('sort_order'),
  ]);
  const paymentReady=liveBillingReadiness().ready;
  return <main className={'page workspace-upgrade '+(family==='ca'?'ca-page ':'')+styles.desk+' '+styles.billingDesk}><PageHeader iconKey="billing" className={styles.header}><div><h1>{family==='ca'?'CA plans':'Personal Finance plans'}</h1><p className="muted">{family==='ca'?`Compare plans and extra-page options for ${workspaceName}.`:'Compare Personal Finance features, limits and prices.'}</p></div><Link className="btn" href={billingDestination(family,workspaceId)}>Back to billing</Link></PageHeader>

@@ -29,7 +29,8 @@ export async function POST(request:Request){
  const currency=body.currency===undefined?'INR':body.currency;
  if(typeof currency!=='string'||!/^[A-Z]{3}$/.test(currency))return NextResponse.json({error:'Invalid billing currency.'},{status:400});
  const {data:plan}=await supabase.from("billing_plans").select("id,code,name,family,billing_interval,amount_inr_paise,razorpay_plan_id,active").eq("code",body.planCode).eq("active",true).single();
- if(!plan||plan.billing_interval==="custom"||!plan.razorpay_plan_id)return NextResponse.json({error:"This plan is not configured for online subscription yet."},{status:409});
+ if(!plan||plan.billing_interval==="custom")return NextResponse.json({error:"This plan is not configured for online subscription yet."},{status:409});
+ if(!plan.razorpay_plan_id)return NextResponse.json({error:"This plan's checkout is being updated — please try again shortly.",code:"plan_checkout_pending"},{status:503});
 
  let workspaceId:string|null=null;
  if(plan.family==="ca"){

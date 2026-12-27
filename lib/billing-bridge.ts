@@ -154,6 +154,26 @@ async function ownedWorkspace(db: Database, actor: string, id: string | undefine
   throw new BillingBridgeError('Workspace billing access required', 403);
 }
 
+async function ownedPaygWorkspace(db: Database, actor: string, id: string | undefined) {
+  const workspaceId = requiredId(id, 'workspace');
+  const workspace = checked(await db.from('workspaces').select('owner_id,workspace_type')
+    .eq('id', workspaceId).maybeSingle());
+  if (!workspace || !['personal', 'ca'].includes(workspace.workspace_type)) {
+    throw new BillingBridgeError('Workspace not found', 404);
+  }
+  if (workspace.owner_id === actor) {
+    return {workspaceId, workspaceType: workspace.workspace_type as 'personal' | 'ca'};
+  }
+  if (workspace.workspace_type === 'ca') {
+    const member = checked(await db.from('workspace_members').select('role')
+      .eq('workspace_id', workspaceId).eq('user_id', actor).maybeSingle());
+    if (member && ['admin', 'owner'].includes(member.role)) {
+      return {workspaceId, workspaceType: 'ca' as const};
+    }
+  }
+  throw new BillingBridgeError('Workspace billing access required', 403);
+}
+
 async function planFor(db: Database, id: string | undefined, activeOnly: boolean) {
   let query = db.from('billing_plans').select('id,code,family,billing_interval,amount_inr_paise,razorpay_plan_id,active')
     .eq('id', requiredId(id, 'plan'));
@@ -166,15 +186,30 @@ async function planFor(db: Database, id: string | undefined, activeOnly: boolean
 }
 
 async function reservePayg(db: Database, actor: string, body: BillingBridgePayload, currency: string) {
-  const workspaceId = await ownedWorkspace(db, actor, body.workspace_id, false);
+  const {workspaceId, workspaceType} = await ownedPaygWorkspace(db, actor, body.workspace_id);
   const key = body.idempotency_key ?? '';
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(key)) throw new BillingBridgeError('Invalid idempotency key', 400);
-  const pack = checked(await db.from('payg_packs').select('id,code,pages,amount_inr_paise')
+  const pack = checked(await db.from('payg_packs').select('id,code,pages,amount_inr_paise,workspace_type')
     .eq('id', requiredId(body.pack_id, 'pack')).eq('active', true).maybeSingle());
   if (!pack) throw new BillingBridgeError('PAYG pack not found', 404);
-  const active = checked(await db.from('subscriptions').select('id').eq('workspace_id', workspaceId)
-    .eq('status', 'active').gt('current_period_end', new Date().toISOString()).limit(1).maybeSingle());
-  if (!active) throw new BillingBridgeError('Active CA subscription required', 403);
+  if (pack.workspace_type && pack.workspace_type !== workspaceType) {
+    throw new BillingBridgeError('PAYG pack does not match workspace type', 403);
+  }
+  let activeQuery = db.from('subscriptions').select('id,plan_id,billing_plans(code)').eq('status', 'active')
+    .gt('current_period_end', new Date().toISOString()).limit(1);
+  activeQuery = workspaceType === 'personal'
+    ? activeQuery.eq('user_id', actor).is('workspace_id', null)
+    : activeQuery.eq('workspace_id', workspaceId);
+  const active = checked(await activeQuery.maybeSingle());
+  const activePlan = active
+    ? (Array.isArray(active.billing_plans) ? active.billing_plans[0] : active.billing_plans) as {code?: string} | null
+    : null;
+  if (!active || activePlan?.code === 'personal_free' || activePlan?.code === 'ca_free') {
+    throw new BillingBridgeError(
+      workspaceType === 'personal' ? 'Active paid Personal subscription required' : 'Active CA subscription required',
+      403,
+    );
+  }
 
   const existing = async () => {
     const row = checked(await db.from('payment_transactions').select('id,amount_inr_paise,currency,razorpay_order_id,metadata')

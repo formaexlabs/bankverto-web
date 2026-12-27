@@ -3,149 +3,147 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { SPRING_MICRO } from "@/lib/motion";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
+import type { CatalogPackRow, CatalogPlanRow } from "@/lib/billing-catalog";
 
-type PlanItem = {
+type DisplayPlan = {
   code: string;
+  annualCode: string;
   name: string;
-  badge?: string;
+  badge?: string | null;
   inrMonthly: number;
   inrYearly: number;
-  usdMonthly: number;
+  hasMonthlyRzpPlan: boolean;
+  hasAnnualRzpPlan: boolean;
   summary: string;
   featured?: "orange" | "violet";
   features: string[];
 };
 
-const PERSONAL_PLANS: PlanItem[] = [
-  {
-    code: "personal_free",
-    name: "Free",
-    inrMonthly: 0,
-    inrYearly: 0,
-    usdMonthly: 0,
-    summary: "Trying Bankverto on 1–2 recent statements.",
-    features: [
-      "15 pages / month",
-      "2 uploads / month",
-      "1 bank account tracked",
-      "View top 3 detected subscriptions",
-      "Clean CSV & Excel export",
-    ],
-  },
-  {
-    code: "personal_plus",
-    name: "Personal Plus",
-    badge: "Most Popular",
-    inrMonthly: 199,
-    inrYearly: 1990,
-    usdMonthly: 5,
-    summary: "Salaried professionals tracking monthly spend & subscriptions.",
-    featured: "orange",
-    features: [
-      "150 pages / month",
-      "20 uploads / month",
-      "Up to 4 bank accounts",
-      "Unlimited subscriptions, with Stop tracking and cancellation steps",
-      "CSV + Formatted Excel (.xlsx)",
-    ],
-  },
-  {
-    code: "personal_pro",
-    name: "Personal Pro",
-    inrMonthly: 349,
-    inrYearly: 3490,
-    usdMonthly: 12,
-    summary: "Freelancers, founders & multi-account households needing yearly packs.",
-    features: [
-      "500 pages / month",
-      "40 uploads / month",
-      "Unlimited bank accounts",
-      "Unlimited subscriptions, with Stop tracking and cancellation steps",
-      "CSV + Formatted Excel (.xlsx)",
-    ],
-  },
-];
+const PLAN_SUMMARIES: Record<string, string> = {
+  personal_free: "Trying Bankverto on 1–2 recent statements.",
+  personal_plus: "Salaried professionals tracking monthly spend & subscriptions.",
+  personal_pro: "Freelancers, founders & multi-account households needing Money Assistant & yearly packs.",
+  ca_free: "Trying Bankverto on a single client folder.",
+  ca_solo: "Solo CA or tax consultant managing up to 15 active clients.",
+  ca_practice: "Growing CA practice handling full-year books & GST/ITR reviews.",
+  ca_firm: "High-volume CA firm converting multi-bank yearly statements.",
+};
 
-const CA_PLANS: PlanItem[] = [
-  {
-    code: "ca_solo",
-    name: "CA Solo",
-    inrMonthly: 699,
-    inrYearly: 6990,
-    usdMonthly: 19,
-    summary: "Solo CA or tax consultant managing up to 25 active clients.",
-    features: [
-      "Up to 25 active clients",
-      "600 pages / month",
-      "50 uploads / month",
-      "Multi-bank / OD account registry & Tally Chart of Accounts validation",
-      "TallyPrime XML & Excel exports + Client narration rules",
-    ],
-  },
-  {
-    code: "ca_practice",
-    name: "CA Practice",
-    badge: "Most Popular",
-    inrMonthly: 1799,
-    inrYearly: 17990,
-    usdMonthly: 49,
-    summary: "Growing CA practice handling full-year books & GST/ITR audits.",
-    featured: "violet",
-    features: [
-      "Up to 100 active clients",
-      "2,000 pages / month",
-      "200 uploads / month",
-      "Multi-line Split Vouchers (GST, TDS, Loan EMIs) + Cross-bank Contra auto-pairing",
-      "Client Suspense Excel Query & Reply Round-Trip",
-    ],
-  },
-  {
-    code: "ca_firm",
-    name: "CA Firm",
-    inrMonthly: 3999,
-    inrYearly: 39990,
-    usdMonthly: 99,
-    summary: "High-volume CA firm converting multi-bank yearly statements.",
-    features: [
-      "Unlimited active clients",
-      "5,000 pages / month",
-      "600 uploads / month",
-      "Invoice matching & Tally <BILLALLOCATIONS.LIST> export",
-      "Practice review workflows, scheduled exports & PAYG top-ups",
-    ],
-  },
-];
+function buildHighlights(row: CatalogPlanRow): string[] {
+  const baseCode = row.code.replace(/_annual$/, "");
+  const out: string[] = [];
+  if (row.family === "personal") {
+    if (row.page_limit !== null) out.push(`${row.page_limit.toLocaleString("en-IN")} pages / month`);
+    if (row.upload_limit !== null) out.push(`${row.upload_limit.toLocaleString("en-IN")} uploads / month`);
+    if (row.account_limit !== null) {
+      out.push(row.account_limit === 1 ? "1 bank account tracked" : `Up to ${row.account_limit} bank accounts`);
+    }
+    if (baseCode === "personal_free") {
+      out.push("View top 3 detected subscriptions");
+      out.push("Clean CSV export");
+    } else if (baseCode === "personal_plus") {
+      out.push("Unlimited subscriptions, with Stop tracking and cancellation steps");
+      out.push("CSV + Formatted Excel (.xlsx)");
+    } else {
+      out.push("Money Assistant, JSON & scheduled exports");
+      out.push("CSV + Formatted Excel (.xlsx)");
+    }
+    return out;
+  }
 
-const PAYG_PACKS = [
-  { code: "pages_500", pages: "500 Pages", price: "₹750", rate: "₹1.50 / page" },
-  { code: "pages_2000", pages: "2,000 Pages", price: "₹2,400", rate: "₹1.20 / page · Save 20%" },
-  { code: "pages_5000", pages: "5,000 Pages", price: "₹4,500", rate: "₹0.90 / page · Save 40%" },
-];
+  if (row.client_limit !== null) {
+    out.push(
+      row.client_limit === 1
+        ? "1 active client"
+        : `Up to ${row.client_limit.toLocaleString("en-IN")} active clients`,
+    );
+  }
+  if (row.page_limit !== null) out.push(`${row.page_limit.toLocaleString("en-IN")} pages / month`);
+  if (row.upload_limit !== null) out.push(`${row.upload_limit.toLocaleString("en-IN")} uploads / month`);
+  if (baseCode === "ca_free") {
+    out.push("Basic review, provenance & reconciliation");
+    out.push("Clean CSV export");
+  } else if (baseCode === "ca_solo") {
+    out.push("Multi-bank / OD account registry & Tally Chart of Accounts validation");
+    out.push("TallyPrime XML, Excel & JSON exports + Client narration rules");
+  } else if (baseCode === "ca_practice") {
+    out.push("Multi-line Split Vouchers + Cross-bank Contra auto-pairing");
+    out.push("Client Suspense Excel Query & Reply Round-Trip");
+  } else {
+    out.push("Firm review sign-off / locking & staff/partner roles");
+    out.push("Scheduled exports & highest-priority processing");
+    out.push("Need >200 clients? Contact us");
+  }
+  return out;
+}
+
+function buildDisplayPlans(rows: CatalogPlanRow[], family: "personal" | "ca"): DisplayPlan[] {
+  const familyRows = rows.filter((r) => r.family === family && r.billing_interval !== "custom");
+  const byCode = new Map<string, CatalogPlanRow>();
+  for (const r of familyRows) byCode.set(r.code, r);
+  const monthlyRows = familyRows
+    .filter((r) => r.billing_interval === "monthly")
+    .sort((a, b) => a.sort_order - b.sort_order);
+
+  return monthlyRows.map((m) => {
+    const annual = byCode.get(`${m.code}_annual`);
+    const featured = m.code === "personal_plus" ? "orange" : m.code === "ca_practice" ? "violet" : undefined;
+    return {
+      code: m.code,
+      annualCode: annual?.code ?? m.code,
+      name: m.name,
+      badge: m.badge ?? (featured ? "Most Popular" : null),
+      inrMonthly: m.amount_inr_paise !== null ? Math.round(m.amount_inr_paise / 100) : 0,
+      inrYearly: annual?.amount_inr_paise !== null && annual?.amount_inr_paise !== undefined
+        ? Math.round(annual.amount_inr_paise / 100)
+        : 0,
+      hasMonthlyRzpPlan: Boolean(m.razorpay_plan_id),
+      hasAnnualRzpPlan: Boolean(annual?.razorpay_plan_id),
+      summary: PLAN_SUMMARIES[m.code] ?? "Isolated workspace statement processing.",
+      featured,
+      features: buildHighlights(m),
+    };
+  });
+}
+
+function formatPackRate(amountPaise: number, pages: number): string {
+  if (!Number.isFinite(amountPaise) || !Number.isFinite(pages) || pages <= 0) return "";
+  return `₹${(amountPaise / 100 / pages).toFixed(2)} / page`;
+}
 
 export default function PricingGrid({
+  initialPlans = [],
+  initialPacks = [],
+  catalogError = false,
+  isSignedIn = false,
   initialUsdAvailable = false,
   initialReadinessReady = true,
 }: {
+  initialPlans?: CatalogPlanRow[];
+  initialPacks?: CatalogPackRow[];
+  catalogError?: boolean;
+  isSignedIn?: boolean;
   initialUsdAvailable?: boolean;
   initialReadinessReady?: boolean;
 }) {
   const [family, setFamily] = useState<"personal" | "ca">("personal");
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
-  const [currency, setCurrency] = useState<"INR" | "USD">("INR");
-  const usdAvailable = initialUsdAvailable;
   const readinessReady = initialReadinessReady;
 
-  const plans = family === "personal" ? PERSONAL_PLANS : CA_PLANS;
+  const plans = buildDisplayPlans(initialPlans, family);
+  const familyPacks = initialPacks
+    .filter((p) => p.active && p.workspace_type === family)
+    .sort((a, b) => a.sort_order - b.sort_order);
 
-  const formatPrice = (p: PlanItem) => {
-    if (currency === "USD") {
-      if (p.usdMonthly === 0) return "$0";
-      return interval === "yearly" ? `$${p.usdMonthly * 10}` : `$${p.usdMonthly}`;
-    }
+  const formatPrice = (p: DisplayPlan) => {
     if (p.inrMonthly === 0) return "₹0";
     const val = interval === "yearly" ? p.inrYearly : p.inrMonthly;
     return `₹${val.toLocaleString("en-IN")}`;
   };
+
+  const paygHref = family === "ca"
+    ? (isSignedIn ? "/ca/upgrade" : "/login?next=%2Fca%2Fupgrade")
+    : (isSignedIn ? "/upgrade" : "/login?next=%2Fupgrade");
 
   return (
     <div className="pricing-system">
@@ -211,30 +209,30 @@ export default function PricingGrid({
           })}
         </div>
 
-        {/* Currency Switch */}
-        <button
-          type="button"
-          disabled={!usdAvailable}
-          title={usdAvailable ? "Switch billing currency" : "USD pricing is currently unavailable"}
-          onClick={() => usdAvailable && setCurrency((c) => (c === "INR" ? "USD" : "INR"))}
-          className="capsule-btn capsule-outline pg-currency-btn"
-        >
-          Currency: {currency}
-        </button>
+        <span className="pg-currency-note muted">
+          Prices in INR{initialUsdAvailable ? " (other currencies at checkout)" : ""}
+        </span>
       </div>
 
-      {!readinessReady && (
+      {catalogError && (
+        <div className="status warn pg-readiness-note" role="alert">
+          Live pricing could not load right now. Please refresh shortly.
+        </div>
+      )}
+
+      {!readinessReady && !catalogError && (
         <div className="status warn pg-readiness-note" role="status">
           Live checkout is temporarily unavailable while billing configuration completes.
         </div>
       )}
 
-      {/* 3 Plan Cards */}
-      {family === "ca" && interval === "yearly" && currency === "INR" && (
+      {family === "ca" && interval === "yearly" && (
         <p className="pg-upi-notice">
-          Annual plans above ₹15,000 (CA Practice at ₹17,990/yr and CA Firm at ₹39,990/yr) are not eligible for UPI AutoPay; use a card or other supported mandate at checkout.
+          Annual plans above ₹15,000 are not eligible for UPI AutoPay; use a card or other supported mandate at checkout.
         </p>
       )}
+
+      {/* 3 Plan Cards */}
       <div className="pg-grid">
         {plans.map((plan) => {
           const isOrange = plan.featured === "orange";
@@ -245,6 +243,9 @@ export default function PricingGrid({
               ? "caldera-panel-violet pg-card pg-card-featured"
               : "caldera-panel-cream pg-card";
           const isReversed = isOrange || isViolet;
+          const isFree = plan.inrMonthly === 0;
+          const targetCode = interval === "yearly" ? plan.annualCode : plan.code;
+          const rzpReady = isFree || (interval === "yearly" ? plan.hasAnnualRzpPlan : plan.hasMonthlyRzpPlan);
 
           return (
             <motion.div
@@ -264,7 +265,7 @@ export default function PricingGrid({
                 <div className="pg-price-row">
                   <span className="caldera-proof-number tabular-nums">{formatPrice(plan)}</span>
                   <span className="pg-price-unit">
-                    {plan.inrMonthly === 0 ? "/ forever" : interval === "yearly" ? "/ year" : "/ month"}
+                    {isFree ? "/ forever" : interval === "yearly" ? "/ year" : "/ month"}
                   </span>
                 </div>
 
@@ -280,34 +281,51 @@ export default function PricingGrid({
               </div>
 
               <div>
-                <CapsuleButton
-                  href={`/signup?plan=${plan.code}`}
-                  variant={isReversed ? "paper" : "primary"}
-                  className="w-full"
-                >
-                  {plan.inrMonthly === 0 ? "Start Free" : `Choose ${plan.name}`}
-                </CapsuleButton>
+                {rzpReady ? (
+                  <CapsuleButton
+                    href={isSignedIn
+                      ? (family === "ca" ? "/ca/upgrade" : "/upgrade")
+                      : `/signup?plan=${targetCode}`}
+                    variant={isReversed ? "paper" : "primary"}
+                    className="w-full"
+                  >
+                    {isFree ? "Start Free" : `Choose ${plan.name}`}
+                  </CapsuleButton>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    className={`capsule-btn w-full ${isReversed ? "capsule-paper" : "capsule-secondary"}`}
+                  >
+                    Checkout updating
+                  </button>
+                )}
               </div>
             </motion.div>
           );
         })}
       </div>
 
-      {/* 3 PAYG Packs Strip */}
-      {family === "ca" && (
+      {/* Workspace-Scoped PAYG Packs Strip (Personal & CA) */}
+      {familyPacks.length > 0 && (
         <div className="caldera-panel-cream pg-payg">
           <div>
             <div className="pg-payg-label">
-              Seasonal audit and ITR PAYG page packs (12-month validity for paid CA tiers)
+              One-time extra page packs (12-month validity · Available on paid Personal &amp; CA plans · Deducted after monthly quota, FIFO by earliest expiry)
             </div>
             <div className="pg-payg-grid">
-              {PAYG_PACKS.map((pack) => (
+              {familyPacks.map((pack) => (
                 <div key={pack.code} className="pg-payg-card">
-                  <div className="pg-payg-pages">{pack.pages}</div>
+                  <div className="pg-payg-pages">{pack.pages.toLocaleString("en-IN")} Pages</div>
                   <div className="display-font tabular-nums pg-payg-price">
-                    {pack.price}
+                    ₹{Math.round(pack.amount_inr_paise / 100).toLocaleString("en-IN")}
                   </div>
-                  <div className="pg-payg-rate tabular-nums">{pack.rate}</div>
+                  <div className="pg-payg-rate tabular-nums">{formatPackRate(pack.amount_inr_paise, pack.pages)}</div>
+                  <div style={{ marginTop: 12 }}>
+                    <CapsuleButton href={paygHref} variant="outline" className="w-full">
+                      {isSignedIn ? "Buy in workspace" : "Sign in to buy"}
+                    </CapsuleButton>
+                  </div>
                 </div>
               ))}
             </div>

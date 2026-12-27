@@ -5,19 +5,30 @@ import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { motion } from "framer-motion";
 import { SPRING_MICRO } from "@/lib/motion";
+import {
+  formatInrFromPaise,
+  formatRatePerPage,
+  type CatalogPackRow,
+  type PaygBalanceSummary,
+} from "@/lib/billing-catalog";
 import type { CAUpgradeTier } from "@/lib/ca-plan-catalog";
 
-const PAYG_PACKS = [
-  { code: "pages_500", label: "500 Page Pack", price: "₹750", rate: "₹1.50 / page" },
-  { code: "pages_2000", label: "2,000 Page Pack", price: "₹2,400", rate: "₹1.20 / page (Save 20%)" },
-  { code: "pages_5000", label: "5,000 Page Pack", price: "₹4,500", rate: "₹0.90 / page (Save 40%)" },
-];
+function formatExpiryDate(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
 
 export default function UpgradeClient({
   tiers,
+  packs,
+  paygBalance,
   initialWorkspaceId,
 }: {
   tiers: CAUpgradeTier[];
+  packs: CatalogPackRow[];
+  paygBalance?: PaygBalanceSummary;
   initialWorkspaceId?: string;
 }) {
   const router = useRouter();
@@ -101,7 +112,7 @@ export default function UpgradeClient({
     }
   }
 
-  async function buyPaygPack(pack: (typeof PAYG_PACKS)[number]) {
+  async function buyPaygPack(pack: CatalogPackRow) {
     if (busy) return;
     setBusy(pack.code);
     setError("");
@@ -124,7 +135,7 @@ export default function UpgradeClient({
         key: data.keyId,
         order_id: data.orderId,
         name: "Bankverto CA",
-        description: pack.label,
+        description: pack.name,
         handler: async (resp: Record<string, string>) => {
           const verify = await fetch("/api/billing/verify-checkout", {
             method: "POST",
@@ -140,8 +151,8 @@ export default function UpgradeClient({
             const verifyData = (await verify.json().catch(() => ({}))) as { activated?: boolean };
             setMessage(
               verifyData.activated
-                ? `${pack.label} added to your CA workspace!`
-                : `${pack.label} payment received; page pack credit confirmation is in progress.`,
+                ? `${pack.name} added to your CA workspace!`
+                : `${pack.name} payment received; page pack credit confirmation is in progress.`,
             );
             router.refresh();
           } else {
@@ -166,6 +177,7 @@ export default function UpgradeClient({
             CA Practice Plans &amp; PAYG Packs
           </span>
           <h1 className="caldera-compact-heading">Upgrade CA Workspace</h1>
+          <p className="muted" style={{ marginTop: 4, fontSize: 13 }}>Prices in INR.</p>
         </div>
         <div className="ca-upgrade-toggle" role="group" aria-label="Billing interval">
           <button
@@ -218,67 +230,94 @@ export default function UpgradeClient({
       )}
       {error && <div className="status-banner error">{error}</div>}
 
+      {paygBalance && paygBalance.remainingPages > 0 && (
+        <div className="workspace-card" role="status">
+          <strong>Extra pages balance: {paygBalance.remainingPages.toLocaleString("en-IN")} pages</strong>
+          {paygBalance.earliestExpiresAt && (
+            <span className="muted" style={{ marginLeft: 10 }}>
+              Earliest expiry: {formatExpiryDate(paygBalance.earliestExpiresAt)}
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="ca-upgrade-grid">
         {tiers.length === 0 && <div className="status-banner error">Plans are temporarily unavailable. Retry shortly.</div>}
-        {tiers.map((tier) => (
-          <div
-            key={tier.code}
-            className={`${tier.featured ? "caldera-panel-violet" : "workspace-card"} ca-upgrade-card`}
-          >
-            <div>
-              <h2 className="display-font ca-upgrade-title">
-                {tier.name}
-              </h2>
-              <div className="display-font ca-upgrade-price">
-                {(interval === "yearly" ? tier.yearly : tier.monthly) ?? "Contact us"}
-              </div>
-              <ul className="ca-upgrade-features">
-                {tier.features.map((f) => (
-                  <li key={f}>
-                    {f}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void subscribe(tier)}
-              className={`capsule-btn ${tier.featured ? "capsule-paper" : "capsule-primary"}`}
+        {tiers.map((tier) => {
+          const rzpReady = interval === "yearly"
+            ? (tier.hasAnnualRzpPlan !== false)
+            : (tier.hasMonthlyRzpPlan !== false);
+          return (
+            <div
+              key={tier.code}
+              className={`${tier.featured ? "caldera-panel-violet" : "workspace-card"} ca-upgrade-card`}
             >
-              {busy ? "Starting Checkout…" : `Choose ${tier.name}`}
-            </button>
-          </div>
-        ))}
+              <div>
+                <h2 className="display-font ca-upgrade-title">{tier.name}</h2>
+                <div className="display-font ca-upgrade-price">
+                  {(interval === "yearly" ? tier.yearly : tier.monthly) ?? "Contact us"}
+                </div>
+                <ul className="ca-upgrade-features">
+                  {tier.features.map((f) => (
+                    <li key={f}>{f}</li>
+                  ))}
+                </ul>
+              </div>
+              {rzpReady ? (
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => void subscribe(tier)}
+                  className={`capsule-btn ${tier.featured ? "capsule-paper" : "capsule-primary"}`}
+                >
+                  {busy ? "Starting Checkout…" : `Choose ${tier.name}`}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className={`capsule-btn ${tier.featured ? "capsule-paper" : "capsule-secondary"}`}
+                >
+                  Checkout updating
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      {/* 3 PAYG Page Packs */}
-      <div className="workspace-card">
-        <h2 className="display-font ca-card-title-28">
-          Pay-As-You-Go Page Packs (12-Month Validity)
-        </h2>
-        <div className="ca-payg-grid">
-          {PAYG_PACKS.map((pack) => (
-            <div key={pack.code} className="ca-payg-card">
-              <div>
-                <div className="ca-payg-title">{pack.label}</div>
-                <div className="display-font ca-payg-price">
-                  {pack.price}
+      {/* Dynamic CA PAYG Page Packs */}
+      {packs.length > 0 && (
+        <div className="workspace-card">
+          <h2 className="display-font ca-card-title-28">
+            Pay-As-You-Go Page Packs (12-Month Validity)
+          </h2>
+          <p className="muted" style={{ marginTop: 4 }}>
+            One-time packs scoped to this CA workspace. Used after your monthly quota, FIFO by earliest expiry.
+          </p>
+          <div className="ca-payg-grid" style={{ marginTop: 16 }}>
+            {packs.map((pack) => (
+              <div key={pack.code} className="ca-payg-card">
+                <div>
+                  <div className="ca-payg-title">{pack.name}</div>
+                  <div className="display-font ca-payg-price">
+                    {formatInrFromPaise(pack.amount_inr_paise)}
+                  </div>
+                  <div className="ca-payg-rate">{formatRatePerPage(pack.amount_inr_paise, pack.pages)}</div>
                 </div>
-                <div className="ca-payg-rate">{pack.rate}</div>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => void buyPaygPack(pack)}
+                  className="capsule-btn capsule-secondary"
+                >
+                  {busy === pack.code ? "Starting…" : "Buy Pack"}
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={() => void buyPaygPack(pack)}
-                className="capsule-btn capsule-secondary"
-              >
-                {busy === pack.code ? "Starting…" : "Buy Pack"}
-              </button>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

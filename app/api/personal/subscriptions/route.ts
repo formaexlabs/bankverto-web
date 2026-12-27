@@ -73,9 +73,10 @@ export async function GET() {
     }
   }
   const normalizedInsights = mergeSubscriptionInsights((insights ?? []) as RecurringInsightRow[], suppressedKeys);
+  const cappedInsights = planStatus === "paid" ? normalizedInsights : normalizedInsights.slice(0, 3);
   return NextResponse.json({
     tracked: tracked ?? [],
-    insights: normalizedInsights,
+    insights: cappedInsights,
     chargedAgainAlerts,
     workspaceId: ctx.workspaceId,
     planStatus,

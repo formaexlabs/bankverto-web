@@ -12,13 +12,13 @@ type Pack={code:string;name:string;pages:number;amount_inr_paise:number;active:b
 function planBullets(plan:Plan){
  const code=plan.code.replace('_annual','');
  const features:Record<string,string[]>={
-  personal_free:['PDF, CSV and image statement imports, including password-protected PDFs','One personal financial account','Transaction review, basic spending insights and 3 active budgets','CSV and Excel downloads','Money Assistant: up to 90 days per question'],
-  personal_plus:['Everything in Personal Free','Up to 4 personal bank, card or wallet accounts','Advanced budgets and subscription tracking','Extended analytics and Money Assistant: up to 2 years per question'],
-  personal_pro:['Everything in Personal Plus','Unlimited personal financial accounts','Cash-flow summaries and financial reports','Scheduled exports, JSON and Money Assistant: up to 10 years per question'],
-  ca_free:['2 client records','PDF, CSV and image imports with transaction and narration review','Basic reconciliation, CSV and Excel','Manual invoice register and exact one-to-one matching','No Tally ledger-mapping exports on Free'],
-  ca_solo:['Everything in CA Free','25 client records','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
-  ca_practice:['Everything in Solo','100 client records','Client-scoped review, invoice matching and reports','Larger statement-processing allowance'],
-  ca_firm:['Everything in Practice','Unlimited client records','Scheduled exports and practice review workflows','Higher monthly capacity for busy firms'],
+  personal_free:['PDF, CSV and image statement imports, including password-protected PDFs','1 personal financial account','Top 3 detected subscriptions & 3 active budgets','Clean CSV export'],
+  personal_plus:['Everything in Personal Free','Up to 3 personal bank, card or wallet accounts','Unlimited subscriptions, stop tracking & cancel guides','CSV + Formatted Excel (.xlsx)'],
+  personal_pro:['Everything in Personal Plus','Up to 8 personal financial accounts','Money Assistant, cash-flow summaries & financial reports','Scheduled exports, JSON & Excel (.xlsx)'],
+  ca_free:['1 client record','PDF, CSV and image imports with transaction and narration review','Basic reconciliation and CSV export','No Tally ledger-mapping exports on Free'],
+  ca_solo:['Everything in CA Free','15 client records','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
+  ca_practice:['Everything in Solo','50 client records','Split vouchers, Contra pairing & Suspense Excel round-trip','Larger statement-processing allowance'],
+  ca_firm:['Everything in Practice','200 client records','Scheduled exports, firm sign-off & staff/partner workflows','Need >200 clients? Contact us'],
  };
  return features[code]||['Extract and review transactions','Export verified records'];
 }
@@ -26,13 +26,13 @@ function planBullets(plan:Plan){
  * the full feature detail shown by planBullets. All capabilities are catalog-backed. */
 function publicHighlights(plan:Plan){
  const highlights:Record<string,string[]>={
-  personal_free:['PDF, CSV & image imports','Transaction review & up to 3 budgets','CSV & Excel exports'],
-  personal_plus:['Everything in Personal Free','Advanced budgets & subscriptions','Analytics & Money Assistant (2 years/question)'],
-  personal_pro:['Everything in Personal Plus','Cash-flow & financial reports','Scheduled exports, JSON & Money Assistant (10 years/question)'],
-  ca_free:['PDF, CSV & image imports','Transaction review & reconciliation','CSV & Excel exports; no Tally ledger mapping'],
+  personal_free:['PDF, CSV & image imports','Top 3 subscriptions & 3 budgets','Clean CSV export'],
+  personal_plus:['Everything in Personal Free','Unlimited subscriptions & cancel guides','CSV & Formatted Excel (.xlsx)'],
+  personal_pro:['Everything in Personal Plus','Money Assistant, cash-flow & reports','Scheduled exports & JSON'],
+  ca_free:['PDF, CSV & image imports','Transaction review & reconciliation','Clean CSV export'],
   ca_solo:['Everything in CA Free','Ledger mapping & Tally XML INR vouchers','Category rules & practice audit trail'],
-  ca_practice:['Everything in CA Solo','Client review, invoice matching & reports','Higher monthly processing capacity'],
-  ca_firm:['Everything in CA Practice','Scheduled exports & practice reviews','Higher monthly processing capacity'],
+  ca_practice:['Everything in CA Solo','Split vouchers, Contra pairing & Suspense round-trip','Higher monthly processing capacity'],
+  ca_firm:['Everything in CA Practice','Scheduled exports & firm review workflows','Need >200 clients? Contact us'],
  };
  return highlights[plan.code.replace('_annual','')]||planBullets(plan).slice(0,3);
 }
@@ -80,7 +80,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    await loadRazorpayCheckout();
    const scope=`${checkoutFamily}:${checkoutWorkspace}:${pack?'pack':'plan'}:${code}:${checkoutCurrency}`;
    const key=keys.current[scope]||(keys.current[scope]=crypto.randomUUID());
-   const r=await fetch(pack?`/api/billing/create-payg-order?workspaceId=${encodeURIComponent(checkoutWorkspace)}`:'/api/billing/create-subscription',{
+   const r=await fetch(pack?(checkoutWorkspace?`/api/billing/create-payg-order?workspaceId=${encodeURIComponent(checkoutWorkspace)}`:'/api/billing/create-payg-order'):'/api/billing/create-subscription',{
     method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},
     body:JSON.stringify(pack?{packCode:code,currency:checkoutCurrency,expectedAmountMinor:expected.amount_minor}:{planCode:code,currency:checkoutCurrency,expectedAmountMinor:expected.amount_minor,workspaceId:checkoutFamily==='ca'?checkoutWorkspace||undefined:undefined}),
     signal:AbortSignal.timeout(60000),
@@ -122,7 +122,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
  const visible=plans.filter(p=>(p.active||p.code===currentPlanCode)&&p.family===family&&p.code!=='ca_enterprise'&&p.billing_interval!=='custom'&&(p.amount_inr_paise===0||p.billing_interval===(annual?'yearly':'monthly')));
  const currentPlan=plans.find(p=>p.code===currentPlanCode);
  const annualAvailable=plans.some(p=>p.family===family&&p.active&&p.billing_interval==='yearly');
- const workspaceIsPaid=lockedFamily==='ca'&&!!currentPlanCode&&currentPlanCode!=='ca_free';
+ const workspaceIsPaid=Boolean(lockedFamily&&currentPlanCode&&currentPlanCode!==(lockedFamily==='ca'?'ca_free':'personal_free'));
  const hasPaidPlan=Boolean(currentPlanCode&&currentPlanCode!==(family==='ca'?'ca_free':'personal_free'));
  return <section className="plan-comparison pricing-system" data-pricing-family={family} data-pricing-context={lockedFamily?'workspace':'public'} aria-label="Compare workspace plans">
   {!lockedFamily&&<div className="pricing-public-toolbar">
@@ -219,27 +219,29 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
          ?<Link className="btn pricing-plan-setup" href="/workspaces/new">Set up a CA workspace</Link>
          :purchasable
           ?<button className="btn primary" disabled={!!busy} onClick={()=>checkout(p.code)}>{busy===p.code?'Opening checkout…':'Choose plan'}</button>
-          :<span className="pricing-action-note">{!paymentReady?'Checkout temporarily unavailable':!canPurchase?'Practice owner manages purchases':!currenciesReady?'Checking price availability…':'Not available for this currency'}</span>}
+          :currency==='INR'&&p.active&&!p.razorpay_plan_id&&paymentReady
+           ?<button type="button" className="btn" disabled>Checkout updating</button>
+           :<span className="pricing-action-note">{!paymentReady?'Checkout temporarily unavailable':!canPurchase?'Practice owner manages purchases':!currenciesReady?'Checking price availability…':'Not available for this currency'}</span>}
      </div>
     </article>;
    })}
   </div>
   {visible.length===0&&<p className="status" role="status">No plans are currently available for this selection.</p>}
-  {family==='ca'&&lockedFamily==='ca'&&packs.length>0&&paymentReady&&<section className="card extra-page-section">
+  {lockedFamily&&packs.length>0&&paymentReady&&<section className="card extra-page-section">
    <div className="extra-page-intro">
     <h2>Extra processing pages</h2>
-    <p className="muted">For active paid CA workspaces. Credits stay with the purchasing workspace, never expire, and are used after the monthly page allowance.</p>
-    {!workspaceIsPaid&&<p className="pricing-pack-gate">Choose a paid CA plan before buying extra page credits.</p>}
+    <p className="muted">For active paid {family==='ca'?'CA':'Personal'} workspaces. 12-month validity, scoped to the purchasing workspace, and deducted after monthly quota (FIFO by earliest expiry).</p>
+    {!workspaceIsPaid&&<p className="pricing-pack-gate">Upgrade to a paid {family==='ca'?'CA':'Personal'} plan to buy extra pages.</p>}
    </div>
    <div className="page-pack-grid" aria-label="Extra processing page packs">{packs.filter(p=>p.active).map(p=>{const localPrice=priceFor(currencyCatalog,'packs',p.code,currency,p.amount_inr_paise);return <article className="page-pack-card" key={p.code} aria-label={p.name}>
     <h3 className="page-pack-title"><span className="page-pack-count">{p.pages.toLocaleString('en-IN')}</span><span className="page-pack-unit">pages</span></h3>
-    <div className="page-pack-purchase"><p className="page-pack-price">{localPrice?formatMinor(localPrice.amount_minor,currency):`Unavailable in ${currency}`}</p><p className="page-pack-note">One-time credit pack</p></div>
+    <div className="page-pack-purchase"><p className="page-pack-price">{localPrice?formatMinor(localPrice.amount_minor,currency):`Unavailable in ${currency}`}</p><p className="page-pack-note">One-time credit pack · 12 months</p></div>
     {workspaceIsPaid?<button type="button" className="btn page-pack-action" disabled={!!busy||!canPurchase||!p.active||!currenciesReady||!localPrice} onClick={()=>checkout(p.code,true)}>{busy===p.code?'Opening checkout…':'Buy pages'}</button>
-    :<span className="page-pack-requirement">Paid CA plan required</span>}
+    :<span className="page-pack-requirement">Paid {family==='ca'?'CA':'Personal'} plan required</span>}
    </article>})}</div>
   </section>}
-  {family==='ca'&&!lockedFamily&&packs.some(p=>p.active)&&paymentReady&&<p className="pricing-public-pack-note">Need more pages? Extra credits are available with an active paid CA workspace.</p>}
-  <p className="muted plan-terms-footnote">{lockedFamily?'Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.':'Monthly allowances reset each UTC month, including on yearly plans. Unused pages do not roll over.'}{family==='ca'&&annual&&currency==='INR'?' Annual plans above ₹15,000 (CA Practice at ₹17,990/yr and CA Firm at ₹39,990/yr) are not eligible for UPI AutoPay; use a card or other supported mandate at checkout.':''}</p>
+  {!lockedFamily&&packs.some(p=>p.active)&&paymentReady&&<p className="pricing-public-pack-note">Need more pages? Extra credits are available on active paid Personal &amp; CA plans (12-month validity).</p>}
+  <p className="muted plan-terms-footnote">{lockedFamily?'Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.':'Monthly allowances reset each UTC month, including on yearly plans. Unused pages do not roll over.'}{family==='ca'&&annual&&currency==='INR'?' Annual plans above ₹15,000 (CA Practice at ₹19,990/yr and CA Firm at ₹44,990/yr) are not eligible for UPI AutoPay; use a card or other supported mandate at checkout.':''}</p>
   <nav className="plan-policy-links" aria-label="Purchase policies"><Link href="/terms">Plan terms</Link><Link href="/refunds">Refunds &amp; cancellation</Link></nav>
  </section>;
 }

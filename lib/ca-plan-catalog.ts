@@ -69,6 +69,8 @@ export type CAUpgradeTier = {
   name: string;
   monthly: string | null;
   yearly: string | null;
+  hasMonthlyRzpPlan?: boolean;
+  hasAnnualRzpPlan?: boolean;
   features: string[];
   featured: boolean;
 };
@@ -120,12 +122,22 @@ export function buildCAUpgradeTiers(rows: unknown): CAUpgradeTier[] {
       if (key === 'priority_processing' && effective.has(HIGHER_PROCESSING_PRIORITY_FEATURE)) continue;
       features.push(FEATURE_LABELS[key]);
     }
-    return [{code, annualCode: `${code}_annual`, name: monthly.name.trim(), monthly: inr(monthly.amount_inr_paise), yearly: annual ? inr(annual.amount_inr_paise) : null, features, featured: index === 1}];
+    return [{
+      code,
+      annualCode: `${code}_annual`,
+      name: monthly.name.trim(),
+      monthly: inr(monthly.amount_inr_paise),
+      yearly: annual ? inr(annual.amount_inr_paise) : null,
+      hasMonthlyRzpPlan: Boolean(typeof monthly.razorpay_plan_id === 'string' && monthly.razorpay_plan_id.trim()),
+      hasAnnualRzpPlan: Boolean(annual && typeof annual.razorpay_plan_id === 'string' && annual.razorpay_plan_id.trim()),
+      features,
+      featured: index === 1,
+    }];
   });
 }
 
 export async function loadCAUpgradeTiers(supabase: SupabaseClient): Promise<CAUpgradeTier[]> {
   const codes = CA_PLAN_CODES.filter(code => code !== 'ca_free').flatMap(code => [code, `${code}_annual`]);
-  const {data, error} = await supabase.from('billing_plans').select('code,name,amount_inr_paise,page_limit,upload_limit,client_limit,features').in('code', codes).eq('active', true);
+  const {data, error} = await supabase.from('billing_plans').select('code,name,amount_inr_paise,page_limit,upload_limit,client_limit,features,razorpay_plan_id').in('code', codes).eq('active', true);
   return error ? [] : buildCAUpgradeTiers(data);
 }

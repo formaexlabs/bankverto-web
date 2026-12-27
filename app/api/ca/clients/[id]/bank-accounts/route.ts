@@ -8,11 +8,14 @@ async function gate(request: Request, clientId: string) {
   if (!ctx.ca || !UUID.test(clientId)) {
     return { error: NextResponse.json({ error: "Select a valid CA client." }, { status: 400 }) } as const;
   }
-  const { data: allowed } = await ctx.s.rpc("has_plan_feature", {
+  const { data: allowed, error: featureError } = await ctx.s.rpc("has_plan_feature", {
     p_user_id: ctx.user.id,
     p_workspace_id: ctx.workspaceId,
     p_feature_key: "ca_multi_bank_accounts",
   });
+  if (featureError) {
+    return { error: NextResponse.json({ error: "Unable to verify plan access right now. Please try again.", code: "feature_check_unavailable" }, { status: 503 }) } as const;
+  }
   if (allowed !== true) {
     return { error: NextResponse.json({ error: "Multi-bank accounts require an active CA plan.", code: "plan_required" }, { status: 403 }) } as const;
   }

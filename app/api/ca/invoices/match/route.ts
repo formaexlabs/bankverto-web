@@ -4,6 +4,13 @@ import {INVOICE_UUID} from '@/lib/ca-invoice-validation';
 export async function POST(request:Request){
  const ctx=await caInvoiceContext(request);
  if(!ctx)return NextResponse.json({error:'CA workspace manager access required.'},{status:403});
+ const {data:billAllowed,error:billFeatureError}=await ctx.s.rpc('has_plan_feature',{
+  p_user_id:ctx.user.id,
+  p_workspace_id:ctx.workspaceId,
+  p_feature_key:'ca_invoice_bill_allocations',
+ });
+ if(billFeatureError)return NextResponse.json({error:'Unable to verify plan access right now. Please try again.',code:'feature_check_unavailable'},{status:503});
+ if(billAllowed!==true)return NextResponse.json({error:'Invoice bill allocations require CA Firm or higher.',code:'plan_required'},{status:403});
  const data=await request.json().catch(()=>null);
  if(!data||typeof data!=='object'||Array.isArray(data))return NextResponse.json({error:'Invalid match request.'},{status:400});
  const invoiceId=data.invoiceId,transactionId=data.transactionId;
