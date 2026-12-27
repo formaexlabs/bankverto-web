@@ -26,7 +26,7 @@ export default function SemanticPrivacyPreference(){
    if(r.status===401){setPreference({status:'signed-out'});return}
    const d=await r.json();if(!r.ok)throw Error(d.error||'Preference could not save.');
    setPreference({status:'ready',enabled:d.enabled===true,available:d.available===true});
-   setSaved(d.enabled?'Enhanced AI is enabled for new uploads.':'Consent withdrawn. New expanded processing and pending persistence are no longer authorized.');
+   setSaved(d.enabled?'Enhanced AI is enabled for new uploads.':'Permission turned off. Future uploads will use standard processing only.');
   }catch(e){setError(e instanceof Error?e.message:'Preference could not save.')}finally{setBusy(false)}
  }
  return <div className="policy-semantic-choice" aria-busy={busy||preference.status==='loading'}>

@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { breadcrumbSchema, publicPageMetadata, safeJsonLd } from "@/lib/seo";
 import LegalDocumentLayout, { type LegalSection } from "@/app/components/caldera/LegalDocumentLayout";
 
@@ -6,29 +7,34 @@ export const metadata = publicPageMetadata({
   path: "/privacy",
   title: "Bankverto | Privacy Policy (DPDP Act 2023)",
   description:
-    "How Formaexlabs processes Personal Finance and CA client financial statements under India's Digital Personal Data Protection Act, 2023.",
+    "How Formaexlabs handles Personal Finance and CA client bank statements under India's Digital Personal Data Protection Act, 2023.",
 });
 
 const SECTIONS: LegalSection[] = [
   {
     id: "roles",
-    title: "1. Data Fiduciary vs. Data Processor Roles",
+    title: "1. Who Is Responsible for Your Data",
     plainEnglish:
-      "For Personal Finance accounts, Formaexlabs is the Data Fiduciary. For CA Workspaces, your CA Firm is the Data Fiduciary and Formaexlabs acts strictly as your Data Processor.",
+      "For Personal Finance accounts, Formaexlabs decides how your data is used to run the service. For CA Workspaces, your CA firm remains in charge and Formaexlabs works only on your firm's instructions.",
     content: (
       <>
         <p>
-          Bankverto is operated by <strong>Formaexlabs</strong> (Mumbai, Maharashtra, India) in compliance with India&apos;s{" "}
+          Bankverto is operated by <strong>Formaexlabs</strong> (Mumbai, Maharashtra, India) in
+          line with India&apos;s{" "}
           <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong>.
         </p>
         <ul>
           <li>
-            <strong>Personal Finance Workspace:</strong> When you upload your own bank or credit card statements, Formaexlabs acts as the{" "}
-            <strong>Data Fiduciary</strong> determining the purpose and means of processing solely to deliver your requested ledger, analytics, and subscription insights.
+            <strong>Personal Finance Workspace:</strong> When you upload your own bank or credit
+            card statements, Formaexlabs acts as the <strong>Data Fiduciary</strong>. We process
+            your statements solely to build your ledger, spending insights, and recurring-bill
+            summaries.
           </li>
           <li>
-            <strong>CA Workspace:</strong> When a Chartered Accountant, tax practitioner, or firm uploads third-party client statements, the{" "}
-            <strong>CA / Firm is the Data Fiduciary</strong> and Formaexlabs acts strictly as a <strong>Data Processor</strong> under the CA Data Processing Addendum (DPA).
+            <strong>CA Workspace:</strong> When a Chartered Accountant, tax practitioner, or firm
+            uploads client statements, the <strong>CA or firm is the Data Fiduciary</strong>.
+            Formaexlabs acts strictly as a <strong>Data Processor</strong> under our CA Data
+            Processing Addendum.
           </li>
         </ul>
       </>
@@ -36,70 +42,101 @@ const SECTIONS: LegalSection[] = [
   },
   {
     id: "zero-retention-ai",
-    title: "2. Ephemeral Source Files & Zero-Data-Retention AI",
+    title: "2. What Happens to Uploaded Files & AI Processing",
     plainEnglish:
-      "Raw PDFs, spreadsheets, and images are deleted automatically right after verified extraction. AI inference runs under Cloudflare Workers AI Zero Data Retention—never training models on your statements.",
+      "Your original PDF, spreadsheet, or image is stored temporarily in private, encrypted storage and automatically deleted right after your transactions are extracted. AI processing does not store your data or train models on it.",
     content: (
       <>
         <p>
-          Uploaded raw statement files (<code>PDF</code>, <code>CSV</code>, <code>XLSX</code>, <code>OFX</code>, <code>XML</code>, <code>MT940</code>, <code>JPG/PNG</code>) are stored temporarily in encrypted private object storage (AES-256) strictly for extraction.
+          Supported statement files (PDF, CSV, Excel spreadsheets, OFX, XML, MT940, and JPG/PNG
+          images) are placed in private storage protected with industry-standard encryption only
+          for as long as it takes to read and verify your transactions.
         </p>
         <ul>
           <li>
-            <strong>Immediate Post-Extraction Purge:</strong> Once the final verified page checkpoint is committed to your ledger, the raw source file is purged from storage and <code>source_deleted_at</code> is recorded. Failed or abandoned uploads are swept automatically within 24 hours.
+            <strong>Automatic Deletion After Reading:</strong> Once all pages of your statement
+            are read, checked, and saved to your ledger, the original uploaded file is
+            automatically deleted and the deletion time is recorded. If an upload fails or is
+            abandoned, it is cleaned up automatically within 24 hours.
           </li>
           <li>
-            <strong>Zero-Data-Retention AI Inference:</strong> Page images and minimized transaction text are processed via Cloudflare Workers AI (<code>@cf/google/gemma-4-26b-a4b-it</code>) with <code>store: false</code> under Zero Data Retention—no prompts, images, or outputs are logged or used for model training.
+            <strong>Zero-Data-Retention AI Inference:</strong> To read statement pages and turn
+            confusing bank narrations into plain descriptions, we use{" "}
+            <strong>Cloudflare Workers AI</strong> under zero-data-retention settings. Your page
+            images, transaction text, and outputs are not saved by the AI provider, are not logged
+            for reuse, and are never used to train AI models.
           </li>
         </ul>
       </>
     ),
   },
   {
-    id: "subprocessors",
-    title: "3. Authorized Sub-Processors",
+    id: "privacy-preferences",
+    title: "3. Optional Enhanced AI Categorisation",
     plainEnglish:
-      "We only share data with six vetted infrastructure providers needed to run authentication, AI extraction, hosting, payments, email, and optional analytics.",
+      "Optional enhanced AI categorisation is off by default. You can turn it on or withdraw your permission anytime in your account Settings, and turning it off stops future expanded processing immediately.",
     content: (
-      <div style={{ overflowX: "auto" }}>
-        <table className="workspace-ledger-table">
+      <>
+        <p>
+          Creating a Bankverto account does not automatically turn on optional enhanced AI
+          categorisation. When you choose to enable it, future statement uploads can use
+          additional AI analysis to improve transaction descriptions and category suggestions.
+        </p>
+        <p>
+          You stay in control of this choice at all times. To turn optional enhanced AI on or off
+          for future uploads, visit{" "}
+          <Link href="/settings#legal">Settings &rarr; Legal &amp; privacy</Link>. Withdrawing
+          your permission stops new expanded processing for future uploads, and previously saved
+          transactions are not automatically changed.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "subprocessors",
+    title: "4. Trusted Service Providers",
+    plainEnglish:
+      "We only work with six vetted service providers needed to sign you in, read statements, host the app, take payments, send emails, and run optional usage analytics.",
+    content: (
+      <div className="legal-table-wrap">
+        <table className="workspace-ledger-table legal-table">
           <thead>
             <tr>
-              <th>Sub-Processor</th>
-              <th>Purpose</th>
-              <th>Data Scope</th>
+              <th>Service Provider</th>
+              <th>What They Do</th>
+              <th>Information Shared</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Supabase (PostgreSQL &amp; Storage)</td>
-              <td>Authentication, RLS-isolated ledger storage, temporary encrypted upload staging</td>
-              <td>Account profile, extracted ledger rows, ephemeral source file</td>
+              <td>Supabase</td>
+              <td>Sign-in, isolated database storage, and temporary encrypted upload storage</td>
+              <td>Account profile, saved ledger entries, and temporary original file</td>
             </tr>
             <tr>
               <td>Cloudflare Workers AI</td>
-              <td>Zero-retention statement extraction &amp; transaction humanization (Gemma 4 26B)</td>
-              <td>Transient page images / minimized narrations (<code>store: false</code>)</td>
+              <td>Zero-retention statement reading and plain-English narration cleanup</td>
+              <td>Temporary page images and minimised transaction text (not stored)</td>
             </tr>
             <tr>
               <td>Vercel</td>
-              <td>Application hosting &amp; serverless queue workers (Mumbai <code>bom1</code> region)</td>
-              <td>In-transit encrypted HTTP &amp; queue payloads</td>
+              <td>Hosting the website and background processing (Mumbai region)</td>
+              <td>Encrypted requests and processing tasks while in transit</td>
             </tr>
             <tr>
               <td>Razorpay</td>
-              <td>Subscription &amp; PAYG order billing in INR/USD</td>
-              <td>Billing metadata &amp; payment verification</td>
+              <td>Subscription and pay-as-you-go billing in INR and USD</td>
+              <td>Billing details and payment confirmation</td>
             </tr>
             <tr>
               <td>Resend</td>
-              <td>Transactional account &amp; security emails</td>
-              <td>Recipient email &amp; notification metadata</td>
+              <td>Account, verification, and security emails</td>
+              <td>Your email address and message details</td>
             </tr>
             <tr>
               <td>PostHog (Optional)</td>
-              <td>Product analytics (when configured)</td>
-              <td>Pseudonymous usage events; zero financial amounts or narrations</td>
+              <td>Product usage analytics (only when configured)</td>
+              <td>Anonymous usage events with no financial amounts or bank narrations</td>
             </tr>
           </tbody>
         </table>
@@ -108,31 +145,46 @@ const SECTIONS: LegalSection[] = [
   },
   {
     id: "grievance",
-    title: "4. Your Rights & Mumbai Grievance Officer",
+    title: "5. Your Rights & Mumbai Grievance Officer",
     plainEnglish:
-      "You can access, correct, export, or permanently delete your workspace data anytime. Our Mumbai Grievance Officer acknowledges requests within 72 hours and resolves them within 15 days.",
+      "You can view, correct, export, or permanently delete your data at any time. Our Grievance Officer in Mumbai replies within 72 hours and aims to resolve requests within 15 days.",
     content: (
-      <p>
-        Under the DPDP Act 2023, you have the right to access, correction, erasure, and grievance redressal. Deleting a client in the CA Workspace or deleting your account triggers an atomic cascading deletion across all transactions, Tally profiles, invoice matches, and temporary export artifacts.
-        <br />
-        <br />
-        <strong>Grievance Officer:</strong> Formaexlabs, Mumbai, Maharashtra, India •{" "}
-        <a href="mailto:privacy@bankverto.com" style={{ textDecoration: "underline" }}>
-          privacy@bankverto.com
-        </a>{" "}
-        • SLA: <strong>72 hours acknowledgment</strong> / <strong>15 days resolution</strong>.
-      </p>
+      <>
+        <p>
+          Under the DPDP Act 2023, you have the right to access your personal data, ask for
+          corrections, request deletion, and raise a privacy complaint. Deleting a client in the
+          CA Workspace or closing your account permanently removes all related transactions, Tally
+          profiles, invoice matches, and temporary export files.
+        </p>
+        <p>
+          <strong>Grievance Officer:</strong> Formaexlabs, Mumbai, Maharashtra, India
+          <br />
+          <strong>Email:</strong>{" "}
+          <a href="mailto:privacy@bankverto.com">privacy@bankverto.com</a>
+          <br />
+          <strong>Response Commitment:</strong> Acknowledged within <strong>72 hours</strong> and
+          resolved within <strong>15 days</strong>.
+        </p>
+      </>
     ),
   },
   {
     id: "cookies",
-    title: "5. Essential Cookies & Session Storage",
+    title: "6. Essential Cookies & Session Storage",
     plainEnglish:
-      "We only use strictly necessary HTTP-only session cookies for Supabase authentication and CSRF protection—no third-party advertising trackers.",
+      "We use only essential, protected sign-in cookies to keep your session secure. We do not use third-party advertising trackers.",
     content: (
-      <p>
-        Bankverto sets strictly necessary authentication cookies (Supabase Auth session tokens) to keep your Personal Finance or CA Workspace session signed in securely. Optional product analytics run only when configured and never record financial amounts, account numbers, or raw statement narrations.
-      </p>
+      <>
+        <p>
+          Bankverto uses strictly necessary browser cookies to keep you signed in securely and to
+          protect your account against unauthorised requests. These cookies cannot be read by
+          page scripts and are not used for advertising.
+        </p>
+        <p>
+          Optional product analytics run only when configured and never record financial amounts,
+          bank account numbers, or raw statement text.
+        </p>
+      </>
     ),
   },
 ];
@@ -153,7 +205,7 @@ export default async function PrivacyPage() {
       />
       <LegalDocumentLayout
         title="Privacy Policy"
-        subtitle="DPDP Act 2023 compliant privacy notice covering Personal Finance and Chartered Accountant workspaces."
+        subtitle="A clear, DPDP Act 2023 privacy notice covering Personal Finance and Chartered Accountant workspaces."
         sections={SECTIONS}
       />
     </>
