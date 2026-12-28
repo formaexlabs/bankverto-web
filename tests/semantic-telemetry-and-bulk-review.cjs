@@ -119,3 +119,19 @@ assert.equal(
 );
 
 console.log('PASS semantic telemetry, resume guard, bulk-review lockout fix, cron cooldown, and UI copy contracts');
+
+// (g) afterLedgerCompleted runs enqueueUnifiedSemantics FIRST with an independent timeout
+// and logs semantic_enqueue_failed when enqueueing fails or times out.
+const statementJob = fs.readFileSync('lib/processing/statement-job.ts', 'utf8');
+const afterStart = statementJob.indexOf('async function afterLedgerCompleted(');
+assert(afterStart >= 0, 'missing afterLedgerCompleted');
+const afterBody = statementJob.slice(afterStart, afterStart + 2200);
+const enqueueIdx = afterBody.indexOf('enqueueUnifiedSemantics(job.document_id)');
+const remainingIdx = afterBody.indexOf('if (!Number.isFinite(remainingMs) || remainingMs < 8_000)');
+const autoBindIdx = afterBody.indexOf('autoBindDocumentBankAccount(');
+assert(enqueueIdx > 0 && remainingIdx > enqueueIdx, 'enqueueUnifiedSemantics must run BEFORE remainingMs < 8_000 guard');
+assert(autoBindIdx > enqueueIdx, 'enqueueUnifiedSemantics must run BEFORE autoBindDocumentBankAccount');
+assert.match(afterBody, /semantic_enqueue_timeout/);
+assert.match(afterBody, /code:\s*'semantic_enqueue_failed'/);
+assert.match(afterBody, /skipEnqueue:\s*true/);
+console.log('PASS afterLedgerCompleted enqueue-first ordering and failure warning contract');

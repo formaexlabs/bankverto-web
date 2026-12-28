@@ -173,3 +173,78 @@ test('contextual classifyTransactions passes explicit max_completion_tokens head
   assert.ok(seen[0].maxCompletionTokens>=15*320);
   assert.ok(seen[1].maxCompletionTokens>=1200);
 });
+
+test('extra items in model response never throw TypeError and valid rows survive',async context=>{
+  context.mock.method(globalThis,'fetch',async()=>Response.json({
+    success:true,
+    result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[
+      {clean_description:'Card Payment To Acme',merchant_name:'Acme',category_slug:'groceries',confidence:0.92,needs_review:false,review_reason:null},
+      {clean_description:'Extra Phantom Item',merchant_name:'Phantom',category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+    ]})}}]},
+  }));
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  const result=await provider.classifyTransactions(
+    [{direction:'debit',rawNarration:'CARD ACME STORE',amount:'10.00',currency:'INR',workspaceType:'personal'}],
+    undefined,
+    {contextual:true,workspaceType:'personal'},
+  );
+  assert.equal(result.length,1);
+  assert.equal(result[0].title,'Card Payment To Acme');
+});
+
+test('all-invalid semantic items preserve model, subStage parse, and static PII-free rule detail',async context=>{
+  const secret='SecretVendor99887766';
+  const warnings=[];
+  const origWarn=console.warn;
+  console.warn=(...args)=>warnings.push(args);
+  try{
+    context.mock.method(globalThis,'fetch',async()=>Response.json({
+      success:true,
+      result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[
+        {clean_description:`Payment ${secret}`,merchant_name:secret,category_slug:'groceries',confidence:'0.9'},
+      ]})}}]},
+    }));
+    const provider=createStatementWorkersAi({
+      BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+      BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+    });
+    await assert.rejects(
+      ()=>provider.classifyTransactions(
+        [{direction:'debit',rawNarration:`CARD ${secret}`,amount:'10.00',currency:'INR',workspaceType:'personal'}],
+        undefined,
+        {contextual:true,workspaceType:'personal'},
+      ),
+      err=>{
+        assert.ok(err instanceof WorkersAiError);
+        assert.equal(err.message,'invalid_output');
+        assert.equal(err.subStage,'parse');
+        assert.equal(err.model,PROCESSING_CONFIG.descriptionFallbackModel);
+        assert.match(String(err.cause),/^field:[a-z_]+\/rule:[a-z_]+/);
+        assert.match(String(err.cause),/^[a-z0-9_.:/=-]{1,120}$/i);
+        assert.doesNotMatch(String(err.cause),/SecretVendor|99887766/i);
+        return true;
+      },
+    );
+    const fallbackWarn=warnings.find(w=>w[0]==='semantic_primary_model_fallback');
+    assert.ok(fallbackWarn,'expected semantic_primary_model_fallback warning');
+    assert.equal(fallbackWarn[1].primaryModel,PROCESSING_CONFIG.descriptionPrimaryModel);
+    assert.match(String(fallbackWarn[1].errorDetail),/^field:[a-z_]+\/rule:[a-z_]+/);
+    assert.doesNotMatch(JSON.stringify(fallbackWarn[1]),/SecretVendor|99887766/i);
+  }finally{
+    console.warn=origWarn;
+  }
+});
+
+test('non-WorkersAiError unknown_error preserves static err_type without leaking message',async()=>{
+  const events=[];
+  const x=fixture(20);
+  x.options.diagnostic=e=>events.push(e);
+  x.options.classify=async()=>{throw new TypeError("Cannot read properties of undefined (reading 'secretperson')");};
+  assert.equal(await runSemanticBatches(x.options),'interrupted');
+  assert.equal(events[0].errorCode,'unknown_error');
+  assert.equal(events[0].errorDetail,'err_type:TypeError');
+  assert.doesNotMatch(JSON.stringify(events[0]),/secretperson/i);
+});

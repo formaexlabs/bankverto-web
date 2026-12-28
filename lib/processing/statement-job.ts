@@ -159,8 +159,9 @@ import {scanAndFlagWorkspaceCrossAccountTransfers} from '../cross-account-transf
  */
 async function enrichUnknownMerchantCategories(
   db: ReturnType<typeof createServiceAdmin>, documentId:string, signal:AbortSignal,
+  options:{skipEnqueue?:boolean} = {},
 ) {
-  if(await enqueueUnifiedSemantics(documentId))return true;
+  if(!options.skipEnqueue && await enqueueUnifiedSemantics(documentId))return true;
   if(signal.aborted)return false;
   await runInlineTier2BatchedEnrichment(db, documentId, signal).catch(() => undefined);
   const budget=AbortSignal.any([signal,AbortSignal.timeout(18_000)]);
@@ -379,8 +380,29 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
   // completed, so nothing here can fail, delay or undo a finished statement. Semantic work is
   // queued; account matching and cross-account scans are best-effort and time-boxed.
   async function afterLedgerCompleted(input: {filename: string|null; headerText?: string; narrations: string[]; currency: string|null}) {
+    // Always attempt queue handoff first under a short independent timeout so late
+    // finalization or slow account-matching helpers never defer categorization to daily cron.
+    let semanticHandled = false;
+    let enqueueTimer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      semanticHandled = await Promise.race([
+        enqueueUnifiedSemantics(job.document_id),
+        new Promise<never>((_, reject) => {
+          enqueueTimer = setTimeout(() => reject(new Error('semantic_enqueue_timeout')), 10_000);
+        }),
+      ]);
+    } catch {
+      console.warn('statement_enrichment_diagnostic', {
+        stage: 'semantic',
+        code: 'semantic_enqueue_failed',
+        documentId: job.document_id,
+      });
+    } finally {
+      if (enqueueTimer) clearTimeout(enqueueTimer);
+    }
+
     const remainingMs = Math.floor(jobDeadlineMs - (Date.now() - startedAt) - 15_000);
-    if (!Number.isFinite(remainingMs) || remainingMs < 8_000) return; // The semantic recovery route and later review pick it up.
+    if (!Number.isFinite(remainingMs) || remainingMs < 8_000) return; // Enqueue already ran above.
     let optional: AbortSignal;
     try { optional = AbortSignal.any([deadline, AbortSignal.timeout(remainingMs)]); } catch { return; }
     try {
@@ -396,7 +418,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       if (!optional.aborted) await scanAndFlagWorkspaceCrossAccountTransfers(db, job.workspace_id, job.document_id);
     } catch { /* Cross-account candidate scan is best-effort. */ }
     try {
-      if (!optional.aborted) await enrichUnknownMerchantCategories(db, job.document_id, optional);
+      if (!semanticHandled && !optional.aborted) await enrichUnknownMerchantCategories(db, job.document_id, optional, {skipEnqueue: true});
     } catch { console.warn('statement_enrichment_diagnostic',{stage:'category',code:'category_enrichment_failed'}); }
   }
 
