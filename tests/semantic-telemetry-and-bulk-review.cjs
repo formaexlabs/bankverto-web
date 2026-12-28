@@ -48,4 +48,70 @@ assert.doesNotMatch(ui, /statement_semantic_dispatch|statement_semantic_ai_attem
 assert.match(ui, /retriesExhausted/);
 assert.match(ui, /temporaryServiceIssue/);
 
-console.log('PASS semantic telemetry, resume guard, bulk-review lockout fix, and UI copy contracts');
+// (f) Cron recovery caps to max 1 doc per sweep, honors 429 cooldown & resume_count, and records semantic neurons
+assert.match(job, /p_slot:\s*'semantic'/);
+assert.match(job, /onUsage:\s*recordSemanticNeurons/);
+assert.match(job, /isCronSemanticRecoveryEligible/);
+assert.match(job, /for\(let i=0;i<5&&sent<1&&!signal\.aborted;i\+\+\)/);
+assert.doesNotMatch(job, /recover_stale_semantic_dispatches',\{p_document_id:null\}/);
+
+const Module = require('node:module');
+const ts = require('typescript');
+function loadSemanticJob() {
+  const file = 'lib/processing/semantic-job.ts';
+  const mod = new Module(file, module);
+  mod.filename = file;
+  mod.paths = module.paths;
+  const base = mod.require.bind(mod);
+  mod.require = (key) => {
+    if (key === 'server-only') return {};
+    if (key === '@vercel/queue') return { send: async () => undefined };
+    if (key === '../supabase/service-admin') return { createServiceAdmin: () => ({}) };
+    if (key === './vision-consent') return { hasStatementVisionConsent: async () => false, hasStatementGridConsent: async () => false };
+    if (key === '../legal-policy') return { unifiedSemanticScopeConfigured: () => false };
+    if (key === './workers-ai.mjs') return { createStatementWorkersAi: () => ({}) };
+    if (key === './category-resolver') return { ensureDefaultCategories: async () => [], resolveCategoryId: () => null };
+    if (key === '../universal-narration-parser') return { isolateCounterpartyAndLabel: () => ({}) };
+    if (key === './config') return { PROCESSING_CONFIG: { semanticPatternsPerBatch: 30 } };
+    if (key === './transaction-schema-guard') return { sanitizeTransactionPatch: (p) => p };
+    return base(key);
+  };
+  mod._compile(
+    ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText,
+    file,
+  );
+  return mod.exports;
+}
+
+const { isCronSemanticRecoveryEligible } = loadSemanticJob();
+const now = Date.parse('2026-12-28T05:00:00.000Z');
+assert.equal(isCronSemanticRecoveryEligible({ document_id: 'a', resume_count: 5 }, now), false, 'respects max 5 resumes');
+assert.equal(
+  isCronSemanticRecoveryEligible({ document_id: 'a', resume_count: 0, lease_until: '2026-12-28T05:05:00.000Z' }, now),
+  false,
+  'skips active lease',
+);
+assert.equal(
+  isCronSemanticRecoveryEligible({ document_id: 'a', resume_count: 0, last_http_status: 429, last_error_code: 'provider_rate_limited', last_interrupted_at: '2026-12-28T04:55:00.000Z' }, now),
+  false,
+  'enforces 10m cooldown after 429',
+);
+assert.equal(
+  isCronSemanticRecoveryEligible({ document_id: 'a', resume_count: 0, last_http_status: 429, last_error_code: 'provider_rate_limited', last_interrupted_at: '2026-12-28T04:49:00.000Z' }, now),
+  true,
+  'allows recovery after 10m burst 429 cooldown',
+);
+assert.equal(
+  isCronSemanticRecoveryEligible({ document_id: 'a', resume_count: 0, last_http_status: 429, last_error_detail: 'cf_code:4006/reason:quota_daily', last_interrupted_at: '2026-12-28T04:30:00.000Z' }, now),
+  false,
+  'enforces 60m cooldown for daily quota exhaustion',
+);
+assert.equal(
+  isCronSemanticRecoveryEligible({ document_id: 'a', resume_count: 0, last_http_status: 429, last_error_detail: 'cf_code:4006/reason:quota_daily', last_interrupted_at: '2026-12-28T03:59:00.000Z' }, now),
+  true,
+  'allows recovery after 60m daily quota cooldown',
+);
+
+console.log('PASS semantic telemetry, resume guard, bulk-review lockout fix, cron cooldown, and UI copy contracts');

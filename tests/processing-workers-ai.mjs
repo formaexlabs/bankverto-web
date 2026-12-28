@@ -318,17 +318,20 @@ test('compact classification deduplicates and validates direction, with redacted
   assert.equal(fetch.mock.callCount(),1);
   assert.deepEqual(proposals.map(p=>[p.index,p.category,p.title]),[[0,'Investments','Monthly brokerage'],[1,'Interest Income','Deposit interest credited'],[3,'Investments','Monthly brokerage']]);
 });
-test('fallback on malformed JSON and 429; authorization rechecked before fallback',async context=>{
+test('fallback on malformed JSON and persistent 429; authorization rechecked before fallback',async context=>{
   let n=0; const fetch=context.mock.method(globalThis,'fetch',async(url)=>{
     assert.match(url,/(?:llama-3\.3-70b-instruct-fp8-fast|llama-3\.1-8b-instruct-fp8-fast)$/);
-    if(++n%2===1){return n===1?new Response('',{status:429}):result({wrong:[]});}
+    n++;
+    if(n===1||n===2)return new Response('',{status:429});
+    if(n===4||n===6)return result({wrong:[]});
     return result({r:[[0,1,'Food order','Swiggy',0,96]]});
   });
   const client=createStatementWorkersAi(environment),rows=[{direction:'debit',rawNarration:'SWIGGY'}];
-  const a=await client.classifyTransactions(rows);assert.equal(a[0].model,'@cf/meta/llama-3.1-8b-instruct-fp8-fast');
-  const b=await client.classifyTransactions(rows);assert.equal(b[0].category,'Food & Dining');
-  let authorizations=0;await assert.rejects(client.classifyTransactions(rows,undefined,{authorize:async()=>++authorizations===1}),/consent_required/);
-  assert.equal(fetch.mock.callCount(),5);
+  const noSleep={sleep:async()=>{}};
+  const a=await client.classifyTransactions(rows,undefined,noSleep);assert.equal(a[0].model,'@cf/meta/llama-3.1-8b-instruct-fp8-fast');
+  const b=await client.classifyTransactions(rows,undefined,noSleep);assert.equal(b[0].category,'Food & Dining');
+  let authorizations=0;await assert.rejects(client.classifyTransactions(rows,undefined,{authorize:async()=>++authorizations===1,sleep:async()=>{}}),/consent_required/);
+  assert.equal(fetch.mock.callCount(),6);
 });
 test('split malformed/truncated primary and fallback; valid child groups survive',async context=>{
   let n=0;
@@ -611,4 +614,104 @@ test('text grid transport and model extraction use no local interpretation or ba
  assert.equal(fetch.mock.callCount(),1);
  assert.deepEqual(value.rows,[['2026-11-20','Synthetic payment','-2.1234','5.00'],[null,'Unclear',null,null]]);
  assert.equal(value.closingBalance,'999.99');
+});
+
+test('retries transient 429 honoring Retry-After <= 8s and reports safe metadata without PII', async context => {
+  const sleeps = [];
+  const usages = [];
+  let calls = 0;
+  const fetch = context.mock.method(globalThis, 'fetch', async (url) => {
+    calls++;
+    assert.match(url, /@cf\/meta\/llama-3\.3-70b-instruct-fp8-fast$/);
+    if (calls === 1) {
+      return new Response(
+        JSON.stringify({ success: false, errors: [{ code: 3040, message: 'Rate limit exceeded for secret narration foo@bar.com' }] }),
+        { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '3' } },
+      );
+    }
+    return Response.json({
+      success: true,
+      result: {
+        usage: { prompt_tokens: 1000, completion_tokens: 200 },
+        choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ items: [{ clean_description: 'UPI Payment To Acme', merchant_name: 'Acme', category_slug: 'groceries', payment_rail: 'upi', purpose_context: null, transaction_intent: 'Merchant Purchase', confidence: 0.92, needs_review: false, review_reason: null }] }) } }],
+      },
+    });
+  });
+  const [proposal] = await createStatementWorkersAi(environment).classifyTransactions(
+    [{ direction: 'debit', rawNarration: 'UPI/ACME STORE', workspaceType: 'personal', amount: '100.00', currency: 'INR' }],
+    undefined,
+    {
+      contextual: true,
+      sleep: async (ms) => { sleeps.push(ms); },
+      onUsage: async (neurons) => { usages.push(neurons); },
+    },
+  );
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.deepEqual(sleeps, [3000]);
+  assert.equal(usages.length, 1);
+  assert.ok(usages[0] > 0);
+  assert.equal(proposal.category, 'Groceries');
+});
+
+test('daily-quota 429 fails immediately without retrying or hitting fallback, with safe errorDetail', async context => {
+  const sleeps = [];
+  const warnings = [];
+  context.mock.method(console, 'warn', (tag, payload) => { warnings.push({ tag, payload }); });
+  const fetch = context.mock.method(globalThis, 'fetch', async () => new Response(
+    JSON.stringify({ success: false, errors: [{ code: 4006, message: 'You have used up your daily free allocation of 10,000 neurons for PRIVATE_NARRATION' }] }),
+    { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '120' } },
+  ));
+  let caught;
+  try {
+    await createStatementWorkersAi(environment).classifyTransactions(
+      [{ direction: 'debit', rawNarration: 'UPI/PRIVATE_NARRATION', workspaceType: 'personal' }],
+      undefined,
+      { contextual: true, sleep: async (ms) => { sleeps.push(ms); } },
+    );
+  } catch (err) {
+    caught = err;
+  }
+  assert.equal(fetch.mock.callCount(), 1, 'must not retry or hammer fallback on daily quota exhaustion');
+  assert.deepEqual(sleeps, []);
+  assert.equal(caught.message, 'provider_rate_limited');
+  assert.equal(caught.httpStatus, 429);
+  assert.equal(caught.cfCode, 4006);
+  assert.equal(caught.retryAfterSeconds, 120);
+  assert.equal(caught.isDailyQuota, true);
+  assert.equal(caught.cause, 'cf_code:4006/reason:quota_daily/retry_after:120s');
+  assert.match(caught.cause, /^[a-z0-9_.:/=-]{1,120}$/i);
+  assert.doesNotMatch(caught.cause, /PRIVATE_NARRATION/i);
+  assert.equal(warnings[0]?.tag, 'semantic_provider_quota_exhausted');
+});
+
+test('logs safe primary fallback warning when primary fails with 400 param error and fallback succeeds', async context => {
+  const warnings = [];
+  context.mock.method(console, 'warn', (tag, payload) => { warnings.push({ tag, payload }); });
+  const fetch = context.mock.method(globalThis, 'fetch', async (url) => {
+    if (url.endsWith('/@cf/meta/llama-3.3-70b-instruct-fp8-fast')) {
+      return new Response(
+        JSON.stringify({ success: false, errors: [{ code: 5006, message: 'Unsupported parameter chat_template_kwargs PRIVATE_TEXT' }] }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    return Response.json({
+      success: true,
+      result: {
+        choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ items: [{ clean_description: 'Card Payment To Coffee Shop', merchant_name: 'Coffee Shop', category_slug: 'food-and-dining', payment_rail: 'card', purpose_context: null, transaction_intent: 'Merchant Purchase', confidence: 0.9, needs_review: false, review_reason: null }] }) } }],
+      },
+    });
+  });
+  const [proposal] = await createStatementWorkersAi(environment).classifyTransactions(
+    [{ direction: 'debit', rawNarration: 'POS COFFEE SHOP PRIVATE_TEXT', workspaceType: 'personal' }],
+    undefined,
+    { contextual: true },
+  );
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.equal(proposal.model, '@cf/meta/llama-3.1-8b-instruct-fp8-fast');
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0].tag, 'semantic_primary_model_fallback');
+  assert.equal(warnings[0].payload.httpStatus, 400);
+  assert.equal(warnings[0].payload.cfCode, 5006);
+  assert.equal(warnings[0].payload.errorDetail, 'cf_code:5006/reason:param_error');
+  assert.doesNotMatch(JSON.stringify(warnings[0]), /PRIVATE_TEXT/i);
 });

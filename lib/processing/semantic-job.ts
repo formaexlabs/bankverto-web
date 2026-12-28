@@ -61,14 +61,65 @@ export async function enqueueUnifiedSemantics(documentId:string){
   // Already dispatched, done or interrupted still belongs to this pipeline.
   return true;
 }
+export const MAX_CRON_AUTO_RESUMES = 5;
+export const RATE_LIMIT_BASE_COOLDOWN_MS = 10 * 60_000;
+export const RATE_LIMIT_MAX_COOLDOWN_MS = 60 * 60_000;
+
+export type SemanticDispatchRecoveryRow = {
+  document_id: string;
+  resume_count?: number | null;
+  last_error_code?: string | null;
+  last_http_status?: number | null;
+  last_error_detail?: string | null;
+  last_interrupted_at?: string | null;
+  lease_until?: string | null;
+  updated_at?: string | null;
+};
+
+export function isCronSemanticRecoveryEligible(row: SemanticDispatchRecoveryRow, nowMs = Date.now()): boolean {
+  const resumeCount = Number(row.resume_count ?? 0);
+  if (resumeCount >= MAX_CRON_AUTO_RESUMES) return false;
+  if (row.lease_until) {
+    const leaseMs = Date.parse(row.lease_until);
+    if (Number.isFinite(leaseMs) && leaseMs > nowMs) return false;
+  }
+  const isRateLimited = row.last_http_status === 429 || row.last_error_code === 'provider_rate_limited';
+  if (isRateLimited) {
+    const interruptedRaw = row.last_interrupted_at ?? row.updated_at;
+    const interruptedMs = interruptedRaw ? Date.parse(interruptedRaw) : Number.NaN;
+    if (!Number.isFinite(interruptedMs)) return false;
+    const isDailyQuota = typeof row.last_error_detail === 'string' && row.last_error_detail.includes('reason:quota_daily');
+    const cooldownMs = isDailyQuota
+      ? RATE_LIMIT_MAX_COOLDOWN_MS
+      : Math.min(RATE_LIMIT_MAX_COOLDOWN_MS, RATE_LIMIT_BASE_COOLDOWN_MS * (2 ** Math.min(Math.max(resumeCount, 0), 3)));
+    if (nowMs - interruptedMs < cooldownMs) return false;
+  }
+  return true;
+}
+
 export async function reconcileSemanticDispatches(){
   if(!unifiedSemanticEnabled())return {sent:0,interrupted:0,failed:0,disabled:true};
   const signal=AbortSignal.timeout(25_000);
   const db=createServiceAdmin(signal);
   await db.rpc('prune_statement_semantic_cache').then(()=>undefined,()=>undefined);
-  await db.rpc('recover_stale_semantic_dispatches',{p_document_id:null}).then(()=>undefined,()=>undefined);
+  // Recover at most 1 eligible interrupted document per cron sweep so we never
+  // blast multiple rate-limited statements at Cloudflare concurrently, and never
+  // bypass the resume_count cap or 429 cooldown window.
+  const nowMs=Date.now();
+  const interruptedRes=await db
+    .from('statement_semantic_dispatch')
+    .select('document_id,resume_count,last_error_code,last_http_status,last_error_detail,last_interrupted_at,lease_until,updated_at')
+    .eq('state','interrupted')
+    .order('updated_at',{ascending:true})
+    .limit(20);
+  if(!interruptedRes.error&&Array.isArray(interruptedRes.data)){
+    const candidate=(interruptedRes.data as SemanticDispatchRecoveryRow[]).find(row=>isCronSemanticRecoveryEligible(row,nowMs));
+    if(candidate){
+      await db.rpc('recover_stale_semantic_dispatches',{p_document_id:candidate.document_id}).then(()=>undefined,()=>undefined);
+    }
+  }
   let sent=0,interrupted=0,failed=0;
-  for(let i=0;i<20&&!signal.aborted;i++){
+  for(let i=0;i<5&&sent<1&&!signal.aborted;i++){
     const d=await leaseDispatch(db,null);
     if(d===null)break;
     if(d==='interrupted'){interrupted++;continue;}
@@ -127,6 +178,11 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
     model?: string | null;
     errorDetail?: string | null;
   };
+  const recordSemanticNeurons=async(neurons:number)=>{
+    await createServiceAdmin(AbortSignal.timeout(4000))
+      .rpc('record_cloudflare_ai_neurons',{p_slot:'semantic',p_neurons:neurons})
+      .then(()=>undefined,()=>undefined);
+  };
   const failureState: { current: SemanticFailure | null } = { current: null };
   const outcome=await runSemanticBatches({
     signal:budget,
@@ -139,7 +195,7 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
       if(r.error)throw Error('semantic_claim_failed');
       return r.data;
     },
-    classify:async rows=>provider.classifyTransactions(rows,budget,{contextual:true,catalogue:await systemCatalogue(),authorize:()=>hasSemanticConsent(db,documentId),diagnostic:event=>console.info('semantic_model_diagnostic',event)}),
+    classify:async rows=>provider.classifyTransactions(rows,budget,{contextual:true,catalogue:await systemCatalogue(),authorize:()=>hasSemanticConsent(db,documentId),diagnostic:event=>console.info('semantic_model_diagnostic',event),onUsage:recordSemanticNeurons}),
     save:async(payload,proposals)=>{
       const r=await db.rpc('save_statement_semantic_batch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_source_sha256:payload.source_sha256,p_batch_id:payload.batch_id,p_proposals:proposals});
       if(r.error){
