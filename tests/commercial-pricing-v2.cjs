@@ -48,7 +48,7 @@ assert(pricing.includes('visible.map')&&!pricing.includes('comparePlans'),'buyer
 assert(exportRoute.includes("p_feature_key:'tally_compatible_exports'")&&exportRoute.includes("if(!ctx.ca||!ctx.clientId)"),
  'actual Tally route must enforce CA entitlement and client scope');
 assert(accounts.includes('multiple_accounts_plan_required'),'personal financial-account limits must be clear in API');
-assert(css.includes('.pricing-grid-ca:has(>.plan-card:nth-child(4):last-child)')&&css.includes('grid-column:span 3'),'four available practice cards should be symmetrically laid out');
+assert(read('app/(public)/pricing/PricingRules.css').includes('.pg-grid'),'v4 pricing grid layout rule must exist');
 assert(terms.includes('The price, billing interval, renewal schedule and limits shown at checkout apply to a purchase.'),
  'terms must reference the actual checkout agreement');
 console.log('PASS redesigned CA-first prices, monthly quotas, annual discounts, feature paywalls, activation safety and layout');

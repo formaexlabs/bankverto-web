@@ -1016,4 +1016,228 @@ $function$;
 REVOKE ALL ON FUNCTION public.refund_document_payg_pages(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.refund_document_payg_pages(uuid) TO service_role;
 
+-- ============================================================================
+-- 8. Align get_ca_workspace_usage, get_statement_upload_allowance, and
+--    rollback_partial_statement_finalization with remaining_pages FIFO lots
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.get_ca_workspace_usage(p_workspace_id uuid)
+RETURNS TABLE(
+  workspace_id uuid,
+  plan_code text,
+  plan_name text,
+  page_limit integer,
+  pages_used bigint,
+  payg_balance bigint,
+  seat_limit integer,
+  seats_used bigint,
+  client_limit integer,
+  clients_used bigint,
+  subscription_status text,
+  current_period_start timestamp with time zone,
+  current_period_end timestamp with time zone,
+  cancel_at_period_end boolean
+)
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+ if not public.is_ca_workspace_manager(p_workspace_id) then raise exception 'workspace_manager_required'; end if;
+ if not exists(select 1 from public.workspaces where id=p_workspace_id and workspace_type='ca') then raise exception 'ca_workspace_required'; end if;
+ return query
+ select p_workspace_id,p.code,p.name,p.page_limit,
+  (select coalesce(sum(u.pages),0)::bigint from public.document_usage u where u.quota_reset_at is null and u.workspace_id=p_workspace_id and u.period_start=date_trunc('month',now() at time zone 'UTC')::date),
+  (select coalesce(sum(coalesce(l.remaining_pages,0)),0)::bigint
+   from public.payg_credit_ledger l
+   where l.workspace_id=p_workspace_id
+     and l.pages_delta>0
+     and l.remaining_pages>0
+     and l.expires_at>clock_timestamp()),
+  p.seat_limit,(select count(*) from public.workspace_members m where m.workspace_id=p_workspace_id and m.client_id is null),
+  p.client_limit,(select count(*) from public.ca_clients c where c.workspace_id=p_workspace_id and c.status<>'archived'),
+  coalesce(s.status,'free'),s.current_period_start,s.current_period_end,coalesce(s.cancel_at_period_end,false)
+ from public.billing_plans p
+ left join lateral(
+  select * from public.subscriptions s
+  where s.workspace_id=p_workspace_id and s.plan_id=p.id and s.status='active' and s.current_period_end>now()
+  order by s.created_at desc limit 1
+ ) s on true
+ where p.id=public.effective_workspace_plan(p_workspace_id);
+end; $function$;
+
+REVOKE ALL ON FUNCTION public.get_ca_workspace_usage(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_ca_workspace_usage(uuid) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.get_statement_upload_allowance(p_workspace_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  w public.workspaces%rowtype;
+  p public.billing_plans%rowtype;
+  used bigint;
+  pages_used bigint;
+  payg_bal bigint := 0;
+  cap integer;
+  page_cap integer;
+  is_admin_owner boolean := false;
+  period date := date_trunc('month', now() at time zone 'UTC')::date;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'authentication_required'; END IF;
+  SELECT * INTO w FROM public.workspaces WHERE id = p_workspace_id;
+  IF w.id IS NULL OR NOT public.is_workspace_member(w.id)
+     OR (w.workspace_type = 'personal' AND w.owner_id IS DISTINCT FROM auth.uid())
+     OR w.workspace_type NOT IN ('personal', 'ca') THEN
+    RAISE EXCEPTION 'workspace_access_denied';
+  END IF;
+
+  SELECT * INTO p FROM public.billing_plans WHERE id = public.effective_workspace_plan(w.id);
+  IF p.id IS NULL OR p.family IS DISTINCT FROM w.workspace_type THEN RAISE EXCEPTION 'plan_unavailable'; END IF;
+
+  IF p.code = 'personal_free' THEN
+    SELECT count(*), coalesce(sum(du.pages) FILTER (WHERE d.id IS NULL OR d.status::text IN ('completed', 'processing')), 0)
+    INTO used, pages_used
+    FROM public.document_usage du
+    JOIN public.workspaces wu ON wu.id = du.workspace_id
+    JOIN public.billing_plans bp ON bp.id = public.effective_workspace_plan(wu.id)
+    LEFT JOIN public.documents d ON d.id = du.document_id
+    WHERE du.quota_reset_at IS NULL AND du.period_start = period
+      AND du.user_id = auth.uid() AND wu.owner_id = w.owner_id
+      AND wu.workspace_type = 'personal' AND bp.code = 'personal_free';
+  ELSIF p.code = 'ca_free' THEN
+    SELECT count(*), coalesce(sum(du.pages) FILTER (WHERE d.id IS NULL OR d.status::text IN ('completed', 'processing')), 0)
+    INTO used, pages_used
+    FROM public.document_usage du
+    JOIN public.workspaces wu ON wu.id = du.workspace_id
+    JOIN public.billing_plans bp ON bp.id = public.effective_workspace_plan(wu.id)
+    LEFT JOIN public.documents d ON d.id = du.document_id
+    WHERE du.quota_reset_at IS NULL AND du.period_start = period
+      AND wu.owner_id = w.owner_id AND wu.workspace_type = 'ca' AND bp.code = 'ca_free';
+  ELSE
+    SELECT count(*), coalesce(sum(du.pages) FILTER (WHERE d.id IS NULL OR d.status::text IN ('completed', 'processing')), 0)
+    INTO used, pages_used
+    FROM public.document_usage du
+    LEFT JOIN public.documents d ON d.id = du.document_id
+    WHERE du.quota_reset_at IS NULL AND du.period_start = period AND du.workspace_id = w.id;
+  END IF;
+
+  SELECT exists(SELECT 1 FROM public.profiles WHERE id = w.owner_id AND role = 'admin') INTO is_admin_owner;
+  cap := p.upload_limit;
+  page_cap := CASE
+    WHEN p.code IN ('personal_free', 'ca_free') AND coalesce(p.page_limit, 0) <= 0 THEN 10
+    ELSE p.page_limit
+  END;
+  IF is_admin_owner THEN
+    cap := null;
+    page_cap := null;
+  END IF;
+
+  IF p.code NOT IN ('personal_free', 'ca_free') THEN
+    SELECT coalesce(sum(coalesce(l.remaining_pages, 0)), 0)::bigint INTO payg_bal
+    FROM public.payg_credit_ledger l
+    WHERE l.workspace_id = w.id
+      AND l.pages_delta > 0
+      AND l.remaining_pages > 0
+      AND l.expires_at > clock_timestamp();
+  END IF;
+
+  RETURN jsonb_build_object(
+    'workspaceId', w.id,
+    'planName', p.name,
+    'planCode', p.code,
+    'uploadLimit', cap,
+    'uploadsUsed', used,
+    'uploadsRemaining', CASE WHEN cap IS NULL THEN NULL ELSE greatest(0, cap - used) END,
+    'pageLimit', page_cap,
+    'pagesUsed', pages_used,
+    'pagesRemaining', CASE WHEN page_cap IS NULL THEN NULL ELSE greatest(0, page_cap - pages_used) END,
+    'paygBalance', greatest(0, payg_bal)
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_statement_upload_allowance(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_statement_upload_allowance(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.rollback_partial_statement_finalization(
+  p_document_id uuid,
+  p_workspace_id uuid,
+  p_source_sha256 text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  doc public.documents%rowtype;
+  u public.document_usage%rowtype;
+BEGIN
+  IF p_document_id IS NULL OR p_workspace_id IS NULL THEN
+    RETURN false;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext(p_document_id::text));
+
+  SELECT * INTO doc
+  FROM public.documents
+  WHERE id = p_document_id AND workspace_id = p_workspace_id
+  FOR UPDATE;
+
+  IF doc.id IS NULL OR doc.source_sha256 IS DISTINCT FROM p_source_sha256 THEN
+    RETURN false;
+  END IF;
+
+  DELETE FROM public.ca_reconciliation_items
+  WHERE workspace_id = p_workspace_id
+    AND transaction_id IN (
+      SELECT id FROM public.transactions
+      WHERE document_id = p_document_id AND workspace_id = p_workspace_id
+    );
+
+  DELETE FROM public.transactions
+  WHERE document_id = p_document_id AND workspace_id = p_workspace_id;
+
+  SELECT * INTO u
+  FROM public.document_usage
+  WHERE document_id = p_document_id
+  FOR UPDATE;
+
+  IF u.document_id IS NOT NULL THEN
+    PERFORM public.refund_document_payg_pages(p_document_id);
+    UPDATE public.document_usage
+    SET pages = 0, payg_pages = 0
+    WHERE document_id = p_document_id;
+  END IF;
+
+  UPDATE public.documents
+  SET
+    status = 'failed',
+    error_code = 'partial_finalization_failed',
+    error_message = 'Statement finalization failed partway through; no partial transactions were saved.',
+    extracted_at = NULL,
+    page_count = NULL
+  WHERE id = p_document_id AND workspace_id = p_workspace_id;
+
+  UPDATE public.processing_jobs
+  SET
+    status = 'failed',
+    stage = 'failed',
+    completed_at = NULL,
+    lease_until = NULL,
+    worker_id = NULL,
+    error_code = 'partial_finalization_failed',
+    error_message = 'Statement finalization failed partway through; no partial transactions were saved.'
+  WHERE document_id = p_document_id AND workspace_id = p_workspace_id;
+
+  RETURN true;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.rollback_partial_statement_finalization(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rollback_partial_statement_finalization(uuid, uuid, text) TO service_role;
+
 COMMIT;

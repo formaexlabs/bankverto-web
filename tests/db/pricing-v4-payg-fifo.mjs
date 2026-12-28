@@ -57,8 +57,43 @@ await db.exec(`
     id uuid primary key default gen_random_uuid(),
     workspace_id uuid not null references public.workspaces(id),
     status text not null default 'queued',
-    page_count integer
+    page_count integer,
+    source_sha256 text,
+    error_code text,
+    error_message text,
+    extracted_at timestamptz
   );
+  create table public.transactions (
+    id uuid primary key default gen_random_uuid(),
+    document_id uuid,
+    workspace_id uuid
+  );
+  create table public.ca_reconciliation_items (
+    id uuid primary key default gen_random_uuid(),
+    workspace_id uuid,
+    transaction_id uuid
+  );
+  create table public.ca_clients (
+    id uuid primary key default gen_random_uuid(),
+    workspace_id uuid,
+    status text not null default 'active'
+  );
+  create table public.processing_jobs (
+    id uuid primary key default gen_random_uuid(),
+    document_id uuid,
+    workspace_id uuid,
+    status text,
+    stage text,
+    completed_at timestamptz,
+    lease_until timestamptz,
+    worker_id text,
+    error_code text,
+    error_message text
+  );
+  create function public.is_ca_workspace_manager(p_workspace_id uuid) returns boolean language sql stable as $$
+    select exists(select 1 from public.workspaces where id = p_workspace_id and owner_id = auth.uid() and workspace_type = 'ca')
+      or exists(select 1 from public.workspace_members where workspace_id = p_workspace_id and user_id = auth.uid() and role in ('admin','owner'));
+  $$;
   create table public.document_usage (
     document_id uuid primary key references public.documents(id),
     workspace_id uuid not null references public.workspaces(id),
@@ -104,7 +139,8 @@ await db.exec(`
     current_period_end timestamptz,
     cancel_at_period_end boolean not null default false,
     metadata jsonb not null default '{}'::jsonb,
-    provider_event_at bigint not null default 0
+    provider_event_at bigint not null default 0,
+    created_at timestamptz not null default now()
   );
   create table public.payment_transactions (
     id uuid primary key default gen_random_uuid(),
@@ -393,6 +429,63 @@ assert.equal(r1, 15, 'refund must restore 15 allocated pages');
 assert.equal(r2, 0, 'second refund call must be idempotent');
 assert.equal((await db.query(`select remaining_pages from public.payg_credit_ledger where id = $1`, [lotSoon])).rows[0].remaining_pages, 10);
 assert.equal((await db.query(`select remaining_pages from public.payg_credit_ledger where payment_transaction_id = $1`, [txPersonal])).rows[0].remaining_pages, 50);
+
+// (f) get_statement_upload_allowance: paid Personal vs Free Personal (0 PAYG), paid CA vs Free CA (0 PAYG)
+await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uPlus]);
+const allowPlus = (await db.query(`select public.get_statement_upload_allowance($1) as a`, [wsPlus])).rows[0].a;
+assert.equal(allowPlus.paygBalance, 60, 'paid personal allowance must sum unexpired remaining_pages (10 + 50)');
+
+await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uFree]);
+await db.query(`
+  insert into public.payg_credit_ledger (user_id, workspace_id, pages_delta, remaining_pages, reason, expires_at)
+  values ($1, $2, 25, 25, 'payg_purchase', clock_timestamp() + interval '30 days')
+`, [uFree, wsFree]);
+const allowFree = (await db.query(`select public.get_statement_upload_allowance($1) as a`, [wsFree])).rows[0].a;
+assert.equal(allowFree.paygBalance, 0, 'personal_free must report 0 PAYG balance');
+
+// CA Free reports 0 PAYG even if a row exists
+await setSub(uCa, wsCa, null);
+await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uCa]);
+const caLotSoon = (await db.query(`
+  insert into public.payg_credit_ledger (user_id, workspace_id, pages_delta, remaining_pages, reason, expires_at)
+  values ($1, $2, 20, 20, 'payg_purchase', clock_timestamp() + interval '5 days') returning id
+`, [uCa, wsCa])).rows[0].id;
+const caLotLate = (await db.query(`
+  insert into public.payg_credit_ledger (user_id, workspace_id, pages_delta, remaining_pages, reason, expires_at)
+  values ($1, $2, 50, 50, 'payg_purchase', clock_timestamp() + interval '200 days') returning id
+`, [uCa, wsCa])).rows[0].id;
+const allowCaFree = (await db.query(`select public.get_statement_upload_allowance($1) as a`, [wsCa])).rows[0].a;
+assert.equal(allowCaFree.paygBalance, 0, 'ca_free must report 0 PAYG balance');
+
+// (g) get_ca_workspace_usage after purchase, partial FIFO drain, and simulated expiry
+await setSub(uCa, wsCa, 'ca_solo');
+await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uCa]);
+let caUsage = (await db.query(`select * from public.get_ca_workspace_usage($1)`, [wsCa])).rows[0];
+assert.equal(Number(caUsage.payg_balance), 70, 'ca_solo usage must sum unexpired positive lots (20 + 50)');
+const allowCaSolo = (await db.query(`select public.get_statement_upload_allowance($1) as a`, [wsCa])).rows[0].a;
+assert.equal(allowCaSolo.paygBalance, 70, 'ca_solo allowance must match usage payg_balance');
+
+// Drain 325 pages on ca_solo (monthly 300 => overage 25 = 20 from caLotSoon + 5 from caLotLate)
+const docCa = (await db.query(`insert into public.documents(workspace_id, status, page_count, source_sha256) values($1, 'processing', 325, 'sha_ca_1') returning id`, [wsCa])).rows[0].id;
+await db.query(`insert into public.document_usage(document_id, workspace_id, user_id) values($1, $2, $3)`, [docCa, wsCa, uCa]);
+await db.query(`select public.enforce_document_page_quota($1, 325)`, [docCa]);
+
+caUsage = (await db.query(`select * from public.get_ca_workspace_usage($1)`, [wsCa])).rows[0];
+assert.equal(Number(caUsage.payg_balance), 45, 'ca_solo payg_balance must reflect partial FIFO drain (70 - 25 = 45)');
+
+// (h) rollback_partial_statement_finalization restores original FIFO lots idempotently
+const rb1 = (await db.query(`select public.rollback_partial_statement_finalization($1, $2, 'sha_ca_1') as ok`, [docCa, wsCa])).rows[0].ok;
+const rb2 = (await db.query(`select public.rollback_partial_statement_finalization($1, $2, 'sha_ca_1') as ok`, [docCa, wsCa])).rows[0].ok;
+assert.equal(rb1, true);
+assert.equal(rb2, true);
+assert.equal((await db.query(`select remaining_pages from public.payg_credit_ledger where id = $1`, [caLotSoon])).rows[0].remaining_pages, 20);
+assert.equal((await db.query(`select remaining_pages from public.payg_credit_ledger where id = $1`, [caLotLate])).rows[0].remaining_pages, 50);
+assert.equal((await db.query(`select payg_pages from public.document_usage where document_id = $1`, [docCa])).rows[0].payg_pages, 0);
+
+// Simulated expiry removes expired lot from get_ca_workspace_usage
+await db.query(`update public.payg_credit_ledger set expires_at = clock_timestamp() - interval '1 hour' where id = $1`, [caLotSoon]);
+caUsage = (await db.query(`select * from public.get_ca_workspace_usage($1)`, [wsCa])).rows[0];
+assert.equal(Number(caUsage.payg_balance), 50, 'expired lot must be excluded from get_ca_workspace_usage');
 
 console.log('pricing-v4-payg-fifo: all assertions passed');
 await db.close();

@@ -54,7 +54,13 @@ export default async function CAWorkspaceClientsPage({
       .eq("status", "active")
       .order("name"),
     getPracticeStatus(supabase, workspaceId),
-    supabase.from("payg_credit_ledger").select("pages_delta").eq("workspace_id", workspaceId),
+    supabase
+      .from("payg_credit_ledger")
+      .select("remaining_pages,expires_at")
+      .eq("workspace_id", workspaceId)
+      .gt("pages_delta", 0)
+      .gt("remaining_pages", 0)
+      .gt("expires_at", new Date().toISOString()),
     supabase.from("exports").select("client_id, created_at").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
     supabase.rpc("get_ca_workspace_usage", { p_workspace_id: workspaceId }),
   ]);
@@ -64,7 +70,7 @@ export default async function CAWorkspaceClientsPage({
     ? Math.max(0, Number(usage.payg_balance))
     : Math.max(
         0,
-        (paygRows || []).reduce((sum: number, row: { pages_delta: number }) => sum + Number(row.pages_delta || 0), 0),
+        (paygRows || []).reduce((sum: number, row: { remaining_pages?: number | null }) => sum + Number(row.remaining_pages || 0), 0),
       );
 
   const exportMap = new Map<string, string>();

@@ -180,7 +180,7 @@ assert.match(billingBridge,/^import ['"]server-only['"][\s\S]*createServiceAdmin
 assert.doesNotMatch(billingBridge,/\bserviceBridgeConfiguration\b|\/v1\/internal\/billing/);
 assert.doesNotMatch(billingRouteSources,/createAdminClient|adminClientConfigured|service-admin|SUPABASE_SERVICE_ROLE_KEY/,'checkout and catalog routes must continue to use the trusted billing bridge');
 assert.match(createSubscriptionRoute,/action:["']reserve_subscription["'][\s\S]*action:["']set_subscription_provider["']/,'subscription checkout must reserve and reconcile through the trusted bridge');
-assert.match(createPaygRoute,/action:["']reserve_payg["'][\s\S]*action:["']set_payg_order["']/,'PAYG checkout must reserve and reconcile through the trusted bridge');
+assert.match(createPaygRoute,/action:\s*["']reserve_payg["'][\s\S]*action:\s*["']set_payg_order["']/,'PAYG checkout must reserve and reconcile through the trusted bridge');
 assert.match(verifyCheckoutRoute,/verifyRazorpayOrderSignature[\s\S]*action:["']authorize_payment["']/,'verified order signatures must reconcile through the trusted bridge');
 assert.match(webhookRoute,/verifyRazorpayWebhook\(raw, signature\)[\s\S]*await reconcileVerifiedBillingWebhook\(verified\)/,'the authenticated webhook reconciles directly');
 assert.doesNotMatch(webhookRoute,/\bbillingBridge\b/,'webhook reconciliation has no Modal dependency');

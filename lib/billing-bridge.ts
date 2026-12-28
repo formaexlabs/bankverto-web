@@ -368,15 +368,14 @@ async function runBillingOperation(db: Database, body: BillingBridgePayload) {
       if (item.workspace_id) {
         const paygRows = checked(await db
           .from('payg_credit_ledger')
-          .select('pages_delta,expires_at')
-          .eq('workspace_id', item.workspace_id)) ?? [];
-        const nowMs = Date.now();
+          .select('remaining_pages,expires_at')
+          .eq('workspace_id', item.workspace_id)
+          .gt('pages_delta', 0)
+          .gt('remaining_pages', 0)
+          .gt('expires_at', new Date().toISOString())) ?? [];
         preservedPaygPages = Math.max(
           0,
-          paygRows.reduce((sum: number, row: { pages_delta?: number; expires_at?: string | null }) => {
-            if (row.expires_at && Date.parse(row.expires_at) <= nowMs) return sum;
-            return sum + Number(row.pages_delta ?? 0);
-          }, 0),
+          paygRows.reduce((sum: number, row: { remaining_pages?: number | null }) => sum + Number(row.remaining_pages ?? 0), 0),
         );
       }
       const patch = {
