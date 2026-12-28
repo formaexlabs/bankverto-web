@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import PartialDateCompletion from '../../../components/PartialDateCompletion';
 import FormatSupportUpload from '../../../components/FormatSupportUpload';
 import ProcessingStatus from '../../../components/ProcessingStatus';
+import SemanticEnrichmentStatus,{type SemanticStatus} from './SemanticEnrichmentStatus';
 import { isRecoverableAIProviderError,sourceNeedsReplacement as needsReplacementSource } from '@/lib/processing-errors';
 import { startVisiblePolling } from '@/lib/visible-polling';
 import { createTimeoutSignal } from '@/lib/abort-signal';
@@ -51,6 +52,9 @@ type Props = {
   quotaAvailableNow?: boolean;
   supportHref?: string;
   expiredFromErrorCode?: string | null;
+  semanticStatus?: SemanticStatus | null;
+  semanticLocked?: boolean;
+  semanticExpected?: boolean;
 };
 
 const languageNames=new Intl.DisplayNames(['en'],{type:'language'});
@@ -60,6 +64,7 @@ export default function StatementProcessing({
   job, documentStatus, documentId, canProcess, resumeUploadHref, uploadHref,
   upgradeHref = '/upgrade', pageCount = null, quotaAvailableNow = false,
   supportHref = '/support', expiredFromErrorCode = null,
+  semanticStatus = null, semanticLocked = false, semanticExpected = false,
 }: Props) {
   const router = useRouter();
   const [isRefreshing, startRefreshTransition] = useTransition();
@@ -246,22 +251,65 @@ export default function StatementProcessing({
     <section className="statement-progress bv-operate-journey">
       {partial&&canProcess&&documentId&&job&&<PartialDateCompletion key={documentId} documentId={documentId} jobId={job.id}/>}
       {partial&&!canProcess&&<p className="status warn">This statement is partial. Ask the uploader or a practice administrator to complete missing dates.</p>}
-      {!sourceReview && !terminalIssueCard && <ProcessingStatus
-        stage={job?.stage || status}
-        status={status}
-        progress={job?.progress ?? 0}
-        attempts={job?.attempts ?? 1}
-        continuations={job?.continuations ?? 0}
-        startedAt={job?.started_at}
-        updatedAt={job?.updated_at}
-        errorCode={errorCode}
-        completedRows={job?.enrichment_completed_rows}
-        totalRows={job?.enrichment_total_rows}
-        pageCount={pageCount}
-        expiredFromErrorCode={expiredFromErrorCode}
-        telemetry={job?{completedPages:job.completed_pages,totalPages:job.total_pages,currentPage:job.current_page,
-          lastCheckpointAt:job.last_checkpoint_at,lastWorkerHeartbeat:job.last_worker_heartbeat,leaseUntil:job.lease_until,blockedReason:job.blocked_reason}:null}
-      />}
+      {!sourceReview && !terminalIssueCard && (
+        semanticStatus && documentId ? (
+          <SemanticEnrichmentStatus
+            documentId={documentId}
+            status={semanticStatus}
+            locked={semanticLocked}
+            render={(ctrl) => (
+              <ProcessingStatus
+                stage={job?.stage || status}
+                status={status}
+                progress={job?.progress ?? 0}
+                attempts={job?.attempts ?? 1}
+                continuations={job?.continuations ?? 0}
+                startedAt={job?.started_at}
+                updatedAt={job?.updated_at}
+                errorCode={errorCode}
+                completedRows={job?.enrichment_completed_rows}
+                totalRows={job?.enrichment_total_rows}
+                pageCount={pageCount}
+                expiredFromErrorCode={expiredFromErrorCode}
+                telemetry={job?{completedPages:job.completed_pages,totalPages:job.total_pages,currentPage:job.current_page,
+                  lastCheckpointAt:job.last_checkpoint_at,lastWorkerHeartbeat:job.last_worker_heartbeat,leaseUntil:job.lease_until,blockedReason:job.blocked_reason}:null}
+                semantic={{
+                  state: semanticStatus.state,
+                  consented: semanticStatus.consented,
+                  skipped: semanticStatus.skipped,
+                  remaining: semanticStatus.remaining,
+                  locked: semanticLocked,
+                  busy: ctrl.busy,
+                  pending: ctrl.pending,
+                  error: ctrl.error,
+                  retriesExhausted: ctrl.retriesExhausted,
+                  temporaryServiceIssue: ctrl.temporaryServiceIssue,
+                  onResume: () => { void ctrl.resume(); },
+                }}
+                semanticExpected={semanticExpected}
+              />
+            )}
+          />
+        ) : (
+          <ProcessingStatus
+            stage={job?.stage || status}
+            status={status}
+            progress={job?.progress ?? 0}
+            attempts={job?.attempts ?? 1}
+            continuations={job?.continuations ?? 0}
+            startedAt={job?.started_at}
+            updatedAt={job?.updated_at}
+            errorCode={errorCode}
+            completedRows={job?.enrichment_completed_rows}
+            totalRows={job?.enrichment_total_rows}
+            pageCount={pageCount}
+            expiredFromErrorCode={expiredFromErrorCode}
+            telemetry={job?{completedPages:job.completed_pages,totalPages:job.total_pages,currentPage:job.current_page,
+              lastCheckpointAt:job.last_checkpoint_at,lastWorkerHeartbeat:job.last_worker_heartbeat,leaseUntil:job.lease_until,blockedReason:job.blocked_reason}:null}
+            semanticExpected={semanticExpected}
+          />
+        )
+      )}
       {waitingForUpload && (
         <div className="card">
           <h2>Finish the file transfer</h2>

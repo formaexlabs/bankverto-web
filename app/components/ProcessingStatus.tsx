@@ -29,7 +29,7 @@ function StatusGlyphIcon({kind}:{kind:'warn'|'error'|'queued'}){
  return <svg viewBox='0 0 20 20' fill='none' aria-hidden='true' width='20' height='20'><circle cx='10' cy='10' r='8.5' stroke='currentColor' strokeWidth='1.5'/><path d='M8.2 7.2v5.6M11.8 7.2v5.6' stroke='currentColor' strokeWidth='1.75' strokeLinecap='round'/></svg>;
 }
 
-const PIPELINE=[
+const BASE_PIPELINE=[
  {key:'uploading',label:'Upload'},
  {key:'reading',label:'Read'},
  {key:'extracting',label:'Extract'},
@@ -38,6 +38,25 @@ const PIPELINE=[
  {key:'validating',label:'Validate'},
  {key:'finalizing',label:'Finalize'},
 ] as const;
+
+const SEMANTIC_PIPELINE=[
+ ...BASE_PIPELINE,
+ {key:'categorising',label:'Categorise'},
+] as const;
+
+export type SemanticDisplayState={
+ state:'pending'|'leased'|'running'|'done'|'interrupted';
+ consented:boolean;
+ skipped?:number;
+ remaining?:number;
+ locked?:boolean;
+ busy?:boolean;
+ pending?:boolean;
+ error?:string;
+ retriesExhausted?:boolean;
+ temporaryServiceIssue?:boolean;
+ onResume?:()=>void;
+};
 
 const STAGE_ALIASES:Record<string,string>={
  awaiting_upload:'awaiting_upload',
@@ -99,7 +118,7 @@ export function processingStage(stage?:string|null,status?:string|null,progress?
  const raw=(stage||status||'queued').toLowerCase();
  const mapped=STAGE_ALIASES[raw]||raw;
  if(mapped==='resume')return stageFromProgress(Math.max(0,Math.min(100,Number(progress||0))));
- if(PIPELINE.some(item=>item.key===mapped)||['completed','failed','partial','awaiting_input','awaiting_upload'].includes(mapped))return mapped;
+ if(BASE_PIPELINE.some(item=>item.key===mapped)||['completed','failed','partial','awaiting_input','awaiting_upload'].includes(mapped))return mapped;
  return stageFromProgress(Math.max(0,Math.min(100,Number(progress||0))));
 }
 
@@ -132,7 +151,8 @@ function supportingCopy(current:string,attempts:number,errorCode?:string|null,ex
  }
  if(current==='awaiting_input')return 'Enter the statement password to continue from the saved document.';
  if(current==='awaiting_upload')return 'Processing starts automatically after the source file finishes uploading.';
- if(current==='enriching')return 'Reading transaction descriptions to identify names and categories. Original bank text stays available.';
+ if(current==='enriching')return 'Grouping merchants and applying your saved rules. Original bank text stays available.';
+ if(current==='categorising')return 'AI descriptions and categories for remaining transactions. Extracted values are already ready below.';
  if(current==='validating')return 'Checking transaction amounts and balances before saving.';
  if(attempts>1)return 'Processing has resumed from saved progress.';
  return 'Progress is saved as the statement is processed. Retries continue from the last saved step.';
@@ -161,7 +181,7 @@ function useSecondClock(enabled:boolean){
 }
 
 export default function ProcessingStatus({
- stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,expiredFromErrorCode,pageCount,telemetry,
+ stage,status,progress,attempts=1,errorCode,compact=false,startedAt,updatedAt,continuations=0,completedRows,totalRows,expiredFromErrorCode,pageCount,telemetry,semantic,semanticExpected=false,
 }:{
  stage?:string|null;
  status?:string|null;
@@ -178,13 +198,23 @@ export default function ProcessingStatus({
  pageCount?:number|null;
  /** Real page and lease telemetry from processing_jobs. */
  telemetry?:Omit<JobTelemetry,'status'>|null;
+ /** Optional async semantic enrichment status merged into the unified status card. */
+ semantic?:SemanticDisplayState|null;
+ /** When true during extraction (stages 1-7), shows node 8 (Categorise) as pending. */
+ semanticExpected?:boolean;
 }){
  const rawProgress=Number(progress||0);
  const safeProgress=Number.isFinite(rawProgress)?Math.max(0,Math.min(100,rawProgress)):0;
  const current=processingStage(stage,status,safeProgress);
+ const hasSemanticStep=Boolean(semantic?.consented||(current!=='completed'&&semanticExpected));
+ const PIPELINE=hasSemanticStep?SEMANTIC_PIPELINE:BASE_PIPELINE;
+ const semanticRunning=current==='completed'&&Boolean(semantic?.consented)&&['pending','leased','running'].includes(semantic?.state||'');
+ const semanticInterrupted=current==='completed'&&Boolean(semantic?.consented)&&semantic?.state==='interrupted';
+ const semanticDone=current==='completed'&&Boolean(semantic?.consented)&&semantic?.state==='done';
+ const allCompleted=current==='completed'&&!semanticRunning&&!semanticInterrupted;
  const coverageLabel=enrichmentCoverageLabel(completedRows,totalRows);
- const index=PIPELINE.findIndex(item=>item.key===current);
- const terminal=['completed','failed','partial','awaiting_input'].includes(current);
+ const index=semanticRunning||semanticInterrupted?PIPELINE.length-1:PIPELINE.findIndex(item=>item.key===current);
+ const terminal=allCompleted||['failed','partial','awaiting_input'].includes(current)||semanticInterrupted;
  // A checkpoint handoff keeps verified pages saved and restarts automatically within seconds.
  // Show that real progress instead of an empty "queued" state, which reads as a stalled job.
  const resuming=status==='queued'&&String(stage||'').toLowerCase()==='continuing'&&safeProgress>=30;
@@ -217,9 +247,9 @@ export default function ProcessingStatus({
  const queuedLabel=isRecoverableAIProviderError(errorCode)
   ?'Waiting for processing capacity'
   :(attemptCount>1||continuationCount>0)?'Waiting to resume processing':'Queued for AI extraction';
- const label=queued?queuedLabel:resuming?'Continuing with saved pages':current==='failed'?calmFailedTitle(errorCode):currentPage&&totalPages?`Extracting transactions with AI (page ${currentPage} of ${totalPages})`:STATUS_COPY[current]||'Processing statement';
- const step=queued?0:index>=0?index+1:current==='completed'?PIPELINE.length:0;
- const percent=current==='completed'?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
+ const label=semanticRunning?'Categorising transactions':semanticInterrupted?'Statement ready · Categorisation paused':queued?queuedLabel:resuming?'Continuing with saved pages':current==='failed'?calmFailedTitle(errorCode):currentPage&&totalPages?`Extracting transactions with AI (page ${currentPage} of ${totalPages})`:STATUS_COPY[current]||'Processing statement';
+ const step=queued?0:semanticRunning?PIPELINE.length:index>=0?index+1:allCompleted?PIPELINE.length:0;
+ const percent=allCompleted?100:current==='failed'?Math.min(99,safeProgress):safeProgress;
  const clock=useBrowserClock();
  const phase=`${current}:${current==='enriching'?totalRows:''}`;
  const rounded=current==='enriching'?Number(completedRows||0):Math.round(percent*10)/10;
@@ -274,19 +304,31 @@ export default function ProcessingStatus({
  const [expanded,setExpanded]=useState(false);
  const baseId=useId();
  const detailsPanelId=`${baseId}-stages`;
- const halted=current==='failed'||current==='awaiting_input'||current==='partial';
- const showRail=!compact&&(current==='completed'||(!terminal&&current!=='awaiting_upload'&&!queued)||halted);
- const completedCount=current==='completed'?PIPELINE.length:index>=0?index:0;
- const railFraction=current==='completed'?1:index>=0?Math.min(1,Math.max(0,index/(PIPELINE.length-1))):0;
+ const halted=current==='failed'||current==='awaiting_input'||current==='partial'||semanticInterrupted;
+ const showRail=!compact&&(allCompleted||semanticRunning||semanticInterrupted||(!terminal&&current!=='awaiting_upload'&&!queued)||halted);
+ const completedCount=allCompleted?PIPELINE.length:semanticRunning||semanticInterrupted?PIPELINE.length-1:index>=0?index:0;
+ const railFraction=allCompleted||semanticRunning||semanticInterrupted?1:index>=0?Math.min(1,Math.max(0,index/(PIPELINE.length-1))):0;
  const stageKind=(itemIndex:number)=>{
-  if(current==='completed'||itemIndex<index)return 'done' as const;
-  if(halted&&itemIndex===(index>=0?index:Math.max(0,PIPELINE.length-1)))return current==='failed'?'error' as const:'warn' as const;
+  if(allCompleted||itemIndex<index)return 'done' as const;
+  if(semanticRunning&&itemIndex===PIPELINE.length-1)return 'active' as const;
+  if(semanticInterrupted&&itemIndex===PIPELINE.length-1)return 'warn' as const;
+  if(halted&&itemIndex===(index>=0?index:Math.max(0,BASE_PIPELINE.length-1)))return current==='failed'?'error' as const:'warn' as const;
   if(active&&itemIndex===index)return 'active' as const;
   return 'pending' as const;
  };
 
+ const skippedCount=typeof semantic?.skipped==='number'&&semantic.skipped>0?semantic.skipped:0;
+ const remainingCount=typeof semantic?.remaining==='number'&&semantic.remaining>0?semantic.remaining:null;
+ const semanticPausedCopy=semantic?.retriesExhausted
+  ?'Automatic AI categorisation paused after repeated attempts. Your extracted transactions and rule-based names are intact.'
+  :semantic?.temporaryServiceIssue
+   ?'AI categorisation paused briefly because the service was busy. Try continuing in a moment.'
+   :remainingCount
+    ?`AI refinement paused partway through (${remainingCount} ${remainingCount===1?'row':'rows'} remaining). Extracted values are intact.`
+    :'AI refinement paused partway through. Extracted values and rule-based names are intact.';
+
  const renderStageList=(extraClass?:string)=>(
-  <div className={`${styles.railWrap} ${extraClass||''}`}>
+  <div className={`${styles.railWrap} ${PIPELINE.length===8?styles.railWrap8:''} ${extraClass||''}`}>
    <div className={styles.railTrack} aria-hidden='true'>
     <span className={styles.railFill} style={{transform:`scaleX(${railFraction})`}}/>
    </div>
@@ -297,7 +339,8 @@ export default function ProcessingStatus({
      const activeStep=kind==='active';
      const isWarn=kind==='warn';
      const isError=kind==='error';
-     return <li key={item.key} className={activeStep?'active':done?'done':isError?'failed':isWarn?'warn':''} aria-current={activeStep||isWarn||isError?'step':undefined}>
+     const titleHint=item.key==='categorising'?'AI descriptions and categories':undefined;
+     return <li key={item.key} title={titleHint} className={activeStep?'active':done?'done':isError?'failed':isWarn?'warn':''} aria-current={activeStep||isWarn||isError?'step':undefined}>
       <span className={`${styles.node} ${done?`${styles.nodeDone} ${styles.nodePop}`:activeStep?styles.nodeActive:isError?styles.nodeError:isWarn?styles.nodeWarn:''}`} aria-hidden='true'>
        {activeStep&&<><span className={styles.nodePulse}/><SpinnerArcIcon className={styles.spinnerSvg}/></>}
        {done&&<CheckIcon className={styles.checkSvg}/>}
@@ -328,8 +371,8 @@ export default function ProcessingStatus({
   </div>;
  }
 
- if(current==='completed'){
-  return <div className={`processing-status ${styles.processing} ${styles.processingCompleted} processing-completed`} role='status' aria-live='polite' aria-label='Statement ready, 7 of 7 complete'>
+ if(allCompleted){
+  return <div className={`processing-status ${styles.processing} ${styles.processingCompleted} processing-completed`} role='status' aria-live='polite' aria-label={`Statement ready, ${PIPELINE.length} of ${PIPELINE.length} complete`}>
    <div className={styles.ribbonRow}>
     <div className={styles.ribbonLead}>
      <span className={styles.ribbonIcon} aria-hidden='true'><SuccessRingIcon/></span>
@@ -339,7 +382,7 @@ export default function ProcessingStatus({
      </span>
     </div>
     <div className={styles.ribbonTail}>
-     <span className={styles.ribbonCount}>7 of 7 complete</span>
+     <span className={styles.ribbonCount}>{PIPELINE.length} of {PIPELINE.length} complete</span>
      <button type='button' className={styles.toggleBtn} aria-expanded={expanded} aria-controls={detailsPanelId} onClick={()=>setExpanded(prev=>!prev)}>
       <span>{expanded?'Hide':'Details'}</span>
       <ChevronDownIcon className={`${styles.toggleChevron} ${expanded?styles.toggleChevronOpen:''}`}/>
@@ -350,9 +393,11 @@ export default function ProcessingStatus({
     <div className={styles.collapsibleInner}>
      <div className={styles.collapsibleContent}>
       <p className={styles.stageSubtitle}>{supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode)}</p>
+      {semanticDone&&<p className={styles.semanticNote}>AI descriptions &amp; categories ready. Review suggested labels before exporting.</p>}
+      {skippedCount>0&&<p className={styles.semanticNote}>{skippedCount} {skippedCount===1?'row needs':'rows need'} manual review — left untouched to keep your figures accurate.</p>}
       {renderStageList()}
       <div className='processing-facts'>
-       <span>7 of 7 stages complete</span>
+       <span>{PIPELINE.length} of {PIPELINE.length} stages complete</span>
        <span>{checkpointLabel}</span>
       </div>
      </div>
@@ -361,39 +406,54 @@ export default function ProcessingStatus({
   </div>;
  }
 
- const subtitleText=queued
-  ?(attemptCount>1||continuationCount>0||isRecoverableAIProviderError(errorCode)
-    ?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.'
-    :'Your statement is queued for AI extraction. Progress updates automatically as each page completes.')
-  :resuming
-   ?'Pages already read are saved. The next batch starts automatically in a few seconds. You can leave this page.'
-   :supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode);
+ const subtitleText=semanticRunning
+  ?'Extracted values are ready below while descriptions and categories finish.'
+  :semanticInterrupted
+   ?semanticPausedCopy
+   :queued
+    ?(attemptCount>1||continuationCount>0||isRecoverableAIProviderError(errorCode)
+      ?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.'
+      :'Your statement is queued for AI extraction. Progress updates automatically as each page completes.')
+    :resuming
+     ?'Pages already read are saved. The next batch starts automatically in a few seconds. You can leave this page.'
+     :supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode);
 
- return <div className={`processing-status ${styles.processing} ${active?styles.processingActive:''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}`}>
+ return <div className={`processing-status ${styles.processing} ${active||semanticRunning?styles.processingActive:''} ${semanticInterrupted?styles.processingPaused:''} processing-${semanticRunning?'categorising':semanticInterrupted?'paused':current}`} role='status' aria-live='polite' aria-label={`${label}${!semanticRunning&&!semanticInterrupted&&determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}`}>
    <div className={styles.cardHead}>
     <div className={styles.headLead}>
      <span className={`${styles.statusGlyph} ${current==='failed'?styles.statusGlyphError:halted?styles.statusGlyphWarn:''}`} aria-hidden='true'>
-      {active?<SpinnerArcIcon className={styles.glyphSpinner}/>:current==='failed'?<StatusGlyphIcon kind='error'/>:halted?<StatusGlyphIcon kind='warn'/>:<StatusGlyphIcon kind='queued'/>}
+      {active||semanticRunning?<SpinnerArcIcon className={styles.glyphSpinner}/>:current==='failed'?<StatusGlyphIcon kind='error'/>:halted?<StatusGlyphIcon kind='warn'/>:<StatusGlyphIcon kind='queued'/>}
      </span>
-     <div key={current} className={`${styles.headCopy} ${styles.stageSwap}`}>
+     <div key={semanticRunning?'categorising':semanticInterrupted?'semantic-paused':current} className={`${styles.headCopy} ${styles.stageSwap}`}>
       <strong className={styles.stageTitle}>{label}</strong>
       <p className={styles.stageSubtitle}>{subtitleText}</p>
-      {coverageLabel&&<p className={styles.stageTelemetry}>{coverageLabel}</p>}
-      {!terminal&&(pagesSavedLabel||checkpointAgeLabel||workerLabel)&&<p className={styles.stageTelemetry} data-testid='processing-telemetry'>{[pagesSavedLabel,checkpointAgeLabel,workerLabel].filter(Boolean).join(' · ')}</p>}
+      {!semanticRunning&&!semanticInterrupted&&coverageLabel&&<p className={styles.stageTelemetry}>{coverageLabel}</p>}
+      {!terminal&&!semanticRunning&&(pagesSavedLabel||checkpointAgeLabel||workerLabel)&&<p className={styles.stageTelemetry} aria-live='off' data-testid='processing-telemetry'>{[pagesSavedLabel,checkpointAgeLabel,workerLabel].filter(Boolean).join(' · ')}</p>}
      </div>
     </div>
     <div className={styles.headMeta}>
-     <span className={styles.counter}>{queued?'Queued':step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:halted?`${completedCount} of ${PIPELINE.length}`:checkpointLabel}</span>
-     {determinate&&<b className={styles.percent}>{Math.round(percent)}%</b>}
-     {active&&<span className={styles.metaSub}>{etaLabel}</span>}
+     <span className={styles.counter}>{queued?'Queued':step>0&&(!terminal||semanticRunning)?`Step ${step} of ${PIPELINE.length}`:halted?`${completedCount} of ${PIPELINE.length}`:checkpointLabel}</span>
+     {!semanticRunning&&!semanticInterrupted&&determinate&&<b className={styles.percent}>{Math.round(percent)}%</b>}
+     {active&&!semanticRunning&&<span className={styles.metaSub}>{etaLabel}</span>}
+     {semanticInterrupted&&<span className={styles.metaSub}>Paused</span>}
      {current==='failed'&&<span className={styles.metaSub}>{calmFailedBadge(errorCode)}</span>}
     </div>
    </div>
-   {!terminal&&<div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} role={determinate?'progressbar':undefined} aria-hidden={!determinate} aria-label={determinate?'Statement processing progress':undefined} aria-valuemin={determinate?0:undefined} aria-valuemax={determinate?100:undefined} aria-valuenow={determinate?Math.round(percent):undefined}>
-    <span style={determinate?{transform:`scaleX(${percent/100})`}:undefined}/>
+   {(!terminal||semanticRunning)&&<div className={`processing-track ${!semanticRunning&&determinate?'is-determinate':'is-indeterminate'}`} role={!semanticRunning&&determinate?'progressbar':semanticRunning?'progressbar':undefined} aria-hidden={!semanticRunning&&!determinate} aria-label={semanticRunning?'Categorising transactions':determinate?'Statement processing progress':undefined} aria-valuemin={!semanticRunning&&determinate?0:undefined} aria-valuemax={!semanticRunning&&determinate?100:undefined} aria-valuenow={!semanticRunning&&determinate?Math.round(percent):undefined}>
+    <span style={!semanticRunning&&determinate?{transform:`scaleX(${percent/100})`}:undefined}/>
    </div>}
+   {semanticInterrupted&&skippedCount>0&&<p className={styles.semanticNote}>{skippedCount} {skippedCount===1?'row needs':'rows need'} manual review — left untouched to keep your figures accurate.</p>}
+   {semanticInterrupted&&semantic?.consented&&!semantic.locked&&!semantic.retriesExhausted&&semantic.onResume&&(
+    <div className={styles.semanticActionRow}>
+     <button type='button' className='capsule-btn capsule-outline' onClick={semantic.onResume} disabled={semantic.pending}>
+      {semantic.busy?'Resuming…':semantic.pending?'Updating…':'Continue categorising'}
+     </button>
+     <span className={styles.semanticActionHint}>Resumes only remaining rows without changing amounts.</span>
+    </div>
+   )}
+   {semanticInterrupted&&semantic?.error&&<p role='alert' className='status warn' style={{margin:0}}>{semantic.error}</p>}
    {showRail&&<>
-    <div className={styles.mobileSpotlight} aria-hidden='true'>
+    <div className={`${styles.mobileSpotlight} ${PIPELINE.length===8?styles.mobileSpotlight8:''}`} aria-hidden='true'>
      {PIPELINE.map((item,itemIndex)=>{
       const kind=stageKind(itemIndex);
       const fillClass=kind==='active'?styles.segmentActive:kind==='warn'?styles.segmentWarn:kind==='error'?styles.segmentError:'';
@@ -402,7 +462,7 @@ export default function ProcessingStatus({
      })}
     </div>
     <div className={styles.mobileToggleRow}>
-     <span className={styles.stageTelemetry}>{queued?'Queued':step>0&&!terminal?`${step} of ${PIPELINE.length}`:`${completedCount} of ${PIPELINE.length}`}{showAttempt?` · Attempt ${attemptCount}`:''}</span>
+     <span className={styles.stageTelemetry}>{queued?'Queued':step>0&&(!terminal||semanticRunning)?`${step} of ${PIPELINE.length}`:`${completedCount} of ${PIPELINE.length}`}{showAttempt?` · Attempt ${attemptCount}`:''}</span>
      <button type='button' className={styles.toggleBtn} aria-expanded={expanded} aria-controls={detailsPanelId} onClick={()=>setExpanded(prev=>!prev)}>
       <span>{expanded?'Hide stages':'View stages'}</span>
       <ChevronDownIcon className={`${styles.toggleChevron} ${expanded?styles.toggleChevronOpen:''}`}/>
@@ -418,7 +478,7 @@ export default function ProcessingStatus({
     </div>
    </>}
    <div className='processing-facts'>
-    <span>{step>0&&!terminal?checkpointLabel:queued?checkpointLabel:''}{showAttempt?` · Attempt ${attemptCount}`:''}</span>
+    <span>{semanticRunning?'Updating descriptions in the background':step>0&&!terminal?checkpointLabel:queued?checkpointLabel:''}{showAttempt?` · Attempt ${attemptCount}`:''}</span>
    </div>
   </div>;
 }

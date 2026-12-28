@@ -11,7 +11,8 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {createClient} from '@/lib/supabase/server';
 import TransactionTable from '../../transactions/TransactionTable';
 import StatementProcessing from './StatementProcessing';
-import {DeferredBalanceCard,DeferredSemanticStatus,DeferredMarkdownLink,DeferredAccountAssignment} from './StatementDeferred';
+import {DeferredBalanceCard,DeferredMarkdownLink,DeferredAccountAssignment} from './StatementDeferred';
+import type {SemanticStatus} from './SemanticEnrichmentStatus';
 import {unifiedSemanticEnabled} from '@/lib/processing/semantic-job';
 import StatementEvidenceReview from '@/app/components/StatementEvidenceReview';
 import {pendingStatementRows,missingCheckLabels,statementBalanceEvidence,balanceSuggestions} from '@/lib/statement-evidence';
@@ -48,7 +49,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const uploadHref=(ca?'/ca/upload':'/upload')+(newUploadParams.size?'?'+newUploadParams:'');
  const canEditTransactions=!ca||globalAdmin===true||['owner','admin'].includes(role);const canProcess=doc.uploaded_by===user.id||canEditTransactions;
  const canCheckSemantic=doc.uploaded_by===user.id&&unifiedSemanticEnabled();
- const [{data:job},{data:transactions,error,count},initialReviewStateResult,allowanceResult]=await Promise.all([
+ const [{data:job},{data:transactions,error,count},initialReviewStateResult,allowanceResult,initialSemanticResult]=await Promise.all([
   // Telemetry columns arrive with the Phase 2 migration; fall back to the original columns until it is applied.
   (async()=>{
    const latest=(columns:string)=>s.from('processing_jobs').select(columns).eq('document_id',id).order('created_at',{ascending:false}).limit(1).maybeSingle() as unknown as PromiseLike<{data:any;error:unknown}>;
@@ -59,6 +60,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
   initialDoc.status==='completed'?s.rpc('get_document_review_state',{p_document:id}):Promise.resolve({data:null,error:null}),
   // The allowance only decides the retry action on a stopped statement.
   initialDoc.status!=='completed'?s.rpc('get_statement_upload_allowance',{p_workspace_id:doc.workspace_id}):Promise.resolve({data:null,error:null}),
+  initialDoc.status==='completed'&&canCheckSemantic?s.rpc('get_statement_semantic_status',{p_document_id:id}):Promise.resolve({data:null,error:null}),
  ]);
  // Finalization can commit between the initial document read and the job read.
  // Read the committed document again before a terminal job stops route polling.
@@ -69,6 +71,13 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  const {data:reviewState,error:reviewStateError}=doc.status==='completed'
   ?(initialDoc.status==='completed'?initialReviewStateResult:await s.rpc('get_document_review_state',{p_document:id}))
   :{data:null,error:null};
+ const semanticResult=doc.status==='completed'&&canCheckSemantic
+  ?(initialDoc.status==='completed'?initialSemanticResult:await s.rpc('get_statement_semantic_status',{p_document_id:id}))
+  :{data:null,error:null};
+ const semanticData=semanticResult?.data;
+ const semanticStatus:SemanticStatus|null=!semanticResult?.error&&semanticData&&['pending','leased','running','done','interrupted'].includes(semanticData.state)&&typeof semanticData.version==='string'&&typeof semanticData.consented==='boolean'&&Number.isInteger(semanticData.uncertain)&&Number.isInteger(semanticData.skipped)
+  ?semanticData as SemanticStatus
+  :null;
  // Upload completion and worker claim are separate events.
  const sourceStored=job?.stage==='awaiting_upload'&&doc.storage_path&&!doc.source_deleted_at
   ? (await s.storage.from('bank-statements').exists(doc.storage_path).catch(()=>null))?.data===true
@@ -134,8 +143,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
  {doc.status==='completed'&&<Suspense fallback={null}><DeferredBalanceCard supabase={s} documentId={doc.id} workspaceId={doc.workspace_id} metadata={doc.statement_metadata||null} evidence={evidence} pendingCount={pendingRows.length} count={count} transactions={transactions} ledgerError={!!error} statementCurrency={statementCurrency}/></Suspense>}
  {doc.status==='completed'&&reviewStateError&&<p role='alert' className='status warn'>Could not check review locks. Refresh before making corrections.</p>}
  {!ca&&!locked&&<Suspense fallback={null}><DeferredAccountAssignment supabase={s} workspaceId={doc.workspace_id} documentId={doc.id} value={doc.financial_account_id||null} metadata={doc.statement_metadata||null} originalFilename={doc.original_filename||null} statementCurrency={statementCurrency}/></Suspense>}
- {doc.status==='completed'&&canCheckSemantic&&<Suspense fallback={null}><DeferredSemanticStatus supabase={s} documentId={doc.id} locked={locked}/></Suspense>}
- <StatementProcessing documentId={doc.id} job={displayJob} documentStatus={doc.status} canProcess={canProcess&&!locked} quotaAvailableNow={quotaAvailableNow} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} upgradeHref={ca?'/ca/upgrade?workspaceId='+doc.workspace_id:'/upgrade'} pageCount={doc.page_count} expiredFromErrorCode={typeof doc.statement_metadata?.expired_from_error_code==='string'?doc.statement_metadata.expired_from_error_code:null} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'}/>
+ <StatementProcessing documentId={doc.id} job={displayJob} documentStatus={doc.status} canProcess={canProcess&&!locked} quotaAvailableNow={quotaAvailableNow} resumeUploadHref={resumeUploadHref} uploadHref={uploadHref} upgradeHref={ca?'/ca/upgrade?workspaceId='+doc.workspace_id:'/upgrade'} pageCount={doc.page_count} expiredFromErrorCode={typeof doc.statement_metadata?.expired_from_error_code==='string'?doc.statement_metadata.expired_from_error_code:null} supportHref={ca?'/ca/support?'+new URLSearchParams({workspaceId:doc.workspace_id}):'/support'} semanticStatus={semanticStatus} semanticLocked={locked} semanticExpected={canCheckSemantic}/>
  {error?<p role="alert" className="status warn">Transactions could not load. Refresh to try again.</p>:<><section className="card" style={{marginTop:24}}><div className="section-head"><h2>Transactions</h2><span className="muted">{count??0} total · showing {(count||0)?`${(page-1)*size+1}–${Math.min(page*size,count||0)}`:'0'}</span></div>{doc.status==='completed'&&<Suspense fallback={null}><CrossAccountNotice supabase={s} workspaceId={doc.workspace_id} documentId={id} ca={ca} clientId={doc.client_documents?.[0]?.client_id||null}/></Suspense>}<TransactionTable key={page} documentId={doc.id} initialRows={transactions||[]} caWorkspaceId={ca?doc.workspace_id:undefined} readOnly={!canEditTransactions||locked} sourceSha256={doc.source_sha256} statementCurrency={statementCurrency}/></section><nav className="pagination" aria-label="Statement transaction pages"><span>Page {page} of {Math.max(1,Math.ceil((count||0)/size))}</span><div>{page>1&&<Link className="btn" href={pageHref(page-1)}>Previous</Link>}{page*size<(count||0)&&<Link className="btn" href={pageHref(page+1)}>Next</Link>}</div></nav></>}
  </main>
 }

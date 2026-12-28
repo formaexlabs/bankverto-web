@@ -18,7 +18,19 @@ export type SemanticStatus={
   resumeCount?:number;
 };
 
-export default function SemanticEnrichmentStatus({documentId,status,locked}:{documentId:string;status:SemanticStatus;locked:boolean}){
+export type SemanticControllerState={
+  active:boolean;
+  pending:boolean;
+  busy:boolean;
+  isPending:boolean;
+  error:string;
+  remainingRows:number|null;
+  retriesExhausted:boolean;
+  temporaryServiceIssue:boolean;
+  resume:()=>Promise<void>;
+};
+
+export default function SemanticEnrichmentStatus({documentId,status,locked,render}:{documentId:string;status:SemanticStatus;locked:boolean;render?:(controller:SemanticControllerState)=>React.ReactNode}){
   const router=useRouter();
   const [isPending,startTransition]=useTransition();
   const [busy,setBusy]=useState(false);
@@ -52,6 +64,9 @@ export default function SemanticEnrichmentStatus({documentId,status,locked}:{doc
     status.lastErrorCode==='provider_timeout'||
     status.lastErrorCode==='provider_unavailable'
   );
+  if(render){
+    return <>{render({active,pending,busy,isPending,error,remainingRows,retriesExhausted,temporaryServiceIssue,resume})}</>;
+  }
   const badge = !status.consented
     ? { cls: 'workspace-pill grey', label: 'Paused' }
     : status.state === 'done'

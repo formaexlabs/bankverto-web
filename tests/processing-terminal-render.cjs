@@ -26,3 +26,72 @@ assert.match(rejected,/Statement extraction failed/);
 assert.doesNotMatch(rejected,/35%|processing-track/);
 assert(errors.isRecoverableAIProviderError('ai_provider_unavailable'));
 console.log('PASS queued provider retries are waiting states at 35%, and model rejection is an extraction failure');
+
+// Unified 7/8-node extraction + semantic categorization states
+const semRunning=renderToStaticMarkup(React.createElement(status.default,{
+ status:'completed',
+ stage:'completed',
+ progress:100,
+ semantic:{state:'running',consented:true,skipped:0},
+}));
+assert.doesNotMatch(semRunning,/Statement ready/,'must not flash Statement ready while semantic enrichment is running');
+assert.match(semRunning,/Categorising transactions/);
+assert.match(semRunning,/Extracted values are ready below while descriptions and categories finish\./);
+assert.match(semRunning,/Step 8 of 8/);
+assert.match(semRunning,/Categorise<span class="sr-only">, in progress<\/span>/);
+assert.match(semRunning,/role="progressbar"/);
+
+const semDone=renderToStaticMarkup(React.createElement(status.default,{
+ status:'completed',
+ stage:'completed',
+ progress:100,
+ semantic:{state:'done',consented:true,skipped:2},
+}));
+assert.match(semDone,/Statement ready/);
+assert.match(semDone,/8 of 8 complete/);
+assert.match(semDone,/AI descriptions &amp; categories ready/);
+assert.match(semDone,/2 rows need manual review/);
+assert.doesNotMatch(semDone,/Transaction descriptions &amp; categories/,'must not render duplicate separate card heading');
+
+const semInterrupted=renderToStaticMarkup(React.createElement(status.default,{
+ status:'completed',
+ stage:'completed',
+ progress:100,
+ semantic:{state:'interrupted',consented:true,skipped:0,remaining:4,locked:false,retriesExhausted:false,onResume:()=>{}},
+}));
+assert.match(semInterrupted,/Statement ready · Categorisation paused/);
+assert.match(semInterrupted,/Continue categorising/);
+assert.match(semInterrupted,/4 rows remaining/);
+assert.match(semInterrupted,/7 of 8/);
+assert.match(semInterrupted,/Categorise<span class="sr-only">, paused<\/span>/);
+
+const noSem=renderToStaticMarkup(React.createElement(status.default,{
+ status:'completed',
+ stage:'completed',
+ progress:100,
+ semantic:null,
+}));
+assert.match(noSem,/Statement ready/);
+assert.match(noSem,/7 of 7 complete/);
+assert.doesNotMatch(noSem,/8 of 8|Categorise/);
+
+const unconsented=renderToStaticMarkup(React.createElement(status.default,{
+ status:'completed',
+ stage:'completed',
+ progress:100,
+ semantic:{state:'pending',consented:false,skipped:0},
+}));
+assert.match(unconsented,/Statement ready/);
+assert.match(unconsented,/7 of 7 complete/);
+assert.doesNotMatch(unconsented,/Categorising transactions|8 of 8|Categorise/);
+
+const extractingWithExpected=renderToStaticMarkup(React.createElement(status.default,{
+ status:'processing',
+ stage:'extracting',
+ progress:42,
+ semanticExpected:true,
+}));
+assert.match(extractingWithExpected,/Step 3 of 8/);
+assert.match(extractingWithExpected,/Categorise<span class="sr-only">, pending<\/span>/);
+
+console.log('PASS unified 7/8-node semantic running, done, interrupted, unconsented, and extracting-expected states');
