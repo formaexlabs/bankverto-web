@@ -20,6 +20,32 @@ export function persistTallyMasterLedgers(input:unknown):TallyLedger[]{
  }));
 }
 
+function decodeXmlEntities(value:string):string{
+ return value.replace(/&(amp|lt|gt|quot|apos);/g,(_,entity:string)=>{
+  if(entity==='amp')return '&';
+  if(entity==='lt')return '<';
+  if(entity==='gt')return '>';
+  if(entity==='quot')return '"';
+  if(entity==='apos')return "'";
+  return `&${entity};`;
+ });
+}
+
+export function suggestInlineMasterGroup(hint:{
+ direction?:string|null;
+ categoryKind?:string|null;
+ ledgerKind?:string|null;
+ coaGroup?:string|null;
+}):string{
+ const normalizedCoa=normalizeTallyParentGroup(hint.coaGroup);
+ if(normalizedCoa)return normalizedCoa;
+ if(hint.ledgerKind==='cash')return 'Cash-in-Hand';
+ if(hint.ledgerKind==='bank')return 'Bank Accounts';
+ if(hint.categoryKind==='expense')return 'Indirect Expenses';
+ if(hint.categoryKind==='income')return 'Indirect Incomes';
+ return 'Suspense A/c';
+}
+
 export function parseTallyXmlMasterLedgers(xmlSource:string):TallyLedger[]{
  if(/<!\s*(?:DOCTYPE|ENTITY)/i.test(xmlSource))throw Error('XML declarations with external entities are not supported.');
  const matches=[...xmlSource.matchAll(/<LEDGER\b([^>]*)>([\s\S]*?)<\/LEDGER>/gi)];
@@ -28,8 +54,8 @@ export function parseTallyXmlMasterLedgers(xmlSource:string):TallyLedger[]{
   const tagName=inner.match(/<NAME[^>]*>([\s\S]*?)<\/NAME>/i)?.[1]??'';
   const parent=inner.match(/<PARENT[^>]*>([\s\S]*?)<\/PARENT>/i)?.[1]??null;
   return {
-   name:(attrName||tagName).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").trim(),
-   group:parent?parent.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").trim():null,
+   name:decodeXmlEntities(attrName||tagName).trim(),
+   group:parent?decodeXmlEntities(parent).trim():null,
   };
  });
  return persistTallyMasterLedgers(parsed);

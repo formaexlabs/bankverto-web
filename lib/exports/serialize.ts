@@ -4,6 +4,7 @@ import {
   tallyXml,
   type AccountingRow,
   type Voucher,
+  type VoucherWarning,
 } from '../accounting';
 import {
   csvCell,
@@ -112,7 +113,9 @@ export type TallyExportPreparationInput = {
 export function prepareValidatedTallyVouchers(input: TallyExportPreparationInput): {
   rows: AccountingRow[];
   vouchers: (Voucher & { isContraSecondary?: boolean })[];
+  allVouchers: (Voucher & { isContraSecondary?: boolean })[];
   issues: { id: string; message: string }[];
+  warnings: VoucherWarning[];
   fyWarning: {
     financialYear: string;
     start: string;
@@ -159,6 +162,7 @@ export function prepareValidatedTallyVouchers(input: TallyExportPreparationInput
     dateBasis,
   });
 
+  const allVouchers = preview.vouchers;
   const ledgerNames = new Set(chartLedgers.map((l) => l.name));
   if (ledgerNames.size && !input.inlineMasterLedgers?.length) {
     for (const v of preview.vouchers.filter((item) => item.entries.some((e) => !ledgerNames.has(e.ledger)))) {
@@ -170,7 +174,7 @@ export function prepareValidatedTallyVouchers(input: TallyExportPreparationInput
     preview.vouchers = preview.vouchers.filter((v) => v.entries.every((e) => ledgerNames.has(e.ledger)));
   }
 
-  return { rows, vouchers: preview.vouchers, issues: preview.issues, fyWarning };
+  return { rows, vouchers: preview.vouchers, allVouchers, issues: preview.issues, warnings: preview.warnings, fyWarning };
 }
 
 export async function serializeTallyExport(
@@ -187,7 +191,7 @@ export async function serializeTallyExport(
       enforceCompanyName: options?.enforceCompanyName,
       inlineMasterLedgers: options?.inlineMasterLedgers,
     });
-    return { bytes: Buffer.from(xml, 'utf8'), contentType: 'application/xml' };
+    return { bytes: Buffer.from(xml, 'utf8'), contentType: 'application/xml; charset=utf-8' };
   }
   return {
     bytes: Buffer.from(await tallyWorkbook(vouchers)),

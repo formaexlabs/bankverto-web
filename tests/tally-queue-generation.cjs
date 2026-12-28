@@ -26,13 +26,14 @@ const callback=local('app/api/queues/export/route.ts',{
  '@/lib/supabase/service-admin':{createServiceAdmin:()=>({})},
  '@/lib/exports/rows':local('lib/exports/rows.ts'),
  '@/lib/exports/workbook':local('lib/exports/workbook.ts'),
+ '@/lib/exports/serialize':local('lib/exports/serialize.ts'),
  '@/lib/accounting':local('lib/accounting.ts'),
  '@/lib/exports/tally-xlsx':local('lib/exports/tally-xlsx.ts'),
 }).POST;
 (async()=>{
  process.env.NEXT_PUBLIC_SUPABASE_URL='https://example.invalid';process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='synthetic-key';
  await callback({exportId:job.id});assert.deepEqual(operations,['claim','read','complete']);
- assert.equal(output.meta.contentType,'application/xml');
+ assert.equal(output.meta.contentType,'application/xml; charset=utf-8');
  assert.match(output.bytes.toString(),/<NAME>INV-A<\/NAME><BILLTYPE>Agst Ref<\/BILLTYPE><AMOUNT>5.0001<\/AMOUNT>/);
  assert.match(output.bytes.toString(),/<NAME>INV-B<\/NAME>/);
  job={...job,format:'tally_xlsx'};operations=[];

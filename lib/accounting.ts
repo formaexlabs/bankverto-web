@@ -19,6 +19,8 @@ export type AccountingRow = {
   is_contra_secondary?:boolean;
   paired_transaction_id?:string|null;
   exported_at?:string|null;
+  category_kind?:string|null;
+  has_refund_link?:boolean;
 };
 
 export function roundPaise(n:number):number{
@@ -87,7 +89,45 @@ export function buildSplitPreset(
     { label: 'Interest on Loan', amount: fmtPaise(interestPaise), ledger_account: options?.loanInterestLedger || 'Interest on Loan', dr_cr: 'Dr' },
   ];
 }
-export type Voucher = {id:string;date:string;type:'Payment'|'Receipt'|'Contra';narration:string;bankReference?:string;paymentRail?:string;invoiceNumber?:string;suggestedParty?:string;entries:{ledger:string;amount:string;debit:boolean;billAllocations?:{invoiceNumber:string;amount:string}[]}[]};
+export type VoucherWarning = {id:string;code:'direction_category_mismatch'|'sub_paise_precision';message:string};
+export type Voucher = {id:string;date:string;type:'Payment'|'Receipt'|'Contra';narration:string;bankReference?:string;paymentRail?:string;invoiceNumber?:string;suggestedParty?:string;bankPartyName?:string;entries:{ledger:string;amount:string;debit:boolean;billAllocations?:{invoiceNumber:string;amount:string}[]}[]};
+
+export function truncateNarration(value:string,maxLength=500):string{
+ const cleaned=value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,' ').trim();
+ if(cleaned.length<=maxLength)return cleaned;
+ const slice=cleaned.slice(0,maxLength-1);
+ const lastSpace=slice.lastIndexOf(' ');
+ const cut=lastSpace>Math.floor(maxLength*0.6)?slice.slice(0,lastSpace):slice;
+ return cut.trimEnd()+'…';
+}
+
+function tallyTransactionType(paymentRail?:string|null):'Cheque'|'Others'|'e-Fund Transfer'{
+ const rail=(paymentRail??'').trim().toLowerCase();
+ if(rail==='cheque')return 'Cheque';
+ if(rail==='card'||rail==='atm')return 'Others';
+ return 'e-Fund Transfer';
+}
+
+function tallyTransferMode(paymentRail?:string|null):string|null{
+ const rail=(paymentRail??'').trim().toLowerCase();
+ const map:Record<string,string>={
+  upi:'UPI',
+  imps:'IMPS',
+  neft:'NEFT',
+  rtgs:'RTGS',
+  nach:'NACH',
+  bbps:'BBPS',
+  card:'Card',
+  atm:'ATM',
+  internet_banking:'Internet Banking',
+ };
+ return map[rail]??null;
+}
+
+function hasSubPaisePrecision(amount:string):boolean{
+ const frac=amount.replace(/^-/,'').split('.')[1]??'';
+ return frac.length>2&&/[1-9]/.test(frac.slice(2));
+}
 
 export function xmlText(value:string):string {
   value=value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,' ');
@@ -114,6 +154,18 @@ export function indianFinancialYearForDate(isoDate:string):string|null{
   const year=Number(isoDate.slice(0,4)),month=Number(isoDate.slice(5,7));
   const startYear=month>=4?year:year-1;
   return `FY ${startYear}-${String((startYear+1)%100).padStart(2,'0')}`;
+}
+
+export function defaultIndianFyIst(now:Date=new Date()):string{
+  const iso=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+  return indianFinancialYearForDate(iso)??`FY ${now.getUTCFullYear()}-${String((now.getUTCFullYear()+1)%100).padStart(2,'0')}`;
+}
+
+export function indianFyOptionsIst(now:Date=new Date()):string[]{
+  const current=defaultIndianFyIst(now);
+  const m=/^FY (\d{4})-/.exec(current);
+  const base=m?Number(m[1]):now.getUTCFullYear();
+  return [base-2,base-1,base,base+1].map(y=>`FY ${y}-${String((y+1)%100).padStart(2,'0')}`);
 }
 
 export function indianFinancialYearBounds(fy:string):{start:string;end:string}|null{
@@ -163,7 +215,7 @@ export function applyFinancialYearGuard(
   return {rows:nextRows,outOfFyCount,outOfFyDates:[...outDates].sort(),bounds};
 }
 
-export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{suspenseLedger?:string;allowUnreviewed?:boolean;includeExported?:boolean;ledgers?:TallyLedger[];dateBasis?:'posting'|'value'}={}):{vouchers:Voucher[];issues:{id:string;message:string}[]} {
+export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{suspenseLedger?:string;allowUnreviewed?:boolean;includeExported?:boolean;ledgers?:TallyLedger[];dateBasis?:'posting'|'value'}={}):{vouchers:Voucher[];issues:{id:string;message:string}[];warnings:VoucherWarning[]} {
   const bank=bankLedger.trim();
   if(!bank||bank.length>160)throw Error('Enter the exact bank ledger name used in Tally (up to 160 characters).');
   xmlName(bank);
@@ -209,7 +261,7 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
   }
   const seenContraPairs=new Set<string>();
 
-  const vouchers:Voucher[]=[],issues:{id:string;message:string}[]=[];
+  const vouchers:Voucher[]=[],issues:{id:string;message:string}[]=[],warnings:VoucherWarning[]=[];
   for(const {row,date:voucherIsoDate} of sortedRows){
     if(row.contra_pair_id){
       if(seenContraPairs.has(row.contra_pair_id))continue;
@@ -246,9 +298,10 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
       }
       const caMeaning=transactionMeaning(row,'ca');
       const baseNarration=(row.manual_description||row.description||row.merchant_raw||caMeaning.title||row.merchant_name||'Contra transfer').trim();
-      const narration=row.bank_reference&&baseNarration&&!baseNarration.includes(row.bank_reference)
+      const rawNarration=row.bank_reference&&baseNarration&&!baseNarration.includes(row.bank_reference)
         ?`${baseNarration} (Ref: ${row.bank_reference})`
         :baseNarration;
+      const narration=truncateNarration(rawNarration);
       if(!issue)try{
         xmlName(sourceLedger);xmlName(destLedger);
         if(narration)xmlText(narration);
@@ -256,6 +309,9 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
       }catch{issue='A ledger name, reference or narration contains unsupported export characters.';}
 
       if(issue){issues.push({id:row.id,message:issue});continue;}
+      if(hasSubPaisePrecision(absAmt)){
+        warnings.push({id:row.id,code:'sub_paise_precision',message:'Amount has more than 2 decimal places; TallyPrime defaults to 2 decimals.'});
+      }
       const entries:Voucher['entries']=[
         {ledger:destLedger,amount:'-'+absAmt,debit:true},
         {ledger:sourceLedger,amount:absAmt,debit:false},
@@ -268,6 +324,7 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
         narration,
         bankReference:row.bank_reference||undefined,
         paymentRail:row.payment_rail||undefined,
+        bankPartyName:destLedger,
         entries,
       });
       continue;
@@ -341,9 +398,10 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
     }
     const caMeaning=transactionMeaning(row,'ca');
     const baseNarration=(row.manual_description||row.description||row.merchant_raw||caMeaning.title||row.merchant_name||'').trim();
-    const narration=row.bank_reference&&baseNarration&&!baseNarration.includes(row.bank_reference)
+    const rawNarration=row.bank_reference&&baseNarration&&!baseNarration.includes(row.bank_reference)
       ?`${baseNarration} (Ref: ${row.bank_reference})`
       :baseNarration;
+    const narration=truncateNarration(rawNarration);
     const suggestedParty=options.allowUnreviewed&&!row.ledger_account&&!row.invoice_counterparty&&caMeaning.counterparty
       ?caMeaning.counterparty
       :undefined;
@@ -355,15 +413,33 @@ export function prepareVouchers(rows:AccountingRow[],bankLedger:string,options:{
       for(const part of parts){xmlName(part.ledger_account);for(const bill of part.billAllocations??[])xmlText(bill.invoiceNumber);}
     }catch{issue='A ledger name, reference or narration contains unsupported export characters.';}
     if(issue){issues.push({id:row.id,message:issue});continue;}
+    const isIntentionalRefund=row.has_refund_link===true||/refund|reversal/i.test(row.transaction_type??'');
+    const catKind=(row.category_kind??'').trim().toLowerCase();
+    if(!isIntentionalRefund&&!contra&&((row.direction==='credit'&&catKind==='expense')||(row.direction==='debit'&&catKind==='income'))){
+      warnings.push({
+        id:row.id,
+        code:'direction_category_mismatch',
+        message:row.direction==='credit'
+          ?'Credit entry is mapped to an expense category (confirm if this is a refund/reversal).'
+          :'Debit entry is mapped to an income category (confirm if this is a reversal).',
+      });
+    }
     const entries:Voucher['entries']=parts.map(p=>{
       const isDebit=p.dr_cr?p.dr_cr==='Dr':payment;
       return {ledger:p.ledger_account.trim(),amount:(isDebit?'-':'')+p.amount,debit:isDebit,...(p.billAllocations?{billAllocations:p.billAllocations.map(b=>({...b,amount:(isDebit?'-':'')+b.amount}))}:{})};
     });
     entries.push({ledger:bank,amount:(payment?'':'-')+rowAmt,debit:!payment});
+    if(entries.some(e=>hasSubPaisePrecision(e.amount))||entries.some(e=>e.billAllocations?.some(b=>hasSubPaisePrecision(b.amount)))){
+      warnings.push({id:row.id,code:'sub_paise_precision',message:'Amount has more than 2 decimal places; TallyPrime defaults to 2 decimals.'});
+    }
     if(sumDecimals(entries.map(e=>e.amount))!=='0')throw Error('Voucher totals do not balance.');
-    vouchers.push({id:row.id,date:voucherIsoDate.replaceAll('-',''),type:row.voucher_type_override||(contra?'Contra':payment?'Payment':'Receipt'),narration,bankReference:row.bank_reference||undefined,paymentRail:row.payment_rail||undefined,invoiceNumber:!billRows.length&&parts.length===1&&parts[0].ledger_account===row.invoice_counterparty?row.invoice_number||undefined:undefined,...(suggestedParty?{suggestedParty}:{}),entries});
+    const bankPartyName=parts.length>1
+      ?((row.invoice_counterparty||row.merchant_name||row.semantic_counterparty||caMeaning.counterparty||entries[0].ledger).trim())
+      :entries[0].ledger;
+    try{xmlName(bankPartyName);}catch{/* fallback handled below */}
+    vouchers.push({id:row.id,date:voucherIsoDate.replaceAll('-',''),type:row.voucher_type_override||(contra?'Contra':payment?'Payment':'Receipt'),narration,bankReference:row.bank_reference||undefined,paymentRail:row.payment_rail||undefined,invoiceNumber:!billRows.length&&parts.length===1&&parts[0].ledger_account===row.invoice_counterparty?row.invoice_number||undefined:undefined,...(suggestedParty?{suggestedParty}:{}),bankPartyName:bankPartyName||entries[0].ledger,entries});
   }
-  return {vouchers,issues};
+  return {vouchers,issues,warnings};
 }
 
 /** Tally's XML format uses negative values for debit ledger entries. */
@@ -379,10 +455,11 @@ export function tallyXml(
  const includeCompany=Boolean(trimmedCompany)&&options?.enforceCompanyName!==false;
  const masterMessages=(options?.inlineMasterLedgers??[])
   .filter(l=>l.name?.trim())
-  .map(l=>`<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="${xmlText(l.name.trim())}" RESERVEDNAME="" ACTION="Create"><NAME>${xmlText(l.name.trim())}</NAME><PARENT>${xmlText((l.group||'Indirect Expenses').trim())}</PARENT></LEDGER></TALLYMESSAGE>`)
+  .map(l=>`<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="${xmlText(l.name.trim())}" RESERVEDNAME="" ACTION="Create"><NAME>${xmlText(l.name.trim())}</NAME><PARENT>${xmlText((l.group||'Suspense A/c').trim())}</PARENT></LEDGER></TALLYMESSAGE>`)
   .join('');
  const body=vouchers.map(v=>{
   const guid='bv-'+v.id;
+  const safeNarration=truncateNarration(v.narration??'');
   const normalizedEntries=v.entries.map(e=>({
    ...e,
    amount:normalizeTallyAmount(e.amount),
@@ -395,7 +472,10 @@ export function tallyXml(
    if(paiseSum!==0)throw Error(`Voucher ${v.id} entries do not balance in paise.`);
   }
   const bank=normalizedEntries[normalizedEntries.length-1];
-  return `<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER REMOTEID="${xmlText(guid)}" VCHTYPE="${v.type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><GUID>${xmlText(guid)}</GUID><DATE>${v.date}</DATE><EFFECTIVEDATE>${v.date}</EFFECTIVEDATE><VOUCHERTYPENAME>${v.type}</VOUCHERTYPENAME><PARTYLEDGERNAME>${xmlName(normalizedEntries[0].ledger)}</PARTYLEDGERNAME><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><ISINVOICE>No</ISINVOICE><NARRATION>${xmlText(v.narration)}</NARRATION>${normalizedEntries.map((e,i)=>`<ALLLEDGERENTRIES.LIST><LEDGERNAME>${xmlName(e.ledger)}</LEDGERNAME><ISDEEMEDPOSITIVE>${e.debit?'Yes':'No'}</ISDEEMEDPOSITIVE><ISPARTYLEDGER>${e===bank||v.type==='Contra'?'No':'Yes'}</ISPARTYLEDGER><AMOUNT>${e.amount}</AMOUNT>${e===bank?`<BANKALLOCATIONS.LIST><DATE>${v.date}</DATE><INSTRUMENTDATE>${v.date}</INSTRUMENTDATE><NAME>${xmlText(guid)}</NAME><TRANSACTIONTYPE>${v.paymentRail?.toLowerCase()==='cheque'?'Cheque':'e-Fund Transfer'}</TRANSACTIONTYPE>${v.bankReference?`<INSTRUMENTNUMBER>${xmlText(v.bankReference)}</INSTRUMENTNUMBER>`:''}<PAYMENTFAVOURING>${xmlName(normalizedEntries[0].ledger)}</PAYMENTFAVOURING><AMOUNT>${e.amount}</AMOUNT></BANKALLOCATIONS.LIST>`:e.billAllocations?.length?e.billAllocations.map(b=>`<BILLALLOCATIONS.LIST><NAME>${xmlText(b.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${b.amount}</AMOUNT></BILLALLOCATIONS.LIST>`).join(''):i===0&&v.invoiceNumber?`<BILLALLOCATIONS.LIST><NAME>${xmlText(v.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${e.amount}</AMOUNT></BILLALLOCATIONS.LIST>`:''}</ALLLEDGERENTRIES.LIST>`).join('')}</VOUCHER></TALLYMESSAGE>`;
+  const partyName=v.bankPartyName?.trim()||normalizedEntries[0].ledger;
+  const txType=tallyTransactionType(v.paymentRail);
+  const transferMode=tallyTransferMode(v.paymentRail);
+  return `<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER REMOTEID="${xmlText(guid)}" VCHTYPE="${v.type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><GUID>${xmlText(guid)}</GUID><DATE>${v.date}</DATE><EFFECTIVEDATE>${v.date}</EFFECTIVEDATE><VOUCHERTYPENAME>${v.type}</VOUCHERTYPENAME><PARTYLEDGERNAME>${xmlName(partyName)}</PARTYLEDGERNAME><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><ISINVOICE>No</ISINVOICE><NARRATION>${xmlText(safeNarration)}</NARRATION>${normalizedEntries.map((e,i)=>`<ALLLEDGERENTRIES.LIST><LEDGERNAME>${xmlName(e.ledger)}</LEDGERNAME><ISDEEMEDPOSITIVE>${e.debit?'Yes':'No'}</ISDEEMEDPOSITIVE><ISPARTYLEDGER>${e===bank||v.type==='Contra'?'No':'Yes'}</ISPARTYLEDGER><AMOUNT>${e.amount}</AMOUNT>${e===bank?`<BANKALLOCATIONS.LIST><DATE>${v.date}</DATE><INSTRUMENTDATE>${v.date}</INSTRUMENTDATE><NAME>${xmlText(guid)}</NAME><TRANSACTIONTYPE>${txType}</TRANSACTIONTYPE>${transferMode?`<TRANSFERMODE>${xmlText(transferMode)}</TRANSFERMODE>`:''}${v.bankReference?`<INSTRUMENTNUMBER>${xmlText(v.bankReference)}</INSTRUMENTNUMBER>`:''}<PAYMENTFAVOURING>${xmlName(partyName)}</PAYMENTFAVOURING><BANKPARTYNAME>${xmlName(partyName)}</BANKPARTYNAME><AMOUNT>${e.amount}</AMOUNT></BANKALLOCATIONS.LIST>`:e.billAllocations?.length?e.billAllocations.map(b=>`<BILLALLOCATIONS.LIST><NAME>${xmlText(b.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${b.amount}</AMOUNT></BILLALLOCATIONS.LIST>`).join(''):i===0&&v.invoiceNumber?`<BILLALLOCATIONS.LIST><NAME>${xmlText(v.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${e.amount}</AMOUNT></BILLALLOCATIONS.LIST>`:''}</ALLLEDGERENTRIES.LIST>`).join('')}</VOUCHER></TALLYMESSAGE>`;
  }).join('');
  const staticVars=includeCompany?`<STATICVARIABLES><SVCURRENTCOMPANY>${xmlName(trimmedCompany)}</SVCURRENTCOMPANY></STATICVARIABLES>`:'';
  return `<?xml version="1.0" encoding="UTF-8"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>Vouchers</REPORTNAME>${staticVars}</REQUESTDESC><REQUESTDATA>${masterMessages}${body}</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>`;

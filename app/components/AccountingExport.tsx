@@ -1,32 +1,27 @@
 'use client';
 import TableFrame from "@/app/components/TableFrame";
 import {useCallback,useEffect,useRef,useState} from 'react';
-import type {Voucher} from '@/lib/accounting';
+import {defaultIndianFyIst,indianFyOptionsIst,type Voucher,type VoucherWarning} from '@/lib/accounting';
 import Link from 'next/link';
 import ExportDialog from './ExportDialog';
 
 type ExportJob={id:string;format:'tally_xml'|'tally_xlsx';status:string;row_count:number;error_code:string|null;created_at:string;expires_at:string};
 type FyWarning={financialYear:string;start:string;end:string;outOfFyCount:number;dates:string[];action:'warn'|'filter'|'clamp'};
 type UnmappedLedger={name:string;source:'missing_coa'|'unmapped_counterparty';suggestedGroup:string;count:number};
-type Preview={count:number;ready:number;issueCount:number;issues:{id:string;message:string}[];vouchers:Voucher[];masterOptions?:{names:string[];groups:string[]};unmappedCount?:number;unmappedLedgers?:UnmappedLedger[];fyWarning?:FyWarning|null;inlineMasterCount?:number};
+type Preview={count:number;ready:number;issueCount:number;issues:{id:string;message:string}[];warningCount?:number;warnings?:VoucherWarning[];vouchers:Voucher[];masterOptions?:{names:string[];groups:string[]};unmappedCount?:number;unmappedLedgers?:UnmappedLedger[];fyWarning?:FyWarning|null;inlineMasterCount?:number;inlineMasterTotal?:number;inlineMasterOverflow?:boolean};
 
 function defaultIndianFy():string{
-  const now=new Date();
-  const y=now.getFullYear(),m=now.getMonth()+1;
-  const start=m>=4?y:y-1;
-  return `FY ${start}-${String((start+1)%100).padStart(2,'0')}`;
+  return defaultIndianFyIst();
 }
 
 function indianFyOptions():string[]{
-  const now=new Date();
-  const base=now.getMonth()+1>=4?now.getFullYear():now.getFullYear()-1;
-  return [base-2,base-1,base,base+1].map(y=>`FY ${y}-${String((y+1)%100).padStart(2,'0')}`);
+  return indianFyOptionsIst();
 }
 
 export default function AccountingExport({workspaceId,clientId}:{workspaceId:string;clientId:string}){
   const [documents,setDocuments]=useState<{id:string;original_filename:string;status:string}[]>([]),[documentId,setDocumentId]=useState(''),[company,setCompany]=useState(''),[bankLedger,setBankLedger]=useState('');
   const [format,setFormat]=useState<'tally_xml'|'tally_xlsx'>('tally_xml'),[suspenseLedger,setSuspenseLedger]=useState('Suspense A/c'),[allowUnreviewed,setAllowUnreviewed]=useState(false);
-  const [financialYear,setFinancialYear]=useState<string>(defaultIndianFy),[fyAction,setFyAction]=useState<'warn'|'filter'|'clamp'>('warn'),[dateBasis,setDateBasis]=useState<'posting'|'value'>('posting'),[includeInlineMasters,setIncludeInlineMasters]=useState(false);
+  const [financialYear,setFinancialYear]=useState<string>(defaultIndianFy),[fyAction,setFyAction]=useState<'warn'|'filter'|'clamp'>('warn'),[dateBasis,setDateBasis]=useState<'posting'|'value'>('posting'),[includeInlineMasters,setIncludeInlineMasters]=useState(false),[includeExported,setIncludeExported]=useState(false);
   const [masterGroups,setMasterGroups]=useState<Map<string,string>>(()=>new Map()),[confirmMasters,setConfirmMasters]=useState(false);
   const [preview,setPreview]=useState<Preview|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[planRequired,setPlanRequired]=useState(false);
   const [jobs,setJobs]=useState<ExportJob[]>([]),[jobError,setJobError]=useState(''),[queueMessage,setQueueMessage]=useState('');
@@ -54,9 +49,26 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
     if(overrideFyAction)setFyAction(overrideFyAction);
     setBusy(true);setError('');setPlanRequired(false);setQueueMessage('');
     try{
-      const r=await fetch('/api/export/tally'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId,company,bankLedger,download,format,suspenseLedger,allowUnreviewed,financialYear,fyAction:activeFyAction,dateBasis,includeInlineMasters}),signal:AbortSignal.timeout(60000)});
+      const r=await fetch('/api/export/tally'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documentId,company,bankLedger,download,format,suspenseLedger,allowUnreviewed,financialYear,fyAction:activeFyAction,dateBasis,includeInlineMasters,includeExported}),signal:AbortSignal.timeout(60000)});
       if(!r.ok){const b=await r.json();setPlanRequired(b.code==='plan_required');throw Error(b.error||'Export unavailable.');}
-      if(download){const job=await r.json();if(r.status!==202||typeof job.exportId!=='string')throw Error('The export was not queued.');setQueueMessage('Export queued. You can leave this page and return to recent exports.');await refreshJobs();}
+      if(download){
+        const contentType=(r.headers.get('content-type')||'').toLowerCase();
+        if(contentType.includes('application/xml')||contentType.includes('spreadsheetml')){
+          const blob=await r.blob();
+          const url=URL.createObjectURL(blob);
+          const a=document.createElement('a');
+          a.href=url;
+          a.download=format==='tally_xlsx'?'bankverto-tally-vouchers.xlsx':'bankverto-tally-vouchers.xml';
+          document.body.appendChild(a);a.click();a.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),1000);
+          setQueueMessage(`Downloaded ${format==='tally_xlsx'?'Tally Excel':'Tally XML'} with your exact preview options.`);
+        }else{
+          const job=await r.json();
+          if(r.status!==202||typeof job.exportId!=='string')throw Error('The export was not queued.');
+          setQueueMessage('Export queued. You can leave this page and return to recent exports.');
+          await refreshJobs();
+        }
+      }
       else {setPreview(await r.json());setMasterGroups(new Map());setConfirmMasters(false);}
     }catch(e){setError(e instanceof Error?e.message:'Could not prepare vouchers.');}finally{setBusy(false);}
   }
@@ -92,6 +104,7 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
       </div>
       <label><input type="checkbox" disabled={busy||profileLoading} checked={allowUnreviewed} onChange={e=>setAllowUnreviewed(e.target.checked)}/> Allow unreviewed classification; use suspense for unmapped counterparties</label>
       <label><input type="checkbox" disabled={busy||profileLoading} checked={includeInlineMasters} onChange={e=>setIncludeInlineMasters(e.target.checked)}/> Include Tally Ledger Master definitions in XML</label>
+      <label><input type="checkbox" disabled={busy||profileLoading} checked={includeExported} onChange={e=>setIncludeExported(e.target.checked)}/> Include previously exported transactions</label>
       <button className='btn' disabled={busy||profileLoading}>{profileLoading?'Loading profile…':busy?'Preparing…':'Check vouchers'}</button>
     </form>
     {error&&<p role='alert' className='status warn'>{error}{planRequired&&<> <Link href={'/ca/settings?'+new URLSearchParams({workspaceId,tab:'billing',billingView:'plans'})}>Upgrade CA workspace</Link></>}</p>}
@@ -108,6 +121,14 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
       {typeof preview.unmappedCount==='number'&&preview.unmappedCount>0&&<div role='status' className='caldera-warn-banner'>
         <strong>Unmapped or generic ledgers detected ({preview.unmappedCount} row{preview.unmappedCount===1?'':'s'})</strong>
         <span>Some transactions are still mapped to {suspenseLedger} or unconfirmed counterparties{preview.unmappedLedgers?.length?`: ${preview.unmappedLedgers.slice(0,4).map(l=>`${l.name} (${l.count})`).join(', ')}`:''}. Review mappings or enable Ledger Master definitions before importing into TallyPrime.</span>
+      </div>}
+      {preview.inlineMasterOverflow&&<div role='alert' className='caldera-warn-banner'>
+        <strong>Inline Ledger Masters limit exceeded ({preview.inlineMasterTotal} ledgers found)</strong>
+        <span>Inline XML includes only the first 100 ledgers. Export the separate All Masters XML or complete Tally Setup to avoid missing ledgers on import.</span>
+      </div>}
+      {Array.isArray(preview.warnings)&&preview.warnings.length>0&&<div role='status' className='caldera-warn-banner'>
+        <strong>Voucher warnings ({preview.warningCount??preview.warnings.length})</strong>
+        <ul>{preview.warnings.slice(0,10).map((w,idx)=><li key={`${w.id}-${w.code}-${idx}`}>{w.message}</li>)}</ul>
       </div>}
       {preview.issues.length>0&&<ul>{preview.issues.map(i=><li key={i.id}>{i.message} <Link href={'/ca/documents/'+documentId+'?'+new URLSearchParams({workspaceId})}>Review statement</Link></li>)}</ul>}
       {preview.vouchers.length>0&&<TableFrame label="Accounting export checks" className='table-wrap'><table className="mobile-card-table"><caption>First {preview.vouchers.length} vouchers</caption><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Ledger entries</th></tr></thead><tbody>{preview.vouchers.map(v=><tr key={v.id}><td data-label="Date">{v.date.slice(0,4)+'-'+v.date.slice(4,6)+'-'+v.date.slice(6)}</td><td data-label="Type">{v.type}</td><td data-label="Ledger entries">{v.entries.map((e,i)=><div key={i}>{e.ledger} · {e.debit?'Dr':'Cr'} INR {e.amount.replace(/^-/,'')}{e.billAllocations?.map(b=><small key={b.invoiceNumber}> · {b.invoiceNumber}: {b.amount.replace(/^-/,'')}</small>)}</div>)}</td></tr>)}</tbody></table></TableFrame>}

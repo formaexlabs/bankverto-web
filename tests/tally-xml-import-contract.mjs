@@ -16,7 +16,7 @@ try{
   await fs.writeFile(path.join(directory,name+'.mjs'),js);
  }
  await fs.copyFile('lib/transaction-intelligence.mjs',path.join(directory,'transaction-intelligence.mjs'));
- const {xmlText,prepareVouchers,tallyXml,indianFinancialYearForDate,indianFinancialYearBounds,applyFinancialYearGuard}=await import(pathToFileURL(path.join(directory,'accounting.mjs')));
+ const {xmlText,prepareVouchers,tallyXml,indianFinancialYearForDate,indianFinancialYearBounds,applyFinancialYearGuard,defaultIndianFyIst,truncateNarration}=await import(pathToFileURL(path.join(directory,'accounting.mjs')));
  const checked={
   transaction_date:'2026-10-12',currency:'INR',review_required:false,
   category_review_required:false,merchant_name_incomplete:false,
@@ -125,5 +125,45 @@ print('Tally voucher XML parses, balances exactly and keeps Unicode + escape sem
  assert.equal(valueBasisVouchers[0].date,'20260401');
  const xmlWithMasters=tallyXml(valueBasisVouchers,'Test Co',{inlineMasterLedgers:[{name:'Office Expenses',group:'Indirect Expenses'}]});
  assert.match(xmlWithMasters,/<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="Office Expenses" RESERVEDNAME="" ACTION="Create"><NAME>Office Expenses<\/NAME><PARENT>Indirect Expenses<\/PARENT><\/LEDGER><\/TALLYMESSAGE><TALLYMESSAGE/);
+ // Inline master without group falls back to Suspense A/c, never blind Indirect Expenses
+ const xmlUnknownMaster=tallyXml(valueBasisVouchers,'Test Co',{inlineMasterLedgers:[{name:'Mystery Ledger',group:null}]});
+ assert.match(xmlUnknownMaster,/<LEDGER NAME="Mystery Ledger" RESERVEDNAME="" ACTION="Create"><NAME>Mystery Ledger<\/NAME><PARENT>Suspense A\/c<\/PARENT><\/LEDGER>/);
+ // Direction vs category mismatch warning (and non-false-positive on refund link / refund type)
+ const mismatchCheck=prepareVouchers([
+  {...checked,id:'m1',direction:'credit',amount:'10.00',ledger_account:'Office Expenses',category_kind:'expense'},
+  {...checked,id:'m2',direction:'credit',amount:'10.00',ledger_account:'Office Expenses',category_kind:'expense',has_refund_link:true},
+  {...checked,id:'m3',direction:'credit',amount:'10.00',ledger_account:'Office Expenses',category_kind:'expense',transaction_type:'Refunds & Reversals'},
+  {...checked,id:'m4',direction:'debit',amount:'10.00',ledger_account:'Sales Revenue',category_kind:'income'},
+ ],'Main Bank Ledger');
+ assert.equal(mismatchCheck.warnings.filter(w=>w.code==='direction_category_mismatch').length,2);
+ assert.deepEqual(mismatchCheck.warnings.filter(w=>w.code==='direction_category_mismatch').map(w=>w.id),['m1','m4']);
+ // Sub-paise (>2 decimal) INR warning
+ const subPaiseCheck=prepareVouchers([{...checked,id:'sp1',direction:'debit',amount:'10.005',ledger_account:'Office Expenses'}],'Main Bank Ledger');
+ assert.equal(subPaiseCheck.warnings.filter(w=>w.code==='sub_paise_precision').length,1);
+ // Narration truncation + control char stripping
+ const longText='Word '.repeat(160)+'\u0001end';
+ const truncated=truncateNarration(longText,120);
+ assert.ok(truncated.length<=120&&truncated.endsWith('…')&&!/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(truncated));
+ // BANKALLOCATIONS.LIST: TallyPrime-safe TRANSACTIONTYPE, TRANSFERMODE, BANKPARTYNAME, split voucher party
+ const bankAllocCheck=prepareVouchers([
+  {...checked,id:'ba1',direction:'debit',amount:'25.00',payment_rail:'upi',bank_reference:'UTR123456',merchant_name:'Vendor Co',
+   splits:[{label:'Base',ledger_account:'Office Expenses',amount:'20.00'},{label:'GST',ledger_account:'Input CGST',amount:'5.00'}]},
+  {...checked,id:'ba2',direction:'debit',amount:'15.00',payment_rail:'atm',ledger_account:'Cash'},
+ ],'Main Bank Ledger');
+ const bankAllocXml=tallyXml(bankAllocCheck.vouchers,'Test Co');
+ assert.match(bankAllocXml,/<TRANSACTIONTYPE>e-Fund Transfer<\/TRANSACTIONTYPE><TRANSFERMODE>UPI<\/TRANSFERMODE><INSTRUMENTNUMBER>UTR123456<\/INSTRUMENTNUMBER><PAYMENTFAVOURING>Vendor Co<\/PAYMENTFAVOURING><BANKPARTYNAME>Vendor Co<\/BANKPARTYNAME>/);
+ assert.match(bankAllocXml,/<TRANSACTIONTYPE>Others<\/TRANSACTIONTYPE><TRANSFERMODE>ATM<\/TRANSFERMODE>/);
+ // Contra pair balanced zero-sum
+ const contraPair=prepareVouchers([
+  {...checked,id:'cp-d',direction:'debit',amount:'500.00',contra_pair_id:'pair-1',bank_ledger:'HDFC Bank',paired_bank_ledger:'ICICI Bank'},
+  {...checked,id:'cp-c',direction:'credit',amount:'500.00',contra_pair_id:'pair-1',bank_ledger:'ICICI Bank',paired_bank_ledger:'HDFC Bank',is_contra_secondary:true},
+ ],'HDFC Bank');
+ assert.equal(contraPair.vouchers.length,1);
+ assert.equal(contraPair.vouchers[0].type,'Contra');
+ const contraXml=tallyXml(contraPair.vouchers,'Test Co');
+ assert.match(contraXml,/<VOUCHERTYPENAME>Contra<\/VOUCHERTYPENAME>/);
+ // IST Indian FY boundary: 2026-03-31T20:00Z is 2026-04-01T01:30+05:30 -> FY 2026-27
+ assert.equal(defaultIndianFyIst(new Date('2026-03-31T20:00:00.000Z')),'FY 2026-27');
+ assert.equal(defaultIndianFyIst(new Date('2026-03-31T18:00:00.000Z')),'FY 2025-26');
  console.log('PASS Tally import XML parse, exact debit/credit balance, Unicode safety, review and CA entitlement gates');
 }finally{await fs.rm(directory,{recursive:true,force:true});}

@@ -1,6 +1,8 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { defaultIndianFyIst, indianFyOptionsIst } from "@/lib/accounting";
+import { startVisiblePolling } from "@/lib/visible-polling";
 
 export default function ExportsCenterClient({
   workspaceId,
@@ -28,16 +30,38 @@ export default function ExportsCenterClient({
   const completedDocs = useMemo(() => documents.filter((d) => d.status === "completed"), [documents]);
   const [documentId, setDocumentId] = useState(completedDocs[0]?.id || "");
   const [format, setFormat] = useState<"tally_xml" | "tally_xlsx">("tally_xml");
+  const [financialYear, setFinancialYear] = useState<string>(() => defaultIndianFyIst());
+  const [fyAction, setFyAction] = useState<"warn" | "filter" | "clamp">("warn");
+  const [dateBasis, setDateBasis] = useState<"posting" | "value">("posting");
   const [enforceCompanyName, setEnforceCompanyName] = useState(Boolean(tallyProfile?.enforce_company_name));
   const [includeInlineMasters, setIncludeInlineMasters] = useState(false);
+  const [includeExported, setIncludeExported] = useState(false);
   const [allowUnreviewed, setAllowUnreviewed] = useState(false);
   const [preview, setPreview] = useState<any | null>(null);
   const [masterGroups, setMasterGroups] = useState<Record<string, string>>({});
   const [mastersBusy, setMastersBusy] = useState(false);
-  const [jobs] = useState<any[]>(initialExports);
+  const [jobs, setJobs] = useState<any[]>(initialExports);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+
+  const fyOptions = useMemo(() => indianFyOptionsIst(), []);
+
+  const refreshJobs = useCallback(async () => {
+    const res = await fetch(
+      `/api/export/tally?workspaceId=${encodeURIComponent(workspaceId)}&clientId=${encodeURIComponent(clientId)}`,
+      { cache: "no-store" },
+    );
+    if (!res.ok) return;
+    const payload = await res.json().catch(() => null);
+    if (Array.isArray(payload?.jobs)) setJobs(payload.jobs);
+  }, [workspaceId, clientId]);
+
+  const hasPendingJobs = jobs.some((j) => j.status === "queued" || j.status === "processing");
+  useEffect(() => {
+    if (!hasPendingJobs) return;
+    return startVisiblePolling(refreshJobs, 4000);
+  }, [hasPendingJobs, refreshJobs]);
 
   const selectedDoc = completedDocs.find((d) => d.id === documentId);
   const boundAccount = bankAccounts.find((a) => a.id === selectedDoc?.bank_account_id);
@@ -47,11 +71,13 @@ export default function ExportsCenterClient({
 
   const exportBlockedByRole = canMakerReviewer && caRole !== "partner";
 
-  async function runExport(download: boolean) {
+  async function runExport(download: boolean, overrideFyAction?: "warn" | "filter" | "clamp") {
     if (!documentId || !effectiveBankLedger) {
       setError("Select a completed statement and ensure its Bank Account has a Tally Bank Ledger mapped.");
       return;
     }
+    const activeFyAction = overrideFyAction ?? fyAction;
+    if (overrideFyAction) setFyAction(overrideFyAction);
     setBusy(true);
     setError("");
     setStatus("");
@@ -64,18 +90,41 @@ export default function ExportsCenterClient({
           company: effectiveCompany,
           enforceCompanyName,
           includeInlineMasters,
+          includeExported,
           bankLedger: effectiveBankLedger,
           suspenseLedger: effectiveSuspense,
           format,
           download,
           allowUnreviewed,
+          financialYear,
+          fyAction: activeFyAction,
+          dateBasis,
         }),
       });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || "Export failed.");
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || "Export failed.");
+      }
       if (download) {
-        setStatus(`Queued ${format === "tally_xml" ? "Tally XML" : "Tally Excel"} export (${body.exportId}).`);
+        const contentType = (res.headers.get("content-type") || "").toLowerCase();
+        if (contentType.includes("application/xml") || contentType.includes("spreadsheetml")) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = format === "tally_xlsx" ? "bankverto-tally-vouchers.xlsx" : "bankverto-tally-vouchers.xml";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          setStatus(`Downloaded ${format === "tally_xml" ? "Tally XML" : "Tally Excel"} with your exact preview options.`);
+        } else {
+          const body = await res.json().catch(() => ({}));
+          setStatus(`Queued ${format === "tally_xml" ? "Tally XML" : "Tally Excel"} export (${body.exportId}).`);
+          await refreshJobs();
+        }
       } else {
+        const body = await res.json().catch(() => ({}));
         setPreview(body);
         const defaultGroup = body.masterOptions?.groups?.includes("Indirect Expenses")
           ? "Indirect Expenses"
@@ -193,9 +242,24 @@ export default function ExportsCenterClient({
           </label>
           <label className="ca-field">
             Export Format
-            <select className="workspace-input" value={format} onChange={(e) => setFormat(e.target.value as any)}>
+            <select className="workspace-input" value={format} onChange={(e) => { setFormat(e.target.value as any); setPreview(null); }}>
               <option value="tally_xml">TallyPrime XML</option>
               <option value="tally_xlsx">TallyPrime Excel (.xlsx)</option>
+            </select>
+          </label>
+          <label className="ca-field">
+            Indian Financial Year
+            <select className="workspace-input" value={financialYear} onChange={(e) => { setFinancialYear(e.target.value); setFyAction("warn"); setPreview(null); }}>
+              {fyOptions.map((fy) => (
+                <option key={fy} value={fy}>{fy} (Apr 1 – Mar 31)</option>
+              ))}
+            </select>
+          </label>
+          <label className="ca-field">
+            Voucher Date Basis
+            <select className="workspace-input" value={dateBasis} onChange={(e) => { setDateBasis(e.target.value as "posting" | "value"); setPreview(null); }}>
+              <option value="posting">Posting Date</option>
+              <option value="value">Value Date</option>
             </select>
           </label>
           <div className="ca-text-13">
@@ -211,6 +275,10 @@ export default function ExportsCenterClient({
         <label className="ca-check-row">
           <input type="checkbox" checked={includeInlineMasters} onChange={(e) => setIncludeInlineMasters(e.target.checked)} />
           Include newly added ledgers as Tally Masters in XML
+        </label>
+        <label className="ca-check-row">
+          <input type="checkbox" checked={includeExported} onChange={(e) => setIncludeExported(e.target.checked)} />
+          Include previously exported transactions
         </label>
         <label className="ca-check-row">
           <input type="checkbox" checked={allowUnreviewed} onChange={(e) => setAllowUnreviewed(e.target.checked)} />
@@ -231,7 +299,57 @@ export default function ExportsCenterClient({
             <div className="workspace-well tabular-nums ca-helper-banner">
               <strong>{preview.ready}</strong> of <strong>{preview.count}</strong> transactions ready ·{" "}
               <strong>{preview.issueCount}</strong> issue(s)
+              {typeof preview.warningCount === "number" && preview.warningCount > 0 ? ` · ${preview.warningCount} warning(s)` : ""}
             </div>
+            {preview.fyWarning && preview.fyWarning.outOfFyCount > 0 && (
+              <div role="alert" className="caldera-warn-banner">
+                <strong>Financial Year boundary check ({preview.fyWarning.financialYear}: {preview.fyWarning.start} to {preview.fyWarning.end})</strong>
+                <span>
+                  {preview.fyWarning.outOfFyCount} statement row(s) fall outside {preview.fyWarning.financialYear}.
+                  {fyAction === "filter" ? " Out-of-FY rows are filtered out." : fyAction === "clamp" ? " Out-of-FY dates are clamped to the FY boundary." : " Choose whether to filter or clamp them."}
+                </span>
+                <div className="caldera-warn-actions">
+                  <button type="button" className={fyAction === "filter" ? "is-active" : undefined} disabled={busy} onClick={() => void runExport(false, "filter")}>
+                    Filter to {preview.fyWarning.financialYear}
+                  </button>
+                  <button type="button" className={fyAction === "clamp" ? "is-active" : undefined} disabled={busy} onClick={() => void runExport(false, "clamp")}>
+                    Clamp dates to FY
+                  </button>
+                  <button type="button" className={fyAction === "warn" ? "is-active" : undefined} disabled={busy} onClick={() => void runExport(false, "warn")}>
+                    Keep all dates
+                  </button>
+                </div>
+              </div>
+            )}
+            {preview.inlineMasterOverflow && (
+              <div role="alert" className="status-banner warn ca-helper-banner-sm">
+                <strong>Inline Ledger Masters limit exceeded ({preview.inlineMasterTotal} ledgers found).</strong>{" "}
+                Inline XML only emits the first 100 ledgers. Export the separate All Masters XML or complete Tally Setup to avoid missing ledgers.
+              </div>
+            )}
+            {Array.isArray(preview.warnings) && preview.warnings.length > 0 && (
+              <div role="status" className="status-banner warn ca-helper-banner-sm">
+                <strong>Voucher warnings ({preview.warningCount ?? preview.warnings.length}):</strong>
+                <ul className="ca-banner-mt">
+                  {preview.warnings.slice(0, 10).map((w: any, idx: number) => (
+                    <li key={`${w.id}-${w.code}-${idx}`}>{w.message}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {Array.isArray(preview.issues) && preview.issues.length > 0 && (
+              <div role="alert" className="status warn ca-helper-banner-sm">
+                <strong>Blocking issues ({preview.issueCount}):</strong>
+                <ul className="ca-banner-mt">
+                  {preview.issues.slice(0, 10).map((i: any) => (
+                    <li key={i.id}>
+                      {i.message}{" "}
+                      <Link href={`/ca/documents/${documentId}?workspaceId=${encodeURIComponent(workspaceId)}`}>Review statement</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {(preview.unmappedCount ?? 0) > 0 && (
               <div className="status-banner warn ca-helper-banner-sm">
                 <strong>{preview.unmappedCount}</strong> transaction(s) have unmapped category/counterparty ledgers (routing to {effectiveSuspense}).
