@@ -1,7 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 const cases=[
  ['app/(app)/dashboard/DashboardLive.tsx','deleteDocument',['document']],
- ['app/components/StatementReviewActions.tsx','action',[true]],
  ['app/components/StatementCompleteness.tsx','review',[true,'2026-04-01','2027-03-31']],
 ];
 function handler(file,name,context){
@@ -21,5 +20,5 @@ function handler(file,name,context){
    context.fetch=async()=>({ok:true,json:async()=>({ok:true})});error='';assert.notEqual(await handler(file,name,context)(...args),false,file+' successful action must be able to close');
   }
  }
- console.log('PASS 3 confirmation handlers preserve failures and skip local mutations on server, network and timeout errors; successful actions close');
+ console.log('PASS 2 confirmation handlers preserve failures and skip local mutations on server, network and timeout errors; successful actions close');
 })().catch(error=>{console.error(error);process.exitCode=1});

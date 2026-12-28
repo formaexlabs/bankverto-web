@@ -1,11 +1,33 @@
 'use client';
 
 import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '@/lib/enrichment-progress';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useId,useMemo,useState} from 'react';
 import {extractionErrorHint,isRecoverableAIProviderError,isExtractionFailure,isLegacyLayoutProviderError} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
 import {ageLabel,savedPagesLabel,workerStateLabel,type JobTelemetry} from '@/lib/processing-telemetry';
 import styles from './WorkspaceTasks.module.css';
+
+function CheckIcon({className}:{className?:string}){
+ return <svg viewBox='0 0 16 16' fill='none' aria-hidden='true' className={className}><path d='M3.5 8.5L6.5 11.5L12.5 4.5' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' className={styles.checkPath}/></svg>;
+}
+
+function SuccessRingIcon(){
+ return <svg viewBox='0 0 20 20' fill='none' aria-hidden='true' width='20' height='20'><circle cx='10' cy='10' r='9' stroke='currentColor' strokeWidth='1.5'/><path d='M6 10.4L8.6 13L14 7.2' stroke='currentColor' strokeWidth='1.75' strokeLinecap='round' strokeLinejoin='round'/></svg>;
+}
+
+function SpinnerArcIcon({className}:{className?:string}){
+ return <svg viewBox='0 0 24 24' fill='none' aria-hidden='true' className={className}><circle cx='12' cy='12' r='10' stroke='currentColor' strokeOpacity='0.2' strokeWidth='2'/><path d='M12 2a10 10 0 0 1 10 10' stroke='currentColor' strokeWidth='2' strokeLinecap='round'/></svg>;
+}
+
+function ChevronDownIcon({className}:{className?:string}){
+ return <svg viewBox='0 0 16 16' fill='none' aria-hidden='true' className={className}><path d='M4 6l4 4 4-4' stroke='currentColor' strokeWidth='1.6' strokeLinecap='round' strokeLinejoin='round'/></svg>;
+}
+
+function StatusGlyphIcon({kind}:{kind:'warn'|'error'|'queued'}){
+ if(kind==='error')return <svg viewBox='0 0 20 20' fill='none' aria-hidden='true' width='20' height='20'><circle cx='10' cy='10' r='8.5' stroke='currentColor' strokeWidth='1.5'/><path d='M10 6.2v4.6M10 13.4v.4' stroke='currentColor' strokeWidth='1.75' strokeLinecap='round'/></svg>;
+ if(kind==='queued')return <svg viewBox='0 0 20 20' fill='none' aria-hidden='true' width='20' height='20'><circle cx='10' cy='10' r='8.5' stroke='currentColor' strokeWidth='1.5'/><path d='M10 5.8v4.5l3 1.8' stroke='currentColor' strokeWidth='1.6' strokeLinecap='round' strokeLinejoin='round'/></svg>;
+ return <svg viewBox='0 0 20 20' fill='none' aria-hidden='true' width='20' height='20'><circle cx='10' cy='10' r='8.5' stroke='currentColor' strokeWidth='1.5'/><path d='M8.2 7.2v5.6M11.8 7.2v5.6' stroke='currentColor' strokeWidth='1.75' strokeLinecap='round'/></svg>;
+}
 
 const PIPELINE=[
  {key:'uploading',label:'Upload'},
@@ -249,14 +271,51 @@ export default function ProcessingStatus({
   return `Updated ${mins}m ago`;
  },[updatedAt,continuationCount,clock]);
 
- return <div className={`processing-status ${compact?'processing-compact':styles.processing} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}`}>
+ const [expanded,setExpanded]=useState(false);
+ const baseId=useId();
+ const detailsPanelId=`${baseId}-stages`;
+ const halted=current==='failed'||current==='awaiting_input'||current==='partial';
+ const showRail=!compact&&(current==='completed'||(!terminal&&current!=='awaiting_upload'&&!queued)||halted);
+ const completedCount=current==='completed'?PIPELINE.length:index>=0?index:0;
+ const railFraction=current==='completed'?1:index>=0?Math.min(1,Math.max(0,index/(PIPELINE.length-1))):0;
+ const stageKind=(itemIndex:number)=>{
+  if(current==='completed'||itemIndex<index)return 'done' as const;
+  if(halted&&itemIndex===(index>=0?index:Math.max(0,PIPELINE.length-1)))return current==='failed'?'error' as const:'warn' as const;
+  if(active&&itemIndex===index)return 'active' as const;
+  return 'pending' as const;
+ };
+
+ const renderStageList=(extraClass?:string)=>(
+  <div className={`${styles.railWrap} ${extraClass||''}`}>
+   <div className={styles.railTrack} aria-hidden='true'>
+    <span className={styles.railFill} style={{transform:`scaleX(${railFraction})`}}/>
+   </div>
+   <ol className='processing-stages' aria-label='Processing stages'>
+    {PIPELINE.map((item,itemIndex)=>{
+     const kind=stageKind(itemIndex);
+     const done=kind==='done';
+     const activeStep=kind==='active';
+     const isWarn=kind==='warn';
+     const isError=kind==='error';
+     return <li key={item.key} className={activeStep?'active':done?'done':isError?'failed':isWarn?'warn':''} aria-current={activeStep||isWarn||isError?'step':undefined}>
+      <span className={`${styles.node} ${done?`${styles.nodeDone} ${styles.nodePop}`:activeStep?styles.nodeActive:isError?styles.nodeError:isWarn?styles.nodeWarn:''}`} aria-hidden='true'>
+       {activeStep&&<><span className={styles.nodePulse}/><SpinnerArcIcon className={styles.spinnerSvg}/></>}
+       {done&&<CheckIcon className={styles.checkSvg}/>}
+       {!activeStep&&!done&&<span>{itemIndex+1}</span>}
+      </span>
+      <span className={`processing-step-label ${done?styles.labelDone:activeStep?styles.labelActive:isError?styles.labelError:isWarn?styles.labelWarn:''}`}>{item.label}<span className='sr-only'>{done?', complete':activeStep?', in progress':isError?', failed':isWarn?', paused':', pending'}</span></span>
+     </li>;
+    })}
+   </ol>
+  </div>
+ );
+
+ if(compact){
+  return <div className={`processing-status processing-compact processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}`}>
    <div className='processing-head'>
     <div className='processing-copy'>
-     {!compact&&<span className='processing-kicker'>Processing workspace</span>}
      <strong>{label}</strong>
-     {!compact&&<small>{queued?(attemptCount>1||continuationCount>0||isRecoverableAIProviderError(errorCode)?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.':'Your statement is queued for AI extraction. Progress updates automatically as each page completes.'):resuming?'Pages already read are saved. The next batch starts automatically in a few seconds. You can leave this page.':supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode)}</small>}
      {coverageLabel&&<small>{coverageLabel}</small>}
-     {!compact&&!terminal&&(pagesSavedLabel||checkpointAgeLabel||workerLabel)&&<small className='processing-telemetry' data-testid='processing-telemetry'>{[pagesSavedLabel,checkpointAgeLabel,workerLabel].filter(Boolean).join(' · ')}</small>}
     </div>
     <div className='processing-meta'>
      {determinate&&<b>{Math.round(percent)}%</b>}
@@ -266,19 +325,100 @@ export default function ProcessingStatus({
    {!terminal&&<div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} role={determinate?'progressbar':undefined} aria-hidden={!determinate} aria-label={determinate?'Statement processing progress':undefined} aria-valuemin={determinate?0:undefined} aria-valuemax={determinate?100:undefined} aria-valuenow={determinate?Math.round(percent):undefined}>
     <span style={determinate?{transform:`scaleX(${percent/100})`}:undefined}/>
    </div>}
-   {!compact&&<div className='processing-facts'>
-    <span>{queued?'Queued':step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:current==='completed'?'7 of 7 stages complete':checkpointLabel}</span>
-    <span>{step>0&&!terminal?checkpointLabel:''}{showAttempt?` · Attempt ${attemptCount}`:''}</span>
+  </div>;
+ }
+
+ if(current==='completed'){
+  return <div className={`processing-status ${styles.processing} ${styles.processingCompleted} processing-completed`} role='status' aria-live='polite' aria-label='Statement ready, 7 of 7 complete'>
+   <div className={styles.ribbonRow}>
+    <div className={styles.ribbonLead}>
+     <span className={styles.ribbonIcon} aria-hidden='true'><SuccessRingIcon/></span>
+     <span className={styles.ribbonTitle}>Statement ready</span>
+     <span className={styles.miniRail} aria-hidden='true'>
+      {PIPELINE.map(item=><span key={item.key} className={`${styles.miniDot} ${styles.rippleDot}`}/>)}
+     </span>
+    </div>
+    <div className={styles.ribbonTail}>
+     <span className={styles.ribbonCount}>7 of 7 complete</span>
+     <button type='button' className={styles.toggleBtn} aria-expanded={expanded} aria-controls={detailsPanelId} onClick={()=>setExpanded(prev=>!prev)}>
+      <span>{expanded?'Hide':'Details'}</span>
+      <ChevronDownIcon className={`${styles.toggleChevron} ${expanded?styles.toggleChevronOpen:''}`}/>
+     </button>
+    </div>
+   </div>
+   <div id={detailsPanelId} className={`${styles.collapsible} ${expanded?styles.collapsibleOpen:''}`} aria-hidden={!expanded}>
+    <div className={styles.collapsibleInner}>
+     <div className={styles.collapsibleContent}>
+      <p className={styles.stageSubtitle}>{supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode)}</p>
+      {renderStageList()}
+      <div className='processing-facts'>
+       <span>7 of 7 stages complete</span>
+       <span>{checkpointLabel}</span>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>;
+ }
+
+ const subtitleText=queued
+  ?(attemptCount>1||continuationCount>0||isRecoverableAIProviderError(errorCode)
+    ?'Your file and saved progress are safe. Processing will continue automatically when capacity is available. You can leave this page.'
+    :'Your statement is queued for AI extraction. Progress updates automatically as each page completes.')
+  :resuming
+   ?'Pages already read are saved. The next batch starts automatically in a few seconds. You can leave this page.'
+   :supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode);
+
+ return <div className={`processing-status ${styles.processing} ${active?styles.processingActive:''} processing-${current}`} role='status' aria-live='polite' aria-label={`${label}${determinate?`, ${Math.round(percent)} percent complete${coverageLabel?`, ${coverageLabel}`:''}`:''}`}>
+   <div className={styles.cardHead}>
+    <div className={styles.headLead}>
+     <span className={`${styles.statusGlyph} ${current==='failed'?styles.statusGlyphError:halted?styles.statusGlyphWarn:''}`} aria-hidden='true'>
+      {active?<SpinnerArcIcon className={styles.glyphSpinner}/>:current==='failed'?<StatusGlyphIcon kind='error'/>:halted?<StatusGlyphIcon kind='warn'/>:<StatusGlyphIcon kind='queued'/>}
+     </span>
+     <div key={current} className={`${styles.headCopy} ${styles.stageSwap}`}>
+      <strong className={styles.stageTitle}>{label}</strong>
+      <p className={styles.stageSubtitle}>{subtitleText}</p>
+      {coverageLabel&&<p className={styles.stageTelemetry}>{coverageLabel}</p>}
+      {!terminal&&(pagesSavedLabel||checkpointAgeLabel||workerLabel)&&<p className={styles.stageTelemetry} data-testid='processing-telemetry'>{[pagesSavedLabel,checkpointAgeLabel,workerLabel].filter(Boolean).join(' · ')}</p>}
+     </div>
+    </div>
+    <div className={styles.headMeta}>
+     <span className={styles.counter}>{queued?'Queued':step>0&&!terminal?`Step ${step} of ${PIPELINE.length}`:halted?`${completedCount} of ${PIPELINE.length}`:checkpointLabel}</span>
+     {determinate&&<b className={styles.percent}>{Math.round(percent)}%</b>}
+     {active&&<span className={styles.metaSub}>{etaLabel}</span>}
+     {current==='failed'&&<span className={styles.metaSub}>{calmFailedBadge(errorCode)}</span>}
+    </div>
+   </div>
+   {!terminal&&<div className={`processing-track ${determinate?'is-determinate':'is-indeterminate'}`} role={determinate?'progressbar':undefined} aria-hidden={!determinate} aria-label={determinate?'Statement processing progress':undefined} aria-valuemin={determinate?0:undefined} aria-valuemax={determinate?100:undefined} aria-valuenow={determinate?Math.round(percent):undefined}>
+    <span style={determinate?{transform:`scaleX(${percent/100})`}:undefined}/>
    </div>}
-   {!compact&&(current==='completed'||!terminal&&current!=='awaiting_upload'&&!queued)&&<ol className='processing-stages' aria-label='Processing stages'>
-    {PIPELINE.map((item,itemIndex)=>{
-     const done=current==='completed'||itemIndex<index;
-     const activeStep=item.key===current;
-     return <li key={item.key} className={activeStep?'active':done?'done':''} aria-current={activeStep?'step':undefined}>
-      <span className='processing-step-number' aria-hidden='true'>{done?'✓':itemIndex+1}</span>
-      <span className='processing-step-label'>{item.label}<span className='sr-only'>{done?', complete':activeStep?', in progress':', pending'}</span></span>
-     </li>
-    })}
-   </ol>}
+   {showRail&&<>
+    <div className={styles.mobileSpotlight} aria-hidden='true'>
+     {PIPELINE.map((item,itemIndex)=>{
+      const kind=stageKind(itemIndex);
+      const fillClass=kind==='active'?styles.segmentActive:kind==='warn'?styles.segmentWarn:kind==='error'?styles.segmentError:'';
+      const segScale=kind==='done'?1:kind==='active'||kind==='warn'||kind==='error'?1:0;
+      return <span key={item.key} className={styles.segment}><span className={`${styles.segmentFill} ${fillClass}`} style={{transform:`scaleX(${segScale})`}}/></span>;
+     })}
+    </div>
+    <div className={styles.mobileToggleRow}>
+     <span className={styles.stageTelemetry}>{queued?'Queued':step>0&&!terminal?`${step} of ${PIPELINE.length}`:`${completedCount} of ${PIPELINE.length}`}{showAttempt?` · Attempt ${attemptCount}`:''}</span>
+     <button type='button' className={styles.toggleBtn} aria-expanded={expanded} aria-controls={detailsPanelId} onClick={()=>setExpanded(prev=>!prev)}>
+      <span>{expanded?'Hide stages':'View stages'}</span>
+      <ChevronDownIcon className={`${styles.toggleChevron} ${expanded?styles.toggleChevronOpen:''}`}/>
+     </button>
+    </div>
+    <div className={styles.desktopRail}>
+     {renderStageList()}
+    </div>
+    <div id={detailsPanelId} className={`${styles.collapsible} ${expanded?styles.collapsibleOpen:''} ${styles.mobileTimeline}`} aria-hidden={!expanded}>
+     <div className={styles.collapsibleInner}>
+      {renderStageList()}
+     </div>
+    </div>
+   </>}
+   <div className='processing-facts'>
+    <span>{step>0&&!terminal?checkpointLabel:queued?checkpointLabel:''}{showAttempt?` · Attempt ${attemptCount}`:''}</span>
+   </div>
   </div>;
 }
