@@ -194,6 +194,10 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
         calls.push(args.p_patch.status);
         return {data:true};
       }
+      if(name==='refund_document_payg_pages'){
+        assert.deepEqual(args,{p_document_id:'document'});
+        return {data:0,error:null};
+      }
       assert.equal(name,'finalize_cloudflare_statement_checkpoints');
       assert.ok(args.p_worker_id.startsWith('cloudflare-vision:'));
       assert.equal(args.p_source_sha256,hash);
@@ -291,6 +295,7 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
       for(let p=1;p<=longPages;p++)yield {pageNumber:p,pageCount:longPages,jpeg:Buffer.alloc(0),text:args[4]?.(p)?'':String(p)};
     }};
     if (name === './semantic-job') return {unifiedSemanticEnabled:()=>false,hasUnifiedSemanticConsent:async()=>false,enqueueUnifiedSemantics:async()=>false,runInlineTier2BatchedEnrichment:async()=>undefined};
+    if (name === './payg-refund') return loadLocalTs('lib/processing/payg-refund.ts');
     if (name === '../ca-bank-accounts') return {autoBindDocumentBankAccount:async()=>null};
     if (name === '../cross-account-transfers') return {scanAndFlagWorkspaceCrossAccountTransfers:async()=>null};
     if (name === '../personal-accounts') return {autoLinkPersonalFinancialAccount:async()=>null};
@@ -367,6 +372,7 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
   assert.equal(await run(message),'continued');
   assert.equal(providerCalls-beforeTransient,3,'a transient page failure is retried a bounded number of times');
   assert.ok(chunks.every(c=>c.status!=='processing'),'an interrupted page returns to the queue');
+  assert.equal(calls.filter(c=>c==='refund_document_payg_pages').length,1,'non-terminal transient retry must not refund PAYG pages (only prior consent failure did)');
   // The per-call cap firing while the job still has time is a slow provider, not an
   // exhausted job: it is retried and recorded on the page (this was reported as a deadline
   // and silently requeued with no error, which is how a 38-page statement looped forever).
@@ -376,8 +382,10 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
   assert.equal(providerCalls-beforeCap,3,'a per-call timeout is retried a bounded number of times');
   assert.ok(chunks.some(c=>c.error_code==='provider_timeout'),'the timeout is recorded on the page');
   // A hard provider rejection still fails the job for review.
+  const refundsBeforeHardFail=calls.filter(c=>c==='refund_document_payg_pages').length;
   ocrFails = true;stage = 5;
   assert.equal(await run(message),'terminal');
+  assert.equal(calls.filter(c=>c==='refund_document_payg_pages').length,refundsBeforeHardFail+1,'terminal failure refunds PAYG pages once');
   // A page claimed by the failed run stays protected for the 30 s claim window; the retry arrives after it.
   chunks.forEach(c=>{if(c.status==='processing')c.started_at=new Date(Date.now()-60_000).toISOString();});
 

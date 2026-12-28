@@ -18,6 +18,7 @@ import {reconcileAndAuditStatementRows} from './ledger-reconciliation';
 import {reconcileStatementDeduplication} from './statement-reconciler';
 import {extractDistinctBankReference} from '../universal-narration-parser';
 import {runInlineTier2BatchedEnrichment} from './semantic-job';
+import {refundDocumentPaygPages} from './payg-refund';
 import {
   normalizeCurrencyCode,
   sanitizeSignedDecimalString,
@@ -276,7 +277,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       ...telemetry,
     }});
     if (result.error) throw new Error('processing_status_unavailable');
-    return result.data === true;
+    const changed = result.data === true;
+    if (status === 'failed' && changed) {
+      await refundDocumentPaygPages(finish, job.document_id);
+    }
+    return changed;
   }
 
   let latestDbErrorDetail: Record<string, unknown> | null = null;
