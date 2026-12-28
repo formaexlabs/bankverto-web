@@ -53,6 +53,9 @@ assert.match(job, /p_slot:\s*'semantic'/);
 assert.match(job, /onUsage:\s*recordSemanticNeurons/);
 assert.match(job, /isCronSemanticRecoveryEligible/);
 assert.match(job, /for\(let i=0;i<5&&sent<1&&!signal\.aborted;i\+\+\)/);
+assert.match(job, /MAX_CRON_AUTO_RESUMES\s*=\s*4/);
+assert.match(job, /\.eq\('state','pending'\)/);
+assert.match(job, /\.eq\('resume_count',expectedCount\)/);
 assert.doesNotMatch(job, /recover_stale_semantic_dispatches',\{p_document_id:null\}/);
 
 const Module = require('node:module');
@@ -87,7 +90,8 @@ function loadSemanticJob() {
 
 const { isCronSemanticRecoveryEligible } = loadSemanticJob();
 const now = Date.parse('2026-12-28T05:00:00.000Z');
-assert.equal(isCronSemanticRecoveryEligible({ document_id: 'a', resume_count: 5 }, now), false, 'respects max 5 resumes');
+assert.equal(isCronSemanticRecoveryEligible({ document_id: 'a', resume_count: 4 }, now), false, 'cron stops at 4 so 1 manual resume remains');
+assert.equal(isCronSemanticRecoveryEligible({ document_id: 'a', resume_count: 3 }, now), true, 'cron allows 4th auto-resume');
 assert.equal(
   isCronSemanticRecoveryEligible({ document_id: 'a', resume_count: 0, lease_until: '2026-12-28T05:05:00.000Z' }, now),
   false,

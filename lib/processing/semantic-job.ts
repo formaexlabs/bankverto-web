@@ -61,7 +61,7 @@ export async function enqueueUnifiedSemantics(documentId:string){
   // Already dispatched, done or interrupted still belongs to this pipeline.
   return true;
 }
-export const MAX_CRON_AUTO_RESUMES = 5;
+export const MAX_CRON_AUTO_RESUMES = 4;
 export const RATE_LIMIT_BASE_COOLDOWN_MS = 10 * 60_000;
 export const RATE_LIMIT_MAX_COOLDOWN_MS = 60 * 60_000;
 
@@ -115,7 +115,19 @@ export async function reconcileSemanticDispatches(){
   if(!interruptedRes.error&&Array.isArray(interruptedRes.data)){
     const candidate=(interruptedRes.data as SemanticDispatchRecoveryRow[]).find(row=>isCronSemanticRecoveryEligible(row,nowMs));
     if(candidate){
-      await db.rpc('recover_stale_semantic_dispatches',{p_document_id:candidate.document_id}).then(()=>undefined,()=>undefined);
+      const recovered=await db
+        .rpc('recover_stale_semantic_dispatches',{p_document_id:candidate.document_id})
+        .then(r=>(r.error?0:Number(r.data??0)),()=>0);
+      if(recovered>0){
+        const expectedCount=Number(candidate.resume_count??0);
+        await db
+          .from('statement_semantic_dispatch')
+          .update({resume_count:expectedCount+1})
+          .eq('document_id',candidate.document_id)
+          .eq('state','pending')
+          .eq('resume_count',expectedCount)
+          .then(()=>undefined,()=>undefined);
+      }
     }
   }
   let sent=0,interrupted=0,failed=0;

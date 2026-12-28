@@ -493,16 +493,16 @@ try{
       let requests=0,fallback=0;
       globalThis.fetch=async(url,options)=>{
         requests++;assert.equal(JSON.parse(JSON.parse(options.body).messages[1].content).length,1);
-        if(testFallback&&requests===1&&url.endsWith('/'+DESCRIPTION_PRIMARY_MODEL))return new Response(null,{status:429});
+        if(testFallback&&requests<=2){assert.ok(url.endsWith('/'+DESCRIPTION_PRIMARY_MODEL));return new Response(null,{status:429});}
         assert.ok(url.endsWith('/'+model));
         if(testFallback)fallback++;
         return Response.json(response);
       };
       try{
         const outcome=await runSemanticBatches({signal:AbortSignal.timeout(20000),maxBatches:2,consent:()=>consentValid(row.doc),
-          claim:()=>claimBatch(row.doc),classify:rows=>createStatementWorkersAi(qaEnv).classifyTransactions(rows,undefined,{authorize:()=>consentValid(row.doc)}),
+          claim:()=>claimBatch(row.doc),classify:rows=>createStatementWorkersAi(qaEnv).classifyTransactions(rows,undefined,{authorize:()=>consentValid(row.doc),sleep:async()=>{}}),
           save:(payload,proposals)=>saveBatch(row.doc,payload.batch_id,proposals)});
-        assert.equal(outcome,'complete');assert.equal(requests,testFallback?2:1);
+        assert.equal(outcome,'complete');assert.equal(requests,testFallback?3:1);
         assert.equal(fallback,testFallback?1:0);assert.equal(await finishDispatch(row.doc,token,'complete'),true);
         const persisted=(await db.query("select t.semantic_model,t.transaction_label,t.amount::text amount,t.description,c.name category from transactions t join categories c on c.id=t.category_id where t.id=$1",[row.tx])).rows[0];
         assert.ok([model,'@cf/qwen/qwen3.8-27b'].includes(persisted.semantic_model));assert.equal(persisted.category,'Interest Income');assert.ok(persisted.transaction_label);
