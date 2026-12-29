@@ -46,6 +46,8 @@ function isQuotaExemptReadEndpoint(method: string, path: string): boolean {
   return (
     path === "/api/processing-readiness" ||
     path === "/api/upload/allowance" ||
+    path === "/api/upload/status" ||
+    path === "/api/legal/semantic-preference" ||
     path === "/api/categories" ||
     path === "/api/ca/categories" ||
     path === "/api/accounts" ||

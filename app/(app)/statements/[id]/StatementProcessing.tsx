@@ -61,13 +61,22 @@ const languageNames=new Intl.DisplayNames(['en'],{type:'language'});
 const currencyNames=new Intl.DisplayNames(['en'],{type:'currency'});
 
 export default function StatementProcessing({
-  job, documentStatus, documentId, canProcess, resumeUploadHref, uploadHref,
+  job: propJob, documentStatus: propDocumentStatus, documentId, canProcess, resumeUploadHref, uploadHref,
   upgradeHref = '/upgrade', pageCount = null, quotaAvailableNow = false,
   supportHref = '/support', expiredFromErrorCode = null,
   semanticStatus = null, semanticLocked = false, semanticExpected = false,
 }: Props) {
   const router = useRouter();
   const [isRefreshing, startRefreshTransition] = useTransition();
+  const [polledState, setPolledState] = useState<{
+    sourceKey: string;
+    job: Job | null;
+    documentStatus: string;
+  } | null>(null);
+  const propKey = `${documentId ?? ''}:${propDocumentStatus}:${propJob?.id ?? ''}:${propJob?.status ?? ''}:${propJob?.stage ?? ''}:${propJob?.updated_at ?? ''}`;
+  const activePoll = polledState && polledState.sourceKey === propKey ? polledState : null;
+  const job = activePoll ? activePoll.job : propJob;
+  const documentStatus = activePoll ? activePoll.documentStatus : propDocumentStatus;
   const [password, setPassword] = useState('');
   const [decimalSeparator,setDecimalSeparator]=useState('');
   const [statementLocale,setStatementLocale]=useState('');
@@ -78,6 +87,7 @@ export default function StatementProcessing({
   const [error, setError] = useState('');
   const [retryable, setRetryable] = useState(true);
   const requestInFlight = useRef(false);
+  const refreshedTransitionRef = useRef<string | null>(null);
 
   const partial = documentStatus === 'partial'&&!['queued','processing','retrying','completed'].includes(job?.status||'');
   const status = partial ? 'partial' : job?.status || documentStatus;
@@ -98,29 +108,70 @@ export default function StatementProcessing({
   const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword && !needsInterpretation && !isLegacyLayoutProviderError(errorCode) && !monthlyLimitHit && !ledgerWriteFailed;
   const pending = busy || isRefreshing;
 
-  // Poll every 2s for the first 30s so status updates feel responsive, then 5s.
+  // Poll the lightweight JSON status endpoint with progressive backoff (2s -> 5s -> 10s),
+  // calling router.refresh() only once when the job leaves an active state.
   // Failed jobs must NOT poll forever or burn the user's API quota.
-  const [fastPolling, setFastPolling] = useState(true);
+  const [pollIntervalMs, setPollIntervalMs] = useState<2000 | 5000 | 10000>(2000);
   // Polling restarts at the fast rate whenever the job stops being active; compared during render.
   const [wasActive, setWasActive] = useState(active);
   if (wasActive !== active) {
     setWasActive(active);
-    if (!active) setFastPolling(true);
+    if (!active) setPollIntervalMs(2000);
   }
   useEffect(() => {
     if (!active) return;
-    const timer = setTimeout(() => setFastPolling(false), 30_000);
-    return () => clearTimeout(timer);
+    const t5 = setTimeout(() => setPollIntervalMs(5000), 30_000);
+    const t10 = setTimeout(() => setPollIntervalMs(10000), 120_000);
+    return () => {
+      clearTimeout(t5);
+      clearTimeout(t10);
+    };
   }, [active]);
 
   useEffect(() => {
     if (!active) return;
-    return startVisiblePolling(() => {
-      startRefreshTransition(() => {
-        router.refresh();
-      });
-    }, fastPolling ? 2000 : 5000);
-  }, [active, fastPolling, router]);
+    if (!documentId) {
+      return startVisiblePolling(() => {
+        startRefreshTransition(() => {
+          router.refresh();
+        });
+      }, pollIntervalMs);
+    }
+    const controller = new AbortController();
+    const stop = startVisiblePolling(async () => {
+      const response = await fetch(
+        `/api/upload/status?mode=job&documentId=${encodeURIComponent(documentId)}`,
+        { cache: 'no-store', signal: controller.signal },
+      );
+      if (!response.ok) return;
+      const payload = (await response.json()) as {
+        documentStatus?: unknown;
+        job?: Job | null;
+      };
+      if (controller.signal.aborted) return;
+      const nextDocStatus = typeof payload.documentStatus === 'string'
+        ? payload.documentStatus
+        : propDocumentStatus;
+      const nextJob = payload.job && typeof payload.job === 'object' ? payload.job : null;
+      setPolledState({ sourceKey: propKey, job: nextJob, documentStatus: nextDocStatus });
+      const nextPartial = nextDocStatus === 'partial' && !['queued', 'processing', 'retrying', 'completed'].includes(nextJob?.status || '');
+      const nextStatus = nextPartial ? 'partial' : nextJob?.status || nextDocStatus;
+      const stillActive = nextStatus === 'queued' || nextStatus === 'processing' || nextStatus === 'retrying';
+      if (!stillActive) {
+        const transitionKey = `${nextJob?.id ?? ''}:${nextStatus}:${nextDocStatus}`;
+        if (refreshedTransitionRef.current !== transitionKey) {
+          refreshedTransitionRef.current = transitionKey;
+          startRefreshTransition(() => {
+            router.refresh();
+          });
+        }
+      }
+    }, pollIntervalMs);
+    return () => {
+      controller.abort();
+      stop();
+    };
+  }, [active, documentId, pollIntervalMs, propDocumentStatus, propKey, router]);
 
   // The queue drives processing. The browser only reads status; this offers a manual
   // resume when the job has not moved for longer than a queue delivery should take.
@@ -167,6 +218,9 @@ export default function StatementProcessing({
       }
       setError('');
       setPassword('');
+      setPolledState(null);
+      refreshedTransitionRef.current = null;
+      setPollIntervalMs(2000);
       startRefreshTransition(() => {
         router.refresh();
       });
