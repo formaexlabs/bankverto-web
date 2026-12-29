@@ -252,7 +252,101 @@ async function runSyncScenario(findImpl, createImpl) {
   assert.match(caUpgrade, /Annual plans above ₹15,000 are not eligible for UPI AutoPay/);
   assert.match(caUpgrade, /authentication \(AFA\) at renewal/);
 
-  console.log('PASS billing sync safety: two-pass validation, canonical PAYG migration guard, and RBI AFA footnotes');
+  // 6. catalog_status counts only the 5 canonical PAYG pack codes so retired packs
+  //    do not prevent admin-status from reporting activated: true.
+  {
+    const canonicalPayg = ['personal_pages_50', 'personal_pages_150', 'ca_pages_250', 'ca_pages_1000', 'ca_pages_2500'];
+    const allPaygRows = [
+      ...canonicalPayg.map(code => ({ code, active: true })),
+      ...['pages_100', 'pages_500', 'pages_500_v3', 'pages_1000', 'pages_2000', 'pages_2000_v3', 'pages_3000', 'pages_5000', 'pages_5000_v3']
+        .map(code => ({ code, active: false })),
+    ];
+    const allPlanRows = SYNCABLE_CODES.map(([code], idx) => ({
+      code,
+      active: true,
+      razorpay_plan_id: `plan_live_${idx}`,
+    }));
+    const fakeDb = {
+      from: table => {
+        if (table === 'profiles') {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: { id: '00000000-0000-4000-8000-000000000001', role: 'admin' }, error: null }),
+              }),
+            }),
+          };
+        }
+        if (table === 'billing_plans') {
+          return {
+            select: () => ({
+              in: async (_col, codes) => ({
+                data: allPlanRows.filter(row => codes.includes(row.code)),
+                error: null,
+              }),
+            }),
+          };
+        }
+        if (table === 'payg_packs') {
+          return {
+            select: () => ({
+              in: async (_col, codes) => ({
+                data: allPaygRows.filter(row => codes.includes(row.code)),
+                error: null,
+              }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      },
+    };
+    const bridge = compile('lib/billing-bridge.ts', {
+      'server-only': {},
+      './currencies': { currencyExponent: () => 2 },
+      './supabase/service-admin': {
+        serviceAdminConfigured: () => true,
+        createServiceAdmin: () => fakeDb,
+      },
+    });
+    const catalog = await bridge.billingBridge({
+      action: 'catalog_status',
+      actor_id: '00000000-0000-4000-8000-000000000001',
+    });
+    assert.deepEqual(catalog, {
+      plans: { total: 10, configured: 10, active: 10 },
+      payg: { total: 5, active: 5 },
+    });
+
+    const statusRoute = compile('app/api/billing/admin-status/route.ts', {
+      'next/server': { NextResponse: { json: (data, init = {}) => ({ data, status: init.status || 200 }) } },
+      '@/lib/processing-readiness': { processingReadiness: async () => ({ ready: true }) },
+      '@/lib/legal-business': {
+        legalBusinessReadiness: () => ({ ready: true, missing: [] }),
+        paidLaunchReadiness: () => ({ ready: true, missing: [] }),
+      },
+      '@/lib/billing-readiness': { liveBillingReadiness: () => ({ ready: true, missing: [] }) },
+      '@/lib/supabase/server': {
+        createClient: async () => ({
+          auth: { getUser: async () => ({ data: { user: { id: '00000000-0000-4000-8000-000000000001' } } }) },
+          rpc: async name => (name === 'is_admin' ? { data: true, error: null } : { data: null, error: null }),
+        }),
+      },
+      '@/lib/billing-bridge': {
+        billingBridgeConfigured: () => true,
+        billingBridge: bridge.billingBridge,
+      },
+      '@/lib/razorpay': {
+        razorpayReadinessStatus: async () => ({ mode: 'live', apiConfigured: true, webhookConfigured: true, providerReachable: true }),
+        razorpayWebhookRequirements: () => ({ endpoint: 'https://bankverto.com/api/billing/webhook', events: [] }),
+      },
+    });
+    const res = await statusRoute.GET();
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.data.payg, { total: 5, active: 5 });
+    assert.equal(res.data.activated, true);
+  }
+
+  console.log('PASS billing sync safety: two-pass validation, canonical PAYG migration guard, catalog_status scoping, and RBI AFA footnotes');
 })().catch(err => {
   console.error(err);
   process.exit(1);

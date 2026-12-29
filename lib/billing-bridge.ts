@@ -34,6 +34,9 @@ const syncableCodes = [
   'personal_plus', 'personal_pro', 'personal_plus_annual', 'personal_pro_annual',
   'ca_solo', 'ca_practice', 'ca_firm', 'ca_solo_annual', 'ca_practice_annual', 'ca_firm_annual',
 ];
+const canonicalPaygPackCodes = [
+  'personal_pages_50', 'personal_pages_150', 'ca_pages_250', 'ca_pages_1000', 'ca_pages_2500',
+];
 const periods = ['monthly', 'yearly'];
 const mutableStatus = ['active', 'authenticated', 'pending'];
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -248,13 +251,13 @@ async function runBillingOperation(db: Database, body: BillingBridgePayload) {
       if (!admin) throw new BillingBridgeError('Admin access required', 403);
       const [plans, packs] = await Promise.all([
         db.from('billing_plans').select('active,razorpay_plan_id').in('code', syncableCodes),
-        db.from('payg_packs').select('active'),
+        db.from('payg_packs').select('code,active').in('code', canonicalPaygPackCodes),
       ]);
       const planRows = checked(plans) ?? [];
       const packRows = checked(packs) ?? [];
       return {
         plans: {total: syncableCodes.length, configured: planRows.filter(row => row.razorpay_plan_id).length, active: planRows.filter(row => row.active).length},
-        payg: {total: packRows.length, active: packRows.filter(row => row.active).length},
+        payg: {total: canonicalPaygPackCodes.length, active: packRows.filter(row => row.active).length},
       };
     }
     case 'activate_catalog': {
