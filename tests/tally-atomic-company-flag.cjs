@@ -247,8 +247,13 @@ function testMigrationSqlContract() {
   assert.equal(secDefMatches.length, 2);
   assert.equal(searchPathMatches.length, 2);
 
-  // Atomic contra RPC signature, lock order, validations, and grants
+  // Atomic contra RPC signature, feature gate, lock order, validations, and grants
   assert.match(sql, /create or replace function public\.pair_ca_contra_transactions\(/i);
+  assert.match(sql, /has_plan_feature\(v_user, p_workspace, 'ca_contra_auto_pairing'\)/i);
+  assert.match(sql, /contra_pair_id_in_use/);
+  assert.match(sql, /contra_pair_same_document/);
+  assert.match(sql, /contra_pair_same_account/);
+  assert.match(sql, /abs\(v_debit\.amount\)\s*<=\s*0/i);
   assert.match(sql, /order by id\s+for update;/i);
   assert.match(sql, /contra_pair_access_denied/);
   assert.match(sql, /contra_pair_invalid_transactions/);
@@ -265,6 +270,7 @@ function testMigrationSqlContract() {
   assert.match(sql, /coalesce\(p_enforce_company_name, public\.ca_tally_profiles\.enforce_company_name\)/i);
   assert.match(sql, /revoke all on function public\.save_ca_tally_profile\(uuid, uuid, text, text, text, jsonb, boolean\) from public, anon;/i);
   assert.match(sql, /grant execute on function public\.save_ca_tally_profile\(uuid, uuid, text, text, text, jsonb, boolean\) to authenticated, service_role;/i);
+  assert.match(sql, /notify pgrst, 'reload schema';/i);
 }
 
 (async () => {

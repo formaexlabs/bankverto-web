@@ -23,12 +23,15 @@ declare
   v_user uuid := auth.uid();
   v_debit public.transactions%rowtype;
   v_credit public.transactions%rowtype;
+  v_debit_bank_account_id uuid;
+  v_credit_bank_account_id uuid;
   v_pair_id uuid := coalesce(p_contra_pair_id, gen_random_uuid());
   v_first_id uuid;
   v_second_id uuid;
 begin
   if v_user is null
     or public.is_ca_workspace_manager(p_workspace) is distinct from true
+    or public.has_plan_feature(v_user, p_workspace, 'ca_contra_auto_pairing') is distinct from true
     or not exists (
       select 1 from public.ca_clients c
       where c.id = p_client
@@ -44,6 +47,13 @@ begin
     raise exception 'contra_pair_invalid_transactions';
   end if;
 
+  if p_contra_pair_id is not null and exists (
+    select 1 from public.transactions
+    where workspace_id = p_workspace and contra_pair_id = p_contra_pair_id
+  ) then
+    raise exception 'contra_pair_id_in_use';
+  end if;
+
   -- Lock both rows in deterministic UUID order to avoid deadlocks.
   v_first_id := least(p_debit_tx, p_credit_tx);
   v_second_id := greatest(p_debit_tx, p_credit_tx);
@@ -53,13 +63,13 @@ begin
   order by id
   for update;
 
-  select t.* into v_debit
+  select t.*, d.bank_account_id into v_debit, v_debit_bank_account_id
   from public.transactions t
   join public.documents d on d.id = t.document_id and d.workspace_id = p_workspace
   join public.client_documents cd on cd.document_id = d.id and cd.client_id = p_client
   where t.id = p_debit_tx and t.workspace_id = p_workspace;
 
-  select t.* into v_credit
+  select t.*, d.bank_account_id into v_credit, v_credit_bank_account_id
   from public.transactions t
   join public.documents d on d.id = t.document_id and d.workspace_id = p_workspace
   join public.client_documents cd on cd.document_id = d.id and cd.client_id = p_client
@@ -67,6 +77,17 @@ begin
 
   if v_debit.id is null or v_credit.id is null then
     raise exception 'contra_pair_access_denied';
+  end if;
+
+  if v_debit.document_id = v_credit.document_id then
+    raise exception 'contra_pair_same_document';
+  end if;
+
+  if v_debit_bank_account_id is not null
+    and v_credit_bank_account_id is not null
+    and v_debit_bank_account_id = v_credit_bank_account_id
+  then
+    raise exception 'contra_pair_same_account';
   end if;
 
   if v_debit.exported_at is not null or v_credit.exported_at is not null then
@@ -85,7 +106,8 @@ begin
     raise exception 'contra_pair_direction_mismatch';
   end if;
 
-  if abs(v_debit.amount) <> abs(v_credit.amount)
+  if abs(v_debit.amount) <= 0
+    or abs(v_debit.amount) <> abs(v_credit.amount)
     or v_debit.currency::text is distinct from v_credit.currency::text
   then
     raise exception 'contra_pair_amount_mismatch';
@@ -185,3 +207,5 @@ $$;
 
 revoke all on function public.save_ca_tally_profile(uuid, uuid, text, text, text, jsonb, boolean) from public, anon;
 grant execute on function public.save_ca_tally_profile(uuid, uuid, text, text, text, jsonb, boolean) to authenticated, service_role;
+
+notify pgrst, 'reload schema';
