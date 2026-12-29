@@ -10,12 +10,19 @@ import {detectPdfEncryption,scanPdfPageCount,inspectPdfMetadata} from '../lib/pd
 const read=file=>readFileSync(file,'utf8');
 const statementProcessing=read('app/(app)/statements/[id]/StatementProcessing.tsx');
 
-// 1. Active status polling never POSTs /api/process.
+// 1. Active status polling never POSTs /api/process and only reads status JSON.
 {
- const polling=/startVisiblePolling\(([\s\S]*?)fastPolling \? 2000 : 5000\)/.exec(statementProcessing);
- assert.ok(polling,'polling block found');
- assert.doesNotMatch(polling[1],/fetch\(|startProcessing|\/api\/process|resume\(/,'the polling callback only refreshes route data');
- assert.match(polling[1],/router\.refresh\(\)/);
+ const pollingBlocks=[...statementProcessing.matchAll(/startVisiblePolling\(([\s\S]*?), pollIntervalMs\);/g)];
+ assert.equal(pollingBlocks.length,2,'fallback and lightweight JSON polling blocks found');
+ const fallbackPolling=pollingBlocks[0][1];
+ assert.doesNotMatch(fallbackPolling,/fetch\(|startProcessing|\/api\/process|resume\(/,'the fallback polling callback only refreshes route data');
+ assert.match(fallbackPolling,/router\.refresh\(\)/);
+ const jsonPolling=pollingBlocks[1][1];
+ const fetchCalls=[...jsonPolling.matchAll(/fetch\(([\s\S]*?)\);/g)];
+ assert.equal(fetchCalls.length,1,'the polling callback performs exactly one read-only status fetch');
+ assert.match(fetchCalls[0][1],/\/api\/upload\/status\?mode=job&documentId=/,'the polling fetch targets only the read-only job status endpoint');
+ assert.doesNotMatch(jsonPolling,/method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]|startProcessing|\/api\/process|resume\(/i,'the polling callback never mutates or dispatches /api/process');
+ assert.match(jsonPolling,/if\s*\(!stillActive\)[\s\S]*?router\.refresh\(\)/,'route refresh runs only on transition out of an active state');
  assert.equal((statementProcessing.match(/fetch\('\/api\/process'/g)??[]).length,1,'one explicit dispatch, reachable only from a user action');
  for(const file of ['app/components/ProcessingStatus.tsx','app/(app)/dashboard/DashboardLive.tsx'])assert.doesNotMatch(read(file),/\/api\/process/,file+' only reads status');
  console.log('PASS active polling makes zero POST /api/process calls');
