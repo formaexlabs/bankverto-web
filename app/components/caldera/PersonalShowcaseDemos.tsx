@@ -337,7 +337,7 @@ export function NarrationToggleDemo() {
 
       <div className={styles.demoRowMeta} style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <Lock size={13} aria-hidden="true" />
-        <span>Manual edits stay locked and never get overwritten.</span>
+        <span>Manual edits stay locked against automatic overwrites.</span>
       </div>
     </div>
   );

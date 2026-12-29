@@ -5,7 +5,7 @@ import {join} from "node:path";
 const medium=readFile(join(process.cwd(),"app/fonts/pp-neue-corp-normal-medium.otf"));
 const ultrabold=readFile(join(process.cwd(),"app/fonts/pp-neue-corp-normal-ultrabold.otf"));
 
-export const alt = "Bankverto — AI Bank Statement Converter to Excel, CSV & TallyPrime";
+export const alt = "Bankverto | AI Bank Statement Converter to Excel, CSV & TallyPrime";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

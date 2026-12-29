@@ -140,7 +140,7 @@ export default async function CAShowcasePage({
           </div>
           <div className={styles.heroActions}>
             <CapsuleButton href="/signup" variant="violet" size="lg">
-              Start CA Free (25 pages/mo)
+              Start CA Free (10 pages/mo)
             </CapsuleButton>
             <a href="#workflow" className={styles.anchorLink}>
               Walk through the CA workflow
@@ -159,7 +159,7 @@ export default async function CAShowcasePage({
         <RevealBlock className={styles.sectionHead}>
           <span className={styles.sectionKicker}>Interactive practice workflow</span>
           <h2 id="ca-workflow-heading" className={styles.sectionTitle}>
-            From client setup to TallyPrime export
+            Five steps to TallyPrime export
           </h2>
           <p className={styles.sectionSubtitle}>
             Step through a fictional CA client engagement to see how Bankverto structures statements, masters, balanced splits, and exports.
@@ -257,7 +257,7 @@ export default async function CAShowcasePage({
         <RevealBlock className={styles.sectionHead}>
           <span className={styles.sectionKicker}>Isolation &amp; security</span>
           <h2 id="ca-trust-heading" className={styles.sectionTitle}>
-            Built for separate client books
+            How client books stay separated
           </h2>
           <p className={styles.sectionSubtitle}>
             Plain-English data boundaries for Chartered Accountants and bookkeeping teams.
@@ -280,7 +280,7 @@ export default async function CAShowcasePage({
           <div className={styles.trustCard}>
             <h3>Separate from Personal</h3>
             <p>
-              CA Workspaces never share space, files, or page allowances with Personal Finance accounts.
+              CA Workspaces use separate storage, files, and page allowances from Personal Finance accounts.
             </p>
           </div>
         </div>
@@ -311,7 +311,7 @@ export default async function CAShowcasePage({
         <div className={styles.finalCtaCopy}>
           <h2>Start your practice workspace free</h2>
           <p>
-            Process up to 25 pages per month on the free tier. Scale to CA Solo, CA Practice, or CA Firm when your client volume grows.
+            Process up to 10 pages per month on the free tier. Scale to CA Solo, CA Practice, or CA Firm when your client volume grows.
           </p>
         </div>
         <div className={styles.finalCtaActions}>

@@ -80,7 +80,7 @@ const CA_WORKFLOW_STEPS = [
     label: "Split & Pair Contras",
     title: "Handle GST splits, TDS, EMIs & Contras",
     description:
-      "Split combined charges into balanced Debit/Credit lines and auto-pair cross-bank Contra transfers so the secondary leg is never double-posted in Tally.",
+      "Split combined charges into balanced Debit/Credit lines and auto-pair cross-bank Contra transfers so the secondary leg is excluded from duplicate posting in Tally.",
     bullets: [
       "1-click split presets for Bank Charges + GST, TDS, and Loan EMIs",
       "Cross-bank Contra pairing flags and excludes duplicate legs",

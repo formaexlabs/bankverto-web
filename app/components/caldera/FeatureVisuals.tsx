@@ -148,13 +148,13 @@ export function SubscriptionRevokeVisual() {
             transition={SPRING_MICRO}
             className={`fv-revoke-btn${revoked ? " is-revoked" : ""}`}
           >
-            {revoked ? <><RotateCcw size={12} aria-hidden="true" /> Restore</> : "1-Click Revoke"}
+            {revoked ? <><RotateCcw size={12} aria-hidden="true" /> Restore</> : "Stop tracking"}
           </motion.button>
         </div>
         <div className={`fv-revoke-status${revoked ? " is-revoked" : ""}`}>
           {revoked
-            ? "Suppressed from active recurring spend & cancel guide ready."
-            : "Click Revoke to test instant suppression."}
+            ? "Hidden from recurring spend. Bank cancellation steps available."
+            : "Select Stop tracking to hide this item from recurring spend."}
         </div>
       </div>
     </motion.div>

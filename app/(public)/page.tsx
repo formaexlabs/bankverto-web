@@ -71,7 +71,7 @@ export default async function HomePage() {
         <RevealBlock style={{ textAlign: "center", maxWidth: 820, margin: "0 auto 40px" }}>
           <h2 className="caldera-section-heading">Two isolated workspaces</h2>
           <p style={{ margin: "16px auto 0", fontSize: 17, color: "var(--color-muted)", maxWidth: 620 }}>
-            Personal finances and Chartered Accountant client books never share tables, storage buckets, or quotas.
+            Personal finances and Chartered Accountant client books use separate tables, storage buckets, and quotas.
           </p>
         </RevealBlock>
         <RevealBlock delay={0.08}>
@@ -179,7 +179,7 @@ export default async function HomePage() {
 
       <div className="caldera-container">
         <FaqSection
-          subtitle="Clear answers on supported formats, balance math verification, zero-retention purge, and exports."
+          subtitle="Clear answers on supported formats, balance math verification, automatic file deletion, and exports."
           items={HOME_FAQS}
         />
       </div>

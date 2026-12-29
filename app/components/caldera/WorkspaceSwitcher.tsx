@@ -10,7 +10,7 @@ const WORKSPACES = [
     id: "personal" as const,
     title: "Personal Finance",
     summary:
-      "Upload statements in any format, read plain-English narrations, and revoke unwanted recurring subscriptions in 1 click.",
+      "Upload statements in any format, read plain-English narrations, and stop tracking unwanted subscriptions with bank cancellation steps.",
     href: "/personal",
     cta: "Explore Personal Finance",
     previewTitle: "Personal ledger and subscriptions",

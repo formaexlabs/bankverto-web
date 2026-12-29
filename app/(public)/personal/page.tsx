@@ -87,10 +87,10 @@ export default async function PersonalShowcasePage() {
         <RevealBlock className={styles.sectionHead}>
           <span className={styles.sectionKicker}>Interactive walkthrough</span>
           <h2 id="personal-tutorial-heading" className={styles.sectionTitle}>
-            Five steps from upload to clean export
+            Five steps to Excel or CSV export
           </h2>
           <p className={styles.sectionSubtitle}>
-            Explore how a fictional Indian statement moves through Bankverto—no real customer data, no guesswork, and full control before export.
+            Explore how a fictional Indian statement moves through Bankverto using sample data, with review before export.
           </p>
         </RevealBlock>
         <PersonalWorkflowTutorial />
@@ -103,7 +103,7 @@ export default async function PersonalShowcasePage() {
             <span className={styles.sectionKicker}>Readable narrations</span>
             <h2>Plain English for UPI, NEFT &amp; NACH</h2>
             <p>
-              Toggle between the raw bank text and a clean merchant sentence anytime. Bankverto never discards the original narration, and every manual edit you save stays locked.
+              Toggle between the raw bank text and a clean merchant sentence anytime. Bankverto keeps the original narration, and manual edits you save stay locked.
             </p>
             <ul className={styles.featurePoints}>
               <li>
@@ -130,7 +130,7 @@ export default async function PersonalShowcasePage() {
             <span className={styles.sectionKicker}>Account isolation</span>
             <h2>Separate Savings, Current &amp; Credit Card tracking</h2>
             <p>
-              Keep every bank account and card distinct so closing balances, statement counts, and spending categories never blur together.
+              Keep every bank account and card distinct so closing balances, statement counts, and spending categories stay separate.
             </p>
             <ul className={styles.featurePoints}>
               <li>
@@ -215,7 +215,7 @@ export default async function PersonalShowcasePage() {
       {/* Final CTA */}
       <section className={styles.finalCta} aria-label="Get started with Personal Finance">
         <div className={styles.finalCtaCopy}>
-          <h2>Start with 15 free pages every month</h2>
+          <h2>Start with 10 free pages every month</h2>
           <p>
             Try Bankverto with your own bank or credit card statement. Upgrade to Personal Plus or Personal Pro only when you need more pages.
           </p>
