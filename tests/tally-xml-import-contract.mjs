@@ -155,13 +155,42 @@ print('Tally voucher XML parses, balances exactly and keeps Unicode + escape sem
  assert.match(bankAllocXml,/<TRANSACTIONTYPE>Others<\/TRANSACTIONTYPE><TRANSFERMODE>ATM<\/TRANSFERMODE>/);
  // Contra pair balanced zero-sum
  const contraPair=prepareVouchers([
-  {...checked,id:'cp-d',direction:'debit',amount:'500.00',contra_pair_id:'pair-1',bank_ledger:'HDFC Bank',paired_bank_ledger:'ICICI Bank'},
-  {...checked,id:'cp-c',direction:'credit',amount:'500.00',contra_pair_id:'pair-1',bank_ledger:'ICICI Bank',paired_bank_ledger:'HDFC Bank',is_contra_secondary:true},
+  {...checked,id:'cp-d',direction:'debit',amount:'500',contra_pair_id:'pair-1',bank_ledger:'HDFC Bank',paired_bank_ledger:'ICICI Bank'},
+  {...checked,id:'cp-c',direction:'credit',amount:'500',contra_pair_id:'pair-1',bank_ledger:'ICICI Bank',paired_bank_ledger:'HDFC Bank',is_contra_secondary:true},
  ],'HDFC Bank');
  assert.equal(contraPair.vouchers.length,1);
  assert.equal(contraPair.vouchers[0].type,'Contra');
  const contraXml=tallyXml(contraPair.vouchers,'Test Co');
  assert.match(contraXml,/<VOUCHERTYPENAME>Contra<\/VOUCHERTYPENAME>/);
+ // Hardened invariants: PARTYLEDGERNAME in entries, ISPARTYLEDGER on party/bill only, collapsed newlines, .00 padding, INSTRUMENTNUMBER cap
+ const longRef='UTR-'+'X'.repeat(80);
+ const hardenedRows=[
+  {...checked,id:'h-split',direction:'debit',amount:'118',merchant_name:'Acme Vendor Display Only',description:'Line 1\r\nLine 2\t  extra   spaces',bank_reference:longRef,payment_rail:'neft',
+   splits:[{label:'Base',ledger_account:'Office Fees',amount:'100'},{label:'CGST',ledger_account:'Input CGST',amount:'9'},{label:'SGST',ledger_account:'Input SGST',amount:'9'}]},
+  {...checked,id:'h-bills',direction:'credit',amount:'300',ledger_account:'Suspense A/c',
+   bill_allocations:[{invoiceNumber:'INV-1',ledger:'Customer A',amount:'270'}]},
+ ];
+ const hardenedXml=tallyXml(prepareVouchers(hardenedRows,'Main Bank Ledger').vouchers,'Test Co');
+ const hardenedCheck=spawnSync('python3',['-c',`
+import sys
+from xml.etree import ElementTree as ET
+r=ET.fromstring(sys.stdin.buffer.read())
+vs={v.findtext('GUID'):v for v in r.findall('.//VOUCHER')}
+sp=vs['bv-h-split']
+sp_legs=sp.findall('ALLLEDGERENTRIES.LIST')
+sp_names=[lg.findtext('LEDGERNAME') for lg in sp_legs]
+assert sp.findtext('PARTYLEDGERNAME')=='Office Fees' and sp.findtext('PARTYLEDGERNAME') in sp_names
+assert sp.findtext('NARRATION')=='Line 1 Line 2 extra spaces (Ref: '+'UTR-'+'X'*80+')'
+assert [lg.findtext('ISPARTYLEDGER') for lg in sp_legs]==['Yes','No','No','No']
+assert [lg.findtext('AMOUNT') for lg in sp_legs]==['-100.00','-9.00','-9.00','118.00']
+ba=sp_legs[-1].find('BANKALLOCATIONS.LIST')
+assert len(ba.findtext('INSTRUMENTNUMBER'))==50
+bl=vs['bv-h-bills']
+bl_legs=bl.findall('ALLLEDGERENTRIES.LIST')
+assert [lg.findtext('AMOUNT') for lg in bl_legs]==['270.00','30.00','-300.00']
+assert [lg.findtext('ISPARTYLEDGER') for lg in bl_legs]==['Yes','No','No']
+`],{input:hardenedXml,encoding:'utf8'});
+ assert.equal(hardenedCheck.status,0,hardenedCheck.stderr||hardenedCheck.stdout);
  // IST Indian FY boundary: 2026-03-31T20:00Z is 2026-04-01T01:30+05:30 -> FY 2026-27
  assert.equal(defaultIndianFyIst(new Date('2026-03-31T20:00:00.000Z')),'FY 2026-27');
  assert.equal(defaultIndianFyIst(new Date('2026-03-31T18:00:00.000Z')),'FY 2025-26');

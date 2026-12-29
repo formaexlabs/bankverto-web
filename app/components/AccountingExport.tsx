@@ -8,7 +8,8 @@ import ExportDialog from './ExportDialog';
 type ExportJob={id:string;format:'tally_xml'|'tally_xlsx';status:string;row_count:number;error_code:string|null;created_at:string;expires_at:string};
 type FyWarning={financialYear:string;start:string;end:string;outOfFyCount:number;dates:string[];action:'warn'|'filter'|'clamp'};
 type UnmappedLedger={name:string;source:'missing_coa'|'unmapped_counterparty';suggestedGroup:string;count:number};
-type Preview={count:number;ready:number;issueCount:number;issues:{id:string;message:string}[];warningCount?:number;warnings?:VoucherWarning[];vouchers:Voucher[];masterOptions?:{names:string[];groups:string[]};unmappedCount?:number;unmappedLedgers?:UnmappedLedger[];fyWarning?:FyWarning|null;inlineMasterCount?:number;inlineMasterTotal?:number;inlineMasterOverflow?:boolean};
+type PreviewSummary={totalDebit:string;totalCredit:string;byType:{Payment:number;Receipt:number;Contra:number};missingMasterCount:number};
+type Preview={count:number;ready:number;issueCount:number;issues:{id:string;message:string}[];warningCount?:number;warnings?:VoucherWarning[];vouchers:Voucher[];masterOptions?:{names:string[];groups:string[]};unmappedCount?:number;unmappedLedgers?:UnmappedLedger[];fyWarning?:FyWarning|null;inlineMasterCount?:number;inlineMasterTotal?:number;inlineMasterOverflow?:boolean;summary?:PreviewSummary};
 
 function defaultIndianFy():string{
   return defaultIndianFyIst();
@@ -108,7 +109,7 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
       <button className='btn' disabled={busy||profileLoading}>{profileLoading?'Loading profile…':busy?'Preparing…':'Check vouchers'}</button>
     </form>
     {error&&<p role='alert' className='status warn'>{error}{planRequired&&<> <Link href={'/ca/settings?'+new URLSearchParams({workspaceId,tab:'billing',billingView:'plans'})}>Upgrade CA workspace</Link></>}</p>}
-    {preview&&<div className='voucher-preview'><p role='status'>{preview.ready} of {preview.count} transactions ready.{preview.issueCount?` ${preview.issueCount} need attention.`:' All voucher totals balance.'}{includeInlineMasters&&typeof preview.inlineMasterCount==='number'&&preview.inlineMasterCount>0?` ${preview.inlineMasterCount} ledger master definition(s) will be prepended.`:''}</p>
+    {preview&&<div className='voucher-preview'><p role='status'>{preview.ready} of {preview.count} transactions ready.{preview.issueCount?` ${preview.issueCount} need attention.`:' All voucher totals balance.'}{includeInlineMasters&&typeof preview.inlineMasterCount==='number'&&preview.inlineMasterCount>0?` ${preview.inlineMasterCount} ledger master definition(s) will be prepended.`:''}{preview.summary?` · Dr ₹${preview.summary.totalDebit} = Cr ₹${preview.summary.totalCredit} · Payment: ${preview.summary.byType.Payment}, Receipt: ${preview.summary.byType.Receipt}, Contra: ${preview.summary.byType.Contra} · Missing masters: ${preview.summary.missingMasterCount}`:''}</p>
       {preview.fyWarning&&preview.fyWarning.outOfFyCount>0&&<div role='alert' className='caldera-warn-banner'>
         <strong>Financial Year boundary check ({preview.fyWarning.financialYear}: {preview.fyWarning.start} to {preview.fyWarning.end})</strong>
         <span>{preview.fyWarning.outOfFyCount} statement row(s) fall outside {preview.fyWarning.financialYear}{preview.fyWarning.dates.length?` (e.g. ${preview.fyWarning.dates.slice(0,3).join(', ')})`:''}.{fyAction==='filter'?' Out-of-FY rows are filtered out.':fyAction==='clamp'?' Out-of-FY dates are clamped to the FY boundary.':' Choose whether to filter or clamp them.'}</span>

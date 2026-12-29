@@ -163,15 +163,39 @@ export function prepareValidatedTallyVouchers(input: TallyExportPreparationInput
   });
 
   const allVouchers = preview.vouchers;
-  const ledgerNames = new Set(chartLedgers.map((l) => l.name));
-  if (ledgerNames.size && !input.inlineMasterLedgers?.length) {
-    for (const v of preview.vouchers.filter((item) => item.entries.some((e) => !ledgerNames.has(e.ledger)))) {
-      preview.issues.push({
-        id: v.id,
-        message: 'A ledger is not in the client’s imported Chart of Accounts.',
+  const ledgerByKey = new Map<string, string>();
+  for (const l of chartLedgers) {
+    const trimmed = l.name?.trim();
+    if (trimmed) {
+      const k = trimmed.toLocaleLowerCase('en');
+      if (!ledgerByKey.has(k)) ledgerByKey.set(k, trimmed);
+    }
+  }
+  if (ledgerByKey.size && !input.inlineMasterLedgers?.length) {
+    const valid: (Voucher & { isContraSecondary?: boolean })[] = [];
+    for (const v of preview.vouchers) {
+      const allMatched = v.entries.every((e) => ledgerByKey.has(e.ledger.trim().toLocaleLowerCase('en')));
+      if (!allMatched) {
+        preview.issues.push({
+          id: v.id,
+          message: 'A ledger is not in the client’s imported Chart of Accounts.',
+        });
+        continue;
+      }
+      const canonicalEntries = v.entries.map((e) => ({
+        ...e,
+        ledger: ledgerByKey.get(e.ledger.trim().toLocaleLowerCase('en')) ?? e.ledger,
+      }));
+      const canonicalBankParty = v.bankPartyName
+        ? ledgerByKey.get(v.bankPartyName.trim().toLocaleLowerCase('en')) ?? v.bankPartyName
+        : v.bankPartyName;
+      valid.push({
+        ...v,
+        ...(canonicalBankParty !== undefined ? { bankPartyName: canonicalBankParty } : {}),
+        entries: canonicalEntries,
       });
     }
-    preview.vouchers = preview.vouchers.filter((v) => v.entries.every((e) => ledgerNames.has(e.ledger)));
+    preview.vouchers = valid;
   }
 
   return { rows, vouchers: preview.vouchers, allVouchers, issues: preview.issues, warnings: preview.warnings, fyWarning };

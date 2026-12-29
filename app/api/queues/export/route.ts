@@ -86,8 +86,14 @@ export const POST: (request:Request)=>Promise<Response> = handleCallback(async(m
   if(uploadError)throw new Error("export_storage_failed");
   await exportWorkerOperation(job.id,workerId,'complete');
   if(tally){
-   const exportedIds=tallyRows.filter(r=>!r.is_contra_secondary&&(tallyOptions?.includeExported||!r.exported_at)).map(r=>r.id);
-   await markTransactionsExported(createServiceAdmin(AbortSignal.timeout(10_000)),job.workspace_id,exportedIds).catch(()=>{});
+   const exportedSet=new Set<string>();
+   for(const r of tallyRows){
+    if(!r.is_contra_secondary&&(tallyOptions?.includeExported||!r.exported_at)){
+     exportedSet.add(r.id);
+     if(r.paired_transaction_id)exportedSet.add(r.paired_transaction_id);
+    }
+   }
+   await markTransactionsExported(createServiceAdmin(AbortSignal.timeout(10_000)),job.workspace_id,[...exportedSet]).catch(()=>{});
   }
  }catch(error){
   // A lost completion response must not undo a completed job. The worker only

@@ -33,7 +33,10 @@ function normalizeTallyAmount(raw:string|number):string{
     return roundPaise(raw).toFixed(2);
   }
   const trimmed=String(raw).trim();
-  if(/^-?\d+(?:\.\d{1,4})?$/.test(trimmed))return trimmed;
+  if(/^-?\d+(?:\.\d{1,4})?$/.test(trimmed)){
+    const [whole,frac='']=trimmed.split('.');
+    return frac.length<2?`${whole}.${frac.padEnd(2,'0')}`:trimmed;
+  }
   const parsed=Number(trimmed);
   if(!Number.isFinite(parsed))throw Error('Voucher contains an invalid amount.');
   return roundPaise(parsed).toFixed(2);
@@ -93,12 +96,19 @@ export type VoucherWarning = {id:string;code:'direction_category_mismatch'|'sub_
 export type Voucher = {id:string;date:string;type:'Payment'|'Receipt'|'Contra';narration:string;bankReference?:string;paymentRail?:string;invoiceNumber?:string;suggestedParty?:string;bankPartyName?:string;entries:{ledger:string;amount:string;debit:boolean;billAllocations?:{invoiceNumber:string;amount:string}[]}[]};
 
 export function truncateNarration(value:string,maxLength=500):string{
- const cleaned=value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,' ').trim();
+ const cleaned=value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,' ').replace(/\s+/g,' ').trim();
  if(cleaned.length<=maxLength)return cleaned;
  const slice=cleaned.slice(0,maxLength-1);
  const lastSpace=slice.lastIndexOf(' ');
  const cut=lastSpace>Math.floor(maxLength*0.6)?slice.slice(0,lastSpace):slice;
  return cut.trimEnd()+'…';
+}
+
+function normalizeInstrumentNumber(value?:string|null,maxLength=50):string|undefined{
+ if(!value)return undefined;
+ const cleaned=value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,' ').replace(/\s+/g,' ').trim();
+ if(!cleaned)return undefined;
+ return cleaned.length>maxLength?cleaned.slice(0,maxLength).trimEnd():cleaned;
 }
 
 function tallyTransactionType(paymentRail?:string|null):'Cheque'|'Others'|'e-Fund Transfer'{
@@ -472,10 +482,16 @@ export function tallyXml(
    if(paiseSum!==0)throw Error(`Voucher ${v.id} entries do not balance in paise.`);
   }
   const bank=normalizedEntries[normalizedEntries.length-1];
-  const partyName=v.bankPartyName?.trim()||normalizedEntries[0].ledger;
+  const rawParty=v.bankPartyName?.trim()||'';
+  const matchedPartyEntry=rawParty
+   ?normalizedEntries.find(e=>e.ledger.trim().toLocaleLowerCase('en')===rawParty.toLocaleLowerCase('en'))
+   :undefined;
+  const partyLedgerName=matchedPartyEntry?matchedPartyEntry.ledger:normalizedEntries[0].ledger;
+  const bankPartyLabel=rawParty||partyLedgerName;
+  const instrumentNo=normalizeInstrumentNumber(v.bankReference);
   const txType=tallyTransactionType(v.paymentRail);
   const transferMode=tallyTransferMode(v.paymentRail);
-  return `<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER REMOTEID="${xmlText(guid)}" VCHTYPE="${v.type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><GUID>${xmlText(guid)}</GUID><DATE>${v.date}</DATE><EFFECTIVEDATE>${v.date}</EFFECTIVEDATE><VOUCHERTYPENAME>${v.type}</VOUCHERTYPENAME><PARTYLEDGERNAME>${xmlName(partyName)}</PARTYLEDGERNAME><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><ISINVOICE>No</ISINVOICE><NARRATION>${xmlText(safeNarration)}</NARRATION>${normalizedEntries.map((e,i)=>`<ALLLEDGERENTRIES.LIST><LEDGERNAME>${xmlName(e.ledger)}</LEDGERNAME><ISDEEMEDPOSITIVE>${e.debit?'Yes':'No'}</ISDEEMEDPOSITIVE><ISPARTYLEDGER>${e===bank||v.type==='Contra'?'No':'Yes'}</ISPARTYLEDGER><AMOUNT>${e.amount}</AMOUNT>${e===bank?`<BANKALLOCATIONS.LIST><DATE>${v.date}</DATE><INSTRUMENTDATE>${v.date}</INSTRUMENTDATE><NAME>${xmlText(guid)}</NAME><TRANSACTIONTYPE>${txType}</TRANSACTIONTYPE>${transferMode?`<TRANSFERMODE>${xmlText(transferMode)}</TRANSFERMODE>`:''}${v.bankReference?`<INSTRUMENTNUMBER>${xmlText(v.bankReference)}</INSTRUMENTNUMBER>`:''}<PAYMENTFAVOURING>${xmlName(partyName)}</PAYMENTFAVOURING><BANKPARTYNAME>${xmlName(partyName)}</BANKPARTYNAME><AMOUNT>${e.amount}</AMOUNT></BANKALLOCATIONS.LIST>`:e.billAllocations?.length?e.billAllocations.map(b=>`<BILLALLOCATIONS.LIST><NAME>${xmlText(b.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${b.amount}</AMOUNT></BILLALLOCATIONS.LIST>`).join(''):i===0&&v.invoiceNumber?`<BILLALLOCATIONS.LIST><NAME>${xmlText(v.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${e.amount}</AMOUNT></BILLALLOCATIONS.LIST>`:''}</ALLLEDGERENTRIES.LIST>`).join('')}</VOUCHER></TALLYMESSAGE>`;
+  return `<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER REMOTEID="${xmlText(guid)}" VCHTYPE="${v.type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><GUID>${xmlText(guid)}</GUID><DATE>${v.date}</DATE><EFFECTIVEDATE>${v.date}</EFFECTIVEDATE><VOUCHERTYPENAME>${v.type}</VOUCHERTYPENAME><PARTYLEDGERNAME>${xmlName(partyLedgerName)}</PARTYLEDGERNAME><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><ISINVOICE>No</ISINVOICE><NARRATION>${xmlText(safeNarration)}</NARRATION>${normalizedEntries.map((e,i)=>{const isParty=e!==bank&&v.type!=='Contra'&&(e.ledger===partyLedgerName||Boolean(e.billAllocations?.length)||(i===0&&Boolean(v.invoiceNumber)));return `<ALLLEDGERENTRIES.LIST><LEDGERNAME>${xmlName(e.ledger)}</LEDGERNAME><ISDEEMEDPOSITIVE>${e.debit?'Yes':'No'}</ISDEEMEDPOSITIVE><ISPARTYLEDGER>${isParty?'Yes':'No'}</ISPARTYLEDGER><AMOUNT>${e.amount}</AMOUNT>${e===bank?`<BANKALLOCATIONS.LIST><DATE>${v.date}</DATE><INSTRUMENTDATE>${v.date}</INSTRUMENTDATE><NAME>${xmlText(guid)}</NAME><TRANSACTIONTYPE>${txType}</TRANSACTIONTYPE>${transferMode?`<TRANSFERMODE>${xmlText(transferMode)}</TRANSFERMODE>`:''}${instrumentNo?`<INSTRUMENTNUMBER>${xmlText(instrumentNo)}</INSTRUMENTNUMBER>`:''}<PAYMENTFAVOURING>${xmlName(bankPartyLabel)}</PAYMENTFAVOURING><BANKPARTYNAME>${xmlName(bankPartyLabel)}</BANKPARTYNAME><AMOUNT>${e.amount}</AMOUNT></BANKALLOCATIONS.LIST>`:e.billAllocations?.length?e.billAllocations.map(b=>`<BILLALLOCATIONS.LIST><NAME>${xmlText(b.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${b.amount}</AMOUNT></BILLALLOCATIONS.LIST>`).join(''):i===0&&v.invoiceNumber?`<BILLALLOCATIONS.LIST><NAME>${xmlText(v.invoiceNumber)}</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>${e.amount}</AMOUNT></BILLALLOCATIONS.LIST>`:''}</ALLLEDGERENTRIES.LIST>`;}).join('')}</VOUCHER></TALLYMESSAGE>`;
  }).join('');
  const staticVars=includeCompany?`<STATICVARIABLES><SVCURRENTCOMPANY>${xmlName(trimmedCompany)}</SVCURRENTCOMPANY></STATICVARIABLES>`:'';
  return `<?xml version="1.0" encoding="UTF-8"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>Vouchers</REPORTNAME>${staticVars}</REQUESTDESC><REQUESTDATA>${masterMessages}${body}</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>`;

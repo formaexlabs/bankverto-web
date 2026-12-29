@@ -126,11 +126,19 @@ export default function ExportsCenterClient({
       } else {
         const body = await res.json().catch(() => ({}));
         setPreview(body);
-        const defaultGroup = body.masterOptions?.groups?.includes("Indirect Expenses")
-          ? "Indirect Expenses"
-          : body.masterOptions?.groups?.[0] || "Indirect Expenses";
+        const suggestedByName = new Map<string, string>();
+        for (const u of body.unmappedLedgers || []) {
+          if (u?.name && u?.suggestedGroup) suggestedByName.set(String(u.name).toLowerCase(), String(u.suggestedGroup));
+        }
+        const allowedGroups = new Set<string>(body.masterOptions?.groups || []);
+        const fallbackGroup = allowedGroups.has("Suspense A/c")
+          ? "Suspense A/c"
+          : body.masterOptions?.groups?.[0] || "Suspense A/c";
         const nextGroups: Record<string, string> = {};
-        for (const name of body.masterOptions?.names || []) nextGroups[name] = defaultGroup;
+        for (const name of (body.masterOptions?.names || []).slice(0, 100)) {
+          const suggested = suggestedByName.get(String(name).toLowerCase());
+          nextGroups[name] = suggested && allowedGroups.has(suggested) ? suggested : fallbackGroup;
+        }
         setMasterGroups(nextGroups);
       }
     } catch (e) {
@@ -147,7 +155,7 @@ export default function ExportsCenterClient({
     try {
       const masterSelections = (preview.masterOptions.names as string[]).slice(0, 100).map((name) => ({
         name,
-        group: masterGroups[name] || preview.masterOptions.groups?.[0] || "Indirect Expenses",
+        group: masterGroups[name] || (preview.masterOptions.groups?.includes("Suspense A/c") ? "Suspense A/c" : preview.masterOptions.groups?.[0]) || "Suspense A/c",
       }));
       const res = await fetch(`/api/export/tally?workspaceId=${encodeURIComponent(workspaceId)}&clientId=${encodeURIComponent(clientId)}`, {
         method: "POST",
@@ -222,6 +230,14 @@ export default function ExportsCenterClient({
 
       <section className="workspace-card ca-card-stack">
         <h2 className="ca-card-title">Generate TallyPrime XML / Excel</h2>
+        <div className="status warn">
+          <strong>Experimental — test company first.</strong> Verify import and re-import in a disposable TallyPrime company with synthetic data before relying on production books.
+          <ul className="ca-banner-mt">
+            <li><strong>Import order:</strong> 1) Import <code>All Masters</code> XML → 2) Refresh Chart of Accounts in Tally Setup → 3) Import <code>Vouchers</code> XML.</li>
+            <li><strong>Bank ledger name:</strong> Must match TallyPrime&apos;s exact bank ledger name (case and spacing).</li>
+            <li><strong>Educational Mode dates:</strong> TallyPrime Educational Mode only accepts vouchers dated on the 1st, 2nd, or last day of a month.</li>
+          </ul>
+        </div>
         {exportBlockedByRole && (
           <div className="status warn">
             Staff (Maker) accounts can prepare and review vouchers, while final Tally XML/Excel export requires Partner (Reviewer) approval.
@@ -289,7 +305,7 @@ export default function ExportsCenterClient({
           <button type="button" onClick={() => void runExport(false)} disabled={busy} className="capsule-btn capsule-outline">
             Check Vouchers
           </button>
-          <button type="button" onClick={() => void runExport(true)} disabled={busy || exportBlockedByRole} className="capsule-btn capsule-primary">
+          <button type="button" onClick={() => void runExport(true)} disabled={busy || exportBlockedByRole || Boolean(preview && preview.issueCount > 0)} className="capsule-btn capsule-primary">
             Queue {format === "tally_xml" ? "Tally XML" : "Tally Excel"} Export
           </button>
         </div>
@@ -300,6 +316,13 @@ export default function ExportsCenterClient({
               <strong>{preview.ready}</strong> of <strong>{preview.count}</strong> transactions ready ·{" "}
               <strong>{preview.issueCount}</strong> issue(s)
               {typeof preview.warningCount === "number" && preview.warningCount > 0 ? ` · ${preview.warningCount} warning(s)` : ""}
+              {preview.summary && (
+                <div className="ca-banner-mt">
+                  Dr ₹{preview.summary.totalDebit} = Cr ₹{preview.summary.totalCredit} ·{" "}
+                  Payment: {preview.summary.byType?.Payment ?? 0} · Receipt: {preview.summary.byType?.Receipt ?? 0} · Contra: {preview.summary.byType?.Contra ?? 0} ·{" "}
+                  Missing masters: {preview.summary.missingMasterCount ?? 0}
+                </div>
+              )}
             </div>
             {preview.fyWarning && preview.fyWarning.outOfFyCount > 0 && (
               <div role="alert" className="caldera-warn-banner">
@@ -364,13 +387,18 @@ export default function ExportsCenterClient({
             {preview.masterOptions?.names?.length > 0 && preview.masterOptions?.groups?.length > 0 && (
               <div className="workspace-subcard ca-stack-xs ca-text-13">
                 <strong>Companion Tally Ledger Masters ({preview.masterOptions.names.length} missing from Chart of Accounts)</strong>
+                {preview.masterOptions.names.length > 100 && (
+                  <div className="status-banner warn ca-helper-banner-sm">
+                    Showing the first 100 missing ledgers. Create the remaining {preview.masterOptions.names.length - 100} ledger(s) directly in TallyPrime before importing vouchers.
+                  </div>
+                )}
                 <div className="ca-masters-list">
-                  {(preview.masterOptions.names as string[]).slice(0, 30).map((name) => (
+                  {(preview.masterOptions.names as string[]).slice(0, 100).map((name) => (
                     <div key={name} className="ca-masters-row">
                       <span>{name}</span>
                       <select
                         className="workspace-input ca-masters-select-wide"
-                        value={masterGroups[name] || preview.masterOptions.groups[0]}
+                        value={masterGroups[name] || (preview.masterOptions.groups?.includes("Suspense A/c") ? "Suspense A/c" : preview.masterOptions.groups[0])}
                         onChange={(e) => setMasterGroups((prev) => ({ ...prev, [name]: e.target.value }))}
                       >
                         {(preview.masterOptions.groups as string[]).map((g) => (

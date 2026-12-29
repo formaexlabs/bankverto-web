@@ -20,14 +20,26 @@ export function persistTallyMasterLedgers(input:unknown):TallyLedger[]{
  }));
 }
 
+function decodeNumericCodePoint(raw:string,radix:10|16):string|null{
+ const cp=Number.parseInt(raw,radix);
+ if(!Number.isInteger(cp)||cp<0||cp>0x10ffff)return null;
+ if((cp<0x20&&cp!==0x09&&cp!==0x0a&&cp!==0x0d)||
+  (cp>=0xd800&&cp<=0xdfff)||
+  (cp>=0xfdd0&&cp<=0xfdef)||
+  (cp&0xffff)===0xfffe||(cp&0xffff)===0xffff)return null;
+ return String.fromCodePoint(cp);
+}
+
 function decodeXmlEntities(value:string):string{
- return value.replace(/&(amp|lt|gt|quot|apos);/g,(_,entity:string)=>{
+ return value.replace(/&(?:(amp|lt|gt|quot|apos)|#(\d+)|#x([0-9a-fA-F]+));/g,(match,entity?:string,dec?:string,hex?:string)=>{
   if(entity==='amp')return '&';
   if(entity==='lt')return '<';
   if(entity==='gt')return '>';
   if(entity==='quot')return '"';
   if(entity==='apos')return "'";
-  return `&${entity};`;
+  if(dec!==undefined)return decodeNumericCodePoint(dec,10)??'';
+  if(hex!==undefined)return decodeNumericCodePoint(hex,16)??'';
+  return match;
  });
 }
 
@@ -48,16 +60,17 @@ export function suggestInlineMasterGroup(hint:{
 
 export function parseTallyXmlMasterLedgers(xmlSource:string):TallyLedger[]{
  if(/<!\s*(?:DOCTYPE|ENTITY)/i.test(xmlSource))throw Error('XML declarations with external entities are not supported.');
- const matches=[...xmlSource.matchAll(/<LEDGER\b([^>]*)>([\s\S]*?)<\/LEDGER>/gi)];
- const parsed=matches.map(([,attrs,inner])=>{
-  const attrName=attrs.match(/\bNAME="([^"]+)"/i)?.[1]??'';
+ const matches=[...xmlSource.matchAll(/<LEDGER\b([^>]*?)(?:\/>|>([\s\S]*?)<\/LEDGER>)/gi)];
+ const parsed=matches.map(([,attrs,inner=''])=>{
+  const attrMatch=attrs.match(/\bNAME\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+  const attrName=attrMatch?(attrMatch[1]??attrMatch[2]??''):'';
   const tagName=inner.match(/<NAME[^>]*>([\s\S]*?)<\/NAME>/i)?.[1]??'';
   const parent=inner.match(/<PARENT[^>]*>([\s\S]*?)<\/PARENT>/i)?.[1]??null;
   return {
    name:decodeXmlEntities(attrName||tagName).trim(),
    group:parent?decodeXmlEntities(parent).trim():null,
   };
- });
+ }).filter(entry=>entry.name.length>0);
  return persistTallyMasterLedgers(parsed);
 }
 
