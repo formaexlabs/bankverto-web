@@ -109,6 +109,7 @@ assert.match(css,/pricing-public-toolbar/,'Compact public selectors must share o
 assert.match(css,/@container\(max-width:660px\)/,'Responsive workspace widths required');
 assert.match(css,/min-height:45px/,'Plan purchase targets must be comfortably tappable');
 assert.match(css,/prefers-reduced-motion/);
-assert.ok(read('app/styles/app-shell.css').indexOf('/* Migrated pricing-system.css */')>read('app/styles/app-shell.css').indexOf('/* Migrated ca-billing-refinement.css */'),'Shared pricing theme must load last');
+assert.match(read('app/(public)/pricing/layout.tsx'),/import\s+["']\.\/PricingRules\.css["']/,'Pricing layout must import route-scoped PricingRules.css');
+assert.match(read('app/(public)/pricing/PricingRules.css'),/\.pricing-system\b/,'PricingRules.css must define .pricing-system rules');
 console.log('PASS pricing system catalog truth, scopes, eligibility, year/month clarity and responsive design contracts');
 module.exports={render};

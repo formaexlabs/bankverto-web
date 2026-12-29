@@ -7,6 +7,7 @@ const component=compile('app/(app)/statements/[id]/StatementProcessing.tsx',{
  '@/lib/statement-currencies':compile('lib/statement-currencies.ts',{'../processing/native/statement_parser/native/iso4217_minor_units.json':{default:require('../processing/native/statement_parser/native/iso4217_minor_units.json')}}),
  'next/link':{default:'a'},'next/navigation':{useRouter:()=>({refresh(){}})},
  '../../../components/ProcessingStatus':{default:()=>null},
+ './SemanticEnrichmentStatus':{__esModule:true,default:()=>null},
  '../../../components/PartialDateCompletion':{__esModule:true,default:()=>null},'../../../components/FormatSupportUpload':{default:()=>null},
  '@/lib/processing-errors':compile('lib/processing-errors.ts'),
  '@/lib/processing-telemetry':compile('lib/processing-telemetry.ts'),

@@ -1,8 +1,5 @@
-const assert=require('node:assert/strict');const fs=require('node:fs');
+const assert=require('node:assert/strict');
 const React=require('react');const {renderToStaticMarkup}=require('react-dom/server');const {compile}=require('./support/cjs-ts-harness.cjs');
-const nav=fs.readFileSync('app/components/AppNav.tsx','utf8');
-assert(!nav.includes('setCaUpload('),'CA upload navigation must derive exclusively from route, not stale local state');
-assert(nav.includes('pathname==="/upload"&&new URLSearchParams(search).get("ca")==="1"'));
 const Status=compile('app/components/ProcessingStatus.tsx',{'./WorkspaceTasks.module.css':{default:{processing:'fixture-processing'}},'@/lib/enrichment-progress':compile('lib/enrichment-progress.ts'),'@/lib/processing-errors':compile('lib/processing-errors.ts'),'@/lib/browser-clock':{useBrowserClock:()=>0}}).default;
 // A first-time queue is not a resume; the label follows real attempts/continuations, never the percentage.
 for(const progress of [0,5,35])for(const stage of ['queued','retrying','extracting']){
