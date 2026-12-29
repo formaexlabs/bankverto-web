@@ -199,7 +199,7 @@ export default function PartialDateCompletion({documentId, jobId}: {documentId: 
     <section className="card caldera-review-section">
       <div className="caldera-review-head">
         <div>
-          <h2 style={{margin: 0}}>Partial statement — dates need completion</h2>
+          <h2 style={{margin: 0}}>Partial statement: dates need completion</h2>
           <p className="muted" style={{margin: '4px 0 0', fontSize: 13}}>
             Nothing can be exported until every missing date is supplied or dismissed and required enrichment finishes. Amounts, directions and balances cannot be changed here.
           </p>

@@ -114,7 +114,7 @@ export default async function StatementDetail({params,searchParams,expectedFamil
     :null
   :null;
  const extractionNotice=doc.status==='completed'&&evidence.verification==='model_extracted'
-  ?'Conversion is complete — compare key figures with your original statement before relying on them.'
+  ?'Conversion is complete. Compare key figures with your original statement before relying on them.'
   :null;
  return <main className="shell dashboard statement-detail-shell" style={{display:"flex",flexDirection:"column",gap:16}}>
   <header className="workspace-card statement-topline" style={{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",gap:16}}>

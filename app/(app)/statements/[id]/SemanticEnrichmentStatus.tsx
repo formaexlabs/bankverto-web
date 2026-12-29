@@ -92,7 +92,7 @@ export default function SemanticEnrichmentStatus({documentId,status,locked,rende
             ? retriesExhausted
               ? 'Automatic AI categorisation paused after repeated attempts. Your extracted transactions and rule-based names are intact and ready for manual review or export.'
               : temporaryServiceIssue
-                ? 'AI categorisation paused briefly because the service was busy. Your extracted transactions and rule-based names are intact — try continuing in a moment.'
+                ? 'AI categorisation paused briefly because the service was busy. Your extracted transactions and rule-based names are intact. Try continuing in a moment.'
                 : remainingRows
                   ? `AI refinement paused partway through (${remainingRows} ${remainingRows === 1 ? 'row' : 'rows'} remaining). Your extracted transactions and their rule-based names are intact.`
                   : 'AI refinement paused partway through. Your extracted transactions and their rule-based names are intact.'
@@ -111,7 +111,7 @@ export default function SemanticEnrichmentStatus({documentId,status,locked,rende
             padding: '8px 12px',
           }}
         >
-          {status.skipped} {status.skipped === 1 ? 'row needs' : 'rows need'} manual review — left untouched to keep your figures accurate.
+          {status.skipped} {status.skipped === 1 ? 'row needs' : 'rows need'} manual review. Left untouched to keep your figures accurate.
         </p>
       )}
       {status.state === 'interrupted' && status.consented && !locked && !retriesExhausted && (

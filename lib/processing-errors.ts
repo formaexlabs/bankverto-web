@@ -60,7 +60,7 @@ const EXTRACTION_HINTS: Record<string, string> = {
   ca_page_quota_reached:
     "Your CA workspace page allowance is reached. Upgrade or add PAYG pages to finish saving this statement.",
   daily_ai_quota_paused:
-    "Daily AI capacity reached — your statement is saved and resumes automatically at 05:30 AM IST.",
+    "Daily AI capacity reached. Your statement is saved and resumes automatically at 05:30 AM IST.",
   checkpoint_schema_or_data_error:
     "The database rejected a page save. Your statement and completed pages are safe; contact support with the job ID.",
   page_checkpoint_incomplete:

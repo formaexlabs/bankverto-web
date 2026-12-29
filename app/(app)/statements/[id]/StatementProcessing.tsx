@@ -228,7 +228,7 @@ export default function StatementProcessing({
           ? 'This password-protected PDF expired before it was unlocked. Upload a fresh copy and enter its password to process it.'
           : 'The temporary recovery window for this file has ended. Upload a new copy of the original statement to process it.'
         : ledgerWriteFailed
-          ? "Your statement was read, but a temporary issue interrupted saving. Try again below—this won't use any page credits."
+          ? "Your statement was read, but a temporary issue interrupted saving. Try again below. This won't use any page credits."
           : sourceReview
             ? errorCode === 'local_financial_review_required'
               ? 'Bankverto could not verify the extracted transactions against the information printed on the statement. No transactions were finalized.'
@@ -339,8 +339,8 @@ export default function StatementProcessing({
         const total = typeof job?.total_pages === 'number' && job.total_pages > 0 ? job.total_pages : null;
         const resumePage = saved !== null ? Math.min(total ?? saved + 1, saved + 1) : null;
         const stalledCopy = status === 'queued'
-          ? (resumePage ? `Waiting to resume from page ${resumePage} — your saved progress is safe.` : 'Waiting to resume — your saved progress is safe.')
-          : (resumePage ? `Resuming automatically from page ${resumePage} — your saved progress is safe.` : 'Resuming automatically — your saved progress is safe.');
+          ? (resumePage ? `Waiting to resume from page ${resumePage}. Saved progress is kept.` : 'Waiting to resume. Saved progress is kept.')
+          : (resumePage ? `Resuming automatically from page ${resumePage}. Saved progress is kept.` : 'Resuming automatically. Saved progress is kept.');
         return (
           <form onSubmit={resume} className="status warn" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <span>{stalledCopy}</span>
@@ -368,7 +368,7 @@ export default function StatementProcessing({
                   <Link className="btn primary" href={upgradeHref}>Upgrade plan</Link>
                   {canProcess && (
                     <form onSubmit={resume} className="statement-resume" style={{ margin: 0 }}>
-                      <button className="btn" disabled={pending}>{pending ? 'Checking allowance…' : 'I upgraded — retry processing'}</button>
+                      <button className="btn" disabled={pending}>{pending ? 'Checking allowance…' : 'I upgraded, retry processing'}</button>
                     </form>
                   )}
                 </>

@@ -4,7 +4,7 @@ import InspectMismatchCropButton from './InspectMismatchCropButton';
 
 const labels:Record<string,string>={
   matched:'Matches extracted transactions',
-  mismatch:'Does not match — review statement',
+  mismatch:'Does not match. Review statement',
   ambiguous:'Multiple or unclear source balances',
   unverifiable:'Not enough evidence to verify',
   unavailable:'Not available from source or recorded balance evidence',
@@ -68,7 +68,7 @@ export default function StatementBalanceCard({
         <p className="muted">{detail}{!derived&&!(aiRead&&check==='unverifiable')&&labels[check]&&<> · {labels[check]}</>}</p>
       </div>;
     })}</div>
-    {evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className="muted">Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'does not match — review recommended; conversion is complete'}</p>}
+    {evidence.net_change_check&&evidence.net_change_check!=='unavailable'&&<p className="muted">Opening balance + credits − debits = closing balance: {evidence.net_change_check==='matched'?'matched':'does not match. Review recommended; conversion is complete'}</p>}
     {mismatchRescue && (
       <div
         role="region"

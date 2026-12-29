@@ -134,7 +134,7 @@ function supportingCopy(current:string,attempts:number,errorCode?:string|null,ex
    }
    return 'The temporary source file expired. Upload a fresh copy of the statement to process it.';
   }
-  if(errorCode==='ledger_write_failed')return "Your statement was read, but a temporary issue interrupted saving. Try again below—this won't use any page credits.";
+  if(errorCode==='ledger_write_failed')return "Your statement was read, but a temporary issue interrupted saving. Try again below. This won't use any page credits.";
   const hint=extractionErrorHint(errorCode);
   if(hint)return hint;
   if(errorCode==='empty_transaction_table')return 'Processing started, but the transaction table could not be read. No transactions were saved. Your original file is still available for retry or support.';
@@ -394,7 +394,7 @@ export default function ProcessingStatus({
      <div className={styles.collapsibleContent}>
       <p className={styles.stageSubtitle}>{supportingCopy(current,attemptCount,errorCode,expiredFromErrorCode)}</p>
       {semanticDone&&<p className={styles.semanticNote}>AI descriptions &amp; categories ready. Review suggested labels before exporting.</p>}
-      {skippedCount>0&&<p className={styles.semanticNote}>{skippedCount} {skippedCount===1?'row needs':'rows need'} manual review — left untouched to keep your figures accurate.</p>}
+      {skippedCount>0&&<p className={styles.semanticNote}>{skippedCount} {skippedCount===1?'row needs':'rows need'} manual review. Left untouched to keep your figures accurate.</p>}
       {renderStageList()}
       <div className='processing-facts'>
        <span>{PIPELINE.length} of {PIPELINE.length} stages complete</span>
@@ -442,7 +442,7 @@ export default function ProcessingStatus({
    {(!terminal||semanticRunning)&&<div className={`processing-track ${!semanticRunning&&determinate?'is-determinate':'is-indeterminate'}`} role={!semanticRunning&&determinate?'progressbar':semanticRunning?'progressbar':undefined} aria-hidden={!semanticRunning&&!determinate} aria-label={semanticRunning?'Categorising transactions':determinate?'Statement processing progress':undefined} aria-valuemin={!semanticRunning&&determinate?0:undefined} aria-valuemax={!semanticRunning&&determinate?100:undefined} aria-valuenow={!semanticRunning&&determinate?Math.round(percent):undefined}>
     <span style={!semanticRunning&&determinate?{transform:`scaleX(${percent/100})`}:undefined}/>
    </div>}
-   {semanticInterrupted&&skippedCount>0&&<p className={styles.semanticNote}>{skippedCount} {skippedCount===1?'row needs':'rows need'} manual review — left untouched to keep your figures accurate.</p>}
+   {semanticInterrupted&&skippedCount>0&&<p className={styles.semanticNote}>{skippedCount} {skippedCount===1?'row needs':'rows need'} manual review. Left untouched to keep your figures accurate.</p>}
    {semanticInterrupted&&semantic?.consented&&!semantic.locked&&!semantic.retriesExhausted&&semantic.onResume&&(
     <div className={styles.semanticActionRow}>
      <button type='button' className='capsule-btn capsule-outline' onClick={semantic.onResume} disabled={semantic.pending}>

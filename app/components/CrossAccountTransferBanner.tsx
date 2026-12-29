@@ -87,7 +87,7 @@ export default function CrossAccountTransferBanner({
         <div style={{ minWidth: 0 }}>
           <strong style={{ display: 'block', fontSize: 14, color: 'var(--color-ink, #28231f)' }}>
             {message ||
-              `${count} potential self-transfers / card payments detected — Review & exclude from cash flow`}
+              `${count} potential self-transfers / card payments detected. Review and exclude from cash flow`}
           </strong>
           {error && (
             <span role="alert" style={{ display: 'block', marginTop: 4, fontSize: 13, color: 'var(--color-orange, #fc5000)' }}>
