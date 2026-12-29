@@ -208,29 +208,15 @@ export async function runContraAutoPairing(
   const appliedPairs: ContraPair[] = [];
   for (const pair of pairs) {
     const contraPairId = crypto.randomUUID();
-    const { error: debitErr } = await db
-      .from('transactions')
-      .update({
-        voucher_type: 'Contra',
-        paired_transaction_id: pair.creditTxId,
-        is_contra_secondary: false,
-        contra_pair_id: contraPairId,
-      })
-      .eq('id', pair.debitTxId)
-      .eq('workspace_id', workspaceId);
+    const { error: pairErr } = await db.rpc('pair_ca_contra_transactions', {
+      p_workspace: workspaceId,
+      p_client: clientId,
+      p_debit_tx: pair.debitTxId,
+      p_credit_tx: pair.creditTxId,
+      p_contra_pair_id: contraPairId,
+    });
 
-    const { error: creditErr } = await db
-      .from('transactions')
-      .update({
-        voucher_type: 'Contra',
-        paired_transaction_id: pair.debitTxId,
-        is_contra_secondary: true,
-        contra_pair_id: contraPairId,
-      })
-      .eq('id', pair.creditTxId)
-      .eq('workspace_id', workspaceId);
-
-    if (!debitErr && !creditErr) {
+    if (!pairErr) {
       appliedPairs.push(pair);
       await db.rpc('set_ca_transaction_tally_override', {
         p_workspace: workspaceId,

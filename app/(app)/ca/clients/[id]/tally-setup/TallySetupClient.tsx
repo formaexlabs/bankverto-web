@@ -311,12 +311,9 @@ export default function TallySetupClient({
             <input className="workspace-input" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Sharma Logistics Pvt Ltd" />
           </label>
           <label className="ca-check-row">
-            <input type="checkbox" checked={enforceCompanyName} disabled onChange={(e) => setEnforceCompanyName(e.target.checked)} />
+            <input type="checkbox" checked={enforceCompanyName} onChange={(e) => setEnforceCompanyName(e.target.checked)} />
             Enforce exact Tally Company Name match during XML import (&lt;SVCURRENTCOMPANY&gt;)
           </label>
-          <p className="field-hint">
-            Company-name lock persistence requires a backend profile RPC update and is temporarily read-only here. You can still toggle it per export.
-          </p>
           <label className="ca-field">
             Fallback Primary Bank Ledger (for unmapped statements)
             <input className="workspace-input" list="setup-bank-ledgers" value={bankLedger} onChange={(e) => setBankLedger(e.target.value)} placeholder="e.g. HDFC Bank - 0423" />
