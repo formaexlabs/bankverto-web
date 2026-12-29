@@ -481,7 +481,7 @@ export default function SubscriptionsClient({
         </div>
         {isFree && locked > 0 && (
           <Link href="/upgrade" className="capsule-btn capsule-primary" style={{ minHeight: 44 }}>
-            Unlock {locked} more {locked === 1 ? "subscription" : "subscriptions"}
+            Upgrade to view {locked} more {locked === 1 ? "subscription" : "subscriptions"}
           </Link>
         )}
       </div>

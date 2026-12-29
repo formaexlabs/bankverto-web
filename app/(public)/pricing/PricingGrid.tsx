@@ -228,7 +228,7 @@ export default function PricingGrid({
 
       {family === "ca" && interval === "yearly" && (
         <p className="pg-upi-notice">
-          Annual plans above ₹15,000 are not eligible for UPI AutoPay; use a card or other supported mandate at checkout.
+          Annual plans above ₹15,000 are not eligible for UPI AutoPay, and recurring card charges above ₹15,000 typically require authentication (AFA) at renewal unless paid via another supported mandate.
         </p>
       )}
 

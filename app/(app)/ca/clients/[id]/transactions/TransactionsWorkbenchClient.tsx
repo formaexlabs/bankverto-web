@@ -254,7 +254,7 @@ export default function TransactionsWorkbenchClient({
             </button>
           ) : (
             <Link href={billingDestination("ca", workspaceId, "plans")} className="capsule-btn capsule-outline">
-              Unlock Contra Pairing (Pro)
+              Upgrade to CA Practice for Contra pairing
             </Link>
           )}
         </div>

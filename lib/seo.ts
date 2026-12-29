@@ -179,17 +179,17 @@ export const pricingMetadata = publicPageMetadata({
   path: "/pricing",
   title: "Bankverto | Free & Paid Bank Statement Converter Plans",
   description:
-    "Start with our free bank statement converter (15 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices.",
+    "Start with our free bank statement converter (10 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices.",
   keywords: PRICING_KEYWORDS,
 });
 
 const PLAN_OFFERS = [
   { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
   { "@type": "Offer", name: "Personal Plus", price: "199", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
-  { "@type": "Offer", name: "Personal Pro", price: "349", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
-  { "@type": "Offer", name: "CA Solo", price: "699", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
-  { "@type": "Offer", name: "CA Practice", price: "1799", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
-  { "@type": "Offer", name: "CA Firm", price: "3999", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
+  { "@type": "Offer", name: "Personal Pro", price: "399", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
+  { "@type": "Offer", name: "CA Solo", price: "799", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
+  { "@type": "Offer", name: "CA Practice", price: "1999", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
+  { "@type": "Offer", name: "CA Firm", price: "4499", priceCurrency: "INR", url: `${PUBLIC_SITE_ORIGIN}/pricing` },
 ];
 
 export const publicFinancialSoftwareSchema = {
@@ -349,10 +349,10 @@ export const pricingPageSchema = {
       operatingSystem: "Web",
       isAccessibleForFree: true,
       description:
-        "Start with our free bank statement converter (15 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices supporting Excel, CSV, JSON, OFX, QFX, and Tally XML.",
+        "Start with our free bank statement converter (10 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices supporting Excel, CSV, JSON, OFX, QFX, and Tally XML.",
       keywords: PRICING_KEYWORDS.join(", "),
       featureList: [
-        "Free bank statement converter (15 pages/month) and structured spreadsheet converter",
+        "Free bank statement converter (10 pages/month) and structured spreadsheet converter",
         "Personal Plus and Personal Pro plans with AI expense categorization and subscription tracking",
         "CA Solo, CA Practice, and CA Firm plans with bulk processing and Tally Prime XML export",
       ],
@@ -360,7 +360,7 @@ export const pricingPageSchema = {
         "@type": "AggregateOffer",
         priceCurrency: "INR",
         lowPrice: "0",
-        highPrice: "3999",
+        highPrice: "4499",
         offerCount: "6",
         url: `${PUBLIC_SITE_ORIGIN}/pricing`,
         offers: PLAN_OFFERS,

@@ -14,7 +14,7 @@ const HOME_FAQS: readonly FaqItem[] = [
   {
     question: "Which statement formats and banks does Bankverto support?",
     answer:
-      "Bankverto reads digital PDFs, scanned images, password-protected PDFs, CSV, Excel (.xlsx/.xls), OFX, XML, and MT940 files using layout-free extraction—so it works across Indian and international bank statements without rigid bank-specific templates.",
+      "Bankverto reads digital PDFs, scanned images, password-protected PDFs, CSV, Excel (.xlsx/.xls), OFX, XML, and MT940 files using layout-free extraction. It works across Indian and international bank statements without rigid bank-specific templates.",
   },
   {
     question: "How does row-by-row balance math verification work?",
@@ -34,7 +34,7 @@ const HOME_FAQS: readonly FaqItem[] = [
   {
     question: "Can I try Bankverto for free?",
     answer:
-      "Yes. Personal accounts start free with 15 pages per month, and Chartered Accountant workspaces have a permanent free tier with 25 pages per month on up to 2 clients, with no overlap between Personal and CA quotas.",
+      "Yes. Personal accounts start free with 10 pages per month, and Chartered Accountant workspaces have a free tier with 10 pages per month for 1 active client, with no overlap between Personal and CA quotas.",
   },
 ];
 
@@ -60,7 +60,7 @@ export default async function HomePage() {
         <RevealBlock style={{ textAlign: "center", maxWidth: 820, margin: "0 auto 40px" }}>
           <h2 className="caldera-section-heading">Reads PDFs, scans, and bank exports</h2>
           <p style={{ margin: "16px auto 0", fontSize: 17, color: "var(--color-muted)", maxWidth: 660, lineHeight: 1.6 }}>
-            Upload digital PDFs, scanned images, CSV, Excel, OFX, or MT940 files—including password-protected statements. Bankverto verifies every row against opening and closing balances before exporting clean Excel, CSV, JSON, OFX, or Tally XML.
+            Upload digital PDFs, scanned images, CSV, Excel, OFX, or MT940 files, including password-protected statements. Bankverto verifies every row against opening and closing balances before exporting clean Excel, CSV, JSON, OFX, or Tally XML.
           </p>
         </RevealBlock>
         <ProofStrip />

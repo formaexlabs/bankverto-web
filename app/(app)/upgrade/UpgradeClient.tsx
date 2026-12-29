@@ -157,7 +157,7 @@ export default function UpgradeClient({
             const verifyData = (await verify.json().catch(() => ({}))) as { activated?: boolean };
             setMessage(
               verifyData.activated
-                ? `${tier.name} activated! Your monthly page allowance is ready.`
+                ? `${tier.name} is active. Your monthly page allowance is ready.`
                 : `${tier.name} payment received; activation confirmation is in progress.`,
             );
             router.refresh();
@@ -215,7 +215,7 @@ export default function UpgradeClient({
             const verifyData = (await verify.json().catch(() => ({}))) as { activated?: boolean };
             setMessage(
               verifyData.activated
-                ? `${pack.name} added to your Personal workspace!`
+                ? `${pack.name} added to your Personal workspace.`
                 : `${pack.name} payment received; page credit confirmation is in progress.`,
             );
             router.refresh();
