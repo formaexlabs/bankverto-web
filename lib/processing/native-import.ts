@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {Worker} from 'node:worker_threads';
 
 import {isGenericTableMime,isStructuredFinancialMime} from '../statement-processing-formats';
+import {tryDecodeStatementGridTs} from './ts-grid-decode';
 
 type NativeRow = {description: string; direction: 'credit' | 'debit'; transaction_date: string; statement_sequence: number};
 type NativeLedger = {kind: string; rows: NativeRow[]; balances: {currency?: string; opening_balance?: string|null; closing_balance?: string|null}};
@@ -37,6 +38,11 @@ export async function parseNativeStatement(bytes: Buffer, filename: string, mime
 export type RawGrid={kind:'csv'|'xls'|'xlsx';records:(string|string[])[]};
 export async function decodeStatementGrid(bytes:Buffer,filename:string,mime:string,signal:AbortSignal):Promise<RawGrid>{
  if(!isGenericTableMime(mime))throw Error('unsupported_document');
+ const fast=tryDecodeStatementGridTs(new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength),mime);
+ if(fast.status==='decoded'){
+  if(!fast.grid.records.length)throw Error('native_parser_unavailable');
+  return fast.grid;
+ }
  const deadline=AbortSignal.any([signal,AbortSignal.timeout(90_000)]);
  deadline.throwIfAborted();
  const worker=new Worker(join(process.cwd(),'processing','native','parse.mjs'),{
