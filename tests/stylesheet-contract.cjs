@@ -20,6 +20,7 @@ function styleSection(name,bundle='app-shell'){
  }
  const combined=[fs.readFileSync('app/styles/tokens.css','utf8'),fs.readFileSync('app/styles/base.css','utf8'),css,...extra].join('\n');
  return combined
+  .replace(/:where\(html:has\(\.public-root\),\s*html:has\(\.workspace-root\)\) /g,'')
   .replace(/:where\(html:has\(\.(?:public|workspace)-root\)\) /g,'')
   .replace(/:where\(:has\(\.(?:public|workspace)-root\)\)/g,'');
 }

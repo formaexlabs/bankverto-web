@@ -8,6 +8,7 @@ import {createClient} from '@/lib/supabase/server';
 import {billingDestination} from '@/lib/upgrade-routing';
 import {UPGRADE_TERMS,planTier} from '@/lib/checkout-state';
 import PricingCheckout from '../(public)/pricing/PricingCheckout';
+import '@/app/(public)/pricing/PricingRules.css';
 
 export default async function WorkspaceUpgrade({family,requestedWorkspace}:{family:'personal'|'ca';requestedWorkspace?:string}){
  const s=await createClient();const {data:{user}}=await s.auth.getUser();
