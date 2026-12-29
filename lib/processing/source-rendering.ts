@@ -129,7 +129,7 @@ export async function renderStructuredStatementCrop(bytes: Buffer, manifest: Sou
   if (persisted.coordinate_system !== 'pdf_points_bottom_left' ||
       typeof x0 !== 'number' || typeof y0 !== 'number' || typeof x1 !== 'number' || typeof y1 !== 'number' ||
       ![x0,y0,x1,y1].every(Number.isFinite) || x0 < 0 || y0 < 0 || x1 <= x0 || y1 <= y0) return null;
-  const task = openStatementPdf(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+  const task = openStatementPdf(Uint8Array.from(bytes));
   try {
     const document = await task.promise;
     if (pageNumber > document.numPages) return null;
@@ -167,7 +167,7 @@ export async function* readStatementPdf(
   if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') throw new Error('invalid_pdf_source');
   if (!Number.isSafeInteger(maxPages) || maxPages < 1) throw new Error('invalid_page_limit');
 
-  const task = openStatementPdf(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), password);
+  const task = openStatementPdf(Uint8Array.from(bytes), password);
   (task as any).onPassword = (_update: unknown, reason: number) => {
     const err = new Error(reason === 2 ? 'Incorrect Password' : 'No password given');
     err.name = 'PasswordException';
@@ -239,7 +239,7 @@ export async function renderPdfPagesByNumber(
   const rendered = new Map<number, {jpeg: Buffer; text: string; textQuality: 'sane' | 'vision_required'}>();
   const uniquePages = [...new Set(pageNumbers)].filter((n) => Number.isSafeInteger(n) && n >= 1);
   if (!uniquePages.length) return rendered;
-  const task = openStatementPdf(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), password);
+  const task = openStatementPdf(Uint8Array.from(bytes), password);
   try {
     const document = await task.promise;
     for (const pageNumber of uniquePages) {

@@ -847,7 +847,7 @@ export async function extractPdfPagesWithUnpdf(params: {
   let pdf: Awaited<ReturnType<typeof import('unpdf').getDocumentProxy>> | null = null;
   try {
     const { getDocumentProxy } = await import('unpdf');
-    pdf = await getDocumentProxy(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), {
+    pdf = await getDocumentProxy(Uint8Array.from(bytes), {
       ...(password ? { password } : {}),
       enableXfa: false,
       useSystemFonts: false,

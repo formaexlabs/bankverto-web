@@ -50,7 +50,12 @@ export function sourceNeedsReplacement(code: string | null | undefined) {
   return (
     code === "incomplete_statement_pages" ||
     code === "conflicting_source_balances" ||
-    code === "recovery_window_expired"
+    code === "recovery_window_expired" ||
+    code === "source_checksum_mismatch" ||
+    code === "invalid_pdf_source" ||
+    code === "invalid_file_format" ||
+    code === "unsupported_document" ||
+    code === "partial_source_mismatch"
   );
 }
 
@@ -84,6 +89,14 @@ const EXTRACTION_HINTS: Record<string, string> = {
     "Complete every missing source date in the private draft, then resume validation.",
   partial_source_mismatch:
     "The source no longer matches the saved draft. Upload the original file as a new statement.",
+  source_checksum_mismatch:
+    "The stored file could not be verified against its upload checksum. Upload a new copy of the original statement.",
+  invalid_pdf_source:
+    "This file could not be read as a valid PDF statement. Upload a new copy from your bank.",
+  invalid_file_format:
+    "The uploaded file signature does not match its declared format. Upload the original statement file.",
+  unsupported_document:
+    "The stored file is unavailable or in an unsupported format. Upload a new copy of the original statement.",
   ambiguous_date_order:
     "Check the printed dates and confirm whether the day or month appears first.",
   local_currency_review_required:

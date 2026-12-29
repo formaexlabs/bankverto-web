@@ -73,3 +73,20 @@ for(const code of ['layout_inference_rejected','layout_provider_request_rejected
 const empty = renderToStaticMarkup(React.createElement(component,{job:{id:'empty',status:'failed',stage:'failed',attempts:1,error_code:'no_transactions_detected'},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
 assert(empty.includes('Retry extraction')&&empty.includes('The statement reader could not read any transaction rows'));
 assert.equal(empty.match(/no_transactions_detected/g)?.length,1);
+
+for(const code of ['source_checksum_mismatch','invalid_pdf_source','invalid_file_format','unsupported_document','partial_source_mismatch']){
+ const html=renderToStaticMarkup(React.createElement(component,{job:{id:'replace-'+code,status:'failed',stage:'failed',attempts:1,error_code:code,error_message:'Upload a new copy.'},documentStatus:'failed',canProcess:true,uploadHref:'/upload'}));
+ assert(html.includes('Upload required'),code+' must show Upload required badge');
+ assert(html.includes('Upload statement again'),code+' must offer Upload statement again');
+ assert(!html.includes('>Paused<'),code+' must not show Paused');
+ assert(!html.includes('Start processing'),code+' must not offer Start processing');
+ assert(!html.includes(' — Upload a new copy.'),code+' technical details must not use em-dash');
+}
+for(const code of ['checkpoint_integrity_failed','checkpoint_schema_or_data_error']){
+ const html=renderToStaticMarkup(React.createElement(component,{job:{id:'support-'+code,status:'failed',stage:'failed',attempts:1,error_code:code},documentStatus:'failed',canProcess:true,uploadHref:'/upload',supportHref:'/support'}));
+ assert(html.includes('Needs review'),code+' must show Needs review badge');
+ assert(html.includes('Contact support')&&html.includes('/support'),code+' must route to Contact support');
+ assert(!html.includes('>Paused<'),code+' must not show Paused');
+ assert(!html.includes('Start processing'),code+' must not offer Start processing');
+}
+console.log('PASS non-retryable source replacement and checkpoint support errors never show Paused or Start processing');

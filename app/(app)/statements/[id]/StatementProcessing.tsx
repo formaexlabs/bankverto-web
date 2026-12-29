@@ -105,6 +105,7 @@ export default function StatementProcessing({
   const recoverableAI = isRecoverableAIProviderError(errorCode);
   const extractionBlocked = isExtractionFailure(errorCode) || isLegacyLayoutProviderError(errorCode);
   const sourceNeedsReplacement = needsReplacementSource(errorCode);
+  const contactSupport = errorCode === 'checkpoint_integrity_failed' || errorCode === 'checkpoint_schema_or_data_error';
   const exhausted = (job?.attempts || 0) >= 5 && !recoverableAI && !needsPassword && !needsInterpretation && !isLegacyLayoutProviderError(errorCode) && !monthlyLimitHit && !ledgerWriteFailed;
   const pending = busy || isRefreshing;
 
@@ -267,9 +268,11 @@ export default function StatementProcessing({
         ? 'File expired'
         : ledgerWriteFailed
           ? 'Save interrupted'
-          : sourceReview
+          : sourceReview || contactSupport
             ? 'Needs review'
-            : 'Paused';
+            : sourceNeedsReplacement
+              ? 'Upload required'
+              : 'Paused';
 
   const explanation = monthlyLimitHit
     ? `This ${pageCount ? `${pageCount}-page ` : ''}statement exceeds the remaining monthly page allowance on your current plan. Upgrade your plan to unlock additional pages and finish saving this statement.`
@@ -288,7 +291,9 @@ export default function StatementProcessing({
               ? 'Bankverto could not verify the extracted transactions against the information printed on the statement. No transactions were finalized.'
               : extractionErrorHint(errorCode)
             : sourceNeedsReplacement
-              ? 'No incomplete transactions were saved. This source needs a complete, consistent statement from your bank.'
+              ? (extractionErrorHint(errorCode) || 'No incomplete transactions were saved. This source needs a complete, consistent statement from your bank.')
+              : contactSupport
+                ? (extractionErrorHint(errorCode) || 'Saved processing progress could not be verified. Contact support with the job ID.')
               : needsInterpretation
                 ? 'Check the original statement and confirm the setting below. Processing will validate the source again before completing.'
                 : exhausted
@@ -445,7 +450,7 @@ export default function StatementProcessing({
               )}
               {documentId ? <FormatSupportUpload documentId={documentId}/> : <Link className="btn" href={supportHref}>Get format support</Link>}
             </div>
-          ) : exhausted ? (
+          ) : exhausted || contactSupport ? (
             <div style={{ marginTop: 12 }}>
               <Link className="btn" href={supportHref}>Contact support</Link>
             </div>
@@ -514,7 +519,7 @@ export default function StatementProcessing({
               <summary className="field-hint" style={{ cursor: 'pointer' }}>Technical details</summary>
               <p className="field-hint" style={{ marginTop: 6, marginBottom: 0 }}>
                 Code: {errorCode}
-                {job.error_message ? ` — ${job.error_message}` : ''}
+                {job.error_message ? `: ${job.error_message}` : ''}
               </p>
             </details>
           )}

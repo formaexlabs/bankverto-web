@@ -1571,8 +1571,11 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
       } catch { return 'deferred'; }
     }
     if (error?.message === 'source_checksum_mismatch' || error?.message === 'invalid_pdf_source') {
-      const changed = await update('failed', 'failed', 5, 'source_checksum_mismatch',
-        'The stored source could not be verified. Upload a new copy.');
+      const code = error.message === 'invalid_pdf_source' ? 'invalid_pdf_source' : 'source_checksum_mismatch';
+      const changed = await update('failed', 'failed', 5, code,
+        code === 'invalid_pdf_source'
+          ? 'This file is not a valid PDF statement. Upload a new copy.'
+          : 'The stored source could not be verified. Upload a new copy.');
       return changed ? 'terminal' : 'deferred';
     }
     if (!paidReadingStarted && job.attempts < 5 &&

@@ -11,7 +11,8 @@ import {resolve,dirname} from 'node:path';
 import ts from 'typescript';
 import sharp from 'sharp';
 import {createCanvas} from '@napi-rs/canvas';
-import {readStatementImage,readStatementPdf,renderStructuredStatementCrop} from '../lib/processing/source-rendering.ts';
+import {readStatementImage,readStatementPdf,renderPdfPagesByNumber,renderStructuredStatementCrop} from '../lib/processing/source-rendering.ts';
+import {extractPdfPagesWithUnpdf} from '../lib/processing/pdf-tier1-extract.ts';
 
 function fixturePdf() {
   const contents = '0 g 10 10 50 60 re f\nBT /F1 8 Tf 10 180 Td (Debit 25.00) Tj ET\n';
@@ -483,4 +484,37 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
   assert.ok(deliveries<100,'1,000 pages fit in fewer than 100 deliveries: '+deliveries);
   assert.equal(paidPages.length,1000,'every page is read exactly once');
   pageCostMs=115000;longPages=0;
+});
+
+test('unpooled ArrayBuffer stays undetached across Tier 1 unpdf and Tier 2 PDF.js entry points', async () => {
+  const source = fixturePdf();
+  const ab = source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength);
+  const bytes = Buffer.from(ab);
+  assert.equal(bytes.byteOffset, 0);
+  assert.equal(bytes.byteLength, bytes.buffer.byteLength);
+  const originalLength = bytes.byteLength;
+  const manifest = {byteSize: originalLength, sha256: createHash('sha256').update(bytes).digest('hex')};
+
+  const tier1 = await extractPdfPagesWithUnpdf({bytes, maxPages: 1});
+  assert.ok(tier1 && tier1.pageCount === 1);
+  assert.equal(bytes.buffer.detached, false, 'extractPdfPagesWithUnpdf must not detach source ArrayBuffer');
+  assert.equal(bytes.byteLength, originalLength);
+
+  const pages = [];
+  for await (const page of readStatementPdf(bytes, manifest, 1)) pages.push(page);
+  assert.equal(pages.length, 1);
+  assert.equal(bytes.buffer.detached, false, 'readStatementPdf must not detach source ArrayBuffer');
+  assert.equal(bytes.byteLength, originalLength);
+
+  const crop = await renderStructuredStatementCrop(bytes, manifest, 1, {
+    coordinate_system: 'pdf_points_bottom_left', x0: 10, y0: 10, x1: 60, y1: 70,
+  });
+  assert.ok(crop && crop.readUInt32BE(0) === 0x89504e47);
+  assert.equal(bytes.buffer.detached, false, 'renderStructuredStatementCrop must not detach source ArrayBuffer');
+  assert.equal(bytes.byteLength, originalLength);
+
+  const rendered = await renderPdfPagesByNumber(bytes, manifest, [1]);
+  assert.equal(rendered.size, 1);
+  assert.equal(bytes.buffer.detached, false, 'renderPdfPagesByNumber must not detach source ArrayBuffer');
+  assert.equal(bytes.byteLength, originalLength);
 });
