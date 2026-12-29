@@ -31,16 +31,7 @@ export type ContraPair = {
 
 const TRANSFER_INDICATOR_RE = /\b(NEFT|RTGS|IMPS|TRF|TRANSFER|SELF|OWN|CONTRA|INTERNAL|SWEEP|FT|UPI|CHQ|CHEQUE|CLG|CLEARING|INTERBANK|FUND\s+TRANSFER)\b/i;
 
-function daysBetween(a: string, b: string): number {
-  const ta = Date.parse(a + 'T00:00:00Z');
-  const tb = Date.parse(b + 'T00:00:00Z');
-  if (Number.isNaN(ta) || Number.isNaN(tb)) return 999;
-  return Math.abs(Math.round((ta - tb) / 86400000));
-}
-
-export function businessDaysBetween(a: string, b: string): number {
-  const ta = Date.parse(a + 'T00:00:00Z');
-  const tb = Date.parse(b + 'T00:00:00Z');
+function businessDaysBetweenMs(ta: number, tb: number): number {
   if (Number.isNaN(ta) || Number.isNaN(tb)) return 999;
   const start = Math.min(ta, tb);
   const end = Math.max(ta, tb);
@@ -51,6 +42,10 @@ export function businessDaysBetween(a: string, b: string): number {
     if (day !== 0 && day !== 6) businessDays++;
   }
   return businessDays;
+}
+
+export function businessDaysBetween(a: string, b: string): number {
+  return businessDaysBetweenMs(Date.parse(a + 'T00:00:00Z'), Date.parse(b + 'T00:00:00Z'));
 }
 
 function normalizeRef(ref: string | null | undefined): string {
@@ -68,77 +63,118 @@ export function findContraPairs(
 ): ContraPair[] {
   if (accounts.length < 2) return [];
   const accountById = new Map(accounts.map((a) => [a.id, a]));
-  const unexported = transactions.filter(
-    (t) => t.bank_account_id && accountById.has(t.bank_account_id) && !t.exported_at && !t.paired_transaction_id,
-  );
-  const debits = unexported.filter((t) => t.direction === 'debit');
-  const credits = unexported.filter((t) => t.direction === 'credit');
+  const bankNameUpperById = new Map(accounts.map((a) => [a.id, a.bank_name.trim().toUpperCase()]));
+  const normalizedClient = (clientName ?? '').trim().toUpperCase();
+  const hasClientName = normalizedClient.length >= 4;
+
+  type NormalizedCandidate = {
+    tx: ContraCandidateTransaction;
+    acc: CABankAccount;
+    bankUpper: string;
+    amt: string;
+    text: string;
+    ref: string;
+    dateMs: number;
+    hasTransferKeyword: boolean;
+    hasClientSelfName: boolean;
+  };
+
+  const debits: NormalizedCandidate[] = [];
+  const creditsByAmount = new Map<string, NormalizedCandidate[]>();
+
+  for (const t of transactions) {
+    if (!t.bank_account_id || t.exported_at || t.paired_transaction_id) continue;
+    const acc = accountById.get(t.bank_account_id);
+    if (!acc) continue;
+    const text = `${t.merchant_raw ?? ''} ${t.description ?? ''}`.toUpperCase();
+    const item: NormalizedCandidate = {
+      tx: t,
+      acc,
+      bankUpper: bankNameUpperById.get(acc.id) ?? '',
+      amt: normalizeAmount(t.amount),
+      text,
+      ref: normalizeRef(t.bank_reference),
+      dateMs: Date.parse(t.transaction_date + 'T00:00:00Z'),
+      hasTransferKeyword: TRANSFER_INDICATOR_RE.test(text),
+      hasClientSelfName: hasClientName && text.includes(normalizedClient),
+    };
+    if (t.direction === 'debit') {
+      debits.push(item);
+    } else if (t.direction === 'credit') {
+      let bucket = creditsByAmount.get(item.amt);
+      if (!bucket) {
+        bucket = [];
+        creditsByAmount.set(item.amt, bucket);
+      }
+      bucket.push(item);
+    }
+  }
+
   const usedCredits = new Set<string>();
   const pairs: ContraPair[] = [];
-  const normalizedClient = (clientName ?? '').trim().toUpperCase();
 
   for (const debit of debits) {
-    const debitAcc = accountById.get(debit.bank_account_id!)!;
-    const debitAmt = normalizeAmount(debit.amount);
-    const debitText = `${debit.merchant_raw ?? ''} ${debit.description ?? ''}`.toUpperCase();
-    const debitRef = normalizeRef(debit.bank_reference);
+    const bucket = creditsByAmount.get(debit.amt);
+    if (!bucket) continue;
 
-    const candidates = credits
-      .filter((credit) => {
-        if (usedCredits.has(credit.id)) return false;
-        if (credit.bank_account_id === debit.bank_account_id) return false;
-        if (normalizeAmount(credit.amount) !== debitAmt) return false;
-        const bizDiff = businessDaysBetween(debit.transaction_date, credit.transaction_date);
-        if (bizDiff > 3) return false;
+    let bestCredit: NormalizedCandidate | null = null;
+    let bestSameRef = false;
+    let bestBizDiff = Infinity;
+    let bestCalDiff = Infinity;
 
-        const creditAcc = accountById.get(credit.bank_account_id!)!;
-        const creditText = `${credit.merchant_raw ?? ''} ${credit.description ?? ''}`.toUpperCase();
-        const creditRef = normalizeRef(credit.bank_reference);
-        const sameRef = debitRef.length >= 6 && creditRef.length >= 6 && debitRef === creditRef;
-        if (sameRef) return true;
-        if (debitRef.length >= 6 && creditRef.length >= 6 && debitRef !== creditRef) return false;
+    for (const credit of bucket) {
+      if (usedCredits.has(credit.tx.id)) continue;
+      if (credit.tx.bank_account_id === debit.tx.bank_account_id) continue;
 
-        const hasTransferKeyword =
-          TRANSFER_INDICATOR_RE.test(debitText) || TRANSFER_INDICATOR_RE.test(creditText);
+      const calDiff = Number.isNaN(debit.dateMs) || Number.isNaN(credit.dateMs)
+        ? 999
+        : Math.abs(Math.round((debit.dateMs - credit.dateMs) / 86400000));
+      // Any span of 6+ calendar days contains at least 4 business days (at most 2 weekend days).
+      if (calDiff > 5) continue;
+      const bizDiff = businessDaysBetweenMs(debit.dateMs, credit.dateMs);
+      if (bizDiff > 3) continue;
+
+      const sameRef = debit.ref.length >= 6 && credit.ref.length >= 6 && debit.ref === credit.ref;
+      if (!sameRef) {
+        if (debit.ref.length >= 6 && credit.ref.length >= 6) continue;
+        const hasTransferKeyword = debit.hasTransferKeyword || credit.hasTransferKeyword;
         const hasCrossAccountDigits =
-          (creditAcc.account_number_last4 && debitText.includes(creditAcc.account_number_last4)) ||
-          (debitAcc.account_number_last4 && creditText.includes(debitAcc.account_number_last4));
+          Boolean(credit.acc.account_number_last4 && debit.text.includes(credit.acc.account_number_last4)) ||
+          Boolean(debit.acc.account_number_last4 && credit.text.includes(debit.acc.account_number_last4));
         const hasCrossBankName =
-          (creditAcc.bank_name.trim().length >= 3 && debitText.includes(creditAcc.bank_name.trim().toUpperCase())) ||
-          (debitAcc.bank_name.trim().length >= 3 && creditText.includes(debitAcc.bank_name.trim().toUpperCase()));
-        const hasClientSelfName =
-          normalizedClient.length >= 4 &&
-          (debitText.includes(normalizedClient) || creditText.includes(normalizedClient));
+          (credit.bankUpper.length >= 3 && debit.text.includes(credit.bankUpper)) ||
+          (debit.bankUpper.length >= 3 && credit.text.includes(debit.bankUpper));
+        const hasClientSelfName = debit.hasClientSelfName || credit.hasClientSelfName;
+        if (!hasTransferKeyword && !hasCrossAccountDigits && !hasCrossBankName && !hasClientSelfName) {
+          continue;
+        }
+      }
 
-        return hasTransferKeyword || Boolean(hasCrossAccountDigits) || hasCrossBankName || Boolean(hasClientSelfName);
-      })
-      .map((credit) => {
-        const creditRef = normalizeRef(credit.bank_reference);
-        const sameRef = debitRef.length >= 6 && creditRef.length >= 6 && debitRef === creditRef;
-        const bizDiff = businessDaysBetween(debit.transaction_date, credit.transaction_date);
-        const calDiff = daysBetween(debit.transaction_date, credit.transaction_date);
-        return { credit, sameRef, bizDiff, calDiff };
-      })
-      .sort((a, b) => {
-        if (a.sameRef !== b.sameRef) return a.sameRef ? -1 : 1;
-        if (a.bizDiff !== b.bizDiff) return a.bizDiff - b.bizDiff;
-        return a.calDiff - b.calDiff;
-      });
+      const isBetter =
+        bestCredit === null ||
+        (sameRef !== bestSameRef ? sameRef :
+          bizDiff !== bestBizDiff ? bizDiff < bestBizDiff :
+          calDiff < bestCalDiff);
+      if (isBetter) {
+        bestCredit = credit;
+        bestSameRef = sameRef;
+        bestBizDiff = bizDiff;
+        bestCalDiff = calDiff;
+      }
+    }
 
-    const best = candidates[0];
-    if (best) {
-      usedCredits.add(best.credit.id);
-      const creditAcc = accountById.get(best.credit.bank_account_id!)!;
+    if (bestCredit) {
+      usedCredits.add(bestCredit.tx.id);
       pairs.push({
-        debitTxId: debit.id,
-        creditTxId: best.credit.id,
-        fromAccountId: debitAcc.id,
-        toAccountId: creditAcc.id,
-        fromLedger: debitAcc.tally_ledger_name,
-        toLedger: creditAcc.tally_ledger_name,
-        amount: debitAmt,
-        dateDiffDays: best.calDiff,
-        businessDaysDiff: best.bizDiff,
+        debitTxId: debit.tx.id,
+        creditTxId: bestCredit.tx.id,
+        fromAccountId: debit.acc.id,
+        toAccountId: bestCredit.acc.id,
+        fromLedger: debit.acc.tally_ledger_name,
+        toLedger: bestCredit.acc.tally_ledger_name,
+        amount: debit.amt,
+        dateDiffDays: bestCalDiff,
+        businessDaysDiff: bestBizDiff,
       });
     }
   }
@@ -151,31 +187,29 @@ export async function runContraAutoPairing(
   workspaceId: string,
   clientId: string,
 ): Promise<{ pairedCount: number; pairs: ContraPair[] }> {
-  const { data: accounts } = await db
-    .from('ca_client_bank_accounts')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .eq('client_id', clientId);
+  const [{ data: accounts }, { data: client }, { data: docs }] = await Promise.all([
+    db
+      .from('ca_client_bank_accounts')
+      .select('*')
+      .eq('workspace_id', workspaceId)
+      .eq('client_id', clientId),
+    db
+      .from('ca_clients')
+      .select('name')
+      .eq('id', clientId)
+      .eq('workspace_id', workspaceId)
+      .maybeSingle(),
+    db
+      .from('documents')
+      .select('id, bank_account_id, client_documents!inner(client_id)')
+      .eq('workspace_id', workspaceId)
+      .eq('client_documents.client_id', clientId)
+      .not('bank_account_id', 'is', null),
+  ]);
 
-  if (!accounts || accounts.length < 2) {
+  if (!accounts || accounts.length < 2 || !docs?.length) {
     return { pairedCount: 0, pairs: [] };
   }
-
-  const { data: client } = await db
-    .from('ca_clients')
-    .select('name')
-    .eq('id', clientId)
-    .eq('workspace_id', workspaceId)
-    .maybeSingle();
-
-  const { data: docs } = await db
-    .from('documents')
-    .select('id, bank_account_id, client_documents!inner(client_id)')
-    .eq('workspace_id', workspaceId)
-    .eq('client_documents.client_id', clientId)
-    .not('bank_account_id', 'is', null);
-
-  if (!docs?.length) return { pairedCount: 0, pairs: [] };
   const docBankMap = new Map(docs.map((d) => [d.id, d.bank_account_id as string]));
 
   const { data: txs } = await db
@@ -218,20 +252,22 @@ export async function runContraAutoPairing(
 
     if (!pairErr) {
       appliedPairs.push(pair);
-      await db.rpc('set_ca_transaction_tally_override', {
-        p_workspace: workspaceId,
-        p_client: clientId,
-        p_transaction: pair.debitTxId,
-        p_ledger: pair.toLedger,
-        p_voucher: 'Contra',
-      }).then(() => undefined, () => undefined);
-      await db.rpc('set_ca_transaction_tally_override', {
-        p_workspace: workspaceId,
-        p_client: clientId,
-        p_transaction: pair.creditTxId,
-        p_ledger: pair.fromLedger,
-        p_voucher: 'Contra',
-      }).then(() => undefined, () => undefined);
+      await Promise.all([
+        db.rpc('set_ca_transaction_tally_override', {
+          p_workspace: workspaceId,
+          p_client: clientId,
+          p_transaction: pair.debitTxId,
+          p_ledger: pair.toLedger,
+          p_voucher: 'Contra',
+        }).then(() => undefined, () => undefined),
+        db.rpc('set_ca_transaction_tally_override', {
+          p_workspace: workspaceId,
+          p_client: clientId,
+          p_transaction: pair.creditTxId,
+          p_ledger: pair.fromLedger,
+          p_voucher: 'Contra',
+        }).then(() => undefined, () => undefined),
+      ]);
     }
   }
 

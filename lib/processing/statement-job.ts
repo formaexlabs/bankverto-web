@@ -933,7 +933,13 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
         if (sourcePage) {
           const saved = sourcePage === 1 ? first : await readSaved(sourcePage);
           if (saved) {
-            const lastBalRow = [...saved.rows].reverse().find((r: unknown[]) => r[3] !== null && r[3] !== undefined);
+            let lastBalRow: unknown[] | undefined;
+            for (let i = saved.rows.length - 1; i >= 0; i--) {
+              if (saved.rows[i][3] !== null && saved.rows[i][3] !== undefined) {
+                lastBalRow = saved.rows[i];
+                break;
+              }
+            }
             const savedEntry = {pageNumber: sourcePage, closingBalance: (lastBalRow?.[3] as string | null) ?? saved.closingBalance ?? null,
               columnLayoutHint: page1ColumnLayoutHint, trailingNarration: ''};
             carryoverByPage.set(sourcePage, savedEntry);

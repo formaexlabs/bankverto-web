@@ -847,7 +847,7 @@ export async function extractPdfPagesWithUnpdf(params: {
   let pdf: Awaited<ReturnType<typeof import('unpdf').getDocumentProxy>> | null = null;
   try {
     const { getDocumentProxy } = await import('unpdf');
-    pdf = await getDocumentProxy(Uint8Array.from(bytes), {
+    pdf = await getDocumentProxy(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), {
       ...(password ? { password } : {}),
       enableXfa: false,
       useSystemFonts: false,
@@ -915,7 +915,13 @@ export async function extractPdfPagesWithUnpdf(params: {
         if (parsed.columnMap) activeColumnMap = parsed.columnMap;
         if (parsed.extracted?.currency) activeCurrency = parsed.extracted.currency;
         if (parsed.extracted?.rows.length) {
-          const lastBal = [...parsed.extracted.rows].reverse().find((r) => r[3] !== null);
+          let lastBal: Tier1Row | undefined;
+          for (let i = parsed.extracted.rows.length - 1; i >= 0; i--) {
+            if (parsed.extracted.rows[i][3] !== null) {
+              lastBal = parsed.extracted.rows[i];
+              break;
+            }
+          }
           activeOpeningBalance = lastBal?.[3] ?? parsed.extracted?.closingBalance ?? null;
         } else if (parsed.extracted?.closingBalance) {
           activeOpeningBalance = parsed.extracted.closingBalance;

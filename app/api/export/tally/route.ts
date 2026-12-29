@@ -159,10 +159,23 @@ export async function POST(request:Request){
       }
     }
     const unmappedRows=rows.filter(r=>!r.is_contra_secondary&&(!r.ledger_account?.trim()||r.ledger_account.trim().toLowerCase()===resolvedSuspenseLedger.toLowerCase()));
+    const ledgerVoucherCount=new Map<string,number>();
+    if(masterOptions.names.length){
+      const missingNameSet=new Set(masterOptions.names);
+      for(const v of preview.allVouchers){
+        const seenInVoucher=new Set<string>();
+        for(const e of v.entries){
+          if(missingNameSet.has(e.ledger)&&!seenInVoucher.has(e.ledger)){
+            seenInVoucher.add(e.ledger);
+            ledgerVoucherCount.set(e.ledger,(ledgerVoucherCount.get(e.ledger)??0)+1);
+          }
+        }
+      }
+    }
     const unmappedCounterparties=new Map<string,{name:string;source:'missing_coa'|'unmapped_counterparty';suggestedGroup:string;count:number}>();
     for(const name of masterOptions.names){
       const hint=rowHintByLedger.get(name.toLowerCase());
-      unmappedCounterparties.set(`coa:${name.toLowerCase()}`,{name,source:'missing_coa',suggestedGroup:suggestInlineMasterGroup({direction:hint?.direction,categoryKind:hint?.categoryKind,ledgerKind:hint?.ledgerKind}),count:preview.allVouchers.filter(v=>v.entries.some(e=>e.ledger===name)).length||1});
+      unmappedCounterparties.set(`coa:${name.toLowerCase()}`,{name,source:'missing_coa',suggestedGroup:suggestInlineMasterGroup({direction:hint?.direction,categoryKind:hint?.categoryKind,ledgerKind:hint?.ledgerKind}),count:ledgerVoucherCount.get(name)||1});
     }
     for(const r of unmappedRows){
       const label=(transactionMeaning(r,'ca').counterparty||r.merchant_name||r.merchant_raw||'Unmapped entry').trim();

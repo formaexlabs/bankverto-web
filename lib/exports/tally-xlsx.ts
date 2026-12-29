@@ -9,14 +9,22 @@ export function tallyWorkbook(vouchers:(Voucher & {isContraSecondary?:boolean})[
     entry.debit?'Dr':'Cr',index===0&&billIndex===0?v.narration:'',
     index===v.entries.length-1?v.bankReference??'':'',index===v.entries.length-1?v.date:'',bill.invoiceNumber,bill.invoiceNumber?'Agst Ref':'',bill.invoiceNumber?bill.amount.replace(/^-/, ''):'',
   ])));
-  const summary=[...new Set(exportable.map(v=>v.type))].map(type=>{
-    const selected=exportable.filter(v=>v.type===type);
-    const sum=(debit:boolean)=>selected.flatMap(v=>v.entries).filter(e=>e.debit===debit).reduce((total,e)=>{
-      const [whole,frac='']=e.amount.replace(/^-/, '').split('.');
-      return total+BigInt(whole)*BigInt(10000)+BigInt(frac.padEnd(4,'0'));
-    },BigInt(0));
-    const exact=(n:bigint)=>String(n/BigInt(10000))+'.'+String(n%BigInt(10000)).padStart(4,'0');
-    return [type,selected.length,exact(sum(true)),exact(sum(false))];
-  });
+  const byType=new Map<Voucher['type'],{count:number;debit:bigint;credit:bigint}>();
+  for(const v of exportable){
+    let bucket=byType.get(v.type);
+    if(!bucket){bucket={count:0,debit:BigInt(0),credit:BigInt(0)};byType.set(v.type,bucket);}
+    bucket.count++;
+    for(const e of v.entries){
+      const cleaned=e.amount.startsWith('-')?e.amount.slice(1):e.amount;
+      const dot=cleaned.indexOf('.');
+      const whole=dot===-1?cleaned:cleaned.slice(0,dot);
+      const frac=dot===-1?'':cleaned.slice(dot+1);
+      const minor=BigInt(whole)*BigInt(10000)+BigInt(frac.padEnd(4,'0'));
+      if(e.debit)bucket.debit+=minor;
+      else bucket.credit+=minor;
+    }
+  }
+  const exact=(n:bigint)=>String(n/BigInt(10000))+'.'+String(n%BigInt(10000)).padStart(4,'0');
+  const summary=[...byType.entries()].map(([type,b])=>[type,b.count,exact(b.debit),exact(b.credit)]);
   return transactionWorkbook(headers,rows,[{name:'Reconciliation Summary',headers:['Voucher Type Name','Voucher count','Debit','Credit'],rows:summary}]);
 }
