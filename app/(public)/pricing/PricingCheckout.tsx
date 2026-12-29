@@ -241,7 +241,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
    </article>})}</div>
   </section>}
   {!lockedFamily&&packs.some(p=>p.active)&&paymentReady&&<p className="pricing-public-pack-note">Need more pages? Extra credits are available on active paid Personal &amp; CA plans (12-month validity).</p>}
-  <p className="muted plan-terms-footnote">{lockedFamily?'Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.':'Monthly allowances reset each UTC month, including on yearly plans. Unused pages do not roll over.'}{family==='ca'&&annual&&currency==='INR'?' Annual plans above ₹15,000 (CA Practice at ₹19,990/yr and CA Firm at ₹44,990/yr) are not eligible for UPI AutoPay; use a card or other supported mandate at checkout.':''}</p>
+  <p className="muted plan-terms-footnote">{lockedFamily?'Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.':'Monthly allowances reset each UTC month, including on yearly plans. Unused pages do not roll over.'}{family==='ca'&&annual&&currency==='INR'?' Annual plans above ₹15,000 (CA Practice at ₹19,990/yr and CA Firm at ₹44,990/yr) are not eligible for UPI AutoPay, and recurring card charges above ₹15,000 typically require authentication (AFA) at renewal unless paid via another supported mandate.':''}</p>
   <nav className="plan-policy-links" aria-label="Purchase policies"><Link href="/terms">Plan terms</Link><Link href="/refunds">Refunds &amp; cancellation</Link></nav>
  </section>;
 }

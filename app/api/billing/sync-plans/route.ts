@@ -33,18 +33,41 @@ export async function POST(){
  if((plans||[]).length!==SYNCABLE_CODES.length)return NextResponse.json({error:"Billing catalog is incomplete; provider sync was not started."},{status:409});
 
  const synced:string[]=[];const recovered:string[]=[];const alreadyConfigured:string[]=[];
- for(const plan of plans||[]){
+ const allPlans=plans||[];
+ for(const plan of allPlans){
   if(!plan.amount_inr_paise||!["monthly","yearly"].includes(plan.billing_interval)){
    return NextResponse.json({error:"A paid plan has invalid commercial terms; provider sync was stopped.",planCode:plan.code,synced,recovered},{status:409});
   }
+ }
+
+ const configuredPlans=allPlans.filter(plan=>typeof plan.razorpay_plan_id==="string"&&plan.razorpay_plan_id.trim().length>0);
+ const missingPlans=allPlans.filter(plan=>!configuredPlans.includes(plan));
+
+ // Pass 1: Verify every already-configured plan before creating any missing plan in Razorpay.
+ for(const plan of configuredPlans){
+  try{
+   const spec={code:plan.code,amountPaise:Number(plan.amount_inr_paise),period:plan.billing_interval as "monthly"|"yearly"};
+   const providerPlan=await findRazorpayPlanByCode(spec);
+   if(!providerPlan||String(providerPlan.id)!==String(plan.razorpay_plan_id))throw new Error("razorpay_plan_conflict");
+   alreadyConfigured.push(plan.code);
+  }catch(error){
+   const code=error instanceof Error?error.message:"provider_sync_failed";
+   if(code==="razorpay_plan_conflict"||(error instanceof BillingBridgeError&&error.status===409))return NextResponse.json({
+    error:"A Razorpay plan carrying this Bankverto plan code has different terms or is duplicated. Resolve the provider catalog before activation.",
+    planCode:plan.code,synced,recovered,alreadyConfigured,
+   },{status:409});
+   return NextResponse.json({
+    error:"Razorpay plan synchronization stopped safely. Retry later; existing provider plans will be recovered by Bankverto plan code rather than recreated.",
+    planCode:plan.code,synced,recovered,alreadyConfigured,
+   },{status:503});
+  }
+ }
+
+ // Pass 2: Recover by notes or create missing plans, then persist incrementally.
+ for(const plan of missingPlans){
   try{
    const spec={code:plan.code,amountPaise:Number(plan.amount_inr_paise),period:plan.billing_interval as "monthly"|"yearly"};
    let providerPlan=await findRazorpayPlanByCode(spec);
-   if(plan.razorpay_plan_id){
-    if(!providerPlan||String(providerPlan.id)!==String(plan.razorpay_plan_id))throw new Error("razorpay_plan_conflict");
-    alreadyConfigured.push(plan.code);
-    continue;
-   }
    const wasRecovered=Boolean(providerPlan);
    if(!providerPlan){
     providerPlan=await createRazorpayPlan({...spec,name:`Bankverto ${plan.name} ${plan.billing_interval}`,description:plan.description||`Bankverto ${plan.name}`});
