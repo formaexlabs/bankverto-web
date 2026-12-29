@@ -1,5 +1,5 @@
 import posixPath from 'node:path/posix';
-import { strFromU8, unzipSync } from 'fflate';
+import { Inflate } from 'fflate';
 
 export type TsRawGrid = { kind: 'csv' | 'xlsx'; records: (string | string[])[] };
 export type TsGridDecodeResult =
@@ -199,7 +199,7 @@ function checkXmlSafety(xml: string): void {
 }
 
 function parseAttrs(attrText: string): Record<string, string> {
-  const attrs: Record<string, string> = {};
+  const attrs: Record<string, string> = Object.create(null);
   const re = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(attrText)) !== null) {
@@ -210,9 +210,38 @@ function parseAttrs(attrText: string): Record<string, string> {
   return attrs;
 }
 
-function checkZipCentralDirectory(bytes: Uint8Array): void {
-  // Scan EOCD (End of Central Directory) from the tail to validate entry count,
-  // encryption flags, duplicate names, and total declared unpacked size BEFORE inflating.
+type ZipEntryMeta = {
+  name: string;
+  method: number;
+  compressedSize: number;
+  uncompressedSize: number;
+  localHeaderOffset: number;
+};
+
+function hasZip64ExtraField(bytes: Uint8Array, extraStart: number, extraLen: number): boolean {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let p = extraStart;
+  const end = extraStart + extraLen;
+  while (p + 4 <= end) {
+    const headerId = view.getUint16(p, true);
+    const dataSize = view.getUint16(p + 2, true);
+    if (headerId === 0x0001) return true;
+    p += 4 + dataSize;
+  }
+  return false;
+}
+
+function isNeededXlsxEntry(name: string): boolean {
+  return (
+    name === 'xl/workbook.xml' ||
+    name === 'xl/_rels/workbook.xml.rels' ||
+    name === 'xl/sharedStrings.xml' ||
+    name === 'xl/styles.xml' ||
+    name.startsWith('xl/worksheets/')
+  );
+}
+
+function checkZipCentralDirectory(bytes: Uint8Array): Map<string, ZipEntryMeta> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let eocdOffset = -1;
   const minOffset = Math.max(0, bytes.length - 65_557);
@@ -224,12 +253,21 @@ function checkZipCentralDirectory(bytes: Uint8Array): void {
   }
   if (eocdOffset === -1) throw new Error('invalid_native_statement');
 
-  const totalEntries = view.getUint16(eocdOffset + 10, true);
-  if (totalEntries > MAX_ZIP_ENTRIES) {
+  const diskNumber = view.getUint16(eocdOffset + 4, true);
+  const cdDisk = view.getUint16(eocdOffset + 6, true);
+  if (diskNumber !== 0 || cdDisk !== 0) {
     failSecurity('statement_import_limit_exceeded');
   }
-  const cdOffset = view.getUint32(eocdOffset + 16, true);
+  const diskEntries = view.getUint16(eocdOffset + 8, true);
+  const totalEntries = view.getUint16(eocdOffset + 10, true);
+  if (diskEntries === 0xffff || totalEntries === 0xffff || totalEntries > MAX_ZIP_ENTRIES) {
+    failSecurity('statement_import_limit_exceeded');
+  }
   const cdSize = view.getUint32(eocdOffset + 12, true);
+  const cdOffset = view.getUint32(eocdOffset + 16, true);
+  if (cdSize === 0xffffffff || cdOffset === 0xffffffff) {
+    failSecurity('statement_import_limit_exceeded');
+  }
   if (cdOffset + cdSize > bytes.length) {
     throw new Error('invalid_native_statement');
   }
@@ -237,6 +275,7 @@ function checkZipCentralDirectory(bytes: Uint8Array): void {
   let pos = cdOffset;
   let totalUnpacked = 0;
   const seen = new Set<string>();
+  const needed = new Map<string, ZipEntryMeta>();
   const decoder = new TextDecoder('utf-8');
 
   for (let i = 0; i < totalEntries; i++) {
@@ -247,12 +286,28 @@ function checkZipCentralDirectory(bytes: Uint8Array): void {
     if (flags & 1) {
       failSecurity('unsupported_encrypted_workbook');
     }
+    const method = view.getUint16(pos + 10, true);
+    if (method !== 0 && method !== 8) {
+      failSecurity('unsafe_statement_workbook');
+    }
+    const compressedSize = view.getUint32(pos + 20, true);
     const uncompressedSize = view.getUint32(pos + 24, true);
     const nameLen = view.getUint16(pos + 28, true);
     const extraLen = view.getUint16(pos + 30, true);
     const commentLen = view.getUint16(pos + 32, true);
+    const localHeaderOffset = view.getUint32(pos + 42, true);
+    if (
+      compressedSize === 0xffffffff ||
+      uncompressedSize === 0xffffffff ||
+      localHeaderOffset === 0xffffffff
+    ) {
+      failSecurity('statement_import_limit_exceeded');
+    }
     if (pos + 46 + nameLen + extraLen + commentLen > bytes.length) {
       throw new Error('invalid_native_statement');
+    }
+    if (hasZip64ExtraField(bytes, pos + 46 + nameLen, extraLen)) {
+      failSecurity('statement_import_limit_exceeded');
     }
     const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
     if (seen.has(name)) {
@@ -270,8 +325,108 @@ function checkZipCentralDirectory(bytes: Uint8Array): void {
     if (totalUnpacked > MAX_UNPACKED) {
       failSecurity('statement_import_limit_exceeded');
     }
+    if (isNeededXlsxEntry(name)) {
+      needed.set(name, { name, method, compressedSize, uncompressedSize, localHeaderOffset });
+    }
     pos += 46 + nameLen + extraLen + commentLen;
   }
+  return needed;
+}
+
+function inflateEntryBounded(
+  bytes: Uint8Array,
+  meta: ZipEntryMeta,
+  budget: { totalActualUnpacked: number },
+): Uint8Array {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const lh = meta.localHeaderOffset;
+  if (lh + 30 > bytes.length || view.getUint32(lh, true) !== 0x04034b50) {
+    throw new Error('invalid_native_statement');
+  }
+  const lhFlags = view.getUint16(lh + 6, true);
+  if (lhFlags & 1) {
+    failSecurity('unsupported_encrypted_workbook');
+  }
+  const lhMethod = view.getUint16(lh + 8, true);
+  if (lhMethod !== meta.method) {
+    throw new Error('invalid_native_statement');
+  }
+  const lhNameLen = view.getUint16(lh + 26, true);
+  const lhExtraLen = view.getUint16(lh + 28, true);
+  if (hasZip64ExtraField(bytes, lh + 30 + lhNameLen, lhExtraLen)) {
+    failSecurity('statement_import_limit_exceeded');
+  }
+  const dataStart = lh + 30 + lhNameLen + lhExtraLen;
+  const dataEnd = dataStart + meta.compressedSize;
+  if (dataEnd > bytes.length) {
+    throw new Error('invalid_native_statement');
+  }
+
+  if (meta.method === 0) {
+    if (
+      meta.compressedSize > MAX_UNPACKED ||
+      budget.totalActualUnpacked + meta.compressedSize > MAX_UNPACKED
+    ) {
+      failSecurity('statement_import_limit_exceeded');
+    }
+    budget.totalActualUnpacked += meta.compressedSize;
+    return bytes.subarray(dataStart, dataEnd);
+  }
+
+  const chunks: Uint8Array[] = [];
+  let entryActualBytes = 0;
+  const inflater = new Inflate((chunk) => {
+    const nextEntryBytes = entryActualBytes + chunk.byteLength;
+    const nextTotalBytes = budget.totalActualUnpacked + chunk.byteLength;
+    if (nextEntryBytes > MAX_UNPACKED || nextTotalBytes > MAX_UNPACKED) {
+      failSecurity('statement_import_limit_exceeded');
+    }
+    entryActualBytes = nextEntryBytes;
+    budget.totalActualUnpacked = nextTotalBytes;
+    chunks.push(chunk);
+  });
+
+  // Push compressed input in 4 KiB slices so even a 1000:1 spoofed-header ZIP bomb
+  // aborts promptly with bounded intermediate allocation.
+  const sliceSize = 4_096;
+  for (let offset = dataStart; offset < dataEnd; offset += sliceSize) {
+    const nextEnd = Math.min(offset + sliceSize, dataEnd);
+    inflater.push(bytes.subarray(offset, nextEnd), nextEnd === dataEnd);
+  }
+
+  if (chunks.length === 1) return chunks[0];
+  const out = new Uint8Array(entryActualBytes);
+  let writePos = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, writePos);
+    writePos += chunk.byteLength;
+  }
+  return out;
+}
+
+function decodeXmlPartStrict(bytes: Uint8Array): string {
+  if (bytes.length === 0 || bytes.length > MAX_BYTES) {
+    failSecurity(bytes.length === 0 ? 'unsafe_statement_xml' : 'statement_import_limit_exceeded');
+  }
+  const hasUtf16LeBom = bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe;
+  const hasUtf16BeBom = bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff;
+  // Reject BOM-less UTF-16 XML patterns before decoding so non-UTF-8 cannot hide <!DOCTYPE/<!ENTITY.
+  if (!hasUtf16LeBom && !hasUtf16BeBom && bytes.length >= 2) {
+    if ((bytes[0] === 0x3c && bytes[1] === 0x00) || (bytes[0] === 0x00 && bytes[1] === 0x3c)) {
+      failSecurity('unsafe_statement_xml');
+    }
+  }
+  let text: string;
+  try {
+    text = decodeTextStrict(bytes);
+  } catch (err) {
+    if (err instanceof GridDecodeSecurityError) throw err;
+    failSecurity('unsafe_statement_xml');
+  }
+  if (text.includes('\x00')) {
+    failSecurity('unsafe_statement_xml');
+  }
+  return text;
 }
 
 function expandDecimalNoExponent(raw: string): string {
@@ -367,33 +522,14 @@ export function decodeXlsxRecords(bytes: Uint8Array): TsRawGrid {
   if (!isZipMagic(bytes)) {
     throw new Error('invalid_native_statement');
   }
-  checkZipCentralDirectory(bytes);
-
-  let unpackedSoFar = 0;
-  const archive = unzipSync(bytes, {
-    filter(file) {
-      unpackedSoFar += file.originalSize;
-      if (unpackedSoFar > MAX_UNPACKED) {
-        failSecurity('statement_import_limit_exceeded');
-      }
-      const lower = file.name.toLowerCase();
-      if (lower.includes('vba') || file.name.startsWith('xl/externalLinks/') || file.name.startsWith('xl/embeddings/')) {
-        failSecurity('unsafe_statement_workbook');
-      }
-      return (
-        file.name === 'xl/workbook.xml' ||
-        file.name === 'xl/_rels/workbook.xml.rels' ||
-        file.name === 'xl/sharedStrings.xml' ||
-        file.name === 'xl/styles.xml' ||
-        file.name.startsWith('xl/worksheets/')
-      );
-    },
-  });
+  const entries = checkZipCentralDirectory(bytes);
+  const budget = { totalActualUnpacked: 0 };
 
   const readPart = (name: string): string => {
-    const data = archive[name];
-    if (!data) throw new Error('invalid_native_statement');
-    const text = strFromU8(data);
+    const meta = entries.get(name);
+    if (!meta) throw new Error('invalid_native_statement');
+    const data = inflateEntryBounded(bytes, meta, budget);
+    const text = decodeXmlPartStrict(data);
     checkXmlSafety(text);
     return text;
   };
@@ -456,8 +592,8 @@ export function decodeXlsxRecords(bytes: Uint8Array): TsRawGrid {
     failSecurity('statement_formulas_not_supported');
   }
 
-  const strings = archive['xl/sharedStrings.xml'] ? parseSharedStrings(readPart('xl/sharedStrings.xml')) : [];
-  const dateStyles = archive['xl/styles.xml'] ? parseDateStyles(readPart('xl/styles.xml')) : new Set<number>();
+  const strings = entries.has('xl/sharedStrings.xml') ? parseSharedStrings(readPart('xl/sharedStrings.xml')) : [];
+  const dateStyles = entries.has('xl/styles.xml') ? parseDateStyles(readPart('xl/styles.xml')) : new Set<number>();
 
   const sheetDataMatch = /<(?:\w+:)?sheetData(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?sheetData>/.exec(sheetXml);
   const sheetData = sheetDataMatch ? sheetDataMatch[1] : '';

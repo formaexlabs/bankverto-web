@@ -3,6 +3,8 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const Module = require('node:module');
 const ts = require('typescript');
+const { performance } = require('node:perf_hooks');
+const { deflateRawSync } = require('node:zlib');
 const { strToU8, zipSync } = require('fflate');
 
 function compile(file, overrides = {}) {
@@ -168,10 +170,129 @@ const xlsMagic = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0x
 assert.equal(tryDecodeStatementGridTs(xlsMagic, XLS_MIME).status, 'fallback');
 assert.equal(tryDecodeStatementGridTs(xlsMagic, XLSX_MIME).status, 'fallback');
 
-// 6. Parity check against actual raw_grid.py via Python 3 (if installed)
+// 5b. Spoofed-header ZIP bomb: ~70 MB deflated stream claiming uncompressedSize=100 in both headers
+{
+  const wb = strToU8(`<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`);
+  const rels = strToU8(`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`);
+  const sheet = strToU8(`<worksheet><sheetData/></worksheet>`);
+  // Construct a raw ZIP with a ~70 MB repetitive deflated entry whose local & CD headers claim 100 bytes.
+  const bombPlain = Buffer.alloc(70 * 1024 * 1024, 0x41);
+  const bombComp = deflateRawSync(bombPlain, { level: 9 });
+  const parts = [];
+  const cdParts = [];
+  let offset = 0;
+  function addRawEntry(name, data, method, claimedUncomp) {
+    const nameBuf = Buffer.from(name, 'utf8');
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt16LE(0, 6);
+    lh.writeUInt16LE(method, 8);
+    lh.writeUInt32LE(data.length, 18);
+    lh.writeUInt32LE(claimedUncomp, 22);
+    lh.writeUInt16LE(nameBuf.length, 26);
+    parts.push(lh, nameBuf, data);
+    const cd = Buffer.alloc(46);
+    cd.writeUInt32LE(0x02014b50, 0);
+    cd.writeUInt16LE(20, 4);
+    cd.writeUInt16LE(20, 6);
+    cd.writeUInt16LE(0, 8);
+    cd.writeUInt16LE(method, 10);
+    cd.writeUInt32LE(data.length, 20);
+    cd.writeUInt32LE(claimedUncomp, 24);
+    cd.writeUInt16LE(nameBuf.length, 28);
+    cd.writeUInt32LE(offset, 42);
+    cdParts.push(cd, nameBuf);
+    offset += 30 + nameBuf.length + data.length;
+  }
+  addRawEntry('xl/workbook.xml', Buffer.from(wb), 0, wb.length);
+  addRawEntry('xl/_rels/workbook.xml.rels', Buffer.from(rels), 0, rels.length);
+  addRawEntry('xl/worksheets/sheet1.xml', Buffer.from(sheet), 0, sheet.length);
+  addRawEntry('xl/sharedStrings.xml', bombComp, 8, 100);
+  const cdBuf = Buffer.concat(cdParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(4, 8);
+  eocd.writeUInt16LE(4, 10);
+  eocd.writeUInt32LE(cdBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  const bombZip = Buffer.concat([...parts, cdBuf, eocd]);
+  const rssBefore = process.memoryUsage().rss;
+  const t0 = performance.now();
+  assert.throws(
+    () => tryDecodeStatementGridTs(bombZip, XLSX_MIME),
+    (err) => err instanceof GridDecodeSecurityError && err.code === 'statement_import_limit_exceeded',
+  );
+  const elapsedMs = performance.now() - t0;
+  const rssDeltaMB = (process.memoryUsage().rss - rssBefore) / 1048576;
+  console.log(`ZIP_BOMB_TEST: rejected in ${elapsedMs.toFixed(1)} ms, rssDelta=${rssDeltaMB.toFixed(1)} MB, compressed=${(bombComp.length / 1024).toFixed(1)} KB`);
+}
+
+// 5c. ZIP64 sentinels (CD uncompressedSize=0xFFFFFFFF and EOCD totalEntries=0xFFFF)
+{
+  const makeZip64Sentinel = (patch) => {
+    const base = Buffer.from(buildXlsx({ sheetXml: `<worksheet><sheetData/></worksheet>` }));
+    patch(base);
+    return base;
+  };
+  const cdSentinel = makeZip64Sentinel((buf) => {
+    const idx = buf.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    buf.writeUInt32LE(0xffffffff, idx + 24);
+  });
+  assert.throws(
+    () => tryDecodeStatementGridTs(cdSentinel, XLSX_MIME),
+    (err) => err instanceof GridDecodeSecurityError && err.code === 'statement_import_limit_exceeded',
+  );
+  const eocdSentinel = makeZip64Sentinel((buf) => {
+    const idx = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    buf.writeUInt16LE(0xffff, idx + 10);
+  });
+  assert.throws(
+    () => tryDecodeStatementGridTs(eocdSentinel, XLSX_MIME),
+    (err) => err instanceof GridDecodeSecurityError && err.code === 'statement_import_limit_exceeded',
+  );
+}
+
+// 5d. UTF-16 LE BOM, UTF-16 BE BOM, and BOM-less UTF-16 XML XXE
+{
+  const xxeText = '<!DOCTYPE x [<!ENTITY a "b">]><sst/>';
+  const utf16Le = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(xxeText, 'utf16le')]);
+  const utf16BeBody = Buffer.from(xxeText, 'utf16le');
+  for (let i = 0; i < utf16BeBody.length; i += 2) {
+    const tmp = utf16BeBody[i];
+    utf16BeBody[i] = utf16BeBody[i + 1];
+    utf16BeBody[i + 1] = tmp;
+  }
+  const utf16Be = Buffer.concat([Buffer.from([0xfe, 0xff]), utf16BeBody]);
+  const bomlessUtf16 = Buffer.from('<workbook/>', 'utf16le');
+
+  for (const [label, payload] of [['utf16le', utf16Le], ['utf16be', utf16Be]]) {
+    const zip = buildXlsx({
+      sheetXml: `<worksheet><sheetData/></worksheet>`,
+      extraEntries: { 'xl/sharedStrings.xml': new Uint8Array(payload) },
+    });
+    assert.throws(
+      () => tryDecodeStatementGridTs(zip, XLSX_MIME),
+      (err) => err instanceof GridDecodeSecurityError && err.code === 'unsafe_statement_xml',
+      `${label} XXE must be rejected`,
+    );
+  }
+  const bomlessZip = buildXlsx({
+    sheetXml: `<worksheet><sheetData/></worksheet>`,
+    extraEntries: { 'xl/workbook.xml': new Uint8Array(bomlessUtf16) },
+  });
+  assert.throws(
+    () => tryDecodeStatementGridTs(bomlessZip, XLSX_MIME),
+    (err) => err instanceof GridDecodeSecurityError && err.code === 'unsafe_statement_xml',
+    'BOM-less UTF-16 XML must be rejected',
+  );
+}
+
+// 6. Parity check against actual raw_grid.py via Python 3 (-B avoids __pycache__)
 const pyCheck = spawnSync(
   'python3',
   [
+    '-B',
     '-c',
     `
 import base64, json, sys
@@ -186,6 +307,7 @@ print(json.dumps(out))
 `,
   ],
   {
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
     input: JSON.stringify([
       { mime: CSV_MIME, b64: csvComplex.toString('base64') },
       { mime: XLSX_MIME, b64: Buffer.from(xlsxFixture).toString('base64') },
