@@ -23,8 +23,6 @@ declare
   v_user uuid := auth.uid();
   v_debit public.transactions%rowtype;
   v_credit public.transactions%rowtype;
-  v_debit_bank_account_id uuid;
-  v_credit_bank_account_id uuid;
   v_pair_id uuid := coalesce(p_contra_pair_id, gen_random_uuid());
   v_first_id uuid;
   v_second_id uuid;
@@ -63,13 +61,13 @@ begin
   order by id
   for update;
 
-  select t.*, d.bank_account_id into v_debit, v_debit_bank_account_id
+  select t.* into v_debit
   from public.transactions t
   join public.documents d on d.id = t.document_id and d.workspace_id = p_workspace
   join public.client_documents cd on cd.document_id = d.id and cd.client_id = p_client
   where t.id = p_debit_tx and t.workspace_id = p_workspace;
 
-  select t.*, d.bank_account_id into v_credit, v_credit_bank_account_id
+  select t.* into v_credit
   from public.transactions t
   join public.documents d on d.id = t.document_id and d.workspace_id = p_workspace
   join public.client_documents cd on cd.document_id = d.id and cd.client_id = p_client
@@ -83,10 +81,15 @@ begin
     raise exception 'contra_pair_same_document';
   end if;
 
-  if v_debit_bank_account_id is not null
-    and v_credit_bank_account_id is not null
-    and v_debit_bank_account_id = v_credit_bank_account_id
-  then
+  if exists (
+    select 1
+    from public.documents d1
+    join public.documents d2 on d2.id = v_credit.document_id and d2.workspace_id = p_workspace
+    where d1.id = v_debit.document_id
+      and d1.workspace_id = p_workspace
+      and d1.bank_account_id is not null
+      and d1.bank_account_id = d2.bank_account_id
+  ) then
     raise exception 'contra_pair_same_account';
   end if;
 
@@ -102,11 +105,15 @@ begin
     raise exception 'contra_pair_already_paired';
   end if;
 
-  if v_debit.direction::text <> 'debit' or v_credit.direction::text <> 'credit' then
+  if v_debit.direction::text is distinct from 'debit'
+    or v_credit.direction::text is distinct from 'credit'
+  then
     raise exception 'contra_pair_direction_mismatch';
   end if;
 
-  if abs(v_debit.amount) <= 0
+  if v_debit.amount is null
+    or v_credit.amount is null
+    or abs(v_debit.amount) <= 0
     or abs(v_debit.amount) <> abs(v_credit.amount)
     or v_debit.currency::text is distinct from v_credit.currency::text
   then

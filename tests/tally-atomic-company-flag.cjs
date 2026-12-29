@@ -251,8 +251,14 @@ function testMigrationSqlContract() {
   assert.match(sql, /create or replace function public\.pair_ca_contra_transactions\(/i);
   assert.match(sql, /has_plan_feature\(v_user, p_workspace, 'ca_contra_auto_pairing'\)/i);
   assert.match(sql, /contra_pair_id_in_use/);
+  assert.doesNotMatch(sql, /select\s+t\.\*,[^;]*into/i);
+  assert.match(sql, /from public\.documents d1[\s\S]*join public\.documents d2[\s\S]*bank_account_id/i);
+  assert.match(sql, /is distinct from 'debit'/i);
+  assert.match(sql, /is distinct from 'credit'/i);
   assert.match(sql, /contra_pair_same_document/);
   assert.match(sql, /contra_pair_same_account/);
+  assert.match(sql, /v_debit\.amount is null/i);
+  assert.match(sql, /v_credit\.amount is null/i);
   assert.match(sql, /abs\(v_debit\.amount\)\s*<=\s*0/i);
   assert.match(sql, /order by id\s+for update;/i);
   assert.match(sql, /contra_pair_access_denied/);
