@@ -35,7 +35,7 @@ function html(body: string, status = 200, referrerPolicy = 'no-referrer', nonce 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="${referrerPolicy}">
-<title>Bankverto — Account confirmation</title>
+<title>Bankverto | Account confirmation</title>
 <style${nonceAttr}>
   :root {
     color-scheme: light dark;

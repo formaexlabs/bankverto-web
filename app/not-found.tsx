@@ -57,10 +57,10 @@ export default function NotFound() {
               color: "var(--color-ink)",
             }}
           >
-            We couldn&apos;t find that page.
+            We couldn&apos;t find that page
           </h1>
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: "var(--color-muted)" }}>
-            The link may have moved or the URL may be typed incorrectly. Jump back to your workspaces or home page below.
+            The link may have moved or the URL may be typed incorrectly. Go back to your workspaces or home page below.
           </p>
         </div>
 

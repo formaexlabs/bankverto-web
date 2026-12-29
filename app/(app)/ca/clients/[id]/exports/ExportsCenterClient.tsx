@@ -231,7 +231,7 @@ export default function ExportsCenterClient({
       <section className="workspace-card ca-card-stack">
         <h2 className="ca-card-title">Generate TallyPrime XML / Excel</h2>
         <div className="status warn">
-          <strong>Experimental — test company first.</strong> Verify import and re-import in a disposable TallyPrime company with synthetic data before relying on production books.
+          <strong>Experimental: test company first.</strong> Verify import and re-import in a disposable TallyPrime company with synthetic data before relying on production books.
           <ul className="ca-banner-mt">
             <li><strong>Import order:</strong> 1) Import <code>All Masters</code> XML → 2) Refresh Chart of Accounts in Tally Setup → 3) Import <code>Vouchers</code> XML.</li>
             <li><strong>Bank ledger name:</strong> Must match TallyPrime&apos;s exact bank ledger name (case and spacing).</li>
@@ -280,7 +280,7 @@ export default function ExportsCenterClient({
           </label>
           <div className="ca-text-13">
             <div className="ca-text-13-strong">Resolved Tally Bank Ledger</div>
-            <div className="ca-mt-8">{effectiveBankLedger || "Not mapped — configure on Overview"}</div>
+            <div className="ca-mt-8">{effectiveBankLedger || "Not mapped. Configure on Overview"}</div>
           </div>
         </div>
 

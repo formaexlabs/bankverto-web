@@ -152,7 +152,7 @@ export const CAClientFyStrip = memo(function CAClientFyStrip({
                 type="button"
                 onClick={() => onToggleBreakMonth(ym)}
                 className="workspace-pill red ca-fy-cell-btn"
-                title="Balance break detected between adjacent statements — click to filter"
+                title="Balance break detected between adjacent statements. Click to filter"
               >
                 {label}
               </button>
