@@ -87,7 +87,7 @@ export default function AccountingExport({workspaceId,clientId}:{workspaceId:str
     }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Could not prepare ledger masters.');}finally{if(masterRequest.current===controller){masterRequest.current=null;if(!controller.signal.aborted)setBusy(false);}}
   }
   return <ExportDialog title="Export to Tally (experimental)"><div className='accounting-export-content'>
-    <p className='status warn'><strong>Experimental — test company only.</strong> TallyPrime import and re-import have not been verified. Use a disposable company with synthetic data before relying on this export.</p>
+    <p className='status warn'><strong>Experimental: test company only.</strong> TallyPrime import and re-import have not been verified. Use a disposable company with synthetic data before relying on this export.</p>
     <p className='muted'>Export one bank statement at a time. Use the exact company and ledger names already created in Tally. INR Payment, Receipt and Contra vouchers are supported.</p>
     <form className='workflow-form' onSubmit={e=>{e.preventDefault();void prepare(false)}} onChange={()=>{if(masterRequest.current){masterRequest.current.abort();masterRequest.current=null;setBusy(false);}setPreview(null);setMasterGroups(new Map());setConfirmMasters(false)}}>
       <label>Statement<select required disabled={busy||profileLoading} value={documentId} onChange={e=>setDocumentId(e.target.value)}><option value=''>Choose a completed statement</option>{documents.filter(d=>d.status==='completed').map(d=><option key={d.id} value={d.id}>{d.original_filename}</option>)}</select></label>

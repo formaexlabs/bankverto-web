@@ -448,7 +448,7 @@ export default function CAClientWorkspaceClient({
             onClick={() => setExportModalOpen(true)}
             className="capsule-btn capsule-primary"
           >
-            1-Click Export
+            Export
           </button>
           <ConfirmAction
             label="Delete Client"

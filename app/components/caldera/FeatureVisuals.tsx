@@ -204,7 +204,7 @@ export function FyContinuityVisual() {
 
         <div className="fv-fy-alert">
           <AlertTriangle size={14} aria-hidden="true" />
-          <span>Nov missing · 1-click WhatsApp reminder ready</span>
+          <span>Nov missing · WhatsApp reminder ready to copy</span>
         </div>
       </div>
     </motion.div>

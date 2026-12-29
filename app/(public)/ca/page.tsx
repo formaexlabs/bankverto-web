@@ -52,7 +52,7 @@ const MATRIX = [
   {
     workflow: "GST, TDS & Loan EMI splits",
     manual: "Manual journal re-entry for every combined debit",
-    bankverto: "1-click split presets with balanced Dr/Cr XML tags",
+    bankverto: "Split presets with balanced Dr/Cr XML tags",
   },
   {
     workflow: "Cross-bank Contra transfers",

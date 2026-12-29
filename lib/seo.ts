@@ -328,7 +328,7 @@ export const personalFinanceSchema = {
         "AI personal finance manager and bank statement analyzer for PDF, scanned image, CSV, Excel, OFX, XML, and MT940 statements",
         "Automatic AI expense categorization turning cryptic UPI, NEFT, IMPS, and NACH codes into plain-English merchant names",
         "Monthly cash flow tracker and net worth tracking across isolated Savings, Current, and Credit Card accounts",
-        "Automated subscription tracking across UPI AutoPay, Card Standing Instructions, and NACH mandates with 1-click cancellation guides",
+        "Automated subscription tracking across UPI AutoPay, Card Standing Instructions, and NACH mandates with step-by-step cancellation guides",
       ],
     },
   ],

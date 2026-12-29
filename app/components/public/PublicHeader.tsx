@@ -232,7 +232,7 @@ export default function PublicHeader({
                   CA Workspace
                 </strong>
                 <p className="ph-feature-desc">
-                  12-month Apr–Mar FY coverage, Tally Masters, reconciliation splits, and 1-click TallyPrime exports.
+                  12-month Apr–Mar FY coverage, Tally Masters, reconciliation splits, and direct TallyPrime exports.
                 </p>
               </div>
               <ul className="ph-feature-list">

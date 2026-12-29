@@ -6,7 +6,7 @@ import { MECHANICAL_EASE, TACTILE_SPRING } from "@/lib/motion";
 const PROOF_ITEMS = [
   { label: "Multiple formats supported", value: "MULTI", Icon: Layers, tone: "orange" as const },
   { label: "FY Apr–Mar continuity grid", value: "12-MO", Icon: CalendarRange, tone: "violet" as const },
-  { label: "TallyPrime-ready exports", value: "1-CLICK", Icon: FileSpreadsheet, tone: "ink" as const },
+  { label: "TallyPrime-ready exports", value: "XML", Icon: FileSpreadsheet, tone: "ink" as const },
   { label: "Raw source files retained", value: "0", Icon: ShieldCheck, tone: "orange" as const },
 ];
 

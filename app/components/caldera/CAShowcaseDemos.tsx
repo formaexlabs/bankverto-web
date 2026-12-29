@@ -82,7 +82,7 @@ const CA_WORKFLOW_STEPS = [
     description:
       "Split combined charges into balanced Debit/Credit lines and auto-pair cross-bank Contra transfers so the secondary leg is excluded from duplicate posting in Tally.",
     bullets: [
-      "1-click split presets for Bank Charges + GST, TDS, and Loan EMIs",
+      "Split presets for Bank Charges + GST, TDS, and Loan EMIs",
       "Cross-bank Contra pairing flags and excludes duplicate legs",
       "Export unresolved Suspense A/c queries to Excel for client replies",
     ],

@@ -1259,7 +1259,7 @@ export const CAClientExportModal = memo(function CAClientExportModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="1-Click Export"
+      aria-label="Export"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -1267,7 +1267,7 @@ export const CAClientExportModal = memo(function CAClientExportModal({
     >
       <div className="ca-modal-card-wide">
         <h2 className="caldera-compact-heading ca-mb-10">
-          1-Click Export
+          Export
         </h2>
         <p className="ca-card-subtitle ca-mb-14">
           Choose statement &amp; format for FY {fy}-{String(fy + 1).slice(-2)}.
