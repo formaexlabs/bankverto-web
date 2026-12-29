@@ -62,9 +62,15 @@ try{
  assert.equal(calls[0],'https://api.razorpay.com/v1/plans?count=100&skip=0');
 
  globalThis.fetch=async()=>new Response(JSON.stringify({items:[
-  {id:'plan_bad',period:'monthly',interval:1,item:{amount:15000,currency:'INR'},notes:{bankverto_plan_code:'personal_plus'}},
+  {id:'plan_old',period:'monthly',interval:1,item:{amount:15000,currency:'INR'},notes:{bankverto_plan_code:'personal_plus'}},
  ]}),{status:200,headers:{'Content-Type':'application/json'}});
- await assert.rejects(()=>findRazorpayPlanByCode({code:'personal_plus',amountPaise:14900,period:'monthly'}),/razorpay_plan_conflict/);
+ assert.equal(await findRazorpayPlanByCode({code:'personal_plus',amountPaise:14900,period:'monthly'}),null,'superseded plan at different price must be ignored');
+
+ globalThis.fetch=async()=>new Response(JSON.stringify({items:[
+  {id:'plan_old',period:'monthly',interval:1,item:{amount:15000,currency:'INR'},notes:{bankverto_plan_code:'personal_plus'}},
+  {id:'plan_current',period:'monthly',interval:1,item:{amount:14900,currency:'INR'},notes:{bankverto_plan_code:'personal_plus'}},
+ ]}),{status:200,headers:{'Content-Type':'application/json'}});
+ assert.equal((await findRazorpayPlanByCode({code:'personal_plus',amountPaise:14900,period:'monthly'}))?.id,'plan_current','single exact-term match must be recovered alongside superseded plan');
 
  globalThis.fetch=async()=>new Response(JSON.stringify({items:[
   {id:'plan_a',period:'monthly',interval:1,item:{amount:14900,currency:'INR'},notes:{bankverto_plan_code:'personal_plus'}},

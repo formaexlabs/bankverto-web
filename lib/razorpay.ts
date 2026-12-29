@@ -103,18 +103,16 @@ export async function findRazorpayPlanByCode(input:{code:string;amountPaise:numb
   for(let skip=0;skip<1000;skip+=100){
     const data=await razorpayFetch(`/plans?count=100&skip=${skip}`);
     const items=Array.isArray(data?.items)?data.items:[];
-    matches.push(...items.filter((item:any)=>item?.notes?.bankverto_plan_code===input.code));
+    matches.push(...items.filter((item:any)=>{
+      if(item?.notes?.bankverto_plan_code!==input.code)return false;
+      const amount=Number(item?.item?.amount??item?.item?.unit_amount);
+      const currency=String(item?.item?.currency||"").toUpperCase();
+      return item.period===input.period&&Number(item.interval)===1&&amount===input.amountPaise&&currency==="INR";
+    }));
     if(items.length<100)break;
   }
   if(matches.length>1)throw new Error("razorpay_plan_conflict");
-  const match=matches[0];
-  if(!match)return null;
-  const amount=Number(match?.item?.amount??match?.item?.unit_amount);
-  const currency=String(match?.item?.currency||"").toUpperCase();
-  if(match.period!==input.period||Number(match.interval)!==1||amount!==input.amountPaise||currency!=="INR"){
-    throw new Error("razorpay_plan_conflict");
-  }
-  return match;
+  return matches[0]||null;
 }
 
 export function razorpaySubscriptionTotalCount(interval:string) {

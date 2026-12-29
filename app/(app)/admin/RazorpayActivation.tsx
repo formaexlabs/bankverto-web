@@ -51,7 +51,11 @@ export default function RazorpayActivation() {
     try {
       const r = await fetch('/api/billing/sync-plans', {method: 'POST', signal: AbortSignal.timeout(60000)});
       const d = await r.json();
-      if (!r.ok) throw Error(d.error || 'Razorpay plan synchronization failed.');
+      if (!r.ok) {
+        const detail = [d.planCode, d.reason].filter(Boolean).join(': ');
+        const base = d.error || 'Razorpay plan synchronization failed.';
+        throw Error(detail ? `${base} (${detail})` : base);
+      }
       setMessage(`Razorpay synchronized. ${d.total || 10} paid plans verified and Bankverto billing activated.`);
       await refreshData();
     } catch (e) {

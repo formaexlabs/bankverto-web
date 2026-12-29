@@ -49,7 +49,7 @@ function makePlans() {
   }));
 }
 
-async function runSyncScenario(findImpl) {
+async function runSyncScenario(findImpl, createImpl) {
   const created = [];
   const bridgeCalls = [];
   class FakeBillingBridgeError extends Error {
@@ -100,7 +100,9 @@ async function runSyncScenario(findImpl) {
       }),
       findRazorpayPlanByCode: findImpl,
       createRazorpayPlan: async input => {
-        created.push(input.notes?.bankverto_plan_code || input.code);
+        const code = input.notes?.bankverto_plan_code || input.code;
+        created.push(code);
+        if (createImpl) return createImpl(input);
         return { id: `plan_created_${created.length}` };
       },
     },
@@ -120,6 +122,7 @@ async function runSyncScenario(findImpl) {
     });
     assert.equal(res.status, 409);
     assert.equal(res.data.planCode, 'personal_plus');
+    assert.equal(res.data.reason, 'configured_plan_id_mismatch');
     assert.deepEqual(created, [], 'no new Razorpay plans may be created on personal_plus conflict');
     assert.deepEqual(bridgeCalls, [], 'no sync_plan or activate_catalog calls may run on conflict');
   }
@@ -133,6 +136,7 @@ async function runSyncScenario(findImpl) {
     });
     assert.equal(res.status, 409);
     assert.equal(res.data.planCode, 'personal_plus_annual');
+    assert.equal(res.data.reason, 'duplicate_exact_term_plan');
     assert.deepEqual(created, [], 'no new Razorpay plans may be created on personal_plus_annual conflict');
     assert.deepEqual(bridgeCalls, [], 'no sync_plan or activate_catalog calls may run on conflict');
   }
@@ -149,6 +153,71 @@ async function runSyncScenario(findImpl) {
     assert.deepEqual(res.data.alreadyConfigured, ['personal_plus', 'personal_plus_annual']);
     assert.equal(bridgeCalls.filter(c => c.action === 'sync_plan').length, 8);
     assert.equal(bridgeCalls.at(-1).action, 'activate_catalog');
+  }
+
+  // 4. Superseded plan (ca_solo at 69900) is ignored via real findRazorpayPlanByCode;
+  //    Pass 2 creates current ca_solo (79900), and retry recovers it without duplicate create.
+  {
+    const originalFetch = globalThis.fetch;
+    const prevKeyId = process.env.RAZORPAY_KEY_ID;
+    const prevSecret = process.env.RAZORPAY_KEY_SECRET;
+    process.env.RAZORPAY_KEY_ID = 'rzp_test_sync_safety';
+    process.env.RAZORPAY_KEY_SECRET = 'secret';
+    try {
+      const { findRazorpayPlanByCode } = compile('lib/razorpay.ts');
+      const catalog = [
+        { id: 'plan_existing_pp_m', period: 'monthly', interval: 1, item: { amount: 19900, currency: 'INR' }, notes: { bankverto_plan_code: 'personal_plus' } },
+        { id: 'plan_existing_pp_y', period: 'yearly', interval: 1, item: { amount: 199000, currency: 'INR' }, notes: { bankverto_plan_code: 'personal_plus_annual' } },
+        { id: 'plan_old_ca_solo_699', period: 'monthly', interval: 1, item: { amount: 69900, currency: 'INR' }, notes: { bankverto_plan_code: 'ca_solo' } },
+      ];
+      globalThis.fetch = async () => ({
+        ok: true,
+        text: async () => JSON.stringify({ items: catalog }),
+      });
+
+      // First run: ca_solo@69900 is ignored, so ca_solo@79900 is created.
+      const firstRun = await runSyncScenario(findRazorpayPlanByCode, async input => {
+        const plan = {
+          id: `plan_new_${input.code}_${input.amountPaise}`,
+          period: input.period,
+          interval: 1,
+          item: { amount: input.amountPaise, currency: 'INR' },
+          notes: { bankverto_plan_code: input.code },
+        };
+        catalog.push(plan);
+        return plan;
+      });
+      assert.equal(firstRun.res.status, 200);
+      assert.ok(firstRun.created.includes('ca_solo'), 'ca_solo@79900 must be created when only 69900 exists');
+      assert.equal(firstRun.created.length, 8);
+
+      // Retry: ca_solo@79900 is recovered alongside ca_solo@69900 with zero duplicate creates.
+      const retryRun = await runSyncScenario(findRazorpayPlanByCode);
+      assert.equal(retryRun.res.status, 200);
+      assert.deepEqual(retryRun.created, [], 'retry must recover all newly created plans without duplicates');
+      assert.ok(retryRun.res.data.recovered.includes('ca_solo'));
+      assert.equal(retryRun.res.data.recovered.length, 8);
+
+      // Duplicate exact-term ca_solo@79900 still fails with 409 razorpay_plan_conflict.
+      catalog.push({
+        id: 'plan_dup_ca_solo_799',
+        period: 'monthly',
+        interval: 1,
+        item: { amount: 79900, currency: 'INR' },
+        notes: { bankverto_plan_code: 'ca_solo' },
+      });
+      const dupRun = await runSyncScenario(findRazorpayPlanByCode);
+      assert.equal(dupRun.res.status, 409);
+      assert.equal(dupRun.res.data.planCode, 'ca_solo');
+      assert.equal(dupRun.res.data.reason, 'duplicate_exact_term_plan');
+      assert.deepEqual(dupRun.created, [], 'duplicate exact-term plan must abort without creating');
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (prevKeyId === undefined) delete process.env.RAZORPAY_KEY_ID;
+      else process.env.RAZORPAY_KEY_ID = prevKeyId;
+      if (prevSecret === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+      else process.env.RAZORPAY_KEY_SECRET = prevSecret;
+    }
   }
 
   // 4. Forward migration restricts payg_packs updates strictly to the 5 canonical codes.

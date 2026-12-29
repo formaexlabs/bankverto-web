@@ -45,16 +45,26 @@ export async function POST(){
 
  // Pass 1: Verify every already-configured plan before creating any missing plan in Razorpay.
  for(const plan of configuredPlans){
+  let reason:string|undefined;
   try{
    const spec={code:plan.code,amountPaise:Number(plan.amount_inr_paise),period:plan.billing_interval as "monthly"|"yearly"};
    const providerPlan=await findRazorpayPlanByCode(spec);
-   if(!providerPlan||String(providerPlan.id)!==String(plan.razorpay_plan_id))throw new Error("razorpay_plan_conflict");
+   if(!providerPlan){
+    reason="exact_term_plan_missing";
+    throw new Error("razorpay_plan_conflict");
+   }
+   if(String(providerPlan.id)!==String(plan.razorpay_plan_id)){
+    reason="configured_plan_id_mismatch";
+    throw new Error("razorpay_plan_conflict");
+   }
    alreadyConfigured.push(plan.code);
   }catch(error){
    const code=error instanceof Error?error.message:"provider_sync_failed";
    if(code==="razorpay_plan_conflict"||(error instanceof BillingBridgeError&&error.status===409))return NextResponse.json({
     error:"A Razorpay plan carrying this Bankverto plan code has different terms or is duplicated. Resolve the provider catalog before activation.",
-    planCode:plan.code,synced,recovered,alreadyConfigured,
+    planCode:plan.code,
+    reason:reason||(code==="razorpay_plan_conflict"?"duplicate_exact_term_plan":"catalog_sync_conflict"),
+    synced,recovered,alreadyConfigured,
    },{status:409});
    return NextResponse.json({
     error:"Razorpay plan synchronization stopped safely. Retry later; existing provider plans will be recovered by Bankverto plan code rather than recreated.",
@@ -81,7 +91,9 @@ export async function POST(){
    const code=error instanceof Error?error.message:"provider_sync_failed";
    if(code==="razorpay_plan_conflict"||(error instanceof BillingBridgeError&&error.status===409))return NextResponse.json({
     error:"A Razorpay plan carrying this Bankverto plan code has different terms or is duplicated. Resolve the provider catalog before activation.",
-    planCode:plan.code,synced,recovered,alreadyConfigured,
+    planCode:plan.code,
+    reason:code==="razorpay_plan_conflict"?"duplicate_exact_term_plan":"catalog_sync_conflict",
+    synced,recovered,alreadyConfigured,
    },{status:409});
    return NextResponse.json({
     error:"Razorpay plan synchronization stopped safely. Retry later; existing provider plans will be recovered by Bankverto plan code rather than recreated.",
