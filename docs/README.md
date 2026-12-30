@@ -7,7 +7,7 @@
 - [Engineering](engineering/codebase-maintenance.md). Source ownership, service routing, and compatibility boundaries.
 - [Operations](operations/). Transactional email, Cloudflare setup, security incident log retention, and [TallyPrime acceptance](operations/tallyprime-acceptance-runbook.md).
 - [DESIGN.md](../DESIGN.md). Canonical interface and interaction system, including the premium frontend rebuild contract.
-- [Policy](policy/). The draft CA data processing addendum.
+- [SECURITY.md](../SECURITY.md). Responsible disclosure, privacy response commitments, and security safeguards.
 - [Database](../database/README.md). Schema changes, migration history, local replay, and database verification.
 
 ## Project records
