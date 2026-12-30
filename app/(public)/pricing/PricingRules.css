@@ -177,6 +177,9 @@
   background:var(--color-warn-bg);color:var(--color-warn-text);
   border:var(--border-hairline);font-size:14px;font-weight:600;line-height:1.45;
 }
+:where(html:has(.public-root), html:has(.workspace-root)) .pricing-system .pg-currency-note{
+  font-size:14px;line-height:1.45;color:var(--color-muted);
+}
 :where(html:has(.public-root), html:has(.workspace-root)) .pricing-system .pg-upi-notice{
   margin:0 0 20px;text-align:center;font-size:14px;line-height:1.55;color:var(--color-muted);
 }

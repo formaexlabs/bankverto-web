@@ -15,7 +15,10 @@ Convert PDFs, scanned images, and bank exports into verified, review-ready recor
 
 <br>
 
-![Bankverto — Bank statements, turned into clean books](docs/assets/hero.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero.png">
+  <img src="docs/assets/hero-light.png" alt="Bankverto — Bank statements, turned into clean books" width="100%">
+</picture>
 
 </div>
 
@@ -68,6 +71,10 @@ Bankverto is operated by **Formaexlabs** (Mumbai, Maharashtra, India) and is **D
 - **Data Processing Addendum:** Available for CA firms at [bankverto.com/security](https://bankverto.com/security).
 
 For vulnerability reporting and privacy requests, see [SECURITY.md](SECURITY.md) and [bankverto.com/privacy](https://bankverto.com/privacy).
+
+<br>
+
+![Bankverto Security & CA DPA overview — DPDP Act 2023 aligned](docs/assets/security-overview.png)
 
 ---
 
