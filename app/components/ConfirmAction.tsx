@@ -1,23 +1,29 @@
 'use client';
 
-import {useEffect,useId,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 
 export default function ConfirmAction({
  label,
+ ariaLabel,
+ buttonTitle,
  title,
  description,
  confirmLabel='Confirm',
+ keepLabel='Cancel',
  className='btn small',
  disabled=false,
  busy=false,
  onConfirm,
  error,
 }:{
- label:string;
+ label:ReactNode;
+ ariaLabel?:string;
+ buttonTitle?:string;
  title:string;
  description:string;
  confirmLabel?:string;
+ keepLabel?:string;
  className?:string;
  disabled?:boolean;
  busy?:boolean;
@@ -75,14 +81,14 @@ export default function ConfirmAction({
  }
 
  return <>
-  <button ref={triggerRef} type="button" className={className} disabled={locked} onClick={()=>setOpen(true)}>{busy?confirmLabel+'…':label}</button>
+  <button ref={triggerRef} type="button" className={className} aria-label={ariaLabel} title={buttonTitle} disabled={locked} onClick={()=>setOpen(true)}>{typeof label==='string'&&busy?confirmLabel+'…':label}</button>
   {open&&createPortal(<div className="confirm-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget&&!locked)setOpen(false)}}>
    <section ref={dialogRef} className="confirm-dialog" tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
     <h2 id={titleId}>{title}</h2>
     <p id={descriptionId}>{description}</p>
     {(error||actionError)&&<p className="confirm-error" role="alert">{error||actionError}</p>}
     <div className="confirm-actions">
-     <button ref={cancelRef} type="button" className="btn" disabled={locked} onClick={()=>setOpen(false)}>Cancel</button>
+     <button ref={cancelRef} type="button" className="btn" disabled={locked} onClick={()=>setOpen(false)}>{keepLabel}</button>
      <button type="button" className="btn primary" disabled={locked} onClick={()=>void confirm()}>{submitting||busy?confirmLabel+'…':confirmLabel}</button>
     </div>
    </section>

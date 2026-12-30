@@ -785,22 +785,6 @@
   cursor: not-allowed;
 }
 
-.inlineConfirmWrap {
-  display: flex;
-  align-items: center;
-}
-
-.inlineConfirmWrap :global(.inline-confirm) {
-  position: relative;
-  min-width: 240px;
-  max-width: 320px;
-  background: var(--color-surface-2);
-  border: var(--border-strong);
-  border-radius: 12px;
-  padding: 12px;
-  box-shadow: var(--shadow-med);
-}
-
 /* Empty state */
 .emptyState {
   padding: 36px 24px;

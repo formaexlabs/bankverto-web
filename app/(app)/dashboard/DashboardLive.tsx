@@ -8,7 +8,7 @@ import {useRouter} from 'next/navigation';
 import {createClient} from '@/lib/supabase/browser';
 import {createTimeoutSignal} from '@/lib/abort-signal';
 import {FileText,ArrowUpRight,RefreshCw,Trash2} from 'lucide-react';
-import InlineConfirm from '../../components/InlineConfirm';
+import ConfirmAction from '../../components/ConfirmAction';
 import ProcessingStatus from '../../components/ProcessingStatus';
 import styles from '@/app/components/WorkspaceOverview.module.css';
 
@@ -146,21 +146,20 @@ export default function DashboardLive({initialDocs,initialJobs,workspaceId}:{ini
        <Link className={styles.rowIconAction} href={'/statements/'+d.id} aria-label={`Open ${d.original_filename}`} title='Open statement'>
         <ArrowUpRight size={16} aria-hidden="true"/>
        </Link>
-       <div className={styles.inlineConfirmWrap}>
-        <InlineConfirm
-         label={<Trash2 size={15} aria-hidden="true"/>}
-         ariaLabel={`Delete ${d.original_filename}`}
-         title='Delete this statement?'
-         description='The source file and processed transactions will be removed. Monthly quota already consumed is not restored.'
-         confirmLabel='Delete statement'
-         keepLabel='Cancel'
-         className={styles.rowDeleteBtn}
-         error={actionError}
-         busy={deletingId===d.id}
-         disabled={Boolean(deletingId&&deletingId!==d.id)}
-         onConfirm={()=>deleteDocument(d.id)}
-        />
-       </div>
+       <ConfirmAction
+        label={<Trash2 size={15} aria-hidden="true"/>}
+        ariaLabel={`Delete ${d.original_filename}`}
+        buttonTitle='Delete statement'
+        title='Delete this statement?'
+        description='The source file and processed transactions will be removed. Monthly quota already consumed is not restored.'
+        confirmLabel='Delete statement'
+        keepLabel='Cancel'
+        className={styles.rowDeleteBtn}
+        error={actionError}
+        busy={deletingId===d.id}
+        disabled={Boolean(deletingId&&deletingId!==d.id)}
+        onConfirm={()=>deleteDocument(d.id)}
+       />
       </div>
      </div>
     </li>;
