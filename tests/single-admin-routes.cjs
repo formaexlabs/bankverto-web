@@ -23,6 +23,19 @@ assert(/fetch\('\/api\/support\/messages',\s*\{\s*method:\s*'PATCH'/.test(inbox)
 assert.equal(fs.existsSync('app/components/AppNav.tsx'),false,'retired AppNav remains deleted');
 const layoutCode=fs.readFileSync('app/(app)/admin/layout.tsx','utf8');
 assert(layoutCode.includes('notFound()')&&layoutCode.includes(".rpc('is_admin')"),'all /admin pages gated on server');
+const grantPlanRoute=fs.readFileSync('app/api/admin/grant-plan/route.ts','utf8');
+assert(!/\.from\(['"]profiles['"]\)\.select\(['"]id,email['"]\)/.test(grantPlanRoute),'grant-plan must never query nonexistent profiles.email column');
+assert(!grantPlanRoute.includes(".ilike('email'"),'grant-plan must not filter profiles by email');
+assert(grantPlanRoute.includes('admin.auth.admin.listUsers('),'grant-plan resolves email via Auth admin listUsers');
+const baseCss=fs.readFileSync('app/styles/base.css','utf8');
+assert(baseCss.includes('.capsule-secondary {'),'base.css must define .capsule-secondary for PAYG/secondary buttons');
+for(const upgradePath of ['app/(app)/ca/upgrade/UpgradeClient.tsx','app/(app)/upgrade/UpgradeClient.tsx']){
+ const upgradeSrc=fs.readFileSync(upgradePath,'utf8');
+ assert(upgradeSrc.includes('loadRazorpayCheckout()'),upgradePath+' must use loadRazorpayCheckout()');
+ assert(!upgradeSrc.includes('strategy="lazyOnload"'),upgradePath+' must not rely on lazyOnload Razorpay Script tag');
+ assert(upgradeSrc.includes('payment.failed'),upgradePath+' must handle Razorpay payment.failed');
+ assert(upgradeSrc.includes('ondismiss'),upgradePath+' must handle Razorpay modal.ondismiss');
+}
 const migration=fs.readFileSync('supabase/migrations/20261011190000_single_platform_admin.sql','utf8');
 for(const clause of ['CREATE UNIQUE INDEX one_platform_admin_role','CREATE TRIGGER enforce_platform_admin_identity',
  'CREATE TABLE bankverto_internal.platform_admin_owner','CREATE OR REPLACE FUNCTION public.is_admin()','REVOKE ALL ON SCHEMA bankverto_internal'])

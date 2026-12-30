@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Script from "next/script";
 import { motion } from "framer-motion";
 import { SPRING_MICRO } from "@/lib/motion";
+import { loadRazorpayCheckout } from "@/lib/razorpay-checkout";
 import {
   formatInrFromPaise,
   formatRatePerPage,
@@ -90,6 +90,8 @@ export default function UpgradeClient({
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [paygMessage, setPaygMessage] = useState("");
+  const [paygError, setPaygError] = useState("");
   const [blocked, setBlocked] = useState(false);
   const [catalog, setCatalog] = useState<CurrencyCatalog | null>(null);
   const [readinessReady, setReadinessReady] = useState<boolean>(true);
@@ -120,7 +122,9 @@ export default function UpgradeClient({
     setError("");
     setBlocked(false);
     setMessage("");
+    let modalOpened = false;
     try {
+      await loadRazorpayCheckout();
       const idempotencyKey = `bv_${planCode}_${crypto.randomUUID()}`;
       const res = await fetch("/api/billing/create-subscription", {
         method: "POST",
@@ -133,54 +137,77 @@ export default function UpgradeClient({
         throw new Error(data.error || "Could not start checkout.");
       }
 
-      const RazorpayCtor = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
-      if (!RazorpayCtor) throw new Error("Razorpay checkout script is loading. Try again.");
+      const RazorpayCtor = (window as unknown as {
+        Razorpay?: new (opts: Record<string, unknown>) => {
+          open: () => void;
+          on: (event: string, cb: (resp?: { error?: { description?: string } }) => void) => void;
+        };
+      }).Razorpay;
+      if (!RazorpayCtor) throw new Error("Payment checkout is unavailable. Please retry.");
 
       const rzp = new RazorpayCtor({
         key: data.keyId,
         subscription_id: data.subscriptionId,
         name: "Bankverto",
         description: `${tier.name} (${interval})`,
-        modal: { ondismiss: () => router.refresh() },
-        handler: async (resp: Record<string, string>) => {
-          const verify = await fetch("/api/billing/verify-checkout", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              kind: "subscription",
-              subscriptionId: resp.razorpay_subscription_id || data.subscriptionId,
-              paymentId: resp.razorpay_payment_id,
-              signature: resp.razorpay_signature,
-            }),
-          });
-          if (verify.ok) {
-            const verifyData = (await verify.json().catch(() => ({}))) as { activated?: boolean };
-            setMessage(
-              verifyData.activated
-                ? `${tier.name} is active. Your monthly page allowance is ready.`
-                : `${tier.name} payment received; activation confirmation is in progress.`,
-            );
+        modal: {
+          ondismiss: () => {
+            setBusyCode(null);
             router.refresh();
-          } else {
-            setError("Payment received; activation confirmation is pending.");
+          },
+        },
+        handler: async (resp: Record<string, string>) => {
+          try {
+            const verify = await fetch("/api/billing/verify-checkout", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                kind: "subscription",
+                subscriptionId: resp.razorpay_subscription_id || data.subscriptionId,
+                paymentId: resp.razorpay_payment_id,
+                signature: resp.razorpay_signature,
+              }),
+            });
+            const verifyData = (await verify.json().catch(() => ({}))) as { activated?: boolean; error?: string };
+            if (verify.ok) {
+              setMessage(
+                verifyData.activated
+                  ? `${tier.name} is active. Your monthly page allowance is ready.`
+                  : `${tier.name} payment received; activation confirmation is in progress.`,
+              );
+              router.refresh();
+            } else {
+              setError(verifyData.error || "Payment received; activation confirmation is pending.");
+            }
+          } catch {
+            setError("Payment received; activation confirmation is pending. Check Billing before paying again.");
+          } finally {
+            setBusyCode(null);
           }
         },
       });
+      rzp.on("payment.failed", (failed) => {
+        setError(failed?.error?.description || "Payment failed. Check Billing before starting another payment.");
+        setBusyCode(null);
+      });
       rzp.open();
+      modalOpened = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Checkout failed.");
     } finally {
-      setBusyCode(null);
+      if (!modalOpened) setBusyCode(null);
     }
   }
 
   async function buyPaygPack(pack: CatalogPackRow) {
     if (busyCode || !readinessReady || !isPaidPersonal) return;
     setBusyCode(pack.code);
-    setError("");
+    setPaygError("");
+    setPaygMessage("");
     setBlocked(false);
-    setMessage("");
+    let modalOpened = false;
     try {
+      await loadRazorpayCheckout();
       const url = workspaceId
         ? `/api/billing/create-payg-order?workspaceId=${encodeURIComponent(workspaceId)}`
         : "/api/billing/create-payg-order";
@@ -192,49 +219,70 @@ export default function UpgradeClient({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not start extra-pages checkout.");
 
-      const RazorpayCtor = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
-      if (!RazorpayCtor) throw new Error("Razorpay checkout script is loading. Try again.");
+      const RazorpayCtor = (window as unknown as {
+        Razorpay?: new (opts: Record<string, unknown>) => {
+          open: () => void;
+          on: (event: string, cb: (resp?: { error?: { description?: string } }) => void) => void;
+        };
+      }).Razorpay;
+      if (!RazorpayCtor) throw new Error("Payment checkout is unavailable. Please retry.");
 
       const rzp = new RazorpayCtor({
         key: data.keyId,
         order_id: data.orderId,
         name: "Bankverto",
         description: pack.name,
-        handler: async (resp: Record<string, string>) => {
-          const verify = await fetch("/api/billing/verify-checkout", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              kind: "order",
-              orderId: resp.razorpay_order_id || data.orderId,
-              paymentId: resp.razorpay_payment_id,
-              signature: resp.razorpay_signature,
-            }),
-          });
-          if (verify.ok) {
-            const verifyData = (await verify.json().catch(() => ({}))) as { activated?: boolean };
-            setMessage(
-              verifyData.activated
-                ? `${pack.name} added to your Personal workspace.`
-                : `${pack.name} payment received; page credit confirmation is in progress.`,
-            );
+        modal: {
+          ondismiss: () => {
+            setBusyCode(null);
             router.refresh();
-          } else {
-            setError("Payment received; page credit confirmation is pending.");
+          },
+        },
+        handler: async (resp: Record<string, string>) => {
+          try {
+            const verify = await fetch("/api/billing/verify-checkout", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                kind: "order",
+                orderId: resp.razorpay_order_id || data.orderId,
+                paymentId: resp.razorpay_payment_id,
+                signature: resp.razorpay_signature,
+              }),
+            });
+            const verifyData = (await verify.json().catch(() => ({}))) as { activated?: boolean; error?: string };
+            if (verify.ok) {
+              setPaygMessage(
+                verifyData.activated
+                  ? `${pack.name} added to your Personal workspace.`
+                  : `${pack.name} payment received; page credit confirmation is in progress.`,
+              );
+              router.refresh();
+            } else {
+              setPaygError(verifyData.error || "Payment received; page credit confirmation is pending.");
+            }
+          } catch {
+            setPaygError("Payment received; page credit confirmation is pending. Check Billing before paying again.");
+          } finally {
+            setBusyCode(null);
           }
         },
       });
+      rzp.on("payment.failed", (failed) => {
+        setPaygError(failed?.error?.description || "Payment failed. Check Billing before starting another payment.");
+        setBusyCode(null);
+      });
       rzp.open();
+      modalOpened = true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Extra-pages checkout failed.");
+      setPaygError(e instanceof Error ? e.message : "Extra-pages checkout failed.");
     } finally {
-      setBusyCode(null);
+      if (!modalOpened) setBusyCode(null);
     }
   }
 
   return (
     <div className="upgrade-stack">
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
       <div className="workspace-card upgrade-header">
         <div>
           <span className="caldera-chip-lemon" style={{ marginBottom: 6 }}>
@@ -403,6 +451,16 @@ export default function UpgradeClient({
               ? "One-time top-up packs scoped to your Personal workspace. Used after your monthly quota, FIFO by earliest expiry."
               : "Upgrade to a paid plan to buy extra pages."}
           </p>
+          {paygMessage && (
+            <div role="status" className="status-banner ok" style={{ marginTop: 12 }}>
+              {paygMessage}
+            </div>
+          )}
+          {paygError && (
+            <div role="alert" className="status-banner error" style={{ marginTop: 12 }}>
+              {paygError}
+            </div>
+          )}
           <div className="ca-payg-grid" style={{ marginTop: 16 }}>
             {packs.map((pack) => (
               <div key={pack.code} className="ca-payg-card">

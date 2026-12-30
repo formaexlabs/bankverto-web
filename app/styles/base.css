@@ -316,6 +316,30 @@ textarea:focus-visible {
   font-size: 16px;
 }
 
+.capsule-secondary {
+  background: var(--color-surface-3);
+  color: var(--color-ink);
+  border: var(--border-strong);
+  height: 44px;
+  padding: 10px 20px;
+}
+
+.capsule-secondary:hover:not(:disabled) {
+  background: var(--color-paper);
+  border-color: var(--color-ink);
+}
+
+.capsule-secondary:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
+}
+
+.capsule-secondary.capsule-lg {
+  height: 50px;
+  padding: 12px 24px;
+  font-size: 16px;
+}
+
 .capsule-charcoal {
   background: var(--color-charcoal);
   color: var(--color-on-accent);

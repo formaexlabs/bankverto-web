@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import {useRouter} from 'next/navigation';
 import {formatDateTime} from '@/lib/display-date';
 import styles from './AdminWorkspace.module.css';
 
@@ -18,6 +19,7 @@ type ResetResult = {
 };
 
 export default function AdminQuotaReset({lastReset = null}: {lastReset?: LastQuotaReset | null}) {
+  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -51,6 +53,7 @@ export default function AdminQuotaReset({lastReset = null}: {lastReset?: LastQuo
         resetCount: nextResult.resetCount,
       });
       setConfirming(false);
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not reset user quotas.');
     } finally {

@@ -83,20 +83,29 @@ export async function POST(request: Request) {
     targetEmail = authUserRes.user.email ?? null;
   } else {
     const normalizedEmail = rawIdentifier.toLowerCase();
-    const {data: profileRow, error: profileErr} = await admin
-      .from('profiles')
-      .select('id,email')
-      .ilike('email', normalizedEmail)
-      .maybeSingle();
+    const perPage = 1000;
+    const maxPages = 20;
+    let matchedUser: {id: string; email?: string | null} | null = null;
 
-    if (profileErr) {
-      return reply({error: 'Could not look up user by email.'}, 500);
+    for (let page = 1; page <= maxPages; page++) {
+      const {data: listRes, error: listErr} = await admin.auth.admin.listUsers({page, perPage});
+      if (listErr || !listRes) {
+        return reply({error: 'Could not look up user by email.'}, 500);
+      }
+      const users = Array.isArray(listRes.users) ? listRes.users : [];
+      const found = users.find((u) => typeof u.email === 'string' && u.email.trim().toLowerCase() === normalizedEmail);
+      if (found) {
+        matchedUser = {id: found.id, email: found.email ?? normalizedEmail};
+        break;
+      }
+      if (users.length < perPage) break;
     }
-    if (!profileRow?.id) {
+
+    if (!matchedUser?.id) {
       return reply({error: 'No user found with that email address.'}, 404);
     }
-    targetUserId = profileRow.id;
-    targetEmail = profileRow.email ?? normalizedEmail;
+    targetUserId = matchedUser.id;
+    targetEmail = matchedUser.email ?? normalizedEmail;
   }
 
   // 2. Resolve billing plan.

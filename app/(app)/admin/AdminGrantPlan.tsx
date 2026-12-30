@@ -1,6 +1,7 @@
 'use client';
 
 import {type FormEvent, useState} from 'react';
+import {useRouter} from 'next/navigation';
 import {formatDateTime} from '@/lib/display-date';
 import styles from './AdminWorkspace.module.css';
 
@@ -33,6 +34,7 @@ const PLAN_OPTIONS = [
 ];
 
 export default function AdminGrantPlan() {
+  const router = useRouter();
   const [userIdentifier, setUserIdentifier] = useState('');
   const [planCode, setPlanCode] = useState('personal_pro');
   const [durationMonths, setDurationMonths] = useState('1');
@@ -81,6 +83,7 @@ export default function AdminGrantPlan() {
         usageRowsReset: typeof payload.usageRowsReset === 'number' ? payload.usageRowsReset : 0,
         auditRecorded: Boolean(payload.auditRecorded),
       });
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not grant plan.');
     } finally {
