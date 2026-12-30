@@ -58,6 +58,10 @@ Start free with **no overlap** between Personal and CA quotas:
 
 View current monthly/annual plans, page packs, and USD/INR availability at **[bankverto.com/pricing](https://bankverto.com/pricing)**.
 
+<br>
+
+![Bankverto pricing — Personal plans and one-time 12-month extra page packs](docs/assets/pricing-overview.png)
+
 ---
 
 ## Privacy & Security
