@@ -300,12 +300,22 @@ export function classifyStatementRowsTier1(params: {
     if (
       row.direction === 'credit' &&
       (isolated.rail === 'interest' ||
-        /\b(?:int(?:erest)?\s*(?:credited|cr|pd)|sb\s*int|fd\s*int|interest\s*payout|qtrly\s*int)\b/i.test(
+        /\b(?:int(?:erest)?\s*(?:credit(?:ed)?|cr|pd)|savings?\s+interest|sb\s*int|fd\s*int|interest\s*payout|qtrly\s*int)\b/i.test(
           combinedText,
         ))
     ) {
       const cat = resolveForRow('Interest Income', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.98, 'Matched bank interest credit');
+    }
+
+    if (
+      row.direction === 'credit' &&
+      /\bnach\b/i.test(combinedText) &&
+      /\b(?:div|idv|dividend|int(?:erest)?)\b/i.test(combinedText)
+    ) {
+      const isDiv = /\b(?:div|idv|dividend)\b/i.test(combinedText);
+      const cat = resolveForRow(isDiv ? 'Dividends & Returns' : 'Interest Income', row.direction, categories);
+      if (cat) return makeResult(cat, 'deterministic', 0.94, isDiv ? 'Matched NACH dividend credit' : 'Matched NACH interest credit');
     }
 
     if (

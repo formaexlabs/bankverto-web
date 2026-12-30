@@ -243,3 +243,52 @@ test('Multi-line stitching & math guardrails merge orphan sweep continuations an
   assert.equal(result.rows[0].review_required, false);
   assert.equal(result.rows[1].review_required, false);
 });
+
+test('Tier 1 classifies Indian brokerage, EMI, savings interest, NACH dividend, UPI Lite and skips negative lookalikes', () => {
+  const categories = FULL_CANONICAL_CATEGORIES.map((c, i) => ({
+    id: `cat-${i}`,
+    name: c.name,
+    kind: c.kind,
+    workspace_id: null,
+  }));
+  const rows = [
+    { statement_sequence: 1, merchant_raw: 'UPI/LiteLoad/123456789012/TopUp', direction: 'debit', amount: '500.00' },
+    { statement_sequence: 2, merchant_raw: 'UPI/DR/123456789012/mStockic/HDFC/Merchant', direction: 'debit', amount: '1000.00' },
+    { statement_sequence: 3, merchant_raw: 'UPI/DR/123456789012/Fyers Se/ICIC/Margin', direction: 'debit', amount: '2000.00' },
+    { statement_sequence: 4, merchant_raw: 'IMPS/123456789012/FYERSSECURIT IES/HDFC0000123/Fund', direction: 'debit', amount: '5000.00' },
+    { statement_sequence: 5, merchant_raw: 'UPI/DR/123456789012/Tradetron/YESB/Algo', direction: 'debit', amount: '300.00' },
+    { statement_sequence: 6, merchant_raw: 'UPI/DR/123456789012/Bookmysh/AXIS/Tickets', direction: 'debit', amount: '450.00' },
+    { statement_sequence: 7, merchant_raw: 'POS-VISA/GOOGLEPLAY/MUMBAI/1234', direction: 'debit', amount: '199.00' },
+    { statement_sequence: 8, merchant_raw: 'UPI/DR/123456789012/APPLE ME/HDFC/Plan', direction: 'debit', amount: '99.00' },
+    { statement_sequence: 9, merchant_raw: 'MONTHLY SAVINGS INTEREST CREDIT', direction: 'credit', amount: '124.50' },
+    { statement_sequence: 10, merchant_raw: 'EMI DEBIT 154716943', direction: 'debit', amount: '4520.00' },
+    { statement_sequence: 11, merchant_raw: 'NACH/CR/ACME LTD/DIVIDEND 2026', direction: 'credit', amount: '750.00' },
+    { statement_sequence: 12, merchant_raw: 'UPI/CR/123456789012/GOOGLE INDIA DI/Reward', direction: 'credit', amount: '15.00' },
+    { statement_sequence: 13, merchant_raw: 'UPI/DR/123456789012/PINEAPPLE JUICE/Snack', direction: 'debit', amount: '80.00' },
+    { statement_sequence: 14, merchant_raw: 'INTERNAL TRANSFER TO SAVINGS', direction: 'credit', amount: '1000.00' },
+    { statement_sequence: 15, merchant_raw: 'NACH/UNKNOWN CORP/123456', direction: 'debit', amount: '600.00' },
+  ];
+  const results = classifyStatementRowsTier1({
+    rows,
+    workspaceType: 'personal',
+    categories,
+  });
+  const got = results.map((r) => r.categoryName);
+  assert.deepEqual(got, [
+    'Transfers',
+    'Investments',
+    'Investments',
+    'Investments',
+    'Investments',
+    'Entertainment',
+    'Subscriptions',
+    'Subscriptions',
+    'Interest Income',
+    'Loans & EMIs',
+    'Dividends & Returns',
+    'Refunds & Reversals',
+    null,
+    'Transfers',
+    null,
+  ]);
+});

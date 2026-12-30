@@ -176,9 +176,16 @@ const MERCHANT_COMPLETIONS: Array<{ pattern: RegExp; name: string; category: str
   { pattern: /\blicpginew\b/i, name: 'LIC Insurance', category: 'Insurance' },
   { pattern: /\bzerodha\b/i, name: 'Zerodha', category: 'Investments' },
   { pattern: /\bgroww\b/i, name: 'Groww', category: 'Investments' },
+  { pattern: /\bfyers(?:\s*se(?:curit\s*ies|curities)?)?(?=\b|[\s/])/i, name: 'Fyers Securities', category: 'Investments' },
+  { pattern: /\bmstock\w*\b/i, name: 'mStock (Mirae Asset)', category: 'Investments' },
+  { pattern: /\bmirae\s*asset(?:\s*capital(?:\s*markets)?)?\b/i, name: 'Mirae Asset Capital Markets', category: 'Investments' },
+  { pattern: /\btradetron\b/i, name: 'Tradetron', category: 'Investments' },
   { pattern: /\bcred(?:\s*club|\.club)?\b/i, name: 'CRED', category: 'Credit Card Payments' },
   { pattern: /\bgoogle\s*india\s*di\w*\b/i, name: 'Google Pay Rewards', category: 'Refunds & Reversals' },
-  { pattern: /\bbookmyshow\b/i, name: 'BookMyShow', category: 'Entertainment' },
+  { pattern: /\b(?:google\s*play|googleplay)\b/i, name: 'Google Play', category: 'Subscriptions' },
+  { pattern: /\b(?:apple\s*me(?:dia)?|apple\.com\/bill|apple\s*services)\b/i, name: 'Apple Media Services', category: 'Subscriptions' },
+  { pattern: /\b(?:liteload|upi\s*lite)\b/i, name: 'UPI Lite Top-Up', category: 'Transfers' },
+  { pattern: /\bbookmysh\w*\b/i, name: 'BookMyShow', category: 'Entertainment' },
 
   // Global merchants & SaaS
   { pattern: /\buber(?:\s*eats)?\b/i, name: 'Uber', category: 'Transport' },

@@ -161,3 +161,34 @@ for (const [raw, dir, expectedTitle, expectedCat, expectedRail] of intlCases) {
 }
 
 console.log('PASS universal narration parser & transactionMeaning across Kotak, Indian banks, and international protocols');
+
+// 5. Indian brokerage, digital subscriptions, UPI Lite & negative guardrails
+{
+  const { matchKnownMerchant } = await import('../lib/universal-narration-parser.ts');
+  const positiveMerchants = [
+    ['UPI/LiteLoad/123456789012/TopUp', 'UPI Lite Top-Up', 'Transfers'],
+    ['UPI/DR/123456789012/mStockic/HDFC/Merchant', 'mStock (Mirae Asset)', 'Investments'],
+    ['UPI/DR/123456789012/Fyers Se/ICIC/Margin', 'Fyers Securities', 'Investments'],
+    ['IMPS/123456789012/FYERSSECURIT IES/HDFC0000123/Fund', 'Fyers Securities', 'Investments'],
+    ['UPI/DR/123456789012/Tradetron/YESB/Algo', 'Tradetron', 'Investments'],
+    ['UPI/DR/123456789012/Bookmysh/AXIS/Tickets', 'BookMyShow', 'Entertainment'],
+    ['POS-VISA/GOOGLEPLAY/MUMBAI/1234', 'Google Play', 'Subscriptions'],
+    ['UPI/DR/123456789012/APPLE ME/HDFC/Plan', 'Apple Media Services', 'Subscriptions'],
+    ['NEFT/MIRAE ASSET CAPITAL MARKETS/REF123', 'Mirae Asset Capital Markets', 'Investments'],
+  ];
+  for (const [raw, expectedName, expectedCat] of positiveMerchants) {
+    const m = matchKnownMerchant(raw);
+    assert.equal(m.display, expectedName, `merchant name mismatch for ${raw}`);
+    assert.equal(m.category, expectedCat, `merchant category mismatch for ${raw}`);
+  }
+  // Existing Google Pay Rewards rule must NOT be shadowed by Google Play
+  const gpay = matchKnownMerchant('UPI/CR/123456789012/GOOGLE INDIA DI/Reward');
+  assert.equal(gpay.display, 'Google Pay Rewards');
+  assert.equal(gpay.category, 'Refunds & Reversals');
+
+  // Negative guardrails
+  assert.equal(matchKnownMerchant('UPI/DR/123456789012/PINEAPPLE JUICE/Snack').category, null);
+  assert.equal(matchKnownMerchant('INTERNAL TRANSFER TO SAVINGS').category, null);
+  assert.equal(matchKnownMerchant('NACH/UNKNOWN CORP/123456').category, null);
+  console.log('PASS Indian brokerage, subscriptions, UPI Lite & negative merchant guardrails');
+}
