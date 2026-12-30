@@ -22,5 +22,7 @@ DROP FUNCTION IF EXISTS public.claim_modal_gemma_transaction_enrichment(p_docume
 DROP TABLE IF EXISTS public.bv_jobs;
 DROP TABLE IF EXISTS public.bv_results;
 DROP TABLE IF EXISTS public.bv_transactions;
+DROP POLICY IF EXISTS bv_storage_insert ON storage.objects;
+DROP POLICY IF EXISTS bv_storage_read ON storage.objects;
 DROP TABLE IF EXISTS public.bv_documents;
 DROP TABLE IF EXISTS public.modal_ca_enrichment_claims;
