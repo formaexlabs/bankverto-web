@@ -633,7 +633,7 @@ test('retries transient 429 honoring Retry-After <= 8s and reports safe metadata
       success: true,
       result: {
         usage: { prompt_tokens: 1000, completion_tokens: 200 },
-        choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ items: [{ clean_description: 'UPI Payment To Acme', merchant_name: 'Acme', category_slug: 'groceries', payment_rail: 'upi', purpose_context: null, transaction_intent: 'Merchant Purchase', confidence: 0.92, needs_review: false, review_reason: null }] }) } }],
+        choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ items: [{ index: 0, clean_description: 'UPI Payment To Acme', merchant_name: 'Acme', category_slug: 'groceries', payment_rail: 'upi', purpose_context: null, transaction_intent: 'Merchant Purchase', confidence: 0.92, needs_review: false, review_reason: null }] }) } }],
       },
     });
   });
@@ -697,7 +697,7 @@ test('logs safe primary fallback warning when primary fails with 400 param error
     return Response.json({
       success: true,
       result: {
-        choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ items: [{ clean_description: 'Card Payment To Coffee Shop', merchant_name: 'Coffee Shop', category_slug: 'food-and-dining', payment_rail: 'card', purpose_context: null, transaction_intent: 'Merchant Purchase', confidence: 0.9, needs_review: false, review_reason: null }] }) } }],
+        choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ items: [{ index: 0, clean_description: 'Card Payment To Coffee Shop', merchant_name: 'Coffee Shop', category_slug: 'food-and-dining', payment_rail: 'card', purpose_context: null, transaction_intent: 'Merchant Purchase', confidence: 0.9, needs_review: false, review_reason: null }] }) } }],
       },
     });
   });

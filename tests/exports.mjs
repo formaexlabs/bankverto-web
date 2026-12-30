@@ -65,6 +65,18 @@ assert.deepEqual(
   transactionExportRow({statement_sequence:1,transaction_date:'2026-11-01',transaction_label:'UPI payment sent',manual_description:'Monthly groceries',merchant_raw:'BANK RAW',amount:'10.01',direction:'debit',transaction_type:'transfer'}),
   [1,'2026-11-01','Monthly groceries','transfer','','10.01','','','','BANK RAW']
 );
+assert.equal(
+  transactionExportRow({statement_sequence:2,transaction_date:'2026-11-02',merchant_raw:'SUPERMARKET',amount:'250.00',direction:'debit',category_name:'Groceries',transaction_type:'expense'})[3],
+  'Groceries',
+);
+assert.equal(
+  transactionExportRow({statement_sequence:3,transaction_date:'2026-11-02',merchant_raw:'SUPERMARKET',amount:'250.00',direction:'debit',category_name:'  ',transaction_type:'transfer'})[3],
+  'transfer',
+);
+assert.equal(
+  transactionExportRow({statement_sequence:4,transaction_date:'2026-11-02',merchant_raw:'UNKNOWN ROW',amount:'10.00',direction:'debit',category_name:null,transaction_type:null})[3],
+  'Uncategorized',
+);
 
 assert.equal(transactionExportRow({description:'Historical extracted text',merchant_raw:'Original',transaction_label:'Payment'})[2],'Payment');
 {

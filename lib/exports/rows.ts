@@ -120,11 +120,13 @@ export function transactionExportRow(
   const displayDate = effectiveRowDate(row, dateBasis) || row.transaction_date;
   const rail = meaning.railLabel || railFallbackLabel(row.payment_rail) || '';
   const reference = meaning.reference || fallbackReference(row);
+  const explicitCategory = typeof row.category_name === 'string' ? row.category_name.trim() : '';
+  const txType = typeof row.transaction_type === 'string' ? row.transaction_type.trim() : '';
   return [
     row.statement_sequence,
     displayDate,
     meaning.title,
-    row.transaction_type || meaning.inferredCategory || 'Uncategorized',
+    explicitCategory || txType || meaning.inferredCategory || 'Uncategorized',
     rail,
     row.direction === 'debit' ? amount : '',
     row.direction === 'credit' ? amount : '',

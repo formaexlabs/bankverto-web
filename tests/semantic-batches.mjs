@@ -150,7 +150,8 @@ test('contextual classifyTransactions passes explicit max_completion_tokens head
     seen.push({count:items.length,maxCompletionTokens:body.max_completion_tokens});
     return Response.json({
       success:true,
-      result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:items.map(()=>({
+      result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:items.map((item)=>({
+        index:item.index,
         clean_description:'Card Payment To Acme',
         merchant_name:'Acme',
         category_slug:'groceries',
@@ -174,12 +175,61 @@ test('contextual classifyTransactions passes explicit max_completion_tokens head
   assert.ok(seen[1].maxCompletionTokens>=1200);
 });
 
-test('extra items in model response never throw TypeError and valid rows survive',async context=>{
+test('extra items in model response are rejected rather than shifting or persisting phantom rows',async context=>{
   context.mock.method(globalThis,'fetch',async()=>Response.json({
     success:true,
     result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[
-      {clean_description:'Card Payment To Acme',merchant_name:'Acme',category_slug:'groceries',confidence:0.92,needs_review:false,review_reason:null},
-      {clean_description:'Extra Phantom Item',merchant_name:'Phantom',category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+      {index:0,clean_description:'Card Payment To Acme',merchant_name:'Acme',category_slug:'groceries',confidence:0.92,needs_review:false,review_reason:null},
+      {index:1,clean_description:'Extra Phantom Item',merchant_name:'Phantom',category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+    ]})}}]},
+  }));
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  await assert.rejects(
+    ()=>provider.classifyTransactions(
+      [{direction:'debit',rawNarration:'CARD ACME STORE',amount:'10.00',currency:'INR',workspaceType:'personal'}],
+      undefined,
+      {contextual:true,workspaceType:'personal'},
+    ),
+    err=>err instanceof WorkersAiError&&err.message==='invalid_output'&&err.cause==='field:items/rule:length_mismatch',
+  );
+});
+
+test('dropped item in contextual response is rejected without shifting onto chunk[0]',async context=>{
+  const makeItem=(index,desc)=>({index,clean_description:desc,merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null});
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  const rows=[
+    {direction:'debit',rawNarration:'ROW ZERO ALPHA',amount:'10.00',currency:'INR',workspaceType:'personal'},
+    {direction:'debit',rawNarration:'ROW ONE BETA',amount:'20.00',currency:'INR',workspaceType:'personal'},
+    {direction:'debit',rawNarration:'ROW TWO GAMMA',amount:'30.00',currency:'INR',workspaceType:'personal'},
+  ];
+  for(const payload of [
+    [makeItem(1,'Meaning One'),makeItem(2,'Meaning Two')],
+    [{clean_description:'Meaning One',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},{clean_description:'Meaning Two',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null}],
+  ]){
+    context.mock.method(globalThis,'fetch',async()=>Response.json({
+      success:true,
+      result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:payload})}}]},
+    }));
+    await assert.rejects(
+      ()=>provider.classifyTransactions(rows,undefined,{contextual:true,workspaceType:'personal'}),
+      err=>err instanceof WorkersAiError&&err.message==='invalid_output'&&err.cause==='field:items/rule:length_mismatch',
+    );
+    context.mock.restoreAll();
+  }
+});
+
+test('reordered valid unique indices map each meaning to its exact chunk row',async context=>{
+  context.mock.method(globalThis,'fetch',async()=>Response.json({
+    success:true,
+    result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[
+      {index:1,clean_description:'Meaning For Row One',merchant_name:'Beta',category_slug:'food-and-dining',confidence:0.92,needs_review:false,review_reason:null},
+      {index:0,clean_description:'Meaning For Row Zero',merchant_name:'Alpha',category_slug:'groceries',confidence:0.94,needs_review:false,review_reason:null},
     ]})}}]},
   }));
   const provider=createStatementWorkersAi({
@@ -187,12 +237,56 @@ test('extra items in model response never throw TypeError and valid rows survive
     BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
   });
   const result=await provider.classifyTransactions(
-    [{direction:'debit',rawNarration:'CARD ACME STORE',amount:'10.00',currency:'INR',workspaceType:'personal'}],
+    [
+      {direction:'debit',rawNarration:'ROW ZERO ALPHA',amount:'10.00',currency:'INR',workspaceType:'personal'},
+      {direction:'debit',rawNarration:'ROW ONE BETA',amount:'20.00',currency:'INR',workspaceType:'personal'},
+    ],
     undefined,
     {contextual:true,workspaceType:'personal'},
   );
-  assert.equal(result.length,1);
-  assert.equal(result[0].title,'Card Payment To Acme');
+  assert.deepEqual(result.map(r=>[r.index,r.title,r.category]),[
+    [0,'Meaning For Row Zero','Groceries'],
+    [1,'Meaning For Row One','Food & Dining'],
+  ]);
+});
+
+test('duplicate, missing, or non-integer indices in contextual response are rejected',async context=>{
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  const rows=[
+    {direction:'debit',rawNarration:'ROW ZERO ALPHA',amount:'10.00',currency:'INR',workspaceType:'personal'},
+    {direction:'debit',rawNarration:'ROW ONE BETA',amount:'20.00',currency:'INR',workspaceType:'personal'},
+  ];
+  const badPayloads=[
+    [
+      {index:0,clean_description:'Dup A',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+      {index:0,clean_description:'Dup B',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+      'field:index/rule:duplicate_index',
+    ],
+    [
+      {clean_description:'Missing Idx A',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+      {index:1,clean_description:'Valid B',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+      'field:index/rule:invalid_index',
+    ],
+    [
+      {index:'0',clean_description:'String Idx A',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+      {index:1,clean_description:'Valid B',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+      'field:index/rule:invalid_index',
+    ],
+  ];
+  for(const [a,b,expectedCause] of badPayloads){
+    context.mock.method(globalThis,'fetch',async()=>Response.json({
+      success:true,
+      result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[a,b]})}}]},
+    }));
+    await assert.rejects(
+      ()=>provider.classifyTransactions(rows,undefined,{contextual:true,workspaceType:'personal'}),
+      err=>err instanceof WorkersAiError&&err.message==='invalid_output'&&err.cause===expectedCause,
+    );
+    context.mock.restoreAll();
+  }
 });
 
 test('all-invalid semantic items preserve model, subStage parse, and static PII-free rule detail',async context=>{
@@ -204,7 +298,7 @@ test('all-invalid semantic items preserve model, subStage parse, and static PII-
     context.mock.method(globalThis,'fetch',async()=>Response.json({
       success:true,
       result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[
-        {clean_description:`Payment ${secret}`,merchant_name:secret,category_slug:'groceries',confidence:'0.9'},
+        {index:0,clean_description:`Payment ${secret}`,merchant_name:secret,category_slug:'groceries',confidence:'0.9'},
       ]})}}]},
     }));
     const provider=createStatementWorkersAi({
