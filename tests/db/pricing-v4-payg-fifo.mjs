@@ -7,7 +7,11 @@ const migrationSql = fs.readFileSync(
   'utf8',
 );
 const freePaygMigrationSql = fs.readFileSync(
-  'database/supabase/migrations/20261230140000_allow_free_plan_payg.sql',
+  'database/supabase/migrations/20261230135959_allow_free_plan_payg.sql',
+  'utf8',
+);
+const hardenPaygValidationSql = fs.readFileSync(
+  'database/supabase/migrations/20261230171544_harden_payg_pack_validation.sql',
   'utf8',
 );
 const subRouteSrc = fs.readFileSync('app/api/personal/subscriptions/route.ts', 'utf8');
@@ -273,6 +277,7 @@ await db.exec(`
 // Apply our forward migrations
 await db.exec(migrationSql);
 await db.exec(freePaygMigrationSql);
+await db.exec(hardenPaygValidationSql);
 
 // Attach validate_billing_integrity trigger on payment_transactions & subscriptions
 await db.exec(`
@@ -424,11 +429,34 @@ const docFree = (await db.query(`insert into public.documents(workspace_id, stat
 await db.query(`insert into public.document_usage(document_id, workspace_id, user_id) values($1, $2, $3)`, [docFree, wsFree, uFree]);
 await assert.rejects(() => db.query(`select public.check_document_page_quota($1, 12)`, [docFree]), /monthly_page_limit_reached/);
 
-// Wrong-scope pack fails validate_billing_integrity()
+// Missing, unknown, and wrong-scope pack_code fail validate_billing_integrity()
+await assert.rejects(() => db.query(`
+  insert into public.payment_transactions (user_id, workspace_id, kind, status, amount_inr_paise, currency, razorpay_order_id, metadata)
+  values ($1, $2, 'payg', 'created', 19900, 'INR', 'order_missing_pack', '{}'::jsonb)
+`, [uFree, wsFree]), /payg_pack_code_required/);
+
+await assert.rejects(() => db.query(`
+  insert into public.payment_transactions (user_id, workspace_id, kind, status, amount_inr_paise, currency, razorpay_order_id, metadata)
+  values ($1, $2, 'payg', 'created', 19900, 'INR', 'order_unknown_pack', '{"pack_code":"nonexistent_pack","pages":50}'::jsonb)
+`, [uFree, wsFree]), /payg_pack_not_found/);
+
 await assert.rejects(() => db.query(`
   insert into public.payment_transactions (user_id, workspace_id, kind, status, amount_inr_paise, currency, razorpay_order_id, metadata)
   values ($1, $2, 'payg', 'created', 75000, 'INR', 'order_bad_scope', '{"pack_code":"ca_pages_250","pages":250}'::jsonb)
 `, [uFree, wsFree]), /payg_pack_workspace_mismatch/);
+
+// UPDATE path is also strictly enforced
+await assert.rejects(() => db.query(`
+  update public.payment_transactions set metadata = '{}'::jsonb where id = $1
+`, [txPersonal]), /payg_pack_code_required/);
+
+await assert.rejects(() => db.query(`
+  update public.payment_transactions set metadata = '{"pack_code":"unknown_pack"}'::jsonb where id = $1
+`, [txPersonal]), /payg_pack_not_found/);
+
+await assert.rejects(() => db.query(`
+  update public.payment_transactions set metadata = '{"pack_code":"ca_pages_250"}'::jsonb where id = $1
+`, [txPersonal]), /payg_pack_workspace_mismatch/);
 
 // Document on wsPlus uses monthly 60 FIRST, then overage 15 = 10 from lotSoon + 5 from lotFromWebhook (FIFO)
 const docPlus = (await db.query(`insert into public.documents(workspace_id, status, page_count) values($1, 'queued', 75) returning id`, [wsPlus])).rows[0].id;

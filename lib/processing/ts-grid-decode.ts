@@ -353,16 +353,39 @@ function inflateEntryBounded(
   }
   const lhNameLen = view.getUint16(lh + 26, true);
   const lhExtraLen = view.getUint16(lh + 28, true);
+  const dataStart = lh + 30 + lhNameLen + lhExtraLen;
+  if (dataStart > bytes.length) {
+    throw new Error('invalid_native_statement');
+  }
+  const lhName = new TextDecoder('utf-8').decode(bytes.subarray(lh + 30, lh + 30 + lhNameLen));
+  if (lhName !== meta.name) {
+    failSecurity('unsafe_statement_workbook');
+  }
   if (hasZip64ExtraField(bytes, lh + 30 + lhNameLen, lhExtraLen)) {
     failSecurity('statement_import_limit_exceeded');
   }
-  const dataStart = lh + 30 + lhNameLen + lhExtraLen;
   const dataEnd = dataStart + meta.compressedSize;
   if (dataEnd > bytes.length) {
     throw new Error('invalid_native_statement');
   }
 
   if (meta.method === 0) {
+    const lhCompressedSize = view.getUint32(lh + 18, true);
+    const lhUncompressedSize = view.getUint32(lh + 22, true);
+    const hasDataDescriptor = (lhFlags & 0x08) !== 0;
+    if (meta.compressedSize !== meta.uncompressedSize) {
+      failSecurity('unsafe_statement_workbook');
+    }
+    if (!hasDataDescriptor) {
+      if (lhCompressedSize !== meta.compressedSize || lhUncompressedSize !== meta.uncompressedSize) {
+        failSecurity('unsafe_statement_workbook');
+      }
+    } else if (
+      (lhCompressedSize !== 0 && lhCompressedSize !== meta.compressedSize) ||
+      (lhUncompressedSize !== 0 && lhUncompressedSize !== meta.uncompressedSize)
+    ) {
+      failSecurity('unsafe_statement_workbook');
+    }
     if (
       meta.compressedSize > MAX_UNPACKED ||
       budget.totalActualUnpacked + meta.compressedSize > MAX_UNPACKED

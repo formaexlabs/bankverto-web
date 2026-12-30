@@ -428,16 +428,18 @@ export async function POST(request: Request) {
     }
   }
 
-  // Inspect open subscriptions for this scope (Personal: workspace_id IS NULL; CA: workspace_id = targetWorkspaceId)
+  // Inspect open subscriptions for this scope.
+  // CA unique indexes (subscriptions_one_ca_live / subscriptions_one_ca_checkout) key on workspace_id only,
+  // so CA lookups must NOT filter by user_id (another manager may have created the prior live subscription).
+  // Personal unique indexes (subscriptions_one_personal_live / subscriptions_one_personal_checkout) key on user_id with workspace_id IS NULL.
   const openStatuses = ['created', 'authenticated', 'active', 'pending', 'halted', 'paused'];
-  let openQuery = admin
+  const baseOpenQuery = admin
     .from('subscriptions')
     .select('id,status,razorpay_subscription_id,current_period_end')
-    .eq('user_id', targetUserId)
     .in('status', openStatuses);
-  openQuery = isCaPlan
-    ? openQuery.eq('workspace_id', targetWorkspaceId)
-    : openQuery.is('workspace_id', null);
+  const openQuery = isCaPlan
+    ? baseOpenQuery.eq('workspace_id', targetWorkspaceId)
+    : baseOpenQuery.eq('user_id', targetUserId).is('workspace_id', null);
   const {data: openSubs, error: openSubsErr} = await openQuery;
 
   if (openSubsErr) {

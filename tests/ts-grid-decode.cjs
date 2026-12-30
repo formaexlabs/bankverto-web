@@ -288,6 +288,87 @@ assert.equal(tryDecodeStatementGridTs(xlsMagic, XLSX_MIME).status, 'fallback');
   );
 }
 
+// 5e. LH/CD filename mismatch and stored (method=0) size mismatch checks
+{
+  const wb = Buffer.from(`<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`);
+  const rels = Buffer.from(`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`);
+  const sheet = Buffer.from(`<worksheet><sheetData/></worksheet>`);
+  function buildCustomZip(entries) {
+    const parts = [];
+    const cdParts = [];
+    let offset = 0;
+    for (const e of entries) {
+      const lhNameBuf = Buffer.from(e.lhName ?? e.name, 'utf8');
+      const cdNameBuf = Buffer.from(e.name, 'utf8');
+      const lh = Buffer.alloc(30);
+      lh.writeUInt32LE(0x04034b50, 0);
+      lh.writeUInt16LE(20, 4);
+      lh.writeUInt16LE(e.flags ?? 0, 6);
+      lh.writeUInt16LE(0, 8);
+      lh.writeUInt32LE(e.lhCompSize ?? e.data.length, 18);
+      lh.writeUInt32LE(e.lhUncompSize ?? e.data.length, 22);
+      lh.writeUInt16LE(lhNameBuf.length, 26);
+      parts.push(lh, lhNameBuf, e.data);
+      const cd = Buffer.alloc(46);
+      cd.writeUInt32LE(0x02014b50, 0);
+      cd.writeUInt16LE(20, 4);
+      cd.writeUInt16LE(20, 6);
+      cd.writeUInt16LE(e.flags ?? 0, 8);
+      cd.writeUInt16LE(0, 10);
+      cd.writeUInt32LE(e.cdCompSize ?? e.data.length, 20);
+      cd.writeUInt32LE(e.cdUncompSize ?? e.data.length, 24);
+      cd.writeUInt16LE(cdNameBuf.length, 28);
+      cd.writeUInt32LE(offset, 42);
+      cdParts.push(cd, cdNameBuf);
+      offset += 30 + lhNameBuf.length + e.data.length;
+    }
+    const cdBuf = Buffer.concat(cdParts);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(entries.length, 8);
+    eocd.writeUInt16LE(entries.length, 10);
+    eocd.writeUInt32LE(cdBuf.length, 12);
+    eocd.writeUInt32LE(offset, 16);
+    return Buffer.concat([...parts, cdBuf, eocd]);
+  }
+  const baseEntries = [
+    { name: 'xl/workbook.xml', data: wb },
+    { name: 'xl/_rels/workbook.xml.rels', data: rels },
+  ];
+  const mismatchedNameZip = buildCustomZip([
+    ...baseEntries,
+    { name: 'xl/worksheets/sheet1.xml', lhName: 'xl/worksheets/other1.xml', data: sheet },
+  ]);
+  assert.throws(
+    () => tryDecodeStatementGridTs(mismatchedNameZip, XLSX_MIME),
+    (err) => err instanceof GridDecodeSecurityError && err.code === 'unsafe_statement_workbook',
+    'LH/CD filename mismatch must be rejected',
+  );
+  const storedSizeMismatchZip = buildCustomZip([
+    ...baseEntries,
+    { name: 'xl/worksheets/sheet1.xml', data: sheet, cdUncompSize: sheet.length + 10, lhUncompSize: sheet.length + 10 },
+  ]);
+  assert.throws(
+    () => tryDecodeStatementGridTs(storedSizeMismatchZip, XLSX_MIME),
+    (err) => err instanceof GridDecodeSecurityError && err.code === 'unsafe_statement_workbook',
+    'stored entry compressedSize !== uncompressedSize must be rejected',
+  );
+  const storedLhCdMismatchZip = buildCustomZip([
+    ...baseEntries,
+    { name: 'xl/worksheets/sheet1.xml', data: sheet, lhCompSize: sheet.length - 1, lhUncompSize: sheet.length - 1 },
+  ]);
+  assert.throws(
+    () => tryDecodeStatementGridTs(storedLhCdMismatchZip, XLSX_MIME),
+    (err) => err instanceof GridDecodeSecurityError && err.code === 'unsafe_statement_workbook',
+    'stored entry LH/CD size mismatch without data descriptor must be rejected',
+  );
+  const validDataDescriptorZip = buildCustomZip([
+    ...baseEntries,
+    { name: 'xl/worksheets/sheet1.xml', data: sheet, flags: 0x08, lhCompSize: 0, lhUncompSize: 0 },
+  ]);
+  assert.equal(tryDecodeStatementGridTs(validDataDescriptorZip, XLSX_MIME).status, 'decoded');
+}
+
 // 6. Parity check against actual raw_grid.py via Python 3 (-B avoids __pycache__)
 const pyCheck = spawnSync(
   'python3',

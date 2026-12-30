@@ -32,6 +32,10 @@ for(const caCode of ['ca_solo','ca_solo_annual','ca_practice','ca_practice_annua
  assert(grantPlanRoute.includes(`'${caCode}'`),'grant-plan allowlist must include '+caCode);
 }
 assert(grantPlanRoute.includes("workspace_id: isCaPlan ? targetWorkspaceId : null"),'Personal plan grants must keep subscriptions.workspace_id = null');
+assert(
+ /isCaPlan\s*\?\s*baseOpenQuery\.eq\('workspace_id',\s*targetWorkspaceId\)\s*:\s*baseOpenQuery\.eq\('user_id',\s*targetUserId\)\.is\('workspace_id',\s*null\)/.test(grantPlanRoute),
+ 'grant-plan CA openSubs query must match by workspace_id only (not user_id) to align with subscriptions_one_ca_live',
+);
 assert(grantPlanRoute.includes("? 'grant_plan'"),'grant-plan must default action to grant_plan for backward compatibility');
 assert(grantPlanRoute.includes("action === 'grant_payg_pages'"),'grant-plan must support grant_payg_pages action');
 assert(grantPlanRoute.includes('pages > 25000')&&grantPlanRoute.includes('validityMonths > 36'),'grant_payg_pages must enforce bounds');
