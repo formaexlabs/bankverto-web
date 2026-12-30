@@ -13,6 +13,10 @@ Convert PDFs, scanned images, and bank exports into verified, review-ready recor
 
 [Website](https://bankverto.com) &nbsp;·&nbsp; [Pricing](https://bankverto.com/pricing) &nbsp;·&nbsp; [Security](https://bankverto.com/security) &nbsp;·&nbsp; [Privacy](https://bankverto.com/privacy)
 
+<br>
+
+![Bankverto — Bank statements, turned into clean books](docs/assets/hero.png)
+
 </div>
 
 ---
