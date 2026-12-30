@@ -11,7 +11,7 @@ const freePaygMigrationSql = fs.readFileSync(
   'utf8',
 );
 const hardenPaygValidationSql = fs.readFileSync(
-  'database/supabase/migrations/20261230171544_harden_payg_pack_validation.sql',
+  'database/supabase/migrations/20261230172424_harden_payg_pack_validation.sql',
   'utf8',
 );
 const subRouteSrc = fs.readFileSync('app/api/personal/subscriptions/route.ts', 'utf8');
