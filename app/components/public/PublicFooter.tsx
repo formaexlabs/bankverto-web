@@ -92,7 +92,7 @@ export default function PublicFooter() {
 
             <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} transition={SPRING_MICRO}>
               <a
-                href="mailto:support.bankverto@gmail.com"
+                href="mailto:support@bankverto.com"
                 aria-label="Email support"
                 title="Email support"
                 className="caldera-footer-disc"
@@ -146,7 +146,7 @@ export default function PublicFooter() {
             <div>
               <hr className="dotted-rule" style={{ marginBottom: 16 }} />
               <div style={{ fontSize: 13, color: "var(--color-muted)" }}>
-                © 2026 Formaexlabs. All rights reserved. • Mumbai, India • DPDP Act 2023 Compliant
+                © 2026 Formaexlabs. All rights reserved. • Mumbai, India • DPDP Act 2023 Aligned
               </div>
             </div>
           </div>

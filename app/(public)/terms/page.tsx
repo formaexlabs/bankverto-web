@@ -70,8 +70,10 @@ const SECTIONS: LegalSection[] = [
           away.
         </li>
         <li>
-          <strong>Pay-As-You-Go Page Packs:</strong> CA page packs (500, 2,000, or 5,000 pages)
-          remain valid for 12 months from the date of purchase.
+          <strong>Pay-As-You-Go Page Packs:</strong> One-time extra page packs are available on
+          paid Personal and CA plans; see the active packs listed on{" "}
+          <a href="/pricing">/pricing</a>. Purchased page packs remain valid for 12 months from the
+          date of purchase.
         </li>
         <li>
           <strong>Refund Policy:</strong> The price, billing cycle, renewal terms, and limits

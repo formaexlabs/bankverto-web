@@ -2,12 +2,12 @@ export const LEGAL_ENTITY = {
   brand: "Bankverto",
   company: "Formaexlabs",
   city: "Mumbai, Maharashtra, India",
-  address: "Formaexlabs, Mumbai, Maharashtra 400001, India",
+  address: "Mumbai, Maharashtra, India",
   grievanceOfficer: "Grievance Officer — Formaexlabs",
-  grievanceEmail: "privacy@bankverto.com",
+  grievanceEmail: "support@bankverto.com",
   supportEmail: "support@bankverto.com",
-  policyVersion: "2026-12-04",
-  gstStatus: "registered",
+  policyVersion: "2026-12-30",
+  gstStatus: "unregistered",
 } as const;
 
 export function legalBusiness() {
@@ -16,8 +16,8 @@ export function legalBusiness() {
     address: LEGAL_ENTITY.address,
     officer: LEGAL_ENTITY.grievanceOfficer,
     email: LEGAL_ENTITY.grievanceEmail,
-    phone: "+91-22-0000-0000",
-    gstStatus: LEGAL_ENTITY.gstStatus,
+    phone: "",
+    gstStatus: LEGAL_ENTITY.gstStatus as "registered" | "unregistered",
     gstin: "",
   };
 }

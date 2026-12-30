@@ -160,7 +160,7 @@ const SECTIONS: LegalSection[] = [
           <strong>Grievance Officer:</strong> Formaexlabs, Mumbai, Maharashtra, India
           <br />
           <strong>Email:</strong>{" "}
-          <a href="mailto:privacy@bankverto.com">privacy@bankverto.com</a>
+          <a href="mailto:support@bankverto.com">support@bankverto.com</a>
           <br />
           <strong>Response Commitment:</strong> Acknowledged within <strong>72 hours</strong> and
           resolved within <strong>15 days</strong>.
