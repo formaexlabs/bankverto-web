@@ -122,7 +122,6 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
  const visible=plans.filter(p=>(p.active||p.code===currentPlanCode)&&p.family===family&&p.code!=='ca_enterprise'&&p.billing_interval!=='custom'&&(p.amount_inr_paise===0||p.billing_interval===(annual?'yearly':'monthly')));
  const currentPlan=plans.find(p=>p.code===currentPlanCode);
  const annualAvailable=plans.some(p=>p.family===family&&p.active&&p.billing_interval==='yearly');
- const workspaceIsPaid=Boolean(lockedFamily&&currentPlanCode&&currentPlanCode!==(lockedFamily==='ca'?'ca_free':'personal_free'));
  const hasPaidPlan=Boolean(currentPlanCode&&currentPlanCode!==(family==='ca'?'ca_free':'personal_free'));
  return <section className="plan-comparison pricing-system" data-pricing-family={family} data-pricing-context={lockedFamily?'workspace':'public'} aria-label="Compare workspace plans">
   {!lockedFamily&&<div className="pricing-public-toolbar">
@@ -230,17 +229,15 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   {lockedFamily&&packs.length>0&&paymentReady&&<section className="card extra-page-section">
    <div className="extra-page-intro">
     <h2>Extra processing pages</h2>
-    <p className="muted">For active paid {family==='ca'?'CA':'Personal'} workspaces. 12-month validity, scoped to the purchasing workspace, and deducted after monthly quota (FIFO by earliest expiry).</p>
-    {!workspaceIsPaid&&<p className="pricing-pack-gate">Upgrade to a paid {family==='ca'?'CA':'Personal'} plan to buy extra pages.</p>}
+    <p className="muted">For {family==='ca'?'CA':'Personal'} workspaces (including Free). 12-month validity, scoped to the purchasing workspace, and deducted after monthly quota (FIFO by earliest expiry).</p>
    </div>
    <div className="page-pack-grid" aria-label="Extra processing page packs">{packs.filter(p=>p.active).map(p=>{const localPrice=priceFor(currencyCatalog,'packs',p.code,currency,p.amount_inr_paise);return <article className="page-pack-card" key={p.code} aria-label={p.name}>
     <h3 className="page-pack-title"><span className="page-pack-count">{p.pages.toLocaleString('en-IN')}</span><span className="page-pack-unit">pages</span></h3>
     <div className="page-pack-purchase"><p className="page-pack-price">{localPrice?formatMinor(localPrice.amount_minor,currency):`Unavailable in ${currency}`}</p><p className="page-pack-note">One-time credit pack · 12 months</p></div>
-    {workspaceIsPaid?<button type="button" className="btn page-pack-action" disabled={!!busy||!canPurchase||!p.active||!currenciesReady||!localPrice} onClick={()=>checkout(p.code,true)}>{busy===p.code?'Opening checkout…':'Buy pages'}</button>
-    :<span className="page-pack-requirement">Paid {family==='ca'?'CA':'Personal'} plan required</span>}
+    <button type="button" className="btn page-pack-action" disabled={!!busy||!canPurchase||!p.active||!currenciesReady||!localPrice} onClick={()=>checkout(p.code,true)}>{busy===p.code?'Opening checkout…':'Buy pages'}</button>
    </article>})}</div>
   </section>}
-  {!lockedFamily&&packs.some(p=>p.active)&&paymentReady&&<p className="pricing-public-pack-note">Need more pages? Extra credits are available on active paid Personal &amp; CA plans (12-month validity).</p>}
+  {!lockedFamily&&packs.some(p=>p.active)&&paymentReady&&<p className="pricing-public-pack-note">Need more pages? Extra credits are available on Personal &amp; CA plans, including Free (12-month validity).</p>}
   <p className="muted plan-terms-footnote">{lockedFamily?'Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.':'Monthly allowances reset each UTC month, including on yearly plans. Unused pages do not roll over.'}{family==='ca'&&annual&&currency==='INR'?' Annual plans above ₹15,000 (CA Practice at ₹19,990/yr and CA Firm at ₹44,990/yr) are not eligible for UPI AutoPay, and recurring card charges above ₹15,000 typically require authentication (AFA) at renewal unless paid via another supported mandate.':''}</p>
   <nav className="plan-policy-links" aria-label="Purchase policies"><Link href="/terms">Plan terms</Link><Link href="/refunds">Refunds &amp; cancellation</Link></nav>
  </section>;

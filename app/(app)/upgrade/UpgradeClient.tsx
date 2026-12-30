@@ -97,8 +97,6 @@ export default function UpgradeClient({
   const [readinessReady, setReadinessReady] = useState<boolean>(true);
   const [readinessMissing, setReadinessMissing] = useState<string[]>([]);
 
-  const isPaidPersonal = Boolean(currentCode && currentCode !== "personal_free");
-
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/billing/currencies", { signal: controller.signal, cache: "no-store" })
@@ -200,7 +198,7 @@ export default function UpgradeClient({
   }
 
   async function buyPaygPack(pack: CatalogPackRow) {
-    if (busyCode || !readinessReady || !isPaidPersonal) return;
+    if (busyCode || !readinessReady) return;
     setBusyCode(pack.code);
     setPaygError("");
     setPaygMessage("");
@@ -447,9 +445,7 @@ export default function UpgradeClient({
             Extra Pages (12-Month Validity)
           </h2>
           <p className="muted" style={{ marginTop: 4 }}>
-            {isPaidPersonal
-              ? "One-time top-up packs scoped to your Personal workspace. Used after your monthly quota, FIFO by earliest expiry."
-              : "Upgrade to a paid plan to buy extra pages."}
+            One-time top-up packs scoped to your Personal workspace (available on Free, Plus, and Pro). Used after your monthly quota, FIFO by earliest expiry.
           </p>
           {paygMessage && (
             <div role="status" className="status-banner ok" style={{ marginTop: 12 }}>
@@ -471,20 +467,14 @@ export default function UpgradeClient({
                   </div>
                   <div className="ca-payg-rate">{formatRatePerPage(pack.amount_inr_paise, pack.pages)}</div>
                 </div>
-                {isPaidPersonal ? (
-                  <button
-                    type="button"
-                    disabled={busyCode !== null || !readinessReady}
-                    onClick={() => void buyPaygPack(pack)}
-                    className="capsule-btn capsule-secondary"
-                  >
-                    {busyCode === pack.code ? "Starting…" : "Buy Pack"}
-                  </button>
-                ) : (
-                  <span className="workspace-pill grey" style={{ alignSelf: "flex-start" }}>
-                    Paid plan required
-                  </span>
-                )}
+                <button
+                  type="button"
+                  disabled={busyCode !== null || !readinessReady}
+                  onClick={() => void buyPaygPack(pack)}
+                  className="capsule-btn capsule-secondary"
+                >
+                  {busyCode === pack.code ? "Starting…" : "Buy Pack"}
+                </button>
               </div>
             ))}
           </div>

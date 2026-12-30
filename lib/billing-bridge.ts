@@ -198,21 +198,6 @@ async function reservePayg(db: Database, actor: string, body: BillingBridgePaylo
   if (pack.workspace_type && pack.workspace_type !== workspaceType) {
     throw new BillingBridgeError('PAYG pack does not match workspace type', 403);
   }
-  let activeQuery = db.from('subscriptions').select('id,plan_id,billing_plans(code)').eq('status', 'active')
-    .gt('current_period_end', new Date().toISOString()).limit(1);
-  activeQuery = workspaceType === 'personal'
-    ? activeQuery.eq('user_id', actor).is('workspace_id', null)
-    : activeQuery.eq('workspace_id', workspaceId);
-  const active = checked(await activeQuery.maybeSingle());
-  const activePlan = active
-    ? (Array.isArray(active.billing_plans) ? active.billing_plans[0] : active.billing_plans) as {code?: string} | null
-    : null;
-  if (!active || activePlan?.code === 'personal_free' || activePlan?.code === 'ca_free') {
-    throw new BillingBridgeError(
-      workspaceType === 'personal' ? 'Active paid Personal subscription required' : 'Active CA subscription required',
-      403,
-    );
-  }
 
   const existing = async () => {
     const row = checked(await db.from('payment_transactions').select('id,amount_inr_paise,currency,razorpay_order_id,metadata')

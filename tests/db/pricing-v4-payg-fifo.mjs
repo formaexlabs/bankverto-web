@@ -6,10 +6,15 @@ const migrationSql = fs.readFileSync(
   'database/supabase/migrations/20261228010000_pricing_v4_enforcement_and_payg_fifo.sql',
   'utf8',
 );
+const freePaygMigrationSql = fs.readFileSync(
+  'database/supabase/migrations/20261230140000_allow_free_plan_payg.sql',
+  'utf8',
+);
 const subRouteSrc = fs.readFileSync('app/api/personal/subscriptions/route.ts', 'utf8');
 const invoiceMatchSrc = fs.readFileSync('app/api/ca/invoices/match/route.ts', 'utf8');
 const createSubSrc = fs.readFileSync('app/api/billing/create-subscription/route.ts', 'utf8');
 const createPaygSrc = fs.readFileSync('app/api/billing/create-payg-order/route.ts', 'utf8');
+const billingBridgeSrc = fs.readFileSync('lib/billing-bridge.ts', 'utf8');
 
 // Static route enforcement checks
 assert.match(subRouteSrc, /normalizedInsights\.slice\(0,\s*3\)/, 'Free tier subscriptions API must cap insights to top 3');
@@ -17,7 +22,8 @@ assert.match(invoiceMatchSrc, /ca_invoice_bill_allocations/, 'invoice match rout
 assert.match(invoiceMatchSrc, /status:\s*503/, 'invoice match route must return 503 on feature check RPC error');
 assert.match(createSubSrc, /plan_checkout_pending/, 'create-subscription must return 503 plan_checkout_pending when razorpay_plan_id is null');
 assert.match(createPaygSrc, /pack_type|packType\s*===\s*"personal"/, 'create-payg-order must support personal PAYG packs');
-assert.match(createPaygSrc, /paid_plan_required/, 'create-payg-order must block Free tiers');
+assert.doesNotMatch(createPaygSrc, /paid_plan_required/, 'create-payg-order must allow Free tiers to buy PAYG packs');
+assert.doesNotMatch(billingBridgeSrc, /Active paid Personal subscription required|Active CA subscription required/, 'reservePayg must allow Free tiers');
 
 const db = new PGlite();
 await db.exec(`
@@ -264,8 +270,19 @@ await db.exec(`
     ('pages_5000', '5,000 Page Pack', 5000, 450000, true);
 `);
 
-// Apply our forward migration
+// Apply our forward migrations
 await db.exec(migrationSql);
+await db.exec(freePaygMigrationSql);
+
+// Attach validate_billing_integrity trigger on payment_transactions & subscriptions
+await db.exec(`
+  create trigger payment_transactions_validate_billing_integrity
+  before insert or update on public.payment_transactions
+  for each row execute function public.validate_billing_integrity();
+  create trigger subscriptions_validate_billing_integrity
+  before insert or update on public.subscriptions
+  for each row execute function public.validate_billing_integrity();
+`);
 
 // Verify personal_plus keeps existing Razorpay IDs, changed prices cleared to NULL
 const planRows = (await db.query(`select code, amount_inr_paise, page_limit, upload_limit, account_limit, client_limit, razorpay_plan_id from public.billing_plans order by code`)).rows;
@@ -402,10 +419,16 @@ await db.query(`
   values ($1, $2, 100, 100, 'payg_purchase', clock_timestamp() - interval '1 day')
 `, [uPlus, wsPlus]);
 
-// Document on wsFree cannot use PAYG
+// Document on wsFree without PAYG credits cannot exceed monthly limit
 const docFree = (await db.query(`insert into public.documents(workspace_id, status, page_count) values($1, 'queued', 12) returning id`, [wsFree])).rows[0].id;
 await db.query(`insert into public.document_usage(document_id, workspace_id, user_id) values($1, $2, $3)`, [docFree, wsFree, uFree]);
 await assert.rejects(() => db.query(`select public.check_document_page_quota($1, 12)`, [docFree]), /monthly_page_limit_reached/);
+
+// Wrong-scope pack fails validate_billing_integrity()
+await assert.rejects(() => db.query(`
+  insert into public.payment_transactions (user_id, workspace_id, kind, status, amount_inr_paise, currency, razorpay_order_id, metadata)
+  values ($1, $2, 'payg', 'created', 75000, 'INR', 'order_bad_scope', '{"pack_code":"ca_pages_250","pages":250}'::jsonb)
+`, [uFree, wsFree]), /payg_pack_workspace_mismatch/);
 
 // Document on wsPlus uses monthly 60 FIRST, then overage 15 = 10 from lotSoon + 5 from lotFromWebhook (FIFO)
 const docPlus = (await db.query(`insert into public.documents(workspace_id, status, page_count) values($1, 'queued', 75) returning id`, [wsPlus])).rows[0].id;
@@ -441,9 +464,17 @@ await db.query(`
   values ($1, $2, 25, 25, 'payg_purchase', clock_timestamp() + interval '30 days')
 `, [uFree, wsFree]);
 const allowFree = (await db.query(`select public.get_statement_upload_allowance($1) as a`, [wsFree])).rows[0].a;
-assert.equal(allowFree.paygBalance, 0, 'personal_free must report 0 PAYG balance');
+assert.equal(allowFree.paygBalance, 25, 'personal_free must report real unexpired PAYG balance');
 
-// CA Free reports 0 PAYG even if a row exists
+// Free Personal can pass check_document_page_quota and FIFO-drain after monthly 10-page limit
+const freeCheck = (await db.query(`select public.check_document_page_quota($1, 12) as c`, [docFree])).rows[0].c;
+assert.equal(freeCheck.allowed, true, 'personal_free with PAYG balance must pass page quota check');
+await db.query(`select public.enforce_document_page_quota($1, 12)`, [docFree]);
+const allowFreeAfter = (await db.query(`select public.get_statement_upload_allowance($1) as a`, [wsFree])).rows[0].a;
+assert.equal(allowFreeAfter.paygBalance, 23, 'personal_free must FIFO-drain 2 overage pages after monthly 10');
+assert.equal(await hasFeat(uFree, wsFree, 'xlsx_export'), false, 'PAYG must not unlock paid Personal features');
+
+// CA Free reports real unexpired PAYG balance and does NOT unlock paid CA features
 await setSub(uCa, wsCa, null);
 await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uCa]);
 const caLotSoon = (await db.query(`
@@ -455,7 +486,8 @@ const caLotLate = (await db.query(`
   values ($1, $2, 50, 50, 'payg_purchase', clock_timestamp() + interval '200 days') returning id
 `, [uCa, wsCa])).rows[0].id;
 const allowCaFree = (await db.query(`select public.get_statement_upload_allowance($1) as a`, [wsCa])).rows[0].a;
-assert.equal(allowCaFree.paygBalance, 0, 'ca_free must report 0 PAYG balance');
+assert.equal(allowCaFree.paygBalance, 70, 'ca_free must report real unexpired PAYG balance');
+assert.equal(await hasFeat(uCa, wsCa, 'tally_exports'), false, 'PAYG must not unlock paid CA features');
 
 // (g) get_ca_workspace_usage after purchase, partial FIFO drain, and simulated expiry
 await setSub(uCa, wsCa, 'ca_solo');

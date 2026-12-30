@@ -185,7 +185,7 @@ export async function POST(req: Request) {
     if (
       allowance &&
       typeof allowance.pagesRemaining === 'number' &&
-      requestedPageCount > allowance.pagesRemaining + (allowance.planCode && allowance.planCode !== 'ca_free' ? (allowance.paygBalance ?? 0) : 0)
+      requestedPageCount > allowance.pagesRemaining + (allowance.paygBalance ?? 0)
     ) {
       return NextResponse.json(
         {

@@ -46,12 +46,6 @@ export async function POST(request: Request) {
     (typeof body.workspaceId === "string" ? body.workspaceId : null);
 
   let workspaceId = "";
-  let activeSubQuery = supabase
-    .from("subscriptions")
-    .select("id,billing_plans(code,family)")
-    .eq("status", "active")
-    .gt("current_period_end", new Date().toISOString())
-    .limit(1);
 
   if (packType === "personal") {
     const { data: personalWorkspace, error: wsError } = await supabase
@@ -70,7 +64,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "PAYG pack does not match the selected workspace." }, { status: 403 });
     }
     workspaceId = personalWorkspace.id;
-    activeSubQuery = activeSubQuery.eq("user_id", user.id).is("workspace_id", null);
   } else {
     const { data: caWorkspaces, error: caError } = await supabase.rpc("get_user_ca_workspaces");
     if (caError || !caWorkspaces?.length) {
@@ -85,23 +78,6 @@ export async function POST(request: Request) {
       : managers[0];
     if (!workspace) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
     workspaceId = workspace.workspace_id;
-    activeSubQuery = activeSubQuery.eq("workspace_id", workspaceId);
-  }
-
-  const { data: activeSub } = await activeSubQuery.maybeSingle();
-  const planObj = activeSub
-    ? (Array.isArray(activeSub.billing_plans) ? activeSub.billing_plans[0] : activeSub.billing_plans) as { code?: string; family?: string } | null
-    : null;
-  if (!activeSub || planObj?.code === "personal_free" || planObj?.code === "ca_free") {
-    return NextResponse.json(
-      {
-        error: packType === "personal"
-          ? "An active Personal Plus or Pro subscription is required before purchasing extra pages."
-          : "An active paid CA subscription is required before purchasing PAYG pages.",
-        code: "paid_plan_required",
-      },
-      { status: 403 },
-    );
   }
 
   if (!liveBillingReadiness().ready) {

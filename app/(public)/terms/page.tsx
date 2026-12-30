@@ -71,9 +71,9 @@ const SECTIONS: LegalSection[] = [
         </li>
         <li>
           <strong>Pay-As-You-Go Page Packs:</strong> One-time extra page packs are available on
-          paid Personal and CA plans; see the active packs listed on{" "}
+          Personal and CA plans (including Free); see the active packs listed on{" "}
           <a href="/pricing">/pricing</a>. Purchased page packs remain valid for 12 months from the
-          date of purchase.
+          date of purchase and are deducted after your monthly quota (FIFO by earliest expiry).
         </li>
         <li>
           <strong>Refund Policy:</strong> The price, billing cycle, renewal terms, and limits

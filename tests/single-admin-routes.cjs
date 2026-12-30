@@ -27,6 +27,16 @@ const grantPlanRoute=fs.readFileSync('app/api/admin/grant-plan/route.ts','utf8')
 assert(!/\.from\(['"]profiles['"]\)\.select\(['"]id,email['"]\)/.test(grantPlanRoute),'grant-plan must never query nonexistent profiles.email column');
 assert(!grantPlanRoute.includes(".ilike('email'"),'grant-plan must not filter profiles by email');
 assert(grantPlanRoute.includes('admin.auth.admin.listUsers('),'grant-plan resolves email via Auth admin listUsers');
+assert(grantPlanRoute.includes('PLATFORM_ADMIN_USER_ID')&&grantPlanRoute.includes(".rpc('is_admin')"),'grant-plan enforces single-admin guard');
+for(const caCode of ['ca_solo','ca_solo_annual','ca_practice','ca_practice_annual','ca_firm','ca_firm_annual']){
+ assert(grantPlanRoute.includes(`'${caCode}'`),'grant-plan allowlist must include '+caCode);
+}
+assert(grantPlanRoute.includes("workspace_id: isCaPlan ? targetWorkspaceId : null"),'Personal plan grants must keep subscriptions.workspace_id = null');
+assert(grantPlanRoute.includes("? 'grant_plan'"),'grant-plan must default action to grant_plan for backward compatibility');
+assert(grantPlanRoute.includes("action === 'grant_payg_pages'"),'grant-plan must support grant_payg_pages action');
+assert(grantPlanRoute.includes('pages > 25000')&&grantPlanRoute.includes('validityMonths > 36'),'grant_payg_pages must enforce bounds');
+assert(grantPlanRoute.includes("reason: 'admin_grant'"),'grant_payg_pages must tag ledger rows with admin_grant');
+assert(!grantPlanRoute.includes('target_email:'),'grant-plan must not write emails to audit_logs metadata');
 const baseCss=fs.readFileSync('app/styles/base.css','utf8');
 assert(baseCss.includes('.capsule-secondary {'),'base.css must define .capsule-secondary for PAYG/secondary buttons');
 for(const upgradePath of ['app/(app)/ca/upgrade/UpgradeClient.tsx','app/(app)/upgrade/UpgradeClient.tsx']){
