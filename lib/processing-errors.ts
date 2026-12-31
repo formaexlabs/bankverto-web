@@ -108,7 +108,7 @@ const EXTRACTION_HINTS: Record<string, string> = {
   contradictory_amount_currency:
     "The selected currency conflicts with printed source evidence. Check the original statement before confirming again.",
   incomplete_ocr_table:
-    "Upload a clearer scan or the original bank PDF with every transaction row visible.",
+    "Bankverto could not verify all transaction rows in this layout. Your original is saved and available for retry or format support.",
   ambiguous_ocr_table:
     "Use the original bank PDF or CSV so debit, credit and balance columns stay separate.",
   incomplete_structured_extraction:
