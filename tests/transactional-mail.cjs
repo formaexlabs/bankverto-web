@@ -45,10 +45,14 @@ m._compile(ts.transpileModule(fs.readFileSync('lib/transactional-mail.ts','utf8'
    const payload=JSON.parse(init.body);
    assert.equal(payload.from,'Bankverto <noreply@bankverto.com>');
    assert.deepEqual(payload.to,['fixture@example.test']);
-   // Same payload as the former sender for pending idempotent deliveries.
+   // Pinned deterministic payload hashes for the branded transactional template.
    const digest=value=>createHash('sha256').update(value).digest('hex');
-   assert.equal(digest(payload.text),'68981a837e50062954ced06caa0bc866b98dbb739c39516377663700cf079308');
-   assert.equal(digest(payload.html),'e1344d254eab97241016b9a563daef684a796e980b3d68d944b87e411871b4c1');
+   assert.equal(payload.text.includes('/contact'),false,'plain text must not link to retired /contact route');
+   assert.equal(payload.html.includes('/contact'),false,'HTML must not link to retired /contact route');
+   assert.equal(payload.text.includes('support@bankverto.com'),true,'plain text must include support@bankverto.com');
+   assert.equal(payload.html.includes('mailto:support@bankverto.com'),true,'HTML must include mailto:support@bankverto.com');
+   assert.equal(digest(payload.text),'d88973d1f32823309c799da260b940d1aca2cbe555ea21d95bac467dde8eb06c');
+   assert.equal(digest(payload.html),'622975ddec973531c6ae30d2ceb2ffdd3c8212ffd5ff1e1225dd2f55f2b54c6f');
    return Response.json({id:'resend-id'});
   };
   m.exports.scheduleTransactionalMail('verified-user');
