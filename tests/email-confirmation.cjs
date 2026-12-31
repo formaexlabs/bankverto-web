@@ -114,6 +114,19 @@ const location=response=>new URL(response.headers.get('location'));
   assert(!/<script|<link|https?:\/\//.test(html),'email contains no third-party tracking assets');
   assert.deepEqual([...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map(match=>match[1]),['{{ .SiteURL }}/icon-192.png'],'only a shared first-party brand asset is allowed');
  }
+ {
+  const inviteHtml=fs.readFileSync('supabase/templates/invite.html','utf8');
+  assert(inviteHtml.includes('Bankverto')&&inviteHtml.includes('{{ .ConfirmationURL }}')&&inviteHtml.includes('{{ .SiteURL }}'));
+  assert(!inviteHtml.includes('type=invite'),'invite template must keep {{ .ConfirmationURL }} until /auth/confirm supports invite');
+  assert(!/<script|<link|https?:\/\//.test(inviteHtml),'email contains no third-party tracking assets');
+  assert.deepEqual([...inviteHtml.matchAll(/<img[^>]+src="([^"]+)"/g)].map(match=>match[1]),['{{ .SiteURL }}/icon-192.png'],'only a shared first-party brand asset is allowed');
+ }
+ {
+  const reauthHtml=fs.readFileSync('supabase/templates/reauthentication.html','utf8');
+  assert(reauthHtml.includes('Bankverto')&&reauthHtml.includes('{{ .Token }}')&&reauthHtml.includes('{{ .SiteURL }}'));
+  assert(!/<script|<link|https?:\/\//.test(reauthHtml),'email contains no third-party tracking assets');
+  assert.deepEqual([...reauthHtml.matchAll(/<img[^>]+src="([^"]+)"/g)].map(match=>match[1]),['{{ .SiteURL }}/icon-192.png'],'only a shared first-party brand asset is allowed');
+ }
  let resendError=null,resendCalls=[];
  const resend=compile('app/api/auth/resend/route.ts',{
   'next/server':{NextResponse:{json:(body,init={})=>({body,status:init.status||200})}},

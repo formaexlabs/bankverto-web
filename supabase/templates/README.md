@@ -2,12 +2,16 @@
 
 Hosted Supabase settings are not updated by a frontend deployment. Configure custom SMTP in the production project before enabling confirmation for public signups. The provider must authorize the sender; use `Bankverto` as the display name. Never put SMTP passwords in this repository.
 
-| Supabase template | Subject | Body file |
-| --- | --- | --- |
-| Confirm sign up | Confirm your Bankverto email | confirmation.html |
-| Reset password | Reset your Bankverto password | recovery.html |
-| Change email address | Confirm your Bankverto email change | email-change.html |
-| Magic link or OTP | Your Bankverto sign-in link | magic-link.html |
+| Supabase template (Dashboard slot) | Subject | Body file | Token variable(s) |
+| --- | --- | --- | --- |
+| Confirm signup | Confirm your Bankverto email | confirmation.html | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup` |
+| Invite user | You're invited to Bankverto | invite.html | `{{ .ConfirmationURL }}` |
+| Magic Link | Your Bankverto sign-in link | magic-link.html | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` |
+| Change Email Address | Confirm your Bankverto email change | email-change.html | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change` |
+| Reset Password | Reset your Bankverto password | recovery.html | `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` |
+| Reauthentication | Your Bankverto verification code | reauthentication.html | `{{ .Token }}` |
+
+> **Invite template caveat:** `app/auth/confirm/route.ts` only accepts `type=signup`, `type=email`, `type=recovery`, and `type=email_change`. It intentionally rejects `type=invite` (redirects to `/login?error=invalid-link`). Keep `{{ .ConfirmationURL }}` in `invite.html` until `/auth/confirm` explicitly supports invite flows.
 
 Set Site URL to the current production origin, `https://bankverto.com`. Preserve the exact Go template placeholders. Token-hash links use `/auth/confirm` so a link opened on another device does not depend on a PKCE verifier stored in the original browser. The existing `/auth/callback` path remains for PKCE. The application accepts only supported email token types and safe workspace destinations. Tokens are one-time and expiry is enforced by Supabase.
 
