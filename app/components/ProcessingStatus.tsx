@@ -36,7 +36,7 @@ const BASE_PIPELINE=[
  {key:'cleaning',label:'Clean'},
  {key:'enriching',label:'Organise'},
  {key:'validating',label:'Validate'},
- {key:'finalizing',label:'Finalize'},
+ {key:'finalizing',label:'Finalise'},
 ] as const;
 
 const SEMANTIC_PIPELINE=[

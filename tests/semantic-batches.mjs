@@ -175,7 +175,9 @@ test('contextual classifyTransactions passes explicit max_completion_tokens head
   assert.ok(seen[1].maxCompletionTokens>=1200);
 });
 
-test('extra items in model response are rejected rather than shifting or persisting phantom rows',async context=>{
+test('extra phantom items in model response are ignored without shifting valid rows',async context=>{
+  const warnings=[];
+  context.mock.method(console,'warn',(tag,payload)=>warnings.push({tag,payload}));
   context.mock.method(globalThis,'fetch',async()=>Response.json({
     success:true,
     result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[
@@ -187,18 +189,77 @@ test('extra items in model response are rejected rather than shifting or persist
     BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
     BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
   });
-  await assert.rejects(
-    ()=>provider.classifyTransactions(
-      [{direction:'debit',rawNarration:'CARD ACME STORE',amount:'10.00',currency:'INR',workspaceType:'personal'}],
-      undefined,
-      {contextual:true,workspaceType:'personal'},
-    ),
-    err=>err instanceof WorkersAiError&&err.message==='invalid_output'&&err.cause==='field:items/rule:length_mismatch',
+  const result=await provider.classifyTransactions(
+    [{direction:'debit',rawNarration:'CARD ACME STORE',amount:'10.00',currency:'INR',workspaceType:'personal'}],
+    undefined,
+    {contextual:true,workspaceType:'personal'},
   );
+  assert.equal(result.length,1);
+  assert.equal(result[0].index,0);
+  assert.equal(result[0].title,'Card Payment To Acme');
+  assert.equal(warnings.length,0);
 });
 
-test('dropped item in contextual response is rejected without shifting onto chunk[0]',async context=>{
-  const makeItem=(index,desc)=>({index,clean_description:desc,merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null});
+test('14 of 15 valid items are kept and only the 1 missing index is sent to fallback',async context=>{
+  const warnings=[];
+  const seen=[];
+  context.mock.method(console,'warn',(tag,payload)=>warnings.push({tag,payload}));
+  context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body);
+    const input=JSON.parse(body.messages[1].content);
+    seen.push({model:url.split('/').slice(-2).join('/'),count:input.length,narrations:input.map(r=>r.raw_narration)});
+    if(url.endsWith('/@cf/meta/llama-3.3-70b-instruct-fp8-fast')){
+      // Drop index 7 only
+      const items=input.filter(r=>r.index!==7).map(r=>({
+        index:r.index,
+        clean_description:`Payment Item ${r.index}`,
+        merchant_name:null,
+        category_slug:'groceries',
+        confidence:0.91,
+        needs_review:false,
+        review_reason:null,
+      }));
+      return Response.json({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items})}}]}});
+    }
+    // Fallback receives ONLY the 1 missing row, indexed as 0
+    return Response.json({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[{
+      index:0,
+      clean_description:'Recovered Missing Row Seven',
+      merchant_name:'SevenCo',
+      category_slug:'food-and-dining',
+      confidence:0.9,
+      needs_review:false,
+      review_reason:null,
+    }]})}}]}});
+  });
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  const rows=Array.from({length:15},(_,i)=>({direction:'debit',rawNarration:`ROW ITEM ${i}`,amount:'10.00',currency:'INR',workspaceType:'personal'}));
+  const result=await provider.classifyTransactions(rows,undefined,{contextual:true,workspaceType:'personal'});
+  assert.equal(seen.length,2);
+  assert.equal(seen[0].count,15);
+  assert.equal(seen[1].count,1);
+  assert.equal(seen[1].model,'meta/llama-3.1-8b-instruct-fp8-fast');
+  assert.equal(result.length,15);
+  assert.equal(result[7].index,7);
+  assert.equal(result[7].title,'Recovered Missing Row Seven');
+  assert.equal(result[7].category,'Food & Dining');
+  const partial=warnings.find(w=>w.tag==='semantic_partial_length_mismatch');
+  assert.ok(partial,'expected semantic_partial_length_mismatch telemetry');
+  assert.deepEqual(partial.payload,{
+    model:PROCESSING_CONFIG.descriptionPrimaryModel,
+    expected:15,
+    received:14,
+    valid:14,
+    missing:1,
+    duplicate:0,
+    outOfRange:0,
+  });
+});
+
+test('0 valid items in contextual response throws invalid_output with httpStatus 200',async context=>{
   const provider=createStatementWorkersAi({
     BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
     BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
@@ -206,22 +267,17 @@ test('dropped item in contextual response is rejected without shifting onto chun
   const rows=[
     {direction:'debit',rawNarration:'ROW ZERO ALPHA',amount:'10.00',currency:'INR',workspaceType:'personal'},
     {direction:'debit',rawNarration:'ROW ONE BETA',amount:'20.00',currency:'INR',workspaceType:'personal'},
-    {direction:'debit',rawNarration:'ROW TWO GAMMA',amount:'30.00',currency:'INR',workspaceType:'personal'},
   ];
-  for(const payload of [
-    [makeItem(1,'Meaning One'),makeItem(2,'Meaning Two')],
-    [{clean_description:'Meaning One',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},{clean_description:'Meaning Two',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null}],
-  ]){
-    context.mock.method(globalThis,'fetch',async()=>Response.json({
-      success:true,
-      result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:payload})}}]},
-    }));
-    await assert.rejects(
-      ()=>provider.classifyTransactions(rows,undefined,{contextual:true,workspaceType:'personal'}),
-      err=>err instanceof WorkersAiError&&err.message==='invalid_output'&&err.cause==='field:items/rule:length_mismatch',
-    );
-    context.mock.restoreAll();
-  }
+  context.mock.method(globalThis,'fetch',async()=>Response.json({
+    success:true,
+    result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[
+      {clean_description:'No Idx A',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+    ]})}}]},
+  }));
+  await assert.rejects(
+    ()=>provider.classifyTransactions(rows,undefined,{contextual:true,workspaceType:'personal'}),
+    err=>err instanceof WorkersAiError&&err.message==='invalid_output'&&err.cause==='field:items/rule:length_mismatch'&&err.httpStatus===200,
+  );
 });
 
 test('reordered valid unique indices map each meaning to its exact chunk row',async context=>{
@@ -250,7 +306,7 @@ test('reordered valid unique indices map each meaning to its exact chunk row',as
   ]);
 });
 
-test('duplicate, missing, or non-integer indices in contextual response are rejected',async context=>{
+test('duplicate, missing, or out-of-range indices are rejected cleanly without corrupting neighbors',async context=>{
   const provider=createStatementWorkersAi({
     BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
     BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
@@ -266,13 +322,8 @@ test('duplicate, missing, or non-integer indices in contextual response are reje
       'field:index/rule:duplicate_index',
     ],
     [
-      {clean_description:'Missing Idx A',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
-      {index:1,clean_description:'Valid B',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
-      'field:index/rule:invalid_index',
-    ],
-    [
-      {index:'0',clean_description:'String Idx A',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
-      {index:1,clean_description:'Valid B',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+      {index:99,clean_description:'Out Of Range A',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
+      {index:-1,clean_description:'Out Of Range B',merchant_name:null,category_slug:'groceries',confidence:0.9,needs_review:false,review_reason:null},
       'field:index/rule:invalid_index',
     ],
   ];
@@ -283,10 +334,129 @@ test('duplicate, missing, or non-integer indices in contextual response are reje
     }));
     await assert.rejects(
       ()=>provider.classifyTransactions(rows,undefined,{contextual:true,workspaceType:'personal'}),
-      err=>err instanceof WorkersAiError&&err.message==='invalid_output'&&err.cause===expectedCause,
+      err=>err instanceof WorkersAiError&&err.message==='invalid_output'&&err.cause===expectedCause&&err.httpStatus===200,
     );
     context.mock.restoreAll();
   }
+});
+
+test('recursive split child skips already-failed primary model',async context=>{
+  const calls=[];
+  context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body);
+    const input=JSON.parse(body.messages[1].content);
+    const isPrimary=url.endsWith('/@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    calls.push({model:isPrimary?'primary':'fallback',count:input.length});
+    if(isPrimary){
+      return Response.json({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[]})}}]}});
+    }
+    if(input.length>4){
+      return Response.json({success:true,result:{choices:[{finish_reason:'length',message:{content:'{'}}]}});
+    }
+    return Response.json({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:input.map(r=>({
+      index:r.index,
+      clean_description:`Split Ok ${r.index}`,
+      merchant_name:null,
+      category_slug:'groceries',
+      confidence:0.9,
+      needs_review:false,
+      review_reason:null,
+    }))})}}]}});
+  });
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  const rows=Array.from({length:8},(_,i)=>({direction:'debit',rawNarration:`SPLIT ROW ${i}`,amount:'10.00',currency:'INR',workspaceType:'personal'}));
+  const result=await provider.classifyTransactions(rows,undefined,{contextual:true,workspaceType:'personal'});
+  assert.equal(result.length,8);
+  assert.equal(calls.filter(c=>c.model==='primary').length,1,'primary should be called only once, never on split children');
+  assert.deepEqual(calls,[
+    {model:'primary',count:8},
+    {model:'fallback',count:8},
+    {model:'fallback',count:4},
+    {model:'fallback',count:4},
+  ]);
+});
+
+test('per-row input omits duplicated category lists and prompt scopes unused workspace lens',async context=>{
+  const captured=[];
+  context.mock.method(globalThis,'fetch',async(_url,init)=>{
+    const body=JSON.parse(init.body);
+    captured.push({system:body.messages[0].content,input:JSON.parse(body.messages[1].content)});
+    return Response.json({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[{
+      index:0,
+      clean_description:'Card Payment To Acme',
+      merchant_name:'Acme',
+      category_slug:'groceries',
+      confidence:0.92,
+      needs_review:false,
+      review_reason:null,
+    }]})}}]}});
+  });
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  const [personalProposal]=await provider.classifyTransactions(
+    [{direction:'debit',rawNarration:'CARD ACME STORE',amount:'10.00',currency:'INR',workspaceType:'personal'}],
+    undefined,
+    {contextual:true,workspaceType:'personal'},
+  );
+  assert.equal('allowed_category_slugs' in captured[0].input[0],false);
+  assert.equal('allowed_categories' in captured[0].input[0],false);
+  assert.match(captured[0].system,/"personal":\{/);
+  assert.doesNotMatch(captured[0].system,/"ca":\{/);
+  assert.deepEqual(personalProposal.ca,{voucherType:null,tallyPrimaryGroup:null,suggestedLedger:null,complianceTags:[]});
+
+  const [caProposal]=await provider.classifyTransactions(
+    [{direction:'debit',rawNarration:'CARD ACME STORE',amount:'10.00',currency:'INR',workspaceType:'ca'}],
+    undefined,
+    {contextual:true,workspaceType:'ca'},
+  );
+  assert.match(captured[1].system,/"ca":\{/);
+  assert.doesNotMatch(captured[1].system,/"personal":\{/);
+  assert.deepEqual(caProposal.personal,{cashflowType:null,subcategory:null,isSubscription:null});
+});
+
+test('maxConcurrency=2 runs 2 disjoint batches concurrently and shared 429 aborts further claims',async()=>{
+  let inFlight=0,maxInFlight=0,claimCount=0;
+  const savedBatches=[];
+  const controller=new AbortController();
+  const outcome=await runSemanticBatches({
+    signal:controller.signal,
+    maxBatches:4,
+    maxConcurrency:2,
+    consent:async()=>true,
+    claim:async()=>{
+      claimCount++;
+      if(claimCount>4)return null;
+      const base=(claimCount-1)*2;
+      return {
+        batch_id:`${claimCount}1111111-1111-1111-1111-111111111111`,
+        source_sha256:'a'.repeat(64),
+        rows:[
+          {statement_sequence:base+1,direction:'debit',narration:`Batch ${claimCount} A`},
+          {statement_sequence:base+2,direction:'debit',narration:`Batch ${claimCount} B`},
+        ],
+      };
+    },
+    classify:async(rows)=>{
+      inFlight++;
+      maxInFlight=Math.max(maxInFlight,inFlight);
+      await new Promise(r=>setTimeout(r,20));
+      inFlight--;
+      if(rows[0].rawNarration.startsWith('Batch 2')){
+        throw new WorkersAiError('provider_rate_limited',{httpStatus:429,subStage:'provider'});
+      }
+      return rows.map((r,index)=>({index,category:'Groceries',title:'Grocery',kind:'merchant_purchase',isP2p:false,confidence:0.9}));
+    },
+    save:async(payload,items)=>{savedBatches.push(payload.batch_id);return items.length;},
+  });
+  assert.equal(maxInFlight,2);
+  assert.equal(claimCount,2,'shared 429 must stop claiming wave 2');
+  assert.equal(outcome,'interrupted');
+  assert.deepEqual(savedBatches,['11111111-1111-1111-1111-111111111111']);
 });
 
 test('all-invalid semantic items preserve model, subStage parse, and static PII-free rule detail',async context=>{

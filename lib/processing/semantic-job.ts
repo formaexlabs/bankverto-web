@@ -199,6 +199,7 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   const outcome=await runSemanticBatches({
     signal:budget,
     maxBatches:10,
+    maxConcurrency:2,
     mayClaim:()=>deadline-Date.now()>75_000,
     consent:()=>hasSemanticConsent(db,documentId),
     claim:async()=>{
