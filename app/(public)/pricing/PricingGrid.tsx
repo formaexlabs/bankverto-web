@@ -311,7 +311,7 @@ export default function PricingGrid({
         <div className="caldera-panel-cream pg-payg">
           <div>
             <div className="pg-payg-label">
-              One-time extra page packs (12-month validity · Available on Personal &amp; CA plans, including Free · Deducted after monthly quota, FIFO by earliest expiry)
+              One-time extra page packs (12-month validity · Available on paid Personal &amp; CA plans · Deducted after monthly quota, FIFO by earliest expiry)
             </div>
             <div className="pg-payg-grid">
               {familyPacks.map((pack) => (

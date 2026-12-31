@@ -39,6 +39,11 @@ const PERSONAL_FAQS: readonly FaqItem[] = [
     answer:
       "No. Your Personal statements, transactions, and files stay strictly separated from CA firm workspaces and are only accessible to you. They never share space or page allowances with any CA Workspace.",
   },
+  {
+    question: "Which file formats, export options, and payment rails are supported?",
+    answer:
+      "Supported inputs include digital PDFs, password-protected PDFs, scanned images (.png, .jpg, .jpeg), CSV, Excel (.xlsx, .xls), OFX, QFX, XML, and MT940 (.mt940, .sta). Personal exports provide CSV on all Personal plans, formatted Excel (.xlsx) on Personal Plus and Pro, and JSON on Personal Pro. Recognized payment rails include UPI, IMPS, NEFT, RTGS, NACH, BBPS, Card, ATM, Internet Banking, and Cheque.",
+  },
 ];
 
 export const metadata = personalMetadata;

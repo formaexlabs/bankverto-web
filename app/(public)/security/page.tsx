@@ -6,7 +6,7 @@ export const metadata = publicPageMetadata({
   path: "/security",
   title: "Security & CA DPA | Bankverto",
   description:
-    "How Bankverto isolates Personal and CA client workspaces, encrypts and automatically deletes original statement files, and sets out the CA Data Processing Addendum.",
+    "How Bankverto isolates Personal and CA workspaces, encrypts and deletes original statements after save, and sets out the CA Data Processing Addendum.",
 });
 
 const SECTIONS: LegalSection[] = [

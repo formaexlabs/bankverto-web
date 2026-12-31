@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
 export const PUBLIC_SITE_ORIGIN = "https://bankverto.com";
-export const PUBLIC_OG_IMAGE = `${PUBLIC_SITE_ORIGIN}/opengraph-image`;
+export const PUBLIC_OG_IMAGE = `${PUBLIC_SITE_ORIGIN}/og/home.png`;
 export const HOME_TITLE = "AI Bank Statement Converter to Excel, CSV & JSON | Bankverto";
 export const HOME_DESCRIPTION =
-  "Online AI bank statement converter & OCR parser. Convert PDF, scanned & image bank statements to Excel, CSV, JSON, OFX, QFX, or Tally XML with balance verification.";
+  "AI bank statement converter & OCR parser. Convert PDF, scanned, CSV, Excel, OFX & MT940 statements to Excel, CSV, JSON, or Tally XML with balance checks.";
 const SOCIAL_ALT = HOME_TITLE;
 
 const canonicalBrand = (value: string) => value.replace(/\bBankVerto\b/g, "Bankverto");
@@ -54,11 +54,11 @@ export const homeMetadata = publicPageMetadata({
 
 export const caMetadata = publicPageMetadata({
   path: "/ca",
-  title: "Bank Statement Converter for CAs & TallyPrime XML | Bankverto",
+  title: "CA Bank Statement Converter for TallyPrime | Bankverto",
   description:
     "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to TallyPrime XML with automated reconciliation.",
   ogImage: `${PUBLIC_SITE_ORIGIN}/og/ca.png`,
-  ogAlt: "Bank Statement Converter for CAs & TallyPrime XML | Bankverto",
+  ogAlt: "CA Bank Statement Converter for TallyPrime | Bankverto",
 });
 
 export const personalMetadata = publicPageMetadata({
@@ -74,7 +74,7 @@ export const pricingMetadata = publicPageMetadata({
   path: "/pricing",
   title: "Free & Paid Bank Statement Converter Plans | Bankverto",
   description:
-    "Start with our free bank statement converter (10 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices.",
+    "Free bank statement converter (10 pages/month) plus paid INR and USD plans for Personal Finance and CA practices. Export Excel, CSV, JSON, or Tally XML.",
   ogImage: `${PUBLIC_SITE_ORIGIN}/og/pricing.png`,
   ogAlt: "Free & Paid Bank Statement Converter Plans | Bankverto",
 });
@@ -143,7 +143,7 @@ export const publicFinancialSoftwareSchema = {
       offers: PLAN_OFFERS,
       featureList: [
         "AI bank statement converter and OCR parser for digital PDFs, password-protected PDFs, scanned images, CSV, Excel, OFX, XML, and MT940",
-        "Exports clean Excel (.xlsx), CSV, JSON, OFX, QFX, and TallyPrime XML with row-by-row balance verification",
+        "Exports clean Excel (.xlsx), CSV, JSON, TallyPrime XML, and Tally workbook (.xlsx) with row-by-row balance verification",
         "Zero-data-retention AI extraction with automatic purge of uploaded source statement files after verification",
         "Handles varied Indian and international bank statement layouts without rigid bank-specific templates",
         "Plain-English transaction humanization, AI expense categorization, and recurring subscription tracking",
@@ -214,7 +214,7 @@ export const caWorkspaceSchema = {
       image: PUBLIC_OG_IMAGE,
       screenshot: PUBLIC_OG_IMAGE,
       description:
-        "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to TallyPrime XML, Excel, CSV, OFX, and QFX with automated bank reconciliation.",
+        "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to TallyPrime XML, Tally workbook (.xlsx), Excel, CSV, and JSON with automated bank reconciliation.",
       offers: PLAN_OFFERS.filter((o) => o.name.startsWith("CA") || o.name === "Free"),
       featureList: [
         "Bulk bank statement processing software for Chartered Accountants and accounting practices",
@@ -271,7 +271,7 @@ export const pricingPageSchema = {
       operatingSystem: "Web",
       isAccessibleForFree: true,
       description:
-        "Start with our free bank statement converter (10 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices supporting Excel, CSV, JSON, OFX, QFX, and Tally XML.",
+        "Free bank statement converter (10 pages/month) plus paid INR and USD plans for Personal Finance and CA practices supporting Excel, CSV, JSON, and Tally XML.",
       featureList: [
         "Free bank statement converter (10 pages/month) and structured spreadsheet converter",
         "Personal Plus and Personal Pro plans with AI expense categorization and subscription tracking",

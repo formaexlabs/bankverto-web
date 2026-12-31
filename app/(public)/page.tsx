@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { faqPageSchema, homeMetadata, publicFinancialSoftwareSchema, safeJsonLd } from "@/lib/seo";
 import HalftonePoster from "@/app/components/caldera/HalftonePoster";
@@ -29,7 +30,7 @@ const HOME_FAQS: readonly FaqItem[] = [
   {
     question: "What export formats are available?",
     answer:
-      "You can export reviewed transactions to clean Excel (.xlsx), CSV, JSON, OFX, QFX, and TallyPrime XML depending on your workspace and plan.",
+      "You can export reviewed transactions to clean Excel (.xlsx), CSV, JSON, TallyPrime XML, and Tally workbook (.xlsx) depending on your workspace and plan.",
   },
   {
     question: "Can I try Bankverto for free?",
@@ -65,7 +66,7 @@ export default async function HomePage() {
         <RevealBlock style={{ textAlign: "center", maxWidth: 820, margin: "0 auto 40px" }}>
           <h2 className="caldera-section-heading">Reads PDFs, scans, and bank exports</h2>
           <p style={{ margin: "16px auto 0", fontSize: 17, color: "var(--color-muted)", maxWidth: 660, lineHeight: 1.6 }}>
-            Upload digital PDFs, scanned images, CSV, Excel, OFX, or MT940 files, including password-protected statements. Bankverto verifies every row against opening and closing balances before exporting clean Excel, CSV, JSON, OFX, or Tally XML.
+            Upload digital PDFs, scanned images, CSV, Excel, OFX, QFX, XML, or MT940 files, including password-protected statements. Bankverto verifies every row against opening and closing balances before exporting clean Excel, CSV, JSON, or TallyPrime XML.
           </p>
         </RevealBlock>
         <ProofStrip />
@@ -81,6 +82,21 @@ export default async function HomePage() {
         </RevealBlock>
         <RevealBlock delay={0.08}>
           <WorkspaceSwitcher />
+          <nav
+            aria-label="Workspace pages"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              gap: "12px 28px",
+              marginTop: 20,
+              fontSize: 15,
+              fontWeight: 600,
+            }}
+          >
+            <Link href="/personal">Explore Personal Finance</Link>
+            <Link href="/ca">Explore CA Workspace</Link>
+          </nav>
         </RevealBlock>
       </section>
 
@@ -135,7 +151,7 @@ export default async function HomePage() {
                   Each extracted page checks previous balance plus credits minus debits against the current balance. Once committed, Bankverto deletes the raw PDF.
                 </p>
                 <CapsuleButton href="/security" variant="outline">
-                  Read security and DPA
+                  Security, encryption &amp; CA DPA
                 </CapsuleButton>
               </div>
             </div>
@@ -174,7 +190,7 @@ export default async function HomePage() {
                   Map each client&apos;s multi-bank and OD accounts against imported Tally Chart of Accounts, split GST/TDS vouchers, auto-pair Contra transfers, and resolve Suspense A/c via Excel round-trip.
                 </p>
                 <CapsuleButton href="/pricing" variant="primary">
-                  View pricing
+                  Compare Personal &amp; CA pricing
                 </CapsuleButton>
               </div>
             </div>

@@ -78,7 +78,7 @@ export default function HalftonePoster() {
           </h1>
 
           <p className="hp-lead">
-            Convert PDF, scanned image, CSV, Excel, OFX, or MT940 statements into clean Excel, CSV, JSON, OFX, or Tally XML, with row-by-row balance verification.
+            Convert PDF, scanned image, CSV, Excel, OFX, QFX, XML, or MT940 statements into clean Excel, CSV, JSON, or TallyPrime XML, with row-by-row balance verification.
           </p>
 
           <div className="hp-actions">

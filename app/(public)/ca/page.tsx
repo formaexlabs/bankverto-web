@@ -39,6 +39,16 @@ const CA_FAQS: readonly FaqItem[] = [
     answer:
       "Raw source statement PDFs are automatically purged after processing completes and ledger entries are committed, keeping your client workspace lean and reducing unnecessary file retention.",
   },
+  {
+    question: "How do I import and safely re-import Bankverto XML in TallyPrime?",
+    answer:
+      "In TallyPrime, open Alt+O → Import → Transactions and select the downloaded XML file. Each voucher includes a deterministic <GUID>bv-{id}</GUID> and REMOTEID=\"bv-{id}\", so enabling \"Overwrite voucher when a voucher with the same GUID exists\" in Alt+O → Import → Configuration prevents duplicates on re-import. You can also toggle optional <SVCURRENTCOMPANY> targeting with the company-name enforcement setting. Note that the separate Tally Excel (.xlsx) workbook uses a user-defined mapping template in TallyPrime rather than automatic GUID overwrite.",
+  },
+  {
+    question: "How does cross-bank Contra auto-pairing prevent duplicate entries?",
+    answer:
+      "Matching unexported debit and credit legs across distinct statements and bank accounts in the same currency are paired atomically into a single balanced Contra voucher, with the secondary leg skipped automatically during export.",
+  },
 ];
 
 export const metadata = caMetadata;
@@ -243,7 +253,7 @@ export default async function CAShowcasePage({
               </li>
               <li>
                 <Check size={16} strokeWidth={2.2} className={styles.stepBulletIcon} aria-hidden="true" />
-                <span>Clean Excel (.xlsx), CSV, OFX, and QFX outputs included</span>
+                <span>Clean Excel (.xlsx), CSV, JSON, and Tally workbook (.xlsx) outputs included</span>
               </li>
               <li>
                 <Check size={16} strokeWidth={2.2} className={styles.stepBulletIcon} aria-hidden="true" />
