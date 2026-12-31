@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { ArrowDown, Check, User } from "lucide-react";
-import { personalMetadata, personalFinanceSchema, safeJsonLd } from "@/lib/seo";
+import { faqPageSchema, personalMetadata, personalFinanceSchema, safeJsonLd } from "@/lib/seo";
 import { BalanceMathVisual } from "@/app/components/caldera/FeatureVisuals";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import FaqSection, { type FaqItem } from "@/app/components/caldera/FaqSection";
@@ -51,6 +51,11 @@ export default async function PersonalShowcasePage() {
         type="application/ld+json"
         nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(personalFinanceSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqPageSchema(PERSONAL_FAQS)) }}
       />
 
       {/* Hero */}

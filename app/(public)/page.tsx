@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { homeMetadata, publicFinancialSoftwareSchema, safeJsonLd } from "@/lib/seo";
+import { faqPageSchema, homeMetadata, publicFinancialSoftwareSchema, safeJsonLd } from "@/lib/seo";
 import HalftonePoster from "@/app/components/caldera/HalftonePoster";
 import ProofStrip from "@/app/components/caldera/ProofStrip";
 import WorkspaceSwitcher from "@/app/components/caldera/WorkspaceSwitcher";
@@ -14,7 +14,7 @@ const HOME_FAQS: readonly FaqItem[] = [
   {
     question: "Which statement formats and banks does Bankverto support?",
     answer:
-      "Bankverto reads digital PDFs, scanned images, password-protected PDFs, CSV, Excel (.xlsx/.xls), OFX, XML, and MT940 files using layout-free extraction. It works across Indian and international bank statements without rigid bank-specific templates.",
+      "Bankverto reads digital PDFs, scanned images, password-protected PDFs, CSV, Excel (.xlsx/.xls), OFX, XML, and MT940 files and handles varied bank statement layouts across Indian and international banks without rigid bank-specific templates.",
   },
   {
     question: "How does row-by-row balance math verification work?",
@@ -48,6 +48,11 @@ export default async function HomePage() {
         type="application/ld+json"
         nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(publicFinancialSoftwareSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqPageSchema(HOME_FAQS)) }}
       />
 
       {/* First Screen: Unified Astryx Hero Stage */}

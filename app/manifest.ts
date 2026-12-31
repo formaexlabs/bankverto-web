@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest{return {
- name:"BankVerto",
- short_name:"BankVerto",
+ name:"Bankverto",
+ short_name:"Bankverto",
  description:"Turn bank statements into structured, reviewable financial data.",
  start_url:"/",
  display:"standalone",

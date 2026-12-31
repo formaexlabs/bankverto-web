@@ -2,136 +2,26 @@ import type { Metadata } from "next";
 
 export const PUBLIC_SITE_ORIGIN = "https://bankverto.com";
 export const PUBLIC_OG_IMAGE = `${PUBLIC_SITE_ORIGIN}/opengraph-image`;
-export const HOME_TITLE = "Bankverto | AI Bank Statement Converter to Excel, CSV & JSON";
+export const HOME_TITLE = "AI Bank Statement Converter to Excel, CSV & JSON | Bankverto";
 export const HOME_DESCRIPTION =
   "Online AI bank statement converter & OCR parser. Convert PDF, scanned & image bank statements to Excel, CSV, JSON, OFX, QFX, or Tally XML with balance verification.";
-const SOCIAL_ALT = "Bankverto | AI Bank Statement Converter to Excel, CSV & JSON";
+const SOCIAL_ALT = HOME_TITLE;
 
 const canonicalBrand = (value: string) => value.replace(/\bBankVerto\b/g, "Bankverto");
-
-export const HOME_KEYWORDS: string[] = [
-  "bank statement converter",
-  "bank statement converter online",
-  "AI bank statement converter",
-  "bank statement parser online",
-  "bank statement data extraction software",
-  "automated bank transaction extraction",
-  "OCR bank statement to Excel",
-  "bank statement image to Excel",
-  "PDF bank statement to Excel",
-  "PDF bank statement to CSV",
-  "bank statement to CSV converter",
-  "bank statement to JSON converter",
-  "bank statement to OFX",
-  "bank statement to QFX",
-  "bank statement to Tally XML",
-  "bulk multi-statement conversion",
-  "structured spreadsheet converter",
-  "scanned bank statement converter",
-  "password-protected PDF bank statement converter",
-  "DocuClipper alternative",
-  "Nanonets alternative",
-  "Adobe Acrobat alternative",
-  "scrambled PDF in Excel",
-  "HDFC Bank statement converter",
-  "ICICI Bank statement converter",
-  "SBI bank statement converter",
-  "Axis Bank statement converter",
-  "Kotak Mahindra Bank statement converter",
-  "PNB bank statement converter",
-  "Bank of Baroda statement converter",
-  "Canara Bank statement converter",
-  "Union Bank of India statement converter",
-  "Bank of India statement converter",
-  "IDFC First Bank statement converter",
-  "IndusInd Bank statement converter",
-  "Yes Bank statement converter",
-  "Federal Bank statement converter",
-  "IDBI Bank statement converter",
-  "Indian Bank statement converter",
-  "Central Bank of India statement converter",
-  "AU Small Finance Bank statement converter",
-  "Ujjivan Small Finance Bank statement converter",
-  "Standard Chartered Bank statement converter",
-  "Chase bank statement converter",
-  "Bank of America statement converter",
-  "Wells Fargo statement converter",
-  "Citibank statement converter",
-  "Capital One statement converter",
-  "TD Bank statement converter",
-  "Barclays bank statement converter",
-  "HSBC bank statement converter",
-  "Lloyds bank statement converter",
-  "NatWest bank statement converter",
-  "Santander bank statement converter",
-  "Deutsche Bank statement converter",
-  "DBS Bank statement converter",
-  "Revolut statement converter",
-];
-
-export const CA_KEYWORDS: string[] = [
-  "Chartered Accountant bank statement converter",
-  "bank statement converter for accountants",
-  "bulk bank statement processing software",
-  "automated bank reconciliation",
-  "automated bank reconciliation data extraction",
-  "Tally Prime XML import",
-  "Tally Prime XML converter",
-  "convert bank statement PDF to Excel for CA",
-  "bank statement Excel to Tally XML converter",
-  "bank statement import utility for Tally Prime",
-  "bank statement extraction for accounting and bookkeeping",
-  "bank statement to accounting software",
-];
-
-export const PERSONAL_KEYWORDS: string[] = [
-  "AI personal finance manager",
-  "AI personal finance software",
-  "bank statement analyzer",
-  "bank statement analysis tool",
-  "automatic AI expense categorization",
-  "AI transaction categorization",
-  "AI expense tracker",
-  "monthly cash flow tracker",
-  "personal cash flow tracker",
-  "net worth tracking software",
-  "automated subscription tracking",
-  "automated subscription tracking software",
-  "personal finance dashboard",
-  "AI money management tool",
-  "bank statement expense tracker",
-  "monthly expense analysis",
-];
-
-export const PRICING_KEYWORDS: string[] = [
-  "free bank statement converter",
-  "spreadsheet converter",
-  "PDF bank statement to Excel",
-  "bank statement to CSV",
-  "bank statement to JSON",
-  "bank statement to OFX",
-  "bank statement to QFX",
-  "bank statement to Tally XML",
-  "Chartered Accountant bank statement pricing",
-  "personal finance bank statement analyzer pricing",
-];
 
 export function publicPageMetadata({
   path,
   title,
   description,
-  keywords,
 }: {
   path: `/${string}`;
   title: string;
   description: string;
-  keywords?: string[];
 }): Metadata {
   const canonical = PUBLIC_SITE_ORIGIN + path;
   return {
     title,
     description,
-    ...(keywords?.length ? { keywords } : {}),
     robots: { index: true, follow: true },
     alternates: { canonical },
     openGraph: {
@@ -156,31 +46,27 @@ export const homeMetadata = publicPageMetadata({
   path: "/",
   title: HOME_TITLE,
   description: HOME_DESCRIPTION,
-  keywords: HOME_KEYWORDS,
 });
 
 export const caMetadata = publicPageMetadata({
   path: "/ca",
-  title: "Bankverto | Bank Statement Converter for CAs & Tally Prime XML",
+  title: "Bank Statement Converter for CAs & TallyPrime XML | Bankverto",
   description:
-    "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to Tally Prime XML with automated reconciliation.",
-  keywords: CA_KEYWORDS,
+    "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to TallyPrime XML with automated reconciliation.",
 });
 
 export const personalMetadata = publicPageMetadata({
   path: "/personal",
-  title: "Bankverto | AI Personal Finance Manager & Bank Statement Analyzer",
+  title: "Personal Finance & Bank Statement Analyzer | Bankverto",
   description:
     "Analyze bank statements automatically with AI expense categorization, plain-English merchant names, monthly cash flow tracking, and subscription monitoring.",
-  keywords: PERSONAL_KEYWORDS,
 });
 
 export const pricingMetadata = publicPageMetadata({
   path: "/pricing",
-  title: "Bankverto | Free & Paid Bank Statement Converter Plans",
+  title: "Free & Paid Bank Statement Converter Plans | Bankverto",
   description:
     "Start with our free bank statement converter (10 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices.",
-  keywords: PRICING_KEYWORDS,
 });
 
 const PLAN_OFFERS = [
@@ -202,9 +88,24 @@ export const publicFinancialSoftwareSchema = {
       alternateName: ["Bankverto.com"],
       url: `${PUBLIC_SITE_ORIGIN}/`,
       disambiguatingDescription:
-        "Bankverto (bankverto.com) by Formaexlabs is an independent AI bank statement converter and TallyPrime accounting platform, unrelated to any bank savings account.",
+        "Bankverto (bankverto.com) by Formaexlabs (Mumbai, India) is an independent AI bank statement converter and TallyPrime accounting platform, unrelated to any bank savings account or other Verto brand.",
       logo: { "@type": "ImageObject", url: `${PUBLIC_SITE_ORIGIN}/icon-512.png`, width: 512, height: 512 },
       parentOrganization: { "@type": "Organization", name: "Formaexlabs" },
+      sameAs: [
+        "https://www.instagram.com/bankverto/",
+        "https://x.com/formaexlabs",
+      ],
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Mumbai",
+        addressRegion: "Maharashtra",
+        addressCountry: "IN",
+      },
+      contactPoint: {
+        "@type": "ContactPoint",
+        email: "support@bankverto.com",
+        contactType: "customer support",
+      },
     },
     {
       "@type": "WebSite",
@@ -230,13 +131,11 @@ export const publicFinancialSoftwareSchema = {
       screenshot: PUBLIC_OG_IMAGE,
       publisher: { "@id": `${PUBLIC_SITE_ORIGIN}/#organization` },
       offers: PLAN_OFFERS,
-      keywords: HOME_KEYWORDS.join(", "),
       featureList: [
         "AI bank statement converter and OCR parser for digital PDFs, password-protected PDFs, scanned images, CSV, Excel, OFX, XML, and MT940",
-        "Structured spreadsheet converter exporting clean Excel (.xlsx), CSV, JSON, OFX, QFX, and TallyPrime XML without scrambled PDF columns",
-        "DocuClipper alternative, Nanonets alternative, and Adobe Acrobat alternative with row-by-row opening and closing balance math verification and automatic raw file purge",
-        "Layout-free support for Indian banks: HDFC, ICICI, SBI, Axis, Kotak, PNB, Bank of Baroda, Canara, Union Bank, Bank of India, IDFC First, IndusInd, Yes Bank, Federal, IDBI, Indian Bank, Central Bank of India, AU Small Finance, Ujjivan, and Standard Chartered",
-        "Layout-free support for international banks: Chase, Bank of America, Wells Fargo, Citibank, Capital One, TD Bank, Barclays, HSBC, Lloyds, NatWest, Santander, Deutsche Bank, DBS, and Revolut",
+        "Exports clean Excel (.xlsx), CSV, JSON, OFX, QFX, and TallyPrime XML with row-by-row balance verification",
+        "Zero-data-retention AI extraction with automatic purge of uploaded source statement files after verification",
+        "Handles varied Indian and international bank statement layouts without rigid bank-specific templates",
         "Plain-English transaction humanization, AI expense categorization, and recurring subscription tracking",
         "CA 12-month Apr-Mar FY continuity strip, Tally Chart of Accounts validation, and Client Suspense Excel round-trip",
       ],
@@ -273,6 +172,21 @@ export function breadcrumbSchema(items: Array<{ name: string; path: `/${string}`
   };
 }
 
+export function faqPageSchema(items: ReadonlyArray<{ question: string; answer: string }>) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
+}
+
 export const caWorkspaceSchema = {
   "@context": "https://schema.org",
   "@graph": [
@@ -290,13 +204,12 @@ export const caWorkspaceSchema = {
       image: PUBLIC_OG_IMAGE,
       screenshot: PUBLIC_OG_IMAGE,
       description:
-        "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to Tally Prime XML, Excel, CSV, OFX, and QFX with automated bank reconciliation.",
+        "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to TallyPrime XML, Excel, CSV, OFX, and QFX with automated bank reconciliation.",
       offers: PLAN_OFFERS.filter((o) => o.name.startsWith("CA") || o.name === "Free"),
-      keywords: CA_KEYWORDS.join(", "),
       featureList: [
         "Bulk bank statement processing software for Chartered Accountants and accounting practices",
         "Automated bank reconciliation data extraction with 12-month Apr-Mar FY continuity checks",
-        "Tally Prime XML import and Excel-to-Tally XML converter with Chart of Accounts (.xml/.xlsx) group validation",
+        "TallyPrime XML import and Excel-to-Tally XML converter with Chart of Accounts (.xml/.xlsx) group validation",
         "Multi-bank & OD account registry per client with multi-line split vouchers (Bank Charges + GST, TDS, Loan EMIs) & cross-bank Contra auto-pairing",
         "Client Suspense Excel Query export and fuzzy-matched reply re-import",
       ],
@@ -323,7 +236,6 @@ export const personalFinanceSchema = {
       description:
         "AI personal finance manager and bank statement analyzer with automatic AI expense categorization, plain-English merchant names, monthly cash flow tracking, net worth tracking, and automated subscription monitoring.",
       offers: PLAN_OFFERS.filter((o) => o.name.startsWith("Personal") || o.name === "Free"),
-      keywords: PERSONAL_KEYWORDS.join(", "),
       featureList: [
         "AI personal finance manager and bank statement analyzer for PDF, scanned image, CSV, Excel, OFX, XML, and MT940 statements",
         "Automatic AI expense categorization turning cryptic UPI, NEFT, IMPS, and NACH codes into plain-English merchant names",
@@ -350,11 +262,10 @@ export const pricingPageSchema = {
       isAccessibleForFree: true,
       description:
         "Start with our free bank statement converter (10 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices supporting Excel, CSV, JSON, OFX, QFX, and Tally XML.",
-      keywords: PRICING_KEYWORDS.join(", "),
       featureList: [
         "Free bank statement converter (10 pages/month) and structured spreadsheet converter",
         "Personal Plus and Personal Pro plans with AI expense categorization and subscription tracking",
-        "CA Solo, CA Practice, and CA Firm plans with bulk processing and Tally Prime XML export",
+        "CA Solo, CA Practice, and CA Firm plans with bulk processing and TallyPrime XML export",
       ],
       offers: {
         "@type": "AggregateOffer",

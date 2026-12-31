@@ -5,7 +5,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import OptionalAnalytics from "./components/OptionalAnalytics";
 import MotionProvider from "./components/MotionProvider";
-import { PUBLIC_SITE_ORIGIN, PUBLIC_OG_IMAGE, HOME_TITLE, HOME_DESCRIPTION, HOME_KEYWORDS } from "@/lib/seo";
+import { PUBLIC_SITE_ORIGIN, PUBLIC_OG_IMAGE, HOME_TITLE, HOME_DESCRIPTION } from "@/lib/seo";
 import { THEME_COOKIE_NAME, parseThemePreference, themePreferenceToAttr } from "@/lib/theme";
 
 const barlowCondensed = Barlow_Condensed({
@@ -23,7 +23,6 @@ export const metadata: Metadata = {
   applicationName: "Bankverto",
   title: HOME_TITLE,
   description: HOME_DESCRIPTION,
-  keywords: HOME_KEYWORDS,
   ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   openGraph: {
     type: "website",

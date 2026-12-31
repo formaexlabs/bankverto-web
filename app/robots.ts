@@ -2,7 +2,8 @@ import type {MetadataRoute} from "next";
 import {PUBLIC_SITE_ORIGIN} from "@/lib/seo";
 
 /** Only the 7 canonical public routes and retiring redirect paths may be crawled.
- * Private application, auth, and API paths are disallowed and also protected by server-side auth + noindex. */
+ * Auth and support routes are left crawlable so bots can read their noindex directive.
+ * Private application and API paths are disallowed and also protected by server-side auth + noindex. */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
@@ -37,10 +38,6 @@ export default function robots(): MetadataRoute.Robots {
         "/ca/audit",
         "/ca/books",
         "/ca/support",
-        "/login",
-        "/signup",
-        "/forgot-password",
-        "/reset-password",
         "/statements",
         "/upgrade",
         "/analytics",

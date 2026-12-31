@@ -25,7 +25,7 @@ export async function POST(req:Request){
    }catch{return NextResponse.json({error:'Could not cancel the checkout with the payment provider. Please retry.'},{status:502});}
   }
   try{await billingBridge({action:'cancel_pending_checkout',actor_id:user.id,subscription_id:sub.id});}
-  catch{return NextResponse.json({error:'BankVerto could not close this checkout. Refresh Billing and retry.'},{status:503});}
+  catch{return NextResponse.json({error:'Bankverto could not close this checkout. Refresh Billing and retry.'},{status:503});}
   return NextResponse.json({ok:true,checkoutCancelled:true});
  }
  if(!sub.razorpay_subscription_id)return NextResponse.json({error:'This subscription cannot be cancelled online.'},{status:400});

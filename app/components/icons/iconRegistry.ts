@@ -8,7 +8,7 @@ import {
 import type {LucideIcon} from 'lucide-react';
 
 /**
- * BankVerto's single semantic icon vocabulary, curated using Better Icons.
+ * Bankverto's single semantic icon vocabulary, curated using Better Icons.
  * Keep named Lucide imports (no dynamic namespace or runtime Iconify calls).
  * Brand assets in Brand.tsx are deliberately excluded.
  */

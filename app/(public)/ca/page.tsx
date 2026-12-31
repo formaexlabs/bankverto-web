@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { ArrowDown, Briefcase, Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { caMetadata, caWorkspaceSchema, safeJsonLd } from "@/lib/seo";
+import { caMetadata, caWorkspaceSchema, faqPageSchema, safeJsonLd } from "@/lib/seo";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import FaqSection, { type FaqItem } from "@/app/components/caldera/FaqSection";
 import { RevealBlock } from "@/app/components/caldera/MotionPrimitives";
@@ -108,6 +108,11 @@ export default async function CAShowcasePage({
         type="application/ld+json"
         nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(caWorkspaceSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqPageSchema(CA_FAQS)) }}
       />
 
       {activeWorkspaceId ? (

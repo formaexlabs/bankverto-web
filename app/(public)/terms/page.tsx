@@ -4,7 +4,7 @@ import LegalDocumentLayout, { type LegalSection } from "@/app/components/caldera
 
 export const metadata = publicPageMetadata({
   path: "/terms",
-  title: "Bankverto | Terms of Service",
+  title: "Terms of Service | Bankverto",
   description:
     "Terms of Service for Bankverto operated by Formaexlabs (Mumbai, India), covering eligibility, CA authorisation, billing, refunds, and liability.",
 });

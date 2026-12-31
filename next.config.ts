@@ -112,6 +112,10 @@ const nextConfig: NextConfig = {
         source: "/(dashboard|overview|transactions|ca/clients.*)",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      {
+        source: "/(login|signup|forgot-password|reset-password|support)",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ];
   },
 };
