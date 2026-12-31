@@ -13,10 +13,14 @@ export function publicPageMetadata({
   path,
   title,
   description,
+  ogImage = PUBLIC_OG_IMAGE,
+  ogAlt = SOCIAL_ALT,
 }: {
   path: `/${string}`;
   title: string;
   description: string;
+  ogImage?: string;
+  ogAlt?: string;
 }): Metadata {
   const canonical = PUBLIC_SITE_ORIGIN + path;
   return {
@@ -31,13 +35,13 @@ export function publicPageMetadata({
       url: canonical,
       title: canonicalBrand(title),
       description: canonicalBrand(description),
-      images: [{ url: PUBLIC_OG_IMAGE, width: 1200, height: 630, alt: SOCIAL_ALT }],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: ogAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title: canonicalBrand(title),
       description: canonicalBrand(description),
-      images: [{ url: PUBLIC_OG_IMAGE, alt: SOCIAL_ALT }],
+      images: [{ url: ogImage, alt: ogAlt }],
     },
   };
 }
@@ -53,6 +57,8 @@ export const caMetadata = publicPageMetadata({
   title: "Bank Statement Converter for CAs & TallyPrime XML | Bankverto",
   description:
     "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to TallyPrime XML with automated reconciliation.",
+  ogImage: `${PUBLIC_SITE_ORIGIN}/og/ca.png`,
+  ogAlt: "Bank Statement Converter for CAs & TallyPrime XML | Bankverto",
 });
 
 export const personalMetadata = publicPageMetadata({
@@ -60,6 +66,8 @@ export const personalMetadata = publicPageMetadata({
   title: "Personal Finance & Bank Statement Analyzer | Bankverto",
   description:
     "Analyze bank statements automatically with AI expense categorization, plain-English merchant names, monthly cash flow tracking, and subscription monitoring.",
+  ogImage: `${PUBLIC_SITE_ORIGIN}/og/personal.png`,
+  ogAlt: "Personal Finance & Bank Statement Analyzer | Bankverto",
 });
 
 export const pricingMetadata = publicPageMetadata({
@@ -67,6 +75,8 @@ export const pricingMetadata = publicPageMetadata({
   title: "Free & Paid Bank Statement Converter Plans | Bankverto",
   description:
     "Start with our free bank statement converter (10 pages/month) and spreadsheet converter. Compare transparent INR and USD plans for Personal Finance and Chartered Accountant practices.",
+  ogImage: `${PUBLIC_SITE_ORIGIN}/og/pricing.png`,
+  ogAlt: "Free & Paid Bank Statement Converter Plans | Bankverto",
 });
 
 const PLAN_OFFERS = [
