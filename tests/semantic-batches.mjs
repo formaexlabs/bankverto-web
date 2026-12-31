@@ -727,3 +727,129 @@ test('Gemma 4 output_truncated falls back cleanly to 8B and splitSkip never thro
   assert.equal(reasoningWarn.payload.reasoningLen,'secret thinking text'.length);
   assert.doesNotMatch(JSON.stringify(reasoningWarn.payload),/secret thinking text/i);
 });
+
+test('maxConcurrency=4 runs wave 1 (4 disjoint) then wave 2 (1), and 1 of 4 hitting 429 still saves 3 and stops wave 2',async()=>{
+  // Happy path: 5 batches across 2 waves (4 then 1), strictly disjoint sequences
+  let inFlight=0,maxInFlight=0,claimCount=0;
+  const seenSeqs=new Set();
+  const savedAll=[];
+  const okOutcome=await runSemanticBatches({
+    signal:new AbortController().signal,
+    maxBatches:5,
+    maxConcurrency:4,
+    consent:async()=>true,
+    claim:async()=>{
+      claimCount++;
+      if(claimCount>5)return null;
+      const base=(claimCount-1)*2;
+      return {
+        batch_id:`${claimCount}2222222-2222-2222-2222-222222222222`,
+        source_sha256:'a'.repeat(64),
+        rows:[
+          {statement_sequence:base+1,direction:'debit',narration:`Ok ${claimCount} A`},
+          {statement_sequence:base+2,direction:'debit',narration:`Ok ${claimCount} B`},
+        ],
+      };
+    },
+    classify:async(rows)=>{
+      inFlight++;
+      maxInFlight=Math.max(maxInFlight,inFlight);
+      await new Promise(r=>setTimeout(r,20));
+      inFlight--;
+      return rows.map((r,index)=>({index,category:'Groceries',title:'Grocery',kind:'merchant_purchase',isP2p:false,confidence:0.9}));
+    },
+    save:async(payload,items)=>{
+      for(const p of items){assert.ok(!seenSeqs.has(p.sequence));seenSeqs.add(p.sequence);}
+      savedAll.push(payload.batch_id);
+      return items.length;
+    },
+  });
+  assert.equal(okOutcome,'continue');
+  assert.equal(maxInFlight,4);
+  assert.equal(savedAll.length,5);
+  assert.equal(seenSeqs.size,10);
+
+  // Fault path: 1 of 4 hits 429 -> other 3 still save and wave 2 is aborted
+  let claim2=0,inFlight2=0,maxInFlight2=0;
+  const saved2=[];
+  const errOutcome=await runSemanticBatches({
+    signal:new AbortController().signal,
+    maxBatches:5,
+    maxConcurrency:4,
+    consent:async()=>true,
+    claim:async()=>{
+      claim2++;
+      if(claim2>5)return null;
+      const base=(claim2-1)*2;
+      return {
+        batch_id:`${claim2}3333333-3333-3333-3333-333333333333`,
+        source_sha256:'a'.repeat(64),
+        rows:[
+          {statement_sequence:base+1,direction:'debit',narration:`Err ${claim2} A`},
+          {statement_sequence:base+2,direction:'debit',narration:`Err ${claim2} B`},
+        ],
+      };
+    },
+    classify:async(rows)=>{
+      inFlight2++;
+      maxInFlight2=Math.max(maxInFlight2,inFlight2);
+      await new Promise(r=>setTimeout(r,20));
+      inFlight2--;
+      if(rows[0].rawNarration.startsWith('Err 3')){
+        throw new WorkersAiError('provider_rate_limited',{httpStatus:429,subStage:'provider'});
+      }
+      return rows.map((r,index)=>({index,category:'Groceries',title:'Grocery',kind:'merchant_purchase',isP2p:false,confidence:0.9}));
+    },
+    save:async(payload,items)=>{saved2.push(payload.batch_id);return items.length;},
+  });
+  assert.equal(maxInFlight2,4);
+  assert.equal(claim2,4,'429 in wave 1 must abort claiming wave 2');
+  assert.equal(errOutcome,'interrupted');
+  assert.deepEqual(saved2,[
+    '13333333-3333-3333-3333-333333333333',
+    '23333333-3333-3333-3333-333333333333',
+    '43333333-3333-3333-3333-333333333333',
+  ]);
+});
+
+test('contextual partial Gemma 4 mismatch followed by fallback output_truncated rethrows typed WorkersAiError',async context=>{
+  context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body);
+    const input=JSON.parse(body.messages[1].content);
+    if(url.endsWith('/@cf/google/gemma-4-26b-a4b-it')){
+      // Return only index 0 of 2 -> row 1 goes to fallback
+      return new Response(
+        JSON.stringify({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[{
+          index:0,
+          clean_description:'Kept Row Zero',
+          merchant_name:null,
+          category_slug:'groceries',
+          confidence:0.9,
+          needs_review:false,
+          review_reason:null,
+        }]})}}]}}),
+        {status:200,headers:{'Content-Type':'application/json'}},
+      );
+    }
+    // Fallback truncates on the missing row (and if retried on the parent chunk)
+    return new Response(
+      JSON.stringify({success:true,result:{choices:[{finish_reason:'length',message:{content:'{'}}]}}),
+      {status:202,headers:{'Content-Type':'application/json'}},
+    );
+  });
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  await assert.rejects(
+    ()=>provider.classifyTransactions(
+      [
+        {direction:'debit',rawNarration:'PARTIAL TRUNC A',amount:'10.00',currency:'INR',workspaceType:'personal'},
+        {direction:'debit',rawNarration:'PARTIAL TRUNC B',amount:'20.00',currency:'INR',workspaceType:'personal'},
+      ],
+      undefined,
+      {contextual:true,workspaceType:'personal'},
+    ),
+    err=>err instanceof WorkersAiError&&err.message==='output_truncated'&&err.httpStatus===202&&err.model==='@cf/meta/llama-3.1-8b-instruct-fp8-fast'&&err.subStage==='parse',
+  );
+});

@@ -198,8 +198,8 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   const failureState: { current: SemanticFailure | null } = { current: null };
   const outcome=await runSemanticBatches({
     signal:budget,
-    maxBatches:10,
-    maxConcurrency:2,
+    maxBatches:12,
+    maxConcurrency:4,
     mayClaim:()=>deadline-Date.now()>75_000,
     consent:()=>hasSemanticConsent(db,documentId),
     claim:async()=>{
