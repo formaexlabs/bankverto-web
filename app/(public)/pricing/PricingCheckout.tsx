@@ -229,7 +229,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
   {lockedFamily&&packs.length>0&&paymentReady&&<section className="card extra-page-section">
    <div className="extra-page-intro">
     <h2>Extra processing pages</h2>
-    <p className="muted">For paid {family==='ca'?'CA':'Personal'} workspaces. 12-month validity, scoped to the purchasing workspace, and deducted after monthly quota (FIFO by earliest expiry).</p>
+    <p className="muted">For {family==='ca'?'CA':'Personal'} workspaces (including Free). 12-month validity, scoped to the purchasing workspace, and deducted after monthly quota (FIFO by earliest expiry).</p>
    </div>
    <div className="page-pack-grid" aria-label="Extra processing page packs">{packs.filter(p=>p.active).map(p=>{const localPrice=priceFor(currencyCatalog,'packs',p.code,currency,p.amount_inr_paise);return <article className="page-pack-card" key={p.code} aria-label={p.name}>
     <h3 className="page-pack-title"><span className="page-pack-count">{p.pages.toLocaleString('en-IN')}</span><span className="page-pack-unit">pages</span></h3>
@@ -237,7 +237,7 @@ export default function PricingCheckout({plans,packs,lockedFamily,lockedWorkspac
     <button type="button" className="btn page-pack-action" disabled={!!busy||!canPurchase||!p.active||!currenciesReady||!localPrice} onClick={()=>checkout(p.code,true)}>{busy===p.code?'Opening checkout…':'Buy pages'}</button>
    </article>})}</div>
   </section>}
-  {!lockedFamily&&packs.some(p=>p.active)&&paymentReady&&<p className="pricing-public-pack-note">Need more pages? Extra credits are available on paid Personal &amp; CA plans (12-month validity).</p>}
+  {!lockedFamily&&packs.some(p=>p.active)&&paymentReady&&<p className="pricing-public-pack-note">Need more pages? Extra credits are available on Personal &amp; CA plans, including Free (12-month validity).</p>}
   <p className="muted plan-terms-footnote">{lockedFamily?'Processing limits reset each UTC month, including on annual plans. Unused monthly pages do not roll over.':'Monthly allowances reset each UTC month, including on yearly plans. Unused pages do not roll over.'}{family==='ca'&&annual&&currency==='INR'?' Annual plans above ₹15,000 (CA Practice at ₹19,990/yr and CA Firm at ₹44,990/yr) are not eligible for UPI AutoPay, and recurring card charges above ₹15,000 typically require authentication (AFA) at renewal unless paid via another supported mandate.':''}</p>
   <nav className="plan-policy-links" aria-label="Purchase policies"><Link href="/terms">Plan terms</Link><Link href="/refunds">Refunds &amp; cancellation</Link></nav>
  </section>;
