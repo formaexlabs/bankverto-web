@@ -502,6 +502,119 @@ test('all-invalid semantic items preserve model, subStage parse, and static PII-
   }
 });
 
+test('fallback partial length_mismatch with missingRows > 2 splits on fallback without throwing undefined',async context=>{
+  const calls=[];
+  context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body);
+    const input=JSON.parse(body.messages[1].content);
+    const isPrimary=url.endsWith('/@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    calls.push({model:isPrimary?'primary':'fallback',count:input.length});
+    if(isPrimary){
+      return Response.json({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[]})}}]}});
+    }
+    if(input.length===4){
+      // Return only index 0 -> 3 missing rows must split into 2 + 1 on fallback
+      return Response.json({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[{
+        index:0,
+        clean_description:'Fallback Kept Zero',
+        merchant_name:null,
+        category_slug:'groceries',
+        confidence:0.9,
+        needs_review:false,
+        review_reason:null,
+      }]})}}]}});
+    }
+    return Response.json({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:input.map(r=>({
+      index:r.index,
+      clean_description:`Fallback Split ${r.raw_narration}`,
+      merchant_name:null,
+      category_slug:'groceries',
+      confidence:0.9,
+      needs_review:false,
+      review_reason:null,
+    }))})}}]}});
+  });
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  const rows=Array.from({length:4},(_,i)=>({direction:'debit',rawNarration:`FBROW ${i}`,amount:'10.00',currency:'INR',workspaceType:'personal'}));
+  const result=await provider.classifyTransactions(rows,undefined,{contextual:true,workspaceType:'personal'});
+  assert.equal(result.length,4);
+  assert.equal(result[0].title,'Fallback Kept Zero');
+  assert.deepEqual(calls,[
+    {model:'primary',count:4},
+    {model:'fallback',count:4},
+    {model:'fallback',count:2},
+    {model:'fallback',count:1},
+  ]);
+});
+
+test('unrecoverable fallback parse error propagates actual non-200 response.status',async context=>{
+  context.mock.method(globalThis,'fetch',async()=>new Response(
+    JSON.stringify({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[]})}}]}}),
+    {status:206,headers:{'Content-Type':'application/json'}},
+  ));
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  await assert.rejects(
+    ()=>provider.classifyTransactions(
+      [
+        {direction:'debit',rawNarration:'ROW A',amount:'10.00',currency:'INR',workspaceType:'personal'},
+        {direction:'debit',rawNarration:'ROW B',amount:'20.00',currency:'INR',workspaceType:'personal'},
+      ],
+      undefined,
+      {contextual:true,workspaceType:'personal'},
+    ),
+    err=>err instanceof WorkersAiError&&err.message==='invalid_output'&&err.httpStatus===206&&err.subStage==='parse',
+  );
+});
+
+test('fallback partial length_mismatch with missingRows <= 2 terminates cleanly with typed WorkersAiError',async context=>{
+  let calls=0;
+  context.mock.method(globalThis,'fetch',async(url)=>{
+    calls++;
+    const isPrimary=url.endsWith('/@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    if(isPrimary){
+      return new Response(
+        JSON.stringify({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[]})}}]}}),
+        {status:201,headers:{'Content-Type':'application/json'}},
+      );
+    }
+    // Fallback returns only 1 of 2 rows -> missingRows.length === 1 (<= 2), must stop with typed error
+    return new Response(
+      JSON.stringify({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[{
+        index:0,
+        clean_description:'Only One Of Two',
+        merchant_name:null,
+        category_slug:'groceries',
+        confidence:0.9,
+        needs_review:false,
+        review_reason:null,
+      }]})}}]}}),
+      {status:201,headers:{'Content-Type':'application/json'}},
+    );
+  });
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  await assert.rejects(
+    ()=>provider.classifyTransactions(
+      [
+        {direction:'debit',rawNarration:'ROW ONE',amount:'10.00',currency:'INR',workspaceType:'personal'},
+        {direction:'debit',rawNarration:'ROW TWO',amount:'20.00',currency:'INR',workspaceType:'personal'},
+      ],
+      undefined,
+      {contextual:true,workspaceType:'personal'},
+    ),
+    err=>err instanceof WorkersAiError&&err.message==='invalid_output'&&err.httpStatus===201&&err.subStage==='parse'&&err.cause==='field:items/rule:length_mismatch',
+  );
+  assert.equal(calls,2);
+});
+
 test('non-WorkersAiError unknown_error preserves static err_type without leaking message',async()=>{
   const events=[];
   const x=fixture(20);
