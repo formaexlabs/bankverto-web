@@ -137,6 +137,7 @@ test('provider and save failures emit safe structured diagnostics without narrat
 
 test('description primary and fallback models are distinct active Workers AI models',()=>{
   assert.notEqual(PROCESSING_CONFIG.descriptionPrimaryModel,PROCESSING_CONFIG.descriptionFallbackModel);
+  assert.equal(PROCESSING_CONFIG.descriptionPrimaryModel,'@cf/google/gemma-4-26b-a4b-it');
   assert.notEqual(PROCESSING_CONFIG.descriptionPrimaryModel,'@cf/meta/llama-3.1-8b-instruct-fast');
   assert.notEqual(PROCESSING_CONFIG.descriptionFallbackModel,'@cf/meta/llama-3.1-8b-instruct-fast');
   assert.equal(PROCESSING_CONFIG.descriptionFallbackModel,'@cf/meta/llama-3.1-8b-instruct-fp8-fast');
@@ -208,7 +209,7 @@ test('14 of 15 valid items are kept and only the 1 missing index is sent to fall
     const body=JSON.parse(init.body);
     const input=JSON.parse(body.messages[1].content);
     seen.push({model:url.split('/').slice(-2).join('/'),count:input.length,narrations:input.map(r=>r.raw_narration)});
-    if(url.endsWith('/@cf/meta/llama-3.3-70b-instruct-fp8-fast')){
+    if(url.endsWith('/@cf/google/gemma-4-26b-a4b-it')){
       // Drop index 7 only
       const items=input.filter(r=>r.index!==7).map(r=>({
         index:r.index,
@@ -345,7 +346,7 @@ test('recursive split child skips already-failed primary model',async context=>{
   context.mock.method(globalThis,'fetch',async(url,init)=>{
     const body=JSON.parse(init.body);
     const input=JSON.parse(body.messages[1].content);
-    const isPrimary=url.endsWith('/@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    const isPrimary=url.endsWith('/@cf/google/gemma-4-26b-a4b-it');
     calls.push({model:isPrimary?'primary':'fallback',count:input.length});
     if(isPrimary){
       return Response.json({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[]})}}]}});
@@ -507,7 +508,7 @@ test('fallback partial length_mismatch with missingRows > 2 splits on fallback w
   context.mock.method(globalThis,'fetch',async(url,init)=>{
     const body=JSON.parse(init.body);
     const input=JSON.parse(body.messages[1].content);
-    const isPrimary=url.endsWith('/@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    const isPrimary=url.endsWith('/@cf/google/gemma-4-26b-a4b-it');
     calls.push({model:isPrimary?'primary':'fallback',count:input.length});
     if(isPrimary){
       return Response.json({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[]})}}]}});
@@ -576,7 +577,7 @@ test('fallback partial length_mismatch with missingRows <= 2 terminates cleanly 
   let calls=0;
   context.mock.method(globalThis,'fetch',async(url)=>{
     calls++;
-    const isPrimary=url.endsWith('/@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    const isPrimary=url.endsWith('/@cf/google/gemma-4-26b-a4b-it');
     if(isPrimary){
       return new Response(
         JSON.stringify({success:true,result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[]})}}]}}),
@@ -624,4 +625,105 @@ test('non-WorkersAiError unknown_error preserves static err_type without leaking
   assert.equal(events[0].errorCode,'unknown_error');
   assert.equal(events[0].errorDetail,'err_type:TypeError');
   assert.doesNotMatch(JSON.stringify(events[0]),/secretperson/i);
+});
+
+test('clean Gemma 4 contextual response sends enable_thinking false, json_object, and zero 8B calls',async context=>{
+  const seen=[];
+  context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body);
+    seen.push({
+      model:url.split('/').slice(-2).join('/'),
+      enableThinking:body.chat_template_kwargs?.enable_thinking,
+      responseFormat:body.response_format?.type,
+    });
+    return Response.json({
+      success:true,
+      result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[{
+        index:0,
+        clean_description:'UPI Payment To Acme',
+        merchant_name:'Acme',
+        category_slug:'groceries',
+        confidence:0.93,
+        needs_review:false,
+        review_reason:null,
+      }]})}}]},
+    });
+  });
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  const result=await provider.classifyTransactions(
+    [{direction:'debit',rawNarration:'UPI ACME STORE',amount:'10.00',currency:'INR',workspaceType:'personal'}],
+    undefined,
+    {contextual:true,workspaceType:'personal'},
+  );
+  assert.equal(result.length,1);
+  assert.equal(result[0].model,'@cf/google/gemma-4-26b-a4b-it');
+  assert.deepEqual(seen,[{
+    model:'google/gemma-4-26b-a4b-it',
+    enableThinking:false,
+    responseFormat:'json_object',
+  }]);
+});
+
+test('Gemma 4 output_truncated falls back cleanly to 8B and splitSkip never throws undefined',async context=>{
+  const calls=[];
+  const warnings=[];
+  context.mock.method(console,'warn',(tag,payload)=>warnings.push({tag,payload}));
+  context.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body);
+    const input=JSON.parse(body.messages[1].content);
+    const isPrimary=url.endsWith('/@cf/google/gemma-4-26b-a4b-it');
+    calls.push({model:isPrimary?'gemma':'8b',count:input.length});
+    if(isPrimary){
+      return Response.json({
+        success:true,
+        result:{choices:[{finish_reason:'length',message:{content:'{',reasoning:'secret thinking text'}}]},
+      });
+    }
+    if(input.length>2){
+      return Response.json({
+        success:true,
+        result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[{
+          index:0,
+          clean_description:'Fallback Kept Zero',
+          merchant_name:null,
+          category_slug:'groceries',
+          confidence:0.9,
+          needs_review:false,
+          review_reason:null,
+        }]})}}]},
+      });
+    }
+    return Response.json({
+      success:true,
+      result:{choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:input.map(r=>({
+        index:r.index,
+        clean_description:`Recovered ${r.index}`,
+        merchant_name:null,
+        category_slug:'groceries',
+        confidence:0.9,
+        needs_review:false,
+        review_reason:null,
+      }))})}}]},
+    });
+  });
+  const provider=createStatementWorkersAi({
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_ACCOUNT_ID:'b'.repeat(32),
+    BANKVERTO_DESCRIPTION_CLOUDFLARE_API_TOKEN:'synthetic-token',
+  });
+  const rows=Array.from({length:4},(_,i)=>({direction:'debit',rawNarration:`GEMMA TRUNC ${i}`,amount:'10.00',currency:'INR',workspaceType:'personal'}));
+  const result=await provider.classifyTransactions(rows,undefined,{contextual:true,workspaceType:'personal'});
+  assert.equal(result.length,4);
+  assert.deepEqual(calls,[
+    {model:'gemma',count:4},
+    {model:'8b',count:4},
+    {model:'8b',count:2},
+    {model:'8b',count:1},
+  ]);
+  const reasoningWarn=warnings.find(w=>w.tag==='workers_ai_unexpected_reasoning');
+  assert.ok(reasoningWarn,'expected numeric-only workers_ai_unexpected_reasoning warning');
+  assert.equal(reasoningWarn.payload.reasoningLen,'secret thinking text'.length);
+  assert.doesNotMatch(JSON.stringify(reasoningWarn.payload),/secret thinking text/i);
 });

@@ -5,7 +5,7 @@ function envInt(name: string, fallback: number, min: number, max: number) {
 
 export const PROCESSING_CONFIG = {
   gemmaModel: "@cf/google/gemma-4-26b-a4b-it",
-  descriptionPrimaryModel: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  descriptionPrimaryModel: "@cf/google/gemma-4-26b-a4b-it",
   descriptionFallbackModel: "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
   pagesPerMicroBatch: envInt('BANKVERTO_VISION_CONCURRENCY', 6, 1, 16), // Pages prepared and read in parallel per slice (Tier 2 fallback; matches Dec 16 5cedb75b)
   structuredRowsPerBatch: 100,        // CSV/XLSX/OFX/XML/MT940 batch size
